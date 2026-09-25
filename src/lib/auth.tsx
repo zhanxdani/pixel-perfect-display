@@ -1,4 +1,5 @@
 import type { Session, User } from "@supabase/supabase-js";
+import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -21,7 +22,14 @@ type AuthState = {
   signOut: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthState | null>(null);
+// Keep a single context instance across hot reloads; otherwise a re-evaluated
+// module creates a new context that the already-mounted provider doesn't supply.
+const globalForAuth = globalThis as unknown as {
+  __tourriconAuthContext?: React.Context<AuthState | null>;
+};
+const AuthContext =
+  globalForAuth.__tourriconAuthContext ??
+  (globalForAuth.__tourriconAuthContext = createContext<AuthState | null>(null));
 
 export const cabinetPath: Record<UserRole, "/account" | "/organizer" | "/admin"> = {
   tourist: "/account",
