@@ -657,57 +657,91 @@ export type Database = {
     }
     Functions: {
       change_booking_status: {
-        Args: { booking_id: string; new_status: string; reason?: string | null }
+        Args: { booking_id: string; new_status: string; reason?: string }
         Returns: undefined
       }
       create_booking: {
         Args: {
-          tour_id: string
+          comment: string
+          contact_email: string
           contact_name: string
           contact_phone: string
-          contact_email: string | null
           desired_date: string
           participants_count: number
-          comment: string | null
+          tour_id: string
         }
         Returns: string
       }
       delete_own_account: { Args: never; Returns: undefined }
       get_my_organizer_profile: {
         Args: never
-        Returns: Database["public"]["Tables"]["organizer_profiles"]["Row"][]
+        Returns: {
+          average_rating: number
+          city: string | null
+          completed_tours_count: number
+          created_at: string
+          description: string | null
+          display_name: string
+          id: string
+          is_demo: boolean
+          logo_url: string | null
+          phone: string | null
+          rating_1: number
+          rating_2: number
+          rating_3: number
+          rating_4: number
+          rating_5: number
+          region_id: string | null
+          slug: string
+          subscription_plan: string
+          telegram: string | null
+          total_reviews: number
+          type: string
+          updated_at: string
+          user_id: string
+          whatsapp: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "organizer_profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
+      is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
+      is_active_user: { Args: { _user_id: string }; Returns: boolean }
       my_organizer_id: { Args: never; Returns: string }
       organizer_dashboard_stats: {
         Args: never
         Returns: {
-          total_tours: number
-          published_tours: number
-          new_bookings: number
+          average_rating: number
           bookings_30d: number
-          average_rating: number | null
+          new_bookings: number
+          published_tours: number
           total_reviews: number
+          total_tours: number
         }[]
       }
       organizer_reviews: {
         Args: { _limit?: number }
         Returns: {
-          id: string
-          rating: number
-          text: string | null
-          organizer_reply: string | null
+          author_name: string
           created_at: string
+          id: string
+          organizer_reply: string
+          rating: number
+          text: string
           tour_id: string
           tour_title: string
-          author_name: string | null
         }[]
       }
-      set_tour_hidden: { Args: { _tour_id: string; _hidden: boolean }; Returns: undefined }
+      set_tour_hidden: {
+        Args: { _hidden: boolean; _tour_id: string }
+        Returns: undefined
+      }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
-      is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
-      is_active_user: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
