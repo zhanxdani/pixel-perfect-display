@@ -1,0 +1,791 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      bookings: {
+        Row: {
+          cancel_reason: string | null
+          comment: string | null
+          contact_email: string | null
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          desired_date: string
+          id: string
+          is_demo: boolean
+          participants_count: number
+          status: string
+          status_changed_at: string | null
+          tour_id: string
+          tourist_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          cancel_reason?: string | null
+          comment?: string | null
+          contact_email?: string | null
+          contact_name: string
+          contact_phone: string
+          created_at?: string
+          desired_date: string
+          id?: string
+          is_demo?: boolean
+          participants_count?: number
+          status?: string
+          status_changed_at?: string | null
+          tour_id: string
+          tourist_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_reason?: string | null
+          comment?: string | null
+          contact_email?: string | null
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
+          desired_date?: string
+          id?: string
+          is_demo?: boolean
+          participants_count?: number
+          status?: string
+          status_changed_at?: string | null
+          tour_id?: string
+          tourist_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_tourist_id_fkey"
+            columns: ["tourist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categories: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          is_active: boolean
+          name_en: string
+          name_ru: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name_en: string
+          name_ru: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_ru?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          created_at: string
+          id: string
+          name_en: string
+          name_ru: string
+          region_id: string
+          slug: string
+          synonyms: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name_en: string
+          name_ru: string
+          region_id: string
+          slug: string
+          synonyms?: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name_en?: string
+          name_ru?: string
+          region_id?: string
+          slug?: string
+          synonyms?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "locations_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizer_profiles: {
+        Row: {
+          average_rating: number
+          city: string | null
+          completed_tours_count: number
+          created_at: string
+          description: string | null
+          display_name: string
+          id: string
+          is_demo: boolean
+          logo_url: string | null
+          phone: string | null
+          rating_1: number
+          rating_2: number
+          rating_3: number
+          rating_4: number
+          rating_5: number
+          region_id: string | null
+          slug: string
+          subscription_plan: string
+          telegram: string | null
+          total_reviews: number
+          type: string
+          updated_at: string
+          user_id: string
+          whatsapp: string | null
+        }
+        Insert: {
+          average_rating?: number
+          city?: string | null
+          completed_tours_count?: number
+          created_at?: string
+          description?: string | null
+          display_name: string
+          id?: string
+          is_demo?: boolean
+          logo_url?: string | null
+          phone?: string | null
+          rating_1?: number
+          rating_2?: number
+          rating_3?: number
+          rating_4?: number
+          rating_5?: number
+          region_id?: string | null
+          slug: string
+          subscription_plan?: string
+          telegram?: string | null
+          total_reviews?: number
+          type?: string
+          updated_at?: string
+          user_id: string
+          whatsapp?: string | null
+        }
+        Update: {
+          average_rating?: number
+          city?: string | null
+          completed_tours_count?: number
+          created_at?: string
+          description?: string | null
+          display_name?: string
+          id?: string
+          is_demo?: boolean
+          logo_url?: string | null
+          phone?: string | null
+          rating_1?: number
+          rating_2?: number
+          rating_3?: number
+          rating_4?: number
+          rating_5?: number
+          region_id?: string | null
+          slug?: string
+          subscription_plan?: string
+          telegram?: string | null
+          total_reviews?: number
+          type?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_profiles_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizer_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          name: string | null
+          phone: string | null
+          role: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id: string
+          name?: string | null
+          phone?: string | null
+          role?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          name?: string | null
+          phone?: string | null
+          role?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      regions: {
+        Row: {
+          country_code: string
+          created_at: string
+          id: string
+          name_en: string
+          name_ru: string
+          slug: string
+        }
+        Insert: {
+          country_code?: string
+          created_at?: string
+          id?: string
+          name_en: string
+          name_ru: string
+          slug: string
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          id?: string
+          name_en?: string
+          name_ru?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          booking_id: string
+          created_at: string
+          id: string
+          is_demo: boolean
+          organizer_id: string
+          organizer_reply: string | null
+          rating: number
+          status: string
+          text: string | null
+          tour_id: string
+          tourist_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          booking_id: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          organizer_id: string
+          organizer_reply?: string | null
+          rating: number
+          status?: string
+          text?: string | null
+          tour_id: string
+          tourist_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          organizer_id?: string
+          organizer_reply?: string | null
+          rating?: number
+          status?: string
+          text?: string | null
+          tour_id?: string
+          tourist_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_tourist_id_fkey"
+            columns: ["tourist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_categories: {
+        Row: {
+          category_id: string
+          created_at: string
+          tour_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          tour_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_categories_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_days: {
+        Row: {
+          created_at: string
+          day_number: number
+          description: string | null
+          id: string
+          is_demo: boolean
+          title: string | null
+          tour_id: string
+        }
+        Insert: {
+          created_at?: string
+          day_number: number
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          title?: string | null
+          tour_id: string
+        }
+        Update: {
+          created_at?: string
+          day_number?: number
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          title?: string | null
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_days_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_locations: {
+        Row: {
+          created_at: string
+          location_id: string
+          tour_id: string
+        }
+        Insert: {
+          created_at?: string
+          location_id: string
+          tour_id: string
+        }
+        Update: {
+          created_at?: string
+          location_id?: string
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_locations_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_locations_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_media: {
+        Row: {
+          created_at: string
+          id: string
+          is_cover: boolean
+          is_demo: boolean
+          sort_order: number
+          tour_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_cover?: boolean
+          is_demo?: boolean
+          sort_order?: number
+          tour_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_cover?: boolean
+          is_demo?: boolean
+          sort_order?: number
+          tour_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_media_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tours: {
+        Row: {
+          average_rating: number
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          difficulty: string
+          duration_hours: number | null
+          edited_after_review: boolean
+          end_point: string | null
+          format: string
+          id: string
+          included: string[]
+          is_demo: boolean
+          is_promoted: boolean
+          max_participants: number | null
+          min_age: number | null
+          min_participants: number | null
+          not_included: string[]
+          organizer_id: string
+          price_kgs: number
+          promoted_until: string | null
+          published_at: string | null
+          rating_1: number
+          rating_2: number
+          rating_3: number
+          rating_4: number
+          rating_5: number
+          rejection_reason: string | null
+          requirements: string | null
+          short_description: string | null
+          slug: string
+          start_point: string | null
+          status: string
+          title: string
+          total_reviews: number
+          updated_at: string
+          what_to_bring: string[]
+        }
+        Insert: {
+          average_rating?: number
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          difficulty?: string
+          duration_hours?: number | null
+          edited_after_review?: boolean
+          end_point?: string | null
+          format?: string
+          id?: string
+          included?: string[]
+          is_demo?: boolean
+          is_promoted?: boolean
+          max_participants?: number | null
+          min_age?: number | null
+          min_participants?: number | null
+          not_included?: string[]
+          organizer_id: string
+          price_kgs: number
+          promoted_until?: string | null
+          published_at?: string | null
+          rating_1?: number
+          rating_2?: number
+          rating_3?: number
+          rating_4?: number
+          rating_5?: number
+          rejection_reason?: string | null
+          requirements?: string | null
+          short_description?: string | null
+          slug: string
+          start_point?: string | null
+          status?: string
+          title: string
+          total_reviews?: number
+          updated_at?: string
+          what_to_bring?: string[]
+        }
+        Update: {
+          average_rating?: number
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          difficulty?: string
+          duration_hours?: number | null
+          edited_after_review?: boolean
+          end_point?: string | null
+          format?: string
+          id?: string
+          included?: string[]
+          is_demo?: boolean
+          is_promoted?: boolean
+          max_participants?: number | null
+          min_age?: number | null
+          min_participants?: number | null
+          not_included?: string[]
+          organizer_id?: string
+          price_kgs?: number
+          promoted_until?: string | null
+          published_at?: string | null
+          rating_1?: number
+          rating_2?: number
+          rating_3?: number
+          rating_4?: number
+          rating_5?: number
+          rejection_reason?: string | null
+          requirements?: string | null
+          short_description?: string | null
+          slug?: string
+          start_point?: string | null
+          status?: string
+          title?: string
+          total_reviews?: number
+          updated_at?: string
+          what_to_bring?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tours_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
