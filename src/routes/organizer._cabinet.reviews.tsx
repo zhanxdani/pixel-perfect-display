@@ -40,7 +40,7 @@ function ReviewsPage() {
       ) : (
         <div className="flex flex-col gap-4">
           {reviews.data.map((r) => (
-            <ReviewCard key={r.id} review={r} />
+            <ReviewCard key={r.id} review={r} replyable />
           ))}
         </div>
       )}

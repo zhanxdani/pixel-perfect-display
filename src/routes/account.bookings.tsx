@@ -6,7 +6,13 @@ import { StatusFilter } from "@/components/booking/StatusFilter";
 import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { useMyBookingContacts, useMyBookings, type BookingStatus } from "@/lib/booking";
+import { canReview } from "@/lib/reviews";
+import {
+  useMyBookingContacts,
+  useMyBookings,
+  useMyReviewedBookingIds,
+  type BookingStatus,
+} from "@/lib/booking";
 
 const t = ru.cabinet.account.bookings;
 
@@ -23,6 +29,7 @@ function BookingsPage() {
   const { id } = Route.useSearch();
   const bookings = useMyBookings();
   const contacts = useMyBookingContacts();
+  const reviewed = useMyReviewedBookingIds();
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
 
   useEffect(() => {
@@ -62,6 +69,7 @@ function BookingsPage() {
                     <TouristBookingCard
                       booking={b}
                       contacts={contacts.data?.get(b.id)}
+                      reviewable={canReview(b, reviewed.data)}
                       highlighted={b.id === id}
                     />
                   </li>

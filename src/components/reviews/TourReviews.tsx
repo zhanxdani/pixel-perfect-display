@@ -1,0 +1,108 @@
+import { Flag, Star } from "lucide-react";
+import { useState } from "react";
+import { LoadingBlock } from "@/components/LoadingBlock";
+import { Stars } from "@/components/organizer/ReviewCard";
+import { ReportDialog } from "@/components/reviews/ReportDialog";
+import ru from "@/i18n/ru";
+import { useAuth } from "@/lib/auth";
+import { useMyReportedReviewIds, useTourReviews } from "@/lib/reviews";
+import { plural } from "@/lib/tours";
+
+const t = ru.reviews;
+const longDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** Published reviews of a tour; signed-in visitors can report a review. */
+export function TourReviews({ tourId }: { tourId: string }) {
+  const { user } = useAuth();
+  const reviews = useTourReviews(tourId);
+  const reported = useMyReportedReviewIds();
+  const [reporting, setReporting] = useState<string | null>(null);
+
+  const list = reviews.data ?? [];
+  const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
+
+  return (
+    <section className="mt-10">
+      <div className="flex flex-wrap items-baseline gap-3">
+        <h2 className="h2-display text-foreground">{t.sectionTitle}</h2>
+        {list.length > 0 ? (
+          <span className="inline-flex items-center gap-1.5 text-[17px] font-semibold text-foreground">
+            <Star className="h-5 w-5 fill-rating text-rating" />
+            {avg.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            <span className="font-normal text-muted-foreground">
+              · {list.length} {plural(list.length, "отзыв", "отзыва", "отзывов")}
+            </span>
+          </span>
+        ) : null}
+      </div>
+
+      <div className="mt-5">
+        {reviews.isPending ? (
+          <LoadingBlock />
+        ) : list.length === 0 ? (
+          <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
+            {t.sectionEmpty}
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {list.map((r) => {
+              const alreadyReported = reported.data?.has(r.id) ?? false;
+              return (
+                <li key={r.id}>
+                  <article className="rounded-[16px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+                    <header className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <Stars value={r.rating} />
+                        <span className="text-[15px] font-semibold text-foreground">
+                          {r.author_name || t.anonymous}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <time dateTime={r.created_at} className="text-[14px] text-muted-foreground">
+                          {longDate.format(new Date(r.created_at))}
+                        </time>
+                        {user ? (
+                          <button
+                            type="button"
+                            onClick={() => setReporting(r.id)}
+                            disabled={alreadyReported}
+                            aria-label={alreadyReported ? t.reported : t.report}
+                            title={alreadyReported ? t.reported : t.report}
+                            className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-destructive disabled:text-destructive/60"
+                          >
+                            <Flag
+                              className={alreadyReported ? "h-4 w-4 fill-current" : "h-4 w-4"}
+                            />
+                          </button>
+                        ) : null}
+                      </div>
+                    </header>
+                    {r.text ? (
+                      <p className="mt-3 whitespace-pre-line text-[15px] text-foreground">
+                        {r.text}
+                      </p>
+                    ) : null}
+                    {r.organizer_reply ? (
+                      <div className="mt-4 rounded-[12px] bg-secondary px-4 py-3">
+                        <p className="text-[13px] font-semibold text-primary">{t.reply}</p>
+                        <p className="mt-1 whitespace-pre-line text-[15px] text-foreground">
+                          {r.organizer_reply}
+                        </p>
+                      </div>
+                    ) : null}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <ReportDialog reviewId={reporting} onClose={() => setReporting(null)} />
+    </section>
+  );
+}

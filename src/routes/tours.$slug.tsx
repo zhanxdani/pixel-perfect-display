@@ -3,6 +3,7 @@ import { Backpack, Check, ImageOff, MapPin, X } from "lucide-react";
 import { useState } from "react";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { TourReviews } from "@/components/reviews/TourReviews";
 import ru from "@/i18n/ru";
 import { usePublicTour, type PublicTour } from "@/lib/booking";
 import { formatDuration } from "@/lib/tours";
@@ -219,6 +220,7 @@ function TourView({ tour: t }: { tour: PublicTour }) {
               </p>
             </section>
           ) : null}
+          {t.status === "published" ? <TourReviews tourId={t.id} /> : null}
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">
