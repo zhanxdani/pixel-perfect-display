@@ -17,7 +17,20 @@ export type PublicTour = {
   duration_hours: number | null;
   status: string;
   cover_url: string | null;
+  photos: string[];
   organizer: { display_name: string; slug: string; logo_url: string | null } | null;
+  format: string;
+  min_participants: number | null;
+  difficulty: string;
+  min_age: number | null;
+  start_point: string | null;
+  end_point: string | null;
+  requirements: string | null;
+  included: string[];
+  not_included: string[];
+  what_to_bring: string[];
+  days: { day_number: number; title: string | null; description: string | null }[];
+  locations: string[];
 };
 
 export const BOOKING_STATUSES: BookingStatus[] = [
@@ -90,7 +103,7 @@ export function usePublicTour(slug: string) {
       const { data, error } = await supabase
         .from("tours")
         .select(
-          "id, slug, title, short_description, description, price_kgs, max_participants, duration_hours, status, organizer_profiles(display_name, slug, logo_url), tour_media(url, is_cover, sort_order)",
+          "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
         )
         .eq("slug", slug)
         .is("deleted_at", null)
@@ -111,7 +124,22 @@ export function usePublicTour(slug: string) {
         duration_hours: data.duration_hours,
         status: data.status,
         cover_url: media[0]?.url ?? null,
+        photos: media.map((m) => m.url),
         organizer: data.organizer_profiles ?? null,
+        format: data.format,
+        min_participants: data.min_participants,
+        difficulty: data.difficulty,
+        min_age: data.min_age,
+        start_point: data.start_point,
+        end_point: data.end_point,
+        requirements: data.requirements,
+        included: data.included ?? [],
+        not_included: data.not_included ?? [],
+        what_to_bring: data.what_to_bring ?? [],
+        days: [...(data.tour_days ?? [])].sort((a, b) => a.day_number - b.day_number),
+        locations: (data.tour_locations ?? [])
+          .map((l) => l.locations?.name_ru)
+          .filter((n): n is string => !!n),
       };
     },
   });

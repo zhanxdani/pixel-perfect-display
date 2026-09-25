@@ -1,0 +1,77 @@
+import { Link } from "@tanstack/react-router";
+import { Clock, ImageOff, MapPin, Star } from "lucide-react";
+import ru from "@/i18n/ru";
+import { formatPrice } from "@/lib/organizer";
+import { formatDuration, type CatalogTour } from "@/lib/tours";
+
+const t = ru.catalog;
+
+export function TourCatalogCard({ tour }: { tour: CatalogTour }) {
+  return (
+    <Link
+      to="/tours/$slug"
+      params={{ slug: tour.slug }}
+      className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
+    >
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        {tour.cover_url ? (
+          <img
+            src={tour.cover_url}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-muted-foreground">
+            <ImageOff className="h-6 w-6" />
+          </div>
+        )}
+        <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[12px] font-semibold text-foreground backdrop-blur">
+          {tour.format === "individual" ? t.individual : t.group}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        {tour.location_names.length > 0 ? (
+          <p className="flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{tour.location_names.join(", ")}</span>
+          </p>
+        ) : null}
+        <h3 className="line-clamp-2 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary">
+          {tour.title}
+        </h3>
+        {tour.short_description ? (
+          <p className="line-clamp-2 text-[14px] text-muted-foreground">{tour.short_description}</p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted-foreground">
+          {tour.duration_hours ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-4 w-4" />
+              {formatDuration(tour.duration_hours)}
+            </span>
+          ) : null}
+          {tour.total_reviews > 0 ? (
+            <span className="inline-flex items-center gap-1">
+              <Star className="h-4 w-4 fill-rating text-rating" />
+              {tour.average_rating.toLocaleString("ru-RU", { minimumFractionDigits: 1 })}
+              <span>({tour.total_reviews})</span>
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-auto flex items-end justify-between gap-3 pt-2">
+          <p>
+            <span className="text-[20px] font-bold text-foreground">
+              {t.from.replace("{price}", formatPrice(tour.price_kgs))}
+            </span>{" "}
+            <span className="text-[13px] text-muted-foreground">{t.perPerson}</span>
+          </p>
+          {tour.organizer ? (
+            <span className="truncate text-[13px] font-semibold text-primary">
+              {tour.organizer.display_name}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </Link>
+  );
+}

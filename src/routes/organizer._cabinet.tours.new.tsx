@@ -1,18 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TourEditor } from "@/components/tours/TourEditor";
 import ru from "@/i18n/ru";
-
-const t = ru.cabinet.organizer.tours;
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/new")({
   head: () => ({
-    meta: [{ title: `${t.newTitle} — Tourricon` }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: `${ru.tourEditor.newTitle} — Tourricon` },
+      { name: "robots", content: "noindex" },
+    ],
   }),
-  component: () => (
-    <div>
-      <h1 className="h2-display text-foreground">{t.newTitle}</h1>
-      <p className="mt-6 inline-flex rounded-[12px] border border-border bg-card px-4 py-3 text-[15px] font-medium text-muted-foreground">
-        {ru.common.inDevelopment}
-      </p>
-    </div>
-  ),
+  component: () => <TourEditor tour={null} />,
 });

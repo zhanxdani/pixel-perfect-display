@@ -1,18 +1,47 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { TourEditor } from "@/components/tours/TourEditor";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-
-const t = ru.cabinet.organizer.tours;
+import { tourErrorMessage, useEditableTour } from "@/lib/tours";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
+  validateSearch: (search: Record<string, unknown>): { submitError?: string } =>
+    typeof search["submitError"] === "string" ? { submitError: search["submitError"] } : {},
   head: () => ({
-    meta: [{ title: `${t.editTitle} — Tourricon` }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: `${ru.tourEditor.editTitle} — Tourricon` },
+      { name: "robots", content: "noindex" },
+    ],
   }),
-  component: () => (
-    <div>
-      <h1 className="h2-display text-foreground">{t.editTitle}</h1>
-      <p className="mt-6 inline-flex rounded-[12px] border border-border bg-card px-4 py-3 text-[15px] font-medium text-muted-foreground">
-        {ru.common.inDevelopment}
-      </p>
-    </div>
-  ),
+  component: EditTourPage,
 });
+
+function EditTourPage() {
+  const { tourId } = Route.useParams();
+  const { submitError } = Route.useSearch();
+  const tour = useEditableTour(tourId);
+
+  if (tour.isPending) return <LoadingBlock />;
+  if (tour.isError) return <ErrorBlock onRetry={() => void tour.refetch()} />;
+  if (!tour.data) {
+    return (
+      <div>
+        <h1 className="h2-display text-foreground">{ru.tourEditor.notFound}</h1>
+        <Link
+          to="/organizer/tours"
+          className="mt-4 inline-block font-semibold text-primary hover:underline"
+        >
+          {ru.tourEditor.back}
+        </Link>
+      </div>
+    );
+  }
+  // Keyed so the form re-initialises when another tour is opened.
+  return (
+    <TourEditor
+      key={tour.data.id}
+      tour={tour.data}
+      initialError={submitError ? tourErrorMessage({ hint: submitError }) : undefined}
+    />
+  );
+}
