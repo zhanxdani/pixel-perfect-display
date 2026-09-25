@@ -32,6 +32,7 @@ import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
+import { Route as OrganizerCabinetBookingsRouteImport } from './routes/organizer._cabinet.bookings'
 import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
 import { Route as OrganizerCabinetProfileRouteImport } from './routes/organizer._cabinet.profile'
 import { Route as OrganizerCabinetReviewsRouteImport } from './routes/organizer._cabinet.reviews'
@@ -153,6 +154,12 @@ const OrganizerCabinetIndexRoute = OrganizerCabinetIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OrganizerCabinetRoute,
 } as any)
+const OrganizerCabinetBookingsRoute =
+  OrganizerCabinetBookingsRouteImport.update({
+    id: '/bookings',
+    path: '/bookings',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetPlanRoute = OrganizerCabinetPlanRouteImport.update({
   id: '/plan',
   path: '/plan',
@@ -209,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
@@ -238,6 +246,7 @@ export interface FileRoutesByTo {
   '/tours/$slug': typeof ToursSlugRoute
   '/account': typeof AccountIndexRoute
   '/tours': typeof ToursIndexRoute
+  '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
@@ -269,6 +278,7 @@ export interface FileRoutesById {
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/_cabinet/reviews': typeof OrganizerCabinetReviewsRoute
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/tours/$slug'
     | '/account/'
     | '/tours/'
+    | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/tours/$slug'
     | '/account'
     | '/tours'
+    | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
@@ -360,6 +372,7 @@ export interface FileRouteTypes {
     | '/tours/$slug'
     | '/account/'
     | '/tours/'
+    | '/organizer/_cabinet/bookings'
     | '/organizer/_cabinet/plan'
     | '/organizer/_cabinet/profile'
     | '/organizer/_cabinet/reviews'
@@ -550,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCabinetIndexRouteImport
       parentRoute: typeof OrganizerCabinetRoute
     }
+    '/organizer/_cabinet/bookings': {
+      id: '/organizer/_cabinet/bookings'
+      path: '/bookings'
+      fullPath: '/organizer/bookings'
+      preLoaderRoute: typeof OrganizerCabinetBookingsRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/organizer/_cabinet/plan': {
       id: '/organizer/_cabinet/plan'
       path: '/plan'
@@ -615,6 +635,7 @@ const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
 interface OrganizerCabinetRouteChildren {
+  OrganizerCabinetBookingsRoute: typeof OrganizerCabinetBookingsRoute
   OrganizerCabinetPlanRoute: typeof OrganizerCabinetPlanRoute
   OrganizerCabinetProfileRoute: typeof OrganizerCabinetProfileRoute
   OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
@@ -625,6 +646,7 @@ interface OrganizerCabinetRouteChildren {
 }
 
 const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
+  OrganizerCabinetBookingsRoute: OrganizerCabinetBookingsRoute,
   OrganizerCabinetPlanRoute: OrganizerCabinetPlanRoute,
   OrganizerCabinetProfileRoute: OrganizerCabinetProfileRoute,
   OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,

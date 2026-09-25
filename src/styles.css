@@ -41,6 +41,7 @@
   --color-rating: var(--rating);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-info: var(--info);
 
   --shadow-card: 0 1px 2px oklch(0.2 0.01 250 / 0.04), 0 1px 3px oklch(0.2 0.01 250 / 0.04);
   --shadow-card-hover: 0 4px 12px oklch(0.2 0.01 250 / 0.08), 0 2px 4px oklch(0.2 0.01 250 / 0.05);
@@ -83,6 +84,8 @@
   --success: oklch(0.523 0.106 155);
   /* #C98A12 */
   --warning: oklch(0.668 0.128 79);
+  /* #2F6FB0 */
+  --info: oklch(0.52 0.12 250);
 }
 
 @layer base {

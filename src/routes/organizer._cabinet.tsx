@@ -1,9 +1,11 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { BadgePercent, Home, Map, MessageSquareText, UserRound } from "lucide-react";
+import { BadgePercent, Home, Inbox, Map, MessageSquareText, UserRound } from "lucide-react";
 import { useEffect } from "react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useMyOrganizer } from "@/lib/organizer";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
   component: OrganizerCabinetLayout,
@@ -13,6 +15,7 @@ const t = ru.cabinet.organizer.nav;
 
 const items = [
   { to: "/organizer", label: t.home, icon: Home, exact: true },
+  { to: "/organizer/bookings", label: t.bookings, icon: Inbox, exact: false },
   { to: "/organizer/tours", label: t.tours, icon: Map, exact: false },
   { to: "/organizer/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
   { to: "/organizer/profile", label: t.profile, icon: UserRound, exact: false },
@@ -22,6 +25,7 @@ const items = [
 function OrganizerCabinetLayout() {
   const navigate = useNavigate();
   const organizer = useMyOrganizer();
+  const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const needsOnboarding = organizer.isSuccess && !organizer.data;
 
   useEffect(() => {
@@ -68,6 +72,9 @@ function OrganizerCabinetLayout() {
                   >
                     <Icon className="h-5 w-5 shrink-0" />
                     {label}
+                    {to === "/organizer/bookings" && newCount > 0 ? (
+                      <CountBadge count={newCount} className="ml-auto" />
+                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -84,21 +91,40 @@ function OrganizerCabinetLayout() {
         aria-label={t.label}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/85 md:hidden"
       >
-        <ul className="grid h-16 grid-cols-5">
+        <ul className="grid h-16 grid-cols-6">
           {items.map(({ to, label, icon: Icon, exact }) => (
             <li key={to}>
               <Link
                 to={to}
                 activeOptions={{ exact }}
-                className="flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:font-semibold data-[status=active]:text-primary"
+                className="flex h-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:font-semibold data-[status=active]:text-primary"
               >
-                <Icon className="h-5 w-5" />
-                <span className="max-w-full truncate px-1">{label}</span>
+                <span className="relative">
+                  <Icon className="h-5 w-5" />
+                  {to === "/organizer/bookings" && newCount > 0 ? (
+                    <CountBadge count={newCount} className="absolute -right-3 -top-2" />
+                  ) : null}
+                </span>
+                <span className="max-w-full truncate px-0.5">{label}</span>
               </Link>
             </li>
           ))}
         </ul>
       </nav>
     </div>
+  );
+}
+
+function CountBadge({ count, className }: { count: number; className?: string }) {
+  return (
+    <span
+      aria-label={ru.cabinet.organizer.bookings.newBadge.replace("{count}", String(count))}
+      className={cn(
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-none text-destructive-foreground",
+        className,
+      )}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }

@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck } from "lucide-react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
+import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import { useMyBookingContacts, useMyBookings } from "@/lib/booking";
 
 const t = ru.cabinet.account.completed;
 
@@ -9,12 +12,34 @@ export const Route = createFileRoute("/account/completed")({
   head: () => ({
     meta: [{ title: `${t.title} — Tourricon` }, { name: "robots", content: "noindex" }],
   }),
-  component: () => (
+  component: CompletedPage,
+});
+
+function CompletedPage() {
+  const bookings = useMyBookings();
+  const contacts = useMyBookingContacts();
+  const completed = (bookings.data ?? []).filter((b) => b.status === "completed");
+
+  return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
       <div className="mt-8">
-        <EmptyState icon={CalendarCheck} title={t.emptyTitle} text={t.emptyText} />
+        {bookings.isPending ? (
+          <LoadingBlock />
+        ) : bookings.isError ? (
+          <ErrorBlock onRetry={() => void bookings.refetch()} />
+        ) : completed.length === 0 ? (
+          <EmptyState icon={CalendarCheck} title={t.emptyTitle} text={t.emptyText} />
+        ) : (
+          <ul className="flex flex-col gap-4">
+            {completed.map((b) => (
+              <li key={b.id}>
+                <TouristBookingCard booking={b} contacts={contacts.data?.get(b.id)} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
-  ),
-});
+  );
+}

@@ -1,8 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, Hourglass, Star } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, CalendarClock, Hourglass, Star } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
+import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import {
+  formatBookingDate,
+  todayISO,
+  useMyBookings,
+  useMyReviewedBookingIds,
+  type MyBooking,
+} from "@/lib/booking";
 
 export const Route = createFileRoute("/account/")({
   component: AccountHome,
@@ -13,6 +23,16 @@ const t = ru.cabinet.account.home;
 function AccountHome() {
   const { profile } = useAuth();
   const name = profile?.name?.trim();
+  const bookings = useMyBookings();
+  const reviewed = useMyReviewedBookingIds();
+
+  const all = bookings.data ?? [];
+  const today = todayISO();
+  const upcoming = all
+    .filter((b) => b.status === "accepted" && b.desired_date >= today)
+    .sort((a, b) => a.desired_date.localeCompare(b.desired_date));
+  const pending = all.filter((b) => b.status === "new");
+  const awaitingReview = all.filter((b) => b.status === "completed" && !reviewed.data?.has(b.id));
 
   return (
     <div>
@@ -21,16 +41,89 @@ function AccountHome() {
       </h1>
       <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-3">
-        <EmptyState compact icon={CalendarClock} title={t.upcoming.title} text={t.upcoming.text} />
-        <EmptyState compact icon={Hourglass} title={t.pending.title} text={t.pending.text} />
-        <EmptyState
-          compact
-          icon={Star}
-          title={t.awaitingReview.title}
-          text={t.awaitingReview.text}
-        />
+      <div className="mt-8">
+        {bookings.isPending ? (
+          <LoadingBlock />
+        ) : bookings.isError ? (
+          <ErrorBlock onRetry={() => void bookings.refetch()} />
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-3">
+            <Block
+              icon={CalendarClock}
+              title={t.upcoming.title}
+              text={t.upcoming.text}
+              items={upcoming}
+            />
+            <Block icon={Hourglass} title={t.pending.title} text={t.pending.text} items={pending} />
+            <Block
+              icon={Star}
+              title={t.awaitingReview.title}
+              text={t.awaitingReview.text}
+              items={awaitingReview}
+              note={ru.cabinet.account.completed.reviewSoon}
+            />
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+const MAX_ITEMS = 3;
+
+function Block({
+  icon: Icon,
+  title,
+  text,
+  items,
+  note,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text: string;
+  items: MyBooking[];
+  note?: string;
+}) {
+  if (items.length === 0) return <EmptyState compact icon={Icon} title={title} text={text} />;
+
+  return (
+    <section className="flex flex-col gap-4 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-primary">
+          <Icon className="h-5 w-5" />
+        </span>
+        <h2 className="h3-display flex-1 text-foreground">{title}</h2>
+        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-secondary px-2 text-[13px] font-bold text-primary">
+          {items.length}
+        </span>
+      </div>
+      <ul className="flex flex-col divide-y divide-border">
+        {items.slice(0, MAX_ITEMS).map((b) => (
+          <li key={b.id}>
+            <Link
+              to="/account/bookings"
+              search={{ id: b.id }}
+              className="flex flex-col gap-1 py-3 transition-colors duration-150 hover:text-primary"
+            >
+              <span className="line-clamp-2 text-[15px] font-semibold text-foreground">
+                {b.tour?.title ?? ru.booking.tourUnavailable}
+              </span>
+              <span className="flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground">
+                {formatBookingDate(b.desired_date)}
+                <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {note ? <p className="text-[13px] text-muted-foreground">{note}</p> : null}
+      <Link
+        to="/account/bookings"
+        className="mt-auto inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
+      >
+        {t.showAll}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    </section>
   );
 }
