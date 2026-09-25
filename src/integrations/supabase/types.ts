@@ -786,14 +786,12 @@ export type Database = {
           tour_title: string
         }[]
       }
-      save_tour: { Args: { _tour_id: string | null; _data: Json }; Returns: string }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
       }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
-      submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
     }
     Enums: {
