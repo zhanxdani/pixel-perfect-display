@@ -1,5 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 
@@ -12,10 +11,7 @@ export const Route = createFileRoute("/organizer")({
   }),
   component: () => (
     <RequireRole role="organizer">
-      <PlaceholderPage
-        title={ru.cabinet.organizer.title}
-        description={ru.cabinet.organizer.description}
-      />
+      <Outlet />
     </RequireRole>
   ),
 });

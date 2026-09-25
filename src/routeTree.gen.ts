@@ -26,9 +26,18 @@ import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
 import { Route as AccountCompletedRouteImport } from './routes/account.completed'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
+import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
+import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
+import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
+import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
+import { Route as OrganizerCabinetProfileRouteImport } from './routes/organizer._cabinet.profile'
+import { Route as OrganizerCabinetReviewsRouteImport } from './routes/organizer._cabinet.reviews'
+import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organizer._cabinet.tours.index'
+import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
+import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -115,6 +124,15 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => AccountRoute,
 } as any)
+const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
+  id: '/_cabinet',
+  getParentRoute: () => OrganizerRoute,
+} as any)
+const OrganizerOnboardingRoute = OrganizerOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => OrganizerRoute,
+} as any)
 const OrganizersSlugRoute = OrganizersSlugRouteImport.update({
   id: '/organizers/$slug',
   path: '/organizers/$slug',
@@ -130,6 +148,44 @@ const ToursSlugRoute = ToursSlugRouteImport.update({
   path: '/tours/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerCabinetIndexRoute = OrganizerCabinetIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => OrganizerCabinetRoute,
+} as any)
+const OrganizerCabinetPlanRoute = OrganizerCabinetPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => OrganizerCabinetRoute,
+} as any)
+const OrganizerCabinetProfileRoute = OrganizerCabinetProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => OrganizerCabinetRoute,
+} as any)
+const OrganizerCabinetReviewsRoute = OrganizerCabinetReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => OrganizerCabinetRoute,
+} as any)
+const OrganizerCabinetToursIndexRoute =
+  OrganizerCabinetToursIndexRouteImport.update({
+    id: '/tours/',
+    path: '/tours/',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
+const OrganizerCabinetToursNewRoute =
+  OrganizerCabinetToursNewRouteImport.update({
+    id: '/tours/new',
+    path: '/tours/new',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
+const OrganizerCabinetToursTourIdEditRoute =
+  OrganizerCabinetToursTourIdEditRouteImport.update({
+    id: '/tours/$tourId/edit',
+    path: '/tours/$tourId/edit',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -139,7 +195,7 @@ export interface FileRoutesByFullPath {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/organizer': typeof OrganizerRoute
+  '/organizer': typeof OrganizerRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -148,10 +204,18 @@ export interface FileRoutesByFullPath {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/organizer/plan': typeof OrganizerCabinetPlanRoute
+  '/organizer/profile': typeof OrganizerCabinetProfileRoute
+  '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/': typeof OrganizerCabinetIndexRoute
+  '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
+  '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -160,7 +224,7 @@ export interface FileRoutesByTo {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/organizer': typeof OrganizerRoute
+  '/organizer': typeof OrganizerCabinetIndexRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -169,10 +233,17 @@ export interface FileRoutesByTo {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account': typeof AccountIndexRoute
   '/tours': typeof ToursIndexRoute
+  '/organizer/plan': typeof OrganizerCabinetPlanRoute
+  '/organizer/profile': typeof OrganizerCabinetProfileRoute
+  '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
+  '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -183,7 +254,7 @@ export interface FileRoutesById {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
-  '/organizer': typeof OrganizerRoute
+  '/organizer': typeof OrganizerRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -192,10 +263,19 @@ export interface FileRoutesById {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
+  '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
+  '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
+  '/organizer/_cabinet/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
+  '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
+  '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -216,10 +296,18 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account/'
     | '/tours/'
+    | '/organizer/plan'
+    | '/organizer/profile'
+    | '/organizer/reviews'
+    | '/organizer/'
+    | '/organizer/tours/new'
+    | '/organizer/tours/'
+    | '/organizer/tours/$tourId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -237,10 +325,17 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account'
     | '/tours'
+    | '/organizer/plan'
+    | '/organizer/profile'
+    | '/organizer/reviews'
+    | '/organizer/tours/new'
+    | '/organizer/tours'
+    | '/organizer/tours/$tourId/edit'
   id:
     | '__root__'
     | '/'
@@ -259,10 +354,19 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/organizer/_cabinet'
+    | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account/'
     | '/tours/'
+    | '/organizer/_cabinet/plan'
+    | '/organizer/_cabinet/profile'
+    | '/organizer/_cabinet/reviews'
+    | '/organizer/_cabinet/'
+    | '/organizer/_cabinet/tours/new'
+    | '/organizer/_cabinet/tours/'
+    | '/organizer/_cabinet/tours/$tourId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -273,7 +377,7 @@ export interface RootRouteChildren {
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
-  OrganizerRoute: typeof OrganizerRoute
+  OrganizerRoute: typeof OrganizerRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -404,6 +508,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountReviewsRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/organizer/_cabinet': {
+      id: '/organizer/_cabinet'
+      path: ''
+      fullPath: '/organizer'
+      preLoaderRoute: typeof OrganizerCabinetRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
+    '/organizer/onboarding': {
+      id: '/organizer/onboarding'
+      path: '/onboarding'
+      fullPath: '/organizer/onboarding'
+      preLoaderRoute: typeof OrganizerOnboardingRouteImport
+      parentRoute: typeof OrganizerRoute
+    }
     '/organizers/$slug': {
       id: '/organizers/$slug'
       path: '/organizers/$slug'
@@ -424,6 +542,55 @@ declare module '@tanstack/react-router' {
       fullPath: '/tours/$slug'
       preLoaderRoute: typeof ToursSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/organizer/_cabinet/': {
+      id: '/organizer/_cabinet/'
+      path: '/'
+      fullPath: '/organizer/'
+      preLoaderRoute: typeof OrganizerCabinetIndexRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/plan': {
+      id: '/organizer/_cabinet/plan'
+      path: '/plan'
+      fullPath: '/organizer/plan'
+      preLoaderRoute: typeof OrganizerCabinetPlanRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/profile': {
+      id: '/organizer/_cabinet/profile'
+      path: '/profile'
+      fullPath: '/organizer/profile'
+      preLoaderRoute: typeof OrganizerCabinetProfileRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/reviews': {
+      id: '/organizer/_cabinet/reviews'
+      path: '/reviews'
+      fullPath: '/organizer/reviews'
+      preLoaderRoute: typeof OrganizerCabinetReviewsRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/tours/': {
+      id: '/organizer/_cabinet/tours/'
+      path: '/tours'
+      fullPath: '/organizer/tours/'
+      preLoaderRoute: typeof OrganizerCabinetToursIndexRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/tours/new': {
+      id: '/organizer/_cabinet/tours/new'
+      path: '/tours/new'
+      fullPath: '/organizer/tours/new'
+      preLoaderRoute: typeof OrganizerCabinetToursNewRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/tours/$tourId/edit': {
+      id: '/organizer/_cabinet/tours/$tourId/edit'
+      path: '/tours/$tourId/edit'
+      fullPath: '/organizer/tours/$tourId/edit'
+      preLoaderRoute: typeof OrganizerCabinetToursTourIdEditRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
     }
   }
 }
@@ -447,6 +614,43 @@ const AccountRouteChildren: AccountRouteChildren = {
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
+interface OrganizerCabinetRouteChildren {
+  OrganizerCabinetPlanRoute: typeof OrganizerCabinetPlanRoute
+  OrganizerCabinetProfileRoute: typeof OrganizerCabinetProfileRoute
+  OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
+  OrganizerCabinetIndexRoute: typeof OrganizerCabinetIndexRoute
+  OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
+  OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
+  OrganizerCabinetToursTourIdEditRoute: typeof OrganizerCabinetToursTourIdEditRoute
+}
+
+const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
+  OrganizerCabinetPlanRoute: OrganizerCabinetPlanRoute,
+  OrganizerCabinetProfileRoute: OrganizerCabinetProfileRoute,
+  OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,
+  OrganizerCabinetIndexRoute: OrganizerCabinetIndexRoute,
+  OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
+  OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,
+  OrganizerCabinetToursTourIdEditRoute: OrganizerCabinetToursTourIdEditRoute,
+}
+
+const OrganizerCabinetRouteWithChildren =
+  OrganizerCabinetRoute._addFileChildren(OrganizerCabinetRouteChildren)
+
+interface OrganizerRouteChildren {
+  OrganizerCabinetRoute: typeof OrganizerCabinetRouteWithChildren
+  OrganizerOnboardingRoute: typeof OrganizerOnboardingRoute
+}
+
+const OrganizerRouteChildren: OrganizerRouteChildren = {
+  OrganizerCabinetRoute: OrganizerCabinetRouteWithChildren,
+  OrganizerOnboardingRoute: OrganizerOnboardingRoute,
+}
+
+const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
+  OrganizerRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -455,7 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
-  OrganizerRoute: OrganizerRoute,
+  OrganizerRoute: OrganizerRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,

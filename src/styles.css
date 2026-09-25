@@ -179,3 +179,10 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Organizer cabinet: keep the footer clear of the fixed mobile bottom nav. */
+@media (width < 768px) {
+  html.has-bottom-nav body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+}

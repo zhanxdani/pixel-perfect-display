@@ -24,6 +24,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { isPhone } from "@/lib/phone";
 
 export const Route = createFileRoute("/account/profile")({
   head: () => ({
@@ -202,8 +203,6 @@ function PhotoSection() {
 
 /* ---------------- Name, phone, email ---------------- */
 
-const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
-
 function InfoSection() {
   const { user, profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.name ?? "");
@@ -224,11 +223,9 @@ function InfoSection() {
     setNotice(null);
     const cleanName = name.trim();
     const cleanPhone = phone.trim();
-    const digits = cleanPhone.replace(/\D/g, "").length;
     const next: typeof errors = {};
     if (!cleanName) next.name = ru.auth.errors.nameRequired;
-    if (cleanPhone && (!PHONE_RE.test(cleanPhone) || digits < 7 || digits > 15))
-      next.phone = t.info.phoneInvalid;
+    if (cleanPhone && !isPhone(cleanPhone)) next.phone = t.info.phoneInvalid;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import ru from "@/i18n/ru";
+import { cn } from "@/lib/utils";
 
 const t = ru.cabinet.account.profile.photo;
 
@@ -22,17 +23,22 @@ const MAX_ZOOM = 3;
 type Offset = { x: number; y: number };
 
 /**
- * Crop dialog: the image covers a circular viewport; the user drags it and
+ * Crop dialog: the image covers a circular (or rounded-square) viewport; the user drags it and
  * zooms, and gets back a square WebP (JPEG fallback) of the visible area.
  */
 export function AvatarCropDialog({
   file,
   onCancel,
   onConfirm,
+  title = t.cropTitle,
+  shape = "circle",
 }: {
   file: File | null;
   onCancel: () => void;
   onConfirm: (blob: Blob) => Promise<void>;
+  title?: string;
+  /** Visual crop frame; the output is always a square image. */
+  shape?: "circle" | "rounded";
 }) {
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [error, setError] = useState(false);
@@ -125,13 +131,16 @@ export function AvatarCropDialog({
     <Dialog open={!!file} onOpenChange={(open) => !open && !saving && onCancel()}>
       <DialogContent className="max-w-[400px] rounded-[16px]">
         <DialogHeader>
-          <DialogTitle className="text-[20px]">{t.cropTitle}</DialogTitle>
+          <DialogTitle className="text-[20px]">{title}</DialogTitle>
           <DialogDescription>{t.cropHint}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col items-center gap-6 py-2">
           <div
-            className="relative touch-none select-none overflow-hidden rounded-full bg-muted ring-1 ring-border"
+            className={cn(
+              "relative touch-none select-none overflow-hidden bg-muted ring-1 ring-border",
+              shape === "circle" ? "rounded-full" : "rounded-[24px]",
+            )}
             style={{ width: VIEWPORT, height: VIEWPORT, cursor: image ? "grab" : "default" }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
