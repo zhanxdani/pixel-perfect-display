@@ -16,15 +16,19 @@ import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationBu
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
-import { cabinetPath, emailRedirectUrl, useAuth } from "@/lib/auth";
+import { cabinetPath, emailRedirectUrl, safeRedirect, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 type SignupRole = "tourist" | "organizer";
 
 export const Route = createFileRoute("/register")({
-  validateSearch: (search: Record<string, unknown>): { role?: SignupRole } => {
+  validateSearch: (search: Record<string, unknown>): { role?: SignupRole; redirect?: string } => {
     const role = search["role"];
-    return role === "organizer" || role === "tourist" ? { role } : {};
+    const redirect = safeRedirect(search["redirect"]);
+    return {
+      ...(role === "organizer" || role === "tourist" ? { role } : {}),
+      ...(redirect ? { redirect } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -66,9 +70,10 @@ function RegisterPage() {
   // Already signed in — nothing to register.
   useEffect(() => {
     if (!authLoading && user && profile && !sentTo) {
-      void navigate({ to: cabinetPath[profile.role], replace: true });
+      if (search.redirect) void navigate({ href: search.redirect, replace: true });
+      else void navigate({ to: cabinetPath[profile.role], replace: true });
     }
-  }, [authLoading, user, profile, sentTo, navigate]);
+  }, [authLoading, user, profile, sentTo, search.redirect, navigate]);
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -92,7 +97,11 @@ function RegisterPage() {
       email: cleanEmail,
       password,
       options: {
-        emailRedirectTo: emailRedirectUrl("/login"),
+        // The confirmation link signs the user in on /login, which then
+        // returns them to the page they came from.
+        emailRedirectTo: emailRedirectUrl(
+          search.redirect ? `/login?redirect=${encodeURIComponent(search.redirect)}` : "/login",
+        ),
         // The database trigger reads this and only accepts tourist/organizer.
         data: { role, name: name.trim() },
       },
@@ -115,7 +124,7 @@ function RegisterPage() {
     setSentTo(cleanEmail);
   };
 
-  if (sentTo) return <CheckEmail email={sentTo} />;
+  if (sentTo) return <CheckEmail email={sentTo} redirect={search.redirect} />;
 
   return (
     <AuthLayout title={ru.auth.register.title} subtitle={ru.auth.register.subtitle} wide>
@@ -236,7 +245,11 @@ function RegisterPage() {
 
           <p className="text-center text-[15px] text-muted-foreground">
             {ru.auth.register.haveAccount}{" "}
-            <Link to="/login" className="font-semibold text-primary hover:underline">
+            <Link
+              to="/login"
+              search={search.redirect ? { redirect: search.redirect } : {}}
+              className="font-semibold text-primary hover:underline"
+            >
               {ru.auth.register.loginLink}
             </Link>
           </p>
@@ -246,7 +259,7 @@ function RegisterPage() {
   );
 }
 
-function CheckEmail({ email }: { email: string }) {
+function CheckEmail({ email, redirect }: { email: string; redirect?: string | undefined }) {
   const [before, after] = ru.auth.checkEmail.text.split("{email}");
   return (
     <AuthLayout title={ru.auth.checkEmail.title}>
@@ -265,6 +278,7 @@ function CheckEmail({ email }: { email: string }) {
         </div>
         <Link
           to="/login"
+          search={redirect ? { redirect } : {}}
           className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
           {ru.auth.checkEmail.toLogin}

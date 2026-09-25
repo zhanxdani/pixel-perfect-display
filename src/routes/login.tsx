@@ -131,7 +131,11 @@ function LoginPage() {
 
           <p className="text-center text-[15px] text-muted-foreground">
             {ru.auth.login.noAccount}{" "}
-            <Link to="/register" className="font-semibold text-primary hover:underline">
+            <Link
+              to="/register"
+              search={redirect ? { redirect } : {}}
+              className="font-semibold text-primary hover:underline"
+            >
               {ru.auth.login.registerLink}
             </Link>
           </p>
