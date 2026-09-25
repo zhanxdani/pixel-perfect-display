@@ -1,0 +1,776 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  Plus,
+  Send,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
+import ru from "@/i18n/ru";
+import { useAuth } from "@/lib/auth";
+import { useRegions } from "@/lib/organizer";
+import {
+  MAX_PHOTOS,
+  emptyDraft,
+  tourErrorMessage,
+  uploadTourPhoto,
+  useCategories,
+  useLocations,
+  useSaveTour,
+  useSubmitTour,
+  type EditableTour,
+  type TourDraft,
+} from "@/lib/tours";
+import { cn } from "@/lib/utils";
+
+const t = ru.tourEditor;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
+type Errors = Partial<Record<keyof TourDraft, string>>;
+
+const textareaClass =
+  "w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
+const selectClass =
+  "h-12 w-full appearance-none rounded-[12px] border border-input bg-card px-4 pr-11 text-[16px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+
+const isInt = (v: string) => v.trim() === "" || /^\d+$/.test(v.trim());
+
+export function TourEditor({
+  tour,
+  initialError,
+}: {
+  tour: EditableTour | null;
+  /** Error to show on mount (a failed submit right after the first save of a new tour). */
+  initialError?: string | undefined;
+}) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const save = useSaveTour();
+  const submit = useSubmitTour();
+  const [draft, setDraft] = useState<TourDraft>(tour ?? emptyDraft);
+  const [errors, setErrors] = useState<Errors>({});
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(
+    initialError ? { tone: "error", text: initialError } : null,
+  );
+
+  const status = tour?.status ?? "draft";
+  const canSubmit = status === "draft" || status === "rejected";
+  const set = <K extends keyof TourDraft>(key: K, value: TourDraft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setErrors((e) => {
+      if (!(key in e)) return e;
+      const { [key]: _cleared, ...rest } = e;
+      return rest;
+    });
+  };
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (draft.title.trim().length < 3) e.title = t.titleShort;
+    if (!draft.price_kgs.trim()) e.price_kgs = t.required;
+    for (const k of [
+      "price_kgs",
+      "duration_hours",
+      "min_participants",
+      "max_participants",
+      "min_age",
+    ] as const) {
+      if (!isInt(draft[k])) e[k] = t.numberInvalid;
+    }
+    const min = Number(draft.min_participants || 0);
+    const max = Number(draft.max_participants || 0);
+    if (draft.min_participants && draft.max_participants && max < min)
+      e.max_participants = t.participantsRange;
+    return e;
+  };
+
+  /** Saves and returns the tour id, or null on failure. */
+  const persist = async (): Promise<string | null> => {
+    setNotice(null);
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length > 0) {
+      setNotice({ tone: "error", text: Object.values(e)[0]! });
+      return null;
+    }
+    try {
+      const id = await save.mutateAsync({ id: tour?.id ?? null, draft });
+      return id;
+    } catch (err) {
+      setNotice({ tone: "error", text: tourErrorMessage(err) });
+      return null;
+    }
+  };
+
+  const onSave = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const id = await persist();
+    if (!id) return;
+    if (!tour) {
+      void navigate({ to: "/organizer/tours/$tourId/edit", params: { tourId: id }, replace: true });
+      return;
+    }
+    setNotice({ tone: "success", text: t.saved });
+  };
+
+  const onSubmitForReview = async () => {
+    const id = await persist();
+    if (!id) return;
+    try {
+      await submit.mutateAsync(id);
+      void navigate({ to: "/organizer/tours" });
+    } catch (err) {
+      const hint = (err as { hint?: string } | null)?.hint;
+      if (!tour) {
+        // The tour now exists: continue on its edit page, carrying the error along.
+        void navigate({
+          to: "/organizer/tours/$tourId/edit",
+          params: { tourId: id },
+          search: hint ? { submitError: hint } : {},
+          replace: true,
+        });
+        return;
+      }
+      setNotice({ tone: "error", text: tourErrorMessage(err) });
+    }
+  };
+
+  if (!user) return null;
+  const busy = save.isPending || submit.isPending;
+
+  return (
+    <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
+      <div>
+        <Link
+          to="/organizer/tours"
+          className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t.back}
+        </Link>
+        <h1 className="h2-display mt-3 text-foreground">{tour ? t.editTitle : t.newTitle}</h1>
+      </div>
+
+      {status === "published" || status === "hidden" ? (
+        <FormAlert tone="error">{t.republishWarning}</FormAlert>
+      ) : status === "pending_review" ? (
+        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
+          {t.pendingNote}
+        </p>
+      ) : status === "rejected" && tour?.rejection_reason ? (
+        <FormAlert tone="error">
+          {t.rejectedNote.replace("{reason}", tour.rejection_reason)}
+        </FormAlert>
+      ) : null}
+
+      <Section title={t.sections.main}>
+        <Field id="tr-title" label={t.title} error={errors.title}>
+          <TextInput
+            id="tr-title"
+            placeholder={t.titlePlaceholder}
+            value={draft.title}
+            maxLength={120}
+            onChange={(e) => set("title", e.target.value)}
+            aria-invalid={!!errors.title}
+          />
+        </Field>
+        <Field id="tr-short" label={t.shortDescription} hint={t.shortDescriptionHint}>
+          <textarea
+            id="tr-short"
+            rows={2}
+            maxLength={300}
+            value={draft.short_description}
+            onChange={(e) => set("short_description", e.target.value)}
+            className={textareaClass}
+          />
+        </Field>
+        <Field id="tr-descr" label={t.description}>
+          <textarea
+            id="tr-descr"
+            rows={7}
+            maxLength={5000}
+            value={draft.description}
+            onChange={(e) => set("description", e.target.value)}
+            className={textareaClass}
+          />
+        </Field>
+        <CategoriesPicker value={draft.category_ids} onChange={(v) => set("category_ids", v)} />
+        <LocationsPicker value={draft.location_ids} onChange={(v) => set("location_ids", v)} />
+      </Section>
+
+      <Section title={t.sections.photos}>
+        <PhotosEditor userId={user.id} value={draft.photos} onChange={(v) => set("photos", v)} />
+      </Section>
+
+      <Section title={t.sections.logistics}>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <SelectField
+            id="tr-format"
+            label={t.format}
+            value={draft.format}
+            onChange={(v) => set("format", v as TourDraft["format"])}
+            options={[
+              ["group", t.formatGroup],
+              ["individual", t.formatIndividual],
+            ]}
+          />
+          <SelectField
+            id="tr-difficulty"
+            label={t.difficulty}
+            value={draft.difficulty}
+            onChange={(v) => set("difficulty", v as TourDraft["difficulty"])}
+            options={[
+              ["easy", ru.tourPage.difficulty.easy],
+              ["medium", ru.tourPage.difficulty.medium],
+              ["hard", ru.tourPage.difficulty.hard],
+            ]}
+          />
+          <NumberField
+            id="tr-price"
+            label={t.price}
+            value={draft.price_kgs}
+            error={errors.price_kgs}
+            onChange={(v) => set("price_kgs", v)}
+          />
+          <NumberField
+            id="tr-duration"
+            label={t.duration}
+            hint={t.durationHint}
+            value={draft.duration_hours}
+            error={errors.duration_hours}
+            onChange={(v) => set("duration_hours", v)}
+          />
+          <NumberField
+            id="tr-min"
+            label={t.minParticipants}
+            value={draft.min_participants}
+            error={errors.min_participants}
+            onChange={(v) => set("min_participants", v)}
+          />
+          <NumberField
+            id="tr-max"
+            label={t.maxParticipants}
+            value={draft.max_participants}
+            error={errors.max_participants}
+            onChange={(v) => set("max_participants", v)}
+          />
+          <NumberField
+            id="tr-age"
+            label={t.minAge}
+            value={draft.min_age}
+            error={errors.min_age}
+            onChange={(v) => set("min_age", v)}
+          />
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="tr-start" label={t.startPoint}>
+            <TextInput
+              id="tr-start"
+              value={draft.start_point}
+              maxLength={200}
+              onChange={(e) => set("start_point", e.target.value)}
+            />
+          </Field>
+          <Field id="tr-end" label={t.endPoint}>
+            <TextInput
+              id="tr-end"
+              value={draft.end_point}
+              maxLength={200}
+              onChange={(e) => set("end_point", e.target.value)}
+            />
+          </Field>
+        </div>
+        <Field id="tr-req" label={t.requirements}>
+          <textarea
+            id="tr-req"
+            rows={3}
+            maxLength={2000}
+            value={draft.requirements}
+            onChange={(e) => set("requirements", e.target.value)}
+            className={textareaClass}
+          />
+        </Field>
+      </Section>
+
+      <Section title={t.sections.program}>
+        <DaysEditor value={draft.days} onChange={(v) => set("days", v)} />
+      </Section>
+
+      <Section title={t.sections.details}>
+        <div className="grid gap-5 md:grid-cols-3">
+          {(
+            [
+              ["included", t.included],
+              ["not_included", t.notIncluded],
+              ["what_to_bring", t.whatToBring],
+            ] as const
+          ).map(([key, label]) => (
+            <Field key={key} id={`tr-${key}`} label={label} hint={t.listHint}>
+              <textarea
+                id={`tr-${key}`}
+                rows={5}
+                value={draft[key]}
+                onChange={(e) => set(key, e.target.value)}
+                className={textareaClass}
+              />
+            </Field>
+          ))}
+        </div>
+      </Section>
+
+      <div className="sticky bottom-16 z-10 -mx-5 flex flex-col gap-3 border-t border-border bg-background/95 px-5 py-4 backdrop-blur md:bottom-0 md:mx-0 md:rounded-[16px] md:border md:bg-card md:px-6">
+        {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <SubmitButton
+            loading={save.isPending && !submit.isPending}
+            disabled={busy}
+            className="sm:w-auto sm:px-6"
+          >
+            {tour ? t.saveChanges : t.save}
+          </SubmitButton>
+          {canSubmit ? (
+            <button
+              type="button"
+              onClick={onSubmitForReview}
+              disabled={busy}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-primary bg-card px-6 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            >
+              {submit.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              {t.submit}
+            </button>
+          ) : null}
+          {tour ? (
+            <Link
+              to="/tours/$slug"
+              params={{ slug: tour.slug }}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline sm:ml-auto"
+            >
+              {t.preview}
+              <ExternalLink className="h-4 w-4" />
+            </Link>
+          ) : null}
+        </div>
+        {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
+      </div>
+    </form>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <FormCard className="flex flex-col gap-5">
+      <h2 className="h3-display text-foreground">{title}</h2>
+      {children}
+    </FormCard>
+  );
+}
+
+function NumberField({
+  id,
+  label,
+  hint,
+  value,
+  error,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  error?: string | undefined;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <Field id={id} label={label} hint={hint} error={error}>
+      <TextInput
+        id={id}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ""))}
+        aria-invalid={!!error}
+      />
+    </Field>
+  );
+}
+
+function SelectField({
+  id,
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: [string, string][];
+}) {
+  return (
+    <Field id={id} label={label}>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={selectClass}
+        >
+          {options.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+      </div>
+    </Field>
+  );
+}
+
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex h-9 items-center rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150",
+        selected
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-border bg-card text-foreground hover:bg-secondary",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+const toggle = (list: string[], id: string) =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+
+function CategoriesPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const categories = useCategories();
+  if (!categories.data?.length) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[15px] font-semibold text-foreground">{t.categories}</span>
+      <div className="flex flex-wrap gap-2">
+        {categories.data.map((c) => (
+          <Chip
+            key={c.id}
+            selected={value.includes(c.id)}
+            onClick={() => onChange(toggle(value, c.id))}
+          >
+            {c.name_ru}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LocationsPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const regions = useRegions();
+  const locations = useLocations();
+  const [region, setRegion] = useState("");
+  const byId = useMemo(
+    () => new Map((locations.data ?? []).map((l) => [l.id, l])),
+    [locations.data],
+  );
+  const inRegion = (locations.data ?? []).filter((l) => l.region_id === region);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <span className="text-[15px] font-semibold text-foreground">{t.locations}</span>
+        <p className="text-[14px] text-muted-foreground">{t.locationsHint}</p>
+      </div>
+      {value.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {value.map((id) => (
+            <Chip key={id} selected onClick={() => onChange(toggle(value, id))}>
+              {byId.get(id)?.name_ru ?? "…"} ×
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+      <div className="relative max-w-sm">
+        <select
+          aria-label={t.pickRegion}
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+          className={cn(selectClass, !region && "text-muted-foreground")}
+        >
+          <option value="">{t.pickRegion}</option>
+          {(regions.data ?? []).map((r) => (
+            <option key={r.id} value={r.id} className="text-foreground">
+              {r.name_ru}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+      </div>
+      {region ? (
+        <div className="flex flex-wrap gap-2">
+          {inRegion.map((l) => (
+            <Chip
+              key={l.id}
+              selected={value.includes(l.id)}
+              onClick={() => onChange(toggle(value, l.id))}
+            >
+              {l.name_ru}
+            </Chip>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DaysEditor({
+  value,
+  onChange,
+}: {
+  value: TourDraft["days"];
+  onChange: (v: TourDraft["days"]) => void;
+}) {
+  const update = (i: number, patch: Partial<TourDraft["days"][number]>) =>
+    onChange(value.map((d, j) => (j === i ? { ...d, ...patch } : d)));
+  return (
+    <div className="flex flex-col gap-4">
+      {value.map((d, i) => (
+        <div key={i} className="flex flex-col gap-3 rounded-[12px] border border-border p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-semibold uppercase tracking-wide text-primary">
+              {ru.tourPage.day.replace("{n}", String(i + 1))}
+            </span>
+            {value.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((_, j) => j !== i))}
+                aria-label={t.removeDay}
+                className="flex h-9 w-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-destructive/5 hover:text-destructive"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            ) : null}
+          </div>
+          <TextInput
+            aria-label={t.dayTitle}
+            placeholder={t.dayTitle}
+            value={d.title}
+            maxLength={200}
+            onChange={(e) => update(i, { title: e.target.value })}
+          />
+          <textarea
+            aria-label={t.dayDescription}
+            placeholder={t.dayDescription}
+            rows={3}
+            maxLength={3000}
+            value={d.description}
+            onChange={(e) => update(i, { description: e.target.value })}
+            className={textareaClass}
+          />
+        </div>
+      ))}
+      {value.length < 30 ? (
+        <button
+          type="button"
+          onClick={() => onChange([...value, { title: "", description: "" }])}
+          className="inline-flex h-11 items-center gap-2 self-start rounded-[12px] border border-dashed border-border px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+        >
+          <Plus className="h-4 w-4" />
+          {t.addDay}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function PhotosEditor({
+  userId,
+  value,
+  onChange,
+}: {
+  userId: string;
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const latest = useRef(value);
+  latest.current = value;
+
+  const onPick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    setError(null);
+    const room = MAX_PHOTOS - latest.current.length;
+    const photo = ru.cabinet.account.profile.photo;
+    const badType = files.some((f) => !PHOTO_TYPES.includes(f.type));
+    const tooBig = files.some((f) => PHOTO_TYPES.includes(f.type) && f.size > PHOTO_MAX_BYTES);
+    const accepted = files.filter((f) => PHOTO_TYPES.includes(f.type) && f.size <= PHOTO_MAX_BYTES);
+    if (badType || tooBig)
+      setError([badType && photo.badType, tooBig && photo.tooBig].filter(Boolean).join(". "));
+    const batch = accepted.slice(0, Math.max(0, room));
+    setUploading(batch.length);
+    for (const file of batch) {
+      try {
+        const url = await uploadTourPhoto(userId, file);
+        onChange([...latest.current, url]);
+        latest.current = [...latest.current, url];
+      } catch {
+        setError(ru.auth.errors.generic);
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  };
+
+  const move = (i: number, dir: -1 | 1) => {
+    const next = [...value];
+    const j = i + dir;
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    onChange(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[14px] text-muted-foreground">
+        {t.photosHint.replace("{max}", String(MAX_PHOTOS))}
+      </p>
+      {error ? <p className="text-[14px] text-destructive">{error}</p> : null}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {value.map((url, i) => (
+          <li
+            key={url}
+            className="group relative aspect-[4/3] overflow-hidden rounded-[12px] border border-border bg-muted"
+          >
+            <img src={url} alt="" className="h-full w-full object-cover" />
+            {i === 0 ? (
+              <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[12px] font-semibold text-primary-foreground">
+                <Star className="h-3 w-3" />
+                {t.cover}
+              </span>
+            ) : null}
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-foreground/60 p-1.5">
+              <div className="flex gap-1">
+                <IconButton label={t.moveLeft} disabled={i === 0} onClick={() => move(i, -1)}>
+                  <ChevronLeft className="h-4 w-4" />
+                </IconButton>
+                <IconButton
+                  label={t.moveRight}
+                  disabled={i === value.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </IconButton>
+                {i > 0 ? (
+                  <IconButton
+                    label={t.makeCover}
+                    onClick={() => onChange([url, ...value.filter((u) => u !== url)])}
+                  >
+                    <Star className="h-4 w-4" />
+                  </IconButton>
+                ) : null}
+              </div>
+              <IconButton
+                label={t.removePhoto}
+                onClick={() => onChange(value.filter((u) => u !== url))}
+              >
+                <Trash2 className="h-4 w-4" />
+              </IconButton>
+            </div>
+          </li>
+        ))}
+        {uploading > 0 ? (
+          <li className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-border text-[13px] text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            {t.uploading}
+          </li>
+        ) : null}
+        {value.length + uploading < MAX_PHOTOS ? (
+          <li>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-border text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+            >
+              <ImagePlus className="h-6 w-6" />
+              {t.addPhotos}
+            </button>
+          </li>
+        ) : null}
+      </ul>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept={PHOTO_TYPES.join(",")}
+        onChange={onPick}
+        className="hidden"
+      />
+    </div>
+  );
+}
+
+function IconButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-8 w-8 items-center justify-center rounded-[8px] text-card transition-colors duration-150 hover:bg-card/20 disabled:opacity-40"
+    >
+      {children}
+    </button>
+  );
+}

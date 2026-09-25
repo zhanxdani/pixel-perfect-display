@@ -1,0 +1,351 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import ru from "@/i18n/ru";
+import { useAuth } from "@/lib/auth";
+
+export type TourFormat = "group" | "individual";
+export type TourDifficulty = "easy" | "medium" | "hard";
+
+type Media = { url: string; is_cover: boolean; sort_order: number };
+
+export function sortMedia(media: Media[] | null | undefined) {
+  return [...(media ?? [])].sort(
+    (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
+  );
+}
+
+/* ---------------- Formatting ---------------- */
+
+function plural(n: number, one: string, few: string, many: string) {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+/** 72 → «3 дня», 9 → «9 часов». */
+export function formatDuration(hours: number) {
+  if (hours >= 24 && hours % 24 === 0) {
+    const d = hours / 24;
+    return `${d} ${plural(d, "день", "дня", "дней")}`;
+  }
+  return `${hours} ${plural(hours, "час", "часа", "часов")}`;
+}
+
+/* ---------------- Catalog ---------------- */
+
+export type CatalogTour = {
+  id: string;
+  slug: string;
+  title: string;
+  short_description: string | null;
+  price_kgs: number;
+  duration_hours: number | null;
+  format: TourFormat;
+  average_rating: number;
+  total_reviews: number;
+  published_at: string | null;
+  cover_url: string | null;
+  organizer: { display_name: string; slug: string } | null;
+  region_ids: string[];
+  location_names: string[];
+};
+
+export function useCatalogTours() {
+  return useQuery({
+    queryKey: ["catalog"],
+    queryFn: async (): Promise<CatalogTour[]> => {
+      const { data, error } = await supabase
+        .from("tours")
+        .select(
+          "id, slug, title, short_description, price_kgs, duration_hours, format, average_rating, total_reviews, published_at, organizer_profiles(display_name, slug), tour_media(url, is_cover, sort_order), tour_locations(locations(name_ru, region_id))",
+        )
+        // RLS also shows an organizer their own drafts; the catalog is public tours only.
+        .eq("status", "published")
+        .is("deleted_at", null)
+        .order("published_at", { ascending: false });
+      if (error) throw error;
+      return data.map((t) => {
+        const locations = (t.tour_locations ?? [])
+          .map((l) => l.locations)
+          .filter((l): l is { name_ru: string; region_id: string } => !!l);
+        return {
+          id: t.id,
+          slug: t.slug,
+          title: t.title,
+          short_description: t.short_description,
+          price_kgs: t.price_kgs,
+          duration_hours: t.duration_hours,
+          format: t.format as TourFormat,
+          average_rating: Number(t.average_rating),
+          total_reviews: t.total_reviews,
+          published_at: t.published_at,
+          cover_url: sortMedia(t.tour_media)[0]?.url ?? null,
+          organizer: t.organizer_profiles ?? null,
+          region_ids: [...new Set(locations.map((l) => l.region_id))],
+          location_names: locations.map((l) => l.name_ru),
+        };
+      });
+    },
+  });
+}
+
+/* ---------------- Reference data ---------------- */
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ["categories"],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, name_ru")
+        .eq("is_active", true)
+        .order("sort_order");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useLocations() {
+  return useQuery({
+    queryKey: ["locations"],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("locations")
+        .select("id, name_ru, region_id")
+        .order("name_ru");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/* ---------------- Organizer: editing ---------------- */
+
+export type TourDraft = {
+  title: string;
+  short_description: string;
+  description: string;
+  format: TourFormat;
+  start_point: string;
+  end_point: string;
+  duration_hours: string;
+  min_participants: string;
+  max_participants: string;
+  price_kgs: string;
+  difficulty: TourDifficulty;
+  min_age: string;
+  requirements: string;
+  included: string;
+  not_included: string;
+  what_to_bring: string;
+  days: { title: string; description: string }[];
+  photos: string[];
+  category_ids: string[];
+  location_ids: string[];
+};
+
+export type EditableTour = TourDraft & {
+  id: string;
+  slug: string;
+  status: string;
+  rejection_reason: string | null;
+};
+
+export const emptyDraft: TourDraft = {
+  title: "",
+  short_description: "",
+  description: "",
+  format: "group",
+  start_point: "",
+  end_point: "",
+  duration_hours: "",
+  min_participants: "",
+  max_participants: "",
+  price_kgs: "",
+  difficulty: "easy",
+  min_age: "",
+  requirements: "",
+  included: "",
+  not_included: "",
+  what_to_bring: "",
+  days: [{ title: "", description: "" }],
+  photos: [],
+  category_ids: [],
+  location_ids: [],
+};
+
+const lines = (v: string) =>
+  v
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+const num = (v: string) => (v.trim() === "" ? null : Number(v));
+const str = (n: number | null) => (n === null || n === undefined ? "" : String(n));
+
+export function useEditableTour(tourId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["organizer", user?.id ?? null, "tour", tourId],
+    enabled: !!user && !!tourId,
+    queryFn: async (): Promise<EditableTour | null> => {
+      const { data: t, error } = await supabase
+        .from("tours")
+        .select(
+          "*, tour_days(day_number, title, description), tour_media(url, is_cover, sort_order), tour_categories(category_id), tour_locations(location_id)",
+        )
+        .eq("id", tourId!)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (error) throw error;
+      if (!t) return null;
+      const days = [...(t.tour_days ?? [])]
+        .sort((a, b) => a.day_number - b.day_number)
+        .map((d) => ({ title: d.title ?? "", description: d.description ?? "" }));
+      return {
+        id: t.id,
+        slug: t.slug,
+        status: t.status,
+        rejection_reason: t.rejection_reason,
+        title: t.title,
+        short_description: t.short_description ?? "",
+        description: t.description ?? "",
+        format: t.format as TourFormat,
+        start_point: t.start_point ?? "",
+        end_point: t.end_point ?? "",
+        duration_hours: str(t.duration_hours),
+        min_participants: str(t.min_participants),
+        max_participants: str(t.max_participants),
+        price_kgs: str(t.price_kgs),
+        difficulty: t.difficulty as TourDifficulty,
+        min_age: str(t.min_age),
+        requirements: t.requirements ?? "",
+        included: (t.included ?? []).join("\n"),
+        not_included: (t.not_included ?? []).join("\n"),
+        what_to_bring: (t.what_to_bring ?? []).join("\n"),
+        days: days.length > 0 ? days : [{ title: "", description: "" }],
+        photos: sortMedia(t.tour_media).map((m) => m.url),
+        category_ids: (t.tour_categories ?? []).map((c) => c.category_id),
+        location_ids: (t.tour_locations ?? []).map((l) => l.location_id),
+      };
+    },
+  });
+}
+
+export function draftToPayload(d: TourDraft) {
+  return {
+    title: d.title.trim(),
+    short_description: d.short_description.trim(),
+    description: d.description.trim(),
+    format: d.format,
+    start_point: d.start_point.trim(),
+    end_point: d.end_point.trim(),
+    duration_hours: num(d.duration_hours),
+    min_participants: num(d.min_participants),
+    max_participants: num(d.max_participants),
+    price_kgs: num(d.price_kgs),
+    difficulty: d.difficulty,
+    min_age: num(d.min_age),
+    requirements: d.requirements.trim(),
+    included: lines(d.included),
+    not_included: lines(d.not_included),
+    what_to_bring: lines(d.what_to_bring),
+    days: d.days,
+    photos: d.photos,
+    category_ids: d.category_ids,
+    location_ids: d.location_ids,
+  };
+}
+
+export function useSaveTour() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, draft }: { id: string | null; draft: TourDraft }) => {
+      const { data, error } = await supabase.rpc("save_tour", {
+        _tour_id: id,
+        _data: draftToPayload(draft),
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["organizer", user?.id ?? null] });
+      void qc.invalidateQueries({ queryKey: ["catalog"] });
+    },
+  });
+}
+
+export function useSubmitTour() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc("submit_tour_for_review", { _tour_id: id });
+      if (error) throw error;
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["organizer", user?.id ?? null] }),
+  });
+}
+
+/** save_tour / submit_tour_for_review raise errors with a machine-readable `hint`. */
+export function tourErrorMessage(error: unknown): string {
+  const hint = (error as { hint?: string } | null)?.hint ?? "";
+  const messages: Record<string, string> = ru.tourEditor.errors;
+  return messages[hint] ?? ru.auth.errors.generic;
+}
+
+/* ---------------- Photos ---------------- */
+
+export const TOUR_MEDIA_BUCKET = "tour-media";
+export const MAX_PHOTOS = 10;
+const MAX_SIDE = 1600;
+
+/** Downscale to at most 1600px on the long side and re-encode as WebP (JPEG fallback). */
+export async function preparePhoto(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = reject;
+      i.src = url;
+    });
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(
+        (webp) =>
+          webp && webp.type === "image/webp"
+            ? resolve(webp)
+            : canvas.toBlob(resolve, "image/jpeg", 0.85),
+        "image/webp",
+        0.85,
+      ),
+    );
+    return blob ?? file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function uploadTourPhoto(userId: string, file: File) {
+  const blob = await preparePhoto(file);
+  const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+  const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage
+    .from(TOUR_MEDIA_BUCKET)
+    .upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false });
+  if (error) throw error;
+  return supabase.storage.from(TOUR_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}

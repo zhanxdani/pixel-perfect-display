@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { StatusBadge } from "@/components/organizer/StatusBadge";
@@ -20,6 +20,7 @@ import {
   useTourActions,
   type OrganizerTour,
 } from "@/lib/organizer";
+import { tourErrorMessage, useSubmitTour } from "@/lib/tours";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/")({
   head: () => ({
@@ -40,6 +41,7 @@ function ToursPage() {
   const organizer = useMyOrganizer();
   const tours = useOrganizerTours(organizer.data?.id);
   const { setHidden, remove } = useTourActions();
+  const submit = useSubmitTour();
   const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -49,6 +51,11 @@ function ToursPage() {
       { id: tour.id, hidden: tour.status === "published" },
       { onError: () => setActionError(t.actionError) },
     );
+  };
+
+  const sendToReview = (tour: OrganizerTour) => {
+    setActionError(null);
+    submit.mutate(tour.id, { onError: (e) => setActionError(tourErrorMessage(e)) });
   };
 
   const confirmDelete = () => {
@@ -107,9 +114,11 @@ function ToursPage() {
                 tour={tour}
                 busy={
                   (setHidden.isPending && setHidden.variables?.id === tour.id) ||
-                  (remove.isPending && remove.variables === tour.id)
+                  (remove.isPending && remove.variables === tour.id) ||
+                  (submit.isPending && submit.variables === tour.id)
                 }
                 onToggle={() => toggle(tour)}
+                onSubmit={() => sendToReview(tour)}
                 onDelete={() => setToDelete(tour)}
               />
             </li>
@@ -158,11 +167,13 @@ function TourCard({
   tour,
   busy,
   onToggle,
+  onSubmit,
   onDelete,
 }: {
   tour: OrganizerTour;
   busy: boolean;
   onToggle: () => void;
+  onSubmit: () => void;
   onDelete: () => void;
 }) {
   // A hidden tour can be shown again only if moderation already approved it
@@ -208,6 +219,17 @@ function TourCard({
             <Pencil className="h-4 w-4" />
             {t.edit}
           </Link>
+          {tour.status === "draft" || tour.status === "rejected" ? (
+            <button
+              type="button"
+              onClick={onSubmit}
+              disabled={busy}
+              className={`${actionClass} text-foreground hover:bg-secondary`}
+            >
+              <Send className="h-4 w-4" />
+              {t.submit}
+            </button>
+          ) : null}
           {canToggle ? (
             <button
               type="button"
