@@ -656,6 +656,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_booking_status: {
+        Args: { booking_id: string; new_status: string; reason?: string }
+        Returns: undefined
+      }
+      create_booking: {
+        Args: {
+          comment: string
+          contact_email: string
+          contact_name: string
+          contact_phone: string
+          desired_date: string
+          participants_count: number
+          tour_id: string
+        }
+        Returns: string
+      }
       delete_own_account: { Args: never; Returns: undefined }
       get_my_organizer_profile: {
         Args: never
@@ -725,6 +741,7 @@ export type Database = {
       }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      tour_owner_id: { Args: { _tour_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never
