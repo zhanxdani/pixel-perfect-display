@@ -140,6 +140,7 @@ const fallbackAuth: AuthState = {
   signOut: async () => {
     await supabase.auth.signOut();
   },
+  refreshProfile: async () => {},
 };
 
 export function useAuth() {
