@@ -1,0 +1,162 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { CalendarDays, ChevronDown, ChevronRight, Inbox, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
+import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
+import { StatusFilter } from "@/components/booking/StatusFilter";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import ru from "@/i18n/ru";
+import {
+  formatBookingDate,
+  useOrganizerBookings,
+  type BookingStatus,
+  type OrganizerBooking,
+} from "@/lib/booking";
+import { useMyOrganizer } from "@/lib/organizer";
+import { cn } from "@/lib/utils";
+
+const t = ru.cabinet.organizer.bookings;
+
+export const Route = createFileRoute("/organizer/_cabinet/bookings")({
+  validateSearch: (search: Record<string, unknown>): { id?: string } =>
+    typeof search["id"] === "string" ? { id: search["id"] } : {},
+  head: () => ({
+    meta: [{ title: `${t.title} — Tourricon` }, { name: "robots", content: "noindex" }],
+  }),
+  component: OrganizerBookingsPage,
+});
+
+const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
+
+function OrganizerBookingsPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const organizer = useMyOrganizer();
+  const bookings = useOrganizerBookings();
+  const [status, setStatus] = useState<BookingStatus | "all">("all");
+  const [tourId, setTourId] = useState<string>("all");
+
+  // The open booking is kept in the URL so it survives refresh and can be linked.
+  const selected = bookings.data?.find((b) => b.id === search.id) ?? null;
+  const select = (id: string | undefined) =>
+    void navigate({ search: id ? { id } : {}, replace: true });
+
+  const tours = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const b of bookings.data ?? []) if (b.tour) map.set(b.tour.id, b.tour.title);
+    return [...map].sort((a, b) => a[1].localeCompare(b[1], "ru"));
+  }, [bookings.data]);
+
+  const byTour = (bookings.data ?? []).filter((b) => tourId === "all" || b.tour?.id === tourId);
+  const counts = useMemo(() => {
+    const c: Partial<Record<BookingStatus | "all", number>> = { all: byTour.length };
+    for (const b of byTour) c[b.status] = (c[b.status] ?? 0) + 1;
+    return c;
+  }, [byTour]);
+  const visible = byTour.filter((b) => status === "all" || b.status === status);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="h2-display text-foreground">{t.title}</h1>
+
+      {bookings.isPending ? (
+        <LoadingBlock />
+      ) : bookings.isError ? (
+        <ErrorBlock onRetry={() => void bookings.refetch()} />
+      ) : bookings.data.length === 0 ? (
+        <div className="flex flex-col items-start gap-4 rounded-[16px] border border-border bg-card p-8 shadow-[var(--shadow-card)] md:p-10">
+          <span className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-secondary text-primary">
+            <Inbox className="h-6 w-6" />
+          </span>
+          <div>
+            <h2 className="h2-display text-foreground">{t.emptyTitle}</h2>
+            <p className="mt-2 max-w-md text-[15px] text-muted-foreground">{t.emptyText}</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            {tours.length > 1 ? (
+              <label className="relative max-w-sm">
+                <span className="sr-only">{t.tourFilter}</span>
+                <select
+                  value={tourId}
+                  onChange={(e) => setTourId(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-[12px] border border-input bg-card px-4 pr-11 text-[15px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                >
+                  <option value="all">{t.allTours}</option>
+                  {tours.map(([id, title]) => (
+                    <option key={id} value={id}>
+                      {title}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              </label>
+            ) : null}
+            <StatusFilter value={status} onChange={setStatus} counts={counts} />
+          </div>
+
+          {visible.length === 0 ? (
+            <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
+              {t.emptyFiltered}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {visible.map((b) => (
+                <li key={b.id}>
+                  <BookingRow booking={b} onOpen={() => select(b.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      <OrganizerBookingSheet
+        booking={selected}
+        organizerName={organizer.data?.display_name ?? ""}
+        onClose={() => select(undefined)}
+      />
+    </div>
+  );
+}
+
+function BookingRow({ booking: b, onOpen }: { booking: OrganizerBooking; onOpen: () => void }) {
+  const isNew = b.status === "new";
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "flex w-full items-center gap-4 rounded-[16px] border bg-card p-4 text-left shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)] md:p-5",
+        isNew ? "border-warning/40" : "border-border",
+      )}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {isNew ? (
+            <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden />
+          ) : null}
+          <span className="text-[16px] font-bold text-foreground">{b.contact_name}</span>
+          <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
+        </div>
+        <p className="truncate text-[15px] text-muted-foreground">
+          {b.tour?.title ?? ru.booking.tourUnavailable}
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-4 w-4" />
+            {formatBookingDate(b.desired_date)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Users className="h-4 w-4" />
+            {ru.booking.people.replace("{count}", String(b.participants_count))}
+          </span>
+          <span>{t.received.replace("{date}", shortDate.format(new Date(b.created_at)))}</span>
+        </div>
+      </div>
+      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
+import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 
 export type BookingStatus = "new" | "accepted" | "rejected" | "completed" | "cancelled";
@@ -19,15 +20,43 @@ export type PublicTour = {
   organizer: { display_name: string; slug: string; logo_url: string | null } | null;
 };
 
+export const BOOKING_STATUSES: BookingStatus[] = [
+  "new",
+  "accepted",
+  "completed",
+  "rejected",
+  "cancelled",
+];
+
+type BookingTour = {
+  id: string;
+  title: string;
+  slug: string;
+  price_kgs: number;
+  cover_url: string | null;
+};
+
 export type MyBooking = {
   id: string;
   status: BookingStatus;
   desired_date: string;
   participants_count: number;
+  comment: string | null;
   cancel_reason: string | null;
   created_at: string;
-  tour: { title: string; slug: string; price_kgs: number } | null;
+  tour: BookingTour | null;
 };
+
+export type OrganizerBooking = MyBooking & {
+  contact_name: string;
+  contact_phone: string;
+  contact_email: string | null;
+  status_changed_at: string | null;
+};
+
+export type OrganizerContacts =
+  Database["public"]["Functions"]["my_booking_organizer_contacts"]["Returns"][number];
+export type BookingHistoryEntry = Database["public"]["Tables"]["booking_status_history"]["Row"];
 
 export type NewBooking = {
   tour_id: string;
@@ -46,6 +75,11 @@ const keys = {
   tour: (slug: string) => ["tour", slug] as const,
   openBooking: (uid: string | null, tourId: string) => ["bookings", uid, "open", tourId] as const,
   mine: (uid: string | null) => ["bookings", uid, "mine"] as const,
+  contacts: (uid: string | null) => ["bookings", uid, "contacts"] as const,
+  reviewed: (uid: string | null) => ["bookings", uid, "reviewed"] as const,
+  organizer: (uid: string | null) => ["bookings", uid, "organizer"] as const,
+  newCount: (uid: string | null) => ["bookings", uid, "new-count"] as const,
+  history: (uid: string | null, id: string) => ["bookings", uid, "history", id] as const,
   all: (uid: string | null) => ["bookings", uid] as const,
 };
 
@@ -114,7 +148,7 @@ export function useMyBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          "id, status, desired_date, participants_count, cancel_reason, created_at, tours(title, slug, price_kgs)",
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, ${TOUR_SELECT}`,
         )
         .eq("tourist_id", uid!)
         .order("created_at", { ascending: false });
@@ -124,12 +158,210 @@ export function useMyBookings() {
         status: b.status as BookingStatus,
         desired_date: b.desired_date,
         participants_count: b.participants_count,
+        comment: b.comment,
         cancel_reason: b.cancel_reason,
         created_at: b.created_at,
-        tour: b.tours ?? null,
+        tour: mapTour(b.tours),
       }));
     },
   });
+}
+
+const TOUR_SELECT = "tours(id, title, slug, price_kgs, tour_media(url, is_cover, sort_order))";
+
+type TourWithMedia = {
+  id: string;
+  title: string;
+  slug: string;
+  price_kgs: number;
+  tour_media: { url: string; is_cover: boolean; sort_order: number }[] | null;
+} | null;
+
+function mapTour(t: TourWithMedia): BookingTour | null {
+  if (!t) return null;
+  const media = [...(t.tour_media ?? [])].sort(
+    (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
+  );
+  return {
+    id: t.id,
+    title: t.title,
+    slug: t.slug,
+    price_kgs: t.price_kgs,
+    cover_url: media[0]?.url ?? null,
+  };
+}
+
+/** Organizer contacts, keyed by booking id (only accepted / completed bookings). */
+export function useMyBookingContacts() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.contacts(uid),
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_booking_organizer_contacts");
+      if (error) throw error;
+      return new Map((data ?? []).map((c) => [c.booking_id, c]));
+    },
+  });
+}
+
+/** Booking ids the tourist has already reviewed. */
+export function useMyReviewedBookingIds() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.reviewed(uid),
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reviews")
+        .select("booking_id")
+        .eq("tourist_id", uid!);
+      if (error) throw error;
+      return new Set(data.map((r) => r.booking_id));
+    },
+  });
+}
+
+/** Bookings on the organizer's tours (RLS limits rows to them): new first, then newest. */
+export function useOrganizerBookings() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.organizer(uid),
+    enabled: !!uid,
+    queryFn: async (): Promise<OrganizerBooking[]> => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select(
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, ${TOUR_SELECT}`,
+        )
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const rows = data.map((b) => ({
+        id: b.id,
+        status: b.status as BookingStatus,
+        desired_date: b.desired_date,
+        participants_count: b.participants_count,
+        comment: b.comment,
+        cancel_reason: b.cancel_reason,
+        created_at: b.created_at,
+        status_changed_at: b.status_changed_at,
+        contact_name: b.contact_name,
+        contact_phone: b.contact_phone,
+        contact_email: b.contact_email,
+        tour: mapTour(b.tours),
+      }));
+      // Stable sort keeps newest-first inside each group.
+      return rows.sort((a, b) => Number(b.status === "new") - Number(a.status === "new"));
+    },
+  });
+}
+
+export function useOrganizerNewBookingsCount() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.newCount(uid),
+    enabled: !!uid,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "new");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
+export function useBookingHistory(bookingId: string | null) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.history(uid, bookingId ?? ""),
+    enabled: !!uid && !!bookingId,
+    queryFn: async (): Promise<BookingHistoryEntry[]> => {
+      const { data, error } = await supabase
+        .from("booking_status_history")
+        .select("*")
+        .eq("booking_id", bookingId!)
+        .order("created_at");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** The only way the UI changes a booking's status. */
+export function useChangeBookingStatus() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; status: BookingStatus; reason?: string }) => {
+      const { error } = await supabase.rpc("change_booking_status", {
+        booking_id: input.id,
+        new_status: input.status,
+        ...(input.reason ? { reason: input.reason } : {}),
+      });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.all(uid) });
+      void qc.invalidateQueries({ queryKey: ["organizer", uid] });
+    },
+  });
+}
+
+/** change_booking_status raises errors with a machine-readable `hint`. */
+export function bookingStatusErrorMessage(error: unknown): string {
+  const hint = (error as { hint?: string } | null)?.hint ?? "";
+  const messages: Record<string, string> = ru.booking.statusErrors;
+  return messages[hint] ?? ru.auth.errors.generic;
+}
+
+/** Today (local) as yyyy-MM-dd, for comparing with desired_date. */
+export function todayISO() {
+  return toISODate(new Date());
+}
+
+/**
+ * Transitions offered in the UI; mirrors change_booking_status (which remains
+ * the authority and rejects anything else).
+ */
+export function allowedActions(
+  b: { status: BookingStatus; desired_date: string },
+  actor: "tourist" | "organizer",
+): BookingStatus[] {
+  const dateReached = todayISO() >= b.desired_date;
+  if (b.status === "new") return actor === "organizer" ? ["accepted", "rejected"] : ["cancelled"];
+  if (b.status === "accepted") return dateReached ? ["completed", "cancelled"] : ["cancelled"];
+  return [];
+}
+
+/** yyyy-MM-dd → local Date (avoids the UTC shift of `new Date("yyyy-MM-dd")`). */
+export function parseISODate(value: string) {
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+}
+
+const longDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+export function formatBookingDate(value: string) {
+  return longDate.format(parseISODate(value));
+}
+
+/** wa.me link with a prefilled message; null if the phone has no digits. */
+export function whatsappLink(phone: string, text: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
 export function useCreateBooking() {
