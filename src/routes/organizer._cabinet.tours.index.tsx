@@ -1,0 +1,240 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { StatusBadge } from "@/components/organizer/StatusBadge";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import ru from "@/i18n/ru";
+import {
+  formatPrice,
+  useMyOrganizer,
+  useOrganizerTours,
+  useTourActions,
+  type OrganizerTour,
+} from "@/lib/organizer";
+
+export const Route = createFileRoute("/organizer/_cabinet/tours/")({
+  head: () => ({
+    meta: [
+      { title: `${ru.cabinet.organizer.tours.title} — Tourricon` },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: ToursPage,
+});
+
+const t = ru.cabinet.organizer.tours;
+
+const createButtonClass =
+  "inline-flex h-11 items-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
+
+function ToursPage() {
+  const organizer = useMyOrganizer();
+  const tours = useOrganizerTours(organizer.data?.id);
+  const { setHidden, remove } = useTourActions();
+  const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const toggle = (tour: OrganizerTour) => {
+    setActionError(null);
+    setHidden.mutate(
+      { id: tour.id, hidden: tour.status === "published" },
+      { onError: () => setActionError(t.actionError) },
+    );
+  };
+
+  const confirmDelete = () => {
+    if (!toDelete) return;
+    setActionError(null);
+    remove.mutate(toDelete.id, {
+      onSuccess: () => setToDelete(null),
+      onError: () => {
+        setToDelete(null);
+        setActionError(t.actionError);
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="h2-display text-foreground">{t.title}</h1>
+        {tours.data && tours.data.length > 0 ? (
+          <Link to="/organizer/tours/new" className={createButtonClass}>
+            <Plus className="h-5 w-5" />
+            {t.create}
+          </Link>
+        ) : null}
+      </div>
+
+      {actionError ? (
+        <p role="alert" className="text-[15px] text-destructive">
+          {actionError}
+        </p>
+      ) : null}
+
+      {tours.isPending ? (
+        <LoadingBlock />
+      ) : tours.isError ? (
+        <ErrorBlock onRetry={() => void tours.refetch()} />
+      ) : tours.data.length === 0 ? (
+        <div className="flex flex-col items-start gap-5 rounded-[16px] border border-border bg-card p-8 shadow-[var(--shadow-card)] md:p-10">
+          <span className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-secondary text-primary">
+            <Map className="h-6 w-6" />
+          </span>
+          <div>
+            <h2 className="h2-display text-foreground">{t.emptyTitle}</h2>
+            <p className="mt-2 max-w-md text-[15px] text-muted-foreground">{t.emptyText}</p>
+          </div>
+          <Link to="/organizer/tours/new" className={createButtonClass}>
+            <Plus className="h-5 w-5" />
+            {t.create}
+          </Link>
+        </div>
+      ) : (
+        <ul className="grid gap-5 lg:grid-cols-2">
+          {tours.data.map((tour) => (
+            <li key={tour.id}>
+              <TourCard
+                tour={tour}
+                busy={
+                  (setHidden.isPending && setHidden.variables?.id === tour.id) ||
+                  (remove.isPending && remove.variables === tour.id)
+                }
+                onToggle={() => toggle(tour)}
+                onDelete={() => setToDelete(tour)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <AlertDialog
+        open={!!toDelete}
+        onOpenChange={(open) => !open && !remove.isPending && setToDelete(null)}
+      >
+        <AlertDialogContent className="max-w-[440px] rounded-[16px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-[20px]">{t.deleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription className="text-[15px]">
+              {t.deleteText.replace("{title}", toDelete?.title ?? "")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel
+              disabled={remove.isPending}
+              className="h-11 rounded-[12px] px-5 text-[15px] font-semibold"
+            >
+              {t.cancel}
+            </AlertDialogCancel>
+            <button
+              type="button"
+              onClick={confirmDelete}
+              disabled={remove.isPending}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[12px] bg-destructive px-5 text-[15px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {t.deleteConfirm}
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+const actionClass =
+  "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-50";
+
+function TourCard({
+  tour,
+  busy,
+  onToggle,
+  onDelete,
+}: {
+  tour: OrganizerTour;
+  busy: boolean;
+  onToggle: () => void;
+  onDelete: () => void;
+}) {
+  // A hidden tour can be shown again only if moderation already approved it
+  // and it has not been edited since.
+  const canShow = tour.status === "hidden" && !!tour.published_at && !tour.edited_after_review;
+  const canToggle = tour.status === "published" || canShow;
+
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
+      <div className="relative aspect-[16/10] bg-muted">
+        {tour.cover_url ? (
+          <img src={tour.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+            <ImageOff className="h-6 w-6" />
+            <span className="text-[13px]">{t.noPhoto}</span>
+          </div>
+        )}
+        <div className="absolute left-3 top-3">
+          <StatusBadge status={tour.status} />
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h2 className="line-clamp-2 text-[17px] font-bold leading-snug text-foreground">
+          {tour.title}
+        </h2>
+        <p className="text-[16px] font-semibold text-foreground">
+          {formatPrice(tour.price_kgs)} {t.perPerson}
+        </p>
+        {tour.status === "rejected" && tour.rejection_reason ? (
+          <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
+            {t.rejectionReason.replace("{reason}", tour.rejection_reason)}
+          </p>
+        ) : null}
+
+        <div className="mt-auto flex flex-wrap gap-1 border-t border-border pt-3">
+          <Link
+            to="/organizer/tours/$tourId/edit"
+            params={{ tourId: tour.id }}
+            className={`${actionClass} text-primary hover:bg-secondary`}
+          >
+            <Pencil className="h-4 w-4" />
+            {t.edit}
+          </Link>
+          {canToggle ? (
+            <button
+              type="button"
+              onClick={onToggle}
+              disabled={busy}
+              className={`${actionClass} text-foreground hover:bg-secondary`}
+            >
+              {tour.status === "published" ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+              {tour.status === "published" ? t.hide : t.show}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={busy}
+            aria-label={t.delete}
+            title={t.delete}
+            className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-destructive transition-colors duration-150 hover:bg-destructive/5 disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

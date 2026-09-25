@@ -1,0 +1,45 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ExternalLink } from "lucide-react";
+import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
+import ru from "@/i18n/ru";
+import { useMyOrganizer } from "@/lib/organizer";
+
+export const Route = createFileRoute("/organizer/_cabinet/profile")({
+  head: () => ({
+    meta: [
+      { title: `${ru.cabinet.organizer.profile.title} — Tourricon` },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: OrganizerProfilePage,
+});
+
+const t = ru.cabinet.organizer.profile;
+
+function OrganizerProfilePage() {
+  // The cabinet layout renders children only once the profile is loaded.
+  const { data: organizer } = useMyOrganizer();
+  if (!organizer) return null;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="h2-display text-foreground">{t.title}</h1>
+        <Link
+          to="/organizers/$slug"
+          params={{ slug: organizer.slug }}
+          target="_blank"
+          className="inline-flex items-center gap-2 text-[15px] font-semibold text-primary hover:underline"
+        >
+          {t.viewPublic}
+          <ExternalLink className="h-4 w-4" />
+        </Link>
+      </div>
+      <OrganizerProfileForm
+        key={organizer.id}
+        initial={organizer}
+        submitLabel={ru.cabinet.organizer.form.save}
+      />
+    </div>
+  );
+}
