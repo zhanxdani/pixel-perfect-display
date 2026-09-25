@@ -267,7 +267,8 @@ export function useSaveTour() {
   return useMutation({
     mutationFn: async ({ id, draft }: { id: string | null; draft: TourDraft }) => {
       const { data, error } = await supabase.rpc("save_tour", {
-        _tour_id: id,
+        // null creates a new tour; the generated type says string.
+        _tour_id: id as string,
         _data: draftToPayload(draft),
       });
       if (error) throw error;
