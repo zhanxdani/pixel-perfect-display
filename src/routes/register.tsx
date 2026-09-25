@@ -1,8 +1,31 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Compass, MailCheck, MapPinned } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  AuthLayout,
+  Field,
+  FormAlert,
+  FormCard,
+  PasswordInput,
+  SubmitButton,
+  TextInput,
+  authErrorMessage,
+  isEmail,
+} from "@/components/auth/AuthForm";
+import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
+import { cabinetPath, emailRedirectUrl, useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+
+type SignupRole = "tourist" | "organizer";
 
 export const Route = createFileRoute("/register")({
+  validateSearch: (search: Record<string, unknown>): { role?: SignupRole } => {
+    const role = search["role"];
+    return role === "organizer" || role === "tourist" ? { role } : {};
+  },
   head: () => ({
     meta: [
       { title: "Регистрация — Tourricon" },
@@ -11,7 +34,242 @@ export const Route = createFileRoute("/register")({
       { property: "og:description", content: ru.pages.register.description },
     ],
   }),
-  component: () => (
-    <PlaceholderPage title={ru.pages.register.title} description={ru.pages.register.description} />
-  ),
+  component: RegisterPage,
 });
+
+const roles: { value: SignupRole; icon: typeof Compass; title: string; text: string }[] = [
+  { value: "tourist", icon: Compass, ...ru.auth.register.tourist },
+  { value: "organizer", icon: MapPinned, ...ru.auth.register.organizer },
+];
+
+type Errors = Partial<Record<"name" | "email" | "password" | "terms", string>>;
+
+function RegisterPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const { user, profile, loading: authLoading } = useAuth();
+
+  const [role, setRole] = useState<SignupRole>(search.role ?? "tourist");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [terms, setTerms] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (search.role) setRole(search.role);
+  }, [search.role]);
+
+  // Already signed in — nothing to register.
+  useEffect(() => {
+    if (!authLoading && user && profile && !sentTo) {
+      void navigate({ to: cabinetPath[profile.role], replace: true });
+    }
+  }, [authLoading, user, profile, sentTo, navigate]);
+
+  const validate = (): Errors => {
+    const next: Errors = {};
+    if (!name.trim()) next.name = ru.auth.errors.nameRequired;
+    if (!isEmail(email)) next.email = ru.auth.errors.emailInvalid;
+    if (password.length < 8) next.password = ru.auth.errors.passwordShort;
+    if (!terms) next.terms = ru.auth.errors.termsRequired;
+    return next;
+  };
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    const next = validate();
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSubmitting(true);
+    const cleanEmail = email.trim();
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        emailRedirectTo: emailRedirectUrl("/login"),
+        // The database trigger reads this and only accepts tourist/organizer.
+        data: { role, name: name.trim() },
+      },
+    });
+    setSubmitting(false);
+
+    if (error) {
+      setFormError(authErrorMessage(error));
+      return;
+    }
+    // With email confirmation on, Supabase returns a user with no identities
+    // when the address is already taken (to avoid leaking account existence).
+    if (data.user && data.user.identities && data.user.identities.length === 0) {
+      setFormError(ru.auth.errors.userExists);
+      return;
+    }
+    // Email confirmation disabled: the user is already signed in and the
+    // effect above moves them to their cabinet once the profile loads.
+    if (data.session) return;
+    setSentTo(cleanEmail);
+  };
+
+  if (sentTo) return <CheckEmail email={sentTo} />;
+
+  return (
+    <AuthLayout title={ru.auth.register.title} subtitle={ru.auth.register.subtitle} wide>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-8">
+        <fieldset>
+          <legend className="mb-3 text-[15px] font-semibold text-foreground">
+            {ru.auth.register.roleLegend}
+          </legend>
+          <div role="radiogroup" className="grid gap-4 sm:grid-cols-2">
+            {roles.map(({ value, icon: Icon, title, text }) => {
+              const selected = role === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setRole(value)}
+                  className={cn(
+                    "flex min-h-[148px] flex-col items-start gap-4 rounded-[16px] border bg-card p-6 text-left shadow-[var(--shadow-card)] transition-all duration-150 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    selected ? "border-primary ring-1 ring-primary" : "border-border",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-11 w-11 items-center justify-center rounded-[12px] transition-colors duration-150",
+                      selected ? "bg-primary text-primary-foreground" : "bg-secondary text-primary",
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block text-[18px] font-bold text-foreground">{title}</span>
+                    <span className="mt-1 block text-[15px] text-muted-foreground">{text}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <FormCard className="flex flex-col gap-5">
+          {formError ? <FormAlert>{formError}</FormAlert> : null}
+
+          <Field id="name" label={ru.auth.fields.name} error={errors.name}>
+            <TextInput
+              id="name"
+              autoComplete="name"
+              placeholder={ru.auth.fields.namePlaceholder}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+              aria-invalid={!!errors.name}
+            />
+          </Field>
+
+          <Field id="email" label={ru.auth.fields.email} error={errors.email}>
+            <TextInput
+              id="email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              placeholder={ru.auth.fields.emailPlaceholder}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={!!errors.email}
+            />
+          </Field>
+
+          <Field
+            id="password"
+            label={ru.auth.fields.password}
+            error={errors.password}
+            hint={ru.auth.fields.passwordHint}
+          >
+            <PasswordInput
+              id="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              aria-invalid={!!errors.password}
+            />
+          </Field>
+
+          <div className="flex flex-col gap-2">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="terms"
+                checked={terms}
+                onCheckedChange={(v) => setTerms(v === true)}
+                aria-invalid={!!errors.terms}
+                className="mt-[3px] h-5 w-5 rounded-[6px]"
+              />
+              <label htmlFor="terms" className="text-[15px] leading-relaxed text-foreground">
+                {ru.auth.register.termsPrefix}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {ru.auth.register.termsLink}
+                </Link>
+                {ru.auth.register.termsAnd}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {ru.auth.register.privacyLink}
+                </Link>
+              </label>
+            </div>
+            {errors.terms ? <p className="text-[14px] text-destructive">{errors.terms}</p> : null}
+          </div>
+
+          <SubmitButton loading={submitting}>{ru.auth.register.submit}</SubmitButton>
+
+          <p className="text-center text-[15px] text-muted-foreground">
+            {ru.auth.register.haveAccount}{" "}
+            <Link to="/login" className="font-semibold text-primary hover:underline">
+              {ru.auth.register.loginLink}
+            </Link>
+          </p>
+        </FormCard>
+      </form>
+    </AuthLayout>
+  );
+}
+
+function CheckEmail({ email }: { email: string }) {
+  const [before, after] = ru.auth.checkEmail.text.split("{email}");
+  return (
+    <AuthLayout title={ru.auth.checkEmail.title}>
+      <FormCard className="flex flex-col gap-5">
+        <span className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-secondary text-primary">
+          <MailCheck className="h-6 w-6" />
+        </span>
+        <p className="text-[17px] text-foreground">
+          {before}
+          <span className="font-semibold">{email}</span>
+          {after}
+        </p>
+        <p className="text-[15px] text-muted-foreground">{ru.auth.checkEmail.hint}</p>
+        <div className="text-[15px]">
+          <ResendConfirmationButton email={email} initialCooldown={60} />
+        </div>
+        <Link
+          to="/login"
+          className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+        >
+          {ru.auth.checkEmail.toLogin}
+        </Link>
+      </FormCard>
+    </AuthLayout>
+  );
+}

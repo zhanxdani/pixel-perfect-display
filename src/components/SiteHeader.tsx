@@ -1,8 +1,19 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { EmailConfirmBanner } from "@/components/auth/EmailConfirmBanner";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import ru from "@/i18n/ru";
+import { cabinetPath, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -16,6 +27,14 @@ export function SiteHeader() {
   const isHome = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const { loading, user, profile, signOut } = useAuth();
+  const cabinet = profile ? cabinetPath[profile.role] : null;
+
+  const onSignOut = async () => {
+    await signOut();
+    void navigate({ to: "/" });
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -39,6 +58,7 @@ export function SiteHeader() {
           : "border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
       )}
     >
+      <EmailConfirmBanner />
       <div className="container-page grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:h-20">
         <div className="flex min-w-0 items-center gap-10">
           <Logo inverted={transparent} />
@@ -61,17 +81,29 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
-            to="/login"
-            className={cn(
-              "hidden rounded-[12px] px-4 py-2.5 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
-              transparent
-                ? "bg-card text-primary hover:bg-card/90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
-          >
-            {ru.nav.login}
-          </Link>
+          {loading ? (
+            <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
+          ) : user ? (
+            <UserMenu
+              name={profile?.name ?? user.email ?? ""}
+              email={user.email ?? ""}
+              avatarUrl={profile?.avatar_url ?? null}
+              cabinet={cabinet}
+              onSignOut={onSignOut}
+            />
+          ) : (
+            <Link
+              to="/login"
+              className={cn(
+                "hidden rounded-[12px] px-4 py-2.5 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
+                transparent
+                  ? "bg-card text-primary hover:bg-card/90"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90",
+              )}
+            >
+              {ru.nav.login}
+            </Link>
+          )}
           <button
             type="button"
             aria-label={open ? ru.nav.closeMenu : ru.nav.openMenu}
@@ -100,15 +132,103 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
-            <Link
-              to="/login"
-              className="mt-3 inline-flex items-center justify-center rounded-[12px] bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground"
-            >
-              {ru.nav.login}
-            </Link>
+            {user ? (
+              <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4">
+                {cabinet ? (
+                  <Link
+                    to={cabinet}
+                    className="inline-flex items-center justify-center rounded-[12px] bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground"
+                  >
+                    {ru.nav.cabinet}
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center justify-center rounded-[12px] border border-border px-4 py-3 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+                >
+                  {ru.nav.logout}
+                </button>
+              </div>
+            ) : loading ? null : (
+              <Link
+                to="/login"
+                className="mt-3 inline-flex items-center justify-center rounded-[12px] bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground"
+              >
+                {ru.nav.login}
+              </Link>
+            )}
           </nav>
         </div>
       ) : null}
     </header>
+  );
+}
+
+function initials(name: string) {
+  const parts = name
+    .replace(/@.*/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  const letters = parts.slice(0, 2).map((p) => p[0]!.toUpperCase());
+  return letters.join("") || "?";
+}
+
+function UserMenu({
+  name,
+  email,
+  avatarUrl,
+  cabinet,
+  onSignOut,
+}: {
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  cabinet: "/account" | "/organizer" | "/admin" | null;
+  onSignOut: () => void;
+}) {
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label={ru.nav.userMenu}
+        className="hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:inline-flex"
+      >
+        <Avatar className="h-10 w-10 border border-border">
+          {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} className="object-cover" /> : null}
+          <AvatarFallback className="bg-secondary text-[14px] font-semibold text-primary">
+            {initials(name)}
+          </AvatarFallback>
+        </Avatar>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60 rounded-[12px] p-1.5">
+        <DropdownMenuLabel className="px-2.5 py-2">
+          <span className="block truncate text-[15px] font-semibold text-foreground">{name}</span>
+          {email && email !== name ? (
+            <span className="block truncate text-[13px] font-normal text-muted-foreground">
+              {email}
+            </span>
+          ) : null}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {cabinet ? (
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer rounded-[8px] px-2.5 py-2 text-[15px]"
+          >
+            <Link to={cabinet}>
+              <LayoutDashboard className="h-4 w-4" />
+              {ru.nav.cabinet}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem
+          onSelect={onSignOut}
+          className="cursor-pointer rounded-[8px] px-2.5 py-2 text-[15px]"
+        >
+          <LogOut className="h-4 w-4" />
+          {ru.nav.logout}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
