@@ -9,6 +9,7 @@ export type Profile = {
   role: UserRole;
   name: string | null;
   avatar_url: string | null;
+  phone: string | null;
   status: string;
 };
 
@@ -19,6 +20,8 @@ type AuthState = {
   user: User | null;
   profile: Profile | null;
   signOut: () => Promise<void>;
+  /** Re-read the current user's profile row (after the user edits it). */
+  refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -39,7 +42,7 @@ export function safeRedirect(value: unknown): string | undefined {
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, role, name, avatar_url, status")
+    .select("id, role, name, avatar_url, phone, status")
     .eq("id", userId)
     .maybeSingle();
   if (error) {
@@ -105,9 +108,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }, []);
 
+  const userId = session?.user.id ?? null;
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return;
+    const p = await fetchProfile(userId);
+    if (p) setProfile(p);
+  }, [userId]);
+
   return (
     <AuthContext.Provider
-      value={{ loading, session, user: session?.user ?? null, profile, signOut }}
+      value={{ loading, session, user: session?.user ?? null, profile, signOut, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>
