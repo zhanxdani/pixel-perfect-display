@@ -122,8 +122,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const fallbackAuth: AuthState = {
+  loading: true,
+  session: null,
+  user: null,
+  profile: null,
+  signOut: async () => {
+    await supabase.auth.signOut();
+  },
+};
+
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  if (!ctx) {
+    // Can happen transiently during hot reload; render a loading state instead of crashing.
+    if (import.meta.env.DEV) console.warn("[auth] useAuth called outside <AuthProvider>");
+    return fallbackAuth;
+  }
   return ctx;
 }
