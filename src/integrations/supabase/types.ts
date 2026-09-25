@@ -751,6 +751,15 @@ export type Database = {
       }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
+      jsonb_text_list: {
+        Args: {
+          _field: string
+          _max_items: number
+          _max_len: number
+          _value: Json
+        }
+        Returns: string[]
+      }
       my_booking_organizer_contacts: {
         Args: never
         Returns: {
@@ -786,7 +795,7 @@ export type Database = {
           tour_title: string
         }[]
       }
-      save_tour: { Args: { _tour_id: string | null; _data: Json }; Returns: string }
+      save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
@@ -795,6 +804,10 @@ export type Database = {
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
+      unique_tour_slug: {
+        Args: { _exclude?: string; _title: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
