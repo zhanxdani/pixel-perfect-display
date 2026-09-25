@@ -138,7 +138,11 @@ export function useCreateBooking() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: NewBooking): Promise<string> => {
-      const { data, error } = await supabase.rpc("create_booking", input);
+      const { data, error } = await supabase.rpc("create_booking", {
+        ...input,
+        contact_email: input.contact_email ?? "",
+        comment: input.comment ?? "",
+      });
       if (error) throw error;
       return data;
     },
