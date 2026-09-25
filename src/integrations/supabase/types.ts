@@ -656,6 +656,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_booking_status: {
+        Args: { booking_id: string; new_status: string; reason?: string | null }
+        Returns: undefined
+      }
+      create_booking: {
+        Args: {
+          tour_id: string
+          contact_name: string
+          contact_phone: string
+          contact_email: string | null
+          desired_date: string
+          participants_count: number
+          comment: string | null
+        }
+        Returns: string
+      }
       delete_own_account: { Args: never; Returns: undefined }
       get_my_organizer_profile: {
         Args: never
@@ -689,6 +705,7 @@ export type Database = {
       set_tour_hidden: { Args: { _tour_id: string; _hidden: boolean }; Returns: undefined }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      tour_owner_id: { Args: { _tour_id: string }; Returns: string }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
     }
