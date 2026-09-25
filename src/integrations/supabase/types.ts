@@ -756,9 +756,9 @@ export type Database = {
         Returns: {
           booking_id: string
           organizer_name: string
-          phone: string | null
-          telegram: string | null
-          whatsapp: string | null
+          phone: string
+          telegram: string
+          whatsapp: string
         }[]
       }
       my_organizer_id: { Args: never; Returns: string }
