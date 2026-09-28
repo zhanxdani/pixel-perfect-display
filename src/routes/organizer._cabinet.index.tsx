@@ -6,6 +6,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
+import { plural } from "@/lib/tours";
 
 export const Route = createFileRoute("/organizer/_cabinet/")({
   component: OrganizerHome,
@@ -49,7 +50,7 @@ function OrganizerHome() {
           }
           hint={
             s?.total_reviews
-              ? t.stats.reviews.replace("{count}", String(s.total_reviews))
+              ? `${s.total_reviews} ${plural(s.total_reviews, "отзыв", "отзыва", "отзывов")}`
               : t.stats.noRating
           }
         />

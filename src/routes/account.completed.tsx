@@ -4,7 +4,8 @@ import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
 import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { useMyBookingContacts, useMyBookings } from "@/lib/booking";
+import { canReview } from "@/lib/reviews";
+import { useMyBookingContacts, useMyBookings, useMyReviewedBookingIds } from "@/lib/booking";
 
 const t = ru.cabinet.account.completed;
 
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/account/completed")({
 function CompletedPage() {
   const bookings = useMyBookings();
   const contacts = useMyBookingContacts();
+  const reviewed = useMyReviewedBookingIds();
   const completed = (bookings.data ?? []).filter((b) => b.status === "completed");
 
   return (
@@ -34,7 +36,11 @@ function CompletedPage() {
           <ul className="flex flex-col gap-4">
             {completed.map((b) => (
               <li key={b.id}>
-                <TouristBookingCard booking={b} contacts={contacts.data?.get(b.id)} />
+                <TouristBookingCard
+                  booking={b}
+                  contacts={contacts.data?.get(b.id)}
+                  reviewable={canReview(b, reviewed.data)}
+                />
               </li>
             ))}
           </ul>

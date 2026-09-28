@@ -4,8 +4,11 @@ import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { canReview } from "@/lib/reviews";
+import { useState } from "react";
 import {
   formatBookingDate,
   todayISO,
@@ -32,7 +35,9 @@ function AccountHome() {
     .filter((b) => b.status === "accepted" && b.desired_date >= today)
     .sort((a, b) => a.desired_date.localeCompare(b.desired_date));
   const pending = all.filter((b) => b.status === "new");
-  const awaitingReview = all.filter((b) => b.status === "completed" && !reviewed.data?.has(b.id));
+  const awaitingReview = all.filter((b) => canReview(b, reviewed.data));
+  // Kept here (not in the list item) so the dialog survives the item leaving the list.
+  const [reviewing, setReviewing] = useState<MyBooking | null>(null);
 
   return (
     <div>
@@ -60,11 +65,20 @@ function AccountHome() {
               title={t.awaitingReview.title}
               text={t.awaitingReview.text}
               items={awaitingReview}
-              note={ru.cabinet.account.completed.reviewSoon}
+              onReview={setReviewing}
             />
           </div>
         )}
       </div>
+
+      {reviewing ? (
+        <ReviewDialog
+          open
+          onOpenChange={(open) => !open && setReviewing(null)}
+          target={{ mode: "create", bookingId: reviewing.id }}
+          tour={reviewing.tour}
+        />
+      ) : null}
     </div>
   );
 }
@@ -76,13 +90,14 @@ function Block({
   title,
   text,
   items,
-  note,
+  onReview,
 }: {
   icon: LucideIcon;
   title: string;
   text: string;
   items: MyBooking[];
-  note?: string;
+  /** When set, each item gets an «Оставить отзыв» button. */
+  onReview?: (b: MyBooking) => void;
 }) {
   if (items.length === 0) return <EmptyState compact icon={Icon} title={title} text={text} />;
 
@@ -113,10 +128,19 @@ function Block({
                 <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
               </span>
             </Link>
+            {onReview ? (
+              <button
+                type="button"
+                onClick={() => onReview(b)}
+                className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+              >
+                <Star className="h-4 w-4" />
+                {ru.reviews.leave}
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>
-      {note ? <p className="text-[13px] text-muted-foreground">{note}</p> : null}
       <Link
         to="/account/bookings"
         className="mt-auto inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline"

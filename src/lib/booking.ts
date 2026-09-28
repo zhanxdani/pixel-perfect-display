@@ -57,6 +57,7 @@ export type MyBooking = {
   comment: string | null;
   cancel_reason: string | null;
   created_at: string;
+  status_changed_at: string | null;
   tour: BookingTour | null;
 };
 
@@ -64,7 +65,6 @@ export type OrganizerBooking = MyBooking & {
   contact_name: string;
   contact_phone: string;
   contact_email: string | null;
-  status_changed_at: string | null;
 };
 
 export type OrganizerContacts =
@@ -176,7 +176,7 @@ export function useMyBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, ${TOUR_SELECT}`,
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, ${TOUR_SELECT}`,
         )
         .eq("tourist_id", uid!)
         .order("created_at", { ascending: false });
@@ -189,6 +189,7 @@ export function useMyBookings() {
         comment: b.comment,
         cancel_reason: b.cancel_reason,
         created_at: b.created_at,
+        status_changed_at: b.status_changed_at,
         tour: mapTour(b.tours),
       }));
     },

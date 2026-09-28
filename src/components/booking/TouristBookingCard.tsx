@@ -6,12 +6,14 @@ import {
   MessageCircle,
   Phone,
   Send,
+  Star,
   Users,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
+import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import ru from "@/i18n/ru";
 import {
   allowedActions,
@@ -30,13 +32,17 @@ export function TouristBookingCard({
   booking: b,
   contacts,
   highlighted = false,
+  reviewable = false,
 }: {
   booking: MyBooking;
   contacts?: OrganizerContacts | undefined;
   highlighted?: boolean;
+  /** Completed, not yet reviewed and still within the review window. */
+  reviewable?: boolean;
 }) {
   const change = useChangeBookingStatus();
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const actions = allowedActions(b, "tourist");
 
@@ -131,6 +137,17 @@ export function TouristBookingCard({
             </p>
           ) : null}
 
+          {reviewable ? (
+            <button
+              type="button"
+              onClick={() => setReviewOpen(true)}
+              className="mt-1 inline-flex h-10 items-center gap-2 self-start rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            >
+              <Star className="h-4 w-4" />
+              {ru.reviews.leave}
+            </button>
+          ) : null}
+
           {actions.length > 0 ? (
             <div className="mt-1 flex flex-wrap gap-2">
               {actions.includes("completed") ? (
@@ -162,6 +179,16 @@ export function TouristBookingCard({
           ) : null}
         </div>
       </div>
+
+      {/* Stays mounted after the review is saved so the thank-you screen can show. */}
+      {b.status === "completed" ? (
+        <ReviewDialog
+          open={reviewOpen}
+          onOpenChange={setReviewOpen}
+          target={{ mode: "create", bookingId: b.id }}
+          tour={b.tour}
+        />
+      ) : null}
 
       <ReasonDialog
         open={cancelOpen}
