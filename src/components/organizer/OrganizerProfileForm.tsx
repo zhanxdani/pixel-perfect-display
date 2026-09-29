@@ -50,6 +50,23 @@ function normalizeTelegram(value: string): string | null {
 const selectClass =
   "h-12 w-full appearance-none rounded-[12px] border border-input bg-card px-4 pr-11 text-[16px] text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
 
+// become_organizer() raises these with a message written for the user.
+const USER_FACING_HINTS = new Set([
+  "already_organizer",
+  "invalid_display_name",
+  "invalid_region",
+  "invalid_description",
+  "invalid_text",
+  "blocked",
+  "not_authenticated",
+]);
+
+function saveErrorMessage(err: unknown) {
+  const e = (err ?? {}) as { message?: string; hint?: string };
+  if (e.hint && USER_FACING_HINTS.has(e.hint) && e.message) return e.message;
+  return authErrorMessage(e);
+}
+
 export function OrganizerProfileForm({
   initial,
   submitLabel,
@@ -146,7 +163,7 @@ export function OrganizerProfileForm({
     try {
       await save.mutateAsync({ existingId: initial?.id ?? null, values });
     } catch (err) {
-      setNotice({ tone: "error", text: authErrorMessage(err as { message?: string }) });
+      setNotice({ tone: "error", text: saveErrorMessage(err) });
       return;
     }
     if (tg) setTelegram(tg);
