@@ -71,7 +71,7 @@ function RegisterPage() {
   useEffect(() => {
     if (!authLoading && user && profile && !sentTo) {
       if (search.redirect) void navigate({ href: search.redirect, replace: true });
-      else void navigate({ to: cabinetPath[profile.role], replace: true });
+      else void navigate({ to: cabinetPath(profile), replace: true });
     }
   }, [authLoading, user, profile, sentTo, search.redirect, navigate]);
 
@@ -103,7 +103,7 @@ function RegisterPage() {
           search.redirect ? `/login?redirect=${encodeURIComponent(search.redirect)}` : "/login",
         ),
         // The database trigger reads this and only accepts tourist/organizer.
-        data: { role, name: name.trim() },
+        data: { initial_mode: role, name: name.trim() },
       },
     });
     setSubmitting(false);

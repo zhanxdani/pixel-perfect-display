@@ -1,0 +1,41 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import ru from "@/i18n/ru";
+import { useAuth, type ActiveMode } from "@/lib/auth";
+
+export async function setActiveMode(mode: ActiveMode) {
+  const { error } = await supabase.rpc("set_active_mode", { mode });
+  if (error) throw error;
+}
+
+/** Switch mode via set_active_mode, then go to that mode's cabinet (no page reload). */
+export function useSwitchMode() {
+  const { refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [pending, setPending] = useState(false);
+
+  const switchTo = useCallback(
+    async (mode: ActiveMode) => {
+      setPending(true);
+      try {
+        await setActiveMode(mode);
+        await refreshProfile();
+        void qc.invalidateQueries();
+        await navigate({ to: mode === "organizer" ? "/organizer" : "/account" });
+        toast.success(mode === "organizer" ? ru.nav.nowOrganizer : ru.nav.nowTourist);
+      } catch (err) {
+        const msg = (err as { message?: string } | null)?.message;
+        toast.error(msg || ru.nav.switchError);
+      } finally {
+        setPending(false);
+      }
+    },
+    [refreshProfile, navigate, qc],
+  );
+
+  return { switchTo, pending };
+}

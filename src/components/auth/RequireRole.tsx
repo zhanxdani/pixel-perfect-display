@@ -2,14 +2,17 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Ban, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ru from "@/i18n/ru";
-import { cabinetPath, useAuth, type UserRole } from "@/lib/auth";
+import { toast } from "sonner";
+import { cabinetPath, useAuth } from "@/lib/auth";
 
 /**
  * Client-side route guard. The session lives in browser storage, so the check
  * runs after hydration: guests go to /login (and come back afterwards), users
  * with another role go to their own cabinet, blocked users see a notice.
  */
-export function RequireRole({ role, children }: { role: UserRole; children: ReactNode }) {
+type Need = "user" | "organizer" | "admin";
+
+export function RequireRole({ need, children }: { need: Need; children: ReactNode }) {
   const { loading, user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   // Capture the protected URL once: while the redirect is pending the router
@@ -18,7 +21,13 @@ export function RequireRole({ role, children }: { role: UserRole; children: Reac
   const [href] = useState(initialHref);
   const redirected = useRef(false);
 
-  const allowed = !loading && !!user && profile?.role === role;
+  const allowed =
+    !loading &&
+    !!user &&
+    !!profile &&
+    (need === "user" ||
+      (need === "admin" && profile.is_admin) ||
+      (need === "organizer" && !!profile.organizer_id));
 
   useEffect(() => {
     if (loading || allowed || redirected.current) return;
@@ -26,9 +35,14 @@ export function RequireRole({ role, children }: { role: UserRole; children: Reac
     if (!user) {
       void navigate({ to: "/login", search: { redirect: href }, replace: true });
     } else {
-      void navigate({ to: profile ? cabinetPath[profile.role] : "/", replace: true });
+      if (need === "organizer" && profile) {
+        toast(ru.nav.needOrganizerProfile);
+        void navigate({ to: "/organizer/onboarding", replace: true });
+      } else {
+        void navigate({ to: profile ? cabinetPath(profile) : "/", replace: true });
+      }
     }
-  }, [loading, allowed, user, profile, href, navigate]);
+  }, [loading, allowed, user, profile, href, navigate, need]);
 
   if (!allowed) {
     return (

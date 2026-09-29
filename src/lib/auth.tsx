@@ -5,9 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type UserRole = "tourist" | "organizer" | "admin";
 
+export type ActiveMode = "tourist" | "organizer";
+
 export type Profile = {
   id: string;
-  role: UserRole;
+  is_admin: boolean;
+  active_mode: ActiveMode;
+  /** Id of the user's organizer profile, or null — the user is an organizer iff set. */
+  organizer_id: string | null;
   name: string | null;
   avatar_url: string | null;
   phone: string | null;
@@ -34,11 +39,10 @@ const AuthContext =
   globalForAuth.__tourriconAuthContext ??
   (globalForAuth.__tourriconAuthContext = createContext<AuthState | null>(null));
 
-export const cabinetPath: Record<UserRole, "/account" | "/organizer" | "/admin"> = {
-  tourist: "/account",
-  organizer: "/organizer",
-  admin: "/admin",
-};
+/** Cabinet of the current mode. */
+export function cabinetPath(profile: Profile | null): "/account" | "/organizer" {
+  return profile?.active_mode === "organizer" && profile.organizer_id ? "/organizer" : "/account";
+}
 
 /** Only allow same-origin relative paths as post-login redirect targets. */
 export function safeRedirect(value: unknown): string | undefined {
@@ -48,16 +52,24 @@ export function safeRedirect(value: unknown): string | undefined {
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, role, name, avatar_url, phone, status")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) {
-    console.error("[auth] failed to load profile", error);
+  const [profileRes, orgRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, is_admin, active_mode, name, avatar_url, phone, status")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase.rpc("current_organizer_id"),
+  ]);
+  if (profileRes.error || !profileRes.data) {
+    if (profileRes.error) console.error("[auth] failed to load profile", profileRes.error);
     return null;
   }
-  return data as Profile | null;
+  const d = profileRes.data;
+  return {
+    ...d,
+    active_mode: d.active_mode === "organizer" ? "organizer" : "tourist",
+    organizer_id: (orgRes.data as string | null) ?? null,
+  };
 }
 
 export function emailRedirectUrl(path: string) {

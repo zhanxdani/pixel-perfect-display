@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { CalendarCheck, ClipboardList, Home, MessageSquareText, UserRound } from "lucide-react";
+import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 
@@ -25,7 +26,7 @@ const items = [
 
 function AccountLayout() {
   return (
-    <RequireRole role="tourist">
+    <RequireRole need="user">
       <div className="container-page py-8 md:py-12">
         <div className="grid gap-6 md:grid-cols-[232px_minmax(0,1fr)] md:gap-10">
           {/* Mobile: horizontal tabs */}
@@ -69,6 +70,7 @@ function AccountLayout() {
           </aside>
 
           <div className="min-w-0">
+            <ModeBadge mode="tourist" />
             <Outlet />
           </div>
         </div>

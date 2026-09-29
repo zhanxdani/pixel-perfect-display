@@ -53,7 +53,7 @@ function LoginPage() {
     if (redirect) {
       void navigate({ href: redirect, replace: true });
     } else if (profile) {
-      void navigate({ to: cabinetPath[profile.role], replace: true });
+      void navigate({ to: cabinetPath(profile), replace: true });
     } else {
       void navigate({ to: "/", replace: true });
     }
