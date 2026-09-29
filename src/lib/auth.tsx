@@ -39,9 +39,13 @@ const AuthContext =
   globalForAuth.__tourriconAuthContext ??
   (globalForAuth.__tourriconAuthContext = createContext<AuthState | null>(null));
 
-/** Cabinet of the current mode. */
+/**
+ * Cabinet of the current mode. The organizer mode without an organizer
+ * profile (signed up as an organizer) leads to /organizer, which sends the
+ * user to the onboarding.
+ */
 export function cabinetPath(profile: Profile | null): "/account" | "/organizer" {
-  return profile?.active_mode === "organizer" && profile.organizer_id ? "/organizer" : "/account";
+  return profile?.active_mode === "organizer" ? "/organizer" : "/account";
 }
 
 /** Only allow same-origin relative paths as post-login redirect targets. */
