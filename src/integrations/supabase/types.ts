@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          new_value: Json | null
+          old_value: Json | null
+        }
+        Insert: {
+          action: string
+          admin_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Relationships: []
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -610,6 +643,7 @@ export type Database = {
       }
       tours: {
         Row: {
+          admin_hidden_reason: string | null
           average_rating: number
           created_at: string
           deleted_at: string | null
@@ -642,12 +676,14 @@ export type Database = {
           slug: string
           start_point: string | null
           status: string
+          submitted_at: string | null
           title: string
           total_reviews: number
           updated_at: string
           what_to_bring: string[]
         }
         Insert: {
+          admin_hidden_reason?: string | null
           average_rating?: number
           created_at?: string
           deleted_at?: string | null
@@ -680,12 +716,14 @@ export type Database = {
           slug: string
           start_point?: string | null
           status?: string
+          submitted_at?: string | null
           title: string
           total_reviews?: number
           updated_at?: string
           what_to_bring?: string[]
         }
         Update: {
+          admin_hidden_reason?: string | null
           average_rating?: number
           created_at?: string
           deleted_at?: string | null
@@ -718,6 +756,7 @@ export type Database = {
           slug?: string
           start_point?: string | null
           status?: string
+          submitted_at?: string | null
           title?: string
           total_reviews?: number
           updated_at?: string
@@ -738,6 +777,99 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_list_tours: {
+        Args: {
+          _edited_only?: boolean
+          _limit?: number
+          _offset?: number
+          _organizer_id?: string
+          _region_id?: string
+          _search?: string
+          _status?: string
+        }
+        Returns: {
+          admin_hidden_reason: string
+          cover_url: string
+          created_at: string
+          deleted_at: string
+          edited_after_review: boolean
+          id: string
+          organizer_active: boolean
+          organizer_id: string
+          organizer_name: string
+          price_kgs: number
+          published_at: string
+          regions: string[]
+          rejection_reason: string
+          slug: string
+          status: string
+          submitted_at: string
+          title: string
+          total_count: number
+          updated_at: string
+        }[]
+      }
+      admin_list_users: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _role?: string
+          _search?: string
+          _status?: string
+        }
+        Returns: {
+          created_at: string
+          email: string
+          email_confirmed: boolean
+          id: string
+          last_sign_in_at: string
+          name: string
+          organizer_id: string
+          organizer_name: string
+          role: string
+          status: string
+          total_count: number
+        }[]
+      }
+      admin_overview_stats: {
+        Args: never
+        Returns: {
+          admins: number
+          blocked_users: number
+          bookings_accepted: number
+          bookings_cancelled: number
+          bookings_completed: number
+          bookings_new: number
+          bookings_rejected: number
+          edited_tours: number
+          organizers: number
+          pending_tours: number
+          published_tours: number
+          reports_new: number
+          reviews_hidden: number
+          reviews_published: number
+          tourists: number
+        }[]
+      }
+      admin_publish_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_reject_tour: {
+        Args: { _reason: string; _tour_id: string }
+        Returns: undefined
+      }
+      admin_set_tour_hidden: {
+        Args: { _hidden: boolean; _reason?: string; _tour_id: string }
+        Returns: undefined
+      }
+      admin_set_user_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: undefined
+      }
+      admin_set_user_status: {
+        Args: { _reason?: string; _status: string; _user_id: string }
+        Returns: undefined
+      }
+      assert_admin: { Args: never; Returns: string }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
         Returns: undefined
@@ -796,6 +928,7 @@ export type Database = {
       }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
       jsonb_text_list: {
         Args: {
           _field: string
@@ -804,6 +937,16 @@ export type Database = {
           _value: Json
         }
         Returns: string[]
+      }
+      log_admin_action: {
+        Args: {
+          _action: string
+          _entity: string
+          _entity_id: string
+          _new: Json
+          _old: Json
+        }
+        Returns: undefined
       }
       my_booking_organizer_contacts: {
         Args: never
