@@ -94,6 +94,7 @@ function OverviewPage() {
               label={t.reports}
               value={s.reports_new}
               tone={s.reports_new > 0 ? "destructive" : undefined}
+              link={{ to: "/admin/reviews", search: {} }}
               hideLabel
             />
             <p className="text-[13px] text-muted-foreground">{t.reportsHint}</p>

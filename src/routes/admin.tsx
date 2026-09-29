@@ -1,5 +1,14 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { ClipboardCheck, LayoutDashboard, Map, Users } from "lucide-react";
+import {
+  BookOpen,
+  ClipboardCheck,
+  History,
+  Inbox,
+  LayoutDashboard,
+  Map,
+  MessageSquareText,
+  Users,
+} from "lucide-react";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
@@ -26,10 +35,19 @@ const items = [
   { to: "/admin/moderation", label: t.moderation, icon: ClipboardCheck, exact: false },
   { to: "/admin/users", label: t.users, icon: Users, exact: false },
   { to: "/admin/tours", label: t.tours, icon: Map, exact: false },
+  { to: "/admin/bookings", label: t.bookings, icon: Inbox, exact: false },
+  { to: "/admin/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
+  { to: "/admin/references", label: t.references, icon: BookOpen, exact: false },
+  { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;
 
 function AdminLayout() {
-  const pending = useAdminStats().data?.pending_tours ?? 0;
+  const stats = useAdminStats().data;
+  // Items that wait for an admin: tours in moderation and new review reports.
+  const counts: Partial<Record<(typeof items)[number]["to"], number>> = {
+    "/admin/moderation": stats?.pending_tours ?? 0,
+    "/admin/reviews": stats?.reports_new ?? 0,
+  };
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-5rem)] lg:grid-cols-[224px_minmax(0,1fr)]">
@@ -50,9 +68,7 @@ function AdminLayout() {
             >
               <Icon className="h-4 w-4 shrink-0" />
               {label}
-              {to === "/admin/moderation" && pending > 0 ? (
-                <Count value={pending} className="ml-auto" />
-              ) : null}
+              {counts[to] ? <Count value={counts[to]} className="ml-auto" /> : null}
             </Link>
           ))}
         </nav>
@@ -69,7 +85,7 @@ function AdminLayout() {
               >
                 <Icon className="h-4 w-4" />
                 {label}
-                {to === "/admin/moderation" && pending > 0 ? <Count value={pending} /> : null}
+                {counts[to] ? <Count value={counts[to]} /> : null}
               </Link>
             </li>
           ))}

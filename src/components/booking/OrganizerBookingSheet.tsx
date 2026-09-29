@@ -200,13 +200,17 @@ function Details({
                     {h.from_status === null
                       ? t.history.created
                       : (t.status[h.to_status as BookingStatus] ?? h.to_status)}
-                    {h.changed_by_role === "tourist" || h.changed_by_role === "organizer" ? (
+                    {h.changed_by_role === "tourist" ||
+                    h.changed_by_role === "organizer" ||
+                    h.changed_by_role === "admin" ? (
                       <span className="font-normal text-muted-foreground">
                         {" "}
                         ·{" "}
                         {h.changed_by_role === "tourist"
                           ? t.history.byTourist
-                          : t.history.byOrganizer}
+                          : h.changed_by_role === "admin"
+                            ? t.history.byAdmin
+                            : t.history.byOrganizer}
                       </span>
                     ) : null}
                   </p>

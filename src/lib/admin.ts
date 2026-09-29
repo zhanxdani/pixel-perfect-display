@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
 import { fetchPublicTour, type PublicTour } from "@/lib/booking";
+import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 
 type Functions = Database["public"]["Functions"];
@@ -11,6 +12,12 @@ export type AdminStats = Functions["admin_overview_stats"]["Returns"][number];
 export type AdminUser = Functions["admin_list_users"]["Returns"][number];
 export type AdminTourRow = Functions["admin_list_tours"]["Returns"][number];
 export type UserStatus = "active" | "blocked";
+export type AdminBooking = Functions["admin_list_bookings"]["Returns"][number];
+export type AdminReport = Functions["admin_list_review_reports"]["Returns"][number];
+export type AdminReview = Functions["admin_list_reviews"]["Returns"][number];
+export type AuditEntry = Functions["admin_list_audit_log"]["Returns"][number];
+export type ReportStatus = "new" | "resolved" | "dismissed";
+export type ReviewStatus = "published" | "hidden";
 /** A tour status, or "deleted" for soft-deleted tours. */
 export type AdminTourStatus = TourStatus | "deleted";
 
@@ -224,20 +231,20 @@ export function useAdminTour(id: string) {
 
 /**
  * Every admin action goes through an admin_* function (which also writes the
- * audit log). Afterwards all admin data and the public catalog are refetched.
+ * audit log). An action can touch tours, reviews, bookings and reference
+ * data at once, so afterwards every cached query is refetched.
  */
-function useAdminAction<V>(run: (vars: V) => PromiseLike<{ error: unknown }>) {
+function useAdminAction<V, R = unknown>(
+  run: (vars: V) => PromiseLike<{ data?: R | null; error: unknown }>,
+) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (vars: V) => {
-      const { error } = await run(vars);
+      const { data, error } = await run(vars);
       if (error) throw error;
+      return data ?? null;
     },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: ["admin"] });
-      void qc.invalidateQueries({ queryKey: ["catalog"] });
-      void qc.invalidateQueries({ queryKey: ["tour"] });
-    },
+    onSettled: () => void qc.invalidateQueries(),
   });
 }
 
@@ -274,3 +281,238 @@ export const useSetUserRole = () =>
   useAdminAction(({ id, role }: { id: string; role: UserRole }) =>
     supabase.rpc("admin_set_user_role", { _user_id: id, _role: role }),
   );
+
+/* ---------------- Bookings ---------------- */
+
+export type BookingFilters = {
+  status?: BookingStatus;
+  tour?: string;
+  from?: string;
+  to?: string;
+  q?: string;
+  page?: number;
+};
+
+export function useAdminBookings(filters: BookingFilters) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "bookings", filters],
+    enabled: !!uid,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Page<AdminBooking>> => {
+      const { data, error } = await supabase.rpc("admin_list_bookings", {
+        ...(filters.status ? { _status: filters.status } : {}),
+        ...(filters.tour ? { _tour_id: filters.tour } : {}),
+        ...(filters.from ? { _date_from: filters.from } : {}),
+        ...(filters.to ? { _date_to: filters.to } : {}),
+        ...(filters.q ? { _search: filters.q } : {}),
+        _limit: PAGE_SIZE,
+        _offset: ((filters.page ?? 1) - 1) * PAGE_SIZE,
+      });
+      if (error) throw error;
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+/** Every tour (admins read all of them), for the bookings filter. */
+export function useAdminTourOptions() {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "tour-options"],
+    enabled: !!uid,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tours").select("id, title").order("title");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export const useChangeBookingStatus = () =>
+  useAdminAction(
+    ({ id, status, comment }: { id: string; status: BookingStatus; comment: string }) =>
+      supabase.rpc("admin_change_booking_status", {
+        _booking_id: id,
+        _new_status: status,
+        _comment: comment,
+      }),
+  );
+
+/* ---------------- Reviews and reports ---------------- */
+
+export function useAdminReports(filters: { status?: ReportStatus; page?: number }) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "reports", filters],
+    enabled: !!uid,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Page<AdminReport>> => {
+      const { data, error } = await supabase.rpc("admin_list_review_reports", {
+        ...(filters.status ? { _status: filters.status } : {}),
+        _limit: PAGE_SIZE,
+        _offset: ((filters.page ?? 1) - 1) * PAGE_SIZE,
+      });
+      if (error) throw error;
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+export function useAdminReviews(filters: { status?: ReviewStatus; q?: string; page?: number }) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "reviews", filters],
+    enabled: !!uid,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Page<AdminReview>> => {
+      const { data, error } = await supabase.rpc("admin_list_reviews", {
+        ...(filters.status ? { _status: filters.status } : {}),
+        ...(filters.q ? { _search: filters.q } : {}),
+        _limit: PAGE_SIZE,
+        _offset: ((filters.page ?? 1) - 1) * PAGE_SIZE,
+      });
+      if (error) throw error;
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+export const useSetReviewHidden = () =>
+  useAdminAction(({ id, hidden, comment }: { id: string; hidden: boolean; comment?: string }) =>
+    supabase.rpc("admin_set_review_hidden", {
+      _review_id: id,
+      _hidden: hidden,
+      ...(comment ? { _comment: comment } : {}),
+    }),
+  );
+
+export const useDismissReport = () =>
+  useAdminAction((id: string) => supabase.rpc("admin_dismiss_report", { _report_id: id }));
+
+/* ---------------- Reference data ---------------- */
+
+export type Category = Database["public"]["Tables"]["categories"]["Row"];
+export type Region = Database["public"]["Tables"]["regions"]["Row"];
+export type Location = Database["public"]["Tables"]["locations"]["Row"];
+
+/** Reference tables are publicly readable; the admin lists include inactive categories. */
+export function useReferenceData() {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "references"],
+    enabled: !!uid,
+    queryFn: async () => {
+      const [categories, regions, locations] = await Promise.all([
+        supabase.from("categories").select("*").order("sort_order").order("name_ru"),
+        supabase.from("regions").select("*").order("name_ru"),
+        supabase.from("locations").select("*").order("name_ru"),
+      ]);
+      if (categories.error) throw categories.error;
+      if (regions.error) throw regions.error;
+      if (locations.error) throw locations.error;
+      return { categories: categories.data, regions: regions.data, locations: locations.data };
+    },
+  });
+}
+
+export type CategoryInput = {
+  id: string | null;
+  name_ru: string;
+  name_en: string;
+  icon: string;
+  sort_order: number;
+  is_active: boolean;
+};
+
+export const useSaveCategory = () =>
+  useAdminAction((c: CategoryInput) =>
+    supabase.rpc("admin_save_category", {
+      // null creates a category; the generated type says string.
+      _id: c.id as string,
+      _name_ru: c.name_ru,
+      _name_en: c.name_en,
+      _icon: c.icon,
+      _sort_order: c.sort_order,
+      _is_active: c.is_active,
+    }),
+  );
+
+export const useSaveRegion = () =>
+  useAdminAction((r: { id: string | null; name_ru: string; name_en: string }) =>
+    supabase.rpc("admin_save_region", {
+      _id: r.id as string,
+      _name_ru: r.name_ru,
+      _name_en: r.name_en,
+    }),
+  );
+
+export type LocationInput = {
+  id: string | null;
+  region_id: string;
+  name_ru: string;
+  name_en: string;
+  synonyms: string[];
+};
+
+export const useSaveLocation = () =>
+  useAdminAction((l: LocationInput) =>
+    supabase.rpc("admin_save_location", {
+      _id: l.id as string,
+      _region_id: l.region_id,
+      _name_ru: l.name_ru,
+      _name_en: l.name_en,
+      _synonyms: l.synonyms,
+    }),
+  );
+
+/* ---------------- Audit log ---------------- */
+
+export type LogFilters = {
+  admin?: string;
+  action?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+};
+
+export function useAuditLog(filters: LogFilters) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "log", filters],
+    enabled: !!uid,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Page<AuditEntry>> => {
+      const { data, error } = await supabase.rpc("admin_list_audit_log", {
+        ...(filters.admin ? { _admin_id: filters.admin } : {}),
+        ...(filters.action ? { _action: filters.action } : {}),
+        ...(filters.from ? { _date_from: filters.from } : {}),
+        ...(filters.to ? { _date_to: filters.to } : {}),
+        _limit: PAGE_SIZE,
+        _offset: ((filters.page ?? 1) - 1) * PAGE_SIZE,
+      });
+      if (error) throw error;
+      return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+export function useAuditAdmins() {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "log-admins"],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_audit_admins");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+/** "YYYY-MM-DD" → "04.10.2026" (a date without time, no timezone shift). */
+export function formatDay(day: string) {
+  const [y, m, d] = day.split("-");
+  return `${d}.${m}.${y}`;
+}

@@ -1,0 +1,269 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  AdminPageHeader,
+  DateField,
+  FilterBar,
+  Pager,
+  SelectField,
+  TableMessage,
+  table,
+} from "@/components/admin/AdminUi";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import type { Json } from "@/integrations/supabase/types";
+import ru from "@/i18n/ru";
+import {
+  formatDateTime,
+  PAGE_SIZE,
+  useAuditAdmins,
+  useAuditLog,
+  type AuditEntry,
+} from "@/lib/admin";
+import { cn } from "@/lib/utils";
+
+type Search = { admin?: string; action?: string; from?: string; to?: string; page?: number };
+
+const t = ru.admin.log;
+const actionLabels: Record<string, string> = t.actions;
+const groupLabels: Record<string, string> = t.groups;
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** Entity groups first ("tour" matches every tour.* action), then single actions. */
+const actionOptions = [
+  ...Object.entries(groupLabels).map(([value, label]) => ({ value, label: `${label}: все` })),
+  ...Object.entries(actionLabels).map(([value, label]) => ({ value, label })),
+];
+
+export const Route = createFileRoute("/admin/log")({
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    ...(typeof s["admin"] === "string" && s["admin"] ? { admin: s["admin"] } : {}),
+    ...(typeof s["action"] === "string" && actionOptions.some((o) => o.value === s["action"])
+      ? { action: s["action"] }
+      : {}),
+    ...(isDay(s["from"]) ? { from: s["from"] } : {}),
+    ...(isDay(s["to"]) ? { to: s["to"] } : {}),
+    ...(typeof s["page"] === "number" && s["page"] > 1 ? { page: Math.floor(s["page"]) } : {}),
+  }),
+  component: LogPage,
+});
+
+function LogPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const page = search.page ?? 1;
+  const log = useAuditLog(search);
+  const admins = useAuditAdmins();
+
+  const set = (patch: Partial<Record<keyof Search, string | number | undefined>>) =>
+    void navigate({
+      search: (prev) => {
+        const merged = { ...prev, page: undefined, ...patch };
+        const next: Search = {};
+        if (merged.admin) next.admin = String(merged.admin);
+        if (merged.action) next.action = String(merged.action);
+        if (merged.from) next.from = String(merged.from);
+        if (merged.to) next.to = String(merged.to);
+        if (typeof merged.page === "number" && merged.page > 1) next.page = merged.page;
+        return next;
+      },
+      replace: true,
+    });
+
+  const filtered = !!(search.admin || search.action || search.from || search.to);
+
+  return (
+    <div>
+      <AdminPageHeader title={t.title} count={log.data?.total} />
+      <FilterBar>
+        <SelectField
+          label={t.columns.admin}
+          value={search.admin}
+          onChange={(admin) => set({ admin })}
+          allLabel={t.allAdmins}
+          options={(admins.data ?? []).map((a) => ({
+            value: a.id,
+            label: a.name || a.email || a.id.slice(0, 8),
+          }))}
+          className="w-[calc(50%-4px)] sm:w-56"
+        />
+        <SelectField
+          label={t.columns.action}
+          value={search.action}
+          onChange={(action) => set({ action })}
+          allLabel={t.allActions}
+          options={actionOptions}
+          className="w-[calc(50%-4px)] sm:w-64"
+        />
+        <DateField label={t.dateFrom} value={search.from} onChange={(from) => set({ from })} />
+        <DateField label={t.dateTo} value={search.to} onChange={(to) => set({ to })} />
+        {filtered ? (
+          <button
+            type="button"
+            onClick={() => void navigate({ search: {}, replace: true })}
+            className="h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
+          >
+            {ru.admin.table.reset}
+          </button>
+        ) : null}
+      </FilterBar>
+
+      {log.isPending ? (
+        <LoadingBlock />
+      ) : log.isError ? (
+        <ErrorBlock onRetry={() => void log.refetch()} />
+      ) : (
+        <>
+          <div className={cn(table.wrap, log.isPlaceholderData && "opacity-60")}>
+            <table className={table.table}>
+              <thead>
+                <tr>
+                  <th className={table.th}>{t.columns.time}</th>
+                  <th className={table.th}>{t.columns.admin}</th>
+                  <th className={table.th}>{t.columns.action}</th>
+                  <th className={table.th}>{t.columns.object}</th>
+                  <th className={table.th}>{t.columns.changes}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {log.data.rows.length === 0 ? (
+                  <TableMessage colSpan={5}>{ru.admin.table.empty}</TableMessage>
+                ) : (
+                  log.data.rows.map((e) => (
+                    <tr key={e.id} className={table.row}>
+                      <td className={cn(table.td, "whitespace-nowrap text-muted-foreground")}>
+                        {formatDateTime(e.created_at)}
+                      </td>
+                      <td className={table.td}>
+                        <p className="whitespace-nowrap font-semibold text-foreground">
+                          {e.admin_name || e.admin_email || "—"}
+                        </p>
+                        {e.admin_name && e.admin_email ? (
+                          <p className="text-[13px] text-muted-foreground">{e.admin_email}</p>
+                        ) : null}
+                      </td>
+                      <td className={cn(table.td, "whitespace-nowrap")}>
+                        {actionLabels[e.action] ?? e.action}
+                      </td>
+                      <td className={table.td}>
+                        <EntityCell entry={e} />
+                      </td>
+                      <td className={table.td}>
+                        <Changes entry={e} />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <Pager
+            page={page}
+            total={log.data.total}
+            pageSize={PAGE_SIZE}
+            rows={log.data.rows.length}
+            onPage={(p) => set({ page: p })}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function EntityCell({ entry: e }: { entry: AuditEntry }) {
+  const label = e.entity_label || t.deletedObject;
+  return (
+    <div className="min-w-[160px] max-w-[280px]">
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {groupLabels[e.entity] ?? e.entity}
+      </p>
+      {e.entity === "tour" && e.entity_id && e.entity_label ? (
+        <Link
+          to="/admin/tours/$tourId"
+          params={{ tourId: e.entity_id }}
+          className="line-clamp-2 text-foreground hover:text-primary"
+        >
+          {label}
+        </Link>
+      ) : (
+        <p
+          className={cn(
+            "line-clamp-2",
+            e.entity_label ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {label}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Changes ---------------- */
+
+const fieldLabels: Record<string, string> = {
+  status: "статус",
+  reason: "причина",
+  comment: "комментарий",
+  role: "роль",
+  deleted: "удалён",
+  edited_after_review: "изменён после модерации",
+  name_ru: "название",
+  name_en: "название (en)",
+  icon: "иконка",
+  sort_order: "порядок",
+  is_active: "активна",
+  synonyms: "синонимы",
+  region_id: "регион",
+  review_id: "отзыв",
+};
+const ignored = new Set(["id", "created_at", "updated_at", "slug", "country_code", "review_id"]);
+
+/** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
+const valueLabels: Record<string, Record<string, string>> = {
+  tour: ru.admin.tourStatuses,
+  booking: ru.booking.status,
+  user: { ...ru.admin.roles, ...ru.admin.userStatuses },
+  review: ru.admin.reviews.reviewStatuses,
+  report: { ...ru.admin.reviews.reportStatuses, ...ru.reviews.reportReasons },
+};
+
+function show(v: Json | undefined, labels: Record<string, string> = {}): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "boolean") return v ? "да" : "нет";
+  if (Array.isArray(v)) return v.length ? v.map((x) => show(x, labels)).join(", ") : "—";
+  if (typeof v === "string") return labels[v] ?? v;
+  if (typeof v === "number") return String(v);
+  return JSON.stringify(v);
+}
+
+const asObject = (v: Json | null): Record<string, Json | undefined> =>
+  v && typeof v === "object" && !Array.isArray(v) ? v : {};
+
+/** Only what changed: "статус: Опубликован → Скрыт", "причина: …". */
+function Changes({ entry: e }: { entry: AuditEntry }) {
+  const before = asObject(e.old_value);
+  const after = asObject(e.new_value);
+  const created = e.old_value === null;
+  const labels = valueLabels[e.entity] ?? {};
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
+    (k) => !ignored.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+  );
+  if (keys.length === 0) return <span className="text-muted-foreground">—</span>;
+  return (
+    <ul className="flex min-w-[200px] max-w-[380px] flex-col gap-0.5 text-[13px]">
+      {keys.map((k) => (
+        <li key={k}>
+          <span className="text-muted-foreground">{fieldLabels[k] ?? k}: </span>
+          {!created && k in before ? (
+            <>
+              <span className="text-muted-foreground line-through decoration-1">
+                {show(before[k], labels)}
+              </span>
+              {" → "}
+            </>
+          ) : null}
+          <span className="text-foreground">{show(after[k], labels)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

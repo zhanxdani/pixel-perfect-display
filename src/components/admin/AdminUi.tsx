@@ -260,3 +260,78 @@ export function Tag({
     </span>
   );
 }
+
+export function DateField({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+  className?: string;
+}) {
+  return (
+    <label className={cn("flex items-center gap-2 text-[14px] text-muted-foreground", className)}>
+      <span className="whitespace-nowrap">{label}</span>
+      <input
+        type="date"
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        className={cn(fieldClass, "w-[150px] px-3", value ? "font-semibold" : "")}
+      />
+    </label>
+  );
+}
+
+/** Segmented tabs above a table. */
+export function Tabs<V extends string>({
+  value,
+  onChange,
+  items,
+}: {
+  value: V;
+  onChange: (value: V) => void;
+  items: readonly { value: V; label: string; count?: number | undefined }[];
+}) {
+  return (
+    <div
+      role="tablist"
+      className="mb-4 inline-flex max-w-full overflow-x-auto rounded-[12px] border border-border bg-card p-1"
+    >
+      {items.map((item) => {
+        const active = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(item.value)}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-2 rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150",
+              active
+                ? "bg-secondary font-semibold text-primary"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {item.label}
+            {item.count ? (
+              <span className="text-[13px] tabular-nums opacity-80">{item.count}</span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export const dialogField =
+  "w-full rounded-[10px] border border-input bg-card px-3 py-2 text-[15px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+
+export const dialogButton =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
+
+export const rowButton =
+  "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 text-[13px] font-semibold transition-colors duration-150 disabled:opacity-40";
