@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, Hourglass, Star } from "lucide-react";
+import { ArrowRight, CalendarClock, Hourglass, MapPinned, Star, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
@@ -8,7 +8,7 @@ import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import { canReview } from "@/lib/reviews";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   formatBookingDate,
   todayISO,
@@ -72,6 +72,8 @@ function AccountHome() {
         )}
       </div>
 
+      {profile && !profile.organizer_id ? <BecomeOrganizerCard /> : null}
+
       {reviewing ? (
         <ReviewDialog
           open
@@ -81,6 +83,44 @@ function AccountHome() {
         />
       ) : null}
     </div>
+  );
+}
+
+const HIDE_KEY = "tourricon:hide-become-organizer";
+
+function BecomeOrganizerCard() {
+  const c = t.becomeOrganizer;
+  // Read after hydration: the choice lives in browser storage.
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => {
+    setHidden(window.localStorage.getItem(HIDE_KEY) === "1");
+  }, []);
+  if (hidden) return null;
+  return (
+    <section className="relative mt-10 flex flex-col gap-4 rounded-[16px] border border-border bg-card p-6 pr-14 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-primary">
+        <MapPinned className="h-5 w-5" />
+      </span>
+      <p className="flex-1 text-[16px] font-semibold text-foreground">{c.title}</p>
+      <Link
+        to="/organizer/onboarding"
+        className="inline-flex h-11 shrink-0 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+      >
+        {c.button}
+      </Link>
+      <button
+        type="button"
+        aria-label={c.hide}
+        title={c.hide}
+        onClick={() => {
+          window.localStorage.setItem(HIDE_KEY, "1");
+          setHidden(true);
+        }}
+        className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </section>
   );
 }
 

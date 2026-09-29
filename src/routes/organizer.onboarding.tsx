@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import ru from "@/i18n/ru";
@@ -30,14 +31,24 @@ function OnboardingPage() {
     <div className="container-page py-10 md:py-16">
       <div className="mx-auto max-w-[720px]">
         <h1 className="h2-display text-foreground">{t.title}</h1>
-        <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
+        <p className="mt-5 rounded-[12px] bg-secondary px-4 py-3 text-[15px] text-foreground">
+          {t.keepTourist}
+        </p>
+        <p className="mt-4 text-[17px] text-muted-foreground">{t.subtitle}</p>
         <div className="mt-8">
           {organizer.isPending ? (
             <LoadingBlock />
           ) : organizer.isError ? (
             <ErrorBlock onRetry={() => void organizer.refetch()} />
           ) : organizer.data ? null : (
-            <OrganizerProfileForm initial={null} submitLabel={t.submit} />
+            <OrganizerProfileForm
+              initial={null}
+              submitLabel={t.submit}
+              onSaved={() => {
+                toast.success(t.welcome);
+                void navigate({ to: "/organizer", replace: true });
+              }}
+            />
           )}
         </div>
       </div>
