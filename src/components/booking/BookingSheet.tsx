@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ru as ruLocale } from "date-fns/locale";
@@ -92,6 +93,7 @@ export function BookingSheet({
       setSent(true);
     } catch (err) {
       setFormError(bookingErrorMessage(err));
+      toast.error(bookingErrorMessage(err));
     }
   };
 

@@ -30,7 +30,9 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const [guestOpen, setGuestOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const isTourist = profile?.role === "tourist";
+  // Any signed-in account can book — except on its own tours.
+  const isOwnTour = !!profile?.organizer_id && profile.organizer_id === tour.organizer?.id;
+  const isTourist = !!profile && !isOwnTour;
   const confirmed = !!user?.email_confirmed_at;
   const openBooking = useMyOpenBooking(tour.id, isTourist && confirmed);
 
@@ -43,12 +45,23 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         {t.cta}
       </button>
     );
-  } else if (!isTourist) {
+  } else if (isOwnTour) {
     action = (
-      <p className="rounded-[12px] bg-muted px-4 py-3 text-center text-[15px] text-muted-foreground">
-        {t.organizerNote}
-      </p>
+      <div className="flex flex-col gap-3">
+        <p className="rounded-[12px] bg-secondary px-4 py-3 text-center text-[15px] font-semibold text-foreground">
+          {t.ownTour}
+        </p>
+        <Link
+          to="/organizer/tours/$tourId/edit"
+          params={{ tourId: tour.id }}
+          className={secondaryButton}
+        >
+          {t.editTour}
+        </Link>
+      </div>
     );
+  } else if (!isTourist) {
+    action = <LoadingBlock />;
   } else if (!confirmed) {
     const [before, after] = t.unconfirmed.split("{email}");
     action = (

@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { CircleCheck, ImageOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { FormAlert, SubmitButton } from "@/components/auth/AuthForm";
@@ -79,6 +80,7 @@ export function ReviewDialog({
       setDone(true);
     } catch (err) {
       setError(reviewErrorMessage(err));
+      toast.error(reviewErrorMessage(err));
     }
   };
 
