@@ -779,12 +779,17 @@ export type Database = {
     Functions: {
       admin_audit_admins: {
         Args: never
-        Returns: { email: string | null; id: string; name: string | null }[]
+        Returns: {
+          email: string
+          id: string
+          name: string
+        }[]
       }
       admin_change_booking_status: {
         Args: { _booking_id: string; _comment: string; _new_status: string }
         Returns: undefined
       }
+      admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
       admin_list_audit_log: {
         Args: {
@@ -797,16 +802,16 @@ export type Database = {
         }
         Returns: {
           action: string
-          admin_email: string | null
-          admin_id: string | null
-          admin_name: string | null
+          admin_email: string
+          admin_id: string
+          admin_name: string
           created_at: string
           entity: string
-          entity_id: string | null
-          entity_label: string | null
+          entity_id: string
+          entity_label: string
           id: string
-          new_value: Json | null
-          old_value: Json | null
+          new_value: Json
+          old_value: Json
           total_count: number
         }[]
       }
@@ -821,9 +826,9 @@ export type Database = {
           _tour_id?: string
         }
         Returns: {
-          cancel_reason: string | null
-          comment: string | null
-          contact_email: string | null
+          cancel_reason: string
+          comment: string
+          contact_email: string
           contact_name: string
           contact_phone: string
           created_at: string
@@ -833,7 +838,7 @@ export type Database = {
           participants_count: number
           price_kgs: number
           status: string
-          status_changed_at: string | null
+          status_changed_at: string
           total_count: number
           tour_id: string
           tour_slug: string
@@ -843,18 +848,18 @@ export type Database = {
       admin_list_review_reports: {
         Args: { _limit?: number; _offset?: number; _status?: string }
         Returns: {
-          author_name: string | null
-          comment: string | null
+          author_name: string
+          comment: string
           created_at: string
           id: string
           reason: string
-          reporter_email: string | null
-          reporter_name: string | null
+          reporter_email: string
+          reporter_name: string
           review_created_at: string
           review_id: string
           review_rating: number
           review_status: string
-          review_text: string | null
+          review_text: string
           status: string
           total_count: number
           tour_id: string
@@ -862,53 +867,28 @@ export type Database = {
         }[]
       }
       admin_list_reviews: {
-        Args: { _limit?: number; _offset?: number; _search?: string; _status?: string }
+        Args: {
+          _limit?: number
+          _offset?: number
+          _search?: string
+          _status?: string
+        }
         Returns: {
-          author_email: string | null
-          author_name: string | null
+          author_email: string
+          author_name: string
           created_at: string
           id: string
           organizer_name: string
-          organizer_reply: string | null
+          organizer_reply: string
           rating: number
           reports_new: number
           status: string
-          text: string | null
+          text: string
           total_count: number
           tour_id: string
           tour_title: string
         }[]
       }
-      admin_save_category: {
-        Args: {
-          _icon: string
-          _id: string
-          _is_active: boolean
-          _name_en: string
-          _name_ru: string
-          _sort_order: number
-        }
-        Returns: string
-      }
-      admin_save_location: {
-        Args: {
-          _id: string
-          _name_en: string
-          _name_ru: string
-          _region_id: string
-          _synonyms: string[]
-        }
-        Returns: string
-      }
-      admin_save_region: {
-        Args: { _id: string; _name_en: string; _name_ru: string }
-        Returns: string
-      }
-      admin_set_review_hidden: {
-        Args: { _comment?: string; _hidden: boolean; _review_id: string }
-        Returns: undefined
-      }
-      admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_list_tours: {
         Args: {
           _edited_only?: boolean
@@ -988,6 +968,35 @@ export type Database = {
         Args: { _reason: string; _tour_id: string }
         Returns: undefined
       }
+      admin_save_category: {
+        Args: {
+          _icon: string
+          _id: string
+          _is_active: boolean
+          _name_en: string
+          _name_ru: string
+          _sort_order: number
+        }
+        Returns: string
+      }
+      admin_save_location: {
+        Args: {
+          _id: string
+          _name_en: string
+          _name_ru: string
+          _region_id: string
+          _synonyms: string[]
+        }
+        Returns: string
+      }
+      admin_save_region: {
+        Args: { _id: string; _name_en: string; _name_ru: string }
+        Returns: string
+      }
+      admin_set_review_hidden: {
+        Args: { _comment?: string; _hidden: boolean; _review_id: string }
+        Returns: undefined
+      }
       admin_set_tour_hidden: {
         Args: { _hidden: boolean; _reason?: string; _tour_id: string }
         Returns: undefined
@@ -1003,6 +1012,10 @@ export type Database = {
       assert_admin: { Args: never; Returns: string }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
+        Returns: undefined
+      }
+      check_reference_names: {
+        Args: { _name_en: string; _name_ru: string }
         Returns: undefined
       }
       create_booking: {
@@ -1145,6 +1158,10 @@ export type Database = {
           rating: number
           text: string
         }[]
+      }
+      unique_reference_slug: {
+        Args: { _table: string; _value: string }
+        Returns: string
       }
       unique_tour_slug: {
         Args: { _exclude?: string; _title: string }
