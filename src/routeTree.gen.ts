@@ -27,6 +27,10 @@ import { Route as AccountCompletedRouteImport } from './routes/account.completed
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
+import { Route as AdminLogRouteImport } from './routes/admin.log'
+import { Route as AdminReferencesRouteImport } from './routes/admin.references'
+import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
@@ -134,6 +138,26 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBookingsRoute = AdminBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLogRoute = AdminLogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReferencesRoute = AdminReferencesRouteImport.update({
+  id: '/references',
+  path: '/references',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminReviewsRoute = AdminReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
@@ -247,6 +271,10 @@ export interface FileRoutesByFullPath {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/references': typeof AdminReferencesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -282,6 +310,10 @@ export interface FileRoutesByTo {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/references': typeof AdminReferencesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -319,6 +351,10 @@ export interface FileRoutesById {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/log': typeof AdminLogRoute
+  '/admin/references': typeof AdminReferencesRoute
+  '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
@@ -359,6 +395,10 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/bookings'
+    | '/admin/log'
+    | '/admin/references'
+    | '/admin/reviews'
     | '/admin/users'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -394,6 +434,10 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/bookings'
+    | '/admin/log'
+    | '/admin/references'
+    | '/admin/reviews'
     | '/admin/users'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -430,6 +474,10 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/bookings'
+    | '/admin/log'
+    | '/admin/references'
+    | '/admin/reviews'
     | '/admin/users'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
@@ -598,6 +646,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/bookings': {
+      id: '/admin/bookings'
+      path: '/bookings'
+      fullPath: '/admin/bookings'
+      preLoaderRoute: typeof AdminBookingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/log': {
+      id: '/admin/log'
+      path: '/log'
+      fullPath: '/admin/log'
+      preLoaderRoute: typeof AdminLogRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/references': {
+      id: '/admin/references'
+      path: '/references'
+      fullPath: '/admin/references'
+      preLoaderRoute: typeof AdminReferencesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/reviews': {
+      id: '/admin/reviews'
+      path: '/reviews'
+      fullPath: '/admin/reviews'
+      preLoaderRoute: typeof AdminReviewsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -747,6 +823,10 @@ const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
 interface AdminRouteChildren {
+  AdminBookingsRoute: typeof AdminBookingsRoute
+  AdminLogRoute: typeof AdminLogRoute
+  AdminReferencesRoute: typeof AdminReferencesRoute
+  AdminReviewsRoute: typeof AdminReviewsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminModerationTourIdRoute: typeof AdminModerationTourIdRoute
@@ -756,6 +836,10 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminBookingsRoute: AdminBookingsRoute,
+  AdminLogRoute: AdminLogRoute,
+  AdminReferencesRoute: AdminReferencesRoute,
+  AdminReviewsRoute: AdminReviewsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminModerationTourIdRoute: AdminModerationTourIdRoute,
