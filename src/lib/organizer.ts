@@ -152,19 +152,29 @@ export function useSaveOrganizerProfile() {
       values: OrganizerProfileInput;
     }) => {
       if (!uid) throw new Error("not authenticated");
-      const { error } = existingId
-        ? await supabase.from("organizer_profiles").update(values).eq("id", existingId)
-        : await supabase
-            .from("organizer_profiles")
-            // slug is filled by the organizer_profiles_set_slug trigger; the
-            // client has no insert grant on it, so it must not be sent.
-            .insert({ ...values, user_id: uid } as OrganizerProfileInsert);
-      if (error) throw error;
-      if (!existingId) {
-        const { error: modeError } = await supabase.rpc("set_active_mode", { mode: "organizer" });
-        if (modeError) console.error("[organizer] set_active_mode failed", modeError);
-        await refreshProfile();
+      if (existingId) {
+        const { error } = await supabase
+          .from("organizer_profiles")
+          .update(values)
+          .eq("id", existingId);
+        if (error) throw error;
+        return;
       }
+      // New organizer profiles are created only through become_organizer,
+      // which also switches the account to organizer mode.
+      const { error } = await supabase.rpc("become_organizer", {
+        display_name: values.display_name,
+        type: values.type,
+        ...(values.region_id ? { region_id: values.region_id } : {}),
+        ...(values.city ? { city: values.city } : {}),
+        ...(values.description ? { description: values.description } : {}),
+        ...(values.logo_url ? { logo_url: values.logo_url } : {}),
+        ...(values.phone ? { phone: values.phone } : {}),
+        ...(values.whatsapp ? { whatsapp: values.whatsapp } : {}),
+        ...(values.telegram ? { telegram: values.telegram } : {}),
+      });
+      if (error) throw error;
+      await refreshProfile();
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.all(uid) }),
   });
