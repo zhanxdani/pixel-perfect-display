@@ -205,6 +205,7 @@ const fieldLabels: Record<string, string> = {
   reason: "причина",
   comment: "комментарий",
   role: "роль",
+  is_admin: "администратор",
   deleted: "удалён",
   edited_after_review: "изменён после модерации",
   name_ru: "название",
