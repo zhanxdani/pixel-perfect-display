@@ -326,9 +326,11 @@ export type Database = {
       }
       profiles: {
         Row: {
+          active_mode: string
           avatar_url: string | null
           created_at: string
           id: string
+          is_admin: boolean
           name: string | null
           phone: string | null
           role: string
@@ -336,9 +338,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          active_mode?: string
           avatar_url?: string | null
           created_at?: string
           id: string
+          is_admin?: boolean
           name?: string | null
           phone?: string | null
           role?: string
@@ -346,9 +350,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active_mode?: string
           avatar_url?: string | null
           created_at?: string
           id?: string
+          is_admin?: boolean
           name?: string | null
           phone?: string | null
           role?: string
@@ -993,6 +999,10 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_set_admin: {
+        Args: { user_id: string; value: boolean }
+        Returns: undefined
+      }
       admin_set_review_hidden: {
         Args: { _comment?: string; _hidden: boolean; _review_id: string }
         Returns: undefined
@@ -1009,7 +1019,22 @@ export type Database = {
         Args: { _reason?: string; _status: string; _user_id: string }
         Returns: undefined
       }
+      assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
+      become_organizer: {
+        Args: {
+          city?: string
+          description?: string
+          display_name: string
+          logo_url?: string
+          phone?: string
+          region_id?: string
+          telegram?: string
+          type?: string
+          whatsapp?: string
+        }
+        Returns: string
+      }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
         Returns: undefined
@@ -1034,6 +1059,7 @@ export type Database = {
         Args: { booking_id: string; rating: number; text: string }
         Returns: string
       }
+      current_organizer_id: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
       get_my_organizer_profile: {
         Args: never
@@ -1073,6 +1099,7 @@ export type Database = {
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_organizer: { Args: never; Returns: boolean }
       jsonb_text_list: {
         Args: {
           _field: string
@@ -1140,6 +1167,7 @@ export type Database = {
         Returns: undefined
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
+      set_active_mode: { Args: { mode: string }; Returns: undefined }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
