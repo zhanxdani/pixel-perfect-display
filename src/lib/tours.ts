@@ -155,6 +155,7 @@ export type EditableTour = TourDraft & {
   slug: string;
   status: string;
   rejection_reason: string | null;
+  admin_hidden_reason: string | null;
 };
 
 export const emptyDraft: TourDraft = {
@@ -212,6 +213,7 @@ export function useEditableTour(tourId: string | undefined) {
         slug: t.slug,
         status: t.status,
         rejection_reason: t.rejection_reason,
+        admin_hidden_reason: t.admin_hidden_reason ?? null,
         title: t.title,
         short_description: t.short_description ?? "",
         description: t.description ?? "",

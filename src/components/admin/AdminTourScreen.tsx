@@ -1,0 +1,327 @@
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  Loader2,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Tag, TourStatusBadge } from "@/components/admin/AdminUi";
+import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components/admin/TourDialogs";
+import { FormAlert } from "@/components/auth/AuthForm";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { TourView } from "@/components/tours/TourView";
+import ru from "@/i18n/ru";
+import {
+  adminErrorMessage,
+  canShowTour,
+  formatDateTime,
+  timeAgo,
+  useAdminTour,
+  useAdminTours,
+  usePublishTour,
+  useSetTourHidden,
+  type AdminTour,
+} from "@/lib/admin";
+import { cn } from "@/lib/utils";
+
+const t = ru.admin.tour;
+
+type Done = keyof typeof t.done;
+
+/**
+ * A tour as the site shows it, with moderation details and the actions its
+ * status allows. Opened from the moderation queue or from the tours list.
+ */
+export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQueue: boolean }) {
+  const tour = useAdminTour(tourId);
+  const queue = useAdminTours({ status: "pending_review", page: 1 });
+  const publish = usePublishTour();
+  const show = useSetTourHidden();
+  const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const back = fromQueue ? (
+    <BackLink to="/admin/moderation">{t.backToQueue}</BackLink>
+  ) : (
+    <BackLink to="/admin/tours">{t.backToTours}</BackLink>
+  );
+
+  if (tour.isPending) return <LoadingBlock />;
+  if (tour.isError) return <ErrorBlock onRetry={() => void tour.refetch()} />;
+  if (!tour.data) {
+    return (
+      <div>
+        {back}
+        <h1 className="mt-4 text-[24px] font-bold text-foreground">{t.notFound}</h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">{t.notFoundText}</p>
+      </div>
+    );
+  }
+
+  const a = tour.data;
+  const ref = { id: a.page.id, title: a.page.title };
+  const next = queue.data?.rows.find((r) => r.id !== tourId);
+  const busy = publish.isPending || show.isPending;
+
+  const run = (action: "publish" | "show") => {
+    setError(null);
+    setDone(null);
+    const options = {
+      onSuccess: () => setDone(action === "publish" ? "published" : "shown"),
+      onError: (e: unknown) => setError(adminErrorMessage(e)),
+    };
+    if (action === "publish") publish.mutate(a.page.id, options);
+    else show.mutate({ id: a.page.id, hidden: false }, options);
+  };
+  const openDialog = (d: "reject" | "hide" | "delete") => {
+    setError(null);
+    setDone(null);
+    setDialog(d);
+  };
+
+  return (
+    <div>
+      {back}
+
+      <div className="mt-3 rounded-[12px] border border-border bg-card/95 p-4 shadow-[var(--shadow-card)] backdrop-blur md:sticky md:top-[calc(5rem+var(--banner-h,0px)+8px)] md:z-30">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <TourStatusBadge status={a.status} />
+              {a.edited_after_review ? <Tag tone="warning">{ru.admin.tours.edited}</Tag> : null}
+            </div>
+            <h1 className="mt-1.5 text-[18px] font-bold leading-snug text-foreground">
+              {a.page.title}
+            </h1>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              {a.page.organizer
+                ? t.organizer.replace("{name}", a.page.organizer.display_name)
+                : null}
+              <Meta tour={a} />
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {a.status === "published" ? (
+              <Link
+                to="/tours/$slug"
+                params={{ slug: a.page.slug }}
+                target="_blank"
+                className={cn(
+                  button,
+                  "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                )}
+              >
+                <ExternalLink className="h-4 w-4" />
+                {t.openOnSite}
+              </Link>
+            ) : null}
+            {a.status !== "deleted" ? (
+              <button
+                type="button"
+                onClick={() => openDialog("delete")}
+                disabled={busy}
+                aria-label={ru.admin.tours.delete}
+                title={ru.admin.tours.delete}
+                className={cn(button, "w-10 px-0 text-destructive hover:bg-destructive/5")}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            ) : null}
+            {a.status === "pending_review" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openDialog("reject")}
+                  disabled={busy}
+                  className={cn(
+                    button,
+                    "border border-border bg-card text-destructive hover:bg-destructive/5",
+                  )}
+                >
+                  <X className="h-4 w-4" />
+                  {t.reject}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => run("publish")}
+                  disabled={busy}
+                  className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}
+                >
+                  {publish.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  {t.publish}
+                </button>
+              </>
+            ) : null}
+            {a.status === "published" ? (
+              <button
+                type="button"
+                onClick={() => openDialog("hide")}
+                disabled={busy}
+                className={cn(
+                  button,
+                  "border border-border bg-card text-foreground hover:bg-secondary",
+                )}
+              >
+                <EyeOff className="h-4 w-4" />
+                {ru.admin.tours.hide}
+              </button>
+            ) : null}
+            {canShowTour(a) ? (
+              <button
+                type="button"
+                onClick={() => run("show")}
+                disabled={busy}
+                className={cn(
+                  button,
+                  "border border-border bg-card text-primary hover:bg-secondary",
+                )}
+              >
+                {show.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+                {ru.admin.tours.show}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-2 empty:hidden">
+        {done ? (
+          <FormAlert tone="success">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {t.done[done]}
+              {fromQueue && (done === "published" || done === "rejected") ? (
+                next ? (
+                  <Link
+                    to="/admin/moderation/$tourId"
+                    params={{ tourId: next.id }}
+                    className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                  >
+                    {t.next}: {next.title}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                ) : queue.isFetching ? null : (
+                  <span className="text-muted-foreground">{t.queueEmpty}</span>
+                )
+              ) : null}
+            </span>
+          </FormAlert>
+        ) : null}
+        {error ? <FormAlert>{error}</FormAlert> : null}
+        {a.status === "pending_review" && a.edited_after_review ? (
+          <Note tone="warning">{t.editedNote}</Note>
+        ) : null}
+        {a.admin_hidden_reason ? (
+          <Note tone="destructive">
+            {(a.status === "hidden" ? t.hiddenNote : t.previouslyHidden).replace(
+              "{reason}",
+              a.admin_hidden_reason,
+            )}
+          </Note>
+        ) : null}
+        {a.status === "rejected" && a.rejection_reason ? (
+          <Note tone="destructive">{t.rejectedNote.replace("{reason}", a.rejection_reason)}</Note>
+        ) : null}
+        {!a.organizer_active ? <Note tone="destructive">{t.organizerInactive}</Note> : null}
+        {a.status === "deleted" ? <Note tone="destructive">{t.deletedNote}</Note> : null}
+      </div>
+
+      <div className="mt-6">
+        <TourView
+          tour={a.page}
+          banner={null}
+          aside={
+            a.status === "published" ? undefined : (
+              <div className="rounded-[16px] border border-border bg-card p-6 text-[15px] text-muted-foreground shadow-[var(--shadow-card)]">
+                {t.previewAside}
+              </div>
+            )
+          }
+        />
+      </div>
+
+      <RejectTourDialog
+        tour={dialog === "reject" ? ref : null}
+        onClose={() => setDialog(null)}
+        onDone={() => setDone("rejected")}
+      />
+      <HideTourDialog
+        tour={dialog === "hide" ? ref : null}
+        onClose={() => setDialog(null)}
+        onDone={() => setDone("hidden")}
+      />
+      <DeleteTourDialog
+        tour={dialog === "delete" ? ref : null}
+        onClose={() => setDialog(null)}
+        onDone={() => setDone("deleted")}
+      />
+    </div>
+  );
+}
+
+const button =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
+
+function BackLink({
+  to,
+  children,
+}: {
+  to: "/admin/moderation" | "/admin/tours";
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {children}
+    </Link>
+  );
+}
+
+/** « · Отправлен на модерацию вчера» and similar, by status. */
+function Meta({ tour: a }: { tour: AdminTour }) {
+  const at =
+    a.status === "pending_review" && a.submitted_at
+      ? { text: t.submitted, iso: a.submitted_at }
+      : a.status === "published" && a.published_at
+        ? { text: t.published, iso: a.published_at }
+        : { text: t.updated, iso: a.updated_at };
+  return (
+    <span title={formatDateTime(at.iso)}>
+      {a.page.organizer ? " · " : ""}
+      {at.text.replace("{date}", timeAgo(at.iso))}
+    </span>
+  );
+}
+
+function Note({ tone, children }: { tone: "warning" | "destructive"; children: ReactNode }) {
+  return (
+    <p
+      className={cn(
+        "rounded-[10px] border px-3 py-2 text-[14px]",
+        tone === "warning"
+          ? "border-warning/30 bg-warning/10 text-foreground"
+          : "border-destructive/30 bg-destructive/5 text-destructive",
+      )}
+    >
+      {children}
+    </p>
+  );
+}

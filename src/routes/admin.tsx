@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { ClipboardCheck, LayoutDashboard, Map, Users } from "lucide-react";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
+import { useAdminStats } from "@/lib/admin";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -12,7 +14,86 @@ export const Route = createFileRoute("/admin")({
   }),
   component: () => (
     <RequireRole role="admin">
-      <PlaceholderPage title={ru.cabinet.admin.title} description={ru.cabinet.admin.description} />
+      <AdminLayout />
     </RequireRole>
   ),
 });
+
+const t = ru.admin.nav;
+
+const items = [
+  { to: "/admin", label: t.overview, icon: LayoutDashboard, exact: true },
+  { to: "/admin/moderation", label: t.moderation, icon: ClipboardCheck, exact: false },
+  { to: "/admin/users", label: t.users, icon: Users, exact: false },
+  { to: "/admin/tours", label: t.tours, icon: Map, exact: false },
+] as const;
+
+function AdminLayout() {
+  const pending = useAdminStats().data?.pending_tours ?? 0;
+
+  return (
+    <div className="lg:grid lg:min-h-[calc(100vh-5rem)] lg:grid-cols-[224px_minmax(0,1fr)]">
+      <aside className="hidden border-r border-border bg-card lg:block">
+        <nav
+          aria-label={t.label}
+          className="sticky top-[calc(5rem+var(--banner-h,0px))] flex flex-col gap-0.5 p-3"
+        >
+          <p className="px-3 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {ru.cabinet.admin.title}
+          </p>
+          {items.map(({ to, label, icon: Icon, exact }) => (
+            <Link
+              key={to}
+              to={to}
+              activeOptions={{ exact }}
+              className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+              {to === "/admin/moderation" && pending > 0 ? (
+                <Count value={pending} className="ml-auto" />
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+
+      <nav aria-label={t.label} className="border-b border-border bg-card lg:hidden">
+        <ul className="flex gap-1 overflow-x-auto px-4 py-2">
+          {items.map(({ to, label, icon: Icon, exact }) => (
+            <li key={to} className="shrink-0">
+              <Link
+                to={to}
+                activeOptions={{ exact }}
+                className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+                {to === "/admin/moderation" && pending > 0 ? <Count value={pending} /> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="min-w-0 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-[1360px]">
+          <Outlet />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Count({ value, className }: { value: number; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning px-1.5 text-[11px] font-bold leading-none text-primary-foreground tabular-nums",
+        className,
+      )}
+    >
+      {value > 99 ? "99+" : value}
+    </span>
+  );
+}

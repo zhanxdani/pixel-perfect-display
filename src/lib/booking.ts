@@ -96,52 +96,61 @@ const keys = {
   all: (uid: string | null) => ["bookings", uid] as const,
 };
 
+/**
+ * Everything the tour page shows, by slug (public page) or by id (admin
+ * preview, which may also open deleted tours). RLS decides what is visible.
+ */
+export async function fetchPublicTour(
+  match: { slug: string } | { id: string },
+  { includeDeleted = false } = {},
+): Promise<PublicTour | null> {
+  let query = supabase
+    .from("tours")
+    .select(
+      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
+    );
+  query = "slug" in match ? query.eq("slug", match.slug) : query.eq("id", match.id);
+  if (!includeDeleted) query = query.is("deleted_at", null);
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const media = [...(data.tour_media ?? [])].sort(
+    (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
+  );
+  return {
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    short_description: data.short_description,
+    description: data.description,
+    price_kgs: data.price_kgs,
+    max_participants: data.max_participants,
+    duration_hours: data.duration_hours,
+    status: data.status,
+    cover_url: media[0]?.url ?? null,
+    photos: media.map((m) => m.url),
+    organizer: data.organizer_profiles ?? null,
+    format: data.format,
+    min_participants: data.min_participants,
+    difficulty: data.difficulty,
+    min_age: data.min_age,
+    start_point: data.start_point,
+    end_point: data.end_point,
+    requirements: data.requirements,
+    included: data.included ?? [],
+    not_included: data.not_included ?? [],
+    what_to_bring: data.what_to_bring ?? [],
+    days: [...(data.tour_days ?? [])].sort((a, b) => a.day_number - b.day_number),
+    locations: (data.tour_locations ?? [])
+      .map((l) => l.locations?.name_ru)
+      .filter((n): n is string => !!n),
+  };
+}
+
 export function usePublicTour(slug: string) {
   return useQuery({
     queryKey: keys.tour(slug),
-    queryFn: async (): Promise<PublicTour | null> => {
-      const { data, error } = await supabase
-        .from("tours")
-        .select(
-          "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
-        )
-        .eq("slug", slug)
-        .is("deleted_at", null)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      const media = [...(data.tour_media ?? [])].sort(
-        (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
-      );
-      return {
-        id: data.id,
-        slug: data.slug,
-        title: data.title,
-        short_description: data.short_description,
-        description: data.description,
-        price_kgs: data.price_kgs,
-        max_participants: data.max_participants,
-        duration_hours: data.duration_hours,
-        status: data.status,
-        cover_url: media[0]?.url ?? null,
-        photos: media.map((m) => m.url),
-        organizer: data.organizer_profiles ?? null,
-        format: data.format,
-        min_participants: data.min_participants,
-        difficulty: data.difficulty,
-        min_age: data.min_age,
-        start_point: data.start_point,
-        end_point: data.end_point,
-        requirements: data.requirements,
-        included: data.included ?? [],
-        not_included: data.not_included ?? [],
-        what_to_bring: data.what_to_bring ?? [],
-        days: [...(data.tour_days ?? [])].sort((a, b) => a.day_number - b.day_number),
-        locations: (data.tour_locations ?? [])
-          .map((l) => l.locations?.name_ru)
-          .filter((n): n is string => !!n),
-      };
-    },
+    queryFn: () => fetchPublicTour({ slug }),
   });
 }
 
