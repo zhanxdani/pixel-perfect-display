@@ -18,7 +18,7 @@ export type PublicTour = {
   status: string;
   cover_url: string | null;
   photos: string[];
-  organizer: { display_name: string; slug: string; logo_url: string | null } | null;
+  organizer: { id: string; display_name: string; slug: string; logo_url: string | null } | null;
   format: string;
   min_participants: number | null;
   difficulty: string;
@@ -107,7 +107,7 @@ export async function fetchPublicTour(
   let query = supabase
     .from("tours")
     .select(
-      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
+      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
     );
   query = "slug" in match ? query.eq("slug", match.slug) : query.eq("id", match.id);
   if (!includeDeleted) query = query.is("deleted_at", null);
@@ -206,6 +206,8 @@ export function useMyBookings() {
 }
 
 const TOUR_SELECT = "tours(id, title, slug, price_kgs, tour_media(url, is_cover, sort_order))";
+const OWN_TOUR_SELECT =
+  "tours!inner(id, title, slug, price_kgs, organizer_id, tour_media(url, is_cover, sort_order))";
 
 type TourWithMedia = {
   id: string;
@@ -262,19 +264,21 @@ export function useMyReviewedBookingIds() {
   });
 }
 
-/** Bookings on the organizer's tours (RLS limits rows to them): new first, then newest. */
+/** Bookings on the organizer's own tours (not their own trips): new first, then newest. */
 export function useOrganizerBookings() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const uid = user?.id ?? null;
+  const orgId = profile?.organizer_id ?? null;
   return useQuery({
     queryKey: keys.organizer(uid),
-    enabled: !!uid,
+    enabled: !!uid && !!orgId,
     queryFn: async (): Promise<OrganizerBooking[]> => {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, ${TOUR_SELECT}`,
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, ${OWN_TOUR_SELECT}`,
         )
+        .eq("tours.organizer_id", orgId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
       const rows = data.map((b) => ({
@@ -298,17 +302,19 @@ export function useOrganizerBookings() {
 }
 
 export function useOrganizerNewBookingsCount() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const uid = user?.id ?? null;
+  const orgId = profile?.organizer_id ?? null;
   return useQuery({
     queryKey: keys.newCount(uid),
-    enabled: !!uid,
+    enabled: !!uid && !!orgId,
     refetchInterval: 60_000,
     queryFn: async () => {
       const { count, error } = await supabase
         .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "new");
+        .select("id, tours!inner(organizer_id)", { count: "exact", head: true })
+        .eq("status", "new")
+        .eq("tours.organizer_id", orgId!);
       if (error) throw error;
       return count ?? 0;
     },

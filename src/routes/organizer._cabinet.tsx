@@ -1,14 +1,22 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { BadgePercent, Home, Inbox, Map, MessageSquareText, UserRound } from "lucide-react";
 import { useEffect } from "react";
+import { ModeBadge } from "@/components/auth/ModeBadge";
+import { RequireRole } from "@/components/auth/RequireRole";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
+import { useAuth } from "@/lib/auth";
+import { setActiveMode } from "@/lib/mode";
 import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
-  component: OrganizerCabinetLayout,
+  component: () => (
+    <RequireRole need="organizer">
+      <OrganizerCabinetLayout />
+    </RequireRole>
+  ),
 });
 
 const t = ru.cabinet.organizer.nav;
@@ -27,6 +35,16 @@ function OrganizerCabinetLayout() {
   const organizer = useMyOrganizer();
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const needsOnboarding = organizer.isSuccess && !organizer.data;
+  const { profile, refreshProfile } = useAuth();
+
+  // Opened /organizer (e.g. from an email link) while in tourist mode — switch automatically.
+  const shouldSwitch = profile?.active_mode === "tourist" && !!profile.organizer_id;
+  useEffect(() => {
+    if (!shouldSwitch) return;
+    void setActiveMode("organizer")
+      .then(refreshProfile)
+      .catch((err) => console.error("[mode] auto-switch failed", err));
+  }, [shouldSwitch, refreshProfile]);
 
   useEffect(() => {
     if (needsOnboarding) void navigate({ to: "/organizer/onboarding", replace: true });
@@ -83,6 +101,7 @@ function OrganizerCabinetLayout() {
         </aside>
 
         <div className="min-w-0">
+          <ModeBadge mode="organizer" />
           <Outlet />
         </div>
       </div>

@@ -140,7 +140,7 @@ export function useOrganizerReviews(limit = 50) {
 
 /** Create (onboarding) or update the organizer profile. */
 export function useSaveOrganizerProfile() {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const uid = user?.id ?? null;
   const qc = useQueryClient();
   return useMutation({
@@ -160,6 +160,11 @@ export function useSaveOrganizerProfile() {
             // client has no insert grant on it, so it must not be sent.
             .insert({ ...values, user_id: uid } as OrganizerProfileInsert);
       if (error) throw error;
+      if (!existingId) {
+        const { error: modeError } = await supabase.rpc("set_active_mode", { mode: "organizer" });
+        if (modeError) console.error("[organizer] set_active_mode failed", modeError);
+        await refreshProfile();
+      }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.all(uid) }),
   });

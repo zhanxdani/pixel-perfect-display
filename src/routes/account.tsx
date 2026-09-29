@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { CalendarCheck, ClipboardList, Home, MessageSquareText, UserRound } from "lucide-react";
+import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 
@@ -69,6 +70,7 @@ function AccountLayout() {
           </aside>
 
           <div className="min-w-0">
+            <ModeBadge mode="tourist" />
             <Outlet />
           </div>
         </div>
