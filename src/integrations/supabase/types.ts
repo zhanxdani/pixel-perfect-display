@@ -429,8 +429,8 @@ export type Database = {
           id: string
           is_demo: boolean
           organizer_id: string
-          organizer_reply: string | null
           organizer_replied_at: string | null
+          organizer_reply: string | null
           rating: number
           status: string
           text: string | null
@@ -444,8 +444,8 @@ export type Database = {
           id?: string
           is_demo?: boolean
           organizer_id: string
-          organizer_reply?: string | null
           organizer_replied_at?: string | null
+          organizer_reply?: string | null
           rating: number
           status?: string
           text?: string | null
@@ -459,8 +459,8 @@ export type Database = {
           id?: string
           is_demo?: boolean
           organizer_id?: string
-          organizer_reply?: string | null
           organizer_replied_at?: string | null
+          organizer_reply?: string | null
           rating?: number
           status?: string
           text?: string | null
@@ -789,22 +789,22 @@ export type Database = {
           _status?: string
         }
         Returns: {
-          admin_hidden_reason: string | null
-          cover_url: string | null
+          admin_hidden_reason: string
+          cover_url: string
           created_at: string
-          deleted_at: string | null
+          deleted_at: string
           edited_after_review: boolean
           id: string
           organizer_active: boolean
           organizer_id: string
           organizer_name: string
           price_kgs: number
-          published_at: string | null
+          published_at: string
           regions: string[]
-          rejection_reason: string | null
+          rejection_reason: string
           slug: string
           status: string
-          submitted_at: string | null
+          submitted_at: string
           title: string
           total_count: number
           updated_at: string
@@ -820,13 +820,13 @@ export type Database = {
         }
         Returns: {
           created_at: string
-          email: string | null
+          email: string
           email_confirmed: boolean
           id: string
-          last_sign_in_at: string | null
-          name: string | null
-          organizer_id: string | null
-          organizer_name: string | null
+          last_sign_in_at: string
+          name: string
+          organizer_id: string
+          organizer_name: string
           role: string
           status: string
           total_count: number
@@ -869,6 +869,7 @@ export type Database = {
         Args: { _reason?: string; _status: string; _user_id: string }
         Returns: undefined
       }
+      assert_admin: { Args: never; Returns: string }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
         Returns: undefined
@@ -937,6 +938,16 @@ export type Database = {
         }
         Returns: string[]
       }
+      log_admin_action: {
+        Args: {
+          _action: string
+          _entity: string
+          _entity_id: string
+          _new: Json
+          _old: Json
+        }
+        Returns: undefined
+      }
       my_booking_organizer_contacts: {
         Args: never
         Returns: {
@@ -972,9 +983,16 @@ export type Database = {
           tour_title: string
         }[]
       }
-      reply_to_review: { Args: { review_id: string; reply: string }; Returns: undefined }
+      recalc_ratings: {
+        Args: { _organizer_id: string; _tour_id: string }
+        Returns: undefined
+      }
+      reply_to_review: {
+        Args: { reply: string; review_id: string }
+        Returns: undefined
+      }
       report_review: {
-        Args: { _review_id: string; _reason: string; _comment?: string }
+        Args: { _comment?: string; _reason: string; _review_id: string }
         Returns: undefined
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
@@ -987,23 +1005,23 @@ export type Database = {
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
       tour_reviews: {
-        Args: { _tour_id: string; _limit?: number }
+        Args: { _limit?: number; _tour_id: string }
         Returns: {
-          id: string
-          rating: number
-          text: string | null
-          organizer_reply: string | null
+          author_name: string
           created_at: string
-          author_name: string | null
+          id: string
+          organizer_reply: string
+          rating: number
+          text: string
         }[]
-      }
-      update_review: {
-        Args: { review_id: string; rating: number; text: string }
-        Returns: undefined
       }
       unique_tour_slug: {
         Args: { _exclude?: string; _title: string }
         Returns: string
+      }
+      update_review: {
+        Args: { rating: number; review_id: string; text: string }
+        Returns: undefined
       }
     }
     Enums: {
