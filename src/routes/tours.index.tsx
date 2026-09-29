@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, Map, Search } from "lucide-react";
 import { useMemo } from "react";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import ru from "@/i18n/ru";
 import { useRegions } from "@/lib/organizer";
 import { useCatalogTours } from "@/lib/tours";
+import { CardGridSkeleton } from "@/components/Skeletons";
+import { seo } from "@/lib/seo";
 
 type Sort = "new" | "price_asc" | "price_desc";
 type Search = { q?: string; region?: string; sort?: Sort };
@@ -17,12 +19,11 @@ export const Route = createFileRoute("/tours/")({
     ...(s["sort"] === "price_asc" || s["sort"] === "price_desc" ? { sort: s["sort"] } : {}),
   }),
   head: () => ({
-    meta: [
-      { title: "Туры по Кыргызстану — Tourricon" },
-      { name: "description", content: ru.catalog.subtitle },
-      { property: "og:title", content: "Туры по Кыргызстану — Tourricon" },
-      { property: "og:description", content: ru.catalog.subtitle },
-    ],
+    meta: seo({
+      title: "Туры по Кыргызстану — Tourricon",
+      description: ru.catalog.subtitle,
+      path: "/tours",
+    }),
   }),
   component: CatalogPage,
 });
@@ -121,7 +122,7 @@ function CatalogPage() {
 
       <div className="mt-8">
         {tours.isPending ? (
-          <LoadingBlock />
+          <CardGridSkeleton />
         ) : tours.isError ? (
           <ErrorBlock onRetry={() => void tours.refetch()} />
         ) : tours.data.length === 0 ? (

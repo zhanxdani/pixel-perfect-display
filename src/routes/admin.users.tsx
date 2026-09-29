@@ -13,7 +13,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -53,6 +53,7 @@ import {
 } from "@/lib/admin";
 import { useAuth, type UserRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Search = { q?: string; role?: UserRole; status?: UserStatus; page?: number };
 
@@ -136,7 +137,7 @@ function UsersPage() {
       </FilterBar>
 
       {users.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : users.isError ? (
         <ErrorBlock onRetry={() => void users.refetch()} />
       ) : (
@@ -250,7 +251,7 @@ function UserRow({
             disabled={isMe}
             aria-label={t.actions}
             title={isMe ? t.you : t.actions}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:opacity-40"
+            className="inline-flex h-10 w-10 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:opacity-40"
           >
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>

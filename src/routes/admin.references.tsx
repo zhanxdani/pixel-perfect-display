@@ -23,7 +23,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +43,7 @@ import {
   type Region,
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Tab = "categories" | "regions" | "locations";
 type Search = { tab?: Exclude<Tab, "categories">; region?: string; q?: string };
@@ -108,7 +109,7 @@ function ReferencesPage() {
       />
 
       {data.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : data.isError ? (
         <ErrorBlock onRetry={() => void data.refetch()} />
       ) : tab === "categories" ? (

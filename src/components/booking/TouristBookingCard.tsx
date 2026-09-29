@@ -216,7 +216,7 @@ function ContactsBlock({ contacts: c }: { contacts: OrganizerContacts }) {
         {c.phone ? (
           <a
             href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}
-            className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"
+            className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-foreground hover:text-primary"
           >
             <Phone className="h-4 w-4" />
             {c.phone}
@@ -227,7 +227,7 @@ function ContactsBlock({ contacts: c }: { contacts: OrganizerContacts }) {
             href={`https://wa.me/${wa}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"
+            className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-foreground hover:text-primary"
           >
             <MessageCircle className="h-4 w-4" />
             {t.contacts.whatsapp}
@@ -238,7 +238,7 @@ function ContactsBlock({ contacts: c }: { contacts: OrganizerContacts }) {
             href={`https://t.me/${tg}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 font-semibold text-foreground hover:text-primary"
+            className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-foreground hover:text-primary"
           >
             <Send className="h-4 w-4" />
             {c.telegram}

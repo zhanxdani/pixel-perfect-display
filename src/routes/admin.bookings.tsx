@@ -16,7 +16,7 @@ import {
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +39,7 @@ import {
 } from "@/lib/admin";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Search = {
   status?: BookingStatus;
@@ -136,7 +137,7 @@ function BookingsPage() {
       </FilterBar>
 
       {bookings.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : bookings.isError ? (
         <ErrorBlock onRetry={() => void bookings.refetch()} />
       ) : (

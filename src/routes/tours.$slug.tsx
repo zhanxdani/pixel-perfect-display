@@ -1,20 +1,54 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
 import ru from "@/i18n/ru";
-import { usePublicTour } from "@/lib/booking";
+import { TourPageSkeleton } from "@/components/Skeletons";
+import { fetchPublicTour, usePublicTour, type PublicTour } from "@/lib/booking";
+import { formatPrice } from "@/lib/organizer";
+import { seo } from "@/lib/seo";
+import { formatDuration } from "@/lib/tours";
 
 export const Route = createFileRoute("/tours/$slug")({
-  head: () => ({
-    meta: [
-      { title: "Тур — Tourricon" },
-      { name: "description", content: ru.pages.tourDetail.description },
-      { property: "og:title", content: "Тур — Tourricon" },
-      { property: "og:description", content: ru.pages.tourDetail.description },
-    ],
+  // Loaded on the server too, so link previews (WhatsApp, Telegram) get the
+  // tour's photo, title and price. The page itself reads the query below,
+  // which also covers organizers previewing their own drafts.
+  loader: async ({ params }) => {
+    try {
+      return { tour: await fetchPublicTour({ slug: params.slug }) };
+    } catch {
+      return { tour: null };
+    }
+  },
+  head: ({ loaderData, params }) => ({
+    meta: tourMeta(loaderData?.tour ?? null, params.slug),
   }),
   component: TourDetail,
 });
+
+/** «18 500 сом за человека · 3 дня · Сон-Куль. Краткое описание» */
+function tourMeta(t: PublicTour | null, slug: string) {
+  if (!t || t.status !== "published") {
+    return seo({
+      title: "Тур — Tourricon",
+      description: ru.pages.tourDetail.description,
+      path: `/tours/${slug}`,
+    });
+  }
+  const facts = [
+    `${formatPrice(t.price_kgs)} сом ${ru.catalog.perPerson}`,
+    t.duration_hours ? formatDuration(t.duration_hours) : null,
+    t.locations.slice(0, 3).join(", ") || null,
+  ].filter(Boolean);
+  const description = [facts.join(" · "), t.short_description].filter(Boolean).join(". ");
+  return seo({
+    title: `${t.title} — ${formatPrice(t.price_kgs)} сом | Tourricon`,
+    description,
+    path: `/tours/${t.slug}`,
+    image: t.cover_url,
+    imageAlt: t.title,
+    type: "article",
+  });
+}
 
 function TourDetail() {
   const { slug } = Route.useParams();
@@ -23,7 +57,7 @@ function TourDetail() {
   if (tour.isPending) {
     return (
       <div className="container-page section-y">
-        <LoadingBlock />
+        <TourPageSkeleton />
       </div>
     );
   }

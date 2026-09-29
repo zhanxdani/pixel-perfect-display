@@ -21,7 +21,7 @@ export function LegalPage({
           <FileText className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
           <div>
             <p className="text-[16px] font-semibold text-foreground">{t.draft}</p>
-            <p className="mt-1 text-[15px] text-muted-foreground">{t.draftText}</p>
+            <p className="mt-1 text-[15px] text-foreground">{t.draftText}</p>
           </div>
         </div>
 
@@ -32,10 +32,13 @@ export function LegalPage({
           <p className="text-[14px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t.contents}
           </p>
-          <ol className="mt-3 flex flex-col gap-1.5">
+          <ol className="mt-2 flex flex-col">
             {sections.map((s, i) => (
               <li key={s.title}>
-                <a href={`#section-${i + 1}`} className="text-[15px] text-primary hover:underline">
+                <a
+                  href={`#section-${i + 1}`}
+                  className="inline-flex min-h-10 items-center text-[15px] text-primary hover:underline"
+                >
                   {s.title}
                 </a>
               </li>

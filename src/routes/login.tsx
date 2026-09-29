@@ -15,6 +15,7 @@ import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationBu
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { cabinetPath, safeRedirect, useAuth } from "@/lib/auth";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
@@ -22,12 +23,11 @@ export const Route = createFileRoute("/login")({
     return redirect ? { redirect } : {};
   },
   head: () => ({
-    meta: [
-      { title: "Войти — Tourricon" },
-      { name: "description", content: ru.pages.login.description },
-      { property: "og:title", content: "Войти — Tourricon" },
-      { property: "og:description", content: ru.pages.login.description },
-    ],
+    meta: seo({
+      title: "Войти — Tourricon",
+      description: ru.pages.login.description,
+      path: "/login",
+    }),
   }),
   component: LoginPage,
 });
@@ -121,7 +121,7 @@ function LoginPage() {
             </Field>
             <Link
               to="/forgot-password"
-              className="self-end text-[14px] font-semibold text-primary hover:underline"
+              className="inline-flex min-h-10 items-center self-end text-[14px] font-semibold text-primary hover:underline"
             >
               {ru.auth.login.forgot}
             </Link>

@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck } from "lucide-react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
 import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { canReview } from "@/lib/reviews";
 import { useMyBookingContacts, useMyBookings, useMyReviewedBookingIds } from "@/lib/booking";
+import { ListSkeleton } from "@/components/Skeletons";
 
 const t = ru.cabinet.account.completed;
 
@@ -27,7 +28,7 @@ function CompletedPage() {
       <SectionTitle>{t.title}</SectionTitle>
       <div className="mt-8">
         {bookings.isPending ? (
-          <LoadingBlock />
+          <ListSkeleton />
         ) : bookings.isError ? (
           <ErrorBlock onRetry={() => void bookings.refetch()} />
         ) : completed.length === 0 ? (

@@ -137,7 +137,7 @@ export function SiteHeader() {
                 {cabinet ? (
                   <Link
                     to={cabinet}
-                    className="inline-flex items-center justify-center rounded-[12px] bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground"
+                    className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
                   >
                     {ru.nav.cabinet}
                   </Link>
@@ -145,7 +145,7 @@ export function SiteHeader() {
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="inline-flex items-center justify-center rounded-[12px] border border-border px-4 py-3 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+                  className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
                 >
                   {ru.nav.logout}
                 </button>
@@ -153,7 +153,7 @@ export function SiteHeader() {
             ) : loading ? null : (
               <Link
                 to="/login"
-                className="mt-3 inline-flex items-center justify-center rounded-[12px] bg-primary px-4 py-3 text-[15px] font-semibold text-primary-foreground"
+                className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
               >
                 {ru.nav.login}
               </Link>

@@ -16,7 +16,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -41,6 +41,7 @@ import {
   type ReviewStatus,
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Tab = "reports" | "all";
 type Search = {
@@ -175,7 +176,7 @@ function ReportsTab({ search, set, actions }: TabProps) {
         />
       </FilterBar>
       {reports.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : reports.isError ? (
         <ErrorBlock onRetry={() => void reports.refetch()} />
       ) : (
@@ -311,7 +312,7 @@ function AllTab({ search, set, actions }: TabProps) {
         />
       </FilterBar>
       {reviews.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : reviews.isError ? (
         <ErrorBlock onRetry={() => void reviews.refetch()} />
       ) : (

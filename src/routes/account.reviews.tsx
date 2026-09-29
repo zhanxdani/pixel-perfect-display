@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ImageOff, MessageSquareText, Pencil } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import ru from "@/i18n/ru";
 import { EDIT_WINDOW_DAYS, canEditReview, useMyReviews, type MyReview } from "@/lib/reviews";
+import { ListSkeleton } from "@/components/Skeletons";
 
 const t = ru.cabinet.account.reviews;
 const r = ru.reviews;
@@ -33,7 +34,7 @@ function MyReviewsPage() {
       <SectionTitle>{t.title}</SectionTitle>
       <div className="mt-8">
         {reviews.isPending ? (
-          <LoadingBlock />
+          <ListSkeleton thumb={false} />
         ) : reviews.isError ? (
           <ErrorBlock onRetry={() => void reviews.refetch()} />
         ) : reviews.data.length === 0 ? (
@@ -129,7 +130,7 @@ function ReviewItem({ review, onEdit }: { review: MyReview; onEdit: () => void }
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
             >
               <Pencil className="h-4 w-4" />
               {r.edit}

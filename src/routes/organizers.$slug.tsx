@@ -1,15 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PlaceholderPage } from "@/components/PlaceholderPage";
 import ru from "@/i18n/ru";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizers/$slug")({
-  head: () => ({
-    meta: [
-      { title: "Организатор туров — Tourricon" },
-      { name: "description", content: ru.pages.organizer.description },
-      { property: "og:title", content: "Организатор туров — Tourricon" },
-      { property: "og:description", content: ru.pages.organizer.description },
-    ],
+  head: ({ params }) => ({
+    meta: seo({
+      title: "Организатор туров — Tourricon",
+      description: ru.pages.organizer.description,
+      path: `/organizers/${params.slug}`,
+    }),
   }),
   component: OrganizerPage,
 });

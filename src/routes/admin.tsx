@@ -81,7 +81,7 @@ function AdminLayout() {
               <Link
                 to={to}
                 activeOptions={{ exact }}
-                className="flex h-9 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+                className="flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
               >
                 <Icon className="h-4 w-4" />
                 {label}

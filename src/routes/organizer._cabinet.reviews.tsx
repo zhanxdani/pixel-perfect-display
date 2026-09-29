@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MessageSquareText } from "lucide-react";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews } from "@/lib/organizer";
+import { ListSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/organizer/_cabinet/reviews")({
   head: () => ({
@@ -24,7 +25,7 @@ function ReviewsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="h2-display text-foreground">{t.title}</h1>
       {reviews.isPending ? (
-        <LoadingBlock />
+        <ListSkeleton thumb={false} />
       ) : reviews.isError ? (
         <ErrorBlock onRetry={() => void reviews.refetch()} />
       ) : reviews.data.length === 0 ? (

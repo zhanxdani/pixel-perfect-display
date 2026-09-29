@@ -2,11 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Inbox, Map, MapPinPlus, Plus, Star, TrendingUp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
 import { plural } from "@/lib/tours";
+import { ListSkeleton, StatsSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/organizer/_cabinet/")({
   component: OrganizerHome,
@@ -18,7 +19,7 @@ function OrganizerHome() {
   const stats = useOrganizerStats();
   const reviews = useOrganizerReviews(3);
 
-  if (stats.isPending) return <LoadingBlock />;
+  if (stats.isPending) return <StatsSkeleton />;
   if (stats.isError) return <ErrorBlock onRetry={() => void stats.refetch()} />;
   const s = stats.data;
 
@@ -62,7 +63,7 @@ function OrganizerHome() {
           {reviews.data && reviews.data.length > 0 ? (
             <Link
               to="/organizer/reviews"
-              className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
+              className="inline-flex min-h-10 items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
             >
               {t.allReviews}
               <ArrowRight className="h-4 w-4" />
@@ -71,7 +72,7 @@ function OrganizerHome() {
         </div>
         <div className="mt-4 flex flex-col gap-4">
           {reviews.isPending ? (
-            <LoadingBlock />
+            <ListSkeleton count={2} thumb={false} />
           ) : reviews.isError ? (
             <ErrorBlock onRetry={() => void reviews.refetch()} />
           ) : reviews.data.length === 0 ? (

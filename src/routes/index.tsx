@@ -1,19 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
+import { MountainsImage } from "@/components/MountainsImage";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
-import heroImage from "@/assets/hero-kyrgyzstan.jpg";
 import ru from "@/i18n/ru";
 import { useCatalogTours } from "@/lib/tours";
+import { CardGridSkeleton } from "@/components/Skeletons";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [
-      { title: "Tourricon — туры по Кыргызстану от местных гидов" },
-      { name: "description", content: ru.home.subtitle },
-      { property: "og:title", content: "Tourricon — туры по Кыргызстану от местных гидов" },
-      { property: "og:description", content: ru.home.subtitle },
-    ],
+    meta: seo({
+      title: "Tourricon — туры по Кыргызстану от местных гидов",
+      description: ru.home.subtitle,
+      path: "/",
+    }),
   }),
   component: Index,
 });
@@ -22,11 +23,9 @@ function Index() {
   return (
     <>
       <section className="relative isolate">
-        <img
-          src={heroImage}
-          alt="Горы Кыргызстана"
-          width={1920}
-          height={1200}
+        <MountainsImage
+          alt={ru.notFound.imageAlt}
+          priority
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-foreground/45" />
@@ -36,7 +35,7 @@ function Index() {
           <div className="mt-10">
             <Link
               to="/tours"
-              className="inline-flex items-center justify-center rounded-[12px] bg-card px-6 py-3.5 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
+              className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-6 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
             >
               {ru.home.cta}
             </Link>
@@ -67,7 +66,7 @@ function LatestTours() {
         {list.length > 0 ? (
           <Link
             to="/tours"
-            className="inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
+            className="inline-flex min-h-10 items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
           >
             {ru.catalog.homeAll}
             <ArrowRight className="h-4 w-4" />
@@ -76,7 +75,9 @@ function LatestTours() {
       </div>
       <div className="mt-8">
         {tours.isPending ? (
-          <LoadingBlock />
+          <CardGridSkeleton count={3} />
+        ) : tours.isError ? (
+          <ErrorBlock onRetry={() => void tours.refetch()} />
         ) : list.length === 0 ? (
           <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
             {ru.catalog.emptyText}

@@ -251,7 +251,7 @@ export function OrganizerProfileForm({
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[16px] border border-border bg-secondary text-primary">
               {logoUrl ? (
-                <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+                <img src={logoUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
               ) : (
                 <Camera className="h-6 w-6" />
               )}

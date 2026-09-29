@@ -11,7 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import mountainsImage from "@/assets/hero-kyrgyzstan.jpg";
+import { MountainsImage } from "@/components/MountainsImage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -23,11 +23,9 @@ function NotFoundComponent() {
   return (
     <div className="container-page py-10 md:py-16">
       <div className="relative isolate overflow-hidden rounded-[24px]">
-        <img
-          src={mountainsImage}
+        <MountainsImage
           alt={t.imageAlt}
-          width={1920}
-          height={1200}
+          priority
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/45 to-foreground/15" />
@@ -74,13 +72,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             router.invalidate();
             reset();
           }}
-          className="inline-flex items-center justify-center rounded-[12px] bg-primary px-5 py-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           Обновить
         </button>
         <a
           href="/"
-          className="inline-flex items-center justify-center rounded-[12px] border border-border bg-card px-5 py-3 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+          className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
           {ru.common.backHome}
         </a>
@@ -96,8 +94,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Tourricon — туры по Кыргызстану" },
       { name: "description", content: ru.brand.tagline },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -139,12 +135,20 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <div className="flex min-h-screen flex-col bg-background">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[12px] focus:bg-card focus:px-4 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-primary focus:shadow-[var(--shadow-card-hover)]"
+          >
+            {ru.common.skipToContent}
+          </a>
           <SiteHeader />
           <main
+            id="main"
+            tabIndex={-1}
             className={
               isHome
-                ? "flex-1"
-                : "flex-1 pt-[calc(4rem+var(--banner-h,0px))] md:pt-[calc(5rem+var(--banner-h,0px))]"
+                ? "flex-1 outline-none"
+                : "flex-1 pt-[calc(4rem+var(--banner-h,0px))] outline-none md:pt-[calc(5rem+var(--banner-h,0px))]"
             }
           >
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

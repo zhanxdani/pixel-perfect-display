@@ -14,7 +14,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { DeleteTourDialog, HideTourDialog } from "@/components/admin/TourDialogs";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import {
   ADMIN_TOUR_STATUSES,
@@ -31,6 +31,7 @@ import {
 } from "@/lib/admin";
 import { formatPrice, useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Search = {
   q?: string;
@@ -145,7 +146,7 @@ function ToursPage() {
       ) : null}
 
       {tours.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : tours.isError ? (
         <ErrorBlock onRetry={() => void tours.refetch()} />
       ) : (
@@ -210,7 +211,7 @@ function ToursPage() {
 }
 
 const iconButton =
-  "inline-flex h-8 w-8 items-center justify-center rounded-[8px] transition-colors duration-150 disabled:opacity-40";
+  "inline-flex h-10 w-10 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] transition-colors duration-150 disabled:opacity-40";
 
 function TourRow({
   tour,
@@ -304,7 +305,7 @@ function TourRow({
               type="button"
               onClick={onShow}
               disabled={busy}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] px-2 lg:h-8 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {t.show}
