@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { BadgePercent, Home, Inbox, Map, MessageSquareText, UserRound } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
@@ -37,14 +37,18 @@ function OrganizerCabinetLayout() {
   const needsOnboarding = organizer.isSuccess && !organizer.data;
   const { profile, refreshProfile } = useAuth();
 
-  // Opened /organizer (e.g. from an email link) while in tourist mode — switch automatically.
-  const shouldSwitch = profile?.active_mode === "tourist" && !!profile.organizer_id;
+  // Opened /organizer (e.g. from an email link) while in tourist mode — switch
+  // automatically, once on entry. Not on later changes: switching to the
+  // tourist mode from here must not be undone before the page leaves.
+  const autoSwitchChecked = useRef(false);
   useEffect(() => {
-    if (!shouldSwitch) return;
+    if (autoSwitchChecked.current || !profile) return;
+    autoSwitchChecked.current = true;
+    if (profile.active_mode !== "tourist" || !profile.organizer_id) return;
     void setActiveMode("organizer")
       .then(refreshProfile)
       .catch((err) => console.error("[mode] auto-switch failed", err));
-  }, [shouldSwitch, refreshProfile]);
+  }, [profile, refreshProfile]);
 
   useEffect(() => {
     if (needsOnboarding) void navigate({ to: "/organizer/onboarding", replace: true });
