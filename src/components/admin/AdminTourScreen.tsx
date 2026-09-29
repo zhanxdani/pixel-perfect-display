@@ -14,7 +14,7 @@ import { useState, type ReactNode } from "react";
 import { Tag, TourStatusBadge } from "@/components/admin/AdminUi";
 import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components/admin/TourDialogs";
 import { FormAlert } from "@/components/auth/AuthForm";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
 import ru from "@/i18n/ru";
 import {
@@ -29,6 +29,7 @@ import {
   type AdminTour,
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { TourPageSkeleton } from "@/components/Skeletons";
 
 const t = ru.admin.tour;
 
@@ -53,7 +54,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
     <BackLink to="/admin/tours">{t.backToTours}</BackLink>
   );
 
-  if (tour.isPending) return <LoadingBlock />;
+  if (tour.isPending) return <TourPageSkeleton />;
   if (tour.isError) return <ErrorBlock onRetry={() => void tour.refetch()} />;
   if (!tour.data) {
     return (
@@ -210,7 +211,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                   <Link
                     to="/admin/moderation/$tourId"
                     params={{ tourId: next.id }}
-                    className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                    className="inline-flex min-h-10 items-center gap-1 font-semibold text-primary hover:underline"
                   >
                     {t.next}: {next.title}
                     <ArrowRight className="h-4 w-4" />
@@ -287,7 +288,7 @@ function BackLink({
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft className="h-4 w-4" />
       {children}

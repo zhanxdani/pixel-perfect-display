@@ -9,15 +9,15 @@ import {
 } from "@/components/ui/accordion";
 import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/for-organizers")({
   head: () => ({
-    meta: [
-      { title: "Организаторам — Tourricon" },
-      { name: "description", content: ru.forOrganizers.subtitle },
-      { property: "og:title", content: ru.forOrganizers.title },
-      { property: "og:description", content: ru.forOrganizers.subtitle },
-    ],
+    meta: seo({
+      title: "Организаторам — Tourricon",
+      description: `${ru.forOrganizers.title}. ${ru.forOrganizers.subtitle}.`,
+      path: "/for-organizers",
+    }),
   }),
   component: ForOrganizersPage,
 });
@@ -53,6 +53,8 @@ function ForOrganizersPage() {
           alt={t.heroAlt}
           width={1920}
           height={1280}
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/75 via-foreground/40 to-foreground/20" />

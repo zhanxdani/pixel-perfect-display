@@ -8,11 +8,12 @@ import {
   Thumb,
   table,
 } from "@/components/admin/AdminUi";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { formatDateTime, PAGE_SIZE, timeAgo, useAdminStats, useAdminTours } from "@/lib/admin";
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Search = { edited?: boolean; page?: number };
 
@@ -64,7 +65,7 @@ function ModerationPage() {
               role="tab"
               aria-selected={active}
               className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150",
+                "inline-flex h-10 items-center gap-2 rounded-[8px] px-3 lg:h-8 text-[14px] font-medium transition-colors duration-150",
                 active
                   ? "bg-secondary font-semibold text-primary"
                   : "text-muted-foreground hover:text-foreground",
@@ -80,7 +81,7 @@ function ModerationPage() {
       </div>
 
       {tours.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : tours.isError ? (
         <ErrorBlock onRetry={() => void tours.refetch()} />
       ) : tours.data.rows.length === 0 && page === 1 ? (

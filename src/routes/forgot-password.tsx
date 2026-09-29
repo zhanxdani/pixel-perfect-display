@@ -99,7 +99,7 @@ function ForgotPasswordPage() {
           <SubmitButton loading={submitting}>{ru.auth.forgot.submit}</SubmitButton>
           <Link
             to="/login"
-            className="text-center text-[15px] font-semibold text-primary hover:underline"
+            className="inline-flex min-h-11 items-center justify-center text-[15px] font-semibold text-primary hover:underline"
           >
             {ru.auth.forgot.back}
           </Link>

@@ -69,7 +69,12 @@ export function TourView({
         <div className="min-w-0">
           <div className="aspect-[16/9] overflow-hidden rounded-[20px] bg-muted">
             {photo ? (
-              <img src={photo} alt={t.title} className="h-full w-full object-cover" />
+              <img
+                src={photo}
+                alt={t.title}
+                fetchPriority="high"
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex h-full items-center justify-center text-muted-foreground">
                 <ImageOff className="h-8 w-8" />
@@ -83,7 +88,7 @@ export function TourView({
                   key={url}
                   type="button"
                   onClick={() => setActive(i)}
-                  aria-label={`${i + 1}`}
+                  aria-label={`Фото ${i + 1}`}
                   aria-current={i === active}
                   className={cn(
                     "h-16 w-24 shrink-0 overflow-hidden rounded-[10px] border-2 transition-colors duration-150",
@@ -113,7 +118,7 @@ export function TourView({
             <Link
               to="/organizers/$slug"
               params={{ slug: t.organizer.slug }}
-              className="mt-3 inline-block text-[15px] font-semibold text-primary hover:underline"
+              className="mt-2 inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
             >
               {t.organizer.display_name}
             </Link>

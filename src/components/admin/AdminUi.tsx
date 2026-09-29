@@ -164,7 +164,7 @@ export function Pager({
         onClick={() => onPage(page - 1)}
         disabled={page <= 1}
         aria-label={t.prev}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -173,7 +173,7 @@ export function Pager({
         onClick={() => onPage(page + 1)}
         disabled={to >= total}
         aria-label={t.next}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -310,7 +310,7 @@ export function Tabs<V extends string>({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-2 rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150",
+              "inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] px-3 lg:h-8 text-[14px] font-medium transition-colors duration-150",
               active
                 ? "bg-secondary font-semibold text-primary"
                 : "text-muted-foreground hover:text-foreground",
@@ -334,4 +334,4 @@ export const dialogButton =
   "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
 
 export const rowButton =
-  "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 text-[13px] font-semibold transition-colors duration-150 disabled:opacity-40";
+  "inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 lg:h-8 text-[13px] font-semibold transition-colors duration-150 disabled:opacity-40";

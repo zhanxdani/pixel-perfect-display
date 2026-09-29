@@ -8,12 +8,14 @@ export function Logo({ className, inverted = false }: { className?: string; inve
     <Link
       to="/"
       className={cn(
-        "inline-flex items-center gap-2 text-[20px] font-bold tracking-tight transition-opacity duration-150 hover:opacity-80",
+        "inline-flex min-h-10 items-center gap-2 text-[20px] font-bold tracking-tight transition-opacity duration-150 hover:opacity-80",
         inverted ? "text-primary-foreground" : "text-foreground",
         className,
       )}
     >
-      <Mountain className={cn("h-6 w-6 shrink-0", inverted ? "text-primary-foreground" : "text-primary")} />
+      <Mountain
+        className={cn("h-6 w-6 shrink-0", inverted ? "text-primary-foreground" : "text-primary")}
+      />
       <span>{ru.brand.name}</span>
     </Link>
   );

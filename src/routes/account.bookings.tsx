@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
 import { StatusFilter } from "@/components/booking/StatusFilter";
 import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { canReview } from "@/lib/reviews";
 import {
@@ -13,6 +13,7 @@ import {
   useMyReviewedBookingIds,
   type BookingStatus,
 } from "@/lib/booking";
+import { ListSkeleton } from "@/components/Skeletons";
 
 const t = ru.cabinet.account.bookings;
 
@@ -50,7 +51,7 @@ function BookingsPage() {
       <SectionTitle>{t.title}</SectionTitle>
       <div className="mt-8">
         {bookings.isPending ? (
-          <LoadingBlock />
+          <ListSkeleton />
         ) : bookings.isError ? (
           <ErrorBlock onRetry={() => void bookings.refetch()} />
         ) : bookings.data.length === 0 ? (

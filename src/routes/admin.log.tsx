@@ -8,7 +8,7 @@ import {
   TableMessage,
   table,
 } from "@/components/admin/AdminUi";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import type { Json } from "@/integrations/supabase/types";
 import ru from "@/i18n/ru";
 import {
@@ -19,6 +19,7 @@ import {
   type AuditEntry,
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { TableSkeleton } from "@/components/Skeletons";
 
 type Search = { admin?: string; action?: string; from?: string; to?: string; page?: number };
 
@@ -107,7 +108,7 @@ function LogPage() {
       </FilterBar>
 
       {log.isPending ? (
-        <LoadingBlock />
+        <TableSkeleton />
       ) : log.isError ? (
         <ErrorBlock onRetry={() => void log.refetch()} />
       ) : (

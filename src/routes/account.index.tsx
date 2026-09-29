@@ -3,7 +3,7 @@ import { ArrowRight, CalendarClock, Hourglass, Star } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,7 @@ import {
   useMyReviewedBookingIds,
   type MyBooking,
 } from "@/lib/booking";
+import { ListSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/account/")({
   component: AccountHome,
@@ -48,7 +49,7 @@ function AccountHome() {
 
       <div className="mt-8">
         {bookings.isPending ? (
-          <LoadingBlock />
+          <ListSkeleton count={2} />
         ) : bookings.isError ? (
           <ErrorBlock onRetry={() => void bookings.refetch()} />
         ) : (
@@ -132,7 +133,7 @@ function Block({
               <button
                 type="button"
                 onClick={() => onReview(b)}
-                className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+                className="mb-3 inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-primary px-3 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
               >
                 <Star className="h-4 w-4" />
                 {ru.reviews.leave}
@@ -143,7 +144,7 @@ function Block({
       </ul>
       <Link
         to="/account/bookings"
-        className="mt-auto inline-flex items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
+        className="mt-auto inline-flex min-h-10 items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
       >
         {t.showAll}
         <ArrowRight className="h-4 w-4" />

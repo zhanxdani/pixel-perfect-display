@@ -119,7 +119,12 @@ export function ReviewDialog({
               <div className="flex items-center gap-3 rounded-[12px] bg-secondary p-3">
                 <div className="h-14 w-20 shrink-0 overflow-hidden rounded-[10px] bg-muted">
                   {tour.cover_url ? (
-                    <img src={tour.cover_url} alt="" className="h-full w-full object-cover" />
+                    <img
+                      src={tour.cover_url}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     <div className="flex h-full items-center justify-center text-muted-foreground">
                       <ImageOff className="h-5 w-5" />

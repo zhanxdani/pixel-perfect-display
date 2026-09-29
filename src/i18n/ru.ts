@@ -27,6 +27,7 @@ export const ru = {
     loading: "Загрузка…",
     loadError: "Не удалось загрузить данные.",
     retry: "Повторить",
+    skipToContent: "Перейти к содержимому",
   },
   pages: {
     tours: {

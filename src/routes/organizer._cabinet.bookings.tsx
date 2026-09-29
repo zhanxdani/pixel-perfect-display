@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
 import { StatusFilter } from "@/components/booking/StatusFilter";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import {
   formatBookingDate,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/booking";
 import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
+import { ListSkeleton } from "@/components/Skeletons";
 
 const t = ru.cabinet.organizer.bookings;
 
@@ -60,7 +61,7 @@ function OrganizerBookingsPage() {
       <h1 className="h2-display text-foreground">{t.title}</h1>
 
       {bookings.isPending ? (
-        <LoadingBlock />
+        <ListSkeleton />
       ) : bookings.isError ? (
         <ErrorBlock onRetry={() => void bookings.refetch()} />
       ) : bookings.data.length === 0 ? (

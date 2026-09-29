@@ -1,6 +1,7 @@
 import { Flag, Star } from "lucide-react";
 import { useState } from "react";
-import { LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
+import { ListSkeleton } from "@/components/Skeletons";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { ReportDialog } from "@/components/reviews/ReportDialog";
 import ru from "@/i18n/ru";
@@ -42,7 +43,9 @@ export function TourReviews({ tourId }: { tourId: string }) {
 
       <div className="mt-5">
         {reviews.isPending ? (
-          <LoadingBlock />
+          <ListSkeleton count={2} thumb={false} />
+        ) : reviews.isError ? (
+          <ErrorBlock onRetry={() => void reviews.refetch()} />
         ) : list.length === 0 ? (
           <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
             {t.sectionEmpty}
@@ -72,7 +75,7 @@ export function TourReviews({ tourId }: { tourId: string }) {
                             disabled={alreadyReported}
                             aria-label={alreadyReported ? t.reported : t.report}
                             title={alreadyReported ? t.reported : t.report}
-                            className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-destructive disabled:text-destructive/60"
+                            className="flex h-10 w-10 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-destructive disabled:text-destructive/60"
                           >
                             <Flag
                               className={alreadyReported ? "h-4 w-4 fill-current" : "h-4 w-4"}

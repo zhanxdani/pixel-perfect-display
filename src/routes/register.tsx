@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { cabinetPath, emailRedirectUrl, safeRedirect, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { seo } from "@/lib/seo";
 
 type SignupRole = "tourist" | "organizer";
 
@@ -31,12 +32,11 @@ export const Route = createFileRoute("/register")({
     };
   },
   head: () => ({
-    meta: [
-      { title: "Регистрация — Tourricon" },
-      { name: "description", content: ru.pages.register.description },
-      { property: "og:title", content: "Регистрация — Tourricon" },
-      { property: "og:description", content: ru.pages.register.description },
-    ],
+    meta: seo({
+      title: "Регистрация — Tourricon",
+      description: ru.pages.register.description,
+      path: "/register",
+    }),
   }),
   component: RegisterPage,
 });

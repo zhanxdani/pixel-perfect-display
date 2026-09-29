@@ -65,7 +65,7 @@ export function ReviewCard({
           <button
             type="button"
             onClick={() => setReplying(true)}
-            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+            className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
           >
             <Reply className="h-4 w-4" />
             {ru.reviews.replyAction}

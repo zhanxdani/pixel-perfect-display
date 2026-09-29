@@ -1,16 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Compass, Mail, MapPin, MessageSquareText, Mountain, Send } from "lucide-react";
-import heroImage from "@/assets/hero-kyrgyzstan.jpg";
+import { MountainsImage } from "@/components/MountainsImage";
 import ru from "@/i18n/ru";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
-    meta: [
-      { title: "О Tourricon" },
-      { name: "description", content: ru.about.lead },
-      { property: "og:title", content: "О Tourricon" },
-      { property: "og:description", content: ru.about.lead },
-    ],
+    meta: seo({ title: "О Tourricon", description: ru.about.lead, path: "/about" }),
   }),
   component: AboutPage,
 });
@@ -25,11 +21,10 @@ function AboutPage() {
         <h1 className="h1-display max-w-3xl text-foreground">{t.title}</h1>
         <p className="mt-5 max-w-2xl text-[18px] text-muted-foreground">{t.lead}</p>
         <div className="mt-10 aspect-[21/9] overflow-hidden rounded-[20px] bg-muted">
-          <img
-            src={heroImage}
+          <MountainsImage
             alt={ru.notFound.imageAlt}
-            width={1920}
-            height={1200}
+            priority
+            sizes="(min-width: 1200px) 1160px, 100vw"
             className="h-full w-full object-cover"
           />
         </div>
@@ -91,7 +86,7 @@ function AboutPage() {
               <dd className="mt-2">
                 <a
                   href={`mailto:${t.email}`}
-                  className="text-[18px] font-bold text-primary hover:underline"
+                  className="inline-flex min-h-10 items-center text-[18px] font-bold text-primary hover:underline"
                 >
                   {t.email}
                 </a>

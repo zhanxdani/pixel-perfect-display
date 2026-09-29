@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import { StatusBadge } from "@/components/organizer/StatusBadge";
 import {
   AlertDialog,
@@ -21,6 +21,7 @@ import {
   type OrganizerTour,
 } from "@/lib/organizer";
 import { tourErrorMessage, useSubmitTour } from "@/lib/tours";
+import { CardGridSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/")({
   head: () => ({
@@ -89,7 +90,7 @@ function ToursPage() {
       ) : null}
 
       {tours.isPending ? (
-        <LoadingBlock />
+        <CardGridSkeleton count={4} className="lg:grid-cols-2" />
       ) : tours.isError ? (
         <ErrorBlock onRetry={() => void tours.refetch()} />
       ) : tours.data.length === 0 ? (
@@ -161,7 +162,7 @@ function ToursPage() {
 }
 
 const actionClass =
-  "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-50";
+  "inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-50";
 
 function TourCard({
   tour,
@@ -197,7 +198,10 @@ function TourCard({
           </div>
         )}
         <div className="absolute left-3 top-3">
-          <StatusBadge status={tour.status} />
+          {/* Tinted badges need a solid backing to stay readable over a photo. */}
+          <span className="inline-flex rounded-full bg-card shadow-sm">
+            <StatusBadge status={tour.status} />
+          </span>
         </div>
       </div>
 
@@ -260,7 +264,7 @@ function TourCard({
             disabled={busy}
             aria-label={t.delete}
             title={t.delete}
-            className="ml-auto inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-destructive transition-colors duration-150 hover:bg-destructive/5 disabled:opacity-50"
+            className="ml-auto inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-destructive transition-colors duration-150 hover:bg-destructive/5 disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" />
           </button>

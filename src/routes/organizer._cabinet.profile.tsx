@@ -29,7 +29,7 @@ function OrganizerProfilePage() {
           to="/organizers/$slug"
           params={{ slug: organizer.slug }}
           target="_blank"
-          className="inline-flex items-center gap-2 text-[15px] font-semibold text-primary hover:underline"
+          className="inline-flex min-h-10 items-center gap-2 text-[15px] font-semibold text-primary hover:underline"
         >
           {t.viewPublic}
           <ExternalLink className="h-4 w-4" />

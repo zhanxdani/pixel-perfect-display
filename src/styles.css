@@ -67,8 +67,8 @@
   --secondary: oklch(0.951 0.013 197);
   --secondary-foreground: oklch(0.483 0.069 200);
   --muted: oklch(0.966 0.004 95);
-  /* #6B7075 */
-  --muted-foreground: oklch(0.545 0.007 247);
+  /* #61666B — AA (≥4.5:1) on background, muted, secondary and status tints */
+  --muted-foreground: oklch(0.508 0.01 248);
   --accent: oklch(0.951 0.013 197);
   --accent-foreground: oklch(0.483 0.069 200);
   /* #B42318 */
@@ -80,12 +80,12 @@
   --ring: oklch(0.483 0.069 200);
   /* #E0A526 */
   --rating: oklch(0.762 0.135 78);
-  /* #2E7D4F */
-  --success: oklch(0.523 0.106 155);
-  /* #C98A12 */
-  --warning: oklch(0.668 0.128 79);
-  /* #2F6FB0 */
-  --info: oklch(0.52 0.12 250);
+  /* #256B42 — AA (≥4.5:1) as text on its own 12% tint and on white */
+  --success: oklch(0.472 0.097 154);
+  /* #8A5D06 — AA as text on its own 15% tint; white text on it passes too */
+  --warning: oklch(0.514 0.106 75);
+  /* #2A64A0 */
+  --info: oklch(0.495 0.114 252);
 }
 
 @layer base {
@@ -113,6 +113,15 @@
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
+    /* Long Russian words («конфиденциальности») must not push past narrow screens. */
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  /* Visible keyboard focus everywhere; fields keep their own ring (utilities win). */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
   }
 
   svg {

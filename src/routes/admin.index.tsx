@@ -2,10 +2,11 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { Flag, Inbox, Map, MessageSquareText, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
-import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
 import { cn } from "@/lib/utils";
+import { StatsSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/admin/")({
   component: OverviewPage,
@@ -16,7 +17,7 @@ const t = ru.admin.overview;
 function OverviewPage() {
   const stats = useAdminStats();
 
-  if (stats.isPending) return <LoadingBlock />;
+  if (stats.isPending) return <StatsSkeleton />;
   if (stats.isError || !stats.data) return <ErrorBlock onRetry={() => void stats.refetch()} />;
   const s = stats.data;
 

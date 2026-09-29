@@ -152,7 +152,7 @@ export function TourEditor({
       <div>
         <Link
           to="/organizer/tours"
-          className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t.back}
@@ -361,7 +361,7 @@ export function TourEditor({
               to="/tours/$slug"
               params={{ slug: tour.slug }}
               target="_blank"
-              className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline sm:ml-auto"
+              className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline sm:ml-auto"
             >
               {t.preview}
               <ExternalLink className="h-4 w-4" />
@@ -461,7 +461,7 @@ function Chip({
       aria-checked={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 items-center rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150",
+        "inline-flex h-10 items-center rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150",
         selected
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-card text-foreground hover:bg-secondary",
@@ -588,7 +588,7 @@ function DaysEditor({
                 type="button"
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
                 aria-label={t.removeDay}
-                className="flex h-9 w-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-destructive/5 hover:text-destructive"
+                className="flex h-10 w-10 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-150 hover:bg-destructive/5 hover:text-destructive"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -680,13 +680,13 @@ function PhotosEditor({
         {t.photosHint.replace("{max}", String(MAX_PHOTOS))}
       </p>
       {error ? <p className="text-[14px] text-destructive">{error}</p> : null}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
         {value.map((url, i) => (
           <li
             key={url}
             className="group relative aspect-[4/3] overflow-hidden rounded-[12px] border border-border bg-muted"
           >
-            <img src={url} alt="" className="h-full w-full object-cover" />
+            <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
             {i === 0 ? (
               <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[12px] font-semibold text-primary-foreground">
                 <Star className="h-3 w-3" />
@@ -772,7 +772,7 @@ function IconButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-[8px] text-card transition-colors duration-150 hover:bg-card/20 disabled:opacity-40"
+      className="flex h-10 w-10 items-center justify-center rounded-[8px] text-card transition-colors duration-150 hover:bg-card/20 disabled:opacity-40"
     >
       {children}
     </button>
