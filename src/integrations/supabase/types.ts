@@ -351,6 +351,44 @@ export type Database = {
         }
         Relationships: []
       }
+      review_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          review_id: string
+          status: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          review_id: string
+          status?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          review_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reviews: {
         Row: {
           booking_id: string
@@ -358,6 +396,7 @@ export type Database = {
           id: string
           is_demo: boolean
           organizer_id: string
+          organizer_replied_at: string | null
           organizer_reply: string | null
           rating: number
           status: string
@@ -372,6 +411,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           organizer_id: string
+          organizer_replied_at?: string | null
           organizer_reply?: string | null
           rating: number
           status?: string
@@ -386,6 +426,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           organizer_id?: string
+          organizer_replied_at?: string | null
           organizer_reply?: string | null
           rating?: number
           status?: string
@@ -713,6 +754,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_review: {
+        Args: { booking_id: string; rating: number; text: string }
+        Returns: string
+      }
       delete_own_account: { Args: never; Returns: undefined }
       get_my_organizer_profile: {
         Args: never
@@ -795,6 +840,18 @@ export type Database = {
           tour_title: string
         }[]
       }
+      recalc_ratings: {
+        Args: { _organizer_id: string; _tour_id: string }
+        Returns: undefined
+      }
+      reply_to_review: {
+        Args: { reply: string; review_id: string }
+        Returns: undefined
+      }
+      report_review: {
+        Args: { _comment?: string; _reason: string; _review_id: string }
+        Returns: undefined
+      }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
@@ -804,9 +861,24 @@ export type Database = {
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
+      tour_reviews: {
+        Args: { _limit?: number; _tour_id: string }
+        Returns: {
+          author_name: string
+          created_at: string
+          id: string
+          organizer_reply: string
+          rating: number
+          text: string
+        }[]
+      }
       unique_tour_slug: {
         Args: { _exclude?: string; _title: string }
         Returns: string
+      }
+      update_review: {
+        Args: { rating: number; review_id: string; text: string }
+        Returns: undefined
       }
     }
     Enums: {
