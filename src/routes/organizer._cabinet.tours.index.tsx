@@ -176,9 +176,13 @@ function TourCard({
   onSubmit: () => void;
   onDelete: () => void;
 }) {
-  // A hidden tour can be shown again only if moderation already approved it
-  // and it has not been edited since.
-  const canShow = tour.status === "hidden" && !!tour.published_at && !tour.edited_after_review;
+  // A hidden tour can be shown again only if moderation already approved it,
+  // it has not been edited since and it was not hidden by an admin.
+  const canShow =
+    tour.status === "hidden" &&
+    !!tour.published_at &&
+    !tour.edited_after_review &&
+    !tour.admin_hidden_reason;
   const canToggle = tour.status === "published" || canShow;
 
   return (
@@ -207,6 +211,11 @@ function TourCard({
         {tour.status === "rejected" && tour.rejection_reason ? (
           <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
             {t.rejectionReason.replace("{reason}", tour.rejection_reason)}
+          </p>
+        ) : null}
+        {tour.status === "hidden" && tour.admin_hidden_reason ? (
+          <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
+            {t.hiddenByAdmin.replace("{reason}", tour.admin_hidden_reason)}
           </p>
         ) : null}
 

@@ -26,11 +26,17 @@ import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
 import { Route as AccountCompletedRouteImport } from './routes/account.completed'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
+import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderation.index'
+import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
+import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
+import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
 import { Route as OrganizerCabinetBookingsRouteImport } from './routes/organizer._cabinet.bookings'
 import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
@@ -125,6 +131,16 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => AccountRoute,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
   id: '/_cabinet',
   getParentRoute: () => OrganizerRoute,
@@ -148,6 +164,26 @@ const ToursSlugRoute = ToursSlugRouteImport.update({
   id: '/tours/$slug',
   path: '/tours/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminModerationIndexRoute = AdminModerationIndexRouteImport.update({
+  id: '/moderation/',
+  path: '/moderation/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminModerationTourIdRoute = AdminModerationTourIdRouteImport.update({
+  id: '/moderation/$tourId',
+  path: '/moderation/$tourId',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminToursIndexRoute = AdminToursIndexRouteImport.update({
+  id: '/tours/',
+  path: '/tours/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
+  id: '/tours/$tourId',
+  path: '/tours/$tourId',
+  getParentRoute: () => AdminRoute,
 } as any)
 const OrganizerCabinetIndexRoute = OrganizerCabinetIndexRouteImport.update({
   id: '/',
@@ -198,7 +234,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -211,15 +247,21 @@ export interface FileRoutesByFullPath {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
+  '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/admin/moderation/': typeof AdminModerationIndexRoute
+  '/admin/tours/': typeof AdminToursIndexRoute
   '/organizer/': typeof OrganizerCabinetIndexRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
@@ -228,7 +270,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/admin': typeof AdminRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -241,15 +282,21 @@ export interface FileRoutesByTo {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account': typeof AccountIndexRoute
+  '/admin': typeof AdminIndexRoute
   '/tours': typeof ToursIndexRoute
+  '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
+  '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/admin/moderation': typeof AdminModerationIndexRoute
+  '/admin/tours': typeof AdminToursIndexRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
@@ -259,7 +306,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
-  '/admin': typeof AdminRoute
+  '/admin': typeof AdminRouteWithChildren
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -272,16 +319,22 @@ export interface FileRoutesById {
   '/account/completed': typeof AccountCompletedRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/account/': typeof AccountIndexRoute
+  '/admin/': typeof AdminIndexRoute
   '/tours/': typeof ToursIndexRoute
+  '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
+  '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/_cabinet/reviews': typeof OrganizerCabinetReviewsRoute
+  '/admin/moderation/': typeof AdminModerationIndexRoute
+  '/admin/tours/': typeof AdminToursIndexRoute
   '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
@@ -306,15 +359,21 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/users'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account/'
+    | '/admin/'
     | '/tours/'
+    | '/admin/moderation/$tourId'
+    | '/admin/tours/$tourId'
     | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
+    | '/admin/moderation/'
+    | '/admin/tours/'
     | '/organizer/'
     | '/organizer/tours/new'
     | '/organizer/tours/'
@@ -323,7 +382,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
-    | '/admin'
     | '/for-organizers'
     | '/forgot-password'
     | '/login'
@@ -336,15 +394,21 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/users'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account'
+    | '/admin'
     | '/tours'
+    | '/admin/moderation/$tourId'
+    | '/admin/tours/$tourId'
     | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
+    | '/admin/moderation'
+    | '/admin/tours'
     | '/organizer/tours/new'
     | '/organizer/tours'
     | '/organizer/tours/$tourId/edit'
@@ -366,16 +430,22 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/users'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
     | '/account/'
+    | '/admin/'
     | '/tours/'
+    | '/admin/moderation/$tourId'
+    | '/admin/tours/$tourId'
     | '/organizer/_cabinet/bookings'
     | '/organizer/_cabinet/plan'
     | '/organizer/_cabinet/profile'
     | '/organizer/_cabinet/reviews'
+    | '/admin/moderation/'
+    | '/admin/tours/'
     | '/organizer/_cabinet/'
     | '/organizer/_cabinet/tours/new'
     | '/organizer/_cabinet/tours/'
@@ -386,7 +456,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
-  AdminRoute: typeof AdminRoute
+  AdminRoute: typeof AdminRouteWithChildren
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
@@ -521,6 +591,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountReviewsRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/organizer/_cabinet': {
       id: '/organizer/_cabinet'
       path: ''
@@ -555,6 +639,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/tours/$slug'
       preLoaderRoute: typeof ToursSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/moderation/': {
+      id: '/admin/moderation/'
+      path: '/moderation'
+      fullPath: '/admin/moderation/'
+      preLoaderRoute: typeof AdminModerationIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/moderation/$tourId': {
+      id: '/admin/moderation/$tourId'
+      path: '/moderation/$tourId'
+      fullPath: '/admin/moderation/$tourId'
+      preLoaderRoute: typeof AdminModerationTourIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tours/': {
+      id: '/admin/tours/'
+      path: '/tours'
+      fullPath: '/admin/tours/'
+      preLoaderRoute: typeof AdminToursIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/tours/$tourId': {
+      id: '/admin/tours/$tourId'
+      path: '/tours/$tourId'
+      fullPath: '/admin/tours/$tourId'
+      preLoaderRoute: typeof AdminToursTourIdRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/organizer/_cabinet/': {
       id: '/organizer/_cabinet/'
@@ -634,6 +746,26 @@ const AccountRouteChildren: AccountRouteChildren = {
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
+interface AdminRouteChildren {
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminModerationTourIdRoute: typeof AdminModerationTourIdRoute
+  AdminToursTourIdRoute: typeof AdminToursTourIdRoute
+  AdminModerationIndexRoute: typeof AdminModerationIndexRoute
+  AdminToursIndexRoute: typeof AdminToursIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminModerationTourIdRoute: AdminModerationTourIdRoute,
+  AdminToursTourIdRoute: AdminToursTourIdRoute,
+  AdminModerationIndexRoute: AdminModerationIndexRoute,
+  AdminToursIndexRoute: AdminToursIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 interface OrganizerCabinetRouteChildren {
   OrganizerCabinetBookingsRoute: typeof OrganizerCabinetBookingsRoute
   OrganizerCabinetPlanRoute: typeof OrganizerCabinetPlanRoute
@@ -677,7 +809,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
-  AdminRoute: AdminRoute,
+  AdminRoute: AdminRouteWithChildren,
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,

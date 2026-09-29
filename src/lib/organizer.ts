@@ -27,6 +27,8 @@ export type OrganizerTour = {
   rejection_reason: string | null;
   published_at: string | null;
   edited_after_review: boolean;
+  /** Set when an admin hid the tour; only a new moderation can publish it again. */
+  admin_hidden_reason: string | null;
   cover_url: string | null;
 };
 export type OrganizerReview =
@@ -94,9 +96,9 @@ export function useOrganizerTours(organizerId: string | undefined) {
     queryFn: async (): Promise<OrganizerTour[]> => {
       const { data, error } = await supabase
         .from("tours")
-        .select(
-          "id, slug, title, price_kgs, status, rejection_reason, published_at, edited_after_review, created_at, tour_media(url, is_cover, sort_order)",
-        )
+        // "*" rather than a column list: admin_hidden_reason only exists once
+        // the admin panel migration is applied, and the page must work before.
+        .select("*, tour_media(url, is_cover, sort_order)")
         .eq("organizer_id", organizerId!)
         .is("deleted_at", null)
         .order("created_at", { ascending: false });
@@ -114,6 +116,7 @@ export function useOrganizerTours(organizerId: string | undefined) {
           rejection_reason: t.rejection_reason,
           published_at: t.published_at,
           edited_after_review: t.edited_after_review,
+          admin_hidden_reason: t.admin_hidden_reason ?? null,
           cover_url: media[0]?.url ?? null,
         };
       });

@@ -160,7 +160,11 @@ export function TourEditor({
         <h1 className="h2-display mt-3 text-foreground">{tour ? t.editTitle : t.newTitle}</h1>
       </div>
 
-      {status === "published" || status === "hidden" ? (
+      {status === "hidden" && tour?.admin_hidden_reason ? (
+        <FormAlert tone="error">
+          {t.hiddenByAdminNote.replace("{reason}", tour.admin_hidden_reason)}
+        </FormAlert>
+      ) : status === "published" || status === "hidden" ? (
         <FormAlert tone="error">{t.republishWarning}</FormAlert>
       ) : status === "pending_review" ? (
         <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">

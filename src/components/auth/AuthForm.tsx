@@ -163,6 +163,7 @@ export function authErrorMessage(error: {
   if (code === "user_already_exists" || msg.includes("already registered"))
     return ru.auth.errors.userExists;
   if (code === "weak_password") return ru.auth.errors.weakPassword;
+  if (code === "user_banned" || msg.includes("user is banned")) return ru.auth.errors.banned;
   if (code.includes("rate_limit") || error.status === 429) return ru.auth.errors.rateLimit;
   return ru.auth.errors.generic;
 }
