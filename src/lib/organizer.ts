@@ -16,7 +16,6 @@ export type OrganizerProfileInput = Pick<
   | "whatsapp"
   | "telegram"
 >;
-type OrganizerProfileInsert = Database["public"]["Tables"]["organizer_profiles"]["Insert"];
 export type TourStatus = "draft" | "pending_review" | "published" | "rejected" | "hidden";
 export type OrganizerTour = {
   id: string;

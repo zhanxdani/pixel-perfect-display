@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, Loader2, MoreHorizontal, ShieldCheck, UserCog } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { Ban, Loader2, MoreHorizontal, ShieldCheck, ShieldOff, UserCog } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   AdminPageHeader,
   FilterBar,
   Pager,
-  RoleBadge,
   SearchField,
   SelectField,
   TableMessage,
@@ -24,14 +23,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -46,7 +37,7 @@ import {
   USER_ROLES,
   USER_STATUSES,
   useAdminUsers,
-  useSetUserRole,
+  useSetAdmin,
   useSetUserStatus,
   type AdminUser,
   type UserStatus,
@@ -110,11 +101,11 @@ function UsersPage() {
           className="w-full sm:w-72"
         />
         <SelectField
-          label={cols.role}
+          label={cols.type}
           value={search.role}
           onChange={(role) => set({ role })}
-          allLabel={t.allRoles}
-          options={USER_ROLES.map((r) => ({ value: r, label: t.rolesPlural[r] }))}
+          allLabel={t.allTypes}
+          options={USER_ROLES.map((r) => ({ value: r, label: t.typesPlural[r] }))}
           className="w-[calc(50%-4px)] sm:w-48"
         />
         <SelectField
@@ -147,7 +138,7 @@ function UsersPage() {
               <thead>
                 <tr>
                   <th className={table.th}>{cols.user}</th>
-                  <th className={table.th}>{cols.role}</th>
+                  <th className={table.th}>{cols.type}</th>
                   <th className={table.th}>{cols.status}</th>
                   <th className={cn(table.th, "hidden md:table-cell")}>{cols.registered}</th>
                   <th className={cn(table.th, "hidden lg:table-cell")}>{cols.lastSignIn}</th>
@@ -195,7 +186,7 @@ function UsersPage() {
       )}
 
       <StatusDialog user={statusFor} onClose={() => setStatusFor(null)} />
-      <RoleDialog user={roleFor} onClose={() => setRoleFor(null)} />
+      <AdminDialog user={roleFor} onClose={() => setRoleFor(null)} />
     </div>
   );
 }
@@ -234,7 +225,16 @@ function UserRow({
         </div>
       </td>
       <td className={table.td}>
-        <RoleBadge role={u.role as UserRole} />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="whitespace-nowrap text-[14px] text-foreground">
+            {u.organizer_id ? t.types.both : t.types.tourist}
+          </span>
+          {u.role === "admin" ? (
+            <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-primary">
+              {t.adminBadge}
+            </span>
+          ) : null}
+        </div>
       </td>
       <td className={table.td}>
         <UserStatusBadge status={u.status as UserStatus} />
@@ -257,8 +257,12 @@ function UserRow({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[200px]">
             <DropdownMenuItem onSelect={onRole} className="gap-2 text-[14px]">
-              <UserCog className="h-4 w-4" />
-              {t.changeRole}
+              {u.role === "admin" ? (
+                <ShieldOff className="h-4 w-4" />
+              ) : (
+                <UserCog className="h-4 w-4" />
+              )}
+              {u.role === "admin" ? t.revokeAdmin : t.makeAdmin}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={onStatus}
@@ -369,107 +373,61 @@ function StatusDialog({ user: open, onClose }: { user: AdminUser | null; onClose
   );
 }
 
-function RoleDialog({ user: open, onClose }: { user: AdminUser | null; onClose: () => void }) {
+function AdminDialog({ user: open, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const user = useLastUser(open);
-  const setRole = useSetUserRole();
-  const current = (user?.role ?? "tourist") as UserRole;
-  const [role, setRoleValue] = useState<UserRole>(current);
+  const setAdmin = useSetAdmin();
   const [error, setError] = useState<string | null>(null);
+  const granting = user?.role !== "admin";
 
   useEffect(() => {
-    if (open) {
-      setRoleValue(open.role as UserRole);
-      setError(null);
-    }
+    if (open) setError(null);
   }, [open]);
 
-  const warnings: string[] = [];
-  if (role !== current) {
-    if (role === "admin") warnings.push(t.roleWarnings.admin);
-    if (current === "organizer") warnings.push(t.roleWarnings.fromOrganizer);
-    if (role === "organizer" && !user?.organizer_id) warnings.push(t.roleWarnings.toOrganizer);
-  }
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!user || role === current) return;
+  const confirm = () => {
+    if (!user) return;
     setError(null);
-    setRole.mutate(
-      { id: user.id, role },
-      { onSuccess: onClose, onError: (err) => setError(adminErrorMessage(err)) },
+    setAdmin.mutate(
+      { id: user.id, value: granting },
+      { onSuccess: onClose, onError: (e) => setError(adminErrorMessage(e)) },
     );
   };
 
+  const name = user ? displayName(user) : "";
   return (
-    <Dialog open={!!open} onOpenChange={(v) => !v && !setRole.isPending && onClose()}>
-      <DialogContent className="max-w-[460px] rounded-[16px]">
-        <DialogHeader>
-          <DialogTitle className="text-[20px]">{t.roleTitle}</DialogTitle>
-          <DialogDescription className="text-[15px]">
-            {t.roleText
-              .replace("{name}", user ? displayName(user) : "")
-              .replace("{role}", ru.admin.roles[current])}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          {error ? <FormAlert>{error}</FormAlert> : null}
-          <div role="radiogroup" aria-label={t.roleTitle} className="flex flex-col gap-2">
-            {USER_ROLES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={role === r}
-                onClick={() => setRoleValue(r)}
-                className={cn(
-                  "flex h-11 items-center gap-3 rounded-[10px] border px-3 text-left text-[15px] transition-colors duration-150",
-                  role === r
-                    ? "border-primary bg-secondary font-semibold text-foreground"
-                    : "border-border bg-card text-foreground hover:bg-secondary/50",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
-                    role === r ? "border-primary" : "border-input",
-                  )}
-                >
-                  {role === r ? <span className="h-2 w-2 rounded-full bg-primary" /> : null}
-                </span>
-                {ru.admin.roles[r]}
-              </button>
-            ))}
-          </div>
-          {warnings.length > 0 ? (
-            <ul className="flex flex-col gap-1 rounded-[10px] border border-warning/30 bg-warning/10 px-3 py-2 text-[14px] text-foreground">
-              {warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          ) : null}
-          <DialogFooter className="gap-2 sm:gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={setRole.isPending}
-              className={cn(
-                buttonBase,
-                "border border-border bg-card text-foreground hover:bg-secondary",
-              )}
-            >
-              {t.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={setRole.isPending || role === current}
-              className={cn(buttonBase, "bg-primary text-primary-foreground hover:bg-primary/90")}
-            >
-              {setRole.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {t.confirmRole}
-            </button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <AlertDialog open={!!open} onOpenChange={(v) => !v && !setAdmin.isPending && onClose()}>
+      <AlertDialogContent className="max-w-[460px] rounded-[16px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[20px]">
+            {granting ? t.makeAdminTitle : t.revokeAdminTitle}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[15px]">
+            {(granting ? t.makeAdminText : t.revokeAdminText).replace("{name}", name)}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error ? <FormAlert>{error}</FormAlert> : null}
+        <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogCancel
+            disabled={setAdmin.isPending}
+            className="h-10 rounded-[10px] px-4 text-[14px] font-semibold"
+          >
+            {t.cancel}
+          </AlertDialogCancel>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={setAdmin.isPending}
+            className={cn(
+              buttonBase,
+              granting
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+            )}
+          >
+            {setAdmin.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {granting ? t.makeAdmin : t.revokeAdmin}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
