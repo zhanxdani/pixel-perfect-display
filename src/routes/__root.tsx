@@ -17,6 +17,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import ru from "@/i18n/ru";
 import { AuthProvider } from "@/lib/auth";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   const t = ru.notFound;
@@ -156,6 +157,7 @@ function RootComponent() {
           </main>
           <SiteFooter />
         </div>
+        <Toaster position="top-center" />
       </AuthProvider>
     </QueryClientProvider>
   );

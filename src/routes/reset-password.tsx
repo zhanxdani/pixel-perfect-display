@@ -60,7 +60,7 @@ function ResetPasswordPage() {
     }
     setDone(true);
     setTimeout(() => {
-      void navigate({ to: profile ? cabinetPath[profile.role] : "/", replace: true });
+      void navigate({ to: profile ? cabinetPath(profile) : "/", replace: true });
     }, 1200);
   };
 
