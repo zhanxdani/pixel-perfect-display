@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { LegalPage } from "@/components/LegalPage";
 import ru from "@/i18n/ru";
 
 export const Route = createFileRoute("/terms")({
@@ -11,7 +11,5 @@ export const Route = createFileRoute("/terms")({
       { property: "og:description", content: ru.pages.terms.description },
     ],
   }),
-  component: () => (
-    <PlaceholderPage title={ru.pages.terms.title} description={ru.pages.terms.description} />
-  ),
+  component: () => <LegalPage title={ru.pages.terms.title} sections={ru.legal.terms} />,
 });

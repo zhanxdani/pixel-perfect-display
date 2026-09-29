@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, ImageOff, MapPin, Star } from "lucide-react";
+import { Clock, ImageOff, MapPin, Sparkles, Star } from "lucide-react";
 import ru from "@/i18n/ru";
 import { formatPrice } from "@/lib/organizer";
 import { formatDuration, type CatalogTour } from "@/lib/tours";
@@ -26,9 +26,17 @@ export function TourCatalogCard({ tour }: { tour: CatalogTour }) {
             <ImageOff className="h-6 w-6" />
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-card/90 px-2.5 py-1 text-[12px] font-semibold text-foreground backdrop-blur">
-          {tour.format === "individual" ? t.individual : t.group}
-        </span>
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {tour.promoted ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[12px] font-semibold text-primary-foreground shadow-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+              {t.promoted}
+            </span>
+          ) : null}
+          <span className="rounded-full bg-card/90 px-2.5 py-1 text-[12px] font-semibold text-foreground backdrop-blur">
+            {tour.format === "individual" ? t.individual : t.group}
+          </span>
+        </div>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         {tour.location_names.length > 0 ? (

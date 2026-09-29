@@ -51,7 +51,17 @@ export type CatalogTour = {
   organizer: { display_name: string; slug: string } | null;
   region_ids: string[];
   location_names: string[];
+  /** Promotion is active: is_promoted and promoted_until is still ahead. */
+  promoted: boolean;
 };
+
+/** A promotion counts only while promoted_until is in the future. */
+export function isPromoted(
+  t: { is_promoted: boolean; promoted_until: string | null },
+  now = Date.now(),
+) {
+  return t.is_promoted && !!t.promoted_until && new Date(t.promoted_until).getTime() > now;
+}
 
 export function useCatalogTours() {
   return useQuery({
@@ -60,7 +70,7 @@ export function useCatalogTours() {
       const { data, error } = await supabase
         .from("tours")
         .select(
-          "id, slug, title, short_description, price_kgs, duration_hours, format, average_rating, total_reviews, published_at, organizer_profiles(display_name, slug), tour_media(url, is_cover, sort_order), tour_locations(locations(name_ru, region_id))",
+          "id, slug, title, short_description, price_kgs, duration_hours, format, average_rating, total_reviews, published_at, is_promoted, promoted_until, organizer_profiles(display_name, slug), tour_media(url, is_cover, sort_order), tour_locations(locations(name_ru, region_id))",
         )
         // RLS also shows an organizer their own drafts; the catalog is public tours only.
         .eq("status", "published")
@@ -86,6 +96,7 @@ export function useCatalogTours() {
           organizer: t.organizer_profiles ?? null,
           region_ids: [...new Set(locations.map((l) => l.region_id))],
           location_names: locations.map((l) => l.name_ru),
+          promoted: isPromoted(t),
         };
       });
     },
