@@ -25,7 +25,7 @@ const items = [
 
 function AccountLayout() {
   return (
-    <RequireRole role="tourist">
+    <RequireRole need="user">
       <div className="container-page py-8 md:py-12">
         <div className="grid gap-6 md:grid-cols-[232px_minmax(0,1fr)] md:gap-10">
           {/* Mobile: horizontal tabs */}

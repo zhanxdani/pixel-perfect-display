@@ -10,7 +10,7 @@ export const Route = createFileRoute("/organizer")({
     ],
   }),
   component: () => (
-    <RequireRole role="organizer">
+    <RequireRole need="user">
       <Outlet />
     </RequireRole>
   ),

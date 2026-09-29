@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin")({
     ],
   }),
   component: () => (
-    <RequireRole role="admin">
+    <RequireRole need="admin">
       <AdminLayout />
     </RequireRole>
   ),
