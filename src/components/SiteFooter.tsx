@@ -16,14 +16,14 @@ const columns = [
     links: [
       { to: "/for-organizers", label: ru.footer.links.publish },
       { to: "/for-organizers", label: ru.footer.links.pricing },
-      { to: "/register", label: ru.nav.register },
+      { to: "/register", label: ru.nav.register, search: { role: "organizer" } },
     ],
   },
   {
     title: ru.footer.about,
     links: [
       { to: "/about", label: ru.footer.links.aboutUs },
-      { to: "/about", label: ru.footer.links.contacts },
+      { to: "/about", label: ru.footer.links.contacts, hash: "contacts" },
     ],
   },
 ] as const;
@@ -45,6 +45,8 @@ export function SiteFooter() {
                   <li key={link.label}>
                     <Link
                       to={link.to}
+                      {...("hash" in link ? { hash: link.hash } : {})}
+                      {...("search" in link ? { search: link.search } : {})}
                       className="text-[15px] text-muted-foreground transition-colors duration-150 hover:text-primary"
                     >
                       {link.label}

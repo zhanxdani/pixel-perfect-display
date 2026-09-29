@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import mountainsImage from "@/assets/hero-kyrgyzstan.jpg";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -18,20 +19,37 @@ import ru from "@/i18n/ru";
 import { AuthProvider } from "@/lib/auth";
 
 function NotFoundComponent() {
+  const t = ru.notFound;
   return (
-    <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
-      <span className="text-[15px] font-semibold text-primary">404</span>
-      <h1 className="h1-display mt-4 text-foreground">{ru.pages.notFound.title}</h1>
-      <p className="mt-5 max-w-lg text-[17px] text-muted-foreground">
-        {ru.pages.notFound.description}
-      </p>
-      <div className="mt-10">
-        <Link
-          to="/"
-          className="inline-flex items-center justify-center rounded-[12px] bg-primary px-5 py-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-        >
-          {ru.common.backHome}
-        </Link>
+    <div className="container-page py-10 md:py-16">
+      <div className="relative isolate overflow-hidden rounded-[24px]">
+        <img
+          src={mountainsImage}
+          alt={t.imageAlt}
+          width={1920}
+          height={1200}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/45 to-foreground/15" />
+        <div className="relative flex min-h-[460px] flex-col justify-end p-6 md:min-h-[560px] md:p-12">
+          <span className="text-[15px] font-semibold text-card/80">404</span>
+          <h1 className="h1-display mt-3 max-w-2xl text-card">{t.title}</h1>
+          <p className="mt-4 max-w-lg text-[17px] text-card/85">{t.text}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/"
+              className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-5 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
+            >
+              {t.home}
+            </Link>
+            <Link
+              to="/tours"
+              className="inline-flex h-12 items-center justify-center rounded-[12px] border border-card/60 px-5 text-[15px] font-semibold text-card transition-colors duration-150 hover:bg-card/10"
+            >
+              {t.tours}
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   );
