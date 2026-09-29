@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/for-organizers")({
@@ -26,10 +27,16 @@ const t = ru.forOrganizers;
 const benefitIcons = [Inbox, Star, Smartphone, BadgePercent];
 
 function Cta({ inverted = false, className }: { inverted?: boolean; className?: string }) {
+  const { user, profile } = useAuth();
+  const isOrganizer = !!profile?.organizer_id;
+  const linkProps = !user
+    ? ({ to: "/register", search: { role: "organizer" } } as const)
+    : isOrganizer
+      ? ({ to: "/organizer" } as const)
+      : ({ to: "/organizer/onboarding" } as const);
   return (
     <Link
-      to="/register"
-      search={{ role: "organizer" }}
+      {...linkProps}
       className={cn(
         "inline-flex h-12 items-center justify-center gap-2 rounded-[12px] px-6 text-[15px] font-semibold transition-colors duration-150",
         inverted
@@ -38,7 +45,7 @@ function Cta({ inverted = false, className }: { inverted?: boolean; className?: 
         className,
       )}
     >
-      {t.cta}
+      {isOrganizer ? t.ctaCabinet : t.cta}
       <ArrowRight className="h-4 w-4" />
     </Link>
   );

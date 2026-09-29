@@ -71,9 +71,11 @@ function RegisterPage() {
   useEffect(() => {
     if (!authLoading && user && profile && !sentTo) {
       if (search.redirect) void navigate({ href: search.redirect, replace: true });
+      else if (role === "organizer" && !profile.organizer_id)
+        void navigate({ to: "/organizer/onboarding", replace: true });
       else void navigate({ to: cabinetPath(profile), replace: true });
     }
-  }, [authLoading, user, profile, sentTo, search.redirect, navigate]);
+  }, [authLoading, user, profile, sentTo, search.redirect, navigate, role]);
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -164,6 +166,7 @@ function RegisterPage() {
               );
             })}
           </div>
+          <p className="mt-3 text-[14px] text-muted-foreground">{ru.auth.register.roleHint}</p>
         </fieldset>
 
         <FormCard className="flex flex-col gap-5">

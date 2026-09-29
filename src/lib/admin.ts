@@ -277,9 +277,9 @@ export const useSetUserStatus = () =>
     }),
   );
 
-export const useSetUserRole = () =>
-  useAdminAction(({ id, role }: { id: string; role: UserRole }) =>
-    supabase.rpc("admin_set_user_role", { _user_id: id, _role: role }),
+export const useSetAdmin = () =>
+  useAdminAction(({ id, value }: { id: string; value: boolean }) =>
+    supabase.rpc("admin_set_admin", { user_id: id, value }),
   );
 
 /* ---------------- Bookings ---------------- */

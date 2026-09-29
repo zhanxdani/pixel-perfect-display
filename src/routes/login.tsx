@@ -46,18 +46,30 @@ function LoginPage() {
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Opened from the signup confirmation link (captured before the client
+  // strips the auth params from the URL).
+  const [fromConfirm] = useState(
+    () => typeof window !== "undefined" && /type=signup|[?&#]code=/.test(window.location.href),
+  );
+
   // Signed in (right now, earlier, or via the email confirmation link) —
   // go back where the user came from, or to their cabinet.
   useEffect(() => {
     if (authLoading || !user) return;
     if (redirect) {
       void navigate({ href: redirect, replace: true });
+    } else if (fromConfirm && profile) {
+      const wantsOrganizer = user.user_metadata?.["initial_mode"] === "organizer";
+      void navigate({
+        to: wantsOrganizer && !profile.organizer_id ? "/organizer/onboarding" : "/",
+        replace: true,
+      });
     } else if (profile) {
       void navigate({ to: cabinetPath(profile), replace: true });
     } else {
       void navigate({ to: "/", replace: true });
     }
-  }, [authLoading, user, profile, redirect, navigate]);
+  }, [authLoading, user, profile, redirect, navigate, fromConfirm]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
