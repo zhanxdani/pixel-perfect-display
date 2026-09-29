@@ -1,6 +1,6 @@
 # Один аккаунт — два режима
 
-Миграция: `supabase/migrations/20261002120000_cc_dual_mode.sql`.
+Миграция: `supabase/migrations/20260929215259_9fb03889-a7ae-4ece-8827-10ce57aa1ba2.sql` (копия Lovable исходной `20261002120000_cc_dual_mode.sql`). Это защищённая cc-миграция, хотя `cc_` в имени файла нет: её функции, триггеры и политики не менять.
 Тесты: `supabase/tests/cc_dual_mode_test.sql`, `supabase/tests/cc_dual_mode_migration_check.sql`.
 
 ## Модель

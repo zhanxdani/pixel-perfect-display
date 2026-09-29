@@ -1,4 +1,4 @@
--- Checks the data transfer of 20261002120000_cc_dual_mode.sql on existing
+-- Checks the data transfer of the cc_dual_mode migration (20260929215259_9fb03889-a7ae-4ece-8827-10ce57aa1ba2.sql) on existing
 -- accounts (scenario 7: former organizers and admins keep their access).
 -- Read-only (rolled back). Run it right after applying the migration:
 --
