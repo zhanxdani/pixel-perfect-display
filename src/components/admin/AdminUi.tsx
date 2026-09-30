@@ -2,7 +2,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, ImageOff, Search } from "lucide
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ru from "@/i18n/ru";
 import type { AdminTourStatus, UserStatus } from "@/lib/admin";
-import type { UserRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 /* Dense building blocks for the admin panel: same tokens as the site,
@@ -213,16 +212,6 @@ export function TourStatusBadge({ status }: { status: AdminTourStatus }) {
       {ru.admin.tourStatuses[status] ?? status}
     </span>
   );
-}
-
-const roleStyles: Record<UserRole, string> = {
-  tourist: "bg-muted text-foreground",
-  organizer: "bg-secondary text-primary",
-  admin: "bg-info/12 text-info",
-};
-
-export function RoleBadge({ role }: { role: UserRole }) {
-  return <span className={cn(badge, roleStyles[role])}>{ru.admin.roles[role] ?? role}</span>;
 }
 
 export function UserStatusBadge({ status }: { status: UserStatus }) {

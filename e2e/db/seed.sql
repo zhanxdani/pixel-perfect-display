@@ -1,0 +1,44 @@
+-- Fixed data for the e2e tests. Passwords are stored as plain text: the local
+-- auth emulator (support/local-supabase.mjs) compares them as is.
+insert into public.regions (id, name_ru, name_en, slug) values
+  ('e1000000-0000-0000-0000-000000000001', 'Чуйская область', 'Chuy', 'chuy'),
+  ('e1000000-0000-0000-0000-000000000002', 'Иссык-Кульская область', 'Issyk-Kul', 'issyk-kul');
+insert into public.locations (id, region_id, name_ru, name_en, slug) values
+  ('e2000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000001', 'Ала-Арча', 'Ala-Archa', 'ala-archa'),
+  ('e2000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', 'Каракол', 'Karakol', 'karakol');
+insert into public.categories (id, name_ru, name_en, slug) values
+  ('e3000000-0000-0000-0000-000000000001', 'Походы', 'Hiking', 'hiking');
+
+-- Users: an admin, an organizer, and a tourist who books the new organizer's tour.
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at) values
+  ('e0000000-0000-0000-0000-000000000001', 'admin@e2e.kg', 'password123', '{"name": "Админ"}', now()),
+  ('e0000000-0000-0000-0000-000000000002', 'altyn@e2e.kg', 'password123', '{"name": "Айбек", "initial_mode": "organizer"}', now()),
+  ('e0000000-0000-0000-0000-000000000003', 'aigul@e2e.kg', 'password123', '{"name": "Айгуль"}', now());
+update public.profiles set is_admin = true where id = 'e0000000-0000-0000-0000-000000000001';
+
+insert into public.organizer_profiles (id, user_id, display_name, type, region_id, city, phone, whatsapp)
+values ('e4000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000002',
+  'Алтын Тоо', 'company', 'e1000000-0000-0000-0000-000000000001', 'Бишкек', '+996 555 100 200', '+996 555 100 200');
+
+-- A published tour and one waiting for moderation.
+insert into public.tours (id, organizer_id, slug, title, short_description, description, price_kgs,
+  duration_hours, min_participants, max_participants, format, difficulty, start_point, end_point,
+  status, published_at)
+values
+  ('e5000000-0000-0000-0000-000000000001', 'e4000000-0000-0000-0000-000000000001', 'ala-archa-hike',
+   'Поход в ущелье Ала-Арча', 'Треккинг к водопаду Ак-Сай рядом с Бишкеком.',
+   'Маршрут средней сложности через сосновый лес к водопаду.', 2500, 8, 1, 12, 'group', 'medium',
+   'Бишкек', 'Бишкек', 'published', now() - interval '10 days'),
+  ('e5000000-0000-0000-0000-000000000002', 'e4000000-0000-0000-0000-000000000001', 'karakol-skitour',
+   'Скитур в Караколе', 'Два дня на лыжах по склонам Каракола.',
+   'Подъём на склоны, спуск по целине, ночёвка в гостевом доме.', 14000, 48, 2, 6, 'group', 'hard',
+   'Каракол', 'Каракол', 'pending_review', null);
+update public.tours set submitted_at = now() - interval '1 day' where id = 'e5000000-0000-0000-0000-000000000002';
+insert into public.tour_media (tour_id, url, is_cover, sort_order) values
+  ('e5000000-0000-0000-0000-000000000001', '/demo/kyrgyzstan.jpg', true, 0),
+  ('e5000000-0000-0000-0000-000000000002', '/demo/kyrgyzstan.jpg', true, 0);
+insert into public.tour_locations (tour_id, location_id) values
+  ('e5000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001'),
+  ('e5000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000002');
+insert into public.tour_categories (tour_id, category_id) values
+  ('e5000000-0000-0000-0000-000000000001', 'e3000000-0000-0000-0000-000000000001');

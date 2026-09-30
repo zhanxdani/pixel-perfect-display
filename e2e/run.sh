@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Runs the e2e tests against a local copy of the database:
+#   1. recreates the database, applies e2e/db/bootstrap.sql, every migration
+#      in supabase/migrations (in order) and e2e/db/seed.sql;
+#   2. starts PostgREST, the local Supabase stand-in and the app (vite dev);
+#   3. runs Playwright; stops everything on exit.
+#
+# Needs: psql, postgrest (https://postgrest.org), node >= 20, and a local
+# PostgreSQL superuser URL:
+#   E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres e2e/run.sh [playwright args]
+set -euo pipefail
+cd "$(dirname "$0")"
+ROOT="$(cd .. && pwd)"
+
+: "${E2E_PG_ADMIN_URL:?set E2E_PG_ADMIN_URL to a local PostgreSQL superuser URL}"
+DB_NAME="${E2E_DB_NAME:-tourricon_e2e}"
+export E2E_DATABASE_URL="${E2E_PG_ADMIN_URL%/*}/${DB_NAME}"
+export E2E_JWT_SECRET="${E2E_JWT_SECRET:-tourricon-e2e-local-jwt-secret-0123456789}"
+export E2E_SUPABASE_PORT="${E2E_SUPABASE_PORT:-54321}"
+export E2E_POSTGREST_PORT="${E2E_POSTGREST_PORT:-54322}"
+export E2E_POSTGREST_URL="http://127.0.0.1:${E2E_POSTGREST_PORT}"
+export E2E_APP_PORT="${E2E_APP_PORT:-5188}"
+export E2E_APP_URL="http://127.0.0.1:${E2E_APP_PORT}"
+export E2E_SUPABASE_URL="http://127.0.0.1:${E2E_SUPABASE_PORT}"
+POSTGREST_BIN="${E2E_POSTGREST_BIN:-postgrest}"
+LOGS="${E2E_LOGS:-$(mktemp -d)}"
+export PGOPTIONS="-c client_min_messages=warning"
+
+pids=()
+cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
+trap cleanup EXIT
+
+echo "→ database ${DB_NAME}"
+psql "$E2E_PG_ADMIN_URL" -X -q -v ON_ERROR_STOP=1 -c "drop database if exists ${DB_NAME} with (force)" -c "create database ${DB_NAME}"
+psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/bootstrap.sql > /dev/null
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null 2> "$LOGS/migration.err" \
+    || { echo "migration failed: $f"; cat "$LOGS/migration.err"; exit 1; }
+done
+psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed.sql > /dev/null
+echo "  $(ls "$ROOT"/supabase/migrations/*.sql | wc -l) migrations applied"
+
+echo "→ PostgREST, local Supabase, app (logs in $LOGS)"
+PGRST_DB_URI="postgresql://authenticator:authenticator@${E2E_DATABASE_URL#*@}" \
+PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$E2E_JWT_SECRET" \
+PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POOL=5 \
+  "$POSTGREST_BIN" > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
+node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
+(cd "$ROOT" && \
+  VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
+  VITE_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
+  npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
+
+wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }
+wait_for "$E2E_POSTGREST_URL/"
+wait_for "$E2E_SUPABASE_URL/e2e/anon-key"
+wait_for "$E2E_APP_URL/"
+curl -s -o /dev/null "$E2E_APP_URL/tours" || true  # warm up the dev server
+
+echo "→ playwright"
+npx playwright test "$@"

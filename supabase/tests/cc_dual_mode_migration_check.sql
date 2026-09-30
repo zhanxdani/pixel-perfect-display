@@ -1,10 +1,9 @@
--- Checks the data transfer of the cc_dual_mode migration (20260929215259_9fb03889-a7ae-4ece-8827-10ce57aa1ba2.sql) on existing
--- accounts (scenario 7: former organizers and admins keep their access).
--- Read-only (rolled back). Run it right after applying the migration:
+-- Read-only check of a live database after the dual-mode migrations
+-- (cc_dual_mode, cc_dual_mode_cleanup, cc_dual_mode_audit_fixes): the legacy
+-- role is gone and existing organizers and admins keep their access.
+-- Everything is rolled back. Run it right after applying the migrations:
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_dual_mode_migration_check.sql
---
--- The active_mode check holds only until users start switching modes.
 
 begin;
 
@@ -14,17 +13,28 @@ declare
   _u record;
   _ok boolean;
 begin
-  -- Former admins carry the flag.
-  select count(*) into _n from public.profiles where role = 'admin' and not is_admin;
-  if _n > 0 then raise exception 'FAIL: % admins without is_admin', _n; end if;
-  raise notice 'PASS every role = admin has is_admin = true';
+  -- The legacy role is gone.
+  if exists (select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'role') then
+    raise exception 'FAIL: profiles.role still exists';
+  end if;
+  if exists (select 1 from pg_proc where proname = 'admin_set_user_role') then
+    raise exception 'FAIL: admin_set_user_role still exists';
+  end if;
+  raise notice 'PASS profiles.role and admin_set_user_role are removed';
 
-  -- Accounts with an organizer profile start in the organizer mode.
+  -- At least one active admin is left.
+  select count(*) into _n from public.profiles where is_admin and status = 'active';
+  if _n = 0 then raise exception 'FAIL: no active admin'; end if;
+  raise notice 'PASS % active admin(s)', _n;
+
+  -- The organizer mode is only possible with an organizer profile... except
+  -- for accounts that signed up as organizers and have not finished the setup.
   select count(*) into _n from public.profiles p
-  where exists (select 1 from public.organizer_profiles o where o.user_id = p.id)
-    and p.active_mode <> 'organizer';
-  if _n > 0 then raise exception 'FAIL: % organizers not in organizer mode', _n; end if;
-  raise notice 'PASS every organizer profile owner has active_mode = organizer';
+  where p.active_mode = 'organizer'
+    and not exists (select 1 from public.organizer_profiles o where o.user_id = p.id)
+    and p.created_at < now() - interval '30 days';
+  raise notice 'INFO % old accounts in the organizer mode without an organizer profile', _n;
 
   -- Access, checked as each user (auth.uid() reads the JWT subject).
   for _u in

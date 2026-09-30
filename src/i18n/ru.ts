@@ -822,9 +822,7 @@ export const ru = {
     users: {
       title: "Пользователи",
       search: "Имя или email",
-      allRoles: "Все роли",
       allStatuses: "Все статусы",
-      rolesPlural: { tourist: "Туристы", organizer: "Организаторы", admin: "Администраторы" },
       allTypes: "Все",
       typesPlural: { tourist: "Только туристы", organizer: "Организаторы", admin: "Админы" },
       types: { tourist: "Турист", both: "Турист + организатор" },
@@ -838,7 +836,6 @@ export const ru = {
       statusesPlural: { active: "Активные", blocked: "Заблокированные" },
       columns: {
         user: "Пользователь",
-        role: "Роль",
         type: "Тип",
         status: "Статус",
         registered: "Регистрация",
@@ -852,7 +849,6 @@ export const ru = {
       actions: "Действия с пользователем",
       block: "Заблокировать",
       unblock: "Разблокировать",
-      changeRole: "Сменить роль",
       blockTitle: "Заблокировать пользователя?",
       blockText:
         "{name} не сможет войти в Tourricon, а туры организатора пропадут из каталога. Действие можно отменить.",
@@ -860,15 +856,6 @@ export const ru = {
       blockReasonHint: "Необязательно. Сохранится в журнале действий, пользователь её не увидит.",
       unblockTitle: "Разблокировать пользователя?",
       unblockText: "{name} снова сможет входить в Tourricon, туры организатора вернутся в каталог.",
-      roleTitle: "Сменить роль",
-      roleText: "Новая роль для {name}. Сейчас: {role}.",
-      roleWarnings: {
-        admin: "Администратор получает полный доступ к админ-панели.",
-        fromOrganizer:
-          "Туры организатора пропадут из каталога, пока ему снова не вернут роль «Организатор».",
-        toOrganizer: "При первом входе в кабинет организатора пользователь заполнит профиль.",
-      },
-      confirmRole: "Сменить роль",
       cancel: "Отмена",
     },
     tours: {
