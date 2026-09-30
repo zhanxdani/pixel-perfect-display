@@ -2,12 +2,9 @@ import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
-import { signInWithGoogle, useGoogleEnabled, type OAuthIntent } from "@/lib/oauth";
+import { clearOAuthIntent, signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
 
-/**
- * «Войти через Google» with an «или» divider below it. Renders nothing until
- * the project has Google sign-in enabled.
- */
+/** «Войти через Google» with an «или» divider below it. */
 export function GoogleButton({
   label,
   mode,
@@ -21,20 +18,22 @@ export function GoogleButton({
   note?: ReactNode;
   className?: string;
 }) {
-  const enabled = useGoogleEnabled();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  if (!enabled.data) return null;
 
   const onClick = async () => {
     setError(null);
     setPending(true);
-    const { error: err } = await signInWithGoogle({ ...(mode ? { mode } : {}), redirect });
-    // On success the browser is already on its way to Google.
-    if (err) {
-      setPending(false);
-      setError(ru.auth.google.failed);
+    const result = await signInWithGoogle({ ...(mode ? { mode } : {}), redirect });
+    // Redirected: the browser is on its way to Google.
+    if (result.status === "redirected") return;
+    setPending(false);
+    if (result.status === "signed_in") {
+      // Popup (Lovable preview): the page's own «already signed in» effect
+      // takes the user on, as after an email sign-in.
+      clearOAuthIntent();
+    } else {
+      setError(result.status === "cancelled" ? ru.auth.google.cancelled : ru.auth.google.failed);
     }
   };
 

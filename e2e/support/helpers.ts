@@ -114,3 +114,20 @@ export async function setGoogleAccount(
 ) {
   await fetch(`${SUPABASE_URL}/e2e/google`, { method: "POST", body: JSON.stringify(account) });
 }
+
+/**
+ * Sends the site's /~oauth/initiate (Lovable Cloud's OAuth broker) to the local
+ * stand-in. Returns the broker requests the page made, for checks.
+ */
+export async function useLocalOAuthBroker(page: Page) {
+  const requests: URL[] = [];
+  await page.route("**/~oauth/initiate**", async (route) => {
+    const from = new URL(route.request().url());
+    requests.push(from);
+    await route.fulfill({
+      status: 302,
+      headers: { location: `${SUPABASE_URL}/e2e/oauth/initiate${from.search}` },
+    });
+  });
+  return requests;
+}

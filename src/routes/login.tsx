@@ -16,7 +16,6 @@ import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationBu
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { cabinetPath, safeRedirect, useAuth } from "@/lib/auth";
-import { clearOAuthIntent, readOAuthIntent, type OAuthIntent } from "@/lib/oauth";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/login")({
@@ -54,32 +53,12 @@ function LoginPage() {
     () => typeof window !== "undefined" && /type=signup|[?&#]code=/.test(window.location.href),
   );
 
-  // Back from Google: what the user chose before leaving, and whether Google
-  // returned an error (e.g. the user cancelled). Read once on the first
-  // render, before the client strips the parameters from the URL.
-  const [oauth] = useState<{ intent: OAuthIntent | null; error: boolean }>(() => {
-    if (typeof window === "undefined") return { intent: null, error: false };
-    const intent = readOAuthIntent();
-    return { intent, error: !!intent && /[?&#]error=/.test(window.location.href) };
-  });
-  useEffect(() => {
-    clearOAuthIntent();
-    if (oauth.error) setFormError(ru.auth.google.cancelled);
-  }, [oauth.error]);
-
   // Signed in (right now, earlier, or via the email confirmation link) —
   // go back where the user came from, or to their cabinet.
   useEffect(() => {
     if (authLoading || !user) return;
     if (redirect) {
       void navigate({ href: redirect, replace: true });
-    } else if (oauth.intent && profile) {
-      // Signed up with Google choosing «Хочу проводить туры»: set up the organizer profile.
-      const wantsOrganizer = oauth.intent.mode === "organizer" && !profile.organizer_id;
-      void navigate({
-        to: wantsOrganizer ? "/organizer/onboarding" : cabinetPath(profile),
-        replace: true,
-      });
     } else if (fromConfirm && profile) {
       const wantsOrganizer = user.user_metadata?.["initial_mode"] === "organizer";
       void navigate({
@@ -91,7 +70,7 @@ function LoginPage() {
     } else {
       void navigate({ to: "/", replace: true });
     }
-  }, [authLoading, user, profile, redirect, navigate, fromConfirm, oauth.intent]);
+  }, [authLoading, user, profile, redirect, navigate, fromConfirm]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();

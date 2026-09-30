@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { open, rpcFromPage, setGoogleAccount, signOut, sql, uniqueEmail } from "./support/helpers";
+import {
+  APP_URL,
+  open,
+  rpcFromPage,
+  setGoogleAccount,
+  signOut,
+  sql,
+  uniqueEmail,
+  useLocalOAuthBroker,
+} from "./support/helpers";
 
 const userByEmail = (email: string, column: string) =>
   sql(
@@ -7,6 +16,10 @@ const userByEmail = (email: string, column: string) =>
   );
 
 test.describe("sign-in with Google", () => {
+  let broker: URL[] = [];
+  test.beforeEach(async ({ page }) => {
+    broker = await useLocalOAuthBroker(page);
+  });
   test("a new organizer signs up with Google and goes to the organizer setup", async ({ page }) => {
     const email = uniqueEmail("google-org");
     await setGoogleAccount({ email, name: "Нурлан Гугл" });
@@ -20,6 +33,9 @@ test.describe("sign-in with Google", () => {
     await page.getByRole("button", { name: "Продолжить с Google" }).click();
 
     await expect(page).toHaveURL(/\/organizer\/onboarding$/);
+    // Lovable Cloud's broker was asked for Google, back to the site's home page.
+    expect(broker[0]?.searchParams.get("provider")).toBe("google");
+    expect(broker[0]?.searchParams.get("redirect_uri")).toBe(new URL(APP_URL).origin);
     // One account: the email is confirmed by Google, the name comes from it,
     // the account is a traveller until the organizer profile exists.
     expect(
@@ -75,22 +91,19 @@ test.describe("sign-in with Google", () => {
     await setGoogleAccount({ cancel: true });
     await open(page, "/login");
     await page.getByRole("button", { name: "Войти через Google" }).click();
-    await expect(page.getByRole("alert")).toContainText("Вход через Google отменён.");
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText("Вход через Google отменён.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Войти" }).first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`^${APP_URL}/?(#.*)?$`));
   });
 
-  test("the button is hidden while Google sign-in is off in the project", async ({ page }) => {
-    await page.route("**/auth/v1/settings", (route) =>
-      route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ external: { email: true } }),
-      }),
-    );
+  test("an ordinary visit to the home page is not taken for a Google return", async ({ page }) => {
+    await setGoogleAccount({ email: "aigul@e2e.kg", name: "Aigul Google" });
     await open(page, "/login");
-    await expect(page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Войти через Google" })).toHaveCount(0);
-    await open(page, "/register");
-    await expect(page.getByRole("button", { name: "Продолжить с Google" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Войти через Google" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await open(page, "/");
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(new RegExp(`^${APP_URL}/?$`));
+    await signOut(page);
   });
 });
