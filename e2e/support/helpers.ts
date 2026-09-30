@@ -107,3 +107,10 @@ export async function sendBooking(page: Page, { name, phone }: { name: string; p
   await dialog.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(dialog.getByText("Заявка отправлена!")).toBeVisible();
 }
+
+/** Who «signs in with Google» next in the local stand-in (`cancel: true` — the user cancels). */
+export async function setGoogleAccount(
+  account: { email: string; name: string } | { cancel: true },
+) {
+  await fetch(`${SUPABASE_URL}/e2e/google`, { method: "POST", body: JSON.stringify(account) });
+}

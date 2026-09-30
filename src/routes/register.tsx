@@ -12,6 +12,7 @@ import {
   authErrorMessage,
   isEmail,
 } from "@/components/auth/AuthForm";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
@@ -170,6 +171,12 @@ function RegisterPage() {
         </fieldset>
 
         <FormCard className="flex flex-col gap-5">
+          <GoogleButton
+            label={ru.auth.google.register}
+            mode={role}
+            redirect={search.redirect}
+            note={<GoogleTermsNote />}
+          />
           {formError ? <FormAlert>{formError}</FormAlert> : null}
 
           <Field id="name" label={ru.auth.fields.name} error={errors.name}>
@@ -288,5 +295,26 @@ function CheckEmail({ email, redirect }: { email: string; redirect?: string | un
         </Link>
       </FormCard>
     </AuthLayout>
+  );
+}
+
+/** «Продолжая с Google, вы принимаете …» with links to both documents. */
+function GoogleTermsNote() {
+  const g = ru.auth.google;
+  const [beforeTerms, rest = ""] = g.termsNote.split("{terms}");
+  const [between, after] = rest.split("{privacy}");
+  const link = "font-semibold text-primary hover:underline";
+  return (
+    <>
+      {beforeTerms}
+      <Link to="/terms" target="_blank" className={link}>
+        {g.terms}
+      </Link>
+      {between}
+      <Link to="/privacy" target="_blank" className={link}>
+        {g.privacy}
+      </Link>
+      {after}
+    </>
   );
 }

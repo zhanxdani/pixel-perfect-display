@@ -145,6 +145,16 @@ export const ru = {
       resent: "Письмо отправлено повторно",
       toLogin: "Перейти ко входу",
     },
+    google: {
+      login: "Войти через Google",
+      register: "Продолжить с Google",
+      or: "или",
+      termsNote: "Продолжая с Google, вы принимаете {terms} и {privacy}.",
+      terms: "пользовательское соглашение",
+      privacy: "политику конфиденциальности",
+      cancelled: "Вход через Google отменён.",
+      failed: "Не удалось войти через Google. Попробуйте ещё раз или войдите по email.",
+    },
     login: {
       title: "Вход в Tourricon",
       subtitle: "Для туристов и организаторов туров.",
