@@ -107,3 +107,27 @@ export async function sendBooking(page: Page, { name, phone }: { name: string; p
   await dialog.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(dialog.getByText("Заявка отправлена!")).toBeVisible();
 }
+
+/** Who «signs in with Google» next in the local stand-in (`cancel: true` — the user cancels). */
+export async function setGoogleAccount(
+  account: { email: string; name: string } | { cancel: true },
+) {
+  await fetch(`${SUPABASE_URL}/e2e/google`, { method: "POST", body: JSON.stringify(account) });
+}
+
+/**
+ * Sends the site's /~oauth/initiate (Lovable Cloud's OAuth broker) to the local
+ * stand-in. Returns the broker requests the page made, for checks.
+ */
+export async function useLocalOAuthBroker(page: Page) {
+  const requests: URL[] = [];
+  await page.route("**/~oauth/initiate**", async (route) => {
+    const from = new URL(route.request().url());
+    requests.push(from);
+    await route.fulfill({
+      status: 302,
+      headers: { location: `${SUPABASE_URL}/e2e/oauth/initiate${from.search}` },
+    });
+  });
+  return requests;
+}

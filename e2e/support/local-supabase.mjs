@@ -3,6 +3,8 @@
 //   /auth/v1/*    → sign-up / sign-in / session emulation on top of auth.users
 //   /storage/v1/* → accepts uploads and deletes without storing anything
 //   /e2e/confirm  → the "link in the confirmation email"
+//   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
+//   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
 import { createHmac, randomUUID } from "node:crypto";
@@ -184,6 +186,47 @@ async function handleAuth(req, res, url, raw) {
   return send(req, res, 404, { code: "not_found", msg: `auth emulator: ${req.method} ${path}` });
 }
 
+let googleIdentity = null;
+
+// Lovable Cloud's OAuth broker. On the real site the browser goes to
+// /~oauth/initiate?provider=google&redirect_uri=…&state=… and comes back to
+// redirect_uri signed in; the tests send /~oauth/initiate here. Instead of
+// Google's consent screen it signs in the account set through /e2e/google
+// (created on the first sign-in with the email confirmed and the name in the
+// metadata) and returns the session in the URL like Supabase does.
+function handleOAuthInitiate(req, res, url) {
+  const back = url.searchParams.get("redirect_uri") ?? "/";
+  const state = url.searchParams.get("state") ?? "";
+  if (url.searchParams.get("provider") !== "google" || !googleIdentity || googleIdentity.cancel) {
+    const err = new URLSearchParams({
+      error: "access_denied",
+      error_description: "The user cancelled",
+      state,
+    });
+    res.writeHead(303, { location: `${back}#${err}` });
+    return res.end();
+  }
+  const email = googleIdentity.email.toLowerCase();
+  let u = findUser(`email = ${lit(email)}`);
+  if (!u) {
+    const meta = { name: googleIdentity.name, full_name: googleIdentity.name, provider: "google" };
+    sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+         values (${lit(randomUUID())}, ${lit(email)}, ${lit(JSON.stringify(meta))}::jsonb, now())`);
+    u = findUser(`email = ${lit(email)}`);
+  }
+  sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
+  const s = session(u);
+  const hash = new URLSearchParams({
+    access_token: s.access_token,
+    expires_at: String(s.expires_at),
+    expires_in: String(s.expires_in),
+    refresh_token: s.refresh_token,
+    token_type: "bearer",
+  });
+  res.writeHead(303, { location: `${back}#${hash}` });
+  return res.end();
+}
+
 // The link from the confirmation email: confirm the address and send the
 // browser back to the app with a session, like Supabase's implicit flow.
 function handleConfirm(req, res, url) {
@@ -263,6 +306,11 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith("/auth/v1/")) return await handleAuth(req, res, url, raw);
     if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url);
     if (url.pathname === "/e2e/confirm") return handleConfirm(req, res, url);
+    if (url.pathname === "/e2e/oauth/initiate") return handleOAuthInitiate(req, res, url);
+    if (url.pathname === "/e2e/google" && req.method === "POST") {
+      googleIdentity = raw.length ? JSON.parse(raw.toString()) : null;
+      return send(req, res, 200, { ok: true });
+    }
     if (url.pathname === "/e2e/anon-key") return send(req, res, 200, { key: ANON_JWT });
     return send(req, res, 404, { message: "not found" });
   } catch (err) {

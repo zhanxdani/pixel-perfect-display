@@ -11,6 +11,7 @@ import {
   authErrorMessage,
   isEmail,
 } from "@/components/auth/AuthForm";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
@@ -96,6 +97,7 @@ function LoginPage() {
   return (
     <AuthLayout title={ru.auth.login.title} subtitle={ru.auth.login.subtitle}>
       <FormCard>
+        <GoogleButton label={ru.auth.google.login} redirect={redirect} className="mb-5" />
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {formError ? (
             <FormAlert>
