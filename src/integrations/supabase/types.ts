@@ -333,7 +333,6 @@ export type Database = {
           is_admin: boolean
           name: string | null
           phone: string | null
-          role: string
           status: string
           updated_at: string
         }
@@ -345,7 +344,6 @@ export type Database = {
           is_admin?: boolean
           name?: string | null
           phone?: string | null
-          role?: string
           status?: string
           updated_at?: string
         }
@@ -357,7 +355,6 @@ export type Database = {
           is_admin?: boolean
           name?: string | null
           phone?: string | null
-          role?: string
           status?: string
           updated_at?: string
         }
@@ -1009,10 +1006,6 @@ export type Database = {
       }
       admin_set_tour_hidden: {
         Args: { _hidden: boolean; _reason?: string; _tour_id: string }
-        Returns: undefined
-      }
-      admin_set_user_role: {
-        Args: { _role: string; _user_id: string }
         Returns: undefined
       }
       admin_set_user_status: {
