@@ -1,4 +1,6 @@
--- Tests for 20261002120000_cc_dual_mode.sql.
+-- Tests for the dual-mode model: 20260929215259_9fb03889-….sql (cc_dual_mode),
+-- 20260930100000_cc_dual_mode_cleanup.sql and
+-- 20260930100100_cc_dual_mode_audit_fixes.sql.
 --
 -- Plain SQL, no pgTAP needed: run it with psql against a database where all
 -- migrations are applied (local or a staging copy — not production):
@@ -58,9 +60,10 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
   ('d0000000-0000-0000-0000-000000000002', 'other-org@test.kg', '{"initial_mode": "organizer", "name": "Другой"}', now()),
   ('d0000000-0000-0000-0000-000000000003', 'admin@test.kg', '{"name": "Админ"}', now()),
   ('d0000000-0000-0000-0000-000000000004', 'blocked@test.kg', '{"initial_mode": "hacker"}', now()),
-  ('d0000000-0000-0000-0000-000000000005', 'legacy-org@test.kg', '{"role": "organizer", "name": "Старый интерфейс"}', now());
+  ('d0000000-0000-0000-0000-000000000005', 'legacy-org@test.kg', '{"role": "organizer", "name": "Старый ключ"}', now()),
+  ('d0000000-0000-0000-0000-000000000006', 'tourist@test.kg', '{"initial_mode": "tourist", "name": "Турист"}', now());
 
-update public.profiles set is_admin = true, role = 'admin' where id = 'd0000000-0000-0000-0000-000000000003';
+update public.profiles set is_admin = true where id = 'd0000000-0000-0000-0000-000000000003';
 update public.profiles set status = 'blocked' where id = 'd0000000-0000-0000-0000-000000000004';
 
 insert into public.regions (id, name_ru, name_en, slug)
@@ -74,10 +77,13 @@ values ('d3000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-0000000
 insert into public.tours (id, organizer_id, slug, title, price_kgs, status, published_at, max_participants)
 values ('d4000000-0000-0000-0000-000000000002', 'd3000000-0000-0000-0000-000000000002',
   'dm-other-tour', 'Чужой тур', 5000, 'published', now(), 10);
+insert into public.tours (id, organizer_id, slug, title, price_kgs, status)
+values ('d4000000-0000-0000-0000-000000000003', 'd3000000-0000-0000-0000-000000000002',
+  'dm-other-draft', 'Чужой черновик', 5000, 'draft');
 
 -- ---------- sign-up trigger ----------
 select pg_temp.check(
-  (select active_mode = 'tourist' and not is_admin and role = 'tourist'
+  (select active_mode = 'tourist' and not is_admin
    from public.profiles where id = 'd0000000-0000-0000-0000-000000000001'),
   'sign-up without initial_mode → tourist, not admin');
 select pg_temp.check(
@@ -87,9 +93,15 @@ select pg_temp.check(
   (select active_mode = 'tourist' from public.profiles where id = 'd0000000-0000-0000-0000-000000000004'),
   'sign-up with an unknown initial_mode → tourist');
 select pg_temp.check(
-  (select active_mode = 'organizer' and role = 'organizer'
-   from public.profiles where id = 'd0000000-0000-0000-0000-000000000005'),
-  'current interface (metadata role = organizer) still lands in the organizer onboarding');
+  (select active_mode = 'tourist' from public.profiles where id = 'd0000000-0000-0000-0000-000000000005'),
+  'the legacy metadata key «role» is ignored → tourist');
+select pg_temp.check(
+  not exists (select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'role'),
+  'profiles.role is dropped');
+select pg_temp.check(
+  not exists (select 1 from pg_proc where proname = 'admin_set_user_role'),
+  'admin_set_user_role is dropped');
 select pg_temp.check(
   not exists (select 1 from public.organizer_profiles
     where user_id in ('d0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000005')),
@@ -212,8 +224,8 @@ select public.admin_set_admin('d0000000-0000-0000-0000-000000000002', true);
 -- Admins read other profiles only through admin_list_users; check as system.
 select pg_temp.act_as_system();
 select pg_temp.check(
-  (select is_admin and role = 'admin' from public.profiles where id = 'd0000000-0000-0000-0000-000000000002'),
-  'admin_set_admin grants the flag (and role for the current interface)');
+  (select is_admin from public.profiles where id = 'd0000000-0000-0000-0000-000000000002'),
+  'admin_set_admin grants the flag');
 select pg_temp.check(
   exists (select 1 from public.admin_audit_log where action = 'user.admin'
     and entity_id = 'd0000000-0000-0000-0000-000000000002'),
@@ -222,12 +234,126 @@ select pg_temp.act_as('d0000000-0000-0000-0000-000000000003');
 select public.admin_set_admin('d0000000-0000-0000-0000-000000000002', false);
 select pg_temp.act_as_system();
 select pg_temp.check(
-  (select not is_admin and role = 'organizer' from public.profiles where id = 'd0000000-0000-0000-0000-000000000002'),
-  'revoking admin restores role organizer for an account with an organizer profile');
+  (select not is_admin from public.profiles where id = 'd0000000-0000-0000-0000-000000000002'),
+  'admin_set_admin revokes the flag');
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000003');
 select pg_temp.check(
   (select role = 'organizer' from public.admin_list_users(_search => 'other-org@test.kg')),
-  'admin_list_users derives the role from the new model');
+  'admin_list_users derives the user type from the new model');
+
+-- ---------- audit: nothing depends on active_mode ----------
+select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from pg_policies
+    where coalesce(qual, '') || coalesce(with_check, '') ~* 'active_mode'),
+  'audit: no RLS policy reads active_mode');
+select pg_temp.check(
+  (select coalesce(array_agg(p.proname::text order by p.proname), '{}')
+   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~* 'active_mode')
+  = array['become_organizer', 'handle_new_user', 'set_active_mode'],
+  'audit: only the functions that set active_mode mention it (no permission check reads it)');
+
+-- ---------- audit: a tourist without an organizer profile ----------
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+select pg_temp.check_error($$select public.save_tour(null, jsonb_build_object('title', 'Хочу тур', 'price_kgs', 1))$$,
+  'organizer profile required', 'audit: a tourist cannot create a tour');
+select pg_temp.check_error(
+  $$select public.save_tour('d4000000-0000-0000-0000-000000000002', jsonb_build_object('title', 'Взлом'))$$,
+  'organizer profile required', 'audit: a tourist cannot change someone else''s tour through save_tour');
+select pg_temp.check_error(
+  $$update public.tours set title = 'Взлом' where id = 'd4000000-0000-0000-0000-000000000002'$$,
+  'permission denied', 'audit: tours are not writable directly');
+select pg_temp.check_error(
+  $$insert into public.organizer_profiles (user_id, display_name) values (auth.uid(), 'В обход')$$,
+  'permission denied', 'audit: organizer profiles are created only through become_organizer');
+select pg_temp.check(
+  not exists (select 1 from public.tours where id = 'd4000000-0000-0000-0000-000000000003'),
+  'audit: a tourist does not see someone else''s draft');
+select pg_temp.check(
+  exists (select 1 from public.tours where id = 'd4000000-0000-0000-0000-000000000002'),
+  'audit: a tourist sees published tours');
+select pg_temp.check(
+  not exists (select 1 from public.bookings),
+  'audit: a tourist does not see other people''s bookings (and their contacts)');
+select pg_temp.check_error($$select phone from public.organizer_profiles$$,
+  'permission denied', 'audit: organizer contacts are not readable from the table');
+
+-- ---------- audit: organizer contacts only for accepted / completed bookings ----------
+select pg_temp.check(
+  public.create_booking('d4000000-0000-0000-0000-000000000002', 'Турист', '+996 555 222 333',
+    null, current_date + 7, 1, null) is not null,
+  'audit: a tourist books a published tour');
+select pg_temp.check(
+  (select count(*) = 1 from public.bookings), 'audit: the tourist sees only their own booking');
+select pg_temp.check(
+  not exists (select 1 from public.my_booking_organizer_contacts()),
+  'audit: no organizer contacts while the booking is new');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
+select public.change_booking_status(
+  (select id from public.bookings where tourist_id = 'd0000000-0000-0000-0000-000000000006'), 'accepted');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+select pg_temp.check(
+  (select count(*) = 1 from public.my_booking_organizer_contacts()
+   where booking_id = (select id from public.bookings where tourist_id = auth.uid())),
+  'audit: organizer contacts appear once the booking is accepted — for this booking only');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
+select public.change_booking_status(
+  (select id from public.bookings where tourist_id = 'd0000000-0000-0000-0000-000000000006'), 'cancelled', 'Нет мест');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+select pg_temp.check(
+  not exists (select 1 from public.my_booking_organizer_contacts()),
+  'audit: contacts disappear when the booking is cancelled');
+
+-- ---------- audit: tour photos cannot be listed across organizers ----------
+select pg_temp.act_as_system();
+insert into storage.objects (bucket_id, name) values
+  ('tour-media', 'd0000000-0000-0000-0000-000000000002/draft-photo.jpg'),
+  ('avatars', 'd0000000-0000-0000-0000-000000000006/avatar.jpg');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+select pg_temp.check(
+  not exists (select 1 from storage.objects where bucket_id = 'tour-media'),
+  'audit: other organizers'' tour photos are not listable');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
+select pg_temp.check(
+  (select count(*) = 1 from storage.objects where bucket_id = 'tour-media'),
+  'audit: an organizer lists their own tour photos');
+
+-- ---------- audit: admin_* only with is_admin() ----------
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+do $$
+declare
+  _f record;
+  _n integer := 0;
+begin
+  for _f in
+    select p.oid::regprocedure as sig, p.proname, p.pronargs, p.proretset
+    from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%'
+  loop
+    begin
+      execute format('select %s %s.%I(%s)',
+        case when _f.proretset then '* from' else '' end, 'public', _f.proname,
+        (select coalesce(string_agg('null', ', '), '') from generate_series(1, _f.pronargs)));
+      raise exception 'FAIL: % ran for a regular user', _f.sig;
+    exception when others then
+      if sqlerrm <> 'admin only' then
+        raise exception 'FAIL: % — unexpected error for a regular user: %', _f.sig, sqlerrm;
+      end if;
+    end;
+    _n := _n + 1;
+  end loop;
+  raise notice 'PASS audit: all % admin_* functions refuse a regular user (admin only)', _n;
+end $$;
+select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and p.proname like 'admin\_%' and has_function_privilege('anon', p.oid, 'execute')),
+  'audit: guests cannot execute admin_* functions');
+select pg_temp.check(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prosecdef
+     and has_function_privilege('anon', p.oid, 'execute'))
+  = array['is_active_organizer', 'is_active_user', 'tour_reviews'],
+  'audit: guests execute only the public read helpers');
 
 -- ---------- blocked accounts can do nothing ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000004');
@@ -258,21 +384,52 @@ select pg_temp.act_as_system();
 update public.profiles set status = 'active'
 where id in ('d0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000003');
 
--- ---------- the current interface (role-based) keeps working ----------
--- Catalog as a guest.
-select set_config('role', 'anon', true);
+-- A blocked organizer: no bookings on their tours, so no tourists' contacts.
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
 select pg_temp.check(
-  exists (select 1 from public.tours where id = 'd4000000-0000-0000-0000-000000000002'),
-  'legacy: the catalog shows published tours to guests');
+  exists (select 1 from public.bookings where tour_id = 'd4000000-0000-0000-0000-000000000002'),
+  'an active organizer sees the bookings on their tours');
 select pg_temp.act_as_system();
--- The current onboarding inserts organizer_profiles directly.
-select pg_temp.act_as('d0000000-0000-0000-0000-000000000005');
-insert into public.organizer_profiles (user_id, display_name, type)
-values ('d0000000-0000-0000-0000-000000000005', 'Онбординг старого интерфейса', 'individual');
-select pg_temp.check(public.is_organizer(), 'legacy: the current onboarding (direct insert) still works');
+update public.profiles set status = 'blocked' where id = 'd0000000-0000-0000-0000-000000000002';
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000002');
 select pg_temp.check(
-  (select role = 'organizer' from public.profiles where id = auth.uid()),
-  'legacy: the profile still exposes role for the current interface');
-select pg_temp.check(public.my_organizer_id() is not null, 'legacy: my_organizer_id() works for an organizer');
+  not exists (select 1 from public.bookings where tour_id = 'd4000000-0000-0000-0000-000000000002'),
+  'a blocked organizer no longer sees the bookings (tourists'' contacts)');
+select pg_temp.check_error(
+  $$select public.change_booking_status(
+    (select id from public.bookings where tourist_id = 'd0000000-0000-0000-0000-000000000001'
+       and tour_id = 'd4000000-0000-0000-0000-000000000002'), 'completed')$$,
+  'заблокирован', 'a blocked organizer cannot change bookings');
+select pg_temp.check_error(
+  $$select public.set_tour_hidden('d4000000-0000-0000-0000-000000000002', true)$$,
+  'not found', 'a blocked organizer cannot hide tours');
+select pg_temp.act_as_system();
+update public.profiles set status = 'active' where id = 'd0000000-0000-0000-0000-000000000002';
+
+-- A blocked tourist: no organizers' contacts, no reviews, no reports, no file changes.
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000001');
+select pg_temp.check(
+  exists (select 1 from public.my_booking_organizer_contacts()),
+  'an active tourist sees the organizer''s contacts for an accepted booking');
+select pg_temp.act_as_system();
+update public.profiles set status = 'blocked' where id in
+  ('d0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000006');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000001');
+select pg_temp.check(
+  not exists (select 1 from public.my_booking_organizer_contacts()),
+  'a blocked tourist no longer gets organizers'' contacts');
+select pg_temp.check_error(
+  $$select public.report_review(gen_random_uuid(), 'spam', null)$$,
+  'заблокирован', 'a blocked user cannot report reviews');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'заблокирован', 'a blocked user cannot delete the account to dodge the block');
+select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
+delete from storage.objects where bucket_id = 'avatars';
+select pg_temp.act_as_system();
+select pg_temp.check(
+  exists (select 1 from storage.objects where name = 'd0000000-0000-0000-0000-000000000006/avatar.jpg'),
+  'a blocked user cannot delete files');
+update public.profiles set status = 'active' where id in
+  ('d0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000006');
 
 rollback;

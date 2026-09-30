@@ -1,0 +1,272 @@
+// A tiny local stand-in for a Supabase project, for the e2e tests only.
+//   /rest/v1/*    → PostgREST on the local database (real migrations, RLS and functions)
+//   /auth/v1/*    → sign-up / sign-in / session emulation on top of auth.users
+//   /storage/v1/* → accepts uploads and deletes without storing anything
+//   /e2e/confirm  → the "link in the confirmation email"
+// No dependencies: plain Node (>= 20) and the psql command line tool.
+import { createServer } from "node:http";
+import { createHmac, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+
+const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 54321);
+const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:54322";
+const DATABASE_URL = process.env.E2E_DATABASE_URL;
+const JWT_SECRET = process.env.E2E_JWT_SECRET;
+if (!DATABASE_URL || !JWT_SECRET) {
+  console.error("E2E_DATABASE_URL and E2E_JWT_SECRET are required");
+  process.exit(1);
+}
+
+const b64url = (buf) => Buffer.from(buf).toString("base64url");
+export function signJwt(payload, secret = JWT_SECRET) {
+  const head = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const body = b64url(JSON.stringify(payload));
+  const sig = createHmac("sha256", secret).update(`${head}.${body}`).digest("base64url");
+  return `${head}.${body}.${sig}`;
+}
+function verifyJwt(token) {
+  const [head, body, sig] = String(token ?? "").split(".");
+  if (!head || !body || !sig) return null;
+  const expected = createHmac("sha256", JWT_SECRET).update(`${head}.${body}`).digest("base64url");
+  if (expected !== sig) return null;
+  const payload = JSON.parse(Buffer.from(body, "base64url").toString());
+  if (payload.exp && payload.exp < Date.now() / 1000) return null;
+  return payload;
+}
+const ANON_JWT = signJwt({ role: "anon", iss: "e2e", exp: 4102444800 });
+
+const lit = (v) =>
+  v === null || v === undefined ? "null" : `'${String(v).replaceAll("'", "''")}'`;
+function sql(query) {
+  return execFileSync(
+    "psql",
+    [DATABASE_URL, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-c", query],
+    {
+      encoding: "utf8",
+    },
+  ).trim();
+}
+function findUser(where) {
+  const row = sql(`select row_to_json(u) from auth.users u where ${where}`);
+  return row ? JSON.parse(row) : null;
+}
+
+function userJson(u) {
+  return {
+    id: u.id,
+    aud: "authenticated",
+    role: "authenticated",
+    email: u.email,
+    email_confirmed_at: u.email_confirmed_at,
+    confirmed_at: u.email_confirmed_at,
+    last_sign_in_at: u.last_sign_in_at,
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: u.raw_user_meta_data ?? {},
+    identities: [{ id: u.id, provider: "email" }],
+    created_at: u.created_at,
+    updated_at: u.created_at,
+  };
+}
+function session(u) {
+  const now = Math.floor(Date.now() / 1000);
+  const expiresIn = 3600;
+  const accessToken = signJwt({
+    sub: u.id,
+    email: u.email,
+    role: "authenticated",
+    aud: "authenticated",
+    iat: now,
+    exp: now + expiresIn,
+  });
+  return {
+    access_token: accessToken,
+    token_type: "bearer",
+    expires_in: expiresIn,
+    expires_at: now + expiresIn,
+    refresh_token: `rt-${u.id}-${randomUUID()}`,
+    user: userJson(u),
+  };
+}
+
+function cors(req) {
+  return {
+    "access-control-allow-origin": req.headers.origin ?? "*",
+    "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS",
+    "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*",
+    "access-control-expose-headers": "content-range, content-profile, preference-applied, location",
+    "access-control-max-age": "600",
+  };
+}
+function send(req, res, status, body, headers = {}) {
+  res.writeHead(status, { ...cors(req), "content-type": "application/json", ...headers });
+  res.end(body === undefined ? "" : JSON.stringify(body));
+}
+const readBody = (req) =>
+  new Promise((resolve) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+const bearer = (req) => (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+
+async function handleAuth(req, res, url, raw) {
+  const path = url.pathname.replace(/^\/auth\/v1/, "");
+  const body = raw.length ? JSON.parse(raw.toString()) : {};
+
+  if (path === "/signup" && req.method === "POST") {
+    const email = String(body.email ?? "").toLowerCase();
+    if (findUser(`email = ${lit(email)}`)) {
+      return send(req, res, 422, { code: "user_already_exists", msg: "User already registered" });
+    }
+    const id = randomUUID();
+    sql(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data)
+         values (${lit(id)}, ${lit(email)}, ${lit(body.password)}, ${lit(JSON.stringify(body.data ?? {}))}::jsonb)`);
+    return send(req, res, 200, userJson(findUser(`id = ${lit(id)}`)));
+  }
+
+  if (path === "/token" && req.method === "POST") {
+    const grant = url.searchParams.get("grant_type");
+    if (grant === "password") {
+      const u = findUser(`email = ${lit(String(body.email ?? "").toLowerCase())}`);
+      if (!u || u.encrypted_password !== body.password) {
+        return send(req, res, 400, {
+          code: "invalid_credentials",
+          error: "invalid_grant",
+          error_description: "Invalid login credentials",
+          msg: "Invalid login credentials",
+        });
+      }
+      if (!u.email_confirmed_at) {
+        return send(req, res, 400, { code: "email_not_confirmed", msg: "Email not confirmed" });
+      }
+      sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
+      return send(req, res, 200, session(u));
+    }
+    if (grant === "refresh_token") {
+      const id = String(body.refresh_token ?? "").slice(3, 39);
+      const u = findUser(`id::text = ${lit(id)}`);
+      if (!u)
+        return send(req, res, 400, {
+          code: "refresh_token_not_found",
+          msg: "Invalid Refresh Token",
+        });
+      return send(req, res, 200, session(u));
+    }
+  }
+
+  if (path === "/user") {
+    const claims = verifyJwt(bearer(req));
+    if (!claims?.sub) return send(req, res, 401, { code: "bad_jwt", msg: "invalid JWT" });
+    const u = findUser(`id = ${lit(claims.sub)}`);
+    if (!u) return send(req, res, 404, { code: "user_not_found", msg: "User not found" });
+    if (req.method === "PUT") {
+      if (body.password)
+        sql(
+          `update auth.users set encrypted_password = ${lit(body.password)} where id = ${lit(u.id)}`,
+        );
+      if (body.data) {
+        sql(`update auth.users set raw_user_meta_data = raw_user_meta_data || ${lit(JSON.stringify(body.data))}::jsonb
+             where id = ${lit(u.id)}`);
+      }
+    }
+    return send(req, res, 200, userJson(findUser(`id = ${lit(u.id)}`)));
+  }
+
+  if (path === "/logout") return send(req, res, 204);
+  if (path === "/recover" || path === "/resend") return send(req, res, 200, {});
+  if (path === "/settings") {
+    return send(req, res, 200, {
+      external: { email: true },
+      disable_signup: false,
+      mailer_autoconfirm: false,
+    });
+  }
+  return send(req, res, 404, { code: "not_found", msg: `auth emulator: ${req.method} ${path}` });
+}
+
+// The link from the confirmation email: confirm the address and send the
+// browser back to the app with a session, like Supabase's implicit flow.
+function handleConfirm(req, res, url) {
+  const u = findUser(`email = ${lit(String(url.searchParams.get("email") ?? "").toLowerCase())}`);
+  if (!u) return send(req, res, 404, { msg: "user not found" });
+  sql(`update auth.users set email_confirmed_at = now() where id = ${lit(u.id)}`);
+  const s = session(findUser(`id = ${lit(u.id)}`));
+  const hash = new URLSearchParams({
+    access_token: s.access_token,
+    expires_at: String(s.expires_at),
+    expires_in: String(s.expires_in),
+    refresh_token: s.refresh_token,
+    token_type: "bearer",
+    type: "signup",
+  });
+  res.writeHead(303, { location: `${url.searchParams.get("redirect_to")}#${hash}` });
+  res.end();
+}
+
+async function handleRest(req, res, url, raw) {
+  const target = `${POSTGREST_URL}${url.pathname.replace(/^\/rest\/v1/, "")}${url.search}`;
+  const headers = {};
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (
+      [
+        "host",
+        "connection",
+        "content-length",
+        "apikey",
+        "authorization",
+        "origin",
+        "referer",
+      ].includes(k)
+    )
+      continue;
+    headers[k] = Array.isArray(v) ? v.join(",") : v;
+  }
+  // Our own session tokens pass through; the publishable key becomes the anon role.
+  headers.authorization = `Bearer ${verifyJwt(bearer(req)) ? bearer(req) : ANON_JWT}`;
+  const upstream = await fetch(target, {
+    method: req.method,
+    headers,
+    body: ["GET", "HEAD"].includes(req.method) ? undefined : raw,
+  });
+  const out = {};
+  for (const k of [
+    "content-type",
+    "content-range",
+    "content-profile",
+    "preference-applied",
+    "location",
+  ]) {
+    const v = upstream.headers.get(k);
+    if (v) out[k] = v;
+  }
+  res.writeHead(upstream.status, { ...cors(req), ...out });
+  res.end(Buffer.from(await upstream.arrayBuffer()));
+}
+
+function handleStorage(req, res, url) {
+  const m = url.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?([^/]+)\/(.+)$/);
+  if (req.method === "POST" && url.pathname.includes("/object/list/"))
+    return send(req, res, 200, []);
+  if (req.method === "DELETE") return send(req, res, 200, []);
+  if (m && (req.method === "POST" || req.method === "PUT")) {
+    return send(req, res, 200, { Key: `${m[1]}/${m[2]}`, Id: randomUUID() });
+  }
+  return send(req, res, 404, { message: "storage emulator: not found" });
+}
+
+createServer(async (req, res) => {
+  try {
+    if (req.method === "OPTIONS") return send(req, res, 204);
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    const raw = await readBody(req);
+    if (url.pathname.startsWith("/rest/v1/")) return await handleRest(req, res, url, raw);
+    if (url.pathname.startsWith("/auth/v1/")) return await handleAuth(req, res, url, raw);
+    if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url);
+    if (url.pathname === "/e2e/confirm") return handleConfirm(req, res, url);
+    if (url.pathname === "/e2e/anon-key") return send(req, res, 200, { key: ANON_JWT });
+    return send(req, res, 404, { message: "not found" });
+  } catch (err) {
+    console.error(err);
+    return send(req, res, 500, { message: String(err?.message ?? err) });
+  }
+}).listen(PORT, "127.0.0.1", () => console.log(`local supabase on http://127.0.0.1:${PORT}`));
