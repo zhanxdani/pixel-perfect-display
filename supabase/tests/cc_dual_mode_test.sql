@@ -1,6 +1,6 @@
 -- Tests for the dual-mode model: 20260929215259_9fb03889-….sql (cc_dual_mode),
--- 20260930100000_cc_dual_mode_cleanup.sql and
--- 20260930100100_cc_dual_mode_audit_fixes.sql.
+-- 20260930151634_45c37b82-….sql (cc_dual_mode_cleanup) and
+-- 20260930151647_31de9a77-….sql (cc_dual_mode_audit_fixes).
 --
 -- Plain SQL, no pgTAP needed: run it with psql against a database where all
 -- migrations are applied (local or a staging copy — not production):
