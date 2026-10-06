@@ -39,6 +39,12 @@ export const ru = {
     toursCount: "{n} {word}",
     reviewAnonymous: "Путешественник",
   },
+  gallery: {
+    showAll: "Показать все фото",
+    close: "Закрыть",
+    photo: "Фото {n}",
+    similar: "Похожие туры",
+  },
   carousel: {
     seeAll: "Смотреть все",
     prev: "Назад",
