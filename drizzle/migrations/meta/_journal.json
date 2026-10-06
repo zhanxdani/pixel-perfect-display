@@ -8,6 +8,13 @@
       "when": 1791289804488,
       "tag": "0000_cc_carousels_data_layer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791310508734,
+      "tag": "0001_cc_i18n",
+      "breakpoints": true
     }
   ]
 }
