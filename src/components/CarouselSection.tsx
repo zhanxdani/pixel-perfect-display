@@ -28,8 +28,8 @@ function Header({
   children,
 }: {
   title: string;
-  subtitle?: string;
-  seeAllHref?: string;
+  subtitle?: string | undefined;
+  seeAllHref?: string | undefined;
   children?: ReactNode;
 }) {
   return (
@@ -86,8 +86,8 @@ export function CarouselSection<T>({
   getKey,
 }: {
   title: string;
-  subtitle?: string;
-  seeAllHref?: string;
+  subtitle?: string | undefined;
+  seeAllHref?: string | undefined;
   items: T[];
   renderItem: (item: T, index: number) => ReactNode;
   sectionKey: string;
