@@ -6,6 +6,7 @@ import { DestinationTile, FeaturedReviewCard, FeedTourCard } from "@/components/
 import ru from "@/i18n/ru";
 import { useHomeFeed } from "@/lib/carousels";
 import { seo } from "@/lib/seo";
+import type { HomeSectionKey } from "@/types/carousels";
 
 export const Route = createFileRoute("/")({
   head: () => ({
