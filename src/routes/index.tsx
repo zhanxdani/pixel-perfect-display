@@ -62,9 +62,18 @@ function HomeFeedSections() {
     />
   );
 
+  // Fixed order: destinations, reviews, «Новые на Tourricon», «Однодневные поездки»,
+  // «Рядом с Бишкеком»; any other sections the feed returns follow in feed order.
+  const preferred: HomeSectionKey[] = ["new", "one_day", "near_bishkek"];
+  const ordered = [
+    ...preferred
+      .map((k) => sections.find((s) => s.key === k))
+      .filter((s): s is (typeof sections)[number] => Boolean(s)),
+    ...sections.filter((s) => !preferred.includes(s.key)),
+  ];
+
   return (
     <div className="py-6 md:py-10">
-      {sections.slice(0, 2).map(tourSection)}
       <CarouselSection
         title={ru.home.destinationsTitle}
         sectionKey="destinations"
@@ -80,7 +89,7 @@ function HomeFeedSections() {
         getKey={(r) => r.id}
         renderItem={(r) => <FeaturedReviewCard r={r} />}
       />
-      {sections.slice(2).map(tourSection)}
+      {ordered.map(tourSection)}
     </div>
   );
 }
