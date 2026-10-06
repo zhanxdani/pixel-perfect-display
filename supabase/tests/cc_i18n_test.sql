@@ -1,6 +1,6 @@
--- Tests for the i18n data layer: 20261006173400_cc_i18n.sql,
--- …173500_cc_i18n_dictionaries.sql, …173600_cc_i18n_demo_content.sql and
--- …173700_cc_i18n_error_codes.sql (docs/i18n.md).
+-- Tests for the i18n data layer: drizzle/migrations/0001_cc_i18n.sql,
+-- 0002_cc_i18n_dictionaries.sql, 0003_cc_i18n_demo_content.sql and
+-- 0004_cc_i18n_error_codes.sql (docs/i18n.md).
 --
 -- Plain SQL, no pgTAP needed: run it with psql against a database where all
 -- migrations are applied (local or a staging copy — not production):
