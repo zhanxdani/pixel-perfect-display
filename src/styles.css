@@ -198,3 +198,22 @@
     padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
+
+/* Home hero: readable white text on any mood photo. */
+@utility hero-overlay {
+  background: linear-gradient(to bottom, oklch(0 0 0 / 0.25), oklch(0 0 0 / 0.55));
+}
+@keyframes hero-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@utility animate-hero-zoom {
+  animation: hero-zoom 8s ease-out forwards;
+}
+@utility animate-hero-progress {
+  animation: hero-progress 7s linear forwards;
+}
