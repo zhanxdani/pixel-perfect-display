@@ -22,13 +22,14 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function heroPreloadLink() {
+export function heroPreloadLink(): React.LinkHTMLAttributes<HTMLLinkElement> {
   const m = HERO_MOODS[0]!;
+  const srcSet = getSrcSet(m.imageUrl, WIDTHS);
   return {
     rel: "preload",
     as: "image",
     href: getImageUrl(m.imageUrl, { width: 1600 }),
-    imageSrcSet: getSrcSet(m.imageUrl, WIDTHS),
+    ...(srcSet ? { imageSrcSet: srcSet } : {}),
     imageSizes: "100vw",
     fetchPriority: "high",
   };
