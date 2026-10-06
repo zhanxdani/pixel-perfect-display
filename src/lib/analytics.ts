@@ -1,0 +1,82 @@
+import type { HomeSectionKey } from "@/types/carousels";
+
+/**
+ * Product analytics events (docs/carousels.md).
+ *
+ * Events go to PostHog when it is on the page (window.posthog, from the
+ * PostHog snippet or posthog-js); otherwise they are dropped (logged in
+ * development). Connecting PostHog changes nothing here.
+ */
+
+type EventProps = Record<string, string | number | boolean | null>;
+type PostHogLike = { capture: (event: string, properties?: EventProps) => void };
+
+function posthog(): PostHogLike | null {
+  if (typeof window === "undefined") return null;
+  const ph = (window as unknown as { posthog?: PostHogLike }).posthog;
+  return ph && typeof ph.capture === "function" ? ph : null;
+}
+
+export function track(event: string, properties: EventProps = {}) {
+  const ph = posthog();
+  if (ph) ph.capture(event, properties);
+  else if (import.meta.env.DEV && typeof window !== "undefined")
+    console.debug("[analytics]", event, properties);
+}
+
+/* ---------------- Once per page view ---------------- */
+
+// A page view lasts until the user goes to another page (path), including
+// going back; changing only the query (catalog filters) keeps it.
+let currentPageView = "";
+const sentThisPageView = new Set<string>();
+
+function once(key: string, send: () => void) {
+  if (typeof window === "undefined") return;
+  const page = window.location.pathname;
+  if (page !== currentPageView) {
+    currentPageView = page;
+    sentThisPageView.clear();
+  }
+  if (sentThisPageView.has(key)) return;
+  sentThisPageView.add(key);
+  send();
+}
+
+/* ---------------- Carousels ---------------- */
+
+/** A carousel became visible — once per page view per section. */
+export function trackCarouselView(section: HomeSectionKey | string, itemsCount: number) {
+  once(`carousel_view:${section}`, () =>
+    track("carousel_view", { section, items_count: itemsCount }),
+  );
+}
+
+/** The user scrolled a carousel — once per page view per section. */
+export function trackCarouselScroll(section: HomeSectionKey | string) {
+  once(`carousel_scroll:${section}`, () => track("carousel_scroll", { section }));
+}
+
+/** The user swiped the photos of a card — once per tour per page view. */
+export function trackCardPhotoSwipe(tourId: string) {
+  once(`card_photo_swipe:${tourId}`, () => track("card_photo_swipe", { tour_id: tourId }));
+}
+
+/* ---------------- Tour cards ---------------- */
+
+/** Where a tour card was clicked: a page, or a home carousel («carousel:top_rated»). */
+export type TourCardClickSource =
+  "catalog" | "home" | "similar" | "organizer" | `carousel:${HomeSectionKey}`;
+
+/** A click on a tour card; position is 1-based within its list or carousel. */
+export function trackTourCardClick({
+  tourId,
+  source,
+  position,
+}: {
+  tourId: string;
+  source: TourCardClickSource;
+  position?: number;
+}) {
+  track("tour_card_click", { tour_id: tourId, source, position: position ?? null });
+}

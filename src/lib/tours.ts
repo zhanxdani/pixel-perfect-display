@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import type { TourCardRow } from "@/types/carousels";
+
+/**
+ * The client without the generated types, for the carousel functions
+ * (get_tour_cards, get_home_feed, get_similar_tours) until Lovable regenerates
+ * src/integrations/supabase/types.ts after the migration.
+ */
+export const untypedSupabase = supabase as unknown as SupabaseClient;
 
 export type TourFormat = "group" | "individual";
 export type TourDifficulty = "easy" | "medium" | "hard";
@@ -36,22 +45,16 @@ export function formatDuration(hours: number) {
 
 /* ---------------- Catalog ---------------- */
 
-export type CatalogTour = {
-  id: string;
-  slug: string;
-  title: string;
-  short_description: string | null;
-  price_kgs: number;
-  duration_hours: number | null;
-  format: TourFormat;
-  average_rating: number;
-  total_reviews: number;
-  published_at: string | null;
+/**
+ * A catalog tour: a tour card from get_tour_cards() (the one card shape, see
+ * docs/carousels.md) plus the fields the current catalog card reads.
+ */
+export type CatalogTour = TourCardRow & {
+  /** photos[0]. */
   cover_url: string | null;
+  /** organizer_display_name / organizer_slug. */
   organizer: { display_name: string; slug: string } | null;
-  region_ids: string[];
-  location_names: string[];
-  /** Promotion is active: is_promoted and promoted_until is still ahead. */
+  /** Same as is_promoted: the promotion is active. */
   promoted: boolean;
 };
 
@@ -63,40 +66,39 @@ export function isPromoted(
   return t.is_promoted && !!t.promoted_until && new Date(t.promoted_until).getTime() > now;
 }
 
+/** Numbers can arrive as strings from numeric columns; arrays as null. */
+export function toTourCardRow(row: Record<string, unknown>): TourCardRow {
+  const r = row as TourCardRow;
+  return {
+    ...r,
+    average_rating: Number(r.average_rating ?? 0),
+    organizer_average_rating: Number(r.organizer_average_rating ?? 0),
+    total_reviews: Number(r.total_reviews ?? 0),
+    price_kgs: Number(r.price_kgs ?? 0),
+    photos: r.photos ?? [],
+    region_ids: r.region_ids ?? [],
+    location_names: r.location_names ?? [],
+    category_ids: r.category_ids ?? [],
+  };
+}
+
 export function useCatalogTours() {
   return useQuery({
     queryKey: ["catalog"],
     queryFn: async (): Promise<CatalogTour[]> => {
-      const { data, error } = await supabase
-        .from("tours")
-        .select(
-          "id, slug, title, short_description, price_kgs, duration_hours, format, average_rating, total_reviews, published_at, is_promoted, promoted_until, organizer_profiles(display_name, slug), tour_media(url, is_cover, sort_order), tour_locations(locations(name_ru, region_id))",
-        )
-        // RLS also shows an organizer their own drafts; the catalog is public tours only.
-        .eq("status", "published")
-        .is("deleted_at", null)
-        .order("published_at", { ascending: false });
+      // Public tours only (published, not deleted, organizer not blocked) —
+      // never an organizer's own drafts.
+      const { data, error } = await untypedSupabase
+        .rpc("get_tour_cards")
+        .order("published_at", { ascending: false, nullsFirst: false });
       if (error) throw error;
-      return data.map((t) => {
-        const locations = (t.tour_locations ?? [])
-          .map((l) => l.locations)
-          .filter((l): l is { name_ru: string; region_id: string } => !!l);
+      return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+        const t = toTourCardRow(row);
         return {
-          id: t.id,
-          slug: t.slug,
-          title: t.title,
-          short_description: t.short_description,
-          price_kgs: t.price_kgs,
-          duration_hours: t.duration_hours,
-          format: t.format as TourFormat,
-          average_rating: Number(t.average_rating),
-          total_reviews: t.total_reviews,
-          published_at: t.published_at,
-          cover_url: sortMedia(t.tour_media)[0]?.url ?? null,
-          organizer: t.organizer_profiles ?? null,
-          region_ids: [...new Set(locations.map((l) => l.region_id))],
-          location_names: locations.map((l) => l.name_ru),
-          promoted: isPromoted(t),
+          ...t,
+          cover_url: t.photos[0] ?? null,
+          organizer: { display_name: t.organizer_display_name, slug: t.organizer_slug },
+          promoted: t.is_promoted,
         };
       });
     },

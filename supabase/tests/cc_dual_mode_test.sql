@@ -352,8 +352,8 @@ select pg_temp.check(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef
      and has_function_privilege('anon', p.oid, 'execute'))
-  = array['is_active_organizer', 'is_active_user', 'tour_reviews'],
-  'audit: guests execute only the public read helpers');
+  = array['get_home_feed', 'get_similar_tours', 'get_tour_cards', 'is_active_organizer', 'is_active_user', 'tour_reviews'],
+  'audit: guests execute only the public read helpers (carousels: get_home_feed, get_similar_tours, get_tour_cards)');
 
 -- ---------- blocked accounts can do nothing ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000004');
