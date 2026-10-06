@@ -31,6 +31,15 @@ export function track(event: string, properties: EventProps = {}) {
 let currentPageView = "";
 const sentThisPageView = new Set<string>();
 
+/**
+ * Starts a new page view on every navigation (called by the root route), so
+ * coming back to a page counts again even if the page in between sent nothing.
+ */
+export function startPageView(path: string) {
+  currentPageView = path;
+  sentThisPageView.clear();
+}
+
 function once(key: string, send: () => void) {
   if (typeof window === "undefined") return;
   const page = window.location.pathname;
@@ -79,4 +88,19 @@ export function trackTourCardClick({
   position?: number;
 }) {
   track("tour_card_click", { tour_id: tourId, source, position: position ?? null });
+}
+
+/* ---------------- Home hero moods ---------------- */
+
+/**
+ * The user picked a hero mood (hover, tap or keyboard focus) — once per mood
+ * per page view; autoplay sends nothing.
+ */
+export function trackHeroMoodSelect(mood: string, method: "hover" | "tap" | "focus") {
+  once(`hero_mood_select:${mood}`, () => track("hero_mood_select", { mood, method }));
+}
+
+/** The user went from a hero mood to the catalog — on every click. */
+export function trackHeroMoodClick(mood: string) {
+  track("hero_mood_click", { mood });
 }

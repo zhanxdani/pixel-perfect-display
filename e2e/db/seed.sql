@@ -95,6 +95,17 @@ insert into public.tour_categories (tour_id, category_id) values
   ('e5000000-0000-0000-0000-000000000003', 'e3000000-0000-0000-0000-000000000002'),
   ('e5000000-0000-0000-0000-000000000004', 'e3000000-0000-0000-0000-000000000002');
 
+-- ---------- home hero moods (src/config/heroMoods.ts) ----------
+-- The categories the moods open, with the ids from the config, each with a tour.
+insert into public.categories (id, name_ru, name_en, slug) values
+  ('998c3112-6685-4a03-b5ca-c1c606977e6b', 'Горные туры', 'Mountain tours', 'mountain-tours'),
+  ('82b6b7c4-a376-48a7-a066-45b8c9b20e9b', 'Озёра', 'Lakes', 'lakes'),
+  ('8888bb55-e06e-4678-8eb5-f139d074a0a9', 'Кочевая жизнь', 'Nomad life', 'nomad-life');
+insert into public.tour_categories (tour_id, category_id) values
+  ('e5000000-0000-0000-0000-000000000001', '998c3112-6685-4a03-b5ca-c1c606977e6b'),
+  ('e5000000-0000-0000-0000-000000000004', '82b6b7c4-a376-48a7-a066-45b8c9b20e9b'),
+  ('e5000000-0000-0000-0000-000000000003', '8888bb55-e06e-4678-8eb5-f139d074a0a9');
+
 -- Completed trips with reviews (the recalc trigger sets the ratings).
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status, status_changed_at)
 values
