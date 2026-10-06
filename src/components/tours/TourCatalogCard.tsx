@@ -1,12 +1,24 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, ImageOff, MapPin, Sparkles, Star } from "lucide-react";
+import { Clock, MapPin, Sparkles, Star } from "lucide-react";
+import { CardPhotos } from "@/components/tours/CardPhotos";
 import ru from "@/i18n/ru";
 import { formatPrice } from "@/lib/organizer";
 import { formatDuration, type CatalogTour } from "@/lib/tours";
 
 const t = ru.catalog;
 
-export function TourCatalogCard({ tour, onClick }: { tour: CatalogTour; onClick?: () => void }) {
+export function TourCatalogCard({
+  tour,
+  onClick,
+  inCarousel = false,
+  sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+}: {
+  tour: CatalogTour;
+  onClick?: () => void;
+  /** Inside a horizontal carousel: photo swiping is off on touch devices. */
+  inCarousel?: boolean;
+  sizes?: string;
+}) {
   return (
     <Link
       to="/tours/$slug"
@@ -15,19 +27,13 @@ export function TourCatalogCard({ tour, onClick }: { tour: CatalogTour; onClick?
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {tour.cover_url ? (
-          <img
-            src={tour.cover_url}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-muted-foreground">
-            <ImageOff className="h-6 w-6" />
-          </div>
-        )}
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <CardPhotos
+          tourId={tour.id}
+          photos={tour.photos.length ? tour.photos : tour.cover_url ? [tour.cover_url] : []}
+          sizes={sizes}
+          inCarousel={inCarousel}
+        />
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
           {tour.promoted ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[12px] font-semibold text-primary-foreground shadow-sm">
               <Sparkles className="h-3.5 w-3.5" />

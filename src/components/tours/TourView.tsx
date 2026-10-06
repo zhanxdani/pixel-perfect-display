@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Backpack, Check, ImageOff, MapPin, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { TourReviews } from "@/components/reviews/TourReviews";
 import ru from "@/i18n/ru";
@@ -25,8 +26,6 @@ export function TourView({
   /** The right column. Defaults to the booking card (or the preview note). */
   aside?: ReactNode;
 }) {
-  const [active, setActive] = useState(0);
-  const photo = t.photos[active] ?? t.cover_url;
   const facts: { label: string; value: string }[] = [];
   if (t.duration_hours)
     facts.push({ label: tp.facts.duration, value: formatDuration(t.duration_hours) });
@@ -67,41 +66,10 @@ export function TourView({
       {banner === undefined ? defaultBanner : banner}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
         <div className="min-w-0">
-          <div className="aspect-[16/9] overflow-hidden rounded-[20px] bg-muted">
-            {photo ? (
-              <img
-                src={photo}
-                alt={t.title}
-                fetchPriority="high"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted-foreground">
-                <ImageOff className="h-8 w-8" />
-              </div>
-            )}
-          </div>
-          {t.photos.length > 1 ? (
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-              {t.photos.map((url, i) => (
-                <button
-                  key={url}
-                  type="button"
-                  onClick={() => setActive(i)}
-                  aria-label={`Фото ${i + 1}`}
-                  aria-current={i === active}
-                  className={cn(
-                    "h-16 w-24 shrink-0 overflow-hidden rounded-[10px] border-2 transition-colors duration-150",
-                    i === active
-                      ? "border-primary"
-                      : "border-transparent opacity-80 hover:opacity-100",
-                  )}
-                >
-                  <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <TourGallery
+            photos={t.photos.length ? t.photos : t.cover_url ? [t.cover_url] : []}
+            title={t.title}
+          />
 
           {t.locations.length > 0 ? (
             <p className="mt-8 flex items-center gap-1.5 text-[15px] text-muted-foreground">
@@ -192,7 +160,7 @@ export function TourView({
               </p>
             </section>
           ) : null}
-          {t.status === "published" ? <TourReviews tourId={t.id} /> : null}
+          {t.status === "published" ? <div id="reviews" className="scroll-mt-24"><TourReviews tourId={t.id} /></div> : null}
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">

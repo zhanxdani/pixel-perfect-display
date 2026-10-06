@@ -35,6 +35,8 @@ export function FeedTourCard({
   return (
     <TourCatalogCard
       tour={toCatalogTour(tour)}
+      inCarousel
+      sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 82vw"
       onClick={() =>
         trackTourCardClick({ tourId: tour.id, source: `carousel:${sectionKey}`, position: index + 1 })
       }
