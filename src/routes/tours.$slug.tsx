@@ -88,10 +88,12 @@ function TourDetail() {
   }
 
   return (
-    <div className="container-page py-8 md:py-12">
-      <TourView tour={tour.data} />
+    <>
+      <div className="container-page py-8 md:py-12">
+        <TourView tour={tour.data} />
+      </div>
       {tour.data.status === "published" ? <SimilarTours tourId={tour.data.id} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -100,7 +102,7 @@ function SimilarTours({ tourId }: { tourId: string }) {
   if (similar.isPending) return <CarouselSkeleton title={ru.gallery.similar} />;
   const items = similar.data ?? [];
   return (
-    <div className="-mx-[var(--page-gutter,0px)] mt-12">
+    <div className="pb-8 md:pb-12">
       <CarouselSection
         title={ru.gallery.similar}
         sectionKey="similar"
