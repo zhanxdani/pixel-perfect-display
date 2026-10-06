@@ -63,7 +63,6 @@ export function DestinationTile({ d }: { d: Destination }) {
           <ImageOff className="h-6 w-6" />
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-foreground/0" />
       <div className="absolute inset-x-0 bottom-0 bg-foreground/55 px-5 pb-5 pt-4 backdrop-blur-[2px]">
         <p className="text-[20px] font-bold leading-tight text-card">{d.name}</p>
         <p className="mt-1 text-[14px] text-card/85">
