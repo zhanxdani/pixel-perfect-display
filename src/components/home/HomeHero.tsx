@@ -1,0 +1,277 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, MapPin, Search } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { HERO_MOODS, type HeroMood } from "@/config/heroMoods";
+import ru from "@/i18n/ru";
+import { track } from "@/lib/analytics";
+import { getImageUrl, getSrcSet } from "@/lib/images";
+
+const WIDTHS = [800, 1600, 2400] as const;
+const AUTOPLAY_MS = 7000;
+const selected = new Set<string>();
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduced(m.matches);
+    const on = () => setReduced(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return reduced;
+}
+
+export function heroPreloadLink(): React.LinkHTMLAttributes<HTMLLinkElement> {
+  const m = HERO_MOODS[0]!;
+  const srcSet = getSrcSet(m.imageUrl, WIDTHS);
+  return {
+    rel: "preload",
+    as: "image",
+    href: getImageUrl(m.imageUrl, { width: 1600 }),
+    ...(srcSet ? { imageSrcSet: srcSet } : {}),
+    imageSizes: "100vw",
+    fetchPriority: "high",
+  };
+}
+
+export function HomeHero() {
+  const navigate = useNavigate();
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(0);
+  const [loaded, setLoaded] = useState(false); // other photos mounted
+  const [stopped, setStopped] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [cycle, setCycle] = useState(0); // restarts the progress bar
+  const [showCta, setShowCta] = useState(false);
+  const [query, setQuery] = useState("");
+  const hoverTimer = useRef<number | undefined>(undefined);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Load the other photos once the page is idle.
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(() => setLoaded(true));
+    else window.setTimeout(() => setLoaded(true), 1500);
+  }, []);
+
+  // Pause when the tab is hidden or the hero is off screen.
+  useEffect(() => {
+    let hidden = document.hidden;
+    let offscreen = false;
+    const update = () => setPaused(hidden || offscreen);
+    const onVis = () => {
+      hidden = document.hidden;
+      update();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    const io = new IntersectionObserver(([e]) => {
+      offscreen = !e?.isIntersecting;
+      update();
+    });
+    if (sectionRef.current) io.observe(sectionRef.current);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      io.disconnect();
+    };
+  }, []);
+
+  const autoplay = !reduced && !stopped && !paused;
+  useEffect(() => {
+    if (!autoplay) return;
+    const id = window.setTimeout(() => {
+      setActive((a) => (a + 1) % HERO_MOODS.length);
+      setCycle((c) => c + 1);
+    }, AUTOPLAY_MS);
+    return () => window.clearTimeout(id);
+  }, [autoplay, active, cycle]);
+
+  const select = useCallback((i: number, method: "hover" | "tap" | "focus") => {
+    setStopped(true);
+    setLoaded(true);
+    setActive(i);
+    const key = HERO_MOODS[i]!.key;
+    const onceKey = `${window.location.pathname}:${key}`;
+    if (!selected.has(onceKey)) {
+      selected.add(onceKey);
+      track("hero_mood_select", { mood: key, method });
+    }
+  }, []);
+
+  const go = (m: HeroMood) => {
+    track("hero_mood_click", { mood: m.key });
+    void navigate({ href: `/tours?${m.catalogQuery}` });
+  };
+
+  const onSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    void navigate({ to: "/tours", search: q ? { q } : {} });
+  };
+
+  const fade = reduced ? "" : "transition-opacity duration-[900ms] ease-in-out";
+  const mood = HERO_MOODS[active]!;
+
+  return (
+    <section
+      ref={sectionRef}
+      className="relative isolate flex h-[80svh] min-h-[560px] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
+    >
+      {HERO_MOODS.map((m, i) =>
+        i === 0 || loaded ? (
+          <img
+            key={m.key}
+            src={getImageUrl(m.imageUrl, { width: 1600 })}
+            srcSet={getSrcSet(m.imageUrl, WIDTHS)}
+            sizes="100vw"
+            alt={i === active ? m.imageAlt : ""}
+            aria-hidden={i !== active}
+            loading="eager"
+            decoding="async"
+            {...(i === 0 ? { fetchPriority: "high" as const } : {})}
+            className={`absolute inset-0 -z-20 h-full w-full object-cover ${fade} ${
+              i === active ? "opacity-100" : "opacity-0"
+            } ${!reduced && i === active ? "animate-hero-zoom" : ""}`}
+          />
+        ) : null,
+      )}
+      <div className="hero-overlay absolute inset-0 -z-10" />
+
+      <div className="container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
+        <h1 className="h1-display max-w-3xl text-card">{ru.home.title}</h1>
+        <p className="mt-4 max-w-xl text-[17px] text-card">{ru.home.subtitle}</p>
+
+        <form onSubmit={onSearch} role="search" className="mt-8 flex w-full max-w-xl gap-2">
+          <label className="relative flex-1">
+            <span className="sr-only">{ru.catalog.search}</span>
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setStopped(true)}
+              placeholder={ru.catalog.search}
+              className="h-12 w-full rounded-[12px] bg-card pl-11 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            />
+          </label>
+          <button
+            type="submit"
+            className="h-12 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          >
+            {ru.home.cta}
+          </button>
+        </form>
+
+        <div
+          role="group"
+          aria-label="Настроение поездки"
+          className="mt-6 hidden w-full max-w-4xl grid-cols-4 gap-3 lg:grid"
+          onMouseLeave={() => window.clearTimeout(hoverTimer.current)}
+        >
+          {HERO_MOODS.map((m, i) => {
+            const on = i === active;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                aria-pressed={on}
+                onMouseEnter={() => {
+                  window.clearTimeout(hoverTimer.current);
+                  hoverTimer.current = window.setTimeout(() => select(i, "hover"), 150);
+                }}
+                onFocus={() => select(i, "focus")}
+                onClick={() => go(m)}
+                className={`relative flex items-center gap-3 overflow-hidden rounded-[16px] border p-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-card ${
+                  on
+                    ? "border-card bg-card text-foreground"
+                    : "border-card/25 bg-card/12 text-card backdrop-blur-md hover:bg-card/20"
+                }`}
+              >
+                <img
+                  src={getImageUrl(m.imageUrl, { width: 80 })}
+                  alt=""
+                  className="h-10 w-10 shrink-0 rounded-full object-cover"
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[16px] font-semibold leading-tight">{m.label}</span>
+                  <span className={`block truncate text-[13px] ${on ? "text-muted-foreground" : "text-card/75"}`}>
+                    {m.subtitle}
+                  </span>
+                </span>
+                {on && autoplay ? (
+                  <span
+                    key={`${active}-${cycle}`}
+                    className="animate-hero-progress absolute bottom-0 left-0 h-[2px] w-full origin-left bg-primary"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 w-full lg:hidden">
+          <div
+            role="group"
+            aria-label="Настроение поездки"
+            className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:justify-center"
+          >
+            {HERO_MOODS.map((m, i) => {
+              const on = i === active;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (on && showCta) go(m);
+                    else {
+                      select(i, "tap");
+                      setShowCta(true);
+                    }
+                  }}
+                  className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-4 text-[14px] font-semibold transition-colors duration-200 ${
+                    on ? "border-card bg-card text-foreground" : "border-card/25 bg-card/12 text-card backdrop-blur-md"
+                  }`}
+                >
+                  <img
+                    src={getImageUrl(m.imageUrl, { width: 64 })}
+                    alt=""
+                    className="h-8 w-8 rounded-full object-cover"
+                  />
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+          {showCta ? (
+            <button
+              type="button"
+              onClick={() => go(mood)}
+              className="mt-4 inline-flex h-11 items-center gap-2 rounded-[12px] bg-card px-5 text-[15px] font-semibold text-foreground"
+            >
+              Смотреть туры: {mood.label}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="container-page relative h-14">
+        {HERO_MOODS.map((m, i) => (
+          <Link
+            key={m.key}
+            to={m.placeHref as "/tours"}
+            tabIndex={i === active ? 0 : -1}
+            aria-hidden={i !== active}
+            className={`absolute bottom-5 left-5 inline-flex items-center gap-1.5 text-[14px] text-card hover:underline ${fade} ${
+              i === active ? "opacity-100" : "pointer-events-none opacity-0"
+            }`}
+          >
+            <MapPin className="h-4 w-4" />
+            {m.placeLabel}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}

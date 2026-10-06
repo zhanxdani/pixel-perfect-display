@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { MountainsImage } from "@/components/MountainsImage";
+import { HomeHero, heroPreloadLink } from "@/components/home/HomeHero";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { DestinationTile, FeaturedReviewCard, FeedTourCard } from "@/components/home/HomeFeedBlocks";
 import ru from "@/i18n/ru";
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/")({
       description: ru.home.subtitle,
       path: "/",
     }),
+    links: [heroPreloadLink()],
   }),
   component: Index,
 });
@@ -21,26 +22,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <>
-      <section className="relative isolate">
-        <MountainsImage
-          alt={ru.notFound.imageAlt}
-          priority
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-foreground/45" />
-        <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-16 pt-32 md:min-h-[680px] md:pb-24">
-          <h1 className="h1-display max-w-3xl text-card">{ru.home.title}</h1>
-          <p className="mt-5 max-w-xl text-[17px] text-card">{ru.home.subtitle}</p>
-          <div className="mt-10">
-            <Link
-              to="/tours"
-              className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-6 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
-            >
-              {ru.home.cta}
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeHero />
 
       <HomeFeedSections />
     </>
