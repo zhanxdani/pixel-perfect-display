@@ -13,9 +13,12 @@ export type HeroMood = {
   placeLabel: string;
   placeHref: string;
   catalogQuery: string;
+  /** The English page's texts; placeQuery is the catalog search for the place. */
+  en: { label: string; subtitle: string; imageAlt: string; placeLabel: string; placeQuery: string };
 };
 
-const unsplash = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=2400&q=80`;
+const unsplash = (id: string) =>
+  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=2400&q=80`;
 const q = (place: string) => `/tours?q=${encodeURIComponent(place)}`;
 
 export const HERO_MOODS: readonly HeroMood[] = [
@@ -28,6 +31,13 @@ export const HERO_MOODS: readonly HeroMood[] = [
     placeLabel: "Ала-Арча, Чуйская область",
     placeHref: q("Ала-Арча"),
     catalogQuery: "category=998c3112-6685-4a03-b5ca-c1c606977e6b", // Горные туры
+    en: {
+      label: "Mountains",
+      subtitle: "Peaks and gorges",
+      imageAlt: "Snow-capped Tian Shan peaks in Ala-Archa Gorge",
+      placeLabel: "Ala-Archa, Chuy Region",
+      placeQuery: "Ala-Archa",
+    },
   },
   {
     key: "lakes",
@@ -38,6 +48,13 @@ export const HERO_MOODS: readonly HeroMood[] = [
     placeLabel: "Сон-Куль, Нарынская область",
     placeHref: q("Сон-Куль"),
     catalogQuery: "category=82b6b7c4-a376-48a7-a066-45b8c9b20e9b", // Озёра
+    en: {
+      label: "Lakes",
+      subtitle: "Turquoise water",
+      imageAlt: "Son-Kul Lake with yurts on the shore",
+      placeLabel: "Son-Kul, Naryn Region",
+      placeQuery: "Son-Kul",
+    },
   },
   {
     key: "nomad",
@@ -49,6 +66,13 @@ export const HERO_MOODS: readonly HeroMood[] = [
     placeHref: q("Сон-Куль"),
     // The catalog filters by one category; Конные туры (Культурный туризм: 4b00e87d-…).
     catalogQuery: "category=8888bb55-e06e-4678-8eb5-f139d074a0a9",
+    en: {
+      label: "Nomad life",
+      subtitle: "Yurts and horses",
+      imageAlt: "Horses and a yurt camp at Son-Kul",
+      placeLabel: "Yurts at Son-Kul, Naryn Region",
+      placeQuery: "Son-Kul",
+    },
   },
   {
     key: "oneday",
@@ -59,5 +83,12 @@ export const HERO_MOODS: readonly HeroMood[] = [
     placeLabel: "Каньон Сказка, Иссык-Кульская область",
     placeHref: q("Сказка"),
     catalogQuery: "max_hours=24",
+    en: {
+      label: "One day",
+      subtitle: "Back by dinner",
+      imageAlt: "The red rocks of Skazka Canyon",
+      placeLabel: "Skazka Canyon, Issyk-Kul Region",
+      placeQuery: "Skazka",
+    },
   },
 ];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { trackCardPhotoSwipe } from "@/lib/analytics";
 import { CARD_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,7 @@ export function CardPhotos({
   /** The first photo: "lazy" below the fold, "eager" on screen, "high" for the page's main image. */
   priority?: "high" | "eager" | "lazy";
 }) {
+  const t = useT();
   const list = photos.slice(0, 5);
   const [index, setIndex] = useState(0);
   const [awake, setAwake] = useState(false);
@@ -140,7 +141,7 @@ export function CardPhotos({
           {index > 0 ? (
             <button
               type="button"
-              aria-label={ru.carousel.prev}
+              aria-label={t.carousel.prev}
               className={cn(arrow, "left-2")}
               onClick={(e) => {
                 stop(e);
@@ -153,7 +154,7 @@ export function CardPhotos({
           {index < list.length - 1 ? (
             <button
               type="button"
-              aria-label={ru.carousel.next}
+              aria-label={t.carousel.next}
               className={cn(arrow, "right-2")}
               onClick={(e) => {
                 stop(e);
@@ -168,7 +169,7 @@ export function CardPhotos({
               <button
                 key={i}
                 type="button"
-                aria-label={ru.gallery.photo.replace("{n}", String(i + 1))}
+                aria-label={t.gallery.photo.replace("{n}", String(i + 1))}
                 aria-current={i === index}
                 onClick={(e) => {
                   stop(e);

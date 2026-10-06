@@ -15,6 +15,7 @@ import { MountainsImage } from "@/components/MountainsImage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { isHomePath, langFromPath, useLang, useT } from "@/i18n";
 import ru from "@/i18n/ru";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
@@ -22,7 +23,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 
 function NotFoundComponent() {
-  const t = ru.notFound;
+  const lang = useLang();
+  const t = useT().notFound;
   return (
     <div className="container-page py-10 md:py-16">
       <div className="relative isolate overflow-hidden rounded-[24px]">
@@ -38,13 +40,13 @@ function NotFoundComponent() {
           <p className="mt-4 max-w-lg text-[17px] text-card/85">{t.text}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              to="/"
+              to={lang === "en" ? "/en" : "/"}
               className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-5 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
             >
               {t.home}
             </Link>
             <Link
-              to="/tours"
+              to={lang === "en" ? "/en/tours" : "/tours"}
               className="inline-flex h-12 items-center justify-center rounded-[12px] border border-card/60 px-5 text-[15px] font-semibold text-card transition-colors duration-150 hover:bg-card/10"
             >
               {t.tours}
@@ -59,16 +61,28 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  const lang = useLang();
+  const t = useT();
+  const text =
+    lang === "en"
+      ? {
+          title: "The page didn't load",
+          body: "Something went wrong. Try reloading the page or go back to the home page.",
+          reload: "Reload",
+        }
+      : {
+          title: "Страница не загрузилась",
+          body: "Что-то пошло не так. Попробуйте обновить страницу или вернитесь на главную.",
+          reload: "Обновить",
+        };
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
     <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
-      <h1 className="h2-display text-foreground">Страница не загрузилась</h1>
-      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">
-        Что-то пошло не так. Попробуйте обновить страницу или вернитесь на главную.
-      </p>
+      <h1 className="h2-display text-foreground">{text.title}</h1>
+      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">{text.body}</p>
       <div className="mt-10 flex flex-wrap gap-3">
         <button
           onClick={() => {
@@ -77,13 +91,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           }}
           className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
-          Обновить
+          {text.reload}
         </button>
         <a
-          href="/"
+          href={lang === "en" ? "/en" : "/"}
           className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
-          {ru.common.backHome}
+          {t.common.backHome}
         </a>
       </div>
     </div>
@@ -116,8 +130,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
-    <html lang="ru">
+    <html lang={langFromPath(pathname)}>
       <head>
         <HeadContent />
       </head>
@@ -132,7 +147,8 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isHome = pathname === "/";
+  const isHome = isHomePath(pathname);
+  const t = useT();
   // Analytics: each navigation is a new page view (src/lib/analytics.ts).
   useEffect(() => startPageView(pathname), [pathname]);
 
@@ -144,7 +160,7 @@ function RootComponent() {
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[12px] focus:bg-card focus:px-4 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-primary focus:shadow-[var(--shadow-card-hover)]"
           >
-            {ru.common.skipToContent}
+            {t.common.skipToContent}
           </a>
           <SiteHeader />
           <main

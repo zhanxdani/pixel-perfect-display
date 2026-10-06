@@ -1,6 +1,7 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import shareImage from "@/assets/hero-kyrgyzstan.jpg";
+import { localePath, type SiteLang } from "@/i18n";
 
 /**
  * The site's origin for absolute links in meta tags. Messengers (WhatsApp,
@@ -31,6 +32,7 @@ export function seo({
   image,
   imageAlt,
   type = "website",
+  lang = "ru",
 }: {
   title: string;
   description: string;
@@ -39,13 +41,15 @@ export function seo({
   image?: string | null;
   imageAlt?: string;
   type?: "website" | "article";
+  /** The page's language (Russian by default). */
+  lang?: SiteLang;
 }) {
   const img = absolute(image || shareImage);
   const meta: { title?: string; name?: string; property?: string; content?: string }[] = [
     { title },
     { name: "description", content: description },
     { property: "og:site_name", content: "Tourricon" },
-    { property: "og:locale", content: "ru_RU" },
+    { property: "og:locale", content: lang === "en" ? "en_US" : "ru_RU" },
     { property: "og:type", content: type },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
@@ -64,4 +68,18 @@ export function seo({
   }
   if (path) meta.push({ property: "og:url", content: absolute(path) });
   return meta;
+}
+
+/**
+ * <link> tags of a page that exists in every language: canonical (this
+ * language) and hreflang alternates (ru, en, x-default → Russian). `path` is
+ * the Russian path ("/", "/tours").
+ */
+export function alternates(path: string, lang: SiteLang) {
+  return [
+    { rel: "canonical", href: absolute(localePath(lang, path)) },
+    { rel: "alternate", hrefLang: "ru", href: absolute(path) },
+    { rel: "alternate", hrefLang: "en", href: absolute(localePath("en", path)) },
+    { rel: "alternate", hrefLang: "x-default", href: absolute(path) },
+  ];
 }

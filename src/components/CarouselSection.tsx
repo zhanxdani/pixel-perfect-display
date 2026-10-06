@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { Bone } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { trackCarouselScroll, trackCarouselView } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,7 @@ function Header({
   seeAllHref?: string | undefined;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="flex items-end justify-between gap-4">
       <div className="min-w-0">
@@ -44,7 +45,7 @@ function Header({
             href={seeAllHref}
             className="inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
           >
-            {ru.carousel.seeAll}
+            {t.carousel.seeAll}
           </a>
         ) : null}
         {children}
@@ -94,6 +95,7 @@ export function CarouselSection<T>({
   itemClassName?: string;
   getKey?: (item: T, index: number) => string;
 }) {
+  const t = useT();
   const [api, setApi] = useState<CarouselApi>();
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -166,10 +168,10 @@ export function CarouselSection<T>({
     <section ref={sectionRef} className="container-page py-10 md:py-12">
       <Header title={title} subtitle={subtitle} seeAllHref={seeAllHref}>
         <div className="hidden items-center gap-2 lg:flex">
-          <button type="button" aria-label={ru.carousel.prev} className={arrow} disabled={!canPrev} onClick={() => go(-1)}>
+          <button type="button" aria-label={t.carousel.prev} className={arrow} disabled={!canPrev} onClick={() => go(-1)}>
             <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           </button>
-          <button type="button" aria-label={ru.carousel.next} className={arrow} disabled={!canNext} onClick={() => go(1)}>
+          <button type="button" aria-label={t.carousel.next} className={arrow} disabled={!canNext} onClick={() => go(1)}>
             <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>

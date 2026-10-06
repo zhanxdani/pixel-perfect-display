@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { SiteLang } from "@/i18n";
 import { toTourCardRow, untypedSupabase } from "@/lib/tours";
 import type { HomeFeed, TourCardData, TourCardRow } from "@/types/carousels";
 
@@ -19,9 +20,15 @@ const toCard = (raw: Record<string, unknown>): TourCardData => {
   };
 };
 
-/** Everything the home page needs, in one call (public; works for guests). */
-export async function fetchHomeFeed(): Promise<HomeFeed> {
-  const { data, error } = await untypedSupabase.rpc("get_home_feed");
+/**
+ * Everything the home page needs, in one call (public; works for guests).
+ * Texts, names and section titles in `lang` (docs/i18n.md).
+ */
+export async function fetchHomeFeed(lang: SiteLang = "ru"): Promise<HomeFeed> {
+  const { data, error } =
+    lang === "ru"
+      ? await untypedSupabase.rpc("get_home_feed")
+      : await untypedSupabase.rpc("get_home_feed", { p_lang: lang });
   if (error) throw error;
   const feed = (data ?? {}) as Partial<HomeFeed>;
   return {
@@ -49,13 +56,16 @@ export async function fetchSimilarTours(tourId: string, limit = 8): Promise<Tour
 
 export const carouselKeys = {
   homeFeed: ["home-feed"] as const,
+  /** Russian keeps the old key; other languages add theirs. */
+  homeFeedIn: (lang: SiteLang) =>
+    lang === "ru" ? (["home-feed"] as const) : (["home-feed", lang] as const),
   similar: (tourId: string, limit: number) => ["similar-tours", tourId, limit] as const,
 };
 
-export function useHomeFeed() {
+export function useHomeFeed(lang: SiteLang = "ru") {
   return useQuery({
-    queryKey: carouselKeys.homeFeed,
-    queryFn: fetchHomeFeed,
+    queryKey: carouselKeys.homeFeedIn(lang),
+    queryFn: () => fetchHomeFeed(lang),
     staleTime: 5 * 60 * 1000,
   });
 }

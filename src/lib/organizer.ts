@@ -65,7 +65,10 @@ export function useRegions() {
     queryKey: ["regions"],
     staleTime: 60 * 60 * 1000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("regions").select("id, name_ru").order("name_ru");
+      const { data, error } = await supabase
+        .from("regions")
+        .select("id, name_ru, name_en")
+        .order("name_ru");
       if (error) throw error;
       return data;
     },
