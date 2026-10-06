@@ -81,6 +81,10 @@ insert into public.tour_media (tour_id, url, is_cover, sort_order)
 select id, '/demo/kyrgyzstan.jpg', true, 0 from public.tours
 where id in ('e5000000-0000-0000-0000-000000000003', 'e5000000-0000-0000-0000-000000000004',
   'e5000000-0000-0000-0000-000000000005', 'e5000000-0000-0000-0000-000000000006', 'e5000000-0000-0000-0000-000000000007');
+-- More photos for one tour: card photo arrows, dots and the gallery lightbox.
+insert into public.tour_media (tour_id, url, is_cover, sort_order) values
+  ('e5000000-0000-0000-0000-000000000003', '/demo/kyrgyzstan.jpg?photo=2', false, 1),
+  ('e5000000-0000-0000-0000-000000000003', '/demo/kyrgyzstan.jpg?photo=3', false, 2);
 insert into public.tour_locations (tour_id, location_id) values
   ('e5000000-0000-0000-0000-000000000003', 'e2000000-0000-0000-0000-000000000004'),
   ('e5000000-0000-0000-0000-000000000004', 'e2000000-0000-0000-0000-000000000002'),

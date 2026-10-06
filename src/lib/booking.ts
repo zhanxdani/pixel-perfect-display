@@ -147,10 +147,15 @@ export async function fetchPublicTour(
   };
 }
 
-export function usePublicTour(slug: string) {
+/**
+ * initial: the tour the route loader already fetched (on the server for the
+ * first page), so the page renders with it instead of a skeleton.
+ */
+export function usePublicTour(slug: string, initial?: PublicTour | null) {
   return useQuery({
     queryKey: keys.tour(slug),
     queryFn: () => fetchPublicTour({ slug }),
+    ...(initial ? { initialData: initial } : {}),
   });
 }
 

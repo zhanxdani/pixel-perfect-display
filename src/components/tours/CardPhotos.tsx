@@ -29,11 +29,14 @@ export function CardPhotos({
   photos,
   sizes,
   inCarousel = false,
+  priority = "lazy",
 }: {
   tourId: string;
   photos: string[];
   sizes: string;
   inCarousel?: boolean;
+  /** The first photo: "lazy" below the fold, "eager" on screen, "high" for the page's main image. */
+  priority?: "high" | "eager" | "lazy";
 }) {
   const list = photos.slice(0, 5);
   const [index, setIndex] = useState(0);
@@ -61,8 +64,9 @@ export function CardPhotos({
   };
 
   const onTouchStart = (e: TouchEvent) => {
-    setAwake(true);
+    // In a carousel on a phone the photos can't be swiped: don't load them.
     if (!swipeEnabled) return;
+    setAwake(true);
     const t = e.touches[0]!;
     start.current = { x: t.clientX, y: t.clientY };
     swiped.current = false;
@@ -119,7 +123,9 @@ export function CardPhotos({
               srcSet={getSrcSet(url, CARD_IMAGE_WIDTHS)}
               sizes={sizes}
               alt=""
-              loading={i === 0 ? "lazy" : "eager"}
+              // Only the first photo loads up front; the rest once the card is used.
+              loading={i === 0 ? (priority === "lazy" ? "lazy" : "eager") : "eager"}
+              {...(i === 0 && priority === "high" ? { fetchPriority: "high" as const } : {})}
               draggable={false}
               className="h-full w-full shrink-0 object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />

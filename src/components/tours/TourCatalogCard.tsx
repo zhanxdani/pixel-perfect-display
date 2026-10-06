@@ -12,12 +12,15 @@ export function TourCatalogCard({
   onClick,
   inCarousel = false,
   sizes = "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw",
+  imagePriority = "lazy",
 }: {
   tour: CatalogTour;
   onClick?: () => void;
   /** Inside a horizontal carousel: photo swiping is off on touch devices. */
   inCarousel?: boolean;
   sizes?: string;
+  /** How the first photo loads: cards on screen at once — "eager", the largest one — "high". */
+  imagePriority?: "high" | "eager" | "lazy";
 }) {
   return (
     <Link
@@ -32,6 +35,7 @@ export function TourCatalogCard({
           photos={tour.photos.length ? tour.photos : tour.cover_url ? [tour.cover_url] : []}
           sizes={sizes}
           inCarousel={inCarousel}
+          priority={imagePriority}
         />
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
           {tour.promoted ? (

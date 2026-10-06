@@ -65,9 +65,10 @@ export function DestinationTile({ d }: { d: Destination }) {
           <ImageOff className="h-6 w-6" />
         </div>
       )}
-      <div className="absolute inset-x-0 bottom-0 bg-foreground/55 px-5 pb-5 pt-4 backdrop-blur-[2px]">
+      {/* 60% and solid white text: WCAG AA (4.5:1) even over a white photo. */}
+      <div className="absolute inset-x-0 bottom-0 bg-foreground/60 px-5 pb-5 pt-4 backdrop-blur-[2px]">
         <p className="text-[20px] font-bold leading-tight text-card">{d.name}</p>
-        <p className="mt-1 text-[14px] text-card/85">
+        <p className="mt-1 text-[14px] text-card">
           {ru.home.toursCount
             .replace("{n}", String(d.tours_count))
             .replace("{word}", plural(d.tours_count, "тур", "тура", "туров"))}

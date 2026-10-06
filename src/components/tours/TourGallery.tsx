@@ -35,9 +35,19 @@ function Img({
 
 const counter = (i: number, n: number) => `${i + 1} / ${n}`;
 
+// The first photo is in both the phone and the desktop layout; the same sizes
+// make the browser pick the same file, so it downloads once.
+const FIRST_PHOTO_SIZES = "(min-width: 1024px) 420px, (min-width: 768px) 50vw, 100vw";
+
 /** Tour page photos: large photo + 2×2 grid on desktop, swipeable on mobile, full-screen lightbox. */
 export function TourGallery({ photos, title }: { photos: string[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null);
+  // The photo that opened the lightbox gets the focus back when it closes.
+  const opener = useRef<HTMLElement | null>(null);
+  const openAt = (i: number, el: HTMLElement) => {
+    opener.current = el;
+    setOpen(i);
+  };
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
 
@@ -69,11 +79,11 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
               <CarouselItem key={url + i} className="pl-0">
                 <button
                   type="button"
-                  onClick={() => setOpen(i)}
+                  onClick={(e) => openAt(i, e.currentTarget)}
                   aria-label={ru.gallery.photo.replace("{n}", String(i + 1))}
                   className="block aspect-[4/3] w-full bg-muted"
                 >
-                  <Img url={url} eager={i === 0} sizes="100vw" alt={i === 0 ? title : ""} />
+                  <Img url={url} eager={i === 0} sizes={i === 0 ? FIRST_PHOTO_SIZES : "100vw"} alt={i === 0 ? title : ""} />
                 </button>
               </CarouselItem>
             ))}
@@ -95,11 +105,11 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
       >
         <button
           type="button"
-          onClick={() => setOpen(0)}
+          onClick={(e) => openAt(0, e.currentTarget)}
           aria-label={ru.gallery.photo.replace("{n}", "1")}
           className={cn("bg-muted", tiles.length > 0 && "col-span-2 row-span-2")}
         >
-          <Img url={photos[0]!} eager sizes="(min-width: 1024px) 420px, 50vw" alt={title} className="transition-opacity duration-150 hover:opacity-90" />
+          <Img url={photos[0]!} eager sizes={FIRST_PHOTO_SIZES} alt={title} className="transition-opacity duration-150 hover:opacity-90" />
         </button>
         {tiles.map((url, k) => {
           const i = k + 1;
@@ -108,7 +118,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
             <div key={url + i} className={cn("relative bg-muted", tiles.length < 4 && k === tiles.length - 1 && "col-span-2", tiles.length < 3 && "row-span-2", tiles.length === 1 && "col-span-2 row-span-2")}>
               <button
                 type="button"
-                onClick={() => setOpen(i)}
+                onClick={(e) => openAt(i, e.currentTarget)}
                 aria-label={ru.gallery.photo.replace("{n}", String(i + 1))}
                 className="block h-full w-full"
               >
@@ -117,7 +127,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
               {last ? (
                 <button
                   type="button"
-                  onClick={() => setOpen(0)}
+                  onClick={(e) => openAt(0, e.currentTarget)}
                   className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground shadow-sm hover:bg-muted"
                 >
                   <Images className="h-4 w-4" strokeWidth={1.5} />
@@ -129,7 +139,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
         })}
       </div>
 
-      <Lightbox photos={photos} title={title} index={open} onIndex={setOpen} />
+      <Lightbox photos={photos} title={title} index={open} onIndex={setOpen} returnFocus={opener} />
     </>
   );
 }
@@ -139,11 +149,13 @@ function Lightbox({
   title,
   index,
   onIndex,
+  returnFocus,
 }: {
   photos: string[];
   title: string;
   index: number | null;
   onIndex: (i: number | null) => void;
+  returnFocus: { current: HTMLElement | null };
 }) {
   const n = photos.length;
   const start = useRef<number | null>(null);
@@ -179,6 +191,12 @@ function Lightbox({
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
           aria-describedby={undefined}
+          // Back to the photo that was clicked (also where clicks don't focus buttons, like Safari).
+          onCloseAutoFocus={(e) => {
+            if (!returnFocus.current) return;
+            e.preventDefault();
+            returnFocus.current.focus();
+          }}
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {index !== null ? (
