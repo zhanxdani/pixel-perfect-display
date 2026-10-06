@@ -1054,6 +1054,7 @@ export type Database = {
       }
       current_organizer_id: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
+      get_home_feed: { Args: never; Returns: Json }
       get_my_organizer_profile: {
         Args: never
         Returns: {
@@ -1085,6 +1086,26 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "organizer_profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_similar_tours: {
+        Args: { p_limit?: number; p_tour_id: string }
+        Returns: Database["public"]["CompositeTypes"]["tour_card"][]
+        SetofOptions: {
+          from: "*"
+          to: "tour_card"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_tour_cards: {
+        Args: { p_ids?: string[] }
+        Returns: Database["public"]["CompositeTypes"]["tour_card"][]
+        SetofOptions: {
+          from: "*"
+          to: "tour_card"
           isOneToOne: false
           isSetofReturn: true
         }
@@ -1197,7 +1218,30 @@ export type Database = {
       [_ in never]: never
     }
     CompositeTypes: {
-      [_ in never]: never
+      tour_card: {
+        id: string | null
+        slug: string | null
+        title: string | null
+        region_name: string | null
+        duration_hours: number | null
+        max_participants: number | null
+        format: string | null
+        price_kgs: number | null
+        average_rating: number | null
+        total_reviews: number | null
+        is_promoted: boolean | null
+        organizer_display_name: string | null
+        organizer_slug: string | null
+        organizer_logo_url: string | null
+        organizer_average_rating: number | null
+        photos: string[] | null
+        short_description: string | null
+        published_at: string | null
+        organizer_id: string | null
+        region_ids: string[] | null
+        location_names: string[] | null
+        category_ids: string[] | null
+      }
     }
   }
 }
