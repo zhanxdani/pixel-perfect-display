@@ -2,18 +2,18 @@
 
 Всё, что нужно интерфейсу каруселей: карточка тура одной формы, лента главной страницы, похожие туры, размеры изображений и аналитика. Интерфейс строит Lovable. Здесь описано, что вызывать и что придёт в ответ.
 
-| Что            | Где                                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| Миграция       | `supabase/migrations/20261005120000_cc_carousels_data_layer.sql` — защищённая cc-миграция |
-| SQL-тесты      | `supabase/tests/cc_carousels_test.sql`                                                    |
-| E2E            | `e2e/carousels.spec.ts`                                                                   |
-| Типы           | `src/types/carousels.ts`                                                                  |
-| Данные (хуки)  | `src/lib/carousels.ts`, `useCatalogTours()` в `src/lib/tours.ts`                          |
-| «Смотреть все» | `src/lib/catalog.ts`                                                                      |
-| Изображения    | `src/lib/images.ts`                                                                       |
-| Аналитика      | `src/lib/analytics.ts`                                                                    |
+| Что            | Где                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Миграция       | `drizzle/migrations/0000_cc_carousels_data_layer.sql` — защищённая cc-миграция (копия Lovable исходной `supabase/migrations/20261005120000_cc_carousels_data_layer.sql`) |
+| SQL-тесты      | `supabase/tests/cc_carousels_test.sql`                                                                                                                                   |
+| E2E            | `e2e/carousels.spec.ts`                                                                                                                                                  |
+| Типы           | `src/types/carousels.ts`                                                                                                                                                 |
+| Данные (хуки)  | `src/lib/carousels.ts`, `useCatalogTours()` в `src/lib/tours.ts`                                                                                                         |
+| «Смотреть все» | `src/lib/catalog.ts`                                                                                                                                                     |
+| Изображения    | `src/lib/images.ts`                                                                                                                                                      |
+| Аналитика      | `src/lib/analytics.ts`                                                                                                                                                   |
 
-Если Lovable сохранит копию миграции под своим именем, в нём не будет `cc_`. Её функции всё равно не менять.
+Lovable теперь хранит новые миграции в `drizzle/migrations` (drizzle-kit), и `cc_` в имени копии сохранилось. Её функции не менять.
 
 ## Карточка тура — одна форма везде
 
