@@ -99,6 +99,7 @@ export type Database = {
           desired_date: string
           id: string
           is_demo: boolean
+          language: string
           participants_count: number
           status: string
           status_changed_at: string | null
@@ -116,6 +117,7 @@ export type Database = {
           desired_date: string
           id?: string
           is_demo?: boolean
+          language?: string
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -133,6 +135,7 @@ export type Database = {
           desired_date?: string
           id?: string
           is_demo?: boolean
+          language?: string
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -165,8 +168,10 @@ export type Database = {
           is_active: boolean
           name_en: string
           name_ru: string
+          names: Json
           slug: string
           sort_order: number
+          synonyms: string[]
         }
         Insert: {
           created_at?: string
@@ -175,8 +180,10 @@ export type Database = {
           is_active?: boolean
           name_en: string
           name_ru: string
+          names?: Json
           slug: string
           sort_order?: number
+          synonyms?: string[]
         }
         Update: {
           created_at?: string
@@ -185,8 +192,10 @@ export type Database = {
           is_active?: boolean
           name_en?: string
           name_ru?: string
+          names?: Json
           slug?: string
           sort_order?: number
+          synonyms?: string[]
         }
         Relationships: []
       }
@@ -196,6 +205,7 @@ export type Database = {
           id: string
           name_en: string
           name_ru: string
+          names: Json
           region_id: string
           slug: string
           synonyms: string[]
@@ -205,6 +215,7 @@ export type Database = {
           id?: string
           name_en: string
           name_ru: string
+          names?: Json
           region_id: string
           slug: string
           synonyms?: string[]
@@ -214,6 +225,7 @@ export type Database = {
           id?: string
           name_en?: string
           name_ru?: string
+          names?: Json
           region_id?: string
           slug?: string
           synonyms?: string[]
@@ -239,6 +251,7 @@ export type Database = {
           id: string
           is_demo: boolean
           logo_url: string | null
+          original_language: string
           phone: string | null
           rating_1: number
           rating_2: number
@@ -265,6 +278,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           logo_url?: string | null
+          original_language?: string
           phone?: string | null
           rating_1?: number
           rating_2?: number
@@ -291,6 +305,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           logo_url?: string | null
+          original_language?: string
           phone?: string | null
           rating_1?: number
           rating_2?: number
@@ -324,6 +339,44 @@ export type Database = {
           },
         ]
       }
+      organizer_translations: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_demo: boolean
+          lang: string
+          organizer_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          lang: string
+          organizer_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          lang?: string
+          organizer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_translations_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active_mode: string
@@ -333,6 +386,7 @@ export type Database = {
           is_admin: boolean
           name: string | null
           phone: string | null
+          preferred_language: string
           status: string
           updated_at: string
         }
@@ -344,6 +398,7 @@ export type Database = {
           is_admin?: boolean
           name?: string | null
           phone?: string | null
+          preferred_language?: string
           status?: string
           updated_at?: string
         }
@@ -355,6 +410,7 @@ export type Database = {
           is_admin?: boolean
           name?: string | null
           phone?: string | null
+          preferred_language?: string
           status?: string
           updated_at?: string
         }
@@ -367,7 +423,9 @@ export type Database = {
           id: string
           name_en: string
           name_ru: string
+          names: Json
           slug: string
+          synonyms: string[]
         }
         Insert: {
           country_code?: string
@@ -375,7 +433,9 @@ export type Database = {
           id?: string
           name_en: string
           name_ru: string
+          names?: Json
           slug: string
+          synonyms?: string[]
         }
         Update: {
           country_code?: string
@@ -383,7 +443,9 @@ export type Database = {
           id?: string
           name_en?: string
           name_ru?: string
+          names?: Json
           slug?: string
+          synonyms?: string[]
         }
         Relationships: []
       }
@@ -431,6 +493,7 @@ export type Database = {
           created_at: string
           id: string
           is_demo: boolean
+          language: string
           organizer_id: string
           organizer_replied_at: string | null
           organizer_reply: string | null
@@ -446,6 +509,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_demo?: boolean
+          language?: string
           organizer_id: string
           organizer_replied_at?: string | null
           organizer_reply?: string | null
@@ -461,6 +525,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_demo?: boolean
+          language?: string
           organizer_id?: string
           organizer_replied_at?: string | null
           organizer_reply?: string | null
@@ -531,6 +596,47 @@ export type Database = {
             columns: ["tour_id"]
             isOneToOne: false
             referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_day_translations: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_demo: boolean
+          lang: string
+          title: string | null
+          tour_day_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          lang: string
+          title?: string | null
+          tour_day_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_demo?: boolean
+          lang?: string
+          title?: string | null
+          tour_day_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_day_translations_tour_day_id_fkey"
+            columns: ["tour_day_id"]
+            isOneToOne: false
+            referencedRelation: "tour_days"
             referencedColumns: ["id"]
           },
         ]
@@ -644,6 +750,65 @@ export type Database = {
           },
         ]
       }
+      tour_translations: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          included: string[]
+          is_demo: boolean
+          lang: string
+          not_included: string[]
+          requirements: string | null
+          short_description: string | null
+          source: string
+          title: string
+          tour_id: string
+          updated_at: string
+          what_to_bring: string[]
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          included?: string[]
+          is_demo?: boolean
+          lang: string
+          not_included?: string[]
+          requirements?: string | null
+          short_description?: string | null
+          source?: string
+          title: string
+          tour_id: string
+          updated_at?: string
+          what_to_bring?: string[]
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          included?: string[]
+          is_demo?: boolean
+          lang?: string
+          not_included?: string[]
+          requirements?: string | null
+          short_description?: string | null
+          source?: string
+          title?: string
+          tour_id?: string
+          updated_at?: string
+          what_to_bring?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_translations_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tours: {
         Row: {
           admin_hidden_reason: string | null
@@ -665,6 +830,7 @@ export type Database = {
           min_participants: number | null
           not_included: string[]
           organizer_id: string
+          original_language: string
           price_kgs: number
           promoted_until: string | null
           published_at: string | null
@@ -705,6 +871,7 @@ export type Database = {
           min_participants?: number | null
           not_included?: string[]
           organizer_id: string
+          original_language?: string
           price_kgs: number
           promoted_until?: string | null
           published_at?: string | null
@@ -745,6 +912,7 @@ export type Database = {
           min_participants?: number | null
           not_included?: string[]
           organizer_id?: string
+          original_language?: string
           price_kgs?: number
           promoted_until?: string | null
           published_at?: string | null
@@ -794,6 +962,16 @@ export type Database = {
       }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
+      admin_i18n_reference_check: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name_en: string
+          name_ru: string
+          problem: string
+        }[]
+      }
       admin_list_audit_log: {
         Args: {
           _action?: string
@@ -946,6 +1124,10 @@ export type Database = {
           total_count: number
         }[]
       }
+      admin_mark_tour_reviewed: {
+        Args: { _tour_id: string }
+        Returns: undefined
+      }
       admin_overview_stats: {
         Args: never
         Returns: {
@@ -1054,7 +1236,11 @@ export type Database = {
       }
       current_organizer_id: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
-      get_home_feed: { Args: never; Returns: Json }
+      delete_tour_translation: {
+        Args: { p_lang: string; p_tour_id: string }
+        Returns: boolean
+      }
+      get_home_feed: { Args: { p_lang?: string }; Returns: Json }
       get_my_organizer_profile: {
         Args: never
         Returns: {
@@ -1067,6 +1253,7 @@ export type Database = {
           id: string
           is_demo: boolean
           logo_url: string | null
+          original_language: string
           phone: string | null
           rating_1: number
           rating_2: number
@@ -1090,8 +1277,12 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_organizer_page: {
+        Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
+        Returns: Json
+      }
       get_similar_tours: {
-        Args: { p_limit?: number; p_tour_id: string }
+        Args: { p_lang?: string; p_limit?: number; p_tour_id: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
         SetofOptions: {
           from: "*"
@@ -1101,7 +1292,7 @@ export type Database = {
         }
       }
       get_tour_cards: {
-        Args: { p_ids?: string[] }
+        Args: { p_ids?: string[]; p_lang?: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
         SetofOptions: {
           from: "*"
@@ -1110,10 +1301,36 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_tour_page: {
+        Args: { p_lang?: string; p_slug: string }
+        Returns: Json
+      }
+      i18n_apply_reference_dictionary: { Args: never; Returns: Json }
+      i18n_detect_language: {
+        Args: { _preferred: string; _text: string }
+        Returns: string
+      }
+      i18n_lang: { Args: { _lang: string }; Returns: string }
+      i18n_merge_synonyms: {
+        Args: { _extra: string[]; _list: string[] }
+        Returns: string[]
+      }
+      i18n_norm: { Args: { _text: string }; Returns: string }
+      i18n_ref_name: {
+        Args: {
+          _lang: string
+          _name_en: string
+          _name_ru: string
+          _names: Json
+        }
+        Returns: string
+      }
+      i18n_seed_demo_translations: { Args: never; Returns: number }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       is_organizer: { Args: never; Returns: boolean }
+      is_own_tour: { Args: { _tour_id: string }; Returns: boolean }
       jsonb_text_list: {
         Args: {
           _field: string
@@ -1161,6 +1378,7 @@ export type Database = {
           author_name: string
           created_at: string
           id: string
+          language: string
           organizer_reply: string
           rating: number
           text: string
@@ -1168,6 +1386,7 @@ export type Database = {
           tour_title: string
         }[]
       }
+      purge_demo_data: { Args: never; Returns: Json }
       recalc_ratings: {
         Args: { _organizer_id: string; _tour_id: string }
         Returns: undefined
@@ -1181,7 +1400,18 @@ export type Database = {
         Returns: undefined
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
+      search_tours: {
+        Args: { p_lang?: string; p_limit?: number; p_query?: string }
+        Returns: Database["public"]["CompositeTypes"]["tour_card"][]
+        SetofOptions: {
+          from: "*"
+          to: "tour_card"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
+      set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
@@ -1196,6 +1426,7 @@ export type Database = {
           author_name: string
           created_at: string
           id: string
+          language: string
           organizer_reply: string
           rating: number
           text: string
@@ -1212,6 +1443,14 @@ export type Database = {
       update_review: {
         Args: { rating: number; review_id: string; text: string }
         Returns: undefined
+      }
+      upsert_organizer_translation: {
+        Args: { p_description: string; p_lang: string }
+        Returns: string
+      }
+      upsert_tour_translation: {
+        Args: { p_data: Json; p_lang: string; p_tour_id: string }
+        Returns: string
       }
     }
     Enums: {
@@ -1241,6 +1480,8 @@ export type Database = {
         region_ids: string[] | null
         location_names: string[] | null
         category_ids: string[] | null
+        is_translated: boolean | null
+        original_language: string | null
       }
     }
   }
