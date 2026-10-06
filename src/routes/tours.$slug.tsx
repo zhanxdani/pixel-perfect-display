@@ -56,7 +56,9 @@ function tourMeta(t: PublicTour | null, slug: string) {
 
 function TourDetail() {
   const { slug } = Route.useParams();
-  const tour = usePublicTour(slug);
+  // The loader's copy (public tours only) renders the page on the server, so
+  // the gallery photo is in the HTML; drafts still load in the browser.
+  const tour = usePublicTour(slug, Route.useLoaderData().tour);
 
   if (tour.isPending) {
     return (

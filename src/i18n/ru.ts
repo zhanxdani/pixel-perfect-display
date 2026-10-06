@@ -220,6 +220,7 @@ export const ru = {
     sortNew: "Сначала новые",
     sortPriceAsc: "Сначала дешевле",
     sortPriceDesc: "Сначала дороже",
+    sortRating: "Сначала с высоким рейтингом",
     found: "Найдено туров: {count}",
     emptyTitle: "Туров пока нет",
     emptyText: "Скоро здесь появятся туры от местных организаторов.",

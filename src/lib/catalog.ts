@@ -3,11 +3,11 @@ import type { CatalogTour } from "@/lib/tours";
 /**
  * Catalog URL parameters (/tours?…) and filtering.
  *
- * The /tours page reads q, region and sort today. The home carousels' «see
- * all» links (see_all_query from get_home_feed) also use category,
- * max_hours, min_reviews, promoted and sort=rating, and region can list
- * several ids. parseCatalogSearch + filterCatalogTours implement all of them,
- * so a «see all» link shows the same tours as its carousel (docs/carousels.md).
+ * Besides q, region and sort, the home carousels' «see all» links
+ * (see_all_query from get_home_feed) use category, max_hours, min_reviews,
+ * promoted and sort=rating, and region can list several ids. The /tours page
+ * reads all of them through parseCatalogSearch + filterCatalogTours, so a
+ * «see all» link shows the same tours as its carousel (docs/carousels.md).
  */
 
 export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating";
@@ -42,8 +42,9 @@ export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch 
     const v = raw[k];
     return typeof v === "string" && v.trim() ? v.trim() : undefined;
   };
-  const q = str("q");
-  if (q) out.q = q;
+  // As typed (the search box updates the URL on every key, spaces included).
+  const q = raw["q"];
+  if (typeof q === "string" && q.trim()) out.q = q;
   const region = str("region");
   if (region) out.region = region;
   const category = str("category");

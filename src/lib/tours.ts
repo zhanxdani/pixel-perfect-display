@@ -82,26 +82,29 @@ export function toTourCardRow(row: Record<string, unknown>): TourCardRow {
   };
 }
 
-export function useCatalogTours() {
+/** All public tours, newest first (published, not deleted, organizer not blocked). */
+export async function fetchCatalogTours(): Promise<CatalogTour[]> {
+  const { data, error } = await untypedSupabase
+    .rpc("get_tour_cards")
+    .order("published_at", { ascending: false, nullsFirst: false });
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const t = toTourCardRow(row);
+    return {
+      ...t,
+      cover_url: t.photos[0] ?? null,
+      organizer: { display_name: t.organizer_display_name, slug: t.organizer_slug },
+      promoted: t.is_promoted,
+    };
+  });
+}
+
+/** initial: the list the route loader already fetched (server-side for the first page). */
+export function useCatalogTours(initial?: CatalogTour[] | null) {
   return useQuery({
     queryKey: ["catalog"],
-    queryFn: async (): Promise<CatalogTour[]> => {
-      // Public tours only (published, not deleted, organizer not blocked) —
-      // never an organizer's own drafts.
-      const { data, error } = await untypedSupabase
-        .rpc("get_tour_cards")
-        .order("published_at", { ascending: false, nullsFirst: false });
-      if (error) throw error;
-      return ((data ?? []) as Record<string, unknown>[]).map((row) => {
-        const t = toTourCardRow(row);
-        return {
-          ...t,
-          cover_url: t.photos[0] ?? null,
-          organizer: { display_name: t.organizer_display_name, slug: t.organizer_slug },
-          promoted: t.is_promoted,
-        };
-      });
-    },
+    queryFn: fetchCatalogTours,
+    ...(initial ? { initialData: initial } : {}),
   });
 }
 

@@ -5,18 +5,30 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import ru from "@/i18n/ru";
 import { useRegions } from "@/lib/organizer";
-import { useCatalogTours } from "@/lib/tours";
+import { trackTourCardClick } from "@/lib/analytics";
+import {
+  filterCatalogTours,
+  parseCatalogSearch,
+  type CatalogSearch,
+  type CatalogSort,
+} from "@/lib/catalog";
+import { fetchCatalogTours, useCatalogTours } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { seo } from "@/lib/seo";
 
-type Sort = "new" | "price_asc" | "price_desc";
-type Search = { q?: string; region?: string; sort?: Sort };
+type Search = CatalogSearch;
 
 export const Route = createFileRoute("/tours/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({
-    ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
-    ...(typeof s["region"] === "string" && s["region"] ? { region: s["region"] } : {}),
-    ...(s["sort"] === "price_asc" || s["sort"] === "price_desc" ? { sort: s["sort"] } : {}),
+  // q, region (one id or several, comma-separated), category, max_hours,
+  // min_reviews, promoted, sort — the «see all» links of the home carousels
+  // use them too (docs/carousels.md).
+  validateSearch: (s: Record<string, unknown>): Search => parseCatalogSearch(s),
+  // Loaded on the server for the first page, so the cards (and the first
+  // photo) are in the HTML; on later visits the cached list is reused.
+  loader: async ({ context }) => ({
+    tours: await context.queryClient
+      .ensureQueryData({ queryKey: ["catalog"], queryFn: fetchCatalogTours })
+      .catch(() => null),
   }),
   head: () => ({
     meta: seo({
@@ -36,39 +48,28 @@ const fieldClass =
 function CatalogPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const tours = useCatalogTours();
+  const tours = useCatalogTours(Route.useLoaderData().tours);
   const regions = useRegions();
 
   const set = (patch: { [K in keyof Search]?: Search[K] | undefined }) =>
     void navigate({
       search: (prev) => {
         // Drop empty values so the URL stays clean (and exactOptionalPropertyTypes holds).
-        const merged: Record<string, string | undefined> = { ...prev, ...patch };
-        const next: Search = {};
-        if (merged["q"]) next.q = merged["q"];
-        if (merged["region"]) next.region = merged["region"];
-        if (merged["sort"]) next.sort = merged["sort"] as Sort;
-        return next;
+        return parseCatalogSearch({ ...prev, ...patch });
       },
       replace: true,
     });
 
-  const visible = useMemo(() => {
-    const q = (search.q ?? "").trim().toLowerCase();
-    const list = (tours.data ?? []).filter(
-      (tour) =>
-        (!search.region || tour.region_ids.includes(search.region)) &&
-        (!q ||
-          tour.title.toLowerCase().includes(q) ||
-          (tour.short_description ?? "").toLowerCase().includes(q) ||
-          tour.location_names.some((n) => n.toLowerCase().includes(q))),
-    );
-    if (search.sort === "price_asc") return [...list].sort((a, b) => a.price_kgs - b.price_kgs);
-    if (search.sort === "price_desc") return [...list].sort((a, b) => b.price_kgs - a.price_kgs);
-    return list;
-  }, [tours.data, search.q, search.region, search.sort]);
+  const visible = useMemo(() => filterCatalogTours(tours.data ?? [], search), [tours.data, search]);
 
-  const filtered = !!(search.q || search.region);
+  const filtered = !!(
+    search.q ||
+    search.region ||
+    search.category ||
+    search.max_hours ||
+    search.min_reviews ||
+    search.promoted
+  );
 
   return (
     <div className="container-page py-10 md:py-14">
@@ -108,13 +109,14 @@ function CatalogPage() {
           <select
             value={search.sort ?? "new"}
             onChange={(e) =>
-              set({ sort: e.target.value === "new" ? undefined : (e.target.value as Sort) })
+              set({ sort: e.target.value === "new" ? undefined : (e.target.value as CatalogSort) })
             }
             className={`${fieldClass} appearance-none px-4 pr-11`}
           >
             <option value="new">{t.sortNew}</option>
             <option value="price_asc">{t.sortPriceAsc}</option>
             <option value="price_desc">{t.sortPriceDesc}</option>
+            <option value="rating">{t.sortRating}</option>
           </select>
           <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         </label>
@@ -140,7 +142,16 @@ function CatalogPage() {
             <p className="text-[15px] text-muted-foreground">{t.emptyFiltered}</p>
             <button
               type="button"
-              onClick={() => set({ q: undefined, region: undefined })}
+              onClick={() =>
+                set({
+                  q: undefined,
+                  region: undefined,
+                  category: undefined,
+                  max_hours: undefined,
+                  min_reviews: undefined,
+                  promoted: undefined,
+                })
+              }
               className="text-[15px] font-semibold text-primary hover:underline"
             >
               {t.reset}
@@ -154,9 +165,17 @@ function CatalogPage() {
               </p>
             ) : null}
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visible.map((tour) => (
+              {visible.map((tour, i) => (
                 <li key={tour.id}>
-                  <TourCatalogCard tour={tour} />
+                  <TourCatalogCard
+                    tour={tour}
+                    // The first row is on screen at once: its photos load right away,
+                    // the first card's (the page's largest image) first of all.
+                    imagePriority={i === 0 ? "high" : i < 3 ? "eager" : "lazy"}
+                    onClick={() =>
+                      trackTourCardClick({ tourId: tour.id, source: "catalog", position: i + 1 })
+                    }
+                  />
                 </li>
               ))}
             </ul>

@@ -30,7 +30,7 @@ function Index() {
         <div className="absolute inset-0 bg-foreground/45" />
         <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-16 pt-32 md:min-h-[680px] md:pb-24">
           <h1 className="h1-display max-w-3xl text-card">{ru.home.title}</h1>
-          <p className="mt-5 max-w-xl text-[17px] text-card/85">{ru.home.subtitle}</p>
+          <p className="mt-5 max-w-xl text-[17px] text-card">{ru.home.subtitle}</p>
           <div className="mt-10">
             <Link
               to="/tours"

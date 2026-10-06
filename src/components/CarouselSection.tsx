@@ -114,11 +114,12 @@ export function CarouselSection<T>({
       setCanNext(api.canScrollNext());
     };
     update();
-    api.on("select", update).on("reInit", update).on("pointerDown", markScroll);
+    api.on("select", update).on("reInit", update);
+    // Only real movement counts: a tap on a card (pointerDown) is not a scroll.
     const onScroll = () => markScroll();
     api.on("scroll", onScroll);
     return () => {
-      api.off("select", update).off("reInit", update).off("pointerDown", markScroll);
+      api.off("select", update).off("reInit", update);
       api.off("scroll", onScroll);
     };
   }, [api, markScroll]);
