@@ -34,6 +34,15 @@ export const ru = {
     subtitle:
       "Найдите тур от местных гидов и компаний. Сравните по рейтингам и отзывам и отправьте заявку.",
     cta: "Смотреть туры",
+    destinationsTitle: "Популярные направления",
+    reviewsTitle: "Что говорят путешественники",
+    toursCount: "{n} {word}",
+    reviewAnonymous: "Путешественник",
+  },
+  carousel: {
+    seeAll: "Смотреть все",
+    prev: "Назад",
+    next: "Вперёд",
   },
   common: {
     inDevelopment: "Страница в разработке",

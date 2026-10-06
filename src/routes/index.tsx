@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { MountainsImage } from "@/components/MountainsImage";
-import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
+import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
+import { DestinationTile, FeaturedReviewCard, FeedTourCard } from "@/components/home/HomeFeedBlocks";
 import ru from "@/i18n/ru";
-import { useCatalogTours } from "@/lib/tours";
-import { CardGridSkeleton } from "@/components/Skeletons";
+import { useHomeFeed } from "@/lib/carousels";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -43,55 +42,63 @@ function Index() {
         </div>
       </section>
 
-      <LatestTours />
+      <HomeFeedSections />
     </>
   );
 }
 
-const HOME_TOURS = 6;
+function HomeFeedSections() {
+  const feed = useHomeFeed();
 
-function LatestTours() {
-  const tours = useCatalogTours();
-  const list = (tours.data ?? []).slice(0, HOME_TOURS);
+  if (feed.isPending) {
+    return (
+      <div className="section-y">
+        <CarouselSkeleton />
+        <CarouselSkeleton />
+        <CarouselSkeleton title={ru.home.destinationsTitle} />
+      </div>
+    );
+  }
+  if (feed.isError) {
+    return (
+      <div className="container-page section-y">
+        <ErrorBlock onRetry={() => void feed.refetch()} />
+      </div>
+    );
+  }
+
+  const { sections, destinations, reviews } = feed.data;
+  const tourSection = (s: (typeof sections)[number]) => (
+    <CarouselSection
+      key={s.key}
+      title={s.title}
+      sectionKey={s.key}
+      seeAllHref={`/tours?${s.see_all_query}`}
+      items={s.items}
+      getKey={(t) => t.id}
+      renderItem={(t, i) => <FeedTourCard tour={t} sectionKey={s.key} index={i} />}
+    />
+  );
 
   return (
-    <section className="container-page section-y">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="h2-display text-foreground">{ru.catalog.homeTitle}</h2>
-          <p className="mt-3 max-w-xl text-[17px] text-muted-foreground">
-            {ru.pages.tours.description}
-          </p>
-        </div>
-        {list.length > 0 ? (
-          <Link
-            to="/tours"
-            className="inline-flex min-h-10 items-center gap-1 text-[15px] font-semibold text-primary hover:underline"
-          >
-            {ru.catalog.homeAll}
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        ) : null}
-      </div>
-      <div className="mt-8">
-        {tours.isPending ? (
-          <CardGridSkeleton count={3} />
-        ) : tours.isError ? (
-          <ErrorBlock onRetry={() => void tours.refetch()} />
-        ) : list.length === 0 ? (
-          <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
-            {ru.catalog.emptyText}
-          </p>
-        ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((tour) => (
-              <li key={tour.id}>
-                <TourCatalogCard tour={tour} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+    <div className="py-6 md:py-10">
+      {sections.slice(0, 2).map(tourSection)}
+      <CarouselSection
+        title={ru.home.destinationsTitle}
+        sectionKey="destinations"
+        items={destinations}
+        getKey={(d) => d.location_slug}
+        renderItem={(d) => <DestinationTile d={d} />}
+      />
+      <CarouselSection
+        title={ru.home.reviewsTitle}
+        sectionKey="reviews"
+        items={reviews}
+        itemClassName="basis-[82%] pl-3 sm:basis-[43.5%] lg:basis-1/3 lg:pl-6"
+        getKey={(r) => r.id}
+        renderItem={(r) => <FeaturedReviewCard r={r} />}
+      />
+      {sections.slice(2).map(tourSection)}
+    </div>
   );
 }
