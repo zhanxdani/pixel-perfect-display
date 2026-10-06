@@ -4,8 +4,9 @@
 -- 1. Register an organizer account and finish onboarding.
 -- 2. Replace organizer-slug below with that organizer's slug (the last
 --    part of the «Посмотреть публичный профиль» link).
--- 3. Run the whole script. It adds four published tours marked is_demo.
--- Remove them later with supabase/seed/remove_demo_tours.sql.
+-- 3. Run the whole script. It adds four published tours marked is_demo,
+--    with English versions (i18n_seed_demo_translations, docs/i18n.md).
+-- Remove all demo content later with: select public.purge_demo_data();
 do $$
 declare
   _slug constant text := 'organizer-slug';
@@ -87,3 +88,6 @@ begin
   end loop;
 end
 $$;
+
+-- English versions of the demo tours and their days (docs/i18n.md).
+select public.i18n_seed_demo_translations();

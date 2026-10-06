@@ -1,6 +1,9 @@
+import type { Lang } from "@/types/i18n";
+
 /**
  * Data shapes of the carousels data layer (docs/carousels.md):
- * get_tour_cards(), get_home_feed() and get_similar_tours().
+ * get_tour_cards(), get_home_feed() and get_similar_tours(). Each takes an
+ * optional p_lang (docs/i18n.md): texts and names come in that language.
  */
 
 export type TourCardFormat = "group" | "individual";
@@ -27,6 +30,10 @@ export type TourCardData = {
   organizer_average_rating: number;
   /** Cover first, then by sort_order; at most 5; may be empty. */
   photos: string[];
+  /** True when title and short description come from a translation into p_lang. */
+  is_translated?: boolean;
+  /** The language the tour was written in. */
+  original_language?: Lang;
 };
 
 /**
@@ -47,7 +54,7 @@ export type HomeSectionKey =
 
 export type HomeSection = {
   key: HomeSectionKey;
-  /** Ready to show: «Рекомендуем», «Лучшие туры», … */
+  /** Ready to show, in p_lang: «Рекомендуем» / "Recommended", … */
   title: string;
   /** Catalog query string without «?», e.g. "min_reviews=3&sort=rating" → /tours?min_reviews=3&sort=rating. */
   see_all_query: string;
@@ -68,6 +75,8 @@ export type FeaturedReview = {
   id: string;
   rating: number;
   text: string;
+  /** The language the review is written in; reviews are never translated. */
+  language?: Lang;
   created_at: string;
   /** First name only; null when the author deleted the account or has no name. */
   tourist_name: string | null;

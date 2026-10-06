@@ -110,7 +110,10 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
       comment: null,
     });
     expect(direct.status).toBeGreaterThanOrEqual(400);
-    expect(direct.body?.["message"]).toBe("Нельзя оставить заявку на собственный тур");
+    // Stable code first, then the Russian text (docs/i18n.md).
+    expect(direct.body?.["message"]).toBe(
+      "own_tour_booking: Нельзя оставить заявку на собственный тур",
+    );
     expect(direct.body?.["hint"]).toBe("own_tour");
     expect(sql(`select count(*) from public.bookings where tour_id = '${tourId}'`)).toBe("0");
   });
