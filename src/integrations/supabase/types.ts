@@ -1325,6 +1325,7 @@ export type Database = {
         }
         Returns: string
       }
+      i18n_seed_demo_translations: { Args: never; Returns: number }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
