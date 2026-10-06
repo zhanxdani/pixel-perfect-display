@@ -962,6 +962,16 @@ export type Database = {
       }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
+      admin_i18n_reference_check: {
+        Args: never
+        Returns: {
+          id: string
+          kind: string
+          name_en: string
+          name_ru: string
+          problem: string
+        }[]
+      }
       admin_list_audit_log: {
         Args: {
           _action?: string
@@ -1295,11 +1305,17 @@ export type Database = {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
       }
+      i18n_apply_reference_dictionary: { Args: never; Returns: Json }
       i18n_detect_language: {
         Args: { _preferred: string; _text: string }
         Returns: string
       }
       i18n_lang: { Args: { _lang: string }; Returns: string }
+      i18n_merge_synonyms: {
+        Args: { _extra: string[]; _list: string[] }
+        Returns: string[]
+      }
+      i18n_norm: { Args: { _text: string }; Returns: string }
       i18n_ref_name: {
         Args: {
           _lang: string
