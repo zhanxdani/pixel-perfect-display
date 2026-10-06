@@ -1,4 +1,4 @@
--- Tests for the carousels data layer (…_cc_carousels_data_layer.sql):
+-- Tests for the carousels data layer (drizzle/migrations/0000_cc_carousels_data_layer.sql):
 -- get_tour_cards(), get_home_feed(), get_similar_tours().
 --
 -- Plain SQL, no pgTAP: run with psql against a database where all migrations
