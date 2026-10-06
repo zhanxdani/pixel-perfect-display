@@ -6,11 +6,12 @@ import { formatDuration, type CatalogTour } from "@/lib/tours";
 
 const t = ru.catalog;
 
-export function TourCatalogCard({ tour }: { tour: CatalogTour }) {
+export function TourCatalogCard({ tour, onClick }: { tour: CatalogTour; onClick?: () => void }) {
   return (
     <Link
       to="/tours/$slug"
       params={{ slug: tour.slug }}
+      onClick={onClick}
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
