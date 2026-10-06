@@ -19,6 +19,7 @@ import ru from "@/i18n/ru";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { Toaster } from "@/components/ui/sonner";
+import { startPageView } from "@/lib/analytics";
 
 function NotFoundComponent() {
   const t = ru.notFound;
@@ -132,6 +133,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = pathname === "/";
+  // Analytics: each navigation is a new page view (src/lib/analytics.ts).
+  useEffect(() => startPageView(pathname), [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

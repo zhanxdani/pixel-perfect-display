@@ -3,12 +3,11 @@ import { ArrowRight, MapPin, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HERO_MOODS, type HeroMood } from "@/config/heroMoods";
 import ru from "@/i18n/ru";
-import { track } from "@/lib/analytics";
+import { trackHeroMoodClick, trackHeroMoodSelect } from "@/lib/analytics";
 import { getImageUrl, getSrcSet } from "@/lib/images";
 
 const WIDTHS = [800, 1600, 2400] as const;
 const AUTOPLAY_MS = 7000;
-const selected = new Set<string>();
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -48,12 +47,30 @@ export function HomeHero() {
   const hoverTimer = useRef<number | undefined>(undefined);
   const sectionRef = useRef<HTMLElement>(null);
 
-  // Load the other photos once the page is idle.
+  // Load the other photos once the page is idle: after `load` (the first
+  // photo is in), then an idle moment, so they never compete with it.
   useEffect(() => {
-    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(() => setLoaded(true));
-    else window.setTimeout(() => setLoaded(true), 1500);
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idle: number | undefined;
+    let timer: number | undefined;
+    const whenIdle = () => {
+      if (w.requestIdleCallback) idle = w.requestIdleCallback(() => setLoaded(true));
+      else timer = window.setTimeout(() => setLoaded(true), 1500);
+    };
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+    return () => {
+      window.removeEventListener("load", whenIdle);
+      if (idle !== undefined) w.cancelIdleCallback?.(idle);
+      window.clearTimeout(timer);
+    };
   }, []);
+
+  // A hover that is still waiting must not fire after unmount.
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
 
   // Pause when the tab is hidden or the hero is off screen.
   useEffect(() => {
@@ -90,16 +107,11 @@ export function HomeHero() {
     setStopped(true);
     setLoaded(true);
     setActive(i);
-    const key = HERO_MOODS[i]!.key;
-    const onceKey = `${window.location.pathname}:${key}`;
-    if (!selected.has(onceKey)) {
-      selected.add(onceKey);
-      track("hero_mood_select", { mood: key, method });
-    }
+    trackHeroMoodSelect(HERO_MOODS[i]!.key, method);
   }, []);
 
   const go = (m: HeroMood) => {
-    track("hero_mood_click", { mood: m.key });
+    trackHeroMoodClick(m.key);
     void navigate({ href: `/tours?${m.catalogQuery}` });
   };
 
@@ -181,16 +193,20 @@ export function HomeHero() {
                 }}
                 onFocus={() => select(i, "focus")}
                 onClick={() => go(m)}
-                className={`relative flex items-center gap-3 overflow-hidden rounded-[16px] border p-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-card ${
+                className={`relative flex items-center gap-3 overflow-hidden rounded-[16px] border p-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card ${
                   on
                     ? "border-card bg-card text-foreground"
                     : "border-card/25 bg-card/12 text-card backdrop-blur-md hover:bg-card/20"
                 }`}
               >
                 <img
-                  src={getImageUrl(m.imageUrl, { width: 80 })}
+                  // Like the mood photos: only once the page is idle, so they never
+                  // compete with the first photo. Lazy: the hidden row never loads.
+                  src={loaded ? getImageUrl(m.imageUrl, { width: 80 }) : undefined}
                   alt=""
-                  className="h-10 w-10 shrink-0 rounded-full object-cover"
+                  loading="lazy"
+                  fetchPriority="low"
+                  className="h-10 w-10 shrink-0 rounded-full bg-card/30 object-cover"
                 />
                 <span className="min-w-0">
                   <span className="block truncate text-[16px] font-semibold leading-tight">{m.label}</span>
@@ -213,6 +229,8 @@ export function HomeHero() {
           <div
             role="group"
             aria-label="Настроение поездки"
+            // Scrolling through the chips is an interaction too: autoplay stops.
+            onScroll={() => setStopped(true)}
             className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:justify-center"
           >
             {HERO_MOODS.map((m, i) => {
@@ -229,14 +247,16 @@ export function HomeHero() {
                       setShowCta(true);
                     }
                   }}
-                  className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-4 text-[14px] font-semibold transition-colors duration-200 ${
+                  className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-4 text-[14px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card ${
                     on ? "border-card bg-card text-foreground" : "border-card/25 bg-card/12 text-card backdrop-blur-md"
                   }`}
                 >
                   <img
-                    src={getImageUrl(m.imageUrl, { width: 64 })}
+                    src={loaded ? getImageUrl(m.imageUrl, { width: 64 }) : undefined}
                     alt=""
-                    className="h-8 w-8 rounded-full object-cover"
+                    loading="lazy"
+                    fetchPriority="low"
+                    className="h-8 w-8 rounded-full bg-card/30 object-cover"
                   />
                   {m.label}
                 </button>

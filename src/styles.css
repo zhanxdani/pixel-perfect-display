@@ -217,3 +217,12 @@
 @utility animate-hero-progress {
   animation: hero-progress 7s linear forwards;
 }
+/* Reduced motion: no zoom and no autoplay progress, also before hydration. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-zoom {
+    animation: none;
+  }
+  .animate-hero-progress {
+    display: none;
+  }
+}
