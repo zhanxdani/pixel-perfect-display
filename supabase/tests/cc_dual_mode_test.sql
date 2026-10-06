@@ -191,7 +191,7 @@ select pg_temp.check_error(
   $$select public.change_booking_status(
     (select id from public.bookings where tourist_id = 'd0000000-0000-0000-0000-000000000001'
        and tour_id = 'd4000000-0000-0000-0000-000000000002'), 'cancelled', 'не хочу')$$,
-  'not allowed', 'the tour owner cannot use the tourist''s «cancel new booking»');
+  'booking_transition_not_allowed', 'the tour owner cannot use the tourist''s «cancel new booking»');
 select public.change_booking_status(
   (select id from public.bookings where tourist_id = 'd0000000-0000-0000-0000-000000000001'
      and tour_id = 'd4000000-0000-0000-0000-000000000002'), 'accepted');
@@ -201,14 +201,14 @@ select pg_temp.check_error(
   $$select public.change_booking_status(
     (select id from public.bookings where tour_id = 'd4000000-0000-0000-0000-000000000002'
        and tourist_id = 'd0000000-0000-0000-0000-000000000001'), 'rejected', 'x')$$,
-  'not allowed', 'the tourist cannot use the organizer''s «reject»');
+  'booking_transition_not_allowed', 'the tourist cannot use the organizer''s «reject»');
 
 -- ---------- 6) admin_* functions are admins only ----------
-select pg_temp.check_error($$select * from public.admin_overview_stats()$$, 'admin only',
+select pg_temp.check_error($$select * from public.admin_overview_stats()$$, 'admin_only',
   '6) a regular user cannot call admin_overview_stats');
 select pg_temp.check_error($$select public.admin_set_admin('d0000000-0000-0000-0000-000000000001', true)$$,
-  'admin only', '6) a regular user cannot grant themselves admin');
-select pg_temp.check_error($$select * from public.admin_list_users()$$, 'admin only',
+  'admin_only', '6) a regular user cannot grant themselves admin');
+select pg_temp.check_error($$select * from public.admin_list_users()$$, 'admin_only',
   '6) a regular user cannot list users');
 select pg_temp.check_error($$update public.profiles set is_admin = true where id = auth.uid()$$,
   'permission denied', '6) is_admin is not writable directly');
@@ -256,10 +256,10 @@ select pg_temp.check(
 -- ---------- audit: a tourist without an organizer profile ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
 select pg_temp.check_error($$select public.save_tour(null, jsonb_build_object('title', 'Хочу тур', 'price_kgs', 1))$$,
-  'organizer profile required', 'audit: a tourist cannot create a tour');
+  'organizer_required', 'audit: a tourist cannot create a tour');
 select pg_temp.check_error(
   $$select public.save_tour('d4000000-0000-0000-0000-000000000002', jsonb_build_object('title', 'Взлом'))$$,
-  'organizer profile required', 'audit: a tourist cannot change someone else''s tour through save_tour');
+  'organizer_required', 'audit: a tourist cannot change someone else''s tour through save_tour');
 select pg_temp.check_error(
   $$update public.tours set title = 'Взлом' where id = 'd4000000-0000-0000-0000-000000000002'$$,
   'permission denied', 'audit: tours are not writable directly');
@@ -335,7 +335,7 @@ begin
         (select coalesce(string_agg('null', ', '), '') from generate_series(1, _f.pronargs)));
       raise exception 'FAIL: % ran for a regular user', _f.sig;
     exception when others then
-      if sqlerrm <> 'admin only' then
+      if sqlerrm <> 'admin_only: Только для администратора' then
         raise exception 'FAIL: % — unexpected error for a regular user: %', _f.sig, sqlerrm;
       end if;
     end;
@@ -352,8 +352,9 @@ select pg_temp.check(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.prosecdef
      and has_function_privilege('anon', p.oid, 'execute'))
-  = array['get_home_feed', 'get_similar_tours', 'get_tour_cards', 'is_active_organizer', 'is_active_user', 'tour_reviews'],
-  'audit: guests execute only the public read helpers (carousels: get_home_feed, get_similar_tours, get_tour_cards)');
+  = array['get_home_feed', 'get_organizer_page', 'get_similar_tours', 'get_tour_cards', 'get_tour_page',
+      'is_active_organizer', 'is_active_user', 'search_tours', 'tour_reviews'],
+  'audit: guests execute only the public read helpers (carousels: get_home_feed, get_similar_tours, get_tour_cards; i18n: get_tour_page, get_organizer_page, search_tours)');
 
 -- ---------- blocked accounts can do nothing ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000004');
@@ -374,7 +375,7 @@ select pg_temp.check(
 update public.profiles set status = 'blocked' where id = 'd0000000-0000-0000-0000-000000000001';
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000001');
 select pg_temp.check_error($$select public.save_tour(null, jsonb_build_object('title', 'Ещё тур', 'price_kgs', 1))$$,
-  'organizer profile required', 'a blocked organizer cannot save tours');
+  'organizer_required', 'a blocked organizer cannot save tours');
 select pg_temp.check(public.is_admin() = false, 'a blocked admin-less user is not admin');
 select pg_temp.act_as_system();
 update public.profiles set status = 'blocked' where id = 'd0000000-0000-0000-0000-000000000003';
@@ -402,7 +403,7 @@ select pg_temp.check_error(
   'заблокирован', 'a blocked organizer cannot change bookings');
 select pg_temp.check_error(
   $$select public.set_tour_hidden('d4000000-0000-0000-0000-000000000002', true)$$,
-  'not found', 'a blocked organizer cannot hide tours');
+  'tour_not_found', 'a blocked organizer cannot hide tours');
 select pg_temp.act_as_system();
 update public.profiles set status = 'active' where id = 'd0000000-0000-0000-0000-000000000002';
 

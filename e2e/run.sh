@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs the e2e tests against a local copy of the database:
 #   1. recreates the database, applies e2e/db/bootstrap.sql, every migration
-#      in supabase/migrations (in order), then drizzle/migrations (Lovable's
-#      newer migrations, in order) and e2e/db/seed.sql;
+#      in supabase/migrations and drizzle/migrations (Lovable's copies) in the
+#      order they were applied (support/migrations.mjs), and e2e/db/seed.sql;
 #   2. starts PostgREST, the local Supabase stand-in and the app (vite dev);
 #   3. runs Playwright; stops everything on exit.
 #
@@ -34,12 +34,13 @@ trap cleanup EXIT
 echo "→ database ${DB_NAME}"
 psql "$E2E_PG_ADMIN_URL" -X -q -v ON_ERROR_STOP=1 -c "drop database if exists ${DB_NAME} with (force)" -c "create database ${DB_NAME}"
 psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/bootstrap.sql > /dev/null
-for f in "$ROOT"/supabase/migrations/*.sql "$ROOT"/drizzle/migrations/*.sql; do
+mapfile -t MIGRATIONS < <(node support/migrations.mjs "$ROOT")
+for f in "${MIGRATIONS[@]}"; do
   psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null 2> "$LOGS/migration.err" \
     || { echo "migration failed: $f"; cat "$LOGS/migration.err"; exit 1; }
 done
 psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed.sql > /dev/null
-echo "  $(ls "$ROOT"/supabase/migrations/*.sql "$ROOT"/drizzle/migrations/*.sql | wc -l) migrations applied"
+echo "  ${#MIGRATIONS[@]} migrations applied"
 
 echo "→ PostgREST, local Supabase, app (logs in $LOGS)"
 PGRST_DB_URI="postgresql://authenticator:authenticator@${E2E_DATABASE_URL#*@}" \

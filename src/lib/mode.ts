@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth, type ActiveMode } from "@/lib/auth";
+import { errorText } from "@/lib/errors";
 
 export async function setActiveMode(mode: ActiveMode) {
   const { error } = await supabase.rpc("set_active_mode", { mode });
@@ -28,7 +29,7 @@ export function useSwitchMode() {
         await navigate({ to: mode === "organizer" ? "/organizer" : "/account" });
         toast.success(mode === "organizer" ? ru.nav.nowOrganizer : ru.nav.nowTourist);
       } catch (err) {
-        const msg = (err as { message?: string } | null)?.message;
+        const msg = errorText(err);
         toast.error(msg || ru.nav.switchError);
       } finally {
         setPending(false);

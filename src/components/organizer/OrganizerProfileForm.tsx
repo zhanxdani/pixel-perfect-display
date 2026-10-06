@@ -1,6 +1,7 @@
 import { Building2, Camera, ChevronDown, UserRound, X } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { AvatarCropDialog } from "@/components/account/AvatarCropDialog";
+import { errorText } from "@/lib/errors";
 import {
   Field,
   FormAlert,
@@ -63,7 +64,7 @@ const USER_FACING_HINTS = new Set([
 
 function saveErrorMessage(err: unknown) {
   const e = (err ?? {}) as { message?: string; hint?: string };
-  if (e.hint && USER_FACING_HINTS.has(e.hint) && e.message) return e.message;
+  if (e.hint && USER_FACING_HINTS.has(e.hint) && e.message) return errorText(e);
   return authErrorMessage(e);
 }
 

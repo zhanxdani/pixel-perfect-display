@@ -1,0 +1,301 @@
+/**
+ * Data shapes of the i18n data layer (docs/i18n.md): languages, translations,
+ * get_tour_page(), get_organizer_page(), search_tours() and error codes.
+ */
+import type { TourCardRow, TourCardFormat } from "@/types/carousels";
+
+/** Site and content languages. Kyrgyz is ready in the database, not yet in the UI. */
+export type Lang = "ru" | "en" | "ky";
+
+export const LANGS: readonly Lang[] = ["ru", "en", "ky"];
+export const DEFAULT_LANG: Lang = "ru";
+
+/** Who wrote a tour translation: the organizer, or machine/editorial ("auto", demo). */
+export type TranslationSource = "organizer" | "auto";
+
+/** A row of public.tour_translations. */
+export type TourTranslation = {
+  id: string;
+  tour_id: string;
+  lang: Lang;
+  title: string;
+  short_description: string | null;
+  description: string | null;
+  included: string[];
+  not_included: string[];
+  what_to_bring: string[];
+  requirements: string | null;
+  source: TranslationSource;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** A row of public.tour_day_translations. */
+export type TourDayTranslation = {
+  id: string;
+  tour_day_id: string;
+  lang: Lang;
+  title: string | null;
+  description: string | null;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** A row of public.organizer_translations. */
+export type OrganizerTranslation = {
+  id: string;
+  organizer_id: string;
+  lang: Lang;
+  description: string | null;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Any of the translation rows. */
+export type Translation = TourTranslation | TourDayTranslation | OrganizerTranslation;
+
+/** p_data of upsert_tour_translation(p_tour_id, p_lang, p_data). */
+export type TourTranslationInput = {
+  /** 3–120 characters. */
+  title: string;
+  /** Up to 300. */
+  short_description?: string | null;
+  /** Up to 5000. */
+  description?: string | null;
+  /** Up to 30 items of up to 200 characters each. */
+  included?: string[];
+  not_included?: string[];
+  what_to_bring?: string[];
+  /** Up to 2000. */
+  requirements?: string | null;
+  /**
+   * Days to save. Leave the key out to keep day translations as they are; a
+   * day with an empty title and description loses its translation.
+   */
+  days?: { tour_day_id: string; title?: string | null; description?: string | null }[];
+};
+
+export type RatingStats = {
+  /** 0 while there are no reviews. */
+  average: number;
+  total: number;
+  distribution: Record<"1" | "2" | "3" | "4" | "5", number>;
+};
+
+/** get_tour_page(p_slug, p_lang); null when there is no such tour or it is not visible. */
+export type TourPage = {
+  /** The language asked for (unknown values become "ru"). */
+  lang: Lang;
+  tour: {
+    id: string;
+    slug: string;
+    status: "draft" | "pending_review" | "published" | "rejected" | "hidden";
+    /** False for an organizer's own unpublished tour or an admin preview. */
+    is_public: boolean;
+    title: string;
+    short_description: string | null;
+    description: string | null;
+    included: string[];
+    not_included: string[];
+    what_to_bring: string[];
+    requirements: string | null;
+    price_kgs: number;
+    duration_hours: number | null;
+    min_participants: number | null;
+    max_participants: number | null;
+    format: TourCardFormat;
+    difficulty: "easy" | "medium" | "hard";
+    min_age: number | null;
+    /** As written by the organizer; not translated. */
+    start_point: string | null;
+    end_point: string | null;
+    published_at: string | null;
+    is_promoted: boolean;
+    /** True when the texts come from a translation into `lang`. */
+    is_translated: boolean;
+    translation_source: TranslationSource | null;
+    original_language: Lang;
+    /** The language the texts are actually in: `lang`, or the original as a fallback. */
+    content_language: Lang;
+    /** The original language and every translation, sorted. */
+    available_languages: Lang[];
+  };
+  days: {
+    id: string;
+    day_number: number;
+    title: string | null;
+    description: string | null;
+    is_translated: boolean;
+  }[];
+  /** Cover first. */
+  photos: string[];
+  categories: { id: string; slug: string; icon: string | null; name: string }[];
+  locations: { id: string; slug: string; name: string; region_id: string; region_name: string }[];
+  organizer: {
+    id: string;
+    slug: string;
+    display_name: string;
+    type: "individual" | "company";
+    logo_url: string | null;
+    city: string | null;
+    region_name: string | null;
+    description: string | null;
+    is_translated: boolean;
+    original_language: Lang;
+    average_rating: number;
+    total_reviews: number;
+  };
+  rating: RatingStats;
+};
+
+/** A review as the tour and organizer pages show it: always in its own language. */
+export type PageReview = {
+  id: string;
+  rating: number;
+  text: string | null;
+  language: Lang;
+  organizer_reply: string | null;
+  created_at: string;
+  /** First name only. */
+  tourist_name: string | null;
+  tour_slug: string;
+  /** In the page language. */
+  tour_title: string;
+};
+
+/** get_organizer_page(p_slug, p_lang, p_reviews_limit = 20); null when not found or blocked. */
+export type OrganizerPage = {
+  lang: Lang;
+  organizer: {
+    id: string;
+    slug: string;
+    display_name: string;
+    type: "individual" | "company";
+    logo_url: string | null;
+    city: string | null;
+    region_id: string | null;
+    region_name: string | null;
+    description: string | null;
+    is_translated: boolean;
+    original_language: Lang;
+    content_language: Lang;
+    /** False for a blocked organizer (only it and admins see the page). */
+    is_public: boolean;
+    completed_tours_count: number;
+    created_at: string;
+  };
+  rating: RatingStats;
+  /** Public tours, newest first. */
+  tours: TourCardRow[];
+  /** Newest first. */
+  reviews: PageReview[];
+};
+
+/** The stable code at the start of a database error message (docs/i18n.md). */
+export type DbErrorCode =
+  | "auth_required"
+  | "account_blocked"
+  | "admin_only"
+  | "invalid_language"
+  | "invalid_mode"
+  | "mode_not_organizer"
+  | "organizer_required"
+  | "organizer_exists"
+  | "organizer_invalid_name"
+  | "organizer_invalid_type"
+  | "organizer_invalid_region"
+  | "organizer_invalid_description"
+  | "organizer_invalid_contacts"
+  | "email_not_confirmed"
+  | "tour_unavailable"
+  | "own_tour_booking"
+  | "booking_invalid_name"
+  | "booking_invalid_phone"
+  | "booking_invalid_email"
+  | "booking_invalid_date"
+  | "booking_invalid_participants"
+  | "booking_comment_too_long"
+  | "booking_duplicate"
+  | "booking_not_found"
+  | "own_tour_booking_status"
+  | "booking_transition_not_allowed"
+  | "booking_too_early"
+  | "booking_reason_required"
+  | "booking_reason_too_long"
+  | "review_booking_not_found"
+  | "own_tour_review"
+  | "review_not_completed"
+  | "review_too_late"
+  | "review_duplicate"
+  | "review_invalid_rating"
+  | "review_invalid_text"
+  | "review_not_found"
+  | "review_edit_too_late"
+  | "reply_duplicate"
+  | "reply_invalid_text"
+  | "report_invalid_reason"
+  | "report_comment_required"
+  | "report_comment_too_long"
+  | "report_duplicate"
+  | "tour_not_found"
+  | "tour_invalid_number"
+  | "tour_invalid_title"
+  | "tour_invalid_short_description"
+  | "tour_invalid_description"
+  | "tour_invalid_format"
+  | "tour_invalid_price"
+  | "tour_invalid_duration"
+  | "tour_invalid_participants"
+  | "tour_invalid_min_age"
+  | "tour_invalid_language"
+  | "tour_text_too_long"
+  | "tour_invalid_photos"
+  | "tour_invalid_days"
+  | "tour_too_many_days"
+  | "tour_day_text_too_long"
+  | "tour_submit_not_allowed"
+  | "tour_incomplete"
+  | "tour_no_photos"
+  | "tour_no_locations"
+  | "tour_hide_not_allowed"
+  | "tour_show_not_allowed"
+  | "tour_not_pending"
+  | "tour_not_published"
+  | "list_invalid"
+  | "list_item_too_long"
+  | "list_too_many_items"
+  | "translation_invalid_language"
+  | "translation_same_language"
+  | "translation_invalid_data"
+  | "translation_invalid_title"
+  | "translation_invalid_short_description"
+  | "translation_invalid_description"
+  | "translation_text_too_long"
+  | "translation_invalid_days"
+  | "translation_invalid_day"
+  | "translation_day_text_too_long"
+  | "admin_account_delete"
+  | "admin_invalid_status"
+  | "admin_comment_required"
+  | "admin_comment_too_long"
+  | "admin_same_status"
+  | "admin_reason_required"
+  | "admin_reason_too_long"
+  | "admin_value_required"
+  | "admin_self"
+  | "admin_self_status"
+  | "report_not_found"
+  | "report_already_handled"
+  | "review_same_status"
+  | "user_not_found"
+  | "category_invalid_icon"
+  | "category_invalid_sort_order"
+  | "category_not_found"
+  | "location_invalid_region"
+  | "location_invalid_synonyms"
+  | "location_not_found"
+  | "region_not_found"
+  | "reference_invalid_name";

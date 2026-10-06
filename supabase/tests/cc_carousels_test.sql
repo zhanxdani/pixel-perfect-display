@@ -327,9 +327,10 @@ select pg_temp.check(
 
 select pg_temp.check(
   (select (select array_agg(k order by k) from jsonb_object_keys(i) k) = array[
-      'average_rating', 'duration_hours', 'format', 'id', 'is_promoted', 'max_participants',
-      'organizer_average_rating', 'organizer_display_name', 'organizer_logo_url', 'organizer_slug',
-      'photos', 'price_kgs', 'region_name', 'slug', 'title', 'total_reviews']
+      'average_rating', 'duration_hours', 'format', 'id', 'is_promoted', 'is_translated',
+      'max_participants', 'organizer_average_rating', 'organizer_display_name', 'organizer_logo_url',
+      'organizer_slug', 'original_language', 'photos', 'price_kgs', 'region_name', 'slug', 'title',
+      'total_reviews']
    from cc_feed, jsonb_array_elements(f -> 'sections') s, jsonb_array_elements(s -> 'items') i
    where i ->> 'slug' = 'cc-car-p01' limit 1),
   'home feed: items have exactly the tour card fields');
@@ -352,7 +353,8 @@ select pg_temp.check(
   (select bool_and(
       (r ->> 'rating')::int >= 4 and char_length(r ->> 'text') >= 80
       and (select array_agg(k order by k) from jsonb_object_keys(r) k) = array[
-        'created_at', 'id', 'rating', 'text', 'tour_slug', 'tour_title', 'tourist_avatar_url', 'tourist_name'])
+        'created_at', 'id', 'language', 'rating', 'text', 'tour_slug', 'tour_title', 'tourist_avatar_url',
+        'tourist_name'])
    from cc_feed, jsonb_array_elements(f -> 'reviews') r),
   'home feed: reviews — rating >= 4, at least 80 characters, public fields only');
 select pg_temp.check(
@@ -435,24 +437,24 @@ select pg_temp.check(
 select pg_temp.act_as_anon();
 select pg_temp.check(
   (select bool_and(proretset and prorettype = 'public.tour_card'::regtype)
-   from pg_proc where oid in ('public.get_similar_tours(uuid, integer)'::regprocedure,
-                              'public.get_tour_cards(uuid[])'::regprocedure)),
+   from pg_proc where oid in ('public.get_similar_tours(uuid, integer, text)'::regprocedure,
+                              'public.get_tour_cards(uuid[], text)'::regprocedure)),
   'similar tours and tour cards: rows of the same tour_card type');
 
 -- ---------- grants ----------
 select pg_temp.act_as_system();
 select pg_temp.check(
-  has_function_privilege('anon', 'public.get_home_feed()', 'execute')
-  and has_function_privilege('authenticated', 'public.get_home_feed()', 'execute')
-  and has_function_privilege('anon', 'public.get_similar_tours(uuid, integer)', 'execute')
-  and has_function_privilege('authenticated', 'public.get_similar_tours(uuid, integer)', 'execute')
-  and has_function_privilege('anon', 'public.get_tour_cards(uuid[])', 'execute')
-  and has_function_privilege('authenticated', 'public.get_tour_cards(uuid[])', 'execute'),
+  has_function_privilege('anon', 'public.get_home_feed(text)', 'execute')
+  and has_function_privilege('authenticated', 'public.get_home_feed(text)', 'execute')
+  and has_function_privilege('anon', 'public.get_similar_tours(uuid, integer, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.get_similar_tours(uuid, integer, text)', 'execute')
+  and has_function_privilege('anon', 'public.get_tour_cards(uuid[], text)', 'execute')
+  and has_function_privilege('authenticated', 'public.get_tour_cards(uuid[], text)', 'execute'),
   'grants: anon and authenticated can call all three functions');
 select pg_temp.check(
   (select bool_and(prosecdef and provolatile = 's' and proconfig @> array['search_path=public'])
-   from pg_proc where oid in ('public.get_home_feed()'::regprocedure, 'public.get_similar_tours(uuid, integer)'::regprocedure,
-                              'public.get_tour_cards(uuid[])'::regprocedure)),
+   from pg_proc where oid in ('public.get_home_feed(text)'::regprocedure, 'public.get_similar_tours(uuid, integer, text)'::regprocedure,
+                              'public.get_tour_cards(uuid[], text)'::regprocedure)),
   'all three functions: security definer, stable, explicit search_path');
 
 rollback;
