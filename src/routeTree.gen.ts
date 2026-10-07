@@ -28,6 +28,7 @@ import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
+import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
 import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
@@ -151,6 +152,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminBookingsRoute = AdminBookingsRouteImport.update({
   id: '/bookings',
   path: '/bookings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHeroRoute = AdminHeroRouteImport.update({
+  id: '/hero',
+  path: '/hero',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLogRoute = AdminLogRouteImport.update({
@@ -320,6 +326,7 @@ export interface FileRoutesByFullPath {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/hero': typeof AdminHeroRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -367,6 +374,7 @@ export interface FileRoutesByTo {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/hero': typeof AdminHeroRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -416,6 +424,7 @@ export interface FileRoutesById {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/hero': typeof AdminHeroRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -468,6 +477,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/hero'
     | '/admin/log'
     | '/admin/references'
     | '/admin/reviews'
@@ -515,6 +525,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/hero'
     | '/admin/log'
     | '/admin/references'
     | '/admin/reviews'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/hero'
     | '/admin/log'
     | '/admin/references'
     | '/admin/reviews'
@@ -755,6 +767,13 @@ declare module '@tanstack/react-router' {
       path: '/bookings'
       fullPath: '/admin/bookings'
       preLoaderRoute: typeof AdminBookingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/hero': {
+      id: '/admin/hero'
+      path: '/hero'
+      fullPath: '/admin/hero'
+      preLoaderRoute: typeof AdminHeroRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/log': {
@@ -984,6 +1003,7 @@ const AccountRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminBookingsRoute: typeof AdminBookingsRoute
+  AdminHeroRoute: typeof AdminHeroRoute
   AdminLogRoute: typeof AdminLogRoute
   AdminReferencesRoute: typeof AdminReferencesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
@@ -997,6 +1017,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBookingsRoute: AdminBookingsRoute,
+  AdminHeroRoute: AdminHeroRoute,
   AdminLogRoute: AdminLogRoute,
   AdminReferencesRoute: AdminReferencesRoute,
   AdminReviewsRoute: AdminReviewsRoute,

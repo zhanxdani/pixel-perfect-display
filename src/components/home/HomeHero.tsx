@@ -1,13 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HERO_MOODS, type HeroMood } from "@/config/heroMoods";
+import type { HeroMood } from "@/config/heroMoods";
 import { localePath, useLang, useT } from "@/i18n";
 import { trackHeroMoodClick, trackHeroMoodSelect } from "@/lib/analytics";
+import { DEFAULT_HERO, type HomeHeroData } from "@/lib/hero";
 import { getImageUrl, getSrcSet } from "@/lib/images";
 
 const WIDTHS = [800, 1600, 2400] as const;
-const AUTOPLAY_MS = 7000;
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -21,8 +21,11 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function heroPreloadLink(): React.LinkHTMLAttributes<HTMLLinkElement> {
-  const m = HERO_MOODS[0]!;
+/** Preloads the first photo of the hero (the one from the route's loader, or the built-in one). */
+export function heroPreloadLink(
+  hero: HomeHeroData | undefined,
+): React.LinkHTMLAttributes<HTMLLinkElement> {
+  const m = (hero ?? DEFAULT_HERO).moods[0]!;
   const srcSet = getSrcSet(m.imageUrl, WIDTHS);
   return {
     rel: "preload",
@@ -34,14 +37,22 @@ export function heroPreloadLink(): React.LinkHTMLAttributes<HTMLLinkElement> {
   };
 }
 
-export function HomeHero() {
+/**
+ * The home hero: photos that change by themselves, the search, and a mood
+ * button per photo. Its content comes from the admin panel (/admin/hero,
+ * docs/home-hero.md), or the built-in moods while nothing is saved there.
+ */
+export function HomeHero({ hero = DEFAULT_HERO }: { hero?: HomeHeroData }) {
+  const moods = hero.moods;
   const navigate = useNavigate();
   const lang = useLang();
   const t = useT();
   // A mood's texts in the page's language.
   const text = (m: HeroMood) => (lang === "en" ? m.en : m);
   const reduced = useReducedMotion();
-  const [active, setActive] = useState(0);
+  const [current, setActive] = useState(0);
+  // The hero may get fewer slides after a refetch.
+  const active = current % moods.length;
   const [loaded, setLoaded] = useState(false); // other photos mounted
   const [stopped, setStopped] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -97,26 +108,30 @@ export function HomeHero() {
     };
   }, []);
 
-  const autoplay = !reduced && !stopped && !paused;
+  const autoplay = !reduced && !stopped && !paused && moods.length > 1;
   useEffect(() => {
     if (!autoplay) return;
     const id = window.setTimeout(() => {
-      setActive((a) => (a + 1) % HERO_MOODS.length);
+      setActive((a) => (a + 1) % moods.length);
       setCycle((c) => c + 1);
-    }, AUTOPLAY_MS);
+    }, hero.autoplayMs);
     return () => window.clearTimeout(id);
-  }, [autoplay, active, cycle]);
+  }, [autoplay, active, cycle, moods.length, hero.autoplayMs]);
 
-  const select = useCallback((i: number, method: "hover" | "tap" | "focus") => {
-    setStopped(true);
-    setLoaded(true);
-    setActive(i);
-    trackHeroMoodSelect(HERO_MOODS[i]!.key, method);
-  }, []);
+  const select = useCallback(
+    (i: number, method: "hover" | "tap" | "focus") => {
+      setStopped(true);
+      setLoaded(true);
+      setActive(i);
+      trackHeroMoodSelect(moods[i]!.key, method);
+    },
+    [moods],
+  );
 
   const go = (m: HeroMood) => {
     trackHeroMoodClick(m.key);
-    void navigate({ href: `${localePath(lang, "/tours")}?${m.catalogQuery}` });
+    const tours = localePath(lang, "/tours");
+    void navigate({ href: m.catalogQuery ? `${tours}?${m.catalogQuery}` : tours });
   };
 
   const onSearch = (e: React.FormEvent) => {
@@ -126,14 +141,14 @@ export function HomeHero() {
   };
 
   const fade = reduced ? "" : "transition-opacity duration-[900ms] ease-in-out";
-  const mood = HERO_MOODS[active]!;
+  const mood = moods[active]!;
 
   return (
     <section
       ref={sectionRef}
       className="relative isolate flex h-[80svh] min-h-[560px] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
     >
-      {HERO_MOODS.map((m, i) =>
+      {moods.map((m, i) =>
         i === 0 || loaded ? (
           <img
             key={m.key}
@@ -154,8 +169,10 @@ export function HomeHero() {
       <div className="hero-overlay absolute inset-0 -z-10" />
 
       <div className="container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
-        <h1 className="h1-display max-w-3xl text-card">{t.home.title}</h1>
-        <p className="mt-4 max-w-xl text-[17px] text-card">{t.home.subtitle}</p>
+        <h1 className="h1-display max-w-3xl text-card">{hero.title[lang] || t.home.title}</h1>
+        <p className="mt-4 max-w-xl text-[17px] text-card">
+          {hero.subtitle[lang] || t.home.subtitle}
+        </p>
 
         <form onSubmit={onSearch} role="search" className="mt-8 flex w-full max-w-xl gap-2">
           <label className="relative flex-1">
@@ -181,10 +198,11 @@ export function HomeHero() {
         <div
           role="group"
           aria-label={t.home.moodsLabel}
-          className="mt-6 hidden w-full max-w-4xl grid-cols-4 gap-3 lg:grid"
+          className={`mt-6 hidden w-full gap-3 lg:grid ${moods.length > 4 ? "max-w-5xl" : "max-w-4xl"}`}
+          style={{ gridTemplateColumns: `repeat(${moods.length}, minmax(0, 1fr))` }}
           onMouseLeave={() => window.clearTimeout(hoverTimer.current)}
         >
-          {HERO_MOODS.map((m, i) => {
+          {moods.map((m, i) => {
             const on = i === active;
             return (
               <button
@@ -213,8 +231,12 @@ export function HomeHero() {
                   className="h-10 w-10 shrink-0 rounded-full bg-card/30 object-cover"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-[16px] font-semibold leading-tight">{text(m).label}</span>
-                  <span className={`block truncate text-[13px] ${on ? "text-muted-foreground" : "text-card/75"}`}>
+                  <span className="block truncate text-[16px] font-semibold leading-tight">
+                    {text(m).label}
+                  </span>
+                  <span
+                    className={`block truncate text-[13px] ${on ? "text-muted-foreground" : "text-card/75"}`}
+                  >
                     {text(m).subtitle}
                   </span>
                 </span>
@@ -237,7 +259,7 @@ export function HomeHero() {
             onScroll={() => setStopped(true)}
             className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:justify-center"
           >
-            {HERO_MOODS.map((m, i) => {
+            {moods.map((m, i) => {
               const on = i === active;
               return (
                 <button
@@ -252,7 +274,9 @@ export function HomeHero() {
                     }
                   }}
                   className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-4 text-[14px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card ${
-                    on ? "border-card bg-card text-foreground" : "border-card/25 bg-card/12 text-card backdrop-blur-md"
+                    on
+                      ? "border-card bg-card text-foreground"
+                      : "border-card/25 bg-card/12 text-card backdrop-blur-md"
                   }`}
                 >
                   <img
@@ -281,20 +305,26 @@ export function HomeHero() {
       </div>
 
       <div className="container-page relative h-14">
-        {HERO_MOODS.map((m, i) => (
-          <Link
-            key={m.key}
-            to={(lang === "en" ? `/en/tours?q=${encodeURIComponent(m.en.placeQuery)}` : m.placeHref) as "/tours"}
-            tabIndex={i === active ? 0 : -1}
-            aria-hidden={i !== active}
-            className={`absolute bottom-5 left-5 inline-flex items-center gap-1.5 text-[14px] text-card hover:underline ${fade} ${
-              i === active ? "opacity-100" : "pointer-events-none opacity-0"
-            }`}
-          >
-            <MapPin className="h-4 w-4" />
-            {text(m).placeLabel}
-          </Link>
-        ))}
+        {moods.map((m, i) =>
+          text(m).placeLabel ? (
+            <Link
+              key={m.key}
+              to={
+                (lang === "en"
+                  ? `/en/tours?q=${encodeURIComponent(m.en.placeQuery)}`
+                  : m.placeHref) as "/tours"
+              }
+              tabIndex={i === active ? 0 : -1}
+              aria-hidden={i !== active}
+              className={`absolute bottom-5 left-5 inline-flex items-center gap-1.5 text-[14px] text-card hover:underline ${fade} ${
+                i === active ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              <MapPin className="h-4 w-4" />
+              {text(m).placeLabel}
+            </Link>
+          ) : null,
+        )}
       </div>
     </section>
   );

@@ -8,13 +8,15 @@ import {
 } from "@/components/home/HomeFeedBlocks";
 import { localePath, useLang, useT } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
+import { useHomeHero, type HomeHeroData } from "@/lib/hero";
 import type { HomeSectionKey } from "@/types/carousels";
 
 /** The home page (/, /en): hero, then the feed in the page's language. */
-export function HomePage() {
+export function HomePage({ hero }: { hero?: HomeHeroData }) {
+  const heroData = useHomeHero(hero).data;
   return (
     <>
-      <HomeHero />
+      <HomeHero {...(heroData ? { hero: heroData } : {})} />
 
       <HomeFeedSections />
     </>

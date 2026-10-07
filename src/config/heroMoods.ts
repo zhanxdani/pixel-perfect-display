@@ -1,11 +1,13 @@
 /**
- * Home hero moods — the single place to change hero photos, captions and
- * the catalog filters each mood opens. catalogQuery / placeHref use the
+ * The built-in home hero moods. Admins edit the hero in the admin panel
+ * (/admin/hero, docs/home-hero.md); these are shown while nothing is saved
+ * there, and the editor starts from them. catalogQuery / placeHref use the
  * real /tours parameters (see src/lib/catalog.ts): category (one id),
  * max_hours, q. The catalog has no location parameter, so places use q.
  */
 export type HeroMood = {
-  key: "mountains" | "lakes" | "nomad" | "oneday";
+  /** Stable name for analytics; built-in moods: mountains, lakes, nomad, oneday. */
+  key: string;
   label: string;
   subtitle: string;
   imageUrl: string;

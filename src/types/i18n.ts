@@ -298,4 +298,12 @@ export type DbErrorCode =
   | "location_invalid_synonyms"
   | "location_not_found"
   | "region_not_found"
-  | "reference_invalid_name";
+  | "reference_invalid_name"
+  | "hero_invalid_data"
+  | "hero_text_too_long"
+  | "hero_invalid_autoplay"
+  | "hero_too_many_slides"
+  | "hero_invalid_slide"
+  | "hero_invalid_image"
+  | "hero_invalid_label"
+  | "hero_invalid_link";
