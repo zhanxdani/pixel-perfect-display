@@ -358,8 +358,8 @@ export const TOUR_MEDIA_BUCKET = "tour-media";
 export const MAX_PHOTOS = 10;
 const MAX_SIDE = 1600;
 
-/** Downscale to at most 1600px on the long side and re-encode as WebP (JPEG fallback). */
-export async function preparePhoto(file: File): Promise<Blob> {
+/** Downscale to at most `maxSide` px (1600) on the long side and re-encode as WebP (JPEG fallback). */
+export async function preparePhoto(file: File, maxSide = MAX_SIDE): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -368,7 +368,7 @@ export async function preparePhoto(file: File): Promise<Blob> {
       i.onerror = reject;
       i.src = url;
     });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);

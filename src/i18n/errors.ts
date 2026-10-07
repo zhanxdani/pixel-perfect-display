@@ -116,6 +116,14 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   location_not_found: "Place not found.",
   region_not_found: "Region not found.",
   reference_invalid_name: "The name must be 1 to 100 characters.",
+  hero_invalid_data: "No hero data to save.",
+  hero_text_too_long: "One of the hero texts is too long.",
+  hero_invalid_autoplay: "Photos change every 3 to 30 seconds.",
+  hero_too_many_slides: "At most 5 slides.",
+  hero_invalid_slide: "Check the slide.",
+  hero_invalid_image: "Add a photo to the slide.",
+  hero_invalid_label: "The button label must be 1 to 40 characters.",
+  hero_invalid_link: "Check where the slide button leads.",
 };
 
 const GENERIC: Record<SiteLang, string> = {

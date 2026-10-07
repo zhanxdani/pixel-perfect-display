@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   History,
   Inbox,
+  PanelsTopLeft,
   LayoutDashboard,
   Map,
   MessageSquareText,
@@ -38,6 +39,7 @@ const items = [
   { to: "/admin/bookings", label: t.bookings, icon: Inbox, exact: false },
   { to: "/admin/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
   { to: "/admin/references", label: t.references, icon: BookOpen, exact: false },
+  { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
   { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;
 
