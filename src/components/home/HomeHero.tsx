@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HERO_MOODS, type HeroMood } from "@/config/heroMoods";
-import ru from "@/i18n/ru";
+import { localePath, useLang, useT } from "@/i18n";
 import { trackHeroMoodClick, trackHeroMoodSelect } from "@/lib/analytics";
 import { getImageUrl, getSrcSet } from "@/lib/images";
 
@@ -36,6 +36,10 @@ export function heroPreloadLink(): React.LinkHTMLAttributes<HTMLLinkElement> {
 
 export function HomeHero() {
   const navigate = useNavigate();
+  const lang = useLang();
+  const t = useT();
+  // A mood's texts in the page's language.
+  const text = (m: HeroMood) => (lang === "en" ? m.en : m);
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
   const [loaded, setLoaded] = useState(false); // other photos mounted
@@ -112,13 +116,13 @@ export function HomeHero() {
 
   const go = (m: HeroMood) => {
     trackHeroMoodClick(m.key);
-    void navigate({ href: `/tours?${m.catalogQuery}` });
+    void navigate({ href: `${localePath(lang, "/tours")}?${m.catalogQuery}` });
   };
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    void navigate({ to: "/tours", search: q ? { q } : {} });
+    void navigate({ to: lang === "en" ? "/en/tours" : "/tours", search: q ? { q } : {} });
   };
 
   const fade = reduced ? "" : "transition-opacity duration-[900ms] ease-in-out";
@@ -136,7 +140,7 @@ export function HomeHero() {
             src={getImageUrl(m.imageUrl, { width: 1600 })}
             srcSet={getSrcSet(m.imageUrl, WIDTHS)}
             sizes="100vw"
-            alt={i === active ? m.imageAlt : ""}
+            alt={i === active ? text(m).imageAlt : ""}
             aria-hidden={i !== active}
             loading="eager"
             decoding="async"
@@ -150,19 +154,19 @@ export function HomeHero() {
       <div className="hero-overlay absolute inset-0 -z-10" />
 
       <div className="container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
-        <h1 className="h1-display max-w-3xl text-card">{ru.home.title}</h1>
-        <p className="mt-4 max-w-xl text-[17px] text-card">{ru.home.subtitle}</p>
+        <h1 className="h1-display max-w-3xl text-card">{t.home.title}</h1>
+        <p className="mt-4 max-w-xl text-[17px] text-card">{t.home.subtitle}</p>
 
         <form onSubmit={onSearch} role="search" className="mt-8 flex w-full max-w-xl gap-2">
           <label className="relative flex-1">
-            <span className="sr-only">{ru.catalog.search}</span>
+            <span className="sr-only">{t.catalog.search}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setStopped(true)}
-              placeholder={ru.catalog.search}
+              placeholder={t.catalog.search}
               className="h-12 w-full rounded-[12px] bg-card pl-11 pr-4 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             />
           </label>
@@ -170,13 +174,13 @@ export function HomeHero() {
             type="submit"
             className="h-12 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
           >
-            {ru.home.cta}
+            {t.home.cta}
           </button>
         </form>
 
         <div
           role="group"
-          aria-label="Настроение поездки"
+          aria-label={t.home.moodsLabel}
           className="mt-6 hidden w-full max-w-4xl grid-cols-4 gap-3 lg:grid"
           onMouseLeave={() => window.clearTimeout(hoverTimer.current)}
         >
@@ -209,9 +213,9 @@ export function HomeHero() {
                   className="h-10 w-10 shrink-0 rounded-full bg-card/30 object-cover"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-[16px] font-semibold leading-tight">{m.label}</span>
+                  <span className="block truncate text-[16px] font-semibold leading-tight">{text(m).label}</span>
                   <span className={`block truncate text-[13px] ${on ? "text-muted-foreground" : "text-card/75"}`}>
-                    {m.subtitle}
+                    {text(m).subtitle}
                   </span>
                 </span>
                 {on && autoplay ? (
@@ -228,7 +232,7 @@ export function HomeHero() {
         <div className="mt-6 w-full lg:hidden">
           <div
             role="group"
-            aria-label="Настроение поездки"
+            aria-label={t.home.moodsLabel}
             // Scrolling through the chips is an interaction too: autoplay stops.
             onScroll={() => setStopped(true)}
             className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:justify-center"
@@ -258,7 +262,7 @@ export function HomeHero() {
                     fetchPriority="low"
                     className="h-8 w-8 rounded-full bg-card/30 object-cover"
                   />
-                  {m.label}
+                  {text(m).label}
                 </button>
               );
             })}
@@ -269,7 +273,7 @@ export function HomeHero() {
               onClick={() => go(mood)}
               className="mt-4 inline-flex h-11 items-center gap-2 rounded-[12px] bg-card px-5 text-[15px] font-semibold text-foreground"
             >
-              Смотреть туры: {mood.label}
+              {t.home.cta}: {text(mood).label}
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : null}
@@ -280,7 +284,7 @@ export function HomeHero() {
         {HERO_MOODS.map((m, i) => (
           <Link
             key={m.key}
-            to={m.placeHref as "/tours"}
+            to={(lang === "en" ? `/en/tours?q=${encodeURIComponent(m.en.placeQuery)}` : m.placeHref) as "/tours"}
             tabIndex={i === active ? 0 : -1}
             aria-hidden={i !== active}
             className={`absolute bottom-5 left-5 inline-flex items-center gap-1.5 text-[14px] text-card hover:underline ${fade} ${
@@ -288,7 +292,7 @@ export function HomeHero() {
             }`}
           >
             <MapPin className="h-4 w-4" />
-            {m.placeLabel}
+            {text(m).placeLabel}
           </Link>
         ))}
       </div>

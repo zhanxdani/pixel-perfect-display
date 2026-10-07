@@ -1,41 +1,46 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
-import ru from "@/i18n/ru";
+import { useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
-const columns = [
-  {
-    title: ru.footer.forTourists,
-    links: [
-      { to: "/tours", label: ru.footer.links.tours },
-      { to: "/tours", label: ru.footer.links.destinations },
-      { to: "/about", label: ru.footer.links.how },
-    ],
-  },
-  {
-    title: ru.footer.forOrganizers,
-    links: [
-      { to: "/for-organizers", label: ru.footer.links.publish },
-      { to: "/for-organizers", label: ru.footer.links.pricing },
-      { to: "/register", label: ru.nav.register, search: { role: "organizer" } },
-    ],
-  },
-  {
-    title: ru.footer.about,
-    links: [
-      { to: "/about", label: ru.footer.links.aboutUs },
-      { to: "/about", label: ru.footer.links.contacts, hash: "contacts" },
-    ],
-  },
-] as const;
+// The catalog in the page's language; the other pages have only a Russian version so far.
+const footerColumns = (t: Dict, lang: SiteLang) =>
+  [
+    {
+      title: t.footer.forTourists,
+      links: [
+        { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.tours },
+        { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.destinations },
+        { to: "/about", label: t.footer.links.how },
+      ],
+    },
+    {
+      title: t.footer.forOrganizers,
+      links: [
+        { to: "/for-organizers", label: t.footer.links.publish },
+        { to: "/for-organizers", label: t.footer.links.pricing },
+        { to: "/register", label: t.nav.register, search: { role: "organizer" } },
+      ],
+    },
+    {
+      title: t.footer.about,
+      links: [
+        { to: "/about", label: t.footer.links.aboutUs },
+        { to: "/about", label: t.footer.links.contacts, hash: "contacts" },
+      ],
+    },
+  ] as const;
 
 export function SiteFooter() {
+  const lang = useLang();
+  const t = useT();
+  const columns = footerColumns(t, lang);
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">
         <div className="grid gap-12 md:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
           <div className="min-w-0">
             <Logo />
-            <p className="mt-4 max-w-xs text-[15px] text-muted-foreground">{ru.brand.tagline}</p>
+            <p className="mt-4 max-w-xs text-[15px] text-muted-foreground">{t.brand.tagline}</p>
           </div>
           {columns.map((column) => (
             <div key={column.title} className="min-w-0">
@@ -59,19 +64,19 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-8 text-[14px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>{ru.footer.copyright}</p>
+          <p>{t.footer.copyright}</p>
           <div className="flex flex-wrap gap-x-6">
             <Link
               to="/terms"
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
-              {ru.footer.terms}
+              {t.footer.terms}
             </Link>
             <Link
               to="/privacy"
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
-              {ru.footer.privacy}
+              {t.footer.privacy}
             </Link>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 /* Placeholders shaped like the content they stand in for, so the page does
@@ -12,9 +12,10 @@ export function Bone({ className }: { className?: string }) {
 }
 
 function Loading({ className, children }: { className?: string; children: ReactNode }) {
+  const t = useT();
   return (
     <div role="status" aria-busy className={className}>
-      <span className="sr-only">{ru.common.loading}</span>
+      <span className="sr-only">{t.common.loading}</span>
       {children}
     </div>
   );

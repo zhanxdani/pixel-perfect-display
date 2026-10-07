@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
-import ru from "@/i18n/ru";
+import { count, formatDateIn, useLang, useT, UNITS } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import { getImageUrl, getSrcSet, CARD_IMAGE_WIDTHS } from "@/lib/images";
-import { plural, type CatalogTour } from "@/lib/tours";
+import type { CatalogTour } from "@/lib/tours";
 import type { Destination, FeaturedReview, HomeSectionKey, TourCardData } from "@/types/carousels";
 
 /** The feed's card shape, adapted to what the existing catalog card reads. */
@@ -38,16 +38,21 @@ export function FeedTourCard({
       inCarousel
       sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 82vw"
       onClick={() =>
-        trackTourCardClick({ tourId: tour.id, source: `carousel:${sectionKey}`, position: index + 1 })
+        trackTourCardClick({
+          tourId: tour.id,
+          source: `carousel:${sectionKey}`,
+          position: index + 1,
+        })
       }
     />
   );
 }
 
 export function DestinationTile({ d }: { d: Destination }) {
+  const lang = useLang();
   return (
     <Link
-      to="/tours"
+      to={lang === "en" ? "/en/tours" : "/tours"}
       search={{ q: d.name }}
       className="group relative block aspect-[3/4] overflow-hidden rounded-[16px] bg-muted"
     >
@@ -68,27 +73,22 @@ export function DestinationTile({ d }: { d: Destination }) {
       {/* 60% and solid white text: WCAG AA (4.5:1) even over a white photo. */}
       <div className="absolute inset-x-0 bottom-0 bg-foreground/60 px-5 pb-5 pt-4 backdrop-blur-[2px]">
         <p className="text-[20px] font-bold leading-tight text-card">{d.name}</p>
-        <p className="mt-1 text-[14px] text-card">
-          {ru.home.toursCount
-            .replace("{n}", String(d.tours_count))
-            .replace("{word}", plural(d.tours_count, "тур", "тура", "туров"))}
-        </p>
+        <p className="mt-1 text-[14px] text-card">{count(lang, d.tours_count, UNITS.tour)}</p>
       </div>
     </Link>
   );
 }
 
-function formatDate(iso: string) {
-  return new Date(iso)
-    .toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
-    .replace(/\s?г\.$/, "");
-}
-
 export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
-  const name = r.tourist_name ?? ru.home.reviewAnonymous;
+  const lang = useLang();
+  const t = useT();
+  const name = r.tourist_name ?? t.home.reviewAnonymous;
   return (
     <article className="flex h-full flex-col gap-4 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
-      <div className="flex gap-0.5" aria-label={`${r.rating} из 5`}>
+      <div
+        className="flex gap-0.5"
+        aria-label={lang === "en" ? `${r.rating} out of 5` : `${r.rating} из 5`}
+      >
         {Array.from({ length: 5 }, (_, i) => (
           <Star
             key={i}
@@ -99,7 +99,12 @@ export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
       <p className="line-clamp-5 text-[15px] leading-relaxed text-foreground">{r.text}</p>
       <div className="mt-auto flex items-center gap-3 pt-2">
         {r.tourist_avatar_url ? (
-          <img src={r.tourist_avatar_url} alt="" loading="lazy" className="h-10 w-10 rounded-full object-cover" />
+          <img
+            src={r.tourist_avatar_url}
+            alt=""
+            loading="lazy"
+            className="h-10 w-10 rounded-full object-cover"
+          />
         ) : (
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-primary">
             {name.charAt(0)}
@@ -107,11 +112,11 @@ export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
         )}
         <div className="min-w-0">
           <p className="text-[14px] font-semibold text-foreground">{name}</p>
-          <p className="text-[13px] text-muted-foreground">{formatDate(r.created_at)}</p>
+          <p className="text-[13px] text-muted-foreground">{formatDateIn(lang, r.created_at)}</p>
         </div>
       </div>
       <Link
-        to="/tours/$slug"
+        to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
         params={{ slug: r.tour_slug }}
         hash="reviews"
         className="truncate text-[14px] font-semibold text-primary hover:underline"

@@ -1,11 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, MapPin, Sparkles, Star } from "lucide-react";
 import { CardPhotos } from "@/components/tours/CardPhotos";
-import ru from "@/i18n/ru";
-import { formatPrice } from "@/lib/organizer";
-import { formatDuration, type CatalogTour } from "@/lib/tours";
-
-const t = ru.catalog;
+import { formatDurationIn, formatNumberIn, formatRatingIn, useLang, useT } from "@/i18n";
+import type { CatalogTour } from "@/lib/tours";
 
 export function TourCatalogCard({
   tour,
@@ -22,9 +19,11 @@ export function TourCatalogCard({
   /** How the first photo loads: cards on screen at once — "eager", the largest one — "high". */
   imagePriority?: "high" | "eager" | "lazy";
 }) {
+  const lang = useLang();
+  const t = useT().catalog;
   return (
     <Link
-      to="/tours/$slug"
+      to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
       params={{ slug: tour.slug }}
       onClick={onClick}
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
@@ -66,13 +65,13 @@ export function TourCatalogCard({
           {tour.duration_hours ? (
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-4 w-4" />
-              {formatDuration(tour.duration_hours)}
+              {formatDurationIn(lang, tour.duration_hours)}
             </span>
           ) : null}
           {tour.total_reviews > 0 ? (
             <span className="inline-flex items-center gap-1">
               <Star className="h-4 w-4 fill-rating text-rating" />
-              {tour.average_rating.toLocaleString("ru-RU", { minimumFractionDigits: 1 })}
+              {formatRatingIn(lang, tour.average_rating)}
               <span>({tour.total_reviews})</span>
             </span>
           ) : null}
@@ -80,7 +79,7 @@ export function TourCatalogCard({
         <div className="mt-auto flex items-end justify-between gap-3 pt-2">
           <p>
             <span className="text-[20px] font-bold text-foreground">
-              {t.from.replace("{price}", formatPrice(tour.price_kgs))}
+              {t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
             </span>{" "}
             <span className="text-[13px] text-muted-foreground">{t.perPerson}</span>
           </p>

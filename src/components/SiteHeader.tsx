@@ -12,35 +12,42 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ru from "@/i18n/ru";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { isHomePath, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import { cabinetPath, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useSwitchMode } from "@/lib/mode";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { to: "/tours", label: ru.nav.tours },
-  { to: "/tours", label: ru.nav.destinations, hash: "destinations" },
-  { to: "/for-organizers", label: ru.nav.forOrganizers },
-] as const;
+// The catalog in the page's language; «For tour operators» has only a Russian page so far.
+const navLinks = (t: Dict, lang: SiteLang) =>
+  [
+    { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.tours },
+    { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.destinations, hash: "destinations" },
+    { to: "/for-organizers", label: t.nav.forOrganizers },
+  ] as const;
 
 export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isHome = pathname === "/";
+  const isHome = isHomePath(pathname);
+  const lang = useLang();
+  const t = useT();
+  const links = navLinks(t, lang);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { loading, user, profile, signOut } = useAuth();
   const cabinet = profile ? cabinetPath(profile) : null;
   const isOrganizer = !!profile?.organizer_id;
-  const mode: ActiveMode = isOrganizer && profile?.active_mode === "organizer" ? "organizer" : "tourist";
+  const mode: ActiveMode =
+    isOrganizer && profile?.active_mode === "organizer" ? "organizer" : "tourist";
   const isAdmin = !!profile?.is_admin;
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const { switchTo, pending } = useSwitchMode();
 
   const onSignOut = async () => {
     await signOut();
-    void navigate({ to: "/" });
+    void navigate({ to: lang === "en" ? "/en" : "/" });
   };
 
   useEffect(() => {
@@ -88,39 +95,40 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch inverted={transparent} className="hidden md:flex" />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
           ) : user ? (
             <>
-            {profile ? (
-              isOrganizer ? (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => void switchTo(mode === "organizer" ? "tourist" : "organizer")}
-                  className={cn(modeButtonClass(transparent), "disabled:opacity-60")}
-                >
-                  {mode === "organizer" ? ru.nav.toTouristMode : ru.nav.toOrganizerMode}
-                </button>
-              ) : (
-                <Link to="/organizer/onboarding" className={modeButtonClass(transparent)}>
-                  {ru.nav.becomeOrganizer}
-                </Link>
-              )
-            ) : null}
-            <UserMenu
-              name={profile?.name ?? user.email ?? ""}
-              email={user.email ?? ""}
-              avatarUrl={profile?.avatar_url ?? null}
-              cabinet={cabinet}
-              isOrganizer={isOrganizer}
-              isAdmin={isAdmin}
-              mode={mode}
-              newCount={newCount}
-              switching={pending}
-              onSwitch={(m) => void switchTo(m)}
-              onSignOut={onSignOut}
-            />
+              {profile ? (
+                isOrganizer ? (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => void switchTo(mode === "organizer" ? "tourist" : "organizer")}
+                    className={cn(modeButtonClass(transparent), "disabled:opacity-60")}
+                  >
+                    {mode === "organizer" ? t.nav.toTouristMode : t.nav.toOrganizerMode}
+                  </button>
+                ) : (
+                  <Link to="/organizer/onboarding" className={modeButtonClass(transparent)}>
+                    {t.nav.becomeOrganizer}
+                  </Link>
+                )
+              ) : null}
+              <UserMenu
+                name={profile?.name ?? user.email ?? ""}
+                email={user.email ?? ""}
+                avatarUrl={profile?.avatar_url ?? null}
+                cabinet={cabinet}
+                isOrganizer={isOrganizer}
+                isAdmin={isAdmin}
+                mode={mode}
+                newCount={newCount}
+                switching={pending}
+                onSwitch={(m) => void switchTo(m)}
+                onSignOut={onSignOut}
+              />
             </>
           ) : (
             <Link
@@ -132,12 +140,12 @@ export function SiteHeader() {
                   : "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
             >
-              {ru.nav.login}
+              {t.nav.login}
             </Link>
           )}
           <button
             type="button"
-            aria-label={open ? ru.nav.closeMenu : ru.nav.openMenu}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             onClick={() => setOpen((v) => !v)}
             className={cn(
               "inline-flex h-11 w-11 items-center justify-center rounded-[12px] border transition-colors duration-150 md:hidden",
@@ -154,6 +162,7 @@ export function SiteHeader() {
       {open ? (
         <div className="border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
+            <LanguageSwitch className="mb-2" />
             {links.map((link) => (
               <Link
                 key={link.label}
@@ -170,12 +179,16 @@ export function SiteHeader() {
                     to={cabinet}
                     className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
                   >
-                    {ru.nav.cabinet}
+                    {t.nav.cabinet}
                   </Link>
                 ) : null}
                 {profile ? (
                   isOrganizer ? (
-                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={ru.nav.modeLabel}>
+                    <div
+                      className="grid grid-cols-2 gap-2"
+                      role="radiogroup"
+                      aria-label={t.nav.modeLabel}
+                    >
                       {(["tourist", "organizer"] as const).map((m) => (
                         <button
                           key={m}
@@ -191,7 +204,7 @@ export function SiteHeader() {
                               : "border-border bg-card text-foreground",
                           )}
                         >
-                          {m === "organizer" ? ru.nav.modeOrganizer : ru.nav.modeTourist}
+                          {m === "organizer" ? t.nav.modeOrganizer : t.nav.modeTourist}
                           {m === "organizer" && newCount > 0 ? <NewCount count={newCount} /> : null}
                         </button>
                       ))}
@@ -201,7 +214,7 @@ export function SiteHeader() {
                       to="/organizer/onboarding"
                       className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground"
                     >
-                      {ru.nav.becomeOrganizer}
+                      {t.nav.becomeOrganizer}
                     </Link>
                   )
                 ) : null}
@@ -210,7 +223,7 @@ export function SiteHeader() {
                     to="/admin"
                     className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground"
                   >
-                    {ru.nav.adminPanel}
+                    {t.nav.adminPanel}
                   </Link>
                 ) : null}
                 <button
@@ -218,7 +231,7 @@ export function SiteHeader() {
                   onClick={onSignOut}
                   className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
                 >
-                  {ru.nav.logout}
+                  {t.nav.logout}
                 </button>
               </div>
             ) : loading ? null : (
@@ -226,7 +239,7 @@ export function SiteHeader() {
                 to="/login"
                 className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
               >
-                {ru.nav.login}
+                {t.nav.login}
               </Link>
             )}
           </nav>
@@ -270,11 +283,12 @@ function UserMenu({
   onSwitch: (mode: ActiveMode) => void;
   onSignOut: () => void;
 }) {
+  const t = useT();
   const item = "cursor-pointer rounded-[8px] px-2.5 py-2 text-[15px]";
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={ru.nav.userMenu}
+        aria-label={t.nav.userMenu}
         className="hidden rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:inline-flex"
       >
         <Avatar className="h-10 w-10 border border-border">
@@ -297,7 +311,7 @@ function UserMenu({
         {isOrganizer ? (
           <>
             <DropdownMenuLabel className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {ru.nav.modeLabel}
+              {t.nav.modeLabel}
             </DropdownMenuLabel>
             {(["tourist", "organizer"] as const).map((m) => (
               <DropdownMenuItem
@@ -310,7 +324,7 @@ function UserMenu({
               >
                 <Check className={cn("h-4 w-4", mode === m ? "text-primary" : "opacity-0")} />
                 <span className={cn(mode === m && "font-semibold text-primary")}>
-                  {m === "organizer" ? ru.nav.modeOrganizer : ru.nav.modeTourist}
+                  {m === "organizer" ? t.nav.modeOrganizer : t.nav.modeTourist}
                 </span>
                 {m === "organizer" && newCount > 0 ? (
                   <NewCount count={newCount} className="ml-auto" />
@@ -323,7 +337,7 @@ function UserMenu({
           <DropdownMenuItem asChild className={item}>
             <Link to="/organizer/onboarding">
               <UserPlus className="h-4 w-4" />
-              {ru.nav.becomeOrganizer}
+              {t.nav.becomeOrganizer}
             </Link>
           </DropdownMenuItem>
         )}
@@ -334,7 +348,7 @@ function UserMenu({
           >
             <Link to={cabinet}>
               <LayoutDashboard className="h-4 w-4" />
-              {ru.nav.cabinet}
+              {t.nav.cabinet}
             </Link>
           </DropdownMenuItem>
         ) : null}
@@ -342,7 +356,7 @@ function UserMenu({
           <DropdownMenuItem asChild className={item}>
             <Link to="/admin">
               <Shield className="h-4 w-4" />
-              {ru.nav.adminPanel}
+              {t.nav.adminPanel}
             </Link>
           </DropdownMenuItem>
         ) : null}
@@ -351,7 +365,7 @@ function UserMenu({
           className="cursor-pointer rounded-[8px] px-2.5 py-2 text-[15px]"
         >
           <LogOut className="h-4 w-4" />
-          {ru.nav.logout}
+          {t.nav.logout}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

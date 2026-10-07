@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import type { TourCardRow } from "@/types/carousels";
@@ -82,10 +83,16 @@ export function toTourCardRow(row: Record<string, unknown>): TourCardRow {
   };
 }
 
-/** All public tours, newest first (published, not deleted, organizer not blocked). */
-export async function fetchCatalogTours(): Promise<CatalogTour[]> {
+/** The catalog's cache key: Russian keeps the old one, other languages add theirs. */
+export const catalogKey = (lang: SiteLang) => (lang === "ru" ? ["catalog"] : ["catalog", lang]);
+
+/**
+ * All public tours, newest first (published, not deleted, organizer not
+ * blocked); texts and place names in `lang` (docs/i18n.md).
+ */
+export async function fetchCatalogTours(lang: SiteLang = "ru"): Promise<CatalogTour[]> {
   const { data, error } = await untypedSupabase
-    .rpc("get_tour_cards")
+    .rpc("get_tour_cards", lang === "ru" ? {} : { p_lang: lang })
     .order("published_at", { ascending: false, nullsFirst: false });
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map((row) => {
@@ -100,11 +107,37 @@ export async function fetchCatalogTours(): Promise<CatalogTour[]> {
 }
 
 /** initial: the list the route loader already fetched (server-side for the first page). */
-export function useCatalogTours(initial?: CatalogTour[] | null) {
+export function useCatalogTours(initial?: CatalogTour[] | null, lang: SiteLang = "ru") {
   return useQuery({
-    queryKey: ["catalog"],
-    queryFn: fetchCatalogTours,
+    queryKey: catalogKey(lang),
+    queryFn: () => fetchCatalogTours(lang),
     ...(initial ? { initialData: initial } : {}),
+  });
+}
+
+/**
+ * Ids of the tours matching a text query, best first: search_tours in the
+ * database (English and Russian text, place names, synonyms, near spellings).
+ */
+export async function fetchTourSearch(query: string, lang: SiteLang): Promise<string[]> {
+  const { data, error } = await untypedSupabase.rpc("search_tours", {
+    p_query: query,
+    p_lang: lang,
+    p_limit: 200,
+  });
+  if (error) throw error;
+  return ((data ?? []) as { id: string }[]).map((r) => r.id);
+}
+
+/** search_tours for the catalog's search box; off while the query is empty. */
+export function useTourSearch(query: string | undefined, lang: SiteLang) {
+  const q = (query ?? "").trim();
+  return useQuery({
+    queryKey: ["tour-search", lang, q],
+    queryFn: () => fetchTourSearch(q, lang),
+    enabled: q.length > 0,
+    staleTime: 60 * 1000,
+    placeholderData: (prev) => prev,
   });
 }
 

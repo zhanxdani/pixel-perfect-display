@@ -38,6 +38,7 @@ export const ru = {
     reviewsTitle: "Что говорят путешественники",
     toursCount: "{n} {word}",
     reviewAnonymous: "Путешественник",
+    moodsLabel: "Настроение поездки",
   },
   gallery: {
     showAll: "Показать все фото",
