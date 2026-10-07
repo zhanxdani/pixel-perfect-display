@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/components/auth/AuthForm";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { resendConfirmation } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +10,8 @@ const COOLDOWN_SECONDS = 60;
 /** Resends the sign-up confirmation email, with a cooldown between attempts. */
 export function ResendConfirmationButton({
   email,
-  label = ru.auth.checkEmail.resend,
-  sentLabel = ru.auth.checkEmail.resent,
+  label,
+  sentLabel,
   initialCooldown = 0,
   className,
 }: {
@@ -21,6 +21,9 @@ export function ResendConfirmationButton({
   initialCooldown?: number;
   className?: string;
 }) {
+  const dict = useT();
+  const resendLabel = label ?? dict.auth.checkEmail.resend;
+  const resentLabel = sentLabel ?? dict.auth.checkEmail.resent;
   const [cooldown, setCooldown] = useState(initialCooldown);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -37,10 +40,10 @@ export function ResendConfirmationButton({
     const { error } = await resendConfirmation(email);
     setLoading(false);
     if (error) {
-      setMessage({ tone: "error", text: authErrorMessage(error) });
+      setMessage({ tone: "error", text: authErrorMessage(error, dict) });
       return;
     }
-    setMessage({ tone: "ok", text: sentLabel });
+    setMessage({ tone: "ok", text: resentLabel });
     setCooldown(COOLDOWN_SECONDS);
   };
 
@@ -58,7 +61,7 @@ export function ResendConfirmationButton({
         )}
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {cooldown > 0 ? ru.auth.checkEmail.resendIn.replace("{seconds}", String(cooldown)) : label}
+        {cooldown > 0 ? dict.auth.checkEmail.resendIn.replace("{seconds}", String(cooldown)) : resendLabel}
       </button>
       {message ? (
         <span role="status" className={message.tone === "ok" ? "text-success" : "text-destructive"}>

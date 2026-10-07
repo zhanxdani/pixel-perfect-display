@@ -45,10 +45,15 @@ export async function fetchHomeFeed(lang: SiteLang = "ru"): Promise<HomeFeed> {
 }
 
 /** Public tours sharing a region or category with the tour; never the tour itself. */
-export async function fetchSimilarTours(tourId: string, limit = 8): Promise<TourCardRow[]> {
+export async function fetchSimilarTours(
+  tourId: string,
+  limit = 8,
+  lang: SiteLang = "ru",
+): Promise<TourCardRow[]> {
   const { data, error } = await untypedSupabase.rpc("get_similar_tours", {
     p_tour_id: tourId,
     p_limit: limit,
+    ...(lang === "ru" ? {} : { p_lang: lang }),
   });
   if (error) throw error;
   return ((data ?? []) as Record<string, unknown>[]).map(toTourCardRow);
@@ -59,7 +64,10 @@ export const carouselKeys = {
   /** Russian keeps the old key; other languages add theirs. */
   homeFeedIn: (lang: SiteLang) =>
     lang === "ru" ? (["home-feed"] as const) : (["home-feed", lang] as const),
-  similar: (tourId: string, limit: number) => ["similar-tours", tourId, limit] as const,
+  similar: (tourId: string, limit: number, lang: SiteLang = "ru") =>
+    lang === "ru"
+      ? (["similar-tours", tourId, limit] as const)
+      : (["similar-tours", tourId, limit, lang] as const),
 };
 
 export function useHomeFeed(lang: SiteLang = "ru") {
@@ -70,10 +78,14 @@ export function useHomeFeed(lang: SiteLang = "ru") {
   });
 }
 
-export function useSimilarTours(tourId: string | null | undefined, limit = 8) {
+export function useSimilarTours(
+  tourId: string | null | undefined,
+  limit = 8,
+  lang: SiteLang = "ru",
+) {
   return useQuery({
-    queryKey: carouselKeys.similar(tourId ?? "", limit),
-    queryFn: () => fetchSimilarTours(tourId!, limit),
+    queryKey: carouselKeys.similar(tourId ?? "", limit, lang),
+    queryFn: () => fetchSimilarTours(tourId!, limit, lang),
     enabled: !!tourId,
     staleTime: 5 * 60 * 1000,
   });

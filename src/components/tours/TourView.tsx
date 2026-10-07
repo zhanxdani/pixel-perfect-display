@@ -1,15 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Backpack, Check, ImageOff, MapPin, X } from "lucide-react";
+import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { TourReviews } from "@/components/reviews/TourReviews";
-import ru from "@/i18n/ru";
+import { formatDurationIn, useLang, useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
-import { formatDuration } from "@/lib/tours";
 import { cn } from "@/lib/utils";
-
-const tp = ru.tourPage;
 
 /**
  * The tour page body (gallery, facts, program, lists, reviews and the booking
@@ -26,9 +23,12 @@ export function TourView({
   /** The right column. Defaults to the booking card (or the preview note). */
   aside?: ReactNode;
 }) {
+  const lang = useLang();
+  const dict = useT();
+  const tp = dict.tourPage;
   const facts: { label: string; value: string }[] = [];
   if (t.duration_hours)
-    facts.push({ label: tp.facts.duration, value: formatDuration(t.duration_hours) });
+    facts.push({ label: tp.facts.duration, value: formatDurationIn(lang, t.duration_hours) });
   if (t.max_participants)
     facts.push({
       label: tp.facts.group,
@@ -40,7 +40,7 @@ export function TourView({
     });
   facts.push({
     label: tp.facts.format,
-    value: t.format === "individual" ? ru.catalog.individual : ru.catalog.group,
+    value: t.format === "individual" ? dict.catalog.individual : dict.catalog.group,
   });
   facts.push({
     label: tp.facts.difficulty,
@@ -82,9 +82,10 @@ export function TourView({
           >
             {t.title}
           </h1>
+          <TranslationNote tour={t} />
           {t.organizer ? (
             <Link
-              to="/organizers/$slug"
+              to={lang === "en" ? "/en/organizers/$slug" : "/organizers/$slug"}
               params={{ slug: t.organizer.slug }}
               className="mt-2 inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
             >
@@ -176,6 +177,30 @@ export function TourView({
         </aside>
       </div>
     </>
+  );
+}
+
+/**
+ * Where the texts come from, on pages in another language (get_tour_page):
+ * an automatic translation, or the original when there is no translation.
+ */
+function TranslationNote({ tour }: { tour: PublicTour }) {
+  const lang = useLang();
+  const t = useT();
+  const i = tour.i18n;
+  if (!i) return null;
+  const text =
+    i.is_translated && i.translation_source === "auto"
+      ? t.tourPage.translatedAuto
+      : !i.is_translated && i.original_language !== lang
+        ? t.tourPage.originalNote.replace("{lang}", t.langNames[i.original_language])
+        : null;
+  if (!text) return null;
+  return (
+    <p className="mt-2 flex w-fit items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[13px] font-medium text-muted-foreground">
+      <Languages className="h-3.5 w-3.5" />
+      {text}
+    </p>
   );
 }
 

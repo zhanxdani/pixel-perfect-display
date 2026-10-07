@@ -1,26 +1,34 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import { OrganizerPageView } from "@/components/organizer/OrganizerPageView";
 import ru from "@/i18n/ru";
-import { seo } from "@/lib/seo";
+import { fetchOrganizerPage, useOrganizerPage } from "@/lib/organizer";
+import { alternates, seo } from "@/lib/seo";
 
+// The public organizer page (get_organizer_page, docs/i18n.md).
 export const Route = createFileRoute("/organizers/$slug")({
-  head: ({ params }) => ({
-    meta: seo({
-      title: "Организатор туров — Tourricon",
-      description: ru.pages.organizer.description,
-      path: `/organizers/${params.slug}`,
-    }),
-  }),
+  loader: async ({ params }) => {
+    try {
+      return { page: await fetchOrganizerPage(params.slug, "ru") };
+    } catch {
+      return { page: null };
+    }
+  },
+  head: ({ loaderData, params }) => {
+    const o = loaderData?.page?.organizer;
+    return {
+      meta: seo({
+        title: o ? `${o.display_name} — туры на Tourricon` : "Организатор туров — Tourricon",
+        description: o?.description?.slice(0, 200) || ru.pages.organizer.description,
+        path: `/organizers/${params.slug}`,
+        image: o?.logo_url ?? null,
+      }),
+      links: alternates(`/organizers/${params.slug}`, "ru"),
+    };
+  },
   component: OrganizerPage,
 });
 
 function OrganizerPage() {
   const { slug } = Route.useParams();
-  return (
-    <PlaceholderPage
-      eyebrow={slug}
-      title={ru.pages.organizer.title}
-      description={ru.pages.organizer.description}
-    />
-  );
+  return <OrganizerPageView page={useOrganizerPage(slug, "ru", Route.useLoaderData().page)} />;
 }

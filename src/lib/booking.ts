@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { dictionary, type SiteLang } from "@/i18n";
+import { dbErrorMessage } from "@/i18n/errors";
 import ru from "@/i18n/ru";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
+import { untypedSupabase } from "@/lib/tours";
+import type { Lang, TourPage } from "@/types/i18n";
 
 export type BookingStatus = "new" | "accepted" | "rejected" | "completed" | "cancelled";
 
@@ -31,6 +35,13 @@ export type PublicTour = {
   what_to_bring: string[];
   days: { day_number: number; title: string | null; description: string | null }[];
   locations: string[];
+  /** Set by get_tour_page (other languages): where the texts come from. */
+  i18n?: {
+    is_translated: boolean;
+    translation_source: "organizer" | "auto" | null;
+    original_language: Lang;
+    content_language: Lang;
+  };
 };
 
 export const BOOKING_STATUSES: BookingStatus[] = [
@@ -145,6 +156,72 @@ export async function fetchPublicTour(
       .map((l) => l.locations?.name_ru)
       .filter((n): n is string => !!n),
   };
+}
+
+/**
+ * The tour page in a language (get_tour_page, docs/i18n.md), in the shape the
+ * page reads: texts from the translation when there is one, the original
+ * otherwise; place names in that language. null when there is no such tour
+ * or it is not visible.
+ */
+export async function fetchTourPage(slug: string, lang: SiteLang): Promise<PublicTour | null> {
+  const { data, error } = await untypedSupabase.rpc("get_tour_page", {
+    p_slug: slug,
+    p_lang: lang,
+  });
+  if (error) throw error;
+  const page = data as TourPage | null;
+  if (!page) return null;
+  const t = page.tour;
+  return {
+    id: t.id,
+    slug: t.slug,
+    title: t.title,
+    short_description: t.short_description,
+    description: t.description,
+    price_kgs: Number(t.price_kgs),
+    max_participants: t.max_participants,
+    duration_hours: t.duration_hours,
+    status: t.status,
+    cover_url: page.photos[0] ?? null,
+    photos: page.photos,
+    organizer: {
+      id: page.organizer.id,
+      display_name: page.organizer.display_name,
+      slug: page.organizer.slug,
+      logo_url: page.organizer.logo_url,
+    },
+    format: t.format,
+    min_participants: t.min_participants,
+    difficulty: t.difficulty,
+    min_age: t.min_age,
+    start_point: t.start_point,
+    end_point: t.end_point,
+    requirements: t.requirements,
+    included: t.included ?? [],
+    not_included: t.not_included ?? [],
+    what_to_bring: t.what_to_bring ?? [],
+    days: page.days.map((d) => ({
+      day_number: d.day_number,
+      title: d.title,
+      description: d.description,
+    })),
+    locations: page.locations.map((l) => l.name),
+    i18n: {
+      is_translated: t.is_translated,
+      translation_source: t.translation_source,
+      original_language: t.original_language,
+      content_language: t.content_language,
+    },
+  };
+}
+
+export function useTourPage(slug: string, lang: SiteLang, initial?: PublicTour | null) {
+  return useQuery({
+    queryKey: [...keys.tour(slug), lang],
+    queryFn: () => fetchTourPage(slug, lang),
+    ...(initial ? { initialData: initial } : {}),
+  });
 }
 
 /**
@@ -431,11 +508,10 @@ export function useCreateBooking() {
   });
 }
 
-/** create_booking raises errors with a machine-readable `hint`. */
-export function bookingErrorMessage(error: unknown): string {
-  const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const messages: Record<string, string> = ru.booking.errors;
-  return messages[hint] ?? ru.auth.errors.generic;
+/** create_booking errors: Russian by `hint` (as always), other languages by the stable code. */
+export function bookingErrorMessage(error: unknown, lang: SiteLang = "ru"): string {
+  const t = dictionary(lang);
+  return dbErrorMessage(error, lang, t.booking.errors, t.auth.errors.generic);
 }
 
 /** Tomorrow at local midnight — the earliest selectable date. */

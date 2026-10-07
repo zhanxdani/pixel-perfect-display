@@ -11,12 +11,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import { formatNumberIn, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
-import { formatPrice } from "@/lib/organizer";
-
-const t = ru.booking;
 
 const primaryButton =
   "inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
@@ -25,6 +22,9 @@ const secondaryButton =
 
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
+  const lang = useLang();
+  const dict = useT();
+  const t = dict.booking;
   const { loading, user, profile } = useAuth();
   const href = useRouterState({ select: (s) => s.location.href });
   const [guestOpen, setGuestOpen] = useState(false);
@@ -105,7 +105,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
     <div className="flex flex-col gap-5 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
       <div>
         <p className="text-[28px] font-bold leading-tight text-foreground">
-          {formatPrice(tour.price_kgs)} сом
+          {dict.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
         </p>
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
       </div>
@@ -118,10 +118,18 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
             <DialogDescription className="text-[15px]">{t.guestText}</DialogDescription>
           </DialogHeader>
           <div className="mt-2 flex flex-col gap-3">
-            <Link to="/login" search={{ redirect: href }} className={primaryButton}>
+            <Link
+              to={lang === "en" ? "/en/login" : "/login"}
+              search={{ redirect: href }}
+              className={primaryButton}
+            >
               {t.login}
             </Link>
-            <Link to="/register" search={{ redirect: href }} className={secondaryButton}>
+            <Link
+              to={lang === "en" ? "/en/register" : "/register"}
+              search={{ redirect: href }}
+              className={secondaryButton}
+            >
               {t.register}
             </Link>
           </div>

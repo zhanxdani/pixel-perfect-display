@@ -4,20 +4,17 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { ReportDialog } from "@/components/reviews/ReportDialog";
-import ru from "@/i18n/ru";
+import { count, formatDateIn, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyReportedReviewIds, useTourReviews } from "@/lib/reviews";
-import { plural } from "@/lib/tours";
 
-const t = ru.reviews;
-const longDate = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+const REVIEW_UNIT = { ru: ["отзыв", "отзыва", "отзывов"], en: ["review", "reviews"] } as const;
 
 /** Published reviews of a tour; signed-in visitors can report a review. */
 export function TourReviews({ tourId }: { tourId: string }) {
+  const lang = useLang();
+  const dict = useT();
+  const t = dict.reviews;
   const { user } = useAuth();
   const reviews = useTourReviews(tourId);
   const reported = useMyReportedReviewIds();
@@ -33,9 +30,12 @@ export function TourReviews({ tourId }: { tourId: string }) {
         {list.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 text-[17px] font-semibold text-foreground">
             <Star className="h-5 w-5 fill-rating text-rating" />
-            {avg.toLocaleString("ru-RU", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            {avg.toLocaleString(lang === "en" ? "en-US" : "ru-RU", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}
             <span className="font-normal text-muted-foreground">
-              · {list.length} {plural(list.length, "отзыв", "отзыва", "отзывов")}
+              · {count(lang, list.length, REVIEW_UNIT)}
             </span>
           </span>
         ) : null}
@@ -66,7 +66,7 @@ export function TourReviews({ tourId }: { tourId: string }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <time dateTime={r.created_at} className="text-[14px] text-muted-foreground">
-                          {longDate.format(new Date(r.created_at))}
+                          {formatDateIn(lang, r.created_at)}
                         </time>
                         {user ? (
                           <button
@@ -85,8 +85,17 @@ export function TourReviews({ tourId }: { tourId: string }) {
                       </div>
                     </header>
                     {r.text ? (
-                      <p className="mt-3 whitespace-pre-line text-[15px] text-foreground">
+                      <p
+                        lang={r.language}
+                        className="mt-3 whitespace-pre-line text-[15px] text-foreground"
+                      >
                         {r.text}
+                      </p>
+                    ) : null}
+                    {/* Reviews are never translated: say so when the page is in another language. */}
+                    {r.text && r.language && r.language !== lang ? (
+                      <p className="mt-2 text-[13px] text-muted-foreground">
+                        {t.inLanguage.replace("{lang}", dict.langNames[r.language])}
                       </p>
                     ) : null}
                     {r.organizer_reply ? (

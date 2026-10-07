@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, ImageOff, Images, X } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,7 @@ const FIRST_PHOTO_SIZES = "(min-width: 1024px) 420px, (min-width: 768px) 50vw, 1
 
 /** Tour page photos: large photo + 2×2 grid on desktop, swipeable on mobile, full-screen lightbox. */
 export function TourGallery({ photos, title }: { photos: string[]; title: string }) {
+  const dict = useT();
   const [open, setOpen] = useState<number | null>(null);
   // The photo that opened the lightbox gets the focus back when it closes.
   const opener = useRef<HTMLElement | null>(null);
@@ -80,7 +81,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
                 <button
                   type="button"
                   onClick={(e) => openAt(i, e.currentTarget)}
-                  aria-label={ru.gallery.photo.replace("{n}", String(i + 1))}
+                  aria-label={dict.gallery.photo.replace("{n}", String(i + 1))}
                   className="block aspect-[4/3] w-full bg-muted"
                 >
                   <Img url={url} eager={i === 0} sizes={i === 0 ? FIRST_PHOTO_SIZES : "100vw"} alt={i === 0 ? title : ""} />
@@ -106,7 +107,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
         <button
           type="button"
           onClick={(e) => openAt(0, e.currentTarget)}
-          aria-label={ru.gallery.photo.replace("{n}", "1")}
+          aria-label={dict.gallery.photo.replace("{n}", "1")}
           className={cn("bg-muted", tiles.length > 0 && "col-span-2 row-span-2")}
         >
           <Img url={photos[0]!} eager sizes={FIRST_PHOTO_SIZES} alt={title} className="transition-opacity duration-150 hover:opacity-90" />
@@ -119,7 +120,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
               <button
                 type="button"
                 onClick={(e) => openAt(i, e.currentTarget)}
-                aria-label={ru.gallery.photo.replace("{n}", String(i + 1))}
+                aria-label={dict.gallery.photo.replace("{n}", String(i + 1))}
                 className="block h-full w-full"
               >
                 <Img url={url} sizes="(min-width: 1024px) 210px, 25vw" className="transition-opacity duration-150 hover:opacity-90" />
@@ -131,7 +132,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
                   className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 py-1.5 text-[13px] font-semibold text-foreground shadow-sm hover:bg-muted"
                 >
                   <Images className="h-4 w-4" strokeWidth={1.5} />
-                  {ru.gallery.showAll}
+                  {dict.gallery.showAll}
                 </button>
               ) : null}
             </div>
@@ -157,6 +158,7 @@ function Lightbox({
   onIndex: (i: number | null) => void;
   returnFocus: { current: HTMLElement | null };
 }) {
+  const dict = useT();
   const n = photos.length;
   const start = useRef<number | null>(null);
   const go = useCallback(
@@ -205,20 +207,20 @@ function Lightbox({
               src={getImageUrl(photos[index]!, { width: 1600 })}
               srcSet={getSrcSet(photos[index]!, GALLERY_IMAGE_WIDTHS)}
               sizes="100vw"
-              alt={ru.gallery.photo.replace("{n}", String(index + 1))}
+              alt={dict.gallery.photo.replace("{n}", String(index + 1))}
               className="max-h-[86vh] max-w-[92vw] select-none object-contain"
               draggable={false}
             />
           ) : null}
-          <Dialog.Close aria-label={ru.gallery.close} className={cn(btn, "right-4 top-4")}>
+          <Dialog.Close aria-label={dict.gallery.close} className={cn(btn, "right-4 top-4")}>
             <X className="h-5 w-5" strokeWidth={1.5} />
           </Dialog.Close>
           {n > 1 ? (
             <>
-              <button type="button" aria-label={ru.carousel.prev} onClick={() => go(-1)} className={cn(btn, "left-4 top-1/2 -translate-y-1/2")}>
+              <button type="button" aria-label={dict.carousel.prev} onClick={() => go(-1)} className={cn(btn, "left-4 top-1/2 -translate-y-1/2")}>
                 <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
               </button>
-              <button type="button" aria-label={ru.carousel.next} onClick={() => go(1)} className={cn(btn, "right-4 top-1/2 -translate-y-1/2")}>
+              <button type="button" aria-label={dict.carousel.next} onClick={() => go(1)} className={cn(btn, "right-4 top-1/2 -translate-y-1/2")}>
                 <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
               </button>
               <span className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[14px] font-semibold text-card">

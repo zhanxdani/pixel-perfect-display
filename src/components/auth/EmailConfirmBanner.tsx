@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 
 /**
@@ -15,6 +15,7 @@ export function EmailConfirmBanner() {
 }
 
 function Banner({ email }: { email: string }) {
+  const dict = useT();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,11 +36,11 @@ function Banner({ email }: { email: string }) {
     <div ref={ref} className="bg-card text-foreground">
       <div className="border-b border-warning/30 bg-warning/10">
         <div className="container-page flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-1.5 text-center text-[14px]">
-          <span className="font-medium">{ru.auth.banner.text}</span>
+          <span className="font-medium">{dict.auth.banner.text}</span>
           <ResendConfirmationButton
             email={email}
-            label={ru.auth.banner.resend}
-            sentLabel={ru.auth.banner.sent}
+            label={dict.auth.banner.resend}
+            sentLabel={dict.auth.banner.sent}
           />
         </div>
       </div>

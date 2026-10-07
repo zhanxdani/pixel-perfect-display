@@ -49,8 +49,14 @@ export function localePath(lang: SiteLang, path: string): string {
 /** The home page in any language. */
 export const isHomePath = (pathname: string) => stripLang(pathname) === "/";
 
-/** Pages that already have an English version (stage 1: home and catalog). */
-const ENGLISH_PAGES = [/^\/$/, /^\/tours\/?$/];
+/** Pages that have an English version: home, catalog, tour and organizer pages, sign-in. */
+const ENGLISH_PAGES = [
+  /^\/$/,
+  /^\/tours\/?$/,
+  /^\/tours\/[^/]+\/?$/,
+  /^\/organizers\/[^/]+\/?$/,
+  /^\/(login|register|forgot-password|reset-password)\/?$/,
+];
 export const hasEnglishPage = (path: string) => ENGLISH_PAGES.some((re) => re.test(path));
 
 export function useLang(): SiteLang {
