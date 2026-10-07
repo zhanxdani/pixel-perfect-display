@@ -33,6 +33,10 @@ import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as EnIndexRouteImport } from './routes/en.index'
+import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
+import { Route as EnLoginRouteImport } from './routes/en.login'
+import { Route as EnRegisterRouteImport } from './routes/en.register'
+import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
@@ -42,6 +46,7 @@ import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderat
 import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
+import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
 import { Route as EnToursIndexRouteImport } from './routes/en.tours.index'
 import { Route as EnToursSlugRouteImport } from './routes/en.tours.$slug'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
@@ -173,6 +178,26 @@ const EnIndexRoute = EnIndexRouteImport.update({
   path: '/en/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnForgotPasswordRoute = EnForgotPasswordRouteImport.update({
+  id: '/en/forgot-password',
+  path: '/en/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnLoginRoute = EnLoginRouteImport.update({
+  id: '/en/login',
+  path: '/en/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnRegisterRoute = EnRegisterRouteImport.update({
+  id: '/en/register',
+  path: '/en/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnResetPasswordRoute = EnResetPasswordRouteImport.update({
+  id: '/en/reset-password',
+  path: '/en/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
   id: '/_cabinet',
   getParentRoute: () => OrganizerRoute,
@@ -216,6 +241,11 @@ const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
   id: '/tours/$tourId',
   path: '/tours/$tourId',
   getParentRoute: () => AdminRoute,
+} as any)
+const EnOrganizersSlugRoute = EnOrganizersSlugRouteImport.update({
+  id: '/en/organizers/$slug',
+  path: '/en/organizers/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const EnToursIndexRoute = EnToursIndexRouteImport.update({
   id: '/en/tours/',
@@ -294,6 +324,10 @@ export interface FileRoutesByFullPath {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/login': typeof EnLoginRoute
+  '/en/register': typeof EnRegisterRoute
+  '/en/reset-password': typeof EnResetPasswordRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -303,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/tours/': typeof ToursIndexRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
@@ -336,6 +371,10 @@ export interface FileRoutesByTo {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/login': typeof EnLoginRoute
+  '/en/register': typeof EnRegisterRoute
+  '/en/reset-password': typeof EnResetPasswordRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -345,6 +384,7 @@ export interface FileRoutesByTo {
   '/tours': typeof ToursIndexRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
@@ -380,6 +420,10 @@ export interface FileRoutesById {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/login': typeof EnLoginRoute
+  '/en/register': typeof EnRegisterRoute
+  '/en/reset-password': typeof EnResetPasswordRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -390,6 +434,7 @@ export interface FileRoutesById {
   '/tours/': typeof ToursIndexRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
@@ -427,6 +472,10 @@ export interface FileRouteTypes {
     | '/admin/references'
     | '/admin/reviews'
     | '/admin/users'
+    | '/en/forgot-password'
+    | '/en/login'
+    | '/en/register'
+    | '/en/reset-password'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -436,6 +485,7 @@ export interface FileRouteTypes {
     | '/tours/'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/organizer/bookings'
     | '/organizer/plan'
@@ -469,6 +519,10 @@ export interface FileRouteTypes {
     | '/admin/references'
     | '/admin/reviews'
     | '/admin/users'
+    | '/en/forgot-password'
+    | '/en/login'
+    | '/en/register'
+    | '/en/reset-password'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -478,6 +532,7 @@ export interface FileRouteTypes {
     | '/tours'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/organizer/bookings'
     | '/organizer/plan'
@@ -512,6 +567,10 @@ export interface FileRouteTypes {
     | '/admin/references'
     | '/admin/reviews'
     | '/admin/users'
+    | '/en/forgot-password'
+    | '/en/login'
+    | '/en/register'
+    | '/en/reset-password'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -522,6 +581,7 @@ export interface FileRouteTypes {
     | '/tours/'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/organizer/_cabinet/bookings'
     | '/organizer/_cabinet/plan'
@@ -549,10 +609,15 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  EnForgotPasswordRoute: typeof EnForgotPasswordRoute
+  EnLoginRoute: typeof EnLoginRoute
+  EnRegisterRoute: typeof EnRegisterRoute
+  EnResetPasswordRoute: typeof EnResetPasswordRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   ToursSlugRoute: typeof ToursSlugRoute
   EnIndexRoute: typeof EnIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
+  EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnToursSlugRoute: typeof EnToursSlugRoute
   EnToursIndexRoute: typeof EnToursIndexRoute
 }
@@ -727,6 +792,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/forgot-password': {
+      id: '/en/forgot-password'
+      path: '/en/forgot-password'
+      fullPath: '/en/forgot-password'
+      preLoaderRoute: typeof EnForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/login': {
+      id: '/en/login'
+      path: '/en/login'
+      fullPath: '/en/login'
+      preLoaderRoute: typeof EnLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/register': {
+      id: '/en/register'
+      path: '/en/register'
+      fullPath: '/en/register'
+      preLoaderRoute: typeof EnRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/reset-password': {
+      id: '/en/reset-password'
+      path: '/en/reset-password'
+      fullPath: '/en/reset-password'
+      preLoaderRoute: typeof EnResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/_cabinet': {
       id: '/organizer/_cabinet'
       path: ''
@@ -789,6 +882,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/tours/$tourId'
       preLoaderRoute: typeof AdminToursTourIdRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/en/organizers/$slug': {
+      id: '/en/organizers/$slug'
+      path: '/en/organizers/$slug'
+      fullPath: '/en/organizers/$slug'
+      preLoaderRoute: typeof EnOrganizersSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/en/tours/': {
       id: '/en/tours/'
@@ -962,10 +1062,15 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  EnForgotPasswordRoute: EnForgotPasswordRoute,
+  EnLoginRoute: EnLoginRoute,
+  EnRegisterRoute: EnRegisterRoute,
+  EnResetPasswordRoute: EnResetPasswordRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   ToursSlugRoute: ToursSlugRoute,
   EnIndexRoute: EnIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
+  EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnToursSlugRoute: EnToursSlugRoute,
   EnToursIndexRoute: EnToursIndexRoute,
 }

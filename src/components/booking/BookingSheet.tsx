@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { ru as ruLocale } from "date-fns/locale";
+import { enUS, ru as ruLocale } from "date-fns/locale";
 import { CalendarDays, CircleCheck, Minus, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, FormAlert, SubmitButton, TextInput, isEmail } from "@/components/auth/AuthForm";
@@ -14,7 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import ru from "@/i18n/ru";
+import { formatNumberIn, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
@@ -24,11 +24,9 @@ import {
   useCreateBooking,
   type PublicTour,
 } from "@/lib/booking";
-import { formatPrice } from "@/lib/organizer";
 import { isPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
-const t = ru.booking;
 const COMMENT_MAX = 1000;
 
 type Errors = Partial<Record<"name" | "phone" | "email" | "date" | "comment", string>>;
@@ -42,6 +40,10 @@ export function BookingSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const lang = useLang();
+  const dict = useT();
+  const t = dict.booking;
+  const dateLocale = lang === "en" ? enUS : ruLocale;
   const { user, profile } = useAuth();
   const create = useCreateBooking();
   const max = tour.max_participants ?? DEFAULT_MAX_PARTICIPANTS;
@@ -71,10 +73,10 @@ export function BookingSheet({
     e.preventDefault();
     setFormError(null);
     const next: Errors = {};
-    if (!name.trim()) next.name = ru.auth.errors.nameRequired;
-    if (!phone.trim()) next.phone = ru.cabinet.organizer.form.phoneRequired;
-    else if (!isPhone(phone)) next.phone = ru.cabinet.account.profile.info.phoneInvalid;
-    if (email.trim() && !isEmail(email)) next.email = ru.auth.errors.emailInvalid;
+    if (!name.trim()) next.name = dict.auth.errors.nameRequired;
+    if (!phone.trim()) next.phone = t.phoneRequired;
+    else if (!isPhone(phone)) next.phone = t.phoneInvalid;
+    if (email.trim() && !isEmail(email)) next.email = dict.auth.errors.emailInvalid;
     if (!date) next.date = t.dateRequired;
     if (comment.trim().length > COMMENT_MAX) next.comment = t.commentTooLong;
     setErrors(next);
@@ -92,8 +94,8 @@ export function BookingSheet({
       });
       setSent(true);
     } catch (err) {
-      setFormError(bookingErrorMessage(err));
-      toast.error(bookingErrorMessage(err));
+      setFormError(bookingErrorMessage(err, lang));
+      toast.error(bookingErrorMessage(err, lang));
     }
   };
 
@@ -160,7 +162,7 @@ export function BookingSheet({
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder={ru.cabinet.account.profile.info.phonePlaceholder}
+                  placeholder={t.phonePlaceholder}
                   value={phone}
                   maxLength={24}
                   onChange={(e) => setPhone(e.target.value)}
@@ -192,7 +194,7 @@ export function BookingSheet({
                       )}
                     >
                       {date
-                        ? format(date, "d MMMM yyyy, EEEE", { locale: ruLocale })
+                        ? format(date, lang === "en" ? "EEEE, MMMM d, yyyy" : "d MMMM yyyy, EEEE", { locale: dateLocale })
                         : t.datePlaceholder}
                       <CalendarDays className="h-5 w-5 text-muted-foreground" />
                     </button>
@@ -200,7 +202,7 @@ export function BookingSheet({
                   <PopoverContent align="start" className="w-auto rounded-[12px] p-0">
                     <Calendar
                       mode="single"
-                      locale={ruLocale}
+                      locale={dateLocale}
                       weekStartsOn={1}
                       selected={date}
                       defaultMonth={date ?? tomorrow()}
@@ -266,8 +268,8 @@ export function BookingSheet({
                 <p className="text-[17px] font-bold text-foreground">
                   {t.summary
                     .replace("{count}", String(count))
-                    .replace("{price}", formatPrice(tour.price_kgs))
-                    .replace("{total}", formatPrice(total))}
+                    .replace("{price}", formatNumberIn(lang, tour.price_kgs))
+                    .replace("{total}", formatNumberIn(lang, total))}
                 </p>
                 <p className="text-[14px] text-muted-foreground">{t.payDirect}</p>
               </div>

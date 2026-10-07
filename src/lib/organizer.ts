@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
+import type { SiteLang } from "@/i18n";
+import { toTourCardRow, untypedSupabase } from "@/lib/tours";
+import type { OrganizerPage } from "@/types/i18n";
 
 export type OrganizerProfile = Database["public"]["Tables"]["organizer_profiles"]["Row"];
 export type OrganizerProfileInput = Pick<
@@ -224,4 +227,36 @@ export function logoPathFromUrl(url: string | null): string | undefined {
 
 export function formatPrice(kgs: number) {
   return new Intl.NumberFormat("ru-RU").format(kgs);
+}
+
+/* ---------------- Public organizer page ---------------- */
+
+/**
+ * The public organizer page in a language (get_organizer_page,
+ * docs/i18n.md): profile, rating, public tours as cards, latest reviews.
+ * null when there is no such organizer or it is blocked.
+ */
+export async function fetchOrganizerPage(
+  slug: string,
+  lang: SiteLang,
+): Promise<OrganizerPage | null> {
+  const { data, error } = await untypedSupabase.rpc("get_organizer_page", {
+    p_slug: slug,
+    ...(lang === "ru" ? {} : { p_lang: lang }),
+  });
+  if (error) throw error;
+  const page = data as OrganizerPage | null;
+  if (!page) return null;
+  return {
+    ...page,
+    tours: page.tours.map((c) => toTourCardRow(c as unknown as Record<string, unknown>)),
+  };
+}
+
+export function useOrganizerPage(slug: string, lang: SiteLang, initial?: OrganizerPage | null) {
+  return useQuery({
+    queryKey: ["organizer-page", slug, lang],
+    queryFn: () => fetchOrganizerPage(slug, lang),
+    ...(initial ? { initialData: initial } : {}),
+  });
 }

@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { clearOAuthIntent, signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
 
@@ -18,6 +18,7 @@ export function GoogleButton({
   note?: ReactNode;
   className?: string;
 }) {
+  const dict = useT();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +34,7 @@ export function GoogleButton({
       // takes the user on, as after an email sign-in.
       clearOAuthIntent();
     } else {
-      setError(result.status === "cancelled" ? ru.auth.google.cancelled : ru.auth.google.failed);
+      setError(result.status === "cancelled" ? dict.auth.google.cancelled : dict.auth.google.failed);
     }
   };
 
@@ -58,7 +59,7 @@ export function GoogleButton({
       </div>
       <div className="flex items-center gap-3 text-[14px] text-muted-foreground" aria-hidden="true">
         <span className="h-px flex-1 bg-border" />
-        {ru.auth.google.or}
+        {dict.auth.google.or}
         <span className="h-px flex-1 bg-border" />
       </div>
     </div>

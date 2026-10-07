@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Lang } from "@/types/i18n";
 import { supabase } from "@/integrations/supabase/client";
-import ru from "@/i18n/ru";
+import { dictionary, type SiteLang } from "@/i18n";
+import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import type { MyBooking } from "@/lib/booking";
 import { sortMedia } from "@/lib/tours";
@@ -35,6 +37,8 @@ export type PublicReview = {
   organizer_reply: string | null;
   created_at: string;
   author_name: string | null;
+  /** The language the review is written in (reviews are never translated). */
+  language?: Lang;
 };
 
 export function canReview(b: MyBooking, reviewed: Set<string> | undefined) {
@@ -92,7 +96,7 @@ export function useTourReviews(tourId: string | undefined) {
         _limit: 100,
       });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as PublicReview[];
     },
   });
 }
@@ -185,8 +189,7 @@ export function useReportReview() {
 }
 
 /** Review functions raise errors with a machine-readable `hint`. */
-export function reviewErrorMessage(error: unknown): string {
-  const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const messages: Record<string, string> = ru.reviews.errors;
-  return messages[hint] ?? ru.auth.errors.generic;
+export function reviewErrorMessage(error: unknown, lang: SiteLang = "ru"): string {
+  const t = dictionary(lang);
+  return dbErrorMessage(error, lang, t.reviews.errors, t.auth.errors.generic);
 }

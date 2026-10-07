@@ -1,9 +1,8 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-const labels = ru.reviews.ratingLabels;
 
 /** Large 1–5 star picker with a word label for the hovered / chosen value. */
 export function StarRatingInput({
@@ -15,13 +14,15 @@ export function StarRatingInput({
   onChange: (v: number) => void;
   invalid?: boolean;
 }) {
+  const dict = useT();
+  const labels = dict.reviews.ratingLabels;
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   return (
     <div className="flex flex-col items-center gap-2">
       <div
         role="radiogroup"
-        aria-label={ru.reviews.ratingLabel}
+        aria-label={dict.reviews.ratingLabel}
         className="flex gap-1"
         onMouseLeave={() => setHover(0)}
       >
@@ -58,7 +59,7 @@ export function StarRatingInput({
           shown ? "text-foreground" : "text-muted-foreground",
         )}
       >
-        {shown ? labels[shown - 1] : ru.reviews.ratingLabel}
+        {shown ? labels[shown - 1] : dict.reviews.ratingLabel}
       </span>
     </div>
   );

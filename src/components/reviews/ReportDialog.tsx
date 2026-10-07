@@ -8,11 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 import { reviewErrorMessage, useReportReview, type ReportReason } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 
-const t = ru.reviews;
 const REASONS: ReportReason[] = ["insult", "spam", "off_topic", "other"];
 
 export function ReportDialog({
@@ -22,6 +21,7 @@ export function ReportDialog({
   reviewId: string | null;
   onClose: () => void;
 }) {
+  const t = useT().reviews;
   const report = useReportReview();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [comment, setComment] = useState("");

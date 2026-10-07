@@ -1,6 +1,7 @@
 import { Reply, Star } from "lucide-react";
 import { useState } from "react";
 import { ReplyForm } from "@/components/reviews/ReplyForm";
+import { useLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import type { OrganizerReview } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
@@ -13,8 +14,12 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 });
 
 export function Stars({ value, className }: { value: number; className?: string }) {
+  const lang = useLang();
   return (
-    <span className={cn("inline-flex gap-0.5", className)} aria-label={`${value} из 5`}>
+    <span
+      className={cn("inline-flex gap-0.5", className)}
+      aria-label={lang === "en" ? `${value} out of 5` : `${value} из 5`}
+    >
       {[1, 2, 3, 4, 5].map((i) => (
         <Star
           key={i}

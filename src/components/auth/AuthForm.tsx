@@ -1,5 +1,6 @@
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { forwardRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useT, type Dict } from "@/i18n";
 import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +82,7 @@ TextInput.displayName = "TextInput";
 export const PasswordInput = forwardRef<HTMLInputElement, Omit<ComponentProps<"input">, "type">>(
   ({ className, ...props }, ref) => {
     const [visible, setVisible] = useState(false);
+    const dict = useT();
     return (
       <div className="relative">
         <input
@@ -92,7 +94,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<ComponentProps<"i
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? ru.auth.fields.hidePassword : ru.auth.fields.showPassword}
+          aria-label={visible ? dict.auth.fields.hidePassword : dict.auth.fields.showPassword}
           aria-pressed={visible}
           className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-[12px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
         >
@@ -148,24 +150,27 @@ export function FormAlert({
   );
 }
 
-/** Map Supabase auth errors to user-facing Russian messages. */
-export function authErrorMessage(error: {
-  message?: string | undefined;
-  code?: string | undefined;
-  status?: number | undefined;
-}) {
+/** Map Supabase auth errors to user-facing messages (Russian unless a dictionary is given). */
+export function authErrorMessage(
+  error: {
+    message?: string | undefined;
+    code?: string | undefined;
+    status?: number | undefined;
+  },
+  dict: Dict = ru,
+) {
   const code = error.code ?? "";
   const msg = (error.message ?? "").toLowerCase();
   if (code === "invalid_credentials" || msg.includes("invalid login credentials"))
-    return ru.auth.errors.invalidCredentials;
+    return dict.auth.errors.invalidCredentials;
   if (code === "email_not_confirmed" || msg.includes("email not confirmed"))
-    return ru.auth.errors.emailNotConfirmed;
+    return dict.auth.errors.emailNotConfirmed;
   if (code === "user_already_exists" || msg.includes("already registered"))
-    return ru.auth.errors.userExists;
-  if (code === "weak_password") return ru.auth.errors.weakPassword;
-  if (code === "user_banned" || msg.includes("user is banned")) return ru.auth.errors.banned;
-  if (code.includes("rate_limit") || error.status === 429) return ru.auth.errors.rateLimit;
-  return ru.auth.errors.generic;
+    return dict.auth.errors.userExists;
+  if (code === "weak_password") return dict.auth.errors.weakPassword;
+  if (code === "user_banned" || msg.includes("user is banned")) return dict.auth.errors.banned;
+  if (code.includes("rate_limit") || error.status === 429) return dict.auth.errors.rateLimit;
+  return dict.auth.errors.generic;
 }
 
 export const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

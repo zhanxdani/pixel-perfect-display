@@ -132,7 +132,7 @@ export function SiteHeader() {
             </>
           ) : (
             <Link
-              to="/login"
+              to={lang === "en" ? "/en/login" : "/login"}
               className={cn(
                 "hidden rounded-[12px] px-4 py-2.5 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
                 transparent
@@ -236,7 +236,7 @@ export function SiteHeader() {
               </div>
             ) : loading ? null : (
               <Link
-                to="/login"
+                to={lang === "en" ? "/en/login" : "/login"}
                 className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
               >
                 {t.nav.login}
