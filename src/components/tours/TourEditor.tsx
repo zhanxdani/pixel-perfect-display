@@ -37,7 +37,7 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 type Errors = Partial<Record<keyof TourDraft, string>>;
 
-const textareaClass =
+export const textareaClass =
   "w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
 const selectClass =
   "h-12 w-full appearance-none rounded-[12px] border border-input bg-card px-4 pr-11 text-[16px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
@@ -47,10 +47,13 @@ const isInt = (v: string) => v.trim() === "" || /^\d+$/.test(v.trim());
 export function TourEditor({
   tour,
   initialError,
+  header = true,
 }: {
   tour: EditableTour | null;
   /** Error to show on mount (a failed submit right after the first save of a new tour). */
   initialError?: string | undefined;
+  /** false: the page shows the back link and the title itself (the edit page, with tabs). */
+  header?: boolean;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -149,16 +152,7 @@ export function TourEditor({
 
   return (
     <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
-      <div>
-        <Link
-          to="/organizer/tours"
-          className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t.back}
-        </Link>
-        <h1 className="h2-display mt-3 text-foreground">{tour ? t.editTitle : t.newTitle}</h1>
-      </div>
+      {header ? <TourEditorHeader title={tour ? t.editTitle : t.newTitle} /> : null}
 
       {status === "hidden" && tour?.admin_hidden_reason ? (
         <FormAlert tone="error">
@@ -374,7 +368,22 @@ export function TourEditor({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function TourEditorHeader({ title }: { title: string }) {
+  return (
+    <div>
+      <Link
+        to="/organizer/tours"
+        className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t.back}
+      </Link>
+      <h1 className="h2-display mt-3 text-foreground">{title}</h1>
+    </div>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <FormCard className="flex flex-col gap-5">
       <h2 className="h3-display text-foreground">{title}</h2>

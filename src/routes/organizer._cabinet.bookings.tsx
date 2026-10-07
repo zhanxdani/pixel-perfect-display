@@ -141,6 +141,17 @@ function BookingRow({ booking: b, onOpen }: { booking: OrganizerBooking; onOpen:
           ) : null}
           <span className="text-[16px] font-bold text-foreground">{b.contact_name}</span>
           <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
+          {b.language !== "ru" ? (
+            <span
+              title={t.language.replace("{lang}", ru.langNames[b.language])}
+              className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold uppercase text-primary"
+            >
+              <span aria-hidden>{b.language}</span>
+              <span className="sr-only">
+                {t.language.replace("{lang}", ru.langNames[b.language])}
+              </span>
+            </span>
+          ) : null}
         </div>
         <p className="truncate text-[15px] text-muted-foreground">
           {b.tour?.title ?? ru.booking.tourUnavailable}

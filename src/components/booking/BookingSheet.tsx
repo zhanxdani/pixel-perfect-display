@@ -45,7 +45,7 @@ export function BookingSheet({
   const t = dict.booking;
   const dateLocale = lang === "en" ? enUS : ruLocale;
   const { user, profile } = useAuth();
-  const create = useCreateBooking();
+  const create = useCreateBooking(lang);
   const max = tour.max_participants ?? DEFAULT_MAX_PARTICIPANTS;
 
   const [name, setName] = useState("");

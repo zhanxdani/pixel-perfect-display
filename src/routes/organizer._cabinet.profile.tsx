@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
+import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
 
@@ -40,6 +41,7 @@ function OrganizerProfilePage() {
         initial={organizer}
         submitLabel={ru.cabinet.organizer.form.save}
       />
+      <OrganizerTranslationForm key={`${organizer.id}-tr`} organizer={organizer} />
     </div>
   );
 }

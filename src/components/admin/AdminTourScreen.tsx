@@ -6,6 +6,8 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Languages,
+  ListChecks,
   Loader2,
   Trash2,
   X,
@@ -16,6 +18,7 @@ import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
+import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import {
   adminErrorMessage,
@@ -23,7 +26,9 @@ import {
   formatDateTime,
   timeAgo,
   useAdminTour,
+  useAdminTourIn,
   useAdminTours,
+  useMarkTourReviewed,
   usePublishTour,
   useSetTourHidden,
   type AdminTour,
@@ -44,6 +49,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const queue = useAdminTours({ status: "pending_review", page: 1 });
   const publish = usePublishTour();
   const show = useSetTourHidden();
+  const reviewed = useMarkTourReviewed();
+  const [version, setVersion] = useState<SiteLang>("ru");
+  const translated = useAdminTourIn(tour.data?.page.slug, "en", version === "en");
   const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,16 +77,21 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const a = tour.data;
   const ref = { id: a.page.id, title: a.page.title };
   const next = queue.data?.rows.find((r) => r.id !== tourId);
-  const busy = publish.isPending || show.isPending;
+  const busy = publish.isPending || show.isPending || reviewed.isPending;
+  // A published tour changed without moderation: its translation (docs/i18n.md).
+  const translationEdited =
+    a.edited_after_review && (a.status === "published" || a.status === "hidden");
 
-  const run = (action: "publish" | "show") => {
+  const run = (action: "publish" | "show" | "reviewed") => {
     setError(null);
     setDone(null);
     const options = {
-      onSuccess: () => setDone(action === "publish" ? "published" : "shown"),
+      onSuccess: () =>
+        setDone(action === "publish" ? "published" : action === "show" ? "shown" : "reviewed"),
       onError: (e: unknown) => setError(adminErrorMessage(e)),
     };
     if (action === "publish") publish.mutate(a.page.id, options);
+    else if (action === "reviewed") reviewed.mutate(a.page.id, options);
     else show.mutate({ id: a.page.id, hidden: false }, options);
   };
   const openDialog = (d: "reject" | "hide" | "delete") => {
@@ -179,6 +192,21 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 {ru.admin.tours.hide}
               </button>
             ) : null}
+            {translationEdited ? (
+              <button
+                type="button"
+                onClick={() => run("reviewed")}
+                disabled={busy}
+                className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}
+              >
+                {reviewed.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ListChecks className="h-4 w-4" />
+                )}
+                {t.markReviewed}
+              </button>
+            ) : null}
             {canShowTour(a) ? (
               <button
                 type="button"
@@ -227,6 +255,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
         {a.status === "pending_review" && a.edited_after_review ? (
           <Note tone="warning">{t.editedNote}</Note>
         ) : null}
+        {translationEdited ? <Note tone="warning">{t.translationEditedNote}</Note> : null}
         {a.admin_hidden_reason ? (
           <Note tone="destructive">
             {(a.status === "hidden" ? t.hiddenNote : t.previouslyHidden).replace(
@@ -242,18 +271,61 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
         {a.status === "deleted" ? <Note tone="destructive">{t.deletedNote}</Note> : null}
       </div>
 
+      {a.status !== "deleted" ? (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label={t.versions}
+            className="flex gap-1 rounded-[12px] border border-border bg-card p-1"
+          >
+            {(["ru", "en"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={version === l}
+                onClick={() => setVersion(l)}
+                className={cn(
+                  "h-9 rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150",
+                  version === l
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                )}
+              >
+                {ru.tourEditor.versionNames[l]}
+              </button>
+            ))}
+          </div>
+          {version !== "ru" && translated.data?.i18n ? (
+            <span className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
+              <Languages className="h-4 w-4" />
+              {!translated.data.i18n.is_translated
+                ? t.translationNone
+                : translated.data.i18n.translation_source === "auto"
+                  ? t.translationAuto
+                  : t.translationOrganizer}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-6">
-        <TourView
-          tour={a.page}
-          banner={null}
-          aside={
-            a.status === "published" ? undefined : (
-              <div className="rounded-[16px] border border-border bg-card p-6 text-[15px] text-muted-foreground shadow-[var(--shadow-card)]">
-                {t.previewAside}
-              </div>
-            )
-          }
-        />
+        {version !== "ru" && translated.isPending ? (
+          <TourPageSkeleton />
+        ) : version !== "ru" && translated.isError ? (
+          <ErrorBlock onRetry={() => void translated.refetch()} />
+        ) : (
+          <TourView
+            tour={version === "ru" ? a.page : (translated.data ?? a.page)}
+            banner={null}
+            aside={
+              a.status === "published" ? undefined : (
+                <div className="rounded-[16px] border border-border bg-card p-6 text-[15px] text-muted-foreground shadow-[var(--shadow-card)]">
+                  {t.previewAside}
+                </div>
+              )
+            }
+          />
+        )}
       </div>
 
       <RejectTourDialog

@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  Languages,
   Mail,
   MessageCircle,
   Phone,
@@ -20,11 +21,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { dictionary, LOCALES } from "@/i18n";
 import ru from "@/i18n/ru";
 import {
   allowedActions,
   bookingStatusErrorMessage,
   formatBookingDate,
+  parseISODate,
   useBookingHistory,
   useChangeBookingStatus,
   whatsappLink,
@@ -88,14 +91,23 @@ function Details({
     );
   };
 
+  // The message is in the tourist's language when the site has it (English), else Russian.
+  const waLang = b.language === "en" ? "en" : "ru";
+  const waDate = new Intl.DateTimeFormat(LOCALES[waLang], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+    .format(parseISODate(b.desired_date))
+    // "5 октября 2026 г." → drop the trailing "г." so the sentence ends cleanly.
+    .replace(/\s*г\.$/, "");
   const wa = whatsappLink(
     b.contact_phone,
-    t.whatsappText
-      .replace("{name}", b.contact_name)
+    dictionary(waLang)
+      .booking.whatsappText.replace("{name}", b.contact_name)
       .replace("{organizer}", organizerName)
       .replace("{tour}", b.tour?.title ?? "")
-      // "5 октября 2026 г." → drop the trailing "г." so the sentence ends cleanly.
-      .replace("{date}", formatBookingDate(b.desired_date).replace(/\s*г\.$/, "")),
+      .replace("{date}", waDate),
   );
 
   return (
@@ -150,6 +162,12 @@ function Details({
         <section className="rounded-[12px] border border-border p-4">
           <h3 className="text-[14px] font-semibold text-muted-foreground">{o.tourist}</h3>
           <p className="mt-1 text-[17px] font-bold text-foreground">{b.contact_name}</p>
+          {b.language !== "ru" ? (
+            <p className="mt-2 flex items-start gap-2 rounded-[10px] bg-secondary px-3 py-2 text-[14px] text-foreground">
+              <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              {o.languageHint.replace("{lang}", ru.langNames[b.language])}
+            </p>
+          ) : null}
           <div className="mt-2 flex flex-col gap-1.5 text-[15px]">
             <a
               href={`tel:${b.contact_phone.replace(/[^\d+]/g, "")}`}

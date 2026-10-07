@@ -76,6 +76,8 @@ export type OrganizerBooking = MyBooking & {
   contact_name: string;
   contact_phone: string;
   contact_email: string | null;
+  /** The tourist's site language when they booked: the organizer can answer in it. */
+  language: Lang;
 };
 
 export type OrganizerContacts =
@@ -358,7 +360,7 @@ export function useOrganizerBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, ${OWN_TOUR_SELECT}`,
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, language, ${OWN_TOUR_SELECT}`,
         )
         .eq("tours.organizer_id", orgId!)
         .order("created_at", { ascending: false });
@@ -375,6 +377,7 @@ export function useOrganizerBookings() {
         contact_name: b.contact_name,
         contact_phone: b.contact_phone,
         contact_email: b.contact_email,
+        language: (b.language === "en" || b.language === "ky" ? b.language : "ru") as Lang,
         tour: mapTour(b.tours),
       }));
       // Stable sort keeps newest-first inside each group.
@@ -490,12 +493,19 @@ export function whatsappLink(phone: string, text: string) {
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
-export function useCreateBooking() {
+/**
+ * Sends a booking request. The booking keeps the tourist's site language
+ * (profiles.preferred_language), so a request from a page in another language
+ * saves that language first.
+ */
+export function useCreateBooking(lang: SiteLang = "ru") {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: NewBooking): Promise<string> => {
+      // Best effort: without it the booking is still sent, in the saved language.
+      if (lang !== "ru") await supabase.rpc("set_preferred_language", { p_lang: lang });
       const { data, error } = await supabase.rpc("create_booking", {
         ...input,
         contact_email: input.contact_email ?? "",

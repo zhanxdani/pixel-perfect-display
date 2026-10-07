@@ -345,6 +345,8 @@ export const en: Dict = {
     phoneRequired: "Enter your phone number",
     phoneInvalid: "Enter the number in international format, e.g. +996 555 123 456",
     phonePlaceholder: "+996 555 123 456",
+    whatsappText:
+      "Hello, {name}! This is {organizer} from Tourricon about your request for the tour “{tour}” on {date}.",
     email: "Email",
     date: "Preferred date",
     datePlaceholder: "Choose a date",
