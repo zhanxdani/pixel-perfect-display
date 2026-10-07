@@ -38,6 +38,7 @@ type Search = {
   status?: AdminTourStatus;
   region?: string;
   organizer?: string;
+  edited?: boolean;
   page?: number;
 };
 
@@ -49,6 +50,7 @@ export const Route = createFileRoute("/admin/tours/")({
       : {}),
     ...(typeof s["region"] === "string" && s["region"] ? { region: s["region"] } : {}),
     ...(typeof s["organizer"] === "string" && s["organizer"] ? { organizer: s["organizer"] } : {}),
+    ...(s["edited"] === true || s["edited"] === "true" ? { edited: true } : {}),
     ...(typeof s["page"] === "number" && s["page"] > 1 ? { page: Math.floor(s["page"]) } : {}),
   }),
   component: ToursPage,
@@ -71,7 +73,7 @@ function ToursPage() {
   const [toDelete, setToDelete] = useState<TourRef | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const set = (patch: Partial<Record<keyof Search, string | number | undefined>>) =>
+  const set = (patch: Partial<Record<keyof Search, string | number | boolean | undefined>>) =>
     void navigate({
       search: (prev) => {
         const merged = { ...prev, page: undefined, ...patch };
@@ -80,6 +82,7 @@ function ToursPage() {
         if (merged.status) next.status = merged.status as AdminTourStatus;
         if (merged.region) next.region = String(merged.region);
         if (merged.organizer) next.organizer = String(merged.organizer);
+        if (merged.edited) next.edited = true;
         if (typeof merged.page === "number" && merged.page > 1) next.page = merged.page;
         return next;
       },
@@ -91,7 +94,13 @@ function ToursPage() {
     show.mutate({ id: tour.id, hidden: false }, { onError: (e) => setError(adminErrorMessage(e)) });
   };
 
-  const filtered = !!(search.q || search.status || search.region || search.organizer);
+  const filtered = !!(
+    search.q ||
+    search.status ||
+    search.region ||
+    search.organizer ||
+    search.edited
+  );
 
   return (
     <div>
@@ -128,6 +137,15 @@ function ToursPage() {
           options={(organizers.data ?? []).map((o) => ({ value: o.id, label: o.display_name }))}
           className="w-full sm:w-56"
         />
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2 text-[14px] font-medium text-foreground">
+          <input
+            type="checkbox"
+            checked={!!search.edited}
+            onChange={(e) => set({ edited: e.target.checked || undefined })}
+            className="h-4 w-4 accent-primary"
+          />
+          {t.editedOnly}
+        </label>
         {filtered ? (
           <button
             type="button"

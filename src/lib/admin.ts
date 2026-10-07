@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
-import { fetchPublicTour, type PublicTour } from "@/lib/booking";
+import { fetchPublicTour, fetchTourPage, type PublicTour } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 
@@ -264,6 +265,20 @@ export const useSetTourHidden = () =>
       ...(reason ? { _reason: reason } : {}),
     }),
   );
+
+/** A published (or hidden) tour's changed translation is checked: the "edited" flag goes. */
+export const useMarkTourReviewed = () =>
+  useAdminAction((id: string) => supabase.rpc("admin_mark_tour_reviewed", { _tour_id: id }));
+
+/** The tour page in another language, as visitors of that version see it. */
+export function useAdminTourIn(slug: string | undefined, lang: SiteLang, enabled: boolean) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "tour-in", slug, lang],
+    enabled: !!uid && !!slug && enabled,
+    queryFn: () => fetchTourPage(slug!, lang),
+  });
+}
 
 export const useDeleteTour = () =>
   useAdminAction((id: string) => supabase.rpc("admin_delete_tour", { _tour_id: id }));
