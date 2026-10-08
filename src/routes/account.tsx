@@ -1,5 +1,12 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { CalendarCheck, ClipboardList, Home, MessageSquareText, UserRound } from "lucide-react";
+import {
+  CalendarCheck,
+  ClipboardList,
+  Home,
+  MessageSquareText,
+  Trophy,
+  UserRound,
+} from "lucide-react";
 import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
@@ -21,6 +28,7 @@ const items = [
   { to: "/account/bookings", label: t.bookings, icon: ClipboardList, exact: false },
   { to: "/account/completed", label: t.completed, icon: CalendarCheck, exact: false },
   { to: "/account/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
+  { to: "/account/contests", label: t.contests, icon: Trophy, exact: false },
   { to: "/account/profile", label: t.profile, icon: UserRound, exact: false },
 ] as const;
 

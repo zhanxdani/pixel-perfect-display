@@ -104,3 +104,42 @@ export function trackHeroMoodSelect(mood: string, method: "hover" | "tap" | "foc
 export function trackHeroMoodClick(mood: string) {
   track("hero_mood_click", { mood });
 }
+
+/* ---------------- Contests (docs/contests.md) ---------------- */
+
+/** A contest page was opened — once per page view. */
+export function trackContestView(slug: string, status: string) {
+  once(`contest_view:${slug}`, () => track("contest_view", { slug, status }));
+}
+
+/** An entry page was opened — once per page view. */
+export function trackContestEntryView(entryId: string) {
+  once(`contest_entry_view:${entryId}`, () => track("contest_entry_view", { entry_id: entryId }));
+}
+
+export function trackContestLike(entryId: string, liked: boolean) {
+  track("contest_like", { entry_id: entryId, liked });
+}
+
+export function trackContestComment(entryId: string) {
+  track("contest_comment", { entry_id: entryId });
+}
+
+/** The first photo was chosen on the submit page — once per page view. */
+export function trackContestSubmitStart(contestId: string) {
+  once(`contest_submit_start:${contestId}`, () =>
+    track("contest_submit_start", { contest_id: contestId }),
+  );
+}
+
+export function trackContestSubmitSuccess(contestId: string, status: string) {
+  track("contest_submit_success", { contest_id: contestId, status });
+}
+
+export function trackContestInstagramSet(source: "contest" | "profile") {
+  track("contest_instagram_set", { source });
+}
+
+export function trackContestInstagramEmbedOpen(entryId: string) {
+  track("contest_instagram_embed_open", { entry_id: entryId });
+}

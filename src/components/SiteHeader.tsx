@@ -16,6 +16,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { isHomePath, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import { cabinetPath, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
+import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +25,18 @@ const navLinks = (t: Dict, lang: SiteLang) =>
   [
     { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.tours },
     { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.destinations, hash: "destinations" },
+    { to: lang === "en" ? "/en/contests" : "/contests", label: t.nav.contests, contests: true },
     { to: "/for-organizers", label: t.nav.forOrganizers },
   ] as const;
+
+function LiveDot() {
+  return (
+    <span
+      aria-hidden
+      className="ml-1.5 inline-block h-2 w-2 -translate-y-2 rounded-full bg-rating align-middle"
+    />
+  );
+}
 
 export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -33,6 +44,8 @@ export function SiteHeader() {
   const lang = useLang();
   const t = useT();
   const links = navLinks(t, lang);
+  // A dot by «Contests» while one is open for entries or votes.
+  const contestLive = !!useContestBanner(lang).data;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -89,6 +102,7 @@ export function SiteHeader() {
                 )}
               >
                 {link.label}
+                {"contests" in link && contestLive ? <LiveDot /> : null}
               </Link>
             ))}
           </nav>
@@ -170,6 +184,7 @@ export function SiteHeader() {
                 className="py-3 text-[17px] font-medium text-foreground transition-colors duration-150 hover:text-primary"
               >
                 {link.label}
+                {"contests" in link && contestLive ? <LiveDot /> : null}
               </Link>
             ))}
             {user ? (

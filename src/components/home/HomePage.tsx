@@ -1,5 +1,6 @@
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
+import { ContestHomeBanner } from "@/components/contests/ContestHomeBanner";
 import { HomeHero } from "@/components/home/HomeHero";
 import {
   DestinationTile,
@@ -85,7 +86,9 @@ function HomeFeedSections() {
         getKey={(r) => r.id}
         renderItem={(r) => <FeaturedReviewCard r={r} />}
       />
-      {ordered.map(tourSection)}
+      {ordered.slice(0, 1).map(tourSection)}
+      <ContestHomeBanner />
+      {ordered.slice(1).map(tourSection)}
     </div>
   );
 }
