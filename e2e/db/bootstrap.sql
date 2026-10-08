@@ -41,6 +41,8 @@ create table storage.objects (
 );
 create function storage.foldername(name text) returns text[] language sql as
   $$ select string_to_array(name, '/') $$;
+create function storage.extension(name text) returns text language sql as
+  $$ select reverse(split_part(reverse(name), '.', 1)) $$;
 alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects to anon, authenticated, service_role;
