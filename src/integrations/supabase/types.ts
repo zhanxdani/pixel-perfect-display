@@ -199,6 +199,113 @@ export type Database = {
         }
         Relationships: []
       }
+      home_hero_settings: {
+        Row: {
+          autoplay_seconds: number
+          id: number
+          subtitle_en: string | null
+          subtitle_ru: string | null
+          title_en: string | null
+          title_ru: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          autoplay_seconds?: number
+          id?: number
+          subtitle_en?: string | null
+          subtitle_ru?: string | null
+          title_en?: string | null
+          title_ru?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          autoplay_seconds?: number
+          id?: number
+          subtitle_en?: string | null
+          subtitle_ru?: string | null
+          title_en?: string | null
+          title_ru?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      home_hero_slides: {
+        Row: {
+          created_at: string
+          id: string
+          image_alt_en: string | null
+          image_alt_ru: string | null
+          image_url: string
+          is_active: boolean
+          key: string
+          label_en: string | null
+          label_ru: string
+          link_category_id: string | null
+          link_max_hours: number | null
+          link_query: string | null
+          place_label_en: string | null
+          place_label_ru: string | null
+          place_query_en: string | null
+          place_query_ru: string | null
+          sort_order: number
+          subtitle_en: string | null
+          subtitle_ru: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_alt_en?: string | null
+          image_alt_ru?: string | null
+          image_url: string
+          is_active?: boolean
+          key: string
+          label_en?: string | null
+          label_ru: string
+          link_category_id?: string | null
+          link_max_hours?: number | null
+          link_query?: string | null
+          place_label_en?: string | null
+          place_label_ru?: string | null
+          place_query_en?: string | null
+          place_query_ru?: string | null
+          sort_order: number
+          subtitle_en?: string | null
+          subtitle_ru?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_alt_en?: string | null
+          image_alt_ru?: string | null
+          image_url?: string
+          is_active?: boolean
+          key?: string
+          label_en?: string | null
+          label_ru?: string
+          link_category_id?: string | null
+          link_max_hours?: number | null
+          link_query?: string | null
+          place_label_en?: string | null
+          place_label_ru?: string | null
+          place_query_en?: string | null
+          place_query_ru?: string | null
+          sort_order?: number
+          subtitle_en?: string | null
+          subtitle_ru?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_hero_slides_link_category_id_fkey"
+            columns: ["link_category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locations: {
         Row: {
           created_at: string
@@ -1164,6 +1271,7 @@ export type Database = {
         }
         Returns: string
       }
+      admin_save_home_hero: { Args: { p_data: Json }; Returns: undefined }
       admin_save_location: {
         Args: {
           _id: string
