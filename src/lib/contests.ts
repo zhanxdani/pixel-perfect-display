@@ -340,23 +340,38 @@ export function useMyContestEntries(lang: SiteLang) {
   });
 }
 
-/** The signed-in user's Instagram handle; null when the column is not there yet. */
+/**
+ * The signed-in user's contest settings: the Instagram handle and the news
+ * opt-in. null when the columns are not there yet; newsOptIn is null until
+ * the second contests migration is applied.
+ */
 export function useMyInstagram() {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   return useQuery({
     queryKey: ["contests", "instagram", uid],
     enabled: !!uid,
-    queryFn: async (): Promise<{ handle: string | null } | null> => {
+    queryFn: async (): Promise<{ handle: string | null; newsOptIn: boolean | null } | null> => {
+      type Row = { instagram_handle: string | null; contest_news_opt_in?: boolean };
+      const full = await untypedSupabase
+        .from("profiles")
+        .select("instagram_handle, contest_news_opt_in")
+        .eq("id", uid!)
+        .maybeSingle();
+      if (!full.error) {
+        const row = full.data as Row | null;
+        return {
+          handle: row?.instagram_handle ?? null,
+          newsOptIn: row?.contest_news_opt_in ?? false,
+        };
+      }
       const { data, error } = await untypedSupabase
         .from("profiles")
         .select("instagram_handle")
         .eq("id", uid!)
         .maybeSingle();
       if (error) return null;
-      return {
-        handle: (data as { instagram_handle: string | null } | null)?.instagram_handle ?? null,
-      };
+      return { handle: (data as Row | null)?.instagram_handle ?? null, newsOptIn: null };
     },
   });
 }
@@ -377,6 +392,19 @@ export function useSetInstagram() {
     onSettled: invalidate,
   });
 }
+
+/** «Сообщать о новых конкурсах». */
+export function useSetContestNewsOptIn() {
+  const invalidate = useInvalidateContests();
+  return useMutation({
+    mutationFn: (value: boolean) => rpc<boolean>("set_contest_news_opt_in", { p_value: value }),
+    onSettled: invalidate,
+  });
+}
+
+/** The unsubscribe link from a news email: true when the token is known. */
+export const unsubscribeContestNews = (token: string) =>
+  rpc<boolean>("contest_news_unsubscribe", { p_token: token });
 
 /** Like or unlike; the card or page shows the change at once and rolls it back on errors. */
 export function useToggleLike() {

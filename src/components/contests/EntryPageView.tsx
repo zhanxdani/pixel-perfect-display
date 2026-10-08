@@ -340,7 +340,16 @@ function loadInstagramEmbed(): Promise<void> {
   return embedScript;
 }
 
-function InstagramPost({ url, entryId }: { url: string; entryId: string }) {
+/** The official Instagram embed, loaded only after a click. The admin panel passes track={false}. */
+export function InstagramPost({
+  url,
+  entryId,
+  track = true,
+}: {
+  url: string;
+  entryId: string;
+  track?: boolean;
+}) {
   const t = useT().contests.entry;
   const [open, setOpen] = useState(false);
 
@@ -369,7 +378,7 @@ function InstagramPost({ url, entryId }: { url: string; entryId: string }) {
             type="button"
             onClick={() => {
               setOpen(true);
-              trackContestInstagramEmbedOpen(entryId);
+              if (track) trackContestInstagramEmbedOpen(entryId);
             }}
             className="inline-flex h-10 items-center rounded-[12px] border border-border bg-card px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >

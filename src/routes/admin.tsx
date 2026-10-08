@@ -8,11 +8,13 @@ import {
   LayoutDashboard,
   Map,
   MessageSquareText,
+  Trophy,
   Users,
 } from "lucide-react";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
+import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
@@ -39,16 +41,20 @@ const items = [
   { to: "/admin/bookings", label: t.bookings, icon: Inbox, exact: false },
   { to: "/admin/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
   { to: "/admin/references", label: t.references, icon: BookOpen, exact: false },
+  { to: "/admin/contests", label: t.contests, icon: Trophy, exact: false },
   { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
   { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;
 
 function AdminLayout() {
   const stats = useAdminStats().data;
-  // Items that wait for an admin: tours in moderation and new review reports.
+  const contestsWaiting = useAdminContestsWaiting().data;
+  // Items that wait for an admin: tours in moderation, new review reports,
+  // contest entries in moderation and contest reports.
   const counts: Partial<Record<(typeof items)[number]["to"], number>> = {
     "/admin/moderation": stats?.pending_tours ?? 0,
     "/admin/reviews": stats?.reports_new ?? 0,
+    "/admin/contests": contestsWaiting ?? 0,
   };
 
   return (

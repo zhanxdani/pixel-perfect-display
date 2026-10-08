@@ -64,14 +64,7 @@ export function InstagramHandleForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className={cn("flex flex-col gap-2", className)}>
-      {/* The profile shows the label as its section heading. */}
-      <label
-        htmlFor={id}
-        className={cn(
-          "text-[15px] font-semibold text-foreground",
-          source === "profile" && "sr-only",
-        )}
-      >
+      <label htmlFor={id} className="text-[15px] font-semibold text-foreground">
         {source === "profile" ? t.profileLabel : t.label}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
