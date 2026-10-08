@@ -1,77 +1,9 @@
--- Home page hero, edited in the admin panel (docs/home-hero.md).
---
--- home_hero_settings: one row — the title, the subtitle (RU / EN) and how
--- often the photos change. home_hero_slides: up to 5 slides; each is a
--- background photo and the mood button under the search, with the catalog
--- filter it opens and the place shown in the corner.
---
--- Nothing is seeded: while there are no slides the site shows the built-in
--- hero (src/config/heroMoods.ts), and empty titles fall back to the site's
--- texts. Everyone reads; admins write through admin_save_home_hero().
---
--- Photos: the public storage bucket "site-media" (create it with the storage
--- tool, public, image/jpeg, image/png, image/webp, up to 10 MB). Admins upload
--- under "hero/…"; the policies are below.
+-- Fixes admin_save_home_hero() from 0005_cc_home_hero.sql (docs/home-hero.md):
+-- it removed the old slides with a DELETE without WHERE, which databases with
+-- pg-safeupdate (Lovable Cloud) refuse: «DELETE requires a WHERE clause», and
+-- the hero could not be saved. The function is the same otherwise; its
+-- signature, rights and errors do not change.
 
-create table public.home_hero_settings (
-  id smallint primary key default 1 check (id = 1),
-  title_ru text check (char_length(title_ru) <= 120),
-  title_en text check (char_length(title_en) <= 120),
-  subtitle_ru text check (char_length(subtitle_ru) <= 300),
-  subtitle_en text check (char_length(subtitle_en) <= 300),
-  autoplay_seconds integer not null default 7 check (autoplay_seconds between 3 and 30),
-  updated_at timestamptz not null default now(),
-  updated_by uuid references auth.users (id) on delete set null
-);
-
-create table public.home_hero_slides (
-  id uuid primary key default gen_random_uuid(),
-  -- Stable name for analytics (hero_mood_select / hero_mood_click).
-  key text not null check (key ~ '^[a-z0-9][a-z0-9_-]{0,39}$'),
-  sort_order integer not null,
-  is_active boolean not null default true,
-  image_url text not null check (char_length(image_url) between 1 and 1000),
-  image_alt_ru text check (char_length(image_alt_ru) <= 200),
-  image_alt_en text check (char_length(image_alt_en) <= 200),
-  label_ru text not null check (char_length(btrim(label_ru)) between 1 and 40),
-  label_en text check (char_length(label_en) <= 40),
-  subtitle_ru text check (char_length(subtitle_ru) <= 60),
-  subtitle_en text check (char_length(subtitle_en) <= 60),
-  place_label_ru text check (char_length(place_label_ru) <= 120),
-  place_label_en text check (char_length(place_label_en) <= 120),
-  -- The catalog search the place link opens (/tours?q=…).
-  place_query_ru text check (char_length(place_query_ru) <= 100),
-  place_query_en text check (char_length(place_query_en) <= 100),
-  -- What the mood button opens: /tours?category=…&max_hours=…&q=…
-  link_category_id uuid references public.categories (id) on delete set null,
-  link_max_hours integer check (link_max_hours between 1 and 2000),
-  link_query text check (char_length(link_query) <= 100),
-  created_at timestamptz not null default now(),
-  unique (key),
-  unique (sort_order)
-);
-
-alter table public.home_hero_settings enable row level security;
-alter table public.home_hero_slides enable row level security;
-
-create policy "home hero settings read" on public.home_hero_settings
-  for select to anon, authenticated using (true);
-create policy "home hero slides read" on public.home_hero_slides
-  for select to anon, authenticated using (true);
-
-grant select on public.home_hero_settings, public.home_hero_slides to anon, authenticated;
-revoke insert, update, delete on public.home_hero_settings, public.home_hero_slides
-  from anon, authenticated;
-
--- The whole hero in one call; the form always sends everything:
---   p_data = { title_ru, title_en, subtitle_ru, subtitle_en, autoplay_seconds,
---              slides: [{ key, is_active, image_url, image_alt_ru, image_alt_en,
---                         label_ru, label_en, subtitle_ru, subtitle_en,
---                         place_label_ru, place_label_en, place_query_ru, place_query_en,
---                         link_category_id, link_max_hours, link_query }] }
--- Slides are replaced in the given order. Empty texts become null (the site
--- then uses the Russian text, or its own default for titles). Written to the
--- admin log as hero.update.
 create or replace function public.admin_save_home_hero(p_data jsonb)
 returns void
 language plpgsql
@@ -147,7 +79,9 @@ begin
     updated_at = excluded.updated_at,
     updated_by = excluded.updated_by;
 
-  delete from public.home_hero_slides;
+  -- "where true": databases with pg-safeupdate (Lovable Cloud) refuse a
+  -- DELETE without WHERE.
+  delete from public.home_hero_slides where true;
 
   for _s in select * from jsonb_array_elements(_slides) loop
     _i := _i + 1;
@@ -236,15 +170,3 @@ end
 $$;
 revoke all on function public.admin_save_home_hero(jsonb) from public, anon;
 grant execute on function public.admin_save_home_hero(jsonb) to authenticated;
-
--- ============ storage: site-media bucket ============
--- Public photos for the site itself (the hero). Only admins write.
-create policy "site media public read" on storage.objects for select to anon, authenticated
-  using (bucket_id = 'site-media');
-create policy "site media admin insert" on storage.objects for insert to authenticated
-  with check (bucket_id = 'site-media' and public.is_admin());
-create policy "site media admin update" on storage.objects for update to authenticated
-  using (bucket_id = 'site-media' and public.is_admin())
-  with check (bucket_id = 'site-media' and public.is_admin());
-create policy "site media admin delete" on storage.objects for delete to authenticated
-  using (bucket_id = 'site-media' and public.is_admin());

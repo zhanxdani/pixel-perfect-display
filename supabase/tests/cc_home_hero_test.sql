@@ -1,11 +1,22 @@
 -- Tests for the home hero edited in the admin panel:
--- supabase/migrations/20261007120000_cc_home_hero.sql (docs/home-hero.md).
+-- drizzle/migrations/0005_cc_home_hero.sql and
+-- supabase/migrations/20261008120000_cc_home_hero_safe_delete.sql (docs/home-hero.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_home_hero_test.sql
 --
 -- One transaction, rolled back at the end. Each check prints «PASS …».
 
 begin;
+
+-- Like Lovable Cloud: with pg-safeupdate a DELETE / UPDATE without WHERE
+-- fails (it broke admin_save_home_hero once). Used when it is installed.
+do $$
+begin
+  execute 'load ''safeupdate''';
+  raise notice 'pg-safeupdate is on';
+exception when others then
+  raise notice 'pg-safeupdate is not installed: DELETE / UPDATE without WHERE are not caught';
+end $$;
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
@@ -80,7 +91,7 @@ select pg_temp.check_error(
   $q$select public.admin_save_home_hero('{"slides": []}')$q$,
   'admin_only', '1) a non-admin cannot save the hero');
 select pg_temp.check_error(
-  $q$update public.home_hero_settings set title_ru = 'x'$q$,
+  $q$update public.home_hero_settings set title_ru = 'x' where id = 1$q$,
   'permission denied', '1) a non-admin cannot update settings directly');
 
 -- ---------- 2. saving ----------
