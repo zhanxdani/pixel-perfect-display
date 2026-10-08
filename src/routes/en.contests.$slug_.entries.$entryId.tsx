@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EntryPageView, parseEntrySearch } from "@/components/contests/EntryPageView";
+import { EntryPageView } from "@/components/contests/EntryPageView";
+import { parseEntrySearch } from "@/lib/contestSearch";
 import en from "@/i18n/en";
 import { contestPhotoUrl, fetchContestEntry } from "@/lib/contests";
 import { seo } from "@/lib/seo";

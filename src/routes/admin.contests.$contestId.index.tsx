@@ -1,16 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  CONTEST_TABS,
-  ContestAdminScreen,
-  type ContestTab,
-} from "@/components/admin/contests/ContestAdminScreen";
+import { ContestAdminScreen } from "@/components/admin/contests/ContestAdminScreen";
+import { CONTEST_ADMIN_TABS, type ContestAdminTab } from "@/lib/contestSearch";
 
-type Search = { tab?: ContestTab };
+type Search = { tab?: ContestAdminTab };
 
 export const Route = createFileRoute("/admin/contests/$contestId/")({
   validateSearch: (s: Record<string, unknown>): Search =>
-    CONTEST_TABS.includes(s["tab"] as ContestTab) && s["tab"] !== "moderation"
-      ? { tab: s["tab"] as ContestTab }
+    CONTEST_ADMIN_TABS.includes(s["tab"] as ContestAdminTab) && s["tab"] !== "moderation"
+      ? { tab: s["tab"] as ContestAdminTab }
       : {},
   component: ContestPage,
 });

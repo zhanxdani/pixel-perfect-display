@@ -25,19 +25,12 @@ import {
   useSetContestStatus,
   type AdminContest,
 } from "@/lib/contestsAdmin";
+import type { ContestAdminTab } from "@/lib/contestSearch";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.contests;
 
-export const CONTEST_TABS = [
-  "moderation",
-  "entries",
-  "votes",
-  "comments",
-  "results",
-  "export",
-] as const;
-export type ContestTab = (typeof CONTEST_TABS)[number];
+type ContestTab = ContestAdminTab;
 
 /** /admin/contests/:id — the contest's state, stage actions and six tabs. */
 export function ContestAdminScreen({ id, tab }: { id: string; tab: ContestTab }) {

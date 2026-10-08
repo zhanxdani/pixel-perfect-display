@@ -38,21 +38,6 @@ import { useContestEntry, useContestPage } from "@/lib/contests";
 import { getImageUrl } from "@/lib/images";
 import type { ContestEntryPage, ContestSort } from "@/types/contests";
 
-const SORTS: ContestSort[] = ["random", "popular", "new"];
-
-/** ?sort=…&seed=… — the gallery order the user came from, for prev/next. */
-export function parseEntrySearch(search: Record<string, unknown>): {
-  sort?: ContestSort;
-  seed?: number;
-} {
-  const sort = search["sort"];
-  const seed = Number(search["seed"]);
-  return {
-    ...(SORTS.includes(sort as ContestSort) ? { sort: sort as ContestSort } : {}),
-    ...(Number.isInteger(seed) && seed > 0 ? { seed } : {}),
-  };
-}
-
 /** One entry (/contests/:slug/entries/:entryId). */
 export function EntryPageView({
   slug,

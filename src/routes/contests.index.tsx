@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ContestsListPage, parseContestTab } from "@/components/contests/ContestsListPage";
+import { ContestsListPage } from "@/components/contests/ContestsListPage";
+import { parseContestTab } from "@/lib/contestSearch";
 import ru from "@/i18n/ru";
 import { alternates, seo } from "@/lib/seo";
 

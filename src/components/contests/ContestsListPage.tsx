@@ -16,11 +16,6 @@ import {
 const TABS: ContestFilter[] = ["active", "upcoming", "finished"];
 
 /** /contests?tab=… → the tab ("active" when absent or unknown). */
-export function parseContestTab(search: Record<string, unknown>): { tab?: ContestFilter } {
-  const tab = search["tab"];
-  return tab === "upcoming" || tab === "finished" ? { tab } : {};
-}
-
 /** The contests list (/contests, /en/contests): tabs, cards, empty states. */
 export function ContestsListPage({
   tab,
