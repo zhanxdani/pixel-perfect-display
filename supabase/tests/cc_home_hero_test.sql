@@ -1,6 +1,6 @@
 -- Tests for the home hero edited in the admin panel:
 -- drizzle/migrations/0005_cc_home_hero.sql and
--- supabase/migrations/20261008120000_cc_home_hero_safe_delete.sql (docs/home-hero.md).
+-- drizzle/migrations/0006_cc_home_hero_safe_delete.sql (docs/home-hero.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_home_hero_test.sql
 --
