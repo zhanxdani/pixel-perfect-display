@@ -43,6 +43,13 @@
       "when": 1791454530813,
       "tag": "0005_cc_home_hero",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791456562714,
+      "tag": "0006_cc_home_hero_safe_delete",
+      "breakpoints": true
     }
   ]
 }
