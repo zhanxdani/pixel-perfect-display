@@ -21,12 +21,12 @@
 
 ## База
 
-Миграции `drizzle/migrations/0005_cc_home_hero.sql` и `supabase/migrations/20261008120000_cc_home_hero_safe_delete.sql`:
+Миграции `drizzle/migrations/0005_cc_home_hero.sql` и `drizzle/migrations/0006_cc_home_hero_safe_delete.sql`:
 
 - `home_hero_settings` — одна строка: `title_ru/en`, `subtitle_ru/en`, `autoplay_seconds`;
 - `home_hero_slides` — слайды: `key` (имя для аналитики), `sort_order`, `is_active`, `image_url`, `image_alt_ru/en`, `label_ru/en`, `subtitle_ru/en`, `place_label_ru/en`, `place_query_ru/en`, `link_category_id`, `link_max_hours`, `link_query`;
 - читают все, пишет только `admin_save_home_hero(p_data jsonb)`: сохраняет всё сразу (слайды заменяются в переданном порядке) и пишет в журнал действие `hero.update` со старой и новой версией;
-- в Lovable Cloud запросы через API идут с расширением pg-safeupdate: `DELETE` и `UPDATE` без `WHERE` запрещены. Поэтому старые слайды удаляются с `where true` (миграция `20261008120000_cc_home_hero_safe_delete.sql`). Локальные тесты включают pg-safeupdate, если оно установлено (`e2e/run.sh`, `cc_home_hero_test.sql`);
+- в Lovable Cloud запросы через API идут с расширением pg-safeupdate: `DELETE` и `UPDATE` без `WHERE` запрещены. Поэтому старые слайды удаляются с `where true` (миграция `0006_cc_home_hero_safe_delete.sql`). Локальные тесты включают pg-safeupdate, если оно установлено (`e2e/run.sh`, `cc_home_hero_test.sql`);
 - ошибки — с кодами `hero_*` (`docs/i18n.md`, «Коды ошибок»);
 - фото — публичный бакет **`site-media`**, папка `hero/`. Писать могут только админы (политики в той же миграции). Сам бакет создаётся инструментом хранилища: public, до 10 МБ. Типы файлов инструмент Lovable не ограничивает; JPG, PNG и WebP проверяет форма админки.
 
