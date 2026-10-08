@@ -55,6 +55,10 @@ const ENGLISH_PAGES = [
   /^\/tours\/?$/,
   /^\/tours\/[^/]+\/?$/,
   /^\/organizers\/[^/]+\/?$/,
+  /^\/contests\/?$/,
+  /^\/contests\/[^/]+\/?$/,
+  /^\/contests\/[^/]+\/submit\/?$/,
+  /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
 ];
 export const hasEnglishPage = (path: string) => ENGLISH_PAGES.some((re) => re.test(path));

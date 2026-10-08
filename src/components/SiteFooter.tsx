@@ -10,6 +10,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
       links: [
         { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.tours },
         { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.destinations },
+        { to: lang === "en" ? "/en/contests" : "/contests", label: t.footer.links.contests },
         { to: "/about", label: t.footer.links.how },
       ],
     },

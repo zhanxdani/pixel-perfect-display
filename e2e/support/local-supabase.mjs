@@ -1,7 +1,8 @@
 // A tiny local stand-in for a Supabase project, for the e2e tests only.
 //   /rest/v1/*    → PostgREST on the local database (real migrations, RLS and functions)
 //   /auth/v1/*    → sign-up / sign-in / session emulation on top of auth.users
-//   /storage/v1/* → accepts uploads and deletes without storing anything
+//   /storage/v1/* → accepts uploads and deletes; keeps only the object names in
+//                   storage.objects (functions check that an upload exists), not the files
 //   /e2e/confirm  → the "link in the confirmation email"
 //   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
 //   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
@@ -286,12 +287,48 @@ async function handleRest(req, res, url, raw) {
   res.end(Buffer.from(await upstream.arrayBuffer()));
 }
 
-function handleStorage(req, res, url) {
+// Uploaded files, kept in memory so public URLs show them.
+const storedFiles = new Map();
+
+function handleStorage(req, res, url, raw) {
   const m = url.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?([^/]+)\/(.+)$/);
+  if (m && (req.method === "GET" || req.method === "HEAD")) {
+    const file = storedFiles.get(`${m[1]}/${decodeURIComponent(m[2])}`);
+    if (!file) return send(req, res, 404, { message: "storage emulator: not found" });
+    res.writeHead(200, { ...cors(req), "content-type": file.type });
+    return res.end(req.method === "HEAD" ? undefined : file.body);
+  }
   if (req.method === "POST" && url.pathname.includes("/object/list/"))
     return send(req, res, 200, []);
-  if (req.method === "DELETE") return send(req, res, 200, []);
+  if (req.method === "DELETE") {
+    // supabase-js remove(): DELETE /object/<bucket> { prefixes: [...] }; or one object by path.
+    const bucket = url.pathname.match(/^\/storage\/v1\/object\/([^/]+)/)?.[1];
+    const names = m
+      ? [decodeURIComponent(m[2])]
+      : raw.length
+        ? (JSON.parse(raw.toString()).prefixes ?? [])
+        : [];
+    for (const name of names) {
+      sql(`delete from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`);
+      storedFiles.delete(`${bucket}/${name}`);
+    }
+    return send(
+      req,
+      res,
+      200,
+      names.map((name) => ({ name })),
+    );
+  }
   if (m && (req.method === "POST" || req.method === "PUT")) {
+    const name = decodeURIComponent(m[2]);
+    const owner = verifyJwt(bearer(req))?.sub ?? null;
+    storedFiles.set(`${m[1]}/${name}`, {
+      type: req.headers["content-type"] ?? "application/octet-stream",
+      body: raw,
+    });
+    sql(
+      `insert into storage.objects (bucket_id, name, owner) values (${lit(m[1])}, ${lit(name)}, ${lit(owner)})`,
+    );
     return send(req, res, 200, { Key: `${m[1]}/${m[2]}`, Id: randomUUID() });
   }
   return send(req, res, 404, { message: "storage emulator: not found" });
@@ -304,7 +341,7 @@ createServer(async (req, res) => {
     const raw = await readBody(req);
     if (url.pathname.startsWith("/rest/v1/")) return await handleRest(req, res, url, raw);
     if (url.pathname.startsWith("/auth/v1/")) return await handleAuth(req, res, url, raw);
-    if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url);
+    if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url, raw);
     if (url.pathname === "/e2e/confirm") return handleConfirm(req, res, url);
     if (url.pathname === "/e2e/oauth/initiate") return handleOAuthInitiate(req, res, url);
     if (url.pathname === "/e2e/google" && req.method === "POST") {

@@ -12,6 +12,7 @@ import {
   TextInput,
   authErrorMessage,
 } from "@/components/auth/AuthForm";
+import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
@@ -24,6 +25,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { useMyInstagram } from "@/lib/contests";
 import { isPhone } from "@/lib/phone";
 
 export const Route = createFileRoute("/account/profile")({
@@ -50,6 +52,7 @@ function ProfilePage() {
       <SectionTitle>{t.title}</SectionTitle>
       <PhotoSection />
       <InfoSection />
+      <InstagramSection />
       <PasswordSection />
       <DangerSection />
     </div>
@@ -58,6 +61,18 @@ function ProfilePage() {
 
 function SectionHeading({ children }: { children: string }) {
   return <h2 className="h3-display text-foreground">{children}</h2>;
+}
+
+/** The Instagram handle for contests; hidden until the profiles column exists. */
+function InstagramSection() {
+  const instagram = useMyInstagram();
+  if (!instagram.data) return null;
+  return (
+    <FormCard className="flex flex-col gap-4">
+      <SectionHeading>{ru.contests.instagram.profileLabel}</SectionHeading>
+      <InstagramHandleForm initial={instagram.data.handle} source="profile" />
+    </FormCard>
+  );
 }
 
 async function removeUserAvatars(userId: string, keep?: string) {
