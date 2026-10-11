@@ -260,6 +260,97 @@ export type Database = {
           },
         ]
       }
+      contest_email_settings: {
+        Row: {
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          site_url: string
+        }
+        Insert: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          site_url: string
+        }
+        Update: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          site_url?: string
+        }
+        Relationships: []
+      }
+      contest_emails: {
+        Row: {
+          attempts: number
+          contest_id: string
+          created_at: string
+          dedupe_key: string
+          entry_id: string | null
+          id: string
+          kind: string
+          last_error: string | null
+          locked_at: string | null
+          provider_id: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          contest_id: string
+          created_at?: string
+          dedupe_key: string
+          entry_id?: string | null
+          id?: string
+          kind: string
+          last_error?: string | null
+          locked_at?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          contest_id?: string
+          created_at?: string
+          dedupe_key?: string
+          entry_id?: string | null
+          id?: string
+          kind?: string
+          last_error?: string | null
+          locked_at?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_emails_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_emails_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "contest_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_emails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contest_entries: {
         Row: {
           adult_confirmed_at: string | null
@@ -406,6 +497,32 @@ export type Database = {
             columns: ["contest_id"]
             isOneToOne: false
             referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_news_tokens: {
+        Row: {
+          created_at: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          token?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_news_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -981,6 +1098,7 @@ export type Database = {
         Row: {
           active_mode: string
           avatar_url: string | null
+          contest_news_opt_in: boolean
           contests_banned_until: string | null
           created_at: string
           id: string
@@ -995,6 +1113,7 @@ export type Database = {
         Insert: {
           active_mode?: string
           avatar_url?: string | null
+          contest_news_opt_in?: boolean
           contests_banned_until?: string | null
           created_at?: string
           id: string
@@ -1009,6 +1128,7 @@ export type Database = {
         Update: {
           active_mode?: string
           avatar_url?: string | null
+          contest_news_opt_in?: boolean
           contests_banned_until?: string | null
           created_at?: string
           id?: string
@@ -1583,6 +1703,12 @@ export type Database = {
         Args: { _booking_id: string; _comment: string; _new_status: string }
         Returns: undefined
       }
+      admin_close_contest_voting: {
+        Args: { p_contest_id: string }
+        Returns: undefined
+      }
+      admin_contest_comments: { Args: { p_contest_id: string }; Returns: Json }
+      admin_contest_entries: { Args: { p_contest_id: string }; Returns: Json }
       admin_contest_export: {
         Args: { p_contest_id: string }
         Returns: {
@@ -1607,6 +1733,14 @@ export type Database = {
       }
       admin_contest_suspicious: {
         Args: { p_contest_id: string }
+        Returns: Json
+      }
+      admin_contest_voters: {
+        Args: {
+          p_contest_id: string
+          p_entry_id?: string
+          p_user_ids?: string[]
+        }
         Returns: Json
       }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
@@ -1675,6 +1809,7 @@ export type Database = {
           tour_title: string
         }[]
       }
+      admin_list_contests: { Args: never; Returns: Json }
       admin_list_review_reports: {
         Args: { _limit?: number; _offset?: number; _status?: string }
         Returns: {
@@ -1783,6 +1918,10 @@ export type Database = {
       }
       admin_moderate_entry: {
         Args: { p_action: string; p_entry_id: string; p_reason?: string }
+        Returns: undefined
+      }
+      admin_open_contest_entries: {
+        Args: { p_contest_id: string }
         Returns: undefined
       }
       admin_overview_stats: {
@@ -1932,6 +2071,18 @@ export type Database = {
         Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
         Returns: boolean
       }
+      contest_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      contest_emails_enqueue: { Args: never; Returns: number }
+      contest_emails_kick: { Args: never; Returns: undefined }
+      contest_emails_mark: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_ok: boolean
+          p_provider_id?: string
+        }
+        Returns: undefined
+      }
       contest_entries_open: {
         Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
         Returns: boolean
@@ -1957,6 +2108,7 @@ export type Database = {
       }
       contest_is_admin: { Args: never; Returns: boolean }
       contest_is_visible: { Args: { _contest_id: string }; Returns: boolean }
+      contest_news_unsubscribe: { Args: { p_token: string }; Returns: boolean }
       contest_raise: {
         Args: { _code: string; _detail?: string }
         Returns: undefined
@@ -2246,6 +2398,7 @@ export type Database = {
         }
       }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
+      set_contest_news_opt_in: { Args: { p_value: boolean }; Returns: boolean }
       set_instagram_handle: { Args: { p_handle: string }; Returns: string }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_tour_hidden: {

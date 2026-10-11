@@ -57,6 +57,13 @@
       "when": 1791715273814,
       "tag": "0007_cc_contests",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791715890757,
+      "tag": "0008_cc_contests_admin_emails",
+      "breakpoints": true
     }
   ]
 }
