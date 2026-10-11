@@ -4,15 +4,15 @@
 
 Здесь описаны данные (таблицы, функции, правила, расписание, демо-данные), публичные страницы, админка и письма.
 
-| Что         | Где                                                                                                                                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Миграции    | `supabase/migrations/20261008150000_cc_contests.sql` (данные), `20261008190000_cc_contests_admin_emails.sql` (админка и письма), `20261011090000_cc_contests_demo_en.sql` (английская версия завершённого демо-конкурса) |
-| Тесты       | `supabase/tests/cc_contests_test.sql` (138 проверок), `cc_contests_admin_emails_test.sql` (51), e2e: `e2e/contests-*.spec.ts`                                                                                            |
-| Типы        | `src/types/contests.ts`                                                                                                                                                                                                  |
-| Фото        | `src/lib/contests.ts`: `contestPhotoPath()`, `contestPhotoUrl()`                                                                                                                                                         |
-| Админка     | `src/routes/admin.contests.*`, `src/components/admin/contests/`, `src/lib/contestsAdmin.ts`                                                                                                                              |
-| Письма      | `supabase/functions/contest-emails/` (Edge Function, Resend), раздел [Письма](#письма)                                                                                                                                   |
-| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/errors.ts`                                                                                                                     |
+| Что         | Где                                                                                                                                                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграции    | `drizzle/migrations/0007_cc_contests.sql` (данные), `0008_cc_contests_admin_emails.sql` (админка и письма), `0009_cc_contests_demo_en.sql` (английская версия завершённого демо-конкурса) — копии Lovable, функции в них не менять; `supabase/migrations/20261011120000_cc_contest_entries_types.sql` (типы файлов бакета) |
+| Тесты       | `supabase/tests/cc_contests_test.sql` (138 проверок), `cc_contests_admin_emails_test.sql` (51), e2e: `e2e/contests-*.spec.ts`                                                                                                                                                                                              |
+| Типы        | `src/types/contests.ts`                                                                                                                                                                                                                                                                                                    |
+| Фото        | `src/lib/contests.ts`: `contestPhotoPath()`, `contestPhotoUrl()`                                                                                                                                                                                                                                                           |
+| Админка     | `src/routes/admin.contests.*`, `src/components/admin/contests/`, `src/lib/contestsAdmin.ts`                                                                                                                                                                                                                                |
+| Письма      | `supabase/functions/contest-emails/` (Edge Function, Resend), раздел [Письма](#письма)                                                                                                                                                                                                                                     |
+| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/errors.ts`                                                                                                                                                                                                                       |
 
 **Instagram.** С ноября 2025 года oEmbed Instagram не отдаёт ни превью, ни имя автора и требует проверки приложения в Meta. Поэтому мы ничего не загружаем из Instagram:
 
@@ -114,7 +114,7 @@
 
 ## Фото
 
-- **Бакет** `contest-entries`, публичный. Создаётся инструментом хранилища Lovable: до 15 МБ; типы `image/jpeg`, `image/png`, `image/webp`, если инструмент позволяет их задать.
+- **Бакет** `contest-entries`, публичный, создаётся инструментом хранилища Lovable (до 15 МБ). Типы файлов — только `image/jpeg`, `image/png`, `image/webp` — задаёт миграция `20261011120000_cc_contest_entries_types.sql`: сам инструмент их ограничить не может.
 - **Путь:** `{contest_id}/{user_id}/{uuid}.{jpg|jpeg|png|webp}`. Его строит `contestPhotoPath(contestId, userId, mimeType)`.
 - **Правила хранилища:**
   - загружать можно только в свою папку (`{user_id}` — это вы) и только с расширениями jpg, jpeg, png и webp;
@@ -474,7 +474,7 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
   - до 60 лайков (при 8 демо-пользователях — 57: не больше 7 на работу, своя не лайкается);
   - 25 комментариев: длинные засчитываются, короткие нет;
   - до двух работ от участника.
-- **«Осень в горах»** (`demo-autumn-in-the-mountains`): `finished`, 6 работ, 3 места и приз зрителей; английский перевод добавляет `20261011090000_cc_contests_demo_en.sql` (и сразу, и триггером, если демо-конкурсы создадутся позже).
+- **«Осень в горах»** (`demo-autumn-in-the-mountains`): `finished`, 6 работ, 3 места и приз зрителей; английский перевод добавляет `0009_cc_contests_demo_en.sql` (и сразу, и триггером, если демо-конкурсы создадутся позже).
 
 **Откуда данные:**
 
@@ -602,18 +602,14 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 
 ## Настройка после миграции (Lovable)
 
-1. Применить миграцию `20261008150000_cc_contests.sql`, обновить типы Supabase.
-2. Создать публичный бакет `contest-entries` (до 15 МБ, по возможности только JPG, PNG и WebP). Правила доступа к нему уже есть в миграции.
-3. Проверить, что расписание pg_cron создано (раздел [Расписание](#расписание)). Если нет — создать его.
-4. Если демо-конкурсы не создались (в notice миграции или в ответе `contests_seed_demo()` есть `skipped`) — вызвать `select public.contests_seed_demo();` после появления демо-пользователей.
+Сделано (октябрь 2026): миграции применены (копии `drizzle/migrations/0007`–`0009`), бакет `contest-entries` создан (публичный, 15 МБ), функция `contest-emails` задеплоена, секреты добавлены, pg_cron и pg_net включены, оба расписания созданы, демо-конкурсы с английскими версиями есть. Если что-то придётся повторить:
 
-Админка и письма (`20261008190000_cc_contests_admin_emails.sql`), затем `20261011090000_cc_contests_demo_en.sql`:
-
-1. Применить миграции (по порядку), обновить типы Supabase.
-2. Задеплоить Edge Function `contest-emails` (`supabase/functions/contest-emails`, в `supabase/config.toml` — `verify_jwt = false`: её вызывают pg_cron и почтовые клиенты).
-3. Добавить секреты функции: `RESEND_API_KEY` и `EMAIL_FROM` (например, `Tourricon <contests@ваш-домен>`; домен должен быть подтверждён в Resend, иначе Resend отправляет только на почту владельца аккаунта). По желанию — `RESEND_RPS`.
-4. Проверить расписание: `select * from cron.job where jobname = 'contest-emails';`. Если его нет (в notice миграции об этом сказано) — включить pg_net и создать его: `select cron.schedule('contest-emails', '* * * * *', 'select public.contest_emails_kick()');`.
-5. Проверить `contest_email_settings`: `site_url` — адрес сайта (свой домен, если он есть), `function_url` — адрес функции `…/functions/v1/contest-emails`.
+1. Миграции применяются по порядку, затем обновляются типы Supabase.
+2. Бакет `contest-entries` — публичный. Типы файлов (JPG, PNG, WebP) и 15 МБ задаёт `20261011120000_cc_contest_entries_types.sql`: инструмент хранилища Lovable типы ограничить не может. Если бакет создан после этой миграции — выполнить её `update storage.buckets …` ещё раз.
+3. Расписания: `select jobname, schedule from cron.job;` — должны быть `contests-advance-stages` (каждые 5 минут) и `contest-emails` (каждую минуту). Если их нет — включить pg_cron и pg_net и создать (разделы [Расписание](#расписание) и [Письма](#письма)).
+4. Функция `contest-emails` (`supabase/functions/contest-emails`, `verify_jwt = false` в `supabase/config.toml`: её вызывают pg_cron и почтовые клиенты). Секреты: `RESEND_API_KEY`, `EMAIL_FROM` (домен подтверждён в Resend, иначе Resend шлёт только на почту владельца аккаунта), по желанию `RESEND_RPS`.
+5. `contest_email_settings`: `site_url` — адрес сайта (свой домен, когда появится), `function_url` — адрес функции.
+6. Демо-конкурсы: если их нет — `select public.contests_seed_demo();` после появления демо-пользователей.
 
 ## Тесты
 
