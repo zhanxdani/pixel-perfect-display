@@ -4,15 +4,15 @@
 
 Здесь описаны данные (таблицы, функции, правила, расписание, демо-данные), публичные страницы, админка и письма.
 
-| Что         | Где                                                                                                                             |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Миграции    | `supabase/migrations/20261008150000_cc_contests.sql` (данные), `20261008190000_cc_contests_admin_emails.sql` (админка и письма) |
-| Тесты       | `supabase/tests/cc_contests_test.sql` (138 проверок), `cc_contests_admin_emails_test.sql` (50), e2e: `e2e/contests-*.spec.ts`   |
-| Типы        | `src/types/contests.ts`                                                                                                         |
-| Фото        | `src/lib/contests.ts`: `contestPhotoPath()`, `contestPhotoUrl()`                                                                |
-| Админка     | `src/routes/admin.contests.*`, `src/components/admin/contests/`, `src/lib/contestsAdmin.ts`                                     |
-| Письма      | `supabase/functions/contest-emails/` (Edge Function, Resend), раздел [Письма](#письма)                                          |
-| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/errors.ts`                            |
+| Что         | Где                                                                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Миграции    | `supabase/migrations/20261008150000_cc_contests.sql` (данные), `20261008190000_cc_contests_admin_emails.sql` (админка и письма), `20261011090000_cc_contests_demo_en.sql` (английская версия завершённого демо-конкурса) |
+| Тесты       | `supabase/tests/cc_contests_test.sql` (138 проверок), `cc_contests_admin_emails_test.sql` (51), e2e: `e2e/contests-*.spec.ts`                                                                                            |
+| Типы        | `src/types/contests.ts`                                                                                                                                                                                                  |
+| Фото        | `src/lib/contests.ts`: `contestPhotoPath()`, `contestPhotoUrl()`                                                                                                                                                         |
+| Админка     | `src/routes/admin.contests.*`, `src/components/admin/contests/`, `src/lib/contestsAdmin.ts`                                                                                                                              |
+| Письма      | `supabase/functions/contest-emails/` (Edge Function, Resend), раздел [Письма](#письма)                                                                                                                                   |
+| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/errors.ts`                                                                                                                     |
 
 **Instagram.** С ноября 2025 года oEmbed Instagram не отдаёт ни превью, ни имя автора и требует проверки приложения в Meta. Поэтому мы ничего не загружаем из Instagram:
 
@@ -474,7 +474,7 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
   - до 60 лайков (при 8 демо-пользователях — 57: не больше 7 на работу, своя не лайкается);
   - 25 комментариев: длинные засчитываются, короткие нет;
   - до двух работ от участника.
-- **«Осень в горах»** (`demo-autumn-in-the-mountains`): `finished`, 6 работ, 3 места и приз зрителей.
+- **«Осень в горах»** (`demo-autumn-in-the-mountains`): `finished`, 6 работ, 3 места и приз зрителей; английский перевод добавляет `20261011090000_cc_contests_demo_en.sql` (и сразу, и триггером, если демо-конкурсы создадутся позже).
 
 **Откуда данные:**
 
@@ -607,9 +607,9 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 3. Проверить, что расписание pg_cron создано (раздел [Расписание](#расписание)). Если нет — создать его.
 4. Если демо-конкурсы не создались (в notice миграции или в ответе `contests_seed_demo()` есть `skipped`) — вызвать `select public.contests_seed_demo();` после появления демо-пользователей.
 
-Админка и письма (`20261008190000_cc_contests_admin_emails.sql`):
+Админка и письма (`20261008190000_cc_contests_admin_emails.sql`), затем `20261011090000_cc_contests_demo_en.sql`:
 
-1. Применить миграцию, обновить типы Supabase.
+1. Применить миграции (по порядку), обновить типы Supabase.
 2. Задеплоить Edge Function `contest-emails` (`supabase/functions/contest-emails`, в `supabase/config.toml` — `verify_jwt = false`: её вызывают pg_cron и почтовые клиенты).
 3. Добавить секреты функции: `RESEND_API_KEY` и `EMAIL_FROM` (например, `Tourricon <contests@ваш-домен>`; домен должен быть подтверждён в Resend, иначе Resend отправляет только на почту владельца аккаунта). По желанию — `RESEND_RPS`.
 4. Проверить расписание: `select * from cron.job where jobname = 'contest-emails';`. Если его нет (в notice миграции об этом сказано) — включить pg_net и создать его: `select cron.schedule('contest-emails', '* * * * *', 'select public.contest_emails_kick()');`.
@@ -617,7 +617,7 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 
 ## Тесты
 
-- `supabase/tests/cc_contests_admin_emails_test.sql` — 50 проверок: новости и отписка, права, `admin_list_contests`, «Открыть приём сейчас» и «Закрыть голосование досрочно», журнал, работы с авторами, голосующие, жалобы, очередь писем (кому, без повторов, демо, устаревшие), выдача пачки, ошибки и повторы.
+- `supabase/tests/cc_contests_admin_emails_test.sql` — 51 проверка: новости и отписка, права, `admin_list_contests`, «Открыть приём сейчас» и «Закрыть голосование досрочно», журнал, работы с авторами, голосующие, жалобы, очередь писем (кому, без повторов, демо, устаревшие), выдача пачки, ошибки и повторы.
 - `e2e/contests-admin.spec.ts` — весь путь:
   - админ создаёт конкурс с английской версией и открывает приём;
   - участник без Instagram указывает ник; маленькое фото не принимается, нормальное отправляется;
