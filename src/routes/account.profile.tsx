@@ -14,6 +14,7 @@ import {
 } from "@/components/auth/AuthForm";
 import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
-import { useMyInstagram } from "@/lib/contests";
+import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
 import { isPhone } from "@/lib/phone";
 
 export const Route = createFileRoute("/account/profile")({
@@ -52,7 +53,7 @@ function ProfilePage() {
       <SectionTitle>{t.title}</SectionTitle>
       <PhotoSection />
       <InfoSection />
-      <InstagramSection />
+      <ContestsSection />
       <PasswordSection />
       <DangerSection />
     </div>
@@ -63,15 +64,63 @@ function SectionHeading({ children }: { children: string }) {
   return <h2 className="h3-display text-foreground">{children}</h2>;
 }
 
-/** The Instagram handle for contests; hidden until the profiles column exists. */
-function InstagramSection() {
-  const instagram = useMyInstagram();
-  if (!instagram.data) return null;
+/** Contests: the Instagram handle and the news opt-in; hidden until the profiles columns exist. */
+function ContestsSection() {
+  const settings = useMyInstagram();
+  if (!settings.data) return null;
   return (
-    <FormCard className="flex flex-col gap-4">
-      <SectionHeading>{ru.contests.instagram.profileLabel}</SectionHeading>
-      <InstagramHandleForm initial={instagram.data.handle} source="profile" />
+    <FormCard className="flex flex-col gap-5">
+      <SectionHeading>{ru.contests.profile.title}</SectionHeading>
+      <InstagramHandleForm initial={settings.data.handle} source="profile" />
+      {settings.data.newsOptIn !== null ? (
+        <ContestNewsField value={settings.data.newsOptIn} />
+      ) : null}
     </FormCard>
+  );
+}
+
+function ContestNewsField({ value }: { value: boolean }) {
+  const save = useSetContestNewsOptIn();
+  const [checked, setChecked] = useState(value);
+  const [notice, setNotice] = useState<Notice>(null);
+  useEffect(() => setChecked(value), [value]);
+  const tn = ru.contests.profile;
+
+  const toggle = (next: boolean) => {
+    setChecked(next);
+    setNotice(null);
+    save.mutate(next, {
+      onSuccess: () => setNotice({ tone: "success", text: next ? tn.newsOn : tn.newsOff }),
+      onError: (e) => {
+        setChecked(!next);
+        setNotice({ tone: "error", text: contestErrorMessage(e, "ru") });
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start gap-3">
+        <Checkbox
+          id="contest-news"
+          checked={checked}
+          disabled={save.isPending}
+          onCheckedChange={(v) => toggle(v === true)}
+          aria-describedby="contest-news-hint"
+          className="mt-0.5 h-5 w-5 rounded-[6px]"
+        />
+        <label
+          htmlFor="contest-news"
+          className="text-[15px] font-semibold leading-snug text-foreground"
+        >
+          {tn.news}
+        </label>
+      </div>
+      <p id="contest-news-hint" className="pl-8 text-[14px] text-muted-foreground">
+        {tn.newsHint}
+      </p>
+      {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+    </div>
   );
 }
 

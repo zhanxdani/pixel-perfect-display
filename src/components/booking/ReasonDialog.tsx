@@ -22,7 +22,8 @@ const MAX = 500;
 export function ReasonDialog({
   open,
   title,
-  audience,
+  audience = "tourist",
+  description,
   reasons,
   pending,
   error,
@@ -32,7 +33,9 @@ export function ReasonDialog({
   open: boolean;
   title: string;
   /** Who will read the reason. */
-  audience: "tourist" | "organizer";
+  audience?: "tourist" | "organizer";
+  /** Replaces «Причину увидит …». */
+  description?: string;
   reasons: readonly string[];
   pending: boolean;
   error: string | null;
@@ -70,7 +73,8 @@ export function ReasonDialog({
         <DialogHeader>
           <DialogTitle className="text-[20px]">{title}</DialogTitle>
           <DialogDescription className="text-[15px]">
-            {t.text.replace("{who}", audience === "tourist" ? t.whoTourist : t.whoOrganizer)}
+            {description ??
+              t.text.replace("{who}", audience === "tourist" ? t.whoTourist : t.whoOrganizer)}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">

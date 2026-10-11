@@ -197,6 +197,8 @@ export function ContestImage({
       sizes={sizes}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
+      // The cover above the fold is the page's largest image: fetch it first.
+      {...(eager ? { fetchPriority: "high" as const } : {})}
       decoding="async"
       className={cn("bg-muted object-cover", className)}
     />

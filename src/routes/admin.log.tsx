@@ -26,6 +26,7 @@ type Search = { admin?: string; action?: string; from?: string; to?: string; pag
 const t = ru.admin.log;
 const actionLabels: Record<string, string> = t.actions;
 const groupLabels: Record<string, string> = t.groups;
+const entityLabels: Record<string, string> = { ...t.groups, ...t.entities };
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /** Entity groups first ("tour" matches every tour.* action), then single actions. */
@@ -174,12 +175,20 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
   return (
     <div className="min-w-[160px] max-w-[280px]">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-        {groupLabels[e.entity] ?? e.entity}
+        {entityLabels[e.entity] ?? e.entity}
       </p>
       {e.entity === "tour" && e.entity_id && e.entity_label ? (
         <Link
           to="/admin/tours/$tourId"
           params={{ tourId: e.entity_id }}
+          className="line-clamp-2 text-foreground hover:text-primary"
+        >
+          {label}
+        </Link>
+      ) : e.entity === "contest" && e.entity_id && e.entity_label ? (
+        <Link
+          to="/admin/contests/$contestId"
+          params={{ contestId: e.entity_id }}
           className="line-clamp-2 text-foreground hover:text-primary"
         >
           {label}
@@ -216,8 +225,26 @@ const fieldLabels: Record<string, string> = {
   synonyms: "синонимы",
   region_id: "регион",
   review_id: "отзыв",
+  is_pinned: "закреплена",
+  jury_score: "оценка жюри",
+  count: "лайков",
+  entries_open_at: "начало приёма",
+  voting_close_at: "конец голосования",
+  contests_banned_until: "конкурсы закрыты до",
 };
-const ignored = new Set(["id", "created_at", "updated_at", "slug", "country_code", "review_id"]);
+const ignored = new Set([
+  "id",
+  "created_at",
+  "updated_at",
+  "slug",
+  "country_code",
+  "review_id",
+  // Contest actions: ids and the full results are not readable in a table cell.
+  "user_id",
+  "entry_id",
+  "results",
+  "manual",
+]);
 
 /** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
 const valueLabels: Record<string, Record<string, string>> = {
@@ -226,6 +253,9 @@ const valueLabels: Record<string, Record<string, string>> = {
   user: { ...ru.admin.roles, ...ru.admin.userStatuses },
   review: ru.admin.reviews.reviewStatuses,
   report: { ...ru.admin.reviews.reportStatuses, ...ru.reviews.reportReasons },
+  contest: ru.admin.contests.statuses,
+  contest_entry: ru.admin.contests.entryStatuses,
+  contest_comment: ru.admin.contests.commentStatuses,
 };
 
 function show(v: Json | undefined, labels: Record<string, string> = {}): string {

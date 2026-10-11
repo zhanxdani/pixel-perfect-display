@@ -38,21 +38,6 @@ import { useContestEntry, useContestPage } from "@/lib/contests";
 import { getImageUrl } from "@/lib/images";
 import type { ContestEntryPage, ContestSort } from "@/types/contests";
 
-const SORTS: ContestSort[] = ["random", "popular", "new"];
-
-/** ?sort=…&seed=… — the gallery order the user came from, for prev/next. */
-export function parseEntrySearch(search: Record<string, unknown>): {
-  sort?: ContestSort;
-  seed?: number;
-} {
-  const sort = search["sort"];
-  const seed = Number(search["seed"]);
-  return {
-    ...(SORTS.includes(sort as ContestSort) ? { sort: sort as ContestSort } : {}),
-    ...(Number.isInteger(seed) && seed > 0 ? { seed } : {}),
-  };
-}
-
 /** One entry (/contests/:slug/entries/:entryId). */
 export function EntryPageView({
   slug,
@@ -340,7 +325,16 @@ function loadInstagramEmbed(): Promise<void> {
   return embedScript;
 }
 
-function InstagramPost({ url, entryId }: { url: string; entryId: string }) {
+/** The official Instagram embed, loaded only after a click. The admin panel passes track={false}. */
+export function InstagramPost({
+  url,
+  entryId,
+  track = true,
+}: {
+  url: string;
+  entryId: string;
+  track?: boolean;
+}) {
   const t = useT().contests.entry;
   const [open, setOpen] = useState(false);
 
@@ -369,7 +363,7 @@ function InstagramPost({ url, entryId }: { url: string; entryId: string }) {
             type="button"
             onClick={() => {
               setOpen(true);
-              trackContestInstagramEmbedOpen(entryId);
+              if (track) trackContestInstagramEmbedOpen(entryId);
             }}
             className="inline-flex h-10 items-center rounded-[12px] border border-border bg-card px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >

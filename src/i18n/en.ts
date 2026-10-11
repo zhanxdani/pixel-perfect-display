@@ -637,6 +637,24 @@ export const en: Dict = {
       text: "The link may be out of date. Have a look at other contests.",
       back: "All contests",
     },
+    profile: {
+      title: "Contests",
+      news: "Tell me about new contests",
+      newsHint: "We will email you when a new contest starts. You can unsubscribe at any time.",
+      newsOn: "We will tell you about new contests",
+      newsOff: "We will no longer send you contest news",
+    },
+    unsubscribe: {
+      title: "Unsubscribe from contest news",
+      loading: "Unsubscribing…",
+      done: "You are unsubscribed",
+      doneText:
+        "We will no longer email you about new contests. Emails about your entries will keep coming as before.",
+      invalid: "The link did not work",
+      invalidText: "It may be out of date. You can turn off the news in your profile.",
+      profile: "Open profile",
+      contests: "See contests",
+    },
   },
   footer: {
     forTourists: "For travellers",

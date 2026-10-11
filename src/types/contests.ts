@@ -315,3 +315,186 @@ export type ContestReport = {
   resolved_at: string | null;
   created_at: string;
 };
+
+/* ---------------- Admin screens (20261008190000_cc_contests_admin_emails.sql) ---------------- */
+
+type ContestDates = {
+  announced_at: string | null;
+  entries_open_at: string | null;
+  entries_close_at: string | null;
+  voting_open_at: string | null;
+  voting_close_at: string | null;
+  results_due_at: string | null;
+  results_published_at: string | null;
+};
+
+/** admin_list_contests(): one row per contest with what waits for the admin. */
+export type AdminContestListItem = ContestDates & {
+  id: string;
+  slug: string;
+  status: ContestStatus;
+  title: string;
+  cover_url: string | null;
+  is_demo: boolean;
+  created_at: string;
+  /** Approved entries. */
+  entries_count: number;
+  pending_count: number;
+  entries_total: number;
+  /** Likes that count (not annulled). */
+  votes_count: number;
+  reports_new: number;
+  comments_pending: number;
+};
+
+/** A row of public.contests as admins read it (every column). */
+export type ContestRow = ContestDates & {
+  id: string;
+  slug: string;
+  status: ContestStatus;
+  original_language: Lang;
+  cover_url: string | null;
+  title: string;
+  short_description: string | null;
+  rules: string | null;
+  prizes: string | null;
+  require_instagram_handle: boolean;
+  require_instagram_post: boolean;
+  max_entries_per_user: number;
+  min_photo_width: number;
+  require_adult: boolean;
+  premoderate_entries: boolean;
+  min_voter_account_age_days: number;
+  max_likes_per_user: number;
+  show_counts_during_voting: boolean;
+  like_weight: number;
+  comment_weight: number;
+  min_comment_length: number;
+  jury_weight: number;
+  winner_mode: ContestWinnerMode;
+  prize_places: number;
+  audience_award: boolean;
+  comments_enabled: boolean;
+  premoderate_comments: boolean;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** A row of public.contest_translations. */
+export type ContestTranslationRow = {
+  id: string;
+  contest_id: string;
+  lang: Lang;
+  title: string;
+  short_description: string | null;
+  rules: string | null;
+  prizes: string | null;
+};
+
+/** admin_contest_entries(): every entry with counters and the author. */
+export type AdminContestEntry = {
+  id: string;
+  contest_id: string;
+  status: ContestEntryStatus;
+  title: string | null;
+  story: string | null;
+  photo_path: string | null;
+  photo_url: string | null;
+  photo_width: number;
+  photo_height: number;
+  location: { id: string; name: string } | null;
+  instagram_post_url: string | null;
+  /** The handle the entry was sent with. */
+  instagram_handle_snapshot: string | null;
+  rejection_reason: string | null;
+  is_pinned: boolean;
+  likes_count: number;
+  annulled_votes: number;
+  counted_comments_count: number;
+  comments_count: number;
+  jury_score: number | null;
+  score: number;
+  place: number | null;
+  is_audience_award: boolean;
+  created_at: string;
+  approved_at: string | null;
+  is_demo: boolean;
+  author: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    avatar_url: string | null;
+    /** The handle in the profile now. */
+    instagram_handle: string | null;
+    status: "active" | "blocked";
+    account_created_at: string | null;
+    contests_banned_until: string | null;
+  };
+};
+
+/** admin_contest_comments(). */
+export type AdminContestComments = {
+  reports: {
+    id: string;
+    target_type: ContestReportTarget;
+    target_id: string;
+    reason: ContestReportReason;
+    comment: string | null;
+    status: "new" | "resolved";
+    created_at: string;
+    reporter: { id: string; name: string | null };
+    entry: {
+      id: string;
+      title: string | null;
+      status: ContestEntryStatus;
+      photo_path: string | null;
+      photo_url: string | null;
+      author_name: string | null;
+    } | null;
+    target_comment: {
+      id: string;
+      text: string;
+      status: ContestCommentStatus;
+      author: { id: string; name: string | null };
+    } | null;
+  }[];
+  comments: {
+    id: string;
+    entry_id: string;
+    entry_title: string | null;
+    text: string;
+    status: ContestCommentStatus;
+    is_counted: boolean;
+    created_at: string;
+    edited_at: string | null;
+    author: { id: string; name: string | null; email: string | null };
+    reports_new: number;
+  }[];
+};
+
+/** admin_contest_voters(). */
+export type AdminContestVoter = {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  account_created_at: string | null;
+  contests_banned_until: string | null;
+  status: "active" | "blocked";
+  /** Likes that count in this contest. */
+  votes: number;
+  annulled: number;
+  /** For the voters of one entry. */
+  voted_at: string | null;
+  vote_annulled: boolean | null;
+};
+
+/** A row of public.contest_emails (admins read). */
+export type ContestEmailKind =
+  | "entry_approved"
+  | "entry_rejected"
+  | "voting_started"
+  | "results"
+  | "winner"
+  | "contest_announced";
+export type ContestEmailStatus = "pending" | "sending" | "sent" | "failed" | "skipped";
