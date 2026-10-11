@@ -199,6 +199,499 @@ export type Database = {
         }
         Relationships: []
       }
+      contest_comments: {
+        Row: {
+          contest_id: string
+          created_at: string
+          edited_at: string | null
+          entry_id: string
+          id: string
+          is_counted: boolean
+          is_demo: boolean
+          status: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          contest_id: string
+          created_at?: string
+          edited_at?: string | null
+          entry_id: string
+          id?: string
+          is_counted?: boolean
+          is_demo?: boolean
+          status?: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          contest_id?: string
+          created_at?: string
+          edited_at?: string | null
+          entry_id?: string
+          id?: string
+          is_counted?: boolean
+          is_demo?: boolean
+          status?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_comments_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_comments_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "contest_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_entries: {
+        Row: {
+          adult_confirmed_at: string | null
+          approved_at: string | null
+          consent_license_at: string | null
+          consent_rules_at: string | null
+          contest_id: string
+          counted_comments_count: number
+          created_at: string
+          id: string
+          instagram_handle_snapshot: string | null
+          instagram_post_url: string | null
+          is_audience_award: boolean
+          is_demo: boolean
+          is_pinned: boolean
+          jury_score: number | null
+          likes_count: number
+          location_id: string | null
+          photo_height: number
+          photo_path: string | null
+          photo_url: string | null
+          photo_width: number
+          place: number | null
+          rejection_reason: string | null
+          score: number
+          status: string
+          story: string | null
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          adult_confirmed_at?: string | null
+          approved_at?: string | null
+          consent_license_at?: string | null
+          consent_rules_at?: string | null
+          contest_id: string
+          counted_comments_count?: number
+          created_at?: string
+          id?: string
+          instagram_handle_snapshot?: string | null
+          instagram_post_url?: string | null
+          is_audience_award?: boolean
+          is_demo?: boolean
+          is_pinned?: boolean
+          jury_score?: number | null
+          likes_count?: number
+          location_id?: string | null
+          photo_height: number
+          photo_path?: string | null
+          photo_url?: string | null
+          photo_width: number
+          place?: number | null
+          rejection_reason?: string | null
+          score?: number
+          status?: string
+          story?: string | null
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          adult_confirmed_at?: string | null
+          approved_at?: string | null
+          consent_license_at?: string | null
+          consent_rules_at?: string | null
+          contest_id?: string
+          counted_comments_count?: number
+          created_at?: string
+          id?: string
+          instagram_handle_snapshot?: string | null
+          instagram_post_url?: string | null
+          is_audience_award?: boolean
+          is_demo?: boolean
+          is_pinned?: boolean
+          jury_score?: number | null
+          likes_count?: number
+          location_id?: string | null
+          photo_height?: number
+          photo_path?: string | null
+          photo_url?: string | null
+          photo_width?: number
+          place?: number | null
+          rejection_reason?: string | null
+          score?: number
+          status?: string
+          story?: string | null
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_entries_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_entries_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_events: {
+        Row: {
+          contest_id: string
+          created_at: string
+          id: string
+          payload: Json
+          processed_at: string | null
+          type: string
+        }
+        Insert: {
+          contest_id: string
+          created_at?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          type: string
+        }
+        Update: {
+          contest_id?: string
+          created_at?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_events_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_reports: {
+        Row: {
+          comment: string | null
+          contest_id: string
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          comment?: string | null
+          contest_id: string
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          comment?: string | null
+          contest_id?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_reports_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_translations: {
+        Row: {
+          contest_id: string
+          created_at: string
+          id: string
+          is_demo: boolean
+          lang: string
+          prizes: string | null
+          rules: string | null
+          short_description: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          contest_id: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          lang: string
+          prizes?: string | null
+          rules?: string | null
+          short_description?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          contest_id?: string
+          created_at?: string
+          id?: string
+          is_demo?: boolean
+          lang?: string
+          prizes?: string | null
+          rules?: string | null
+          short_description?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_translations_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contest_votes: {
+        Row: {
+          annulled_by: string | null
+          annulled_reason: string | null
+          contest_id: string
+          created_at: string
+          entry_id: string
+          id: string
+          is_annulled: boolean
+          user_id: string
+        }
+        Insert: {
+          annulled_by?: string | null
+          annulled_reason?: string | null
+          contest_id: string
+          created_at?: string
+          entry_id: string
+          id?: string
+          is_annulled?: boolean
+          user_id: string
+        }
+        Update: {
+          annulled_by?: string | null
+          annulled_reason?: string | null
+          contest_id?: string
+          created_at?: string
+          entry_id?: string
+          id?: string
+          is_annulled?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contest_votes_contest_id_fkey"
+            columns: ["contest_id"]
+            isOneToOne: false
+            referencedRelation: "contests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_votes_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "contest_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contest_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contests: {
+        Row: {
+          announced_at: string | null
+          audience_award: boolean
+          comment_weight: number
+          comments_enabled: boolean
+          cover_url: string | null
+          created_at: string
+          created_by: string | null
+          entries_close_at: string | null
+          entries_open_at: string | null
+          id: string
+          is_demo: boolean
+          jury_weight: number
+          like_weight: number
+          max_entries_per_user: number
+          max_likes_per_user: number
+          min_comment_length: number
+          min_photo_width: number
+          min_voter_account_age_days: number
+          original_language: string
+          premoderate_comments: boolean
+          premoderate_entries: boolean
+          prize_places: number
+          prizes: string | null
+          require_adult: boolean
+          require_instagram_handle: boolean
+          require_instagram_post: boolean
+          results_due_at: string | null
+          results_published_at: string | null
+          rules: string | null
+          short_description: string | null
+          show_counts_during_voting: boolean
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+          voting_close_at: string | null
+          voting_open_at: string | null
+          winner_mode: string
+        }
+        Insert: {
+          announced_at?: string | null
+          audience_award?: boolean
+          comment_weight?: number
+          comments_enabled?: boolean
+          cover_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          entries_close_at?: string | null
+          entries_open_at?: string | null
+          id?: string
+          is_demo?: boolean
+          jury_weight?: number
+          like_weight?: number
+          max_entries_per_user?: number
+          max_likes_per_user?: number
+          min_comment_length?: number
+          min_photo_width?: number
+          min_voter_account_age_days?: number
+          original_language?: string
+          premoderate_comments?: boolean
+          premoderate_entries?: boolean
+          prize_places?: number
+          prizes?: string | null
+          require_adult?: boolean
+          require_instagram_handle?: boolean
+          require_instagram_post?: boolean
+          results_due_at?: string | null
+          results_published_at?: string | null
+          rules?: string | null
+          short_description?: string | null
+          show_counts_during_voting?: boolean
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+          voting_close_at?: string | null
+          voting_open_at?: string | null
+          winner_mode?: string
+        }
+        Update: {
+          announced_at?: string | null
+          audience_award?: boolean
+          comment_weight?: number
+          comments_enabled?: boolean
+          cover_url?: string | null
+          created_at?: string
+          created_by?: string | null
+          entries_close_at?: string | null
+          entries_open_at?: string | null
+          id?: string
+          is_demo?: boolean
+          jury_weight?: number
+          like_weight?: number
+          max_entries_per_user?: number
+          max_likes_per_user?: number
+          min_comment_length?: number
+          min_photo_width?: number
+          min_voter_account_age_days?: number
+          original_language?: string
+          premoderate_comments?: boolean
+          premoderate_entries?: boolean
+          prize_places?: number
+          prizes?: string | null
+          require_adult?: boolean
+          require_instagram_handle?: boolean
+          require_instagram_post?: boolean
+          results_due_at?: string | null
+          results_published_at?: string | null
+          rules?: string | null
+          short_description?: string | null
+          show_counts_during_voting?: boolean
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          voting_close_at?: string | null
+          voting_open_at?: string | null
+          winner_mode?: string
+        }
+        Relationships: []
+      }
       home_hero_settings: {
         Row: {
           autoplay_seconds: number
@@ -488,8 +981,10 @@ export type Database = {
         Row: {
           active_mode: string
           avatar_url: string | null
+          contests_banned_until: string | null
           created_at: string
           id: string
+          instagram_handle: string | null
           is_admin: boolean
           name: string | null
           phone: string | null
@@ -500,8 +995,10 @@ export type Database = {
         Insert: {
           active_mode?: string
           avatar_url?: string | null
+          contests_banned_until?: string | null
           created_at?: string
           id: string
+          instagram_handle?: string | null
           is_admin?: boolean
           name?: string | null
           phone?: string | null
@@ -512,8 +1009,10 @@ export type Database = {
         Update: {
           active_mode?: string
           avatar_url?: string | null
+          contests_banned_until?: string | null
           created_at?: string
           id?: string
+          instagram_handle?: string | null
           is_admin?: boolean
           name?: string | null
           phone?: string | null
@@ -1055,6 +1554,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_contest_comment: {
+        Args: { p_entry_id: string; p_text: string }
+        Returns: string
+      }
+      admin_annul_votes: {
+        Args: {
+          p_contest_id: string
+          p_entry_id?: string
+          p_reason?: string
+          p_user_id?: string
+        }
+        Returns: number
+      }
       admin_audit_admins: {
         Args: never
         Returns: {
@@ -1063,9 +1575,39 @@ export type Database = {
           name: string
         }[]
       }
+      admin_ban_from_contests: {
+        Args: { p_reason?: string; p_until: string; p_user_id: string }
+        Returns: undefined
+      }
       admin_change_booking_status: {
         Args: { _booking_id: string; _comment: string; _new_status: string }
         Returns: undefined
+      }
+      admin_contest_export: {
+        Args: { p_contest_id: string }
+        Returns: {
+          author_id: string
+          author_name: string
+          counted_comments_count: number
+          created_at: string
+          email: string
+          entry_id: string
+          instagram_handle: string
+          instagram_post_url: string
+          is_audience_award: boolean
+          jury_score: number
+          likes_count: number
+          location: string
+          photo: string
+          place: number
+          score: number
+          status: string
+          title: string
+        }[]
+      }
+      admin_contest_suspicious: {
+        Args: { p_contest_id: string }
+        Returns: Json
       }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
@@ -1235,6 +1777,14 @@ export type Database = {
         Args: { _tour_id: string }
         Returns: undefined
       }
+      admin_moderate_comment: {
+        Args: { p_action: string; p_comment_id: string }
+        Returns: undefined
+      }
+      admin_moderate_entry: {
+        Args: { p_action: string; p_entry_id: string; p_reason?: string }
+        Returns: undefined
+      }
       admin_overview_stats: {
         Args: never
         Returns: {
@@ -1255,10 +1805,29 @@ export type Database = {
           tourists: number
         }[]
       }
+      admin_preview_results: { Args: { p_contest_id: string }; Returns: Json }
+      admin_publish_results: { Args: { p_contest_id: string }; Returns: Json }
       admin_publish_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_recalculate_contest: {
+        Args: { p_contest_id: string }
+        Returns: undefined
+      }
       admin_reject_tour: {
         Args: { _reason: string; _tour_id: string }
         Returns: undefined
+      }
+      admin_resolve_report: {
+        Args: { p_report_id: string }
+        Returns: undefined
+      }
+      admin_restore_votes: {
+        Args: {
+          p_contest_id: string
+          p_entry_id?: string
+          p_reason?: string
+          p_user_id?: string
+        }
+        Returns: number
       }
       admin_save_category: {
         Args: {
@@ -1290,6 +1859,22 @@ export type Database = {
         Args: { user_id: string; value: boolean }
         Returns: undefined
       }
+      admin_set_contest_status: {
+        Args: { p_contest_id: string; p_reason?: string; p_status: string }
+        Returns: undefined
+      }
+      admin_set_jury_score: {
+        Args: { p_entry_id: string; p_score: number }
+        Returns: undefined
+      }
+      admin_set_places: {
+        Args: {
+          p_audience_entry_id?: string
+          p_contest_id: string
+          p_places: Json
+        }
+        Returns: undefined
+      }
       admin_set_review_hidden: {
         Args: { _comment?: string; _hidden: boolean; _review_id: string }
         Returns: undefined
@@ -1302,6 +1887,7 @@ export type Database = {
         Args: { _reason?: string; _status: string; _user_id: string }
         Returns: undefined
       }
+      admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
       become_organizer: {
@@ -1326,6 +1912,94 @@ export type Database = {
         Args: { _name_en: string; _name_ru: string }
         Returns: undefined
       }
+      contest_advance_stages: { Args: never; Returns: number }
+      contest_card: {
+        Args: {
+          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _lang: string
+        }
+        Returns: Json
+      }
+      contest_compute_results: {
+        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Returns: {
+          entry_id: string
+          is_audience_award: boolean
+          place: number
+        }[]
+      }
+      contest_counts_public: {
+        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Returns: boolean
+      }
+      contest_entries_open: {
+        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Returns: boolean
+      }
+      contest_entry_json: {
+        Args: {
+          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _e: Database["public"]["Tables"]["contest_entries"]["Row"]
+          _lang: string
+        }
+        Returns: Json
+      }
+      contest_entry_order: {
+        Args: {
+          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _seed: number
+          _sort: string
+        }
+        Returns: {
+          entry_id: string
+          pos: number
+        }[]
+      }
+      contest_is_admin: { Args: never; Returns: boolean }
+      contest_is_visible: { Args: { _contest_id: string }; Returns: boolean }
+      contest_raise: {
+        Args: { _code: string; _detail?: string }
+        Returns: undefined
+      }
+      contest_ranking: {
+        Args: { _contest_id: string; _mode: string }
+        Returns: {
+          entry_id: string
+          rank: number
+        }[]
+      }
+      contest_recalc_entries: {
+        Args: { _entry_ids: string[] }
+        Returns: undefined
+      }
+      contest_recalculate: { Args: { _contest_id: string }; Returns: undefined }
+      contest_recount_comments: {
+        Args: { _entry_ids: string[]; _user_id?: string }
+        Returns: undefined
+      }
+      contest_results_json: {
+        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Returns: Json
+      }
+      contest_submit_block_reason: {
+        Args: {
+          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _uid: string
+        }
+        Returns: string
+      }
+      contest_texts: {
+        Args: {
+          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _lang: string
+        }
+        Returns: Json
+      }
+      contest_voting_open: {
+        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Returns: boolean
+      }
+      contests_seed_demo: { Args: never; Returns: Json }
       create_booking: {
         Args: {
           comment: string
@@ -1343,12 +2017,54 @@ export type Database = {
         Returns: string
       }
       current_organizer_id: { Args: never; Returns: string }
+      delete_contest_comment: {
+        Args: { p_comment_id: string }
+        Returns: undefined
+      }
       delete_own_account: { Args: never; Returns: undefined }
       delete_tour_translation: {
         Args: { p_lang: string; p_tour_id: string }
         Returns: boolean
       }
+      edit_contest_comment: {
+        Args: { p_comment_id: string; p_text: string }
+        Returns: undefined
+      }
+      get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
+      get_contest_entries: {
+        Args: {
+          p_contest_id: string
+          p_lang?: string
+          p_limit?: number
+          p_offset?: number
+          p_seed?: number
+          p_sort?: string
+        }
+        Returns: Json
+      }
+      get_contest_entry: {
+        Args: {
+          p_entry_id: string
+          p_lang?: string
+          p_seed?: number
+          p_sort?: string
+        }
+        Returns: Json
+      }
+      get_contest_page: {
+        Args: { p_lang?: string; p_slug: string }
+        Returns: Json
+      }
+      get_contests: {
+        Args: { p_filter?: string; p_lang?: string }
+        Returns: Json
+      }
+      get_entry_comments: {
+        Args: { p_entry_id: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
+      get_my_contest_entries: { Args: { p_lang?: string }; Returns: Json }
       get_my_organizer_profile: {
         Args: never
         Returns: {
@@ -1434,6 +2150,8 @@ export type Database = {
         Returns: string
       }
       i18n_seed_demo_translations: { Args: never; Returns: number }
+      instagram_normalize_handle: { Args: { _v: string }; Returns: string }
+      instagram_normalize_post_url: { Args: { _v: string }; Returns: string }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
@@ -1503,6 +2221,15 @@ export type Database = {
         Args: { reply: string; review_id: string }
         Returns: undefined
       }
+      report_contest_content: {
+        Args: {
+          p_comment?: string
+          p_reason: string
+          p_target_id: string
+          p_target_type: string
+        }
+        Returns: string
+      }
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
         Returns: undefined
@@ -1519,6 +2246,7 @@ export type Database = {
         }
       }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
+      set_instagram_handle: { Args: { p_handle: string }; Returns: string }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
@@ -1526,7 +2254,24 @@ export type Database = {
       }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      submit_contest_entry: {
+        Args: {
+          p_accept_license?: boolean
+          p_accept_rules?: boolean
+          p_confirm_adult?: boolean
+          p_contest_id: string
+          p_height: number
+          p_instagram_post_url?: string
+          p_location_id?: string
+          p_photo_path: string
+          p_story?: string
+          p_title?: string
+          p_width: number
+        }
+        Returns: string
+      }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
+      toggle_contest_like: { Args: { p_entry_id: string }; Returns: Json }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
       tour_reviews: {
         Args: { _limit?: number; _tour_id: string }
@@ -1548,6 +2293,16 @@ export type Database = {
         Args: { _exclude?: string; _title: string }
         Returns: string
       }
+      update_contest_entry: {
+        Args: {
+          p_entry_id: string
+          p_instagram_post_url?: string
+          p_location_id?: string
+          p_story?: string
+          p_title?: string
+        }
+        Returns: undefined
+      }
       update_review: {
         Args: { rating: number; review_id: string; text: string }
         Returns: undefined
@@ -1559,6 +2314,10 @@ export type Database = {
       upsert_tour_translation: {
         Args: { p_data: Json; p_lang: string; p_tour_id: string }
         Returns: string
+      }
+      withdraw_contest_entry: {
+        Args: { p_entry_id: string }
+        Returns: undefined
       }
     }
     Enums: {
