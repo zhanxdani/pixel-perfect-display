@@ -2151,6 +2151,10 @@ export type Database = {
         Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
         Returns: boolean
       }
+      contests_demo_translate: {
+        Args: { _contest_id: string }
+        Returns: undefined
+      }
       contests_seed_demo: { Args: never; Returns: Json }
       create_booking: {
         Args: {
