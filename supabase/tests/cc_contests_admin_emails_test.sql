@@ -1,5 +1,6 @@
 -- Tests for drizzle/migrations/0008_cc_contests_admin_emails.sql
--- (docs/contests.md: «Админка», «Письма») and 0009_cc_contests_demo_en.sql.
+-- (docs/contests.md: «Админка», «Письма»), 0009_cc_contests_demo_en.sql and
+-- supabase/migrations/20261011150000_cc_contest_photos_only.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_contests_admin_emails_test.sql
 --
@@ -303,5 +304,40 @@ select pg_temp.check((select t.title = 'Autumn in the mountains' and t.is_demo
   from public.contest_translations t join public.contests c on c.id = t.contest_id
   where c.slug = 'demo-autumn-in-the-mountains' and t.lang = 'en'),
   '9) the finished demo contest gets its English version');
+
+-- ---------- 10. only photos in contest-entries (20261011150000_cc_contest_photos_only.sql) ----------
+select pg_temp.act_as(pg_temp.u(1));
+insert into k values ('c3', public.admin_upsert_contest(jsonb_build_object(
+  'slug', 'photos-only', 'title', 'Только фото',
+  'entries_open_at', now() + interval '1 hour', 'entries_close_at', now() + interval '10 days',
+  'voting_open_at', now() + interval '2 days', 'voting_close_at', now() + interval '20 days')));
+select public.admin_open_contest_entries((select id from k where name = 'c3'));
+-- The upload rule: the recorded content type must be a photo (null: the check before the upload).
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check_error(format($$insert into storage.objects (bucket_id, name, owner, metadata)
+  values ('contest-entries', %L, auth.uid(), '{"mimetype": "text/html"}')$$,
+  (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000001.jpg'),
+  'row-level security', '10) an upload that is not a photo is refused, whatever its extension');
+insert into storage.objects (bucket_id, name, owner, metadata)
+values ('contest-entries', (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000002.jpg',
+  auth.uid(), '{"mimetype": "image/jpeg"}');
+insert into storage.objects (bucket_id, name, owner)
+values ('contest-entries', (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000003.png',
+  auth.uid());
+select pg_temp.check((select count(*) = 2 from storage.objects where name like (select id from k where name = 'c3') || '/%'),
+  '10) a photo, and the check before the upload (no metadata yet), pass');
+-- The submission: a file recorded as something else is not an entry photo.
+select pg_temp.act_as_system();
+insert into storage.objects (bucket_id, name, owner, metadata)
+values ('contest-entries', (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000004.jpg',
+  pg_temp.u(2), '{"mimetype": "application/pdf"}');
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check_error(format($$select public.submit_contest_entry(%L, %L, 2000, 1500, 'PDF', null, null, null, true, true, true)$$,
+  (select id from k where name = 'c3'),
+  (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000004.jpg'),
+  'contest_photo_invalid', '10) a file recorded as PDF cannot be an entry');
+select pg_temp.check(public.submit_contest_entry((select id from k where name = 'c3'),
+  (select id from k where name = 'c3') || '/' || pg_temp.u(2) || '/d1000000-0000-0000-0000-000000000002.jpg',
+  2000, 1500, 'Фото', null, null, null, true, true, true) is not null, '10) a JPEG is accepted');
 
 rollback;

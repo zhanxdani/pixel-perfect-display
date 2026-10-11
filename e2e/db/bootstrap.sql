@@ -37,6 +37,8 @@ create table storage.objects (
   bucket_id text,
   name text,
   owner uuid,
+  -- Storage records the uploaded file here: {mimetype, size, …}.
+  metadata jsonb,
   created_at timestamptz default now()
 );
 create function storage.foldername(name text) returns text[] language sql as
