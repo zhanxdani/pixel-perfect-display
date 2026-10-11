@@ -1,5 +1,5 @@
 -- Tests for supabase/migrations/20261008190000_cc_contests_admin_emails.sql
--- (docs/contests.md: «Админка», «Письма»).
+-- (docs/contests.md: «Админка», «Письма») and 20261011090000_cc_contests_demo_en.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_contests_admin_emails_test.sql
 --
@@ -293,5 +293,15 @@ select public.contest_emails_claim(100);
 select pg_temp.check((select status = 'skipped' and last_error = 'unsubscribed' from public.contest_emails
   where contest_id = (select id from k where name = 'c2') and user_id = pg_temp.u(5)),
   '8) unsubscribing before the send skips the email');
+
+-- ---------- 9. the finished demo contest in English (20261011090000_cc_contests_demo_en.sql) ----------
+select pg_temp.act_as_system();
+insert into public.contests (slug, title, status, is_demo)
+values ('demo-autumn-in-the-mountains', 'Осень в горах', 'draft', true)
+on conflict (slug) do nothing;
+select pg_temp.check((select t.title = 'Autumn in the mountains' and t.is_demo
+  from public.contest_translations t join public.contests c on c.id = t.contest_id
+  where c.slug = 'demo-autumn-in-the-mountains' and t.lang = 'en'),
+  '9) the finished demo contest gets its English version');
 
 rollback;
