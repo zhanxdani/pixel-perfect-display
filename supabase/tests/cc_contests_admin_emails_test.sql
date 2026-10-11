@@ -1,5 +1,5 @@
--- Tests for supabase/migrations/20261008190000_cc_contests_admin_emails.sql
--- (docs/contests.md: «Админка», «Письма») and 20261011090000_cc_contests_demo_en.sql.
+-- Tests for drizzle/migrations/0008_cc_contests_admin_emails.sql
+-- (docs/contests.md: «Админка», «Письма») and 0009_cc_contests_demo_en.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_contests_admin_emails_test.sql
 --
@@ -294,7 +294,7 @@ select pg_temp.check((select status = 'skipped' and last_error = 'unsubscribed' 
   where contest_id = (select id from k where name = 'c2') and user_id = pg_temp.u(5)),
   '8) unsubscribing before the send skips the email');
 
--- ---------- 9. the finished demo contest in English (20261011090000_cc_contests_demo_en.sql) ----------
+-- ---------- 9. the finished demo contest in English (0009_cc_contests_demo_en.sql) ----------
 select pg_temp.act_as_system();
 insert into public.contests (slug, title, status, is_demo)
 values ('demo-autumn-in-the-mountains', 'Осень в горах', 'draft', true)

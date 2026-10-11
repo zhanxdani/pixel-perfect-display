@@ -1,7 +1,7 @@
 /**
  * Data shapes of contests (docs/contests.md): the read functions' JSON, the
  * admin functions' input and output, and the table rows. The database side:
- * supabase/migrations/20261008150000_cc_contests.sql.
+ * drizzle/migrations/0007_cc_contests.sql.
  */
 import type { Lang } from "@/types/i18n";
 
@@ -316,7 +316,7 @@ export type ContestReport = {
   created_at: string;
 };
 
-/* ---------------- Admin screens (20261008190000_cc_contests_admin_emails.sql) ---------------- */
+/* ---------------- Admin screens (0008_cc_contests_admin_emails.sql) ---------------- */
 
 type ContestDates = {
   announced_at: string | null;

@@ -1,4 +1,4 @@
--- Tests for contests: supabase/migrations/20261008150000_cc_contests.sql (docs/contests.md).
+-- Tests for contests: drizzle/migrations/0007_cc_contests.sql (docs/contests.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_contests_test.sql
 --
