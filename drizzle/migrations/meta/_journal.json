@@ -85,6 +85,13 @@
       "when": 1791927808112,
       "tag": "0011_cc_security_owner_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791934279894,
+      "tag": "0012_cc_living_home",
+      "breakpoints": true
     }
   ]
 }
