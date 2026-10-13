@@ -2,6 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Check, UserPlus } from "lucide-react";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -18,6 +19,7 @@ import {
   tabTo,
   type TabDef,
 } from "@/components/app-shell/tabs";
+import { InstallPrompt } from "@/components/app-shell/InstallPrompt";
 import { useTabBarHiddenByLayer } from "@/components/app-shell/useTabBarHidden";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { stripLang, useLang, useT } from "@/i18n";
@@ -89,6 +91,7 @@ function TabBar() {
   const fadingOut = useCrossFade(mode);
   const refraction = useRefraction(navRef);
   useVisualViewportGap();
+  usePageTransition();
 
   // Remember where each tab page was scrolled to before leaving it.
   useEffect(
@@ -280,6 +283,7 @@ function TabBar() {
         {fadingOut ? renderSet(fadingOut, "out") : null}
         {renderSet(mode, fadingOut ? "in" : undefined)}
       </nav>
+      <InstallPrompt hidden={hidden || sheetOpen} />
       {sheetOpen ? (
         <ModeSheet
           mode={mode}
@@ -360,7 +364,8 @@ function ModeSheet({
       aria-label={t.appShell.modeSheet}
       className="glass app-mode-sheet fixed z-40 w-[232px] rounded-[20px] p-1.5 lg:hidden"
       style={{
-        bottom: "calc(12px + env(safe-area-inset-bottom) + var(--vv-gap, 0px) + 64px + 8px)",
+        bottom:
+          "calc(var(--tabbar-gap) + env(safe-area-inset-bottom) + var(--vv-gap, 0px) + 64px + 8px)",
         right: "max(12px, calc((100vw - 520px) / 2))",
       }}
     >
@@ -415,6 +420,35 @@ function ModeItem({
       <span className={cn(checked && "text-primary")}>{label}</span>
     </button>
   );
+}
+
+/**
+ * Page changes feel like an app: a 150ms fade between tabs, a 200ms slide in
+ * from the right for a nested page (tour, booking, contest entry). The main
+ * column animates — no remount, so page state and scroll stay.
+ */
+function usePageTransition() {
+  const path = useRouterState({ select: (s) => s.resolvedLocation?.pathname ?? null });
+  const previous = useRef(path);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = path;
+    if (!from || !path || from === path) return;
+    if (reducedMotion() || !window.matchMedia("(width < 1024px)").matches) return;
+    const main = document.getElementById("main");
+    if (!main) return;
+    const to = stripLang(path);
+    const deeper = !isTabRoot(to) && !stripLang(from).startsWith(`${to}/`);
+    main.animate(
+      deeper
+        ? [
+            { transform: "translateX(40px)", opacity: 0 },
+            { transform: "none", opacity: 1 },
+          ]
+        : [{ opacity: 0 }, { opacity: 1 }],
+      { duration: deeper ? 200 : 150, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+  }, [path]);
 }
 
 /** The previous mode's tab set while it fades out (150ms) after a mode switch. */

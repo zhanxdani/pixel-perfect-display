@@ -61,6 +61,20 @@ export const en: Dict = {
     back: "Back",
     menuLabel: "More",
     personal: "Personal details",
+    install: {
+      title: "Install Tourricon on your phone — it opens like an app",
+      button: "Install",
+      notNow: "Not now",
+      close: "Close",
+      iosLead: "In Safari:",
+      iosShare: "Tap «Share»",
+      iosAddToHome: "Choose «Add to Home Screen»",
+      iosAdd: "Tap «Add»",
+    },
+    update: {
+      text: "An update is available",
+      button: "Update",
+    },
   },
   home: {
     title: "Tours in Kyrgyzstan",

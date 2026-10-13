@@ -98,6 +98,26 @@
     scroll-behavior: smooth;
   }
 
+  /* App feel on touch screens: no double-tap zoom delay (pinch zoom stays) and
+     no grey tap flash — buttons and the tab bar have their own press states. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="radio"],
+  [role="checkbox"],
+  [role="switch"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -198,11 +218,16 @@
    bottom: var(--tabbar-offset). */
 @media (width < 1024px) {
   html.has-tabbar {
-    --tabbar-offset: calc(64px + 24px + env(safe-area-inset-bottom));
+    /* the bar, its gap to the edge, 12px of air above it */
+    --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + env(safe-area-inset-bottom));
   }
 }
 body {
   padding-bottom: var(--tabbar-offset);
+}
+/* Scrolling to an element (anchors, focus, scrollIntoView) stops above the bar. */
+html {
+  scroll-padding-bottom: var(--tabbar-offset);
 }
 
 /* Home hero: readable white text on any mood photo. */

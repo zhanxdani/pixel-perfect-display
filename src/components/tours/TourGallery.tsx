@@ -186,7 +186,7 @@ function Lightbox({
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/95" />
         <Dialog.Content
-          className="fixed inset-0 z-50 flex items-center justify-center outline-none"
+          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain outline-none"
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") go(-1);
             if (e.key === "ArrowRight") go(1);

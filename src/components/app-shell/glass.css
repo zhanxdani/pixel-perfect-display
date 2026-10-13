@@ -19,8 +19,21 @@
   /* #0F6E74 at 12% over #FAFAF7 (#DEE9E7), opaque: the active label keeps
      4.8:1 whatever is behind the glass */
   --tab-pill: oklch(0.925 0.012 184);
+  /* From the bar to the bottom edge: 12px in the browser, 8px in the installed app. */
+  --tabbar-gap: 12px;
   /* Room the bottom tab bar takes; 0 where there is none (see styles.css). */
   --tabbar-offset: 0px;
+}
+
+/* Installed app (home screen): the bar sits closer to the edge. The class is
+   set by src/lib/pwa.ts for iOS, where display-mode is not always reported. */
+@media (display-mode: standalone) {
+  :root {
+    --tabbar-gap: 8px;
+  }
+}
+html.is-standalone {
+  --tabbar-gap: 8px;
 }
 
 .glass {
@@ -74,7 +87,7 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom) + var(--vv-gap, 0px));
+  bottom: calc(var(--tabbar-gap) + env(safe-area-inset-bottom) + var(--vv-gap, 0px));
   z-index: 40;
   height: 64px;
   max-width: 520px;
@@ -98,6 +111,15 @@
   .app-tabbar {
     display: none;
   }
+}
+
+/* Cards and toasts that float over the page like the bar (install prompt,
+   update toast, the tour's booking bar): same width, same centring. */
+.app-floating {
+  left: 12px;
+  right: 12px;
+  max-width: 520px;
+  margin-inline: auto;
 }
 
 /* The pill behind the active tab: slides with a little spring. */

@@ -49,6 +49,20 @@ export const ru = {
     back: "Назад",
     menuLabel: "Ещё",
     personal: "Личные данные",
+    install: {
+      title: "Установите Tourricon на телефон — он откроется как приложение",
+      button: "Установить",
+      notNow: "Не сейчас",
+      close: "Закрыть",
+      iosLead: "В Safari:",
+      iosShare: "Нажмите «Поделиться»",
+      iosAddToHome: "Выберите «На экран „Домой“»",
+      iosAdd: "Нажмите «Добавить»",
+    },
+    update: {
+      text: "Доступно обновление",
+      button: "Обновить",
+    },
   },
   home: {
     title: "Туры по Кыргызстану",
