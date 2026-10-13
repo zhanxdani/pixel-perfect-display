@@ -1,6 +1,6 @@
 -- Tests for drizzle/migrations/0008_cc_contests_admin_emails.sql
 -- (docs/contests.md: «Админка», «Письма»), 0009_cc_contests_demo_en.sql and
--- supabase/migrations/20261011150000_cc_contest_photos_only.sql.
+-- drizzle/migrations/0010_cc_contest_photos_only.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_contests_admin_emails_test.sql
 --
@@ -305,7 +305,7 @@ select pg_temp.check((select t.title = 'Autumn in the mountains' and t.is_demo
   where c.slug = 'demo-autumn-in-the-mountains' and t.lang = 'en'),
   '9) the finished demo contest gets its English version');
 
--- ---------- 10. only photos in contest-entries (20261011150000_cc_contest_photos_only.sql) ----------
+-- ---------- 10. only photos in contest-entries (0010_cc_contest_photos_only.sql) ----------
 select pg_temp.act_as(pg_temp.u(1));
 insert into k values ('c3', public.admin_upsert_contest(jsonb_build_object(
   'slug', 'photos-only', 'title', 'Только фото',
