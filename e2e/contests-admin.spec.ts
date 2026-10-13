@@ -461,6 +461,16 @@ test.describe("Contests: admin, participants, emails", () => {
   test("9) the CSV export opens in Excel: UTF-8 with a BOM, «;» between columns", async ({
     page,
   }) => {
+    // A participant typed a formula as the title: Excel must show it as text.
+    const other = `(select id from public.contest_entries where contest_id = '${contestId()}'
+                    and title is distinct from 'Peaks at dawn' order by created_at limit 1)`;
+    const originalTitle = sql(
+      `select coalesce(title, '') from public.contest_entries where id = ${other}`,
+    );
+    sql(
+      `update public.contest_entries set title = '=HYPERLINK("http://evil.example";"x")' where id = ${other}`,
+    );
+
     await signIn(page, "admin@e2e.kg");
     await open(page, `/admin/contests/${contestId()}?tab=export`);
     await expect(page.getByText("Письма участникам")).toBeVisible();
@@ -475,6 +485,12 @@ test.describe("Contests: admin, participants, emails", () => {
     expect(header).toContain("Название;Автор;Email;Instagram");
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.includes("Peaks at dawn"))).toContain(";aidai.peaks;");
+    expect(rows.find((r) => r.includes("HYPERLINK"))).toContain(
+      `;"'=HYPERLINK(""http://evil.example"";""x"")";`,
+    );
+    sql(
+      `update public.contest_entries set title = nullif('${originalTitle.replace(/'/g, "''")}', '') where id = ${other}`,
+    );
     await expect(page.getByText("Выгружено работ: 2")).toBeVisible();
     expect(
       sql(`select count(*) from public.admin_audit_log where action = 'contest.export'
