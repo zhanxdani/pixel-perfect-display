@@ -162,6 +162,11 @@ export type Database = {
       }
       categories: {
         Row: {
+          cover_alt_en: string | null
+          cover_alt_ru: string | null
+          cover_focal_x: number
+          cover_focal_y: number
+          cover_url: string | null
           created_at: string
           icon: string | null
           id: string
@@ -174,6 +179,11 @@ export type Database = {
           synonyms: string[]
         }
         Insert: {
+          cover_alt_en?: string | null
+          cover_alt_ru?: string | null
+          cover_focal_x?: number
+          cover_focal_y?: number
+          cover_url?: string | null
           created_at?: string
           icon?: string | null
           id?: string
@@ -186,6 +196,11 @@ export type Database = {
           synonyms?: string[]
         }
         Update: {
+          cover_alt_en?: string | null
+          cover_alt_ru?: string | null
+          cover_focal_x?: number
+          cover_focal_y?: number
+          cover_url?: string | null
           created_at?: string
           icon?: string | null
           id?: string
@@ -1293,6 +1308,69 @@ export type Database = {
           },
         ]
       }
+      site_hero_media: {
+        Row: {
+          alt_en: string | null
+          alt_ru: string | null
+          created_at: string
+          created_by: string | null
+          focal_x: number
+          focal_y: number
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_demo: boolean
+          kind: string
+          mobile_image_url: string | null
+          place_href: string | null
+          place_label_en: string | null
+          place_label_ru: string | null
+          poster_url: string | null
+          video_mp4_url: string | null
+          video_webm_url: string | null
+        }
+        Insert: {
+          alt_en?: string | null
+          alt_ru?: string | null
+          created_at?: string
+          created_by?: string | null
+          focal_x?: number
+          focal_y?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_demo?: boolean
+          kind: string
+          mobile_image_url?: string | null
+          place_href?: string | null
+          place_label_en?: string | null
+          place_label_ru?: string | null
+          poster_url?: string | null
+          video_mp4_url?: string | null
+          video_webm_url?: string | null
+        }
+        Update: {
+          alt_en?: string | null
+          alt_ru?: string | null
+          created_at?: string
+          created_by?: string | null
+          focal_x?: number
+          focal_y?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_demo?: boolean
+          kind?: string
+          mobile_image_url?: string | null
+          place_href?: string | null
+          place_label_en?: string | null
+          place_label_ru?: string | null
+          poster_url?: string | null
+          video_mp4_url?: string | null
+          video_webm_url?: string | null
+        }
+        Relationships: []
+      }
       tour_categories: {
         Row: {
           category_id: string
@@ -1743,6 +1821,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
       admin_i18n_reference_check: {
@@ -1809,6 +1888,7 @@ export type Database = {
           tour_title: string
         }[]
       }
+      admin_list_category_photos: { Args: never; Returns: Json }
       admin_list_contests: { Args: never; Returns: Json }
       admin_list_review_reports: {
         Args: { _limit?: number; _offset?: number; _status?: string }
@@ -1994,6 +2074,10 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_set_active_hero_media: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       admin_set_admin: {
         Args: { user_id: string; value: boolean }
         Returns: undefined
@@ -2026,7 +2110,20 @@ export type Database = {
         Args: { _reason?: string; _status: string; _user_id: string }
         Returns: undefined
       }
+      admin_unused_site_media: { Args: { p_urls: string[] }; Returns: string[] }
+      admin_update_category_cover: {
+        Args: {
+          p_alt_en: string
+          p_alt_ru: string
+          p_category_id: string
+          p_focal_x: number
+          p_focal_y: number
+          p_url: string
+        }
+        Returns: Json
+      }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
+      admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
       assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
       become_organizer: {
@@ -2042,6 +2139,13 @@ export type Database = {
           whatsapp?: string
         }
         Returns: string
+      }
+      category_photo: {
+        Args: {
+          _c: Database["public"]["Tables"]["categories"]["Row"]
+          _lang: string
+        }
+        Returns: Json
       }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
@@ -2219,7 +2323,12 @@ export type Database = {
         Args: { p_entry_id: string; p_limit?: number; p_offset?: number }
         Returns: Json
       }
+      get_hero_data: { Args: { p_lang?: string }; Returns: Json }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
+      get_live_feed: {
+        Args: { p_lang?: string; p_limit?: number }
+        Returns: Json
+      }
       get_my_contest_entries: { Args: { p_lang?: string }; Returns: Json }
       get_my_organizer_profile: {
         Args: never
@@ -2322,6 +2431,23 @@ export type Database = {
         }
         Returns: string[]
       }
+      living_cut: { Args: { _max: number; _t: string }; Returns: string }
+      living_mask_contacts: { Args: { _t: string }; Returns: string }
+      living_short_name: {
+        Args: { _lang: string; _name: string }
+        Returns: string
+      }
+      living_url_encode: { Args: { _t: string }; Returns: string }
+      living_visible_tours: {
+        Args: { _lang: string }
+        Returns: {
+          average_rating: number
+          id: string
+          published_at: string
+          title: string
+          total_reviews: number
+        }[]
+      }
       log_admin_action: {
         Args: {
           _action: string
@@ -2409,6 +2535,12 @@ export type Database = {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
       }
+      site_media_check: {
+        Args: { _folder: string; _kind: string; _url: string }
+        Returns: undefined
+      }
+      site_media_in_use: { Args: { _path: string }; Returns: boolean }
+      site_media_path: { Args: { _url: string }; Returns: string }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       submit_contest_entry: {
