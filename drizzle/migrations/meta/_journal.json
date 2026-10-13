@@ -71,6 +71,13 @@
       "when": 1791715978259,
       "tag": "0009_cc_contests_demo_en",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791864853567,
+      "tag": "0010_cc_contest_photos_only",
+      "breakpoints": true
     }
   ]
 }
