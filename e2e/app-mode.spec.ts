@@ -362,12 +362,16 @@ PHONES.forEach((phone, i) => {
       });
       await context.setOffline(true);
       await page.goto("/tours").catch(() => undefined);
-      await expect(page.getByRole("heading", { name: "Нет соединения" })).toBeVisible();
+      const heading = page.getByRole("heading", { name: "Нет соединения" });
+      await expect(heading).toBeVisible();
       await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
+      // Back online: the screen loads the page by itself. (Not «Повторить» while
+      // still offline: Playwright's offline mode does not hold for a reload made
+      // through the service worker.)
       await context.setOffline(false);
-      await page.getByRole("button", { name: "Повторить" }).click();
-      await expect(page.getByRole("heading", { name: "Нет соединения" })).toHaveCount(0);
+      await expect(heading).toHaveCount(0);
       await expect(page).toHaveURL(/\/tours$/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");
     });
 
     test("installed app: the bar 8px from the edge, no install prompt, app_opened_standalone", async ({
