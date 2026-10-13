@@ -326,8 +326,13 @@ function handleStorage(req, res, url, raw) {
       type: req.headers["content-type"] ?? "application/octet-stream",
       body: raw,
     });
+    // Like Storage: the content type and size are recorded in metadata.
+    const metadata = JSON.stringify({
+      mimetype: req.headers["content-type"] ?? "application/octet-stream",
+      size: raw.length,
+    });
     sql(
-      `insert into storage.objects (bucket_id, name, owner) values (${lit(m[1])}, ${lit(name)}, ${lit(owner)})`,
+      `insert into storage.objects (bucket_id, name, owner, metadata) values (${lit(m[1])}, ${lit(name)}, ${lit(owner)}, ${lit(metadata)}::jsonb)`,
     );
     return send(req, res, 200, { Key: `${m[1]}/${m[2]}`, Id: randomUUID() });
   }
