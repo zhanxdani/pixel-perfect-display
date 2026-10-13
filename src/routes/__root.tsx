@@ -22,6 +22,8 @@ import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
+import { startPwa } from "@/lib/pwa";
+import { UpdateToast } from "@/components/app-shell/UpdateToast";
 
 function NotFoundComponent() {
   const lang = useLang();
@@ -112,10 +114,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Tourricon — туры по Кыргызстану" },
       { name: "description", content: ru.brand.tagline },
+      // Installed app (docs/app-shell.md): the manifest, iOS home-screen mode, browser colours.
+      { name: "theme-color", content: "#FAFAF7", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#16191C", media: "(prefers-color-scheme: dark)" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "Tourricon" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -152,11 +163,13 @@ function RootComponent() {
   const t = useT();
   // Analytics: each navigation is a new page view (src/lib/analytics.ts).
   useEffect(() => startPageView(pathname), [pathname]);
+  // Service worker, update checks, installed-mode analytics (src/lib/pwa.ts).
+  useEffect(() => startPwa(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-background">
+        <div className="flex min-h-screen flex-col overflow-x-clip bg-background">
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[12px] focus:bg-card focus:px-4 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-primary focus:shadow-[var(--shadow-card-hover)]"
@@ -179,6 +192,7 @@ function RootComponent() {
           <SiteFooter />
         </div>
         <AppTabBar />
+        <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />
       </AuthProvider>

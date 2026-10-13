@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, MailWarning } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { BookingSheet } from "@/components/booking/BookingSheet";
 import { LoadingBlock } from "@/components/LoadingBlock";
@@ -35,6 +36,16 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const isTourist = !!profile && !isOwnTour;
   const confirmed = !!user?.email_confirmed_at;
   const openBooking = useMyOpenBooking(tour.id, isTourist && confirmed);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const cardInView = useInView(cardRef);
+  // What «Оставить заявку» does now, when it is offered at all.
+  const book =
+    loading || (user && (!isTourist || !confirmed || openBooking.isPending || openBooking.data))
+      ? null
+      : user
+        ? () => setSheetOpen(true)
+        : () => setGuestOpen(true);
+  const price = dict.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs));
 
   let action: React.ReactNode;
   if (loading || (isTourist && confirmed && openBooking.isPending)) {
@@ -102,11 +113,12 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   }
 
   return (
-    <div className="flex flex-col gap-5 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
+    <div
+      ref={cardRef}
+      className="flex flex-col gap-5 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]"
+    >
       <div>
-        <p className="text-[28px] font-bold leading-tight text-foreground">
-          {dict.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
-        </p>
+        <p className="text-[28px] font-bold leading-tight text-foreground">{price}</p>
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
       </div>
       {action}
@@ -139,6 +151,65 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       {isTourist && confirmed ? (
         <BookingSheet tour={tour} open={sheetOpen} onOpenChange={setSheetOpen} />
       ) : null}
+
+      {book && !cardInView ? (
+        <BookingBar price={price} perPerson={t.perPerson} label={t.cta} onBook={book} />
+      ) : null}
     </div>
+  );
+}
+
+/** Whether the element is on screen; true until known, so nothing flashes. */
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setInView(!!entry?.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return inView;
+}
+
+/**
+ * Phones: the price and «Оставить заявку» stay at hand while the booking card
+ * (at the end of the page) is off screen — above the tab bar when there is
+ * one (--tabbar-offset, docs/app-shell.md). In <body>, so page transitions
+ * (which move the main column) do not move it.
+ */
+function BookingBar({
+  price,
+  perPerson,
+  label,
+  onBook,
+}: {
+  price: string;
+  perPerson: string;
+  label: string;
+  onBook: () => void;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+  return createPortal(
+    <div
+      data-booking-bar
+      className="app-floating fixed z-30 flex items-center gap-3 rounded-[16px] border border-border bg-card py-2.5 pl-4 pr-2.5 shadow-[var(--shadow-card-hover)] lg:hidden"
+      style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[17px] font-bold leading-tight text-foreground">{price}</p>
+        <p className="truncate text-[13px] text-muted-foreground">{perPerson}</p>
+      </div>
+      <button
+        type="button"
+        onClick={onBook}
+        className="inline-flex h-11 shrink-0 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+      >
+        {label}
+      </button>
+    </div>,
+    document.body,
   );
 }
