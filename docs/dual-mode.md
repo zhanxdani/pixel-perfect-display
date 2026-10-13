@@ -40,14 +40,15 @@
 
 ## Удалено
 
-| Что                                                                               | Чем заменено                                                                                       |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| колонка `profiles.role` (и её `check`)                                            | `is_admin`, `active_mode`, наличие профиля организатора                                            |
-| функция `admin_set_user_role(_user_id, _role)`                                    | `admin_set_admin(user_id, value)`; организатор появляется через `become_organizer()`               |
-| чтение старого ключа `raw_user_meta_data->>'role'` при регистрации                | `initial_mode`                                                                                     |
-| прямой `INSERT` в `organizer_profiles` (право и политика `organizers own insert`) | `become_organizer()`                                                                               |
-| прямой `UPDATE` таблицы `tours` (право и политика `tours own update`)             | `save_tour()`, `submit_tour_for_review()`, `set_tour_hidden()`, `soft_delete_tour()`               |
-| публичный список файлов бакета `tour-media` (`tour media public read`)            | `tour media own read`: список только своей папки; фото по-прежнему открываются по публичной ссылке |
+| Что                                                                                                | Чем заменено                                                                                                                            |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| колонка `profiles.role` (и её `check`)                                                             | `is_admin`, `active_mode`, наличие профиля организатора                                                                                 |
+| функция `admin_set_user_role(_user_id, _role)`                                                     | `admin_set_admin(user_id, value)`; организатор появляется через `become_organizer()`                                                    |
+| чтение старого ключа `raw_user_meta_data->>'role'` при регистрации                                 | `initial_mode`                                                                                                                          |
+| прямой `INSERT` в `organizer_profiles` (право и политика `organizers own insert`)                  | `become_organizer()`                                                                                                                    |
+| прямой `UPDATE` таблицы `tours` (право и политика `tours own update`)                              | `save_tour()`, `submit_tour_for_review()`, `set_tour_hidden()`, `soft_delete_tour()`                                                    |
+| публичный список файлов бакета `tour-media` (`tour media public read`)                             | `tour media own read`: список только своей папки; фото по-прежнему открываются по публичной ссылке                                      |
+| публичный список файлов `avatars`, `organizer-logos`, `contest-entries`, `site-media` (13.10.2026) | `… own read`: своя папка (в `contest-entries` админы — все), `site media admin read`; файлы по-прежнему открываются по публичной ссылке |
 
 В интерфейсе `role` осталась только в двух значениях, и к колонке они отношения не имеют:
 
