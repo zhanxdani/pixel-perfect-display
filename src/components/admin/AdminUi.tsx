@@ -232,7 +232,7 @@ export function Tag({
   tone = "muted",
 }: {
   children: ReactNode;
-  tone?: "muted" | "warning" | "destructive";
+  tone?: "muted" | "warning" | "destructive" | "success";
 }) {
   return (
     <span
@@ -242,7 +242,9 @@ export function Tag({
           ? "bg-warning/15 text-warning"
           : tone === "destructive"
             ? "bg-destructive/10 text-destructive"
-            : "bg-muted text-muted-foreground",
+            : tone === "success"
+              ? "bg-success/12 text-success"
+              : "bg-muted text-muted-foreground",
       )}
     >
       {children}

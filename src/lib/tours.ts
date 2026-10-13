@@ -146,7 +146,8 @@ export function useTourSearch(query: string | undefined, lang: SiteLang) {
 export function useCategories() {
   return useQuery({
     queryKey: ["categories"],
-    staleTime: 60 * 60 * 1000,
+    // Categories change live (docs/living-home.md): kept at most a minute.
+    staleTime: 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")

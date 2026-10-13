@@ -170,8 +170,15 @@ function LogPage() {
   );
 }
 
+/** A hero background has no name: its description stands in, also once it is deleted. */
+function heroMediaLabel(e: AuditEntry): string | null {
+  if (e.entity !== "site_hero_media") return null;
+  const alt = asObject(e.new_value)["alt_ru"] ?? asObject(e.old_value)["alt_ru"];
+  return typeof alt === "string" && alt ? alt : null;
+}
+
 function EntityCell({ entry: e }: { entry: AuditEntry }) {
-  const label = e.entity_label || t.deletedObject;
+  const label = e.entity_label || heroMediaLabel(e) || t.deletedObject;
   return (
     <div className="min-w-[160px] max-w-[280px]">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -197,7 +204,7 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
         <p
           className={cn(
             "line-clamp-2",
-            e.entity_label ? "text-foreground" : "text-muted-foreground",
+            e.entity_label || heroMediaLabel(e) ? "text-foreground" : "text-muted-foreground",
           )}
         >
           {label}
@@ -231,6 +238,25 @@ const fieldLabels: Record<string, string> = {
   entries_open_at: "начало приёма",
   voting_close_at: "конец голосования",
   contests_banned_until: "конкурсы закрыты до",
+  // Hero backgrounds and category photos (docs/living-home.md).
+  kind: "тип",
+  image_url: "фото",
+  mobile_image_url: "фото для телефона",
+  video_mp4_url: "видео",
+  video_webm_url: "видео WebM",
+  poster_url: "обложка",
+  alt_ru: "описание",
+  alt_en: "описание (en)",
+  place_label_ru: "место",
+  place_label_en: "место (en)",
+  place_href: "ссылка места",
+  focal_x: "фокус по горизонтали, %",
+  focal_y: "фокус по вертикали, %",
+  cover_url: "фото",
+  cover_alt_ru: "описание фото",
+  cover_alt_en: "описание фото (en)",
+  cover_focal_x: "фокус по горизонтали, %",
+  cover_focal_y: "фокус по вертикали, %",
 };
 const ignored = new Set([
   "id",
@@ -244,6 +270,9 @@ const ignored = new Set([
   "entry_id",
   "results",
   "manual",
+  "created_by",
+  "is_demo",
+  "previous_id",
 ]);
 
 /** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
@@ -256,6 +285,7 @@ const valueLabels: Record<string, Record<string, string>> = {
   contest: ru.admin.contests.statuses,
   contest_entry: ru.admin.contests.entryStatuses,
   contest_comment: ru.admin.contests.commentStatuses,
+  site_hero_media: ru.admin.home.kinds,
 };
 
 function show(v: Json | undefined, labels: Record<string, string> = {}): string {
@@ -265,6 +295,13 @@ function show(v: Json | undefined, labels: Record<string, string> = {}): string 
   if (typeof v === "string") return labels[v] ?? v;
   if (typeof v === "number") return String(v);
   return JSON.stringify(v);
+}
+
+/** A file (…_url): its name is enough, «…/site-media/hero/1f2e….jpg» → «1f2e….jpg». */
+function showValue(key: string, v: Json | undefined, labels: Record<string, string>): string {
+  if (key.endsWith("_url") && typeof v === "string" && v)
+    return v.split("?")[0]!.split("/").pop() || v;
+  return show(v, labels);
 }
 
 const asObject = (v: Json | null): Record<string, Json | undefined> =>
@@ -288,12 +325,12 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
           {!created && k in before ? (
             <>
               <span className="text-muted-foreground line-through decoration-1">
-                {show(before[k], labels)}
+                {showValue(k, before[k], labels)}
               </span>
               {" → "}
             </>
           ) : null}
-          <span className="text-foreground">{show(after[k], labels)}</span>
+          <span className="text-foreground">{showValue(k, after[k], labels)}</span>
         </li>
       ))}
     </ul>

@@ -143,7 +143,8 @@ export function useHomeHero(initial: HomeHeroData | undefined) {
     ...(initial ? { initialData: initial } : {}),
     // The built-in hero from a failed load is read again right away.
     ...(initial && !initial.loaded ? { initialDataUpdatedAt: 0 } : {}),
-    staleTime: 5 * 60 * 1000,
+    // Hero data is kept at most a minute (docs/living-home.md).
+    staleTime: 60 * 1000,
   });
 }
 

@@ -1,0 +1,505 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/live";
+import { supabase } from "@/integrations/supabase/client";
+import type { SiteLang } from "@/i18n";
+import { SITE_MEDIA_BUCKET } from "@/lib/hero";
+import { untypedSupabase } from "@/lib/tours";
+import type {
+  AdminCategoryPhoto,
+  AdminHeroMedia,
+  HeroData,
+  HeroMediaKind,
+  LiveFeed,
+} from "@/types/living";
+
+/*
+ * The living home page (docs/living-home.md): get_hero_data with live updates,
+ * get_live_feed, and the admin side — hero backgrounds and category photos in
+ * the public bucket site-media (hero/…, categories/…).
+ */
+
+export const MEDIA_LIMITS = {
+  imageTypes: ["image/jpeg", "image/png", "image/webp"] as readonly string[],
+  imageMaxBytes: 10 * 1024 * 1024,
+  /** The hero photo, the video poster and category photos fill the whole hero. */
+  minImageWidth: 1920,
+  /** The optional photo for phones (portrait). */
+  minMobileWidth: 1080,
+  videoMaxBytes: 15 * 1024 * 1024,
+  videoMaxSeconds: 20,
+};
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await untypedSupabase.rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}
+
+/* ---------------- Public reads ---------------- */
+
+export const heroDataKey = (lang: SiteLang) => ["hero-data", lang] as const;
+
+/**
+ * get_hero_data: the active background and the active categories. Kept at
+ * most a minute; with `live` the page follows changes (useLiveHeroUpdates).
+ */
+export function useHeroData(lang: SiteLang, { live = true }: { live?: boolean } = {}) {
+  useLiveHeroUpdates(lang, live);
+  return useQuery({
+    queryKey: heroDataKey(lang),
+    staleTime: LIVE_MAX_AGE_MS,
+    gcTime: LIVE_MAX_AGE_MS,
+    queryFn: () => rpc<HeroData>("get_hero_data", { p_lang: lang }),
+  });
+}
+
+/**
+ * The client contract (docs/living-home.md): one channel with postgres_changes
+ * on categories and site_hero_media; any event refetches get_hero_data (500 ms
+ * debounce). A hidden tab unsubscribes; when it is visible again it
+ * subscribes and refetches. LIVE_MODE 'focus': no channel, refetch on focus.
+ */
+export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    let timer: number | undefined;
+    const refetch = () => void qc.invalidateQueries({ queryKey: heroDataKey(lang) });
+    const soon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refetch, LIVE_REFETCH_DEBOUNCE_MS);
+    };
+
+    if (LIVE_MODE === "focus") {
+      const onVisible = () => document.visibilityState === "visible" && refetch();
+      document.addEventListener("visibilitychange", onVisible);
+      window.addEventListener("focus", refetch);
+      return () => {
+        document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("focus", refetch);
+        window.clearTimeout(timer);
+      };
+    }
+
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const subscribe = () => {
+      if (channel) return;
+      channel = supabase
+        .channel(`living-home-${lang}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, soon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "site_hero_media" }, soon)
+        .subscribe();
+    };
+    const unsubscribe = () => {
+      if (!channel) return;
+      void supabase.removeChannel(channel);
+      channel = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        subscribe();
+        refetch();
+      } else {
+        unsubscribe();
+      }
+    };
+    if (document.visibilityState === "visible") subscribe();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [lang, enabled, qc]);
+}
+
+/** get_live_feed: contest posts, reviews and more tours for the moving rows. */
+export function useLiveFeed(lang: SiteLang, limit = 16) {
+  return useQuery({
+    queryKey: ["live-feed", lang, limit],
+    staleTime: LIVE_MAX_AGE_MS,
+    queryFn: () => rpc<LiveFeed>("get_live_feed", { p_lang: lang, p_limit: limit }),
+  });
+}
+
+/* ---------------- Admin: reads ---------------- */
+
+const adminHeroKey = ["admin", "hero-media"] as const;
+const adminCategoryPhotosKey = ["admin", "category-photos"] as const;
+
+/** Every background, newest first (admins read the whole table). */
+export function useAdminHeroMedia() {
+  return useQuery({
+    queryKey: adminHeroKey,
+    queryFn: async () => {
+      const { data, error } = await untypedSupabase
+        .from("site_hero_media")
+        .select("*")
+        .order("is_active", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as AdminHeroMedia[];
+    },
+  });
+}
+
+/** Every category's photo and where it comes from («Своё фото» / «Из тура» / «Нет»). */
+export function useAdminCategoryPhotos() {
+  return useQuery({
+    queryKey: adminCategoryPhotosKey,
+    queryFn: () => rpc<AdminCategoryPhoto[]>("admin_list_category_photos"),
+  });
+}
+
+/* ---------------- Admin: changes ---------------- */
+
+/** What admin_upsert_hero_media takes; widths and the length come from the browser. */
+export type HeroMediaPayload = {
+  id?: string;
+  kind: HeroMediaKind;
+  image_url?: string | null;
+  image_width?: number | null;
+  mobile_image_url?: string | null;
+  mobile_image_width?: number | null;
+  video_mp4_url?: string | null;
+  video_webm_url?: string | null;
+  video_duration?: number | null;
+  poster_url?: string | null;
+  poster_width?: number | null;
+  alt_ru: string;
+  alt_en?: string | null;
+  place_label_ru?: string | null;
+  place_label_en?: string | null;
+  place_href?: string | null;
+  focal_x: number;
+  focal_y: number;
+};
+
+function useInvalidateLiving() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["admin"] });
+    void qc.invalidateQueries({ queryKey: ["hero-data"] });
+  };
+}
+
+/** Removes files from site-media; a file that stays behind is harmless, so this never fails. */
+async function removeFiles(paths: readonly (string | null | undefined)[]) {
+  const list = paths.filter((p): p is string => !!p);
+  if (list.length === 0) return;
+  const { error } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove(list);
+  if (error) console.warn("[living-home] could not remove files", list, error);
+}
+
+/**
+ * Of these files, removes the ones nothing uses any more
+ * (admin_unused_site_media): what an edit replaced or a cancelled form uploaded.
+ */
+export async function removeUnusedSiteMedia(urls: readonly (string | null | undefined)[]) {
+  const list = [...new Set(urls.filter((u): u is string => !!u))];
+  if (list.length === 0) return;
+  try {
+    await removeFiles(await rpc<string[]>("admin_unused_site_media", { p_urls: list }));
+  } catch (e) {
+    console.warn("[living-home] could not check files", list, e);
+  }
+}
+
+/**
+ * Saves a background; with `activate` it also becomes the active one, then the
+ * `discard` files (replaced or unused uploads) are removed if nothing uses them.
+ * Returns its id.
+ */
+export function useSaveHeroMedia() {
+  const invalidate = useInvalidateLiving();
+  return useMutation({
+    mutationFn: async ({
+      payload,
+      activate,
+      discard = [],
+    }: {
+      payload: HeroMediaPayload;
+      activate: boolean;
+      discard?: readonly (string | null | undefined)[];
+    }) => {
+      const id = await rpc<string>("admin_upsert_hero_media", { p_data: payload });
+      if (activate) await rpc("admin_set_active_hero_media", { p_id: id });
+      await removeUnusedSiteMedia(discard);
+      return id;
+    },
+    onSettled: invalidate,
+  });
+}
+
+export function useSetActiveHeroMedia() {
+  const invalidate = useInvalidateLiving();
+  return useMutation({
+    mutationFn: (id: string) => rpc("admin_set_active_hero_media", { p_id: id }),
+    onSettled: invalidate,
+  });
+}
+
+/** Deletes a background, then its files (the function returns which ones). */
+export function useDeleteHeroMedia() {
+  const invalidate = useInvalidateLiving();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { paths } = await rpc<{ paths: string[] }>("admin_delete_hero_media", { p_id: id });
+      await removeFiles(paths);
+    },
+    onSettled: invalidate,
+  });
+}
+
+export type CategoryCoverPayload = {
+  categoryId: string;
+  /** null removes the photo */
+  url: string | null;
+  altRu: string;
+  altEn: string;
+  focalX: number;
+  focalY: number;
+};
+
+/** Sets, replaces or removes a category's photo, then removes the old file. */
+export function useUpdateCategoryCover() {
+  const invalidate = useInvalidateLiving();
+  return useMutation({
+    mutationFn: async (p: CategoryCoverPayload) => {
+      const { removed_path } = await rpc<{ removed_path: string | null }>(
+        "admin_update_category_cover",
+        {
+          p_category_id: p.categoryId,
+          p_url: p.url,
+          p_alt_ru: p.altRu,
+          p_alt_en: p.altEn,
+          p_focal_x: p.focalX,
+          p_focal_y: p.focalY,
+        },
+      );
+      await removeFiles([removed_path]);
+    },
+    onSettled: invalidate,
+  });
+}
+
+/** A link as people read it: «/tours?q=%D0%90…» → «/tours?q=Ала-Арча». */
+export function readableLink(href: string): string {
+  try {
+    return decodeURI(href);
+  } catch {
+    return href;
+  }
+}
+
+/* ---------------- Admin: files ---------------- */
+
+/** A friendly Russian message for a file that does not fit. */
+export class MediaFileError extends Error {}
+
+const MB = 1024 * 1024;
+const formatMb = (bytes: number) => `${Math.round(bytes / MB)} МБ`;
+
+/** Width and height of an image file, after checking its type and size. */
+export async function checkImageFile(
+  file: File,
+  minWidth: number,
+): Promise<{ width: number; height: number }> {
+  if (!MEDIA_LIMITS.imageTypes.includes(file.type)) {
+    throw new MediaFileError("Фото — только JPG, PNG или WebP.");
+  }
+  if (file.size > MEDIA_LIMITS.imageMaxBytes) {
+    throw new MediaFileError(
+      `Фото весит ${formatMb(file.size)} — нужно не больше ${formatMb(MEDIA_LIMITS.imageMaxBytes)}.`,
+    );
+  }
+  const size = await imageSize(file);
+  if (size.width < minWidth) {
+    throw new MediaFileError(
+      `Фото ${size.width} пикселей в ширину — нужно не меньше ${minWidth}. Возьмите фото крупнее.`,
+    );
+  }
+  return size;
+}
+
+function imageSize(file: Blob): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new MediaFileError("Не получилось открыть фото. Попробуйте другой файл."));
+    };
+    img.src = url;
+  });
+}
+
+export type VideoInfo = { duration: number; width: number; height: number };
+
+/**
+ * Checks a hero video: MP4 (H.264) or, as the extra file, WebM; up to 15 MB
+ * and 20 seconds (read from the file's metadata).
+ */
+export async function checkVideoFile(file: File, format: "mp4" | "webm"): Promise<VideoInfo> {
+  const type = format === "mp4" ? "video/mp4" : "video/webm";
+  if (file.type !== type) {
+    throw new MediaFileError(
+      format === "mp4"
+        ? "Видео — в формате MP4 (H.264)."
+        : "Дополнительное видео — в формате WebM.",
+    );
+  }
+  if (file.size > MEDIA_LIMITS.videoMaxBytes) {
+    throw new MediaFileError(
+      `Видео весит ${formatMb(file.size)} — нужно не больше ${formatMb(MEDIA_LIMITS.videoMaxBytes)}. Сожмите его или сократите.`,
+    );
+  }
+  if (format === "mp4") {
+    const codec = await mp4Codec(file);
+    if (codec === "hevc") {
+      throw new MediaFileError(
+        "Видео в формате HEVC (так снимает iPhone) открывается не во всех браузерах. Сохраните его в H.264.",
+      );
+    }
+  }
+  const info = await videoInfo(file);
+  if (info.duration > MEDIA_LIMITS.videoMaxSeconds + 0.5) {
+    throw new MediaFileError(
+      `Видео длится ${Math.round(info.duration)} с — нужно не больше ${MEDIA_LIMITS.videoMaxSeconds} секунд.`,
+    );
+  }
+  return info;
+}
+
+/** The MP4's video codec by its sample entry: 'avc1' (H.264) or 'hvc1'/'hev1' (HEVC). */
+async function mp4Codec(file: File): Promise<"h264" | "hevc" | "unknown"> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const find = (tag: string) => {
+    const [a, b, c, d] = [...tag].map((ch) => ch.charCodeAt(0));
+    for (let i = 0; i < bytes.length - 3; i++) {
+      if (bytes[i] === a && bytes[i + 1] === b && bytes[i + 2] === c && bytes[i + 3] === d)
+        return true;
+    }
+    return false;
+  };
+  if (find("avc1")) return "h264";
+  if (find("hvc1") || find("hev1")) return "hevc";
+  return "unknown";
+}
+
+function loadVideo(src: Blob): Promise<HTMLVideoElement> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+    video.preload = "auto";
+    video.muted = true;
+    video.playsInline = true;
+    video.onloadedmetadata = () => resolve(video);
+    video.onerror = () =>
+      reject(new MediaFileError("Не получилось открыть видео. Попробуйте другой файл."));
+    video.src = URL.createObjectURL(src);
+  });
+}
+
+async function videoInfo(file: File): Promise<VideoInfo> {
+  const video = await loadVideo(file);
+  const info = {
+    duration: await knownDuration(video),
+    width: video.videoWidth,
+    height: video.videoHeight,
+  };
+  URL.revokeObjectURL(video.src);
+  return info;
+}
+
+/**
+ * Files recorded in a browser (MediaRecorder) carry no length: the video
+ * reports Infinity until it is played or seeked to the end.
+ */
+function knownDuration(video: HTMLVideoElement): Promise<number> {
+  if (Number.isFinite(video.duration)) return Promise.resolve(video.duration);
+  return new Promise((resolve) => {
+    const done = () => {
+      if (!Number.isFinite(video.duration)) return;
+      video.removeEventListener("durationchange", done);
+      resolve(video.duration);
+    };
+    video.addEventListener("durationchange", done);
+    video.currentTime = Number.MAX_SAFE_INTEGER;
+    window.setTimeout(() => resolve(video.duration), 5000);
+  });
+}
+
+/**
+ * «Взять кадр из видео»: a frame (at `at` seconds, by default a second in) as
+ * a JPEG the size of the video — the poster.
+ */
+export async function captureVideoFrame(file: File, at?: number): Promise<File> {
+  const video = await loadVideo(file);
+  const time = Math.min(at ?? 1, Math.max(video.duration - 0.1, 0));
+  await new Promise<void>((resolve, reject) => {
+    video.onseeked = () => resolve();
+    video.onerror = () =>
+      reject(new MediaFileError("Не получилось взять кадр. Загрузите обложку сами."));
+    video.currentTime = time;
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(video.src);
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.9),
+  );
+  if (!blob) throw new MediaFileError("Не получилось взять кадр. Загрузите обложку сами.");
+  return new File([blob], "poster.jpg", { type: "image/jpeg" });
+}
+
+const EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+};
+
+/**
+ * Uploads a file to site-media/{folder}/{uuid}.{ext} with progress (0–100;
+ * supabase-js has no upload progress, so this is the same request through
+ * XMLHttpRequest). Returns its public URL.
+ */
+export async function uploadSiteMedia(
+  file: Blob,
+  folder: "hero" | "categories",
+  onProgress: (percent: number) => void = () => {},
+): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new MediaFileError("Войдите заново и повторите загрузку.");
+  const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;
+  const base = import.meta.env["VITE_SUPABASE_URL"] as string;
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${base}/storage/v1/object/${SITE_MEDIA_BUCKET}/${path}`);
+    xhr.setRequestHeader("authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("apikey", import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string);
+    xhr.setRequestHeader("content-type", file.type);
+    xhr.setRequestHeader("cache-control", "max-age=31536000");
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new MediaFileError("Файл не загрузился. Попробуйте ещё раз."));
+    xhr.onerror = () => reject(new MediaFileError("Файл не загрузился: нет соединения."));
+    xhr.send(file);
+  });
+  onProgress(100);
+  return supabase.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+}

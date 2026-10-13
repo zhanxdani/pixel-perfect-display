@@ -354,9 +354,9 @@ select pg_temp.check(
      and has_function_privilege('anon', p.oid, 'execute'))
   = array['contest_is_admin', 'contest_is_visible', 'contest_news_unsubscribe', 'get_active_contest_banner',
       'get_contest_entries', 'get_contest_entry', 'get_contest_page', 'get_contests', 'get_entry_comments',
-      'get_home_feed', 'get_organizer_page', 'get_similar_tours', 'get_tour_cards', 'get_tour_page',
+      'get_hero_data', 'get_home_feed', 'get_live_feed', 'get_organizer_page', 'get_similar_tours', 'get_tour_cards', 'get_tour_page',
       'is_active_organizer', 'is_active_user', 'search_tours', 'tour_reviews'],
-  'audit: guests execute only the public read helpers (carousels: get_home_feed, get_similar_tours, get_tour_cards; i18n: get_tour_page, get_organizer_page, search_tours; contests: get_contests, get_active_contest_banner, get_contest_page, get_contest_entries, get_contest_entry, get_entry_comments, the unsubscribe link contest_news_unsubscribe and the policy helpers contest_is_visible, contest_is_admin)');
+  'audit: guests execute only the public read helpers (carousels: get_home_feed, get_similar_tours, get_tour_cards; i18n: get_tour_page, get_organizer_page, search_tours; contests: get_contests, get_active_contest_banner, get_contest_page, get_contest_entries, get_contest_entry, get_entry_comments, the unsubscribe link contest_news_unsubscribe and the policy helpers contest_is_visible, contest_is_admin; living home: get_hero_data, get_live_feed)');
 
 -- ---------- blocked accounts can do nothing ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000004');
