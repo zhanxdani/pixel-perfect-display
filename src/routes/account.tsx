@@ -37,27 +37,7 @@ function AccountLayout() {
     <RequireRole need="user">
       <div className="container-page py-8 md:py-12">
         <div className="grid gap-6 md:grid-cols-[232px_minmax(0,1fr)] md:gap-10">
-          {/* Mobile: horizontal tabs */}
-          <nav
-            aria-label={t.label}
-            className="-mx-5 overflow-x-auto border-b border-border px-5 md:hidden"
-          >
-            <ul className="flex min-w-max gap-6">
-              {items.map((item) => (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    activeOptions={{ exact: item.exact }}
-                    className="-mb-px inline-flex h-12 items-center border-b-2 border-transparent text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground data-[status=active]:border-primary data-[status=active]:text-primary"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          {/* Desktop: sidebar */}
+          {/* Desktop: sidebar; phones use the tab bar and the «Профиль» menu */}
           <aside className="hidden md:block">
             <nav aria-label={t.label} className="sticky top-28">
               <ul className="flex flex-col gap-1">

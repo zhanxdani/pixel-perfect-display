@@ -30,6 +30,26 @@ export const ru = {
     badgeOrganizer: "Режим организатора",
     needOrganizerProfile: "Сначала заполните профиль организатора",
   },
+  appShell: {
+    label: "Основная навигация",
+    tabs: {
+      home: "Главная",
+      explore: "Поиск",
+      trips: "Поездки",
+      contests: "Конкурсы",
+      overview: "Сводка",
+      tours: "Туры",
+      requests: "Заявки",
+      reviews: "Отзывы",
+      profile: "Профиль",
+    },
+    badgeTrips: "обновлений: {count}",
+    badgeRequests: "новых: {count}",
+    modeSheet: "Режим",
+    back: "Назад",
+    menuLabel: "Ещё",
+    personal: "Личные данные",
+  },
   home: {
     title: "Туры по Кыргызстану",
     subtitle:

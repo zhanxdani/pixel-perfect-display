@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -105,6 +106,8 @@ const keys = {
   reviewed: (uid: string | null) => ["bookings", uid, "reviewed"] as const,
   organizer: (uid: string | null) => ["bookings", uid, "organizer"] as const,
   newCount: (uid: string | null) => ["bookings", uid, "new-count"] as const,
+  tripsUpdates: (uid: string | null, seenAt: string | null) =>
+    ["bookings", uid, "trips-updates", seenAt] as const,
   history: (uid: string | null, id: string) => ["bookings", uid, "history", id] as const,
   all: (uid: string | null) => ["bookings", uid] as const,
 };
@@ -404,6 +407,102 @@ export function useOrganizerNewBookingsCount() {
       return count ?? 0;
     },
   });
+}
+
+/* «Поездки» in the tab bar: bookings whose status changed since the traveler
+   last opened their bookings. «Last opened» lives in this browser. */
+
+const tripsSeenKey = (uid: string) => `tourricon:trips-seen:${uid}`;
+const tripsSeenListeners = new Set<() => void>();
+
+function readTripsSeen(uid: string): string | null {
+  try {
+    return window.localStorage.getItem(tripsSeenKey(uid));
+  } catch {
+    return null;
+  }
+}
+
+function writeTripsSeen(uid: string, iso: string) {
+  try {
+    window.localStorage.setItem(tripsSeenKey(uid), iso);
+  } catch {
+    // Storage blocked: the badge then counts from this page load.
+  }
+}
+
+/** When the traveler last saw their bookings; the first check starts counting from now. */
+function useTripsSeenAt(uid: string | null) {
+  const [seenAt, setSeenAt] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uid) {
+      setSeenAt(null);
+      return;
+    }
+    const read = () => {
+      let value = readTripsSeen(uid);
+      if (!value) {
+        value = new Date().toISOString();
+        writeTripsSeen(uid, value);
+      }
+      setSeenAt(value);
+    };
+    read();
+    tripsSeenListeners.add(read);
+    const onStorage = (e: StorageEvent) => e.key === tripsSeenKey(uid) && read();
+    window.addEventListener("storage", onStorage);
+    return () => {
+      tripsSeenListeners.delete(read);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [uid]);
+  return seenAt;
+}
+
+/** The «Поездки» badge: bookings the organizer answered (or closed) since the last visit. */
+export function useTripsUpdatesCount(active = true) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const seenAt = useTripsSeenAt(uid);
+  return useQuery({
+    queryKey: keys.tripsUpdates(uid, seenAt),
+    enabled: active && !!uid && !!seenAt,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("tourist_id", uid!)
+        .neq("status", "new")
+        .gt("status_changed_at", seenAt!);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
+/**
+ * The bookings page: what it shows counts as seen, including changes that
+ * arrive while it is open. The latest change time guards against a client
+ * clock that runs behind the server.
+ */
+export function useMarkTripsSeen(bookings: MyBooking[] | undefined) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  useEffect(() => {
+    if (!uid) return;
+    const mark = () => {
+      const latest = (bookings ?? []).reduce(
+        (max, b) => (b.status_changed_at && b.status_changed_at > max ? b.status_changed_at : max),
+        "",
+      );
+      const now = new Date().toISOString();
+      writeTripsSeen(uid, latest > now ? latest : now);
+      for (const listener of tripsSeenListeners) listener();
+    };
+    mark();
+    return mark;
+  }, [uid, bookings]);
 }
 
 export function useBookingHistory(bookingId: string | null) {

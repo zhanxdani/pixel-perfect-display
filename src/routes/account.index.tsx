@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarClock, Hourglass, MapPinned, Star, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
+import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
@@ -48,6 +49,7 @@ function AccountHome() {
       <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
 
       <div className="mt-8">
+        <MobileAccountMenu mode="tourist" className="mb-6" />
         {bookings.isPending ? (
           <ListSkeleton count={2} />
         ) : bookings.isError ? (

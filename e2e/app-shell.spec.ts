@@ -1,0 +1,253 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, open, signIn, sql } from "./support/helpers";
+
+// The bottom tab bar on a phone (docs/app-shell.md): both modes, the active
+// tab, badges, the compact header, layers that hide the bar, the mode sheet.
+
+const TOURIST = {
+  id: "e9a00000-0000-0000-0000-000000000001",
+  email: "tabbar-tourist@e2e.kg",
+  name: "Асель",
+};
+const ORGANIZER = {
+  id: "e9a00000-0000-0000-0000-000000000002",
+  email: "tabbar-organizer@e2e.kg",
+  name: "Тимур",
+};
+const ORG_PROFILE = "e9a00000-0000-0000-0000-0000000000a1";
+const ORG_TOUR = "e9a00000-0000-0000-0000-0000000000b1";
+const TRIP = "e9a00000-0000-0000-0000-0000000000c1";
+const REQUEST = "e9a00000-0000-0000-0000-0000000000c2";
+
+test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+
+const tabBar = (page: Page) => page.getByRole("navigation", { name: "Основная навигация" });
+const tab = (page: Page, name: string | RegExp) => tabBar(page).getByRole("link", { name });
+
+/** The tabs, in order, by their accessible names. */
+async function expectTabs(page: Page, names: (string | RegExp)[]) {
+  const links = tabBar(page).getByRole("link");
+  await expect(links).toHaveCount(names.length);
+  for (const [i, name] of names.entries()) await expect(links.nth(i)).toHaveAccessibleName(name);
+}
+
+/** Holds the pointer on «Профиль» for longer than the long press. */
+async function longPressProfile(page: Page) {
+  const box = await tab(page, /^Профиль/).boundingBox();
+  if (!box) throw new Error("no «Профиль» tab");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+}
+
+test.describe("App shell: the bottom tab bar", () => {
+  test.beforeAll(() => {
+    sql(`
+      insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at)
+      values
+        ('${TOURIST.id}', '${TOURIST.email}', '${PASSWORD}', '{"name": "${TOURIST.name}"}', now()),
+        ('${ORGANIZER.id}', '${ORGANIZER.email}', '${PASSWORD}', '{"name": "${ORGANIZER.name}"}', now());
+      insert into public.organizer_profiles (id, user_id, display_name, type, region_id, city, phone)
+      values ('${ORG_PROFILE}', '${ORGANIZER.id}', 'Тимур Тур', 'individual',
+        'e1000000-0000-0000-0000-000000000001', 'Бишкек', '+996 555 700 800');
+      update public.profiles set active_mode = 'organizer' where id = '${ORGANIZER.id}';
+      insert into public.tours (id, organizer_id, slug, title, short_description, price_kgs,
+        duration_hours, max_participants, format, status, published_at)
+      values ('${ORG_TOUR}', '${ORG_PROFILE}', 'tabbar-tour', 'Тур для панели', 'Короткое описание.',
+        3000, 8, 8, 'group', 'published', now());
+      insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status)
+      values
+        ('${TRIP}', 'e5000000-0000-0000-0000-000000000001', '${TOURIST.id}', '${TOURIST.name}',
+          '+996 555 111 222', current_date + 20, 'new'),
+        ('${REQUEST}', '${ORG_TOUR}', '${TOURIST.id}', '${TOURIST.name}',
+          '+996 555 111 222', current_date + 25, 'new');
+    `);
+  });
+
+  test.afterAll(() => {
+    sql(`
+      delete from public.booking_status_history where booking_id in ('${TRIP}', '${REQUEST}');
+      delete from public.bookings where id in ('${TRIP}', '${REQUEST}');
+      delete from public.tours where id = '${ORG_TOUR}';
+      delete from public.organizer_profiles where id = '${ORG_PROFILE}';
+      delete from auth.users where id in ('${TOURIST.id}', '${ORGANIZER.id}');
+    `);
+  });
+
+  test("traveller: tabs, header, layers, scroll, the «Поездки» badge", async ({ page }) => {
+    await signIn(page, TOURIST.email);
+
+    await test.step("home: five tabs, «Главная» active, no burger, room for the bar", async () => {
+      await open(page, "/");
+      await expect(tabBar(page)).toBeVisible();
+      await expectTabs(page, ["Главная", "Поиск", "Поездки", "Конкурсы", "Профиль"]);
+      await expect(tab(page, "Главная")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("button", { name: "Открыть меню" })).toHaveCount(0);
+      await expect(page.locator("html")).toHaveClass(/has-tabbar/);
+      const padding = await page.evaluate(() => getComputedStyle(document.body).paddingBottom);
+      expect(padding).toBe("88px");
+      // The bar floats 12px above the bottom edge, 64px tall.
+      const box = (await tabBar(page).boundingBox())!;
+      expect(Math.round(box.height)).toBe(64);
+      expect(Math.round(812 - box.y - box.height)).toBe(12);
+    });
+
+    await test.step("«Поиск» → the catalog; a tour page keeps «Поиск» and gets a back arrow", async () => {
+      await tab(page, "Поиск").click();
+      await expect(page).toHaveURL(/\/tours$/);
+      await expect(tab(page, "Поиск")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("button", { name: "Назад" })).toHaveCount(0);
+
+      await open(page, "/tours/chon-kemin-horse");
+      await expect(tab(page, "Поиск")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("button", { name: "Назад" })).toBeVisible();
+      await expect(page.getByRole("banner")).toContainText("Конный тур в Чон-Кемин");
+    });
+
+    await test.step("the photo lightbox hides the bar; closing brings it back", async () => {
+      await page.getByRole("button", { name: "Фото 1" }).first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(page.locator(".app-tabbar")).toHaveAttribute("data-hidden", "true");
+      await expect(tabBar(page)).toBeHidden();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(tabBar(page)).toBeVisible();
+    });
+
+    await test.step("tapping the active tab scrolls to the top; a tab keeps its scroll", async () => {
+      await tab(page, "Поиск").click();
+      await expect(page).toHaveURL(/\/tours$/);
+      await page.waitForLoadState("networkidle");
+      await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+
+      await tab(page, "Конкурсы").click();
+      await expect(page).toHaveURL(/\/contests$/);
+      await tab(page, "Поиск").click();
+      await expect(page).toHaveURL(/\/tours$/);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+
+      await tab(page, "Поиск").click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    });
+
+    await test.step("«Поездки» shows answered bookings until the page is opened", async () => {
+      await open(page, "/");
+      await expect(tab(page, "Поездки")).toHaveAccessibleName("Поездки");
+      sql(
+        `update public.bookings set status = 'accepted', status_changed_at = now() + interval '1 second' where id = '${TRIP}'`,
+      );
+      await page.reload();
+      await expect(tab(page, "Поездки")).toHaveAccessibleName("Поездки, обновлений: 1");
+      await expect(tab(page, "Поездки").locator(".app-tab-badge")).toHaveText("1");
+
+      await tab(page, "Поездки").click();
+      await expect(page).toHaveURL(/\/account\/bookings$/);
+      await expect(tab(page, "Поездки")).toHaveAttribute("aria-current", "page");
+      // Only one tab is current, though /account/bookings is also inside «Профиль» (/account).
+      await expect(tabBar(page).locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(tab(page, "Поездки")).toHaveAccessibleName("Поездки");
+    });
+
+    await test.step("«Профиль»: the menu instead of the old cabinet tabs", async () => {
+      await tab(page, "Профиль").click();
+      await expect(page).toHaveURL(/\/account$/);
+      const menu = page.getByRole("navigation", { name: "Ещё" });
+      await expect(menu.getByRole("link", { name: "Завершённые туры" })).toBeVisible();
+      await expect(menu.getByRole("link", { name: "Стать организатором" })).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Выйти" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Разделы кабинета" })).toBeHidden();
+
+      await menu.getByRole("link", { name: "Мои отзывы" }).click();
+      await expect(page).toHaveURL(/\/account\/reviews$/);
+      await expect(page.getByRole("banner")).toContainText("Мои отзывы");
+      await expect(tab(page, "Профиль")).toHaveAttribute("aria-current", "page");
+      await page.getByRole("button", { name: "Назад" }).click();
+      await expect(page).toHaveURL(/\/account$/);
+    });
+
+    await test.step("no bar on the organizer onboarding, nor on wide screens", async () => {
+      await open(page, "/organizer/onboarding");
+      await expect(tabBar(page)).toHaveCount(0);
+      await expect(page.locator("html")).not.toHaveClass(/has-tabbar/);
+
+      await open(page, "/");
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(tabBar(page)).toBeHidden();
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe("0px");
+      await page.setViewportSize({ width: 375, height: 812 });
+    });
+
+    await test.step("English pages keep English tabs and links", async () => {
+      await open(page, "/en/tours");
+      await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+      const explore = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", {
+        name: "Explore",
+      });
+      await expect(explore).toHaveAttribute("aria-current", "page");
+      await expect(explore).toHaveAttribute("href", "/en/tours");
+    });
+  });
+
+  test("organizer: the organizer set, the requests badge, the long-press mode switch", async ({
+    page,
+  }) => {
+    await signIn(page, ORGANIZER.email);
+
+    await test.step("the organizer set with «Заявки» counting new bookings", async () => {
+      await open(page, "/organizer");
+      await expectTabs(page, ["Сводка", "Туры", /^Заявки/, "Отзывы", "Профиль"]);
+      await expect(tab(page, "Сводка")).toHaveAttribute("aria-current", "page");
+      await expect(tab(page, /^Заявки/)).toHaveAccessibleName("Заявки, новых: 1");
+      // The old fixed cabinet navigation is gone: one bottom navigation.
+      await expect(page.getByRole("navigation", { name: "Разделы кабинета" })).toBeHidden();
+    });
+
+    await test.step("«Профиль» → the organizer profile with «Тариф»; nested pages stay under it", async () => {
+      await tab(page, /^Профиль/).click();
+      await expect(page).toHaveURL(/\/organizer\/profile$/);
+      await page
+        .getByRole("navigation", { name: "Ещё" })
+        .getByRole("link", { name: "Тариф" })
+        .click();
+      await expect(page).toHaveURL(/\/organizer\/plan$/);
+      await expect(tab(page, /^Профиль/)).toHaveAttribute("aria-current", "page");
+      await expect(tabBar(page).locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(page.getByRole("banner")).toContainText("Тариф");
+    });
+
+    await test.step("long press on «Профиль» → «Путешествую»: traveller tabs from «Главная»", async () => {
+      await longPressProfile(page);
+      const sheet = page.getByRole("menu", { name: "Режим" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("menuitemradio", { name: "Организую туры" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      // The long press did not open the profile page.
+      await expect(page).toHaveURL(/\/organizer\/plan$/);
+      await sheet.getByRole("menuitemradio", { name: "Путешествую" }).click();
+      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+      await expect(tab(page, "Главная")).toHaveAttribute("aria-current", "page");
+      expect(sql(`select active_mode from public.profiles where id = '${ORGANIZER.id}'`)).toBe(
+        "tourist",
+      );
+    });
+
+    await test.step("and back to «Организую туры» → «Сводка»", async () => {
+      await longPressProfile(page);
+      await page
+        .getByRole("menu", { name: "Режим" })
+        .getByRole("menuitemradio", { name: "Организую туры" })
+        .click();
+      await expect(page).toHaveURL(/\/organizer$/);
+      await expect(tab(page, "Сводка")).toHaveAttribute("aria-current", "page");
+    });
+
+    await test.step("the tour wizard has no bar", async () => {
+      await open(page, "/organizer/tours/new");
+      await expect(tabBar(page)).toHaveCount(0);
+    });
+  });
+});

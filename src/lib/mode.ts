@@ -6,13 +6,17 @@ import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth, type ActiveMode } from "@/lib/auth";
 import { errorText } from "@/lib/errors";
+import type { FileRouteTypes } from "@/routeTree.gen";
 
 export async function setActiveMode(mode: ActiveMode) {
   const { error } = await supabase.rpc("set_active_mode", { mode });
   if (error) throw error;
 }
 
-/** Switch mode via set_active_mode, then go to that mode's cabinet (no page reload). */
+/**
+ * Switch mode via set_active_mode, then go to that mode's cabinet, or to `to`
+ * (the tab bar: the mode's first tab), without a page reload.
+ */
 export function useSwitchMode() {
   const { refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -20,13 +24,13 @@ export function useSwitchMode() {
   const [pending, setPending] = useState(false);
 
   const switchTo = useCallback(
-    async (mode: ActiveMode) => {
+    async (mode: ActiveMode, to?: FileRouteTypes["to"]) => {
       setPending(true);
       try {
         await setActiveMode(mode);
         await refreshProfile();
         void qc.invalidateQueries();
-        await navigate({ to: mode === "organizer" ? "/organizer" : "/account" });
+        await navigate({ to: to ?? (mode === "organizer" ? "/organizer" : "/account") });
         toast.success(mode === "organizer" ? ru.nav.nowOrganizer : ru.nav.nowTourist);
       } catch (err) {
         const msg = errorText(err);

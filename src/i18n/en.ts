@@ -42,6 +42,26 @@ export const en: Dict = {
     badgeOrganizer: "Tour operator mode",
     needOrganizerProfile: "Fill in your tour operator profile first",
   },
+  appShell: {
+    label: "Main navigation",
+    tabs: {
+      home: "Home",
+      explore: "Explore",
+      trips: "Trips",
+      contests: "Contests",
+      overview: "Overview",
+      tours: "Tours",
+      requests: "Requests",
+      reviews: "Reviews",
+      profile: "Profile",
+    },
+    badgeTrips: "{count} updated",
+    badgeRequests: "{count} new",
+    modeSheet: "Mode",
+    back: "Back",
+    menuLabel: "More",
+    personal: "Personal details",
+  },
   home: {
     title: "Tours in Kyrgyzstan",
     subtitle:

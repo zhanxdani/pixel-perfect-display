@@ -1,6 +1,7 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Check, LayoutDashboard, LogOut, Menu, Shield, UserPlus, X } from "lucide-react";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { ArrowLeft, Check, LayoutDashboard, LogOut, Menu, Shield, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TABS, activeTabIndex, isTabRoot, tabTo } from "@/components/app-shell/tabs";
 import { Logo } from "@/components/Logo";
 import { EmailConfirmBanner } from "@/components/auth/EmailConfirmBanner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,12 +14,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { isHomePath, useLang, useT, type Dict, type SiteLang } from "@/i18n";
-import { cabinetPath, useAuth, type ActiveMode } from "@/lib/auth";
+import { isHomePath, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
+import ru from "@/i18n/ru";
+import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
-import { cn } from "@/lib/utils";
+import { cn, nameInitials } from "@/lib/utils";
 
 // The catalog in the page's language; «For tour operators» has only a Russian page so far.
 const navLinks = (t: Dict, lang: SiteLang) =>
@@ -38,6 +40,75 @@ function LiveDot() {
   );
 }
 
+/** Cabinet pages without a title of their own (they share the cabinet's). */
+const SCREEN_TITLES: Record<string, string> = {
+  "/account/completed": ru.cabinet.account.nav.completed,
+  "/account/reviews": ru.cabinet.account.nav.reviews,
+  "/account/contests": ru.cabinet.account.nav.contests,
+  "/account/profile": ru.appShell.personal,
+  "/organizer/plan": ru.cabinet.organizer.nav.plan,
+};
+
+/** The page's <title> as it changes (route heads set it after loading). */
+function useDocumentTitle() {
+  const [title, setTitle] = useState("");
+  useEffect(() => {
+    const read = () => setTitle(document.title);
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
+  }, []);
+  return title;
+}
+
+/**
+ * Phones, signed in, below the tab pages: a back arrow and the screen title
+ * («Тур — 18 500 сом | Tourricon» → «Тур»). Back goes back in the app, or to
+ * the page's tab when the page was opened directly.
+ */
+function BackTitle({ inverted }: { inverted: boolean }) {
+  const router = useRouter();
+  const navigate = useNavigate();
+  const lang = useLang();
+  const t = useT();
+  const { profile } = useAuth();
+  const path = stripLang(useRouterState({ select: (s) => s.location.pathname }));
+  const documentTitle = useDocumentTitle();
+  const title = SCREEN_TITLES[path] ?? documentTitle.split(/\s[—|]\s/)[0] ?? "";
+
+  const back = () => {
+    if (router.history.canGoBack()) return router.history.back();
+    const tabs = TABS[shownMode(profile)];
+    const tab = tabs[activeTabIndex(tabs, path)];
+    void navigate({ to: tabTo(lang, tab?.path ?? "/") });
+  };
+
+  return (
+    <div className="flex min-w-0 items-center gap-1 md:hidden">
+      <button
+        type="button"
+        aria-label={t.appShell.back}
+        onClick={back}
+        className={cn(
+          "-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150",
+          inverted ? "text-primary-foreground" : "text-foreground hover:bg-secondary",
+        )}
+      >
+        <ArrowLeft className="h-5 w-5" />
+      </button>
+      <span
+        className={cn(
+          "truncate text-[17px] font-semibold",
+          inverted ? "text-primary-foreground" : "text-foreground",
+        )}
+      >
+        {title}
+      </span>
+    </div>
+  );
+}
+
 export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = isHomePath(pathname);
@@ -52,8 +123,9 @@ export function SiteHeader() {
   const { loading, user, profile, signOut } = useAuth();
   const cabinet = profile ? cabinetPath(profile) : null;
   const isOrganizer = !!profile?.organizer_id;
-  const mode: ActiveMode =
-    isOrganizer && profile?.active_mode === "organizer" ? "organizer" : "tourist";
+  const mode = shownMode(profile);
+  // Phones, signed in: the tab bar replaces the burger; nested pages get a back arrow.
+  const nested = !!user && !isTabRoot(stripLang(pathname));
   const isAdmin = !!profile?.is_admin;
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const { switchTo, pending } = useSwitchMode();
@@ -88,7 +160,8 @@ export function SiteHeader() {
       <EmailConfirmBanner />
       <div className="container-page grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:h-20">
         <div className="flex min-w-0 items-center gap-10">
-          <Logo inverted={transparent} />
+          {nested ? <BackTitle inverted={transparent} /> : null}
+          <Logo inverted={transparent} className={nested ? "hidden md:inline-flex" : ""} />
           <nav className="hidden items-center gap-8 md:flex">
             {links.map((link) => (
               <Link
@@ -109,7 +182,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <LanguageSwitch inverted={transparent} className="hidden md:flex" />
+          <LanguageSwitch inverted={transparent} className={user ? "flex" : "hidden md:flex"} />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
           ) : user ? (
@@ -157,19 +230,21 @@ export function SiteHeader() {
               {t.nav.login}
             </Link>
           )}
-          <button
-            type="button"
-            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
-            onClick={() => setOpen((v) => !v)}
-            className={cn(
-              "inline-flex h-11 w-11 items-center justify-center rounded-[12px] border transition-colors duration-150 md:hidden",
-              transparent
-                ? "border-primary-foreground/30 text-primary-foreground"
-                : "border-border text-foreground hover:bg-secondary",
-            )}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {!loading && !user ? (
+            <button
+              type="button"
+              aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
+              onClick={() => setOpen((v) => !v)}
+              className={cn(
+                "inline-flex h-11 w-11 items-center justify-center rounded-[12px] border transition-colors duration-150 md:hidden",
+                transparent
+                  ? "border-primary-foreground/30 text-primary-foreground"
+                  : "border-border text-foreground hover:bg-secondary",
+              )}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -187,90 +262,17 @@ export function SiteHeader() {
                 {"contests" in link && contestLive ? <LiveDot /> : null}
               </Link>
             ))}
-            {user ? (
-              <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4">
-                {cabinet ? (
-                  <Link
-                    to={cabinet}
-                    className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
-                  >
-                    {t.nav.cabinet}
-                  </Link>
-                ) : null}
-                {profile ? (
-                  isOrganizer ? (
-                    <div
-                      className="grid grid-cols-2 gap-2"
-                      role="radiogroup"
-                      aria-label={t.nav.modeLabel}
-                    >
-                      {(["tourist", "organizer"] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          role="radio"
-                          aria-checked={mode === m}
-                          disabled={pending}
-                          onClick={() => mode !== m && void switchTo(m)}
-                          className={cn(
-                            "inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border px-3 text-[15px] font-semibold transition-colors duration-150",
-                            mode === m
-                              ? "border-primary bg-secondary text-primary"
-                              : "border-border bg-card text-foreground",
-                          )}
-                        >
-                          {m === "organizer" ? t.nav.modeOrganizer : t.nav.modeTourist}
-                          {m === "organizer" && newCount > 0 ? <NewCount count={newCount} /> : null}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <Link
-                      to="/organizer/onboarding"
-                      className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground"
-                    >
-                      {t.nav.becomeOrganizer}
-                    </Link>
-                  )
-                ) : null}
-                {isAdmin ? (
-                  <Link
-                    to="/admin"
-                    className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground"
-                  >
-                    {t.nav.adminPanel}
-                  </Link>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
-                >
-                  {t.nav.logout}
-                </button>
-              </div>
-            ) : loading ? null : (
-              <Link
-                to={lang === "en" ? "/en/login" : "/login"}
-                className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
-              >
-                {t.nav.login}
-              </Link>
-            )}
+            <Link
+              to={lang === "en" ? "/en/login" : "/login"}
+              className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
+            >
+              {t.nav.login}
+            </Link>
           </nav>
         </div>
       ) : null}
     </header>
   );
-}
-
-function initials(name: string) {
-  const parts = name
-    .replace(/@.*/, "")
-    .split(/[\s._-]+/)
-    .filter(Boolean);
-  const letters = parts.slice(0, 2).map((p) => p[0]!.toUpperCase());
-  return letters.join("") || "?";
 }
 
 function UserMenu({
@@ -309,7 +311,7 @@ function UserMenu({
         <Avatar className="h-10 w-10 border border-border">
           {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} className="object-cover" /> : null}
           <AvatarFallback className="bg-secondary text-[14px] font-semibold text-primary">
-            {initials(name)}
+            {nameInitials(name)}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>

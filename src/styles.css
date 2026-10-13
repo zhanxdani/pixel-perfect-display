@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./components/app-shell/glass.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -192,11 +193,16 @@
   font-weight: 600;
 }
 
-/* Organizer cabinet: keep the footer clear of the fixed mobile bottom nav. */
-@media (width < 768px) {
-  html.has-bottom-nav body {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+/* The bottom tab bar (docs/app-shell.md): while it is on the page, the page
+   ends above it, and every fixed-bottom element sits at
+   bottom: var(--tabbar-offset). */
+@media (width < 1024px) {
+  html.has-tabbar {
+    --tabbar-offset: calc(64px + 24px + env(safe-area-inset-bottom));
   }
+}
+body {
+  padding-bottom: var(--tabbar-offset);
 }
 
 /* Home hero: readable white text on any mood photo. */

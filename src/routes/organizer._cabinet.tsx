@@ -54,13 +54,6 @@ function OrganizerCabinetLayout() {
     if (needsOnboarding) void navigate({ to: "/organizer/onboarding", replace: true });
   }, [needsOnboarding, navigate]);
 
-  // Reserve room for the fixed bottom navigation (mobile) below the footer.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("has-bottom-nav");
-    return () => root.classList.remove("has-bottom-nav");
-  }, []);
-
   if (organizer.isError) {
     return (
       <div className="container-page section-y">
@@ -109,31 +102,6 @@ function OrganizerCabinetLayout() {
           <Outlet />
         </div>
       </div>
-
-      <nav
-        aria-label={t.label}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-card/85 md:hidden"
-      >
-        <ul className="grid h-16 grid-cols-6">
-          {items.map(({ to, label, icon: Icon, exact }) => (
-            <li key={to}>
-              <Link
-                to={to}
-                activeOptions={{ exact }}
-                className="flex h-full flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:font-semibold data-[status=active]:text-primary"
-              >
-                <span className="relative">
-                  <Icon className="h-5 w-5" />
-                  {to === "/organizer/bookings" && newCount > 0 ? (
-                    <CountBadge count={newCount} className="absolute -right-3 -top-2" />
-                  ) : null}
-                </span>
-                <span className="max-w-full truncate px-0.5">{label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   );
 }

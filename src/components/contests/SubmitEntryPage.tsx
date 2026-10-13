@@ -10,6 +10,7 @@ import {
   type FormEvent,
 } from "react";
 import { Field, FormAlert, SubmitButton, TextInput } from "@/components/auth/AuthForm";
+import { useTabBarHidden } from "@/components/app-shell/useTabBarHidden";
 import { AuthLinks, Panel } from "@/components/contests/ContestBits";
 import { RulesDialog } from "@/components/contests/ContestPageView";
 import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
@@ -64,6 +65,8 @@ type Upload = {
 
 /** /contests/:slug/submit: one page with the photo, its details and the consents. */
 export function SubmitEntryPage({ slug }: { slug: string }) {
+  // A full-screen form: no tab bar under it (docs/app-shell.md).
+  useTabBarHidden();
   const lang = useLang();
   const t = useT().contests;
   const { user, loading } = useAuth();
