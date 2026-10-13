@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261013200000_cc_security_owner_reads.sql:
+-- Tests for drizzle/migrations/0011_cc_security_owner_reads.sql:
 -- who can read (list) stored files, and hidden home hero slides.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_security_reads_test.sql

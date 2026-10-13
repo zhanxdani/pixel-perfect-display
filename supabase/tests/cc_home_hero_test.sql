@@ -115,7 +115,7 @@ select pg_temp.check(
   (select title_ru = 'Туры по Кыргызстану' and title_en is null and autoplay_seconds = 5
    from public.home_hero_settings),
   '2) settings: trimmed, empty → null, autoplay saved');
--- Guests read only the active slides (20261013200000_cc_security_owner_reads.sql).
+-- Guests read only the active slides (0011_cc_security_owner_reads.sql).
 select pg_temp.check(
   (select array_agg(label_ru order by sort_order) from public.home_hero_slides)
     = array['Горы', 'Озёра'],

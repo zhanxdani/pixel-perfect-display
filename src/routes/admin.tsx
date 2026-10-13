@@ -3,6 +3,7 @@ import {
   BookOpen,
   ClipboardCheck,
   History,
+  House,
   Inbox,
   PanelsTopLeft,
   LayoutDashboard,
@@ -42,6 +43,7 @@ const items = [
   { to: "/admin/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
   { to: "/admin/references", label: t.references, icon: BookOpen, exact: false },
   { to: "/admin/contests", label: t.contests, icon: Trophy, exact: false },
+  { to: "/admin/home", label: t.home, icon: House, exact: false },
   { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
   { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;

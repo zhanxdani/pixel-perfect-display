@@ -25,7 +25,7 @@
 
 - `home_hero_settings` — одна строка: `title_ru/en`, `subtitle_ru/en`, `autoplay_seconds`;
 - `home_hero_slides` — слайды: `key` (имя для аналитики), `sort_order`, `is_active`, `image_url`, `image_alt_ru/en`, `label_ru/en`, `subtitle_ru/en`, `place_label_ru/en`, `place_query_ru/en`, `link_category_id`, `link_max_hours`, `link_query`;
-- настройки читают все; слайды все читают только включённые (`is_active`), а админы — все, включая скрытые (`20261013200000_cc_security_owner_reads.sql`). Пишет только `admin_save_home_hero(p_data jsonb)`: сохраняет всё сразу (слайды заменяются в переданном порядке) и пишет в журнал действие `hero.update` со старой и новой версией;
+- настройки читают все; слайды все читают только включённые (`is_active`), а админы — все, включая скрытые (`0011_cc_security_owner_reads.sql`). Пишет только `admin_save_home_hero(p_data jsonb)`: сохраняет всё сразу (слайды заменяются в переданном порядке) и пишет в журнал действие `hero.update` со старой и новой версией;
 - в Lovable Cloud запросы через API идут с расширением pg-safeupdate: `DELETE` и `UPDATE` без `WHERE` запрещены. Поэтому старые слайды удаляются с `where true` (миграция `0006_cc_home_hero_safe_delete.sql`). Локальные тесты включают pg-safeupdate, если оно установлено (`e2e/run.sh`, `cc_home_hero_test.sql`);
 - ошибки — с кодами `hero_*` (`docs/i18n.md`, «Коды ошибок»);
 - фото — публичный бакет **`site-media`**, папка `hero/`. Писать могут только админы (политики в той же миграции). Сам бакет создаётся инструментом хранилища: public, до 10 МБ. Типы файлов инструмент Lovable не ограничивает; JPG, PNG и WebP проверяет форма админки.

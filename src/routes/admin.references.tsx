@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2, Pencil, Plus, X } from "lucide-react";
+import { Image as ImageIcon, Info, Loader2, Pencil, Plus, X } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import {
   useEffect,
@@ -20,8 +20,13 @@ import {
   TableMessage,
   Tabs,
   Tag,
+  Thumb,
   table,
 } from "@/components/admin/AdminUi";
+import {
+  CategoryCoverDialog,
+  type CategoryWithCover,
+} from "@/components/admin/home/CategoryCoverDialog";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -42,7 +47,9 @@ import {
   type Location,
   type Region,
 } from "@/lib/admin";
+import { useAdminCategoryPhotos } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
+import type { AdminCategoryPhoto } from "@/types/living";
 import { TableSkeleton } from "@/components/Skeletons";
 
 type Tab = "categories" | "regions" | "locations";
@@ -73,6 +80,12 @@ function ReferencesPage() {
   const data = useReferenceData();
   const tab: Tab = search.tab ?? "categories";
   const [category, setCategory] = useState<Category | "new" | null>(null);
+  const [cover, setCover] = useState<CategoryWithCover | null>(null);
+  const photos = useAdminCategoryPhotos();
+  const photoById = useMemo(
+    () => new Map((photos.data ?? []).map((p) => [p.id, p])),
+    [photos.data],
+  );
   const [region, setRegion] = useState<Region | "new" | null>(null);
   const [location, setLocation] = useState<Location | "new" | null>(null);
 
@@ -113,7 +126,24 @@ function ReferencesPage() {
       ) : data.isError ? (
         <ErrorBlock onRetry={() => void data.refetch()} />
       ) : tab === "categories" ? (
-        <CategoriesTable rows={data.data.categories} onEdit={setCategory} />
+        <>
+          <ul className="mb-4 flex flex-col gap-1 text-[14px] text-muted-foreground">
+            <li className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              {t.orderHint}
+            </li>
+            <li className="flex items-start gap-2">
+              <ImageIcon className="mt-0.5 h-4 w-4 shrink-0" />
+              {t.photoHint}
+            </li>
+          </ul>
+          <CategoriesTable
+            rows={data.data.categories}
+            photos={photoById}
+            onEdit={setCategory}
+            onPhoto={(c) => setCover(c as CategoryWithCover)}
+          />
+        </>
       ) : tab === "regions" ? (
         <RegionsTable rows={data.data.regions} locations={data.data.locations} onEdit={setRegion} />
       ) : (
@@ -138,6 +168,11 @@ function ReferencesPage() {
       )}
 
       <CategoryDialog value={category} onClose={() => setCategory(null)} />
+      <CategoryCoverDialog
+        category={cover}
+        photo={cover ? photoById.get(cover.id) : undefined}
+        onClose={() => setCover(null)}
+      />
       <RegionDialog value={region} onClose={() => setRegion(null)} />
       <LocationDialog
         value={location}
@@ -162,7 +197,30 @@ function EditButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function CategoriesTable({ rows, onEdit }: { rows: Category[]; onEdit: (c: Category) => void }) {
+const photoTones = { category: "success", tour: "muted", none: "warning" } as const;
+
+/** Where the category's photo on the home page comes from. */
+function PhotoCell({ photo }: { photo: AdminCategoryPhoto | undefined }) {
+  const source = photo?.photo_source ?? "none";
+  return (
+    <span className="flex items-center gap-2">
+      <Thumb url={photo?.photo_url ?? null} />
+      {photo ? <Tag tone={photoTones[source]}>{t.photoSources[source]}</Tag> : null}
+    </span>
+  );
+}
+
+function CategoriesTable({
+  rows,
+  photos,
+  onEdit,
+  onPhoto,
+}: {
+  rows: Category[];
+  photos: Map<string, AdminCategoryPhoto>;
+  onEdit: (c: Category) => void;
+  onPhoto: (c: Category) => void;
+}) {
   return (
     <div className={table.wrap}>
       <table className={table.table}>
@@ -171,6 +229,7 @@ function CategoriesTable({ rows, onEdit }: { rows: Category[]; onEdit: (c: Categ
             <th className={cn(table.th, "w-16 text-right")}>{t.sortOrder}</th>
             <th className={table.th}>{t.nameRu}</th>
             <th className={cn(table.th, "hidden md:table-cell")}>{t.nameEn}</th>
+            <th className={table.th}>{t.photo}</th>
             <th className={table.th}>{t.icon}</th>
             <th className={table.th}>{ru.admin.users.columns.status}</th>
             <th className={table.th}>
@@ -180,7 +239,7 @@ function CategoriesTable({ rows, onEdit }: { rows: Category[]; onEdit: (c: Categ
         </thead>
         <tbody>
           {rows.length === 0 ? (
-            <TableMessage colSpan={6}>{t.empty}</TableMessage>
+            <TableMessage colSpan={7}>{t.empty}</TableMessage>
           ) : (
             rows.map((c) => {
               return (
@@ -194,6 +253,9 @@ function CategoriesTable({ rows, onEdit }: { rows: Category[]; onEdit: (c: Categ
                   </td>
                   <td className={cn(table.td, "hidden md:table-cell")}>{c.name_en}</td>
                   <td className={table.td}>
+                    <PhotoCell photo={photos.get(c.id)} />
+                  </td>
+                  <td className={table.td}>
                     <span className="inline-flex items-center gap-2 text-muted-foreground">
                       <CategoryIcon name={c.icon} className="h-4 w-4 text-foreground" />
                       {c.icon ?? "—"}
@@ -205,7 +267,18 @@ function CategoriesTable({ rows, onEdit }: { rows: Category[]; onEdit: (c: Categ
                     </Tag>
                   </td>
                   <td className={cn(table.td, "text-right")}>
-                    <EditButton onClick={() => onEdit(c)} />
+                    <span className="inline-flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onPhoto(c)}
+                        aria-label={t.photoTitle.replace("{name}", c.name_ru)}
+                        className={cn(rowButton, "text-primary hover:bg-secondary")}
+                      >
+                        <ImageIcon className="h-3.5 w-3.5" />
+                        {t.photoButton}
+                      </button>
+                      <EditButton onClick={() => onEdit(c)} />
+                    </span>
                   </td>
                 </tr>
               );
