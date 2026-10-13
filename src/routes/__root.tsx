@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { MountainsImage } from "@/components/MountainsImage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -108,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Tourricon — туры по Кыргызстану" },
       { name: "description", content: ru.brand.tagline },
     ],
@@ -177,6 +178,7 @@ function RootComponent() {
           </main>
           <SiteFooter />
         </div>
+        <AppTabBar />
         <Toaster position="top-center" />
         <OAuthReturn />
       </AuthProvider>

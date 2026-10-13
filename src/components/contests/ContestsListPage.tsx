@@ -34,12 +34,16 @@ export function ContestsListPage({
       <p className="mt-4 max-w-2xl text-[17px] text-muted-foreground">{t.subtitle}</p>
 
       <Tabs value={tab} onValueChange={(v) => onTab(v as ContestFilter)} className="mt-8">
-        <TabsList aria-label={t.tabsLabel} className="h-auto rounded-[12px] p-1">
+        {/* Phones: three equal columns, so the row never runs past the screen. */}
+        <TabsList
+          aria-label={t.tabsLabel}
+          className="grid h-auto w-full grid-cols-3 rounded-[12px] p-1 sm:inline-flex sm:w-auto"
+        >
           {TABS.map((x) => (
             <TabsTrigger
               key={x}
               value={x}
-              className="h-10 rounded-[10px] px-4 text-[15px] font-semibold"
+              className="h-10 min-w-0 rounded-[10px] px-2 text-[14px] font-semibold sm:px-4 sm:text-[15px]"
             >
               {t.tabs[x]}
             </TabsTrigger>

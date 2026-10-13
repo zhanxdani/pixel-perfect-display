@@ -10,6 +10,7 @@ import { canReview } from "@/lib/reviews";
 import {
   useMyBookingContacts,
   useMyBookings,
+  useMarkTripsSeen,
   useMyReviewedBookingIds,
   type BookingStatus,
 } from "@/lib/booking";
@@ -32,6 +33,8 @@ function BookingsPage() {
   const contacts = useMyBookingContacts();
   const reviewed = useMyReviewedBookingIds();
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
+  // Clears the «Поездки» badge in the tab bar.
+  useMarkTripsSeen(bookings.data);
 
   useEffect(() => {
     if (!id || !bookings.data) return;

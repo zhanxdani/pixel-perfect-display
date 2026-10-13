@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, ImageOff, Images, X } from "lucide-react";
+import { HideTabBar } from "@/components/app-shell/HideTabBar";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { useT } from "@/i18n";
 import { GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
@@ -200,6 +201,7 @@ function Lightbox({
             returnFocus.current.focus();
           }}
         >
+          <HideTabBar />
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {index !== null ? (
             <img

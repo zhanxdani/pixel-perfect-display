@@ -236,7 +236,7 @@ function TranslationForm({
 
       <div
         lang="ru"
-        className="sticky bottom-16 z-10 -mx-5 flex flex-col gap-3 border-t border-border bg-background/95 px-5 py-4 backdrop-blur md:bottom-0 md:mx-0 md:rounded-[16px] md:border md:bg-card md:px-6"
+        className="sticky bottom-[var(--tabbar-offset)] z-10 -mx-5 flex flex-col gap-3 border-t border-border bg-background/95 px-5 py-4 backdrop-blur md:mx-0 md:rounded-[16px] md:border md:bg-card md:px-6"
       >
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
         <div className="flex items-center gap-3">

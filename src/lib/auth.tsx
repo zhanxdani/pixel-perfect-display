@@ -39,6 +39,11 @@ const AuthContext =
   globalForAuth.__tourriconAuthContext ??
   (globalForAuth.__tourriconAuthContext = createContext<AuthState | null>(null));
 
+/** The mode the interface shows: the organizer mode needs an organizer profile. */
+export function shownMode(profile: Profile | null): ActiveMode {
+  return profile?.organizer_id && profile.active_mode === "organizer" ? "organizer" : "tourist";
+}
+
 /**
  * Cabinet of the current mode. The organizer mode without an organizer
  * profile (signed up as an organizer) leads to /organizer, which sends the
