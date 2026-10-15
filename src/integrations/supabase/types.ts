@@ -1371,6 +1371,24 @@ export type Database = {
         }
         Relationships: []
       }
+      site_live_signal: {
+        Row: {
+          changed_at: string
+          id: number
+          source: string | null
+        }
+        Insert: {
+          changed_at?: string
+          id?: number
+          source?: string | null
+        }
+        Update: {
+          changed_at?: string
+          id?: number
+          source?: string | null
+        }
+        Relationships: []
+      }
       tour_categories: {
         Row: {
           category_id: string
