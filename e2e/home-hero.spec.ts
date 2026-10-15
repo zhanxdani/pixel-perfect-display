@@ -338,9 +338,19 @@ test.describe("home hero video", () => {
     );
     const video = page.locator("section video");
     await expect(video).toHaveAttribute("poster", /kyrgyzstan\.jpg\?poster/);
+    // The whole state, so a failure says where the video got stuck.
     await expect
-      .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0))
-      .toBe(true);
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => ({
+          playing: !v.paused && v.currentTime > 0,
+          paused: v.paused,
+          currentTime: v.currentTime,
+          readyState: v.readyState,
+          networkState: v.networkState,
+          error: v.error?.code ?? null,
+        })),
+      )
+      .toMatchObject({ playing: true });
 
     await page.getByRole("button", { name: "Остановить видео" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
