@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261014090000_cc_living_home.sql
+-- Tests for drizzle/migrations/0012_cc_living_home.sql
 -- (docs/living-home.md): hero media, category photos, get_hero_data,
 -- get_live_feed and the admin functions.
 --
