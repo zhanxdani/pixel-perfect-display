@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/live";
 import { supabase } from "@/integrations/supabase/client";
-import type { SiteLang } from "@/i18n";
-import { SITE_MEDIA_BUCKET } from "@/lib/hero";
+import { dictionary, type SiteLang } from "@/i18n";
+import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
+import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
 import { untypedSupabase } from "@/lib/tours";
 import type {
   AdminCategoryPhoto,
   AdminHeroMedia,
   HeroData,
+  HeroMedia,
   HeroMediaKind,
   LiveFeed,
 } from "@/types/living";
@@ -40,24 +42,82 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export const heroDataKey = (lang: SiteLang) => ["hero-data", lang] as const;
 
+const DEFAULT_HERO_PHOTO =
+  "https://images.unsplash.com/photo-1484507842654-d54de2d07723?auto=format&fit=crop&w=2400&q=80";
+
+/** The built-in background (Ala-Archa) while there is no active one or reading fails. */
+export function defaultHeroMedia(lang: SiteLang): HeroMedia {
+  const t = dictionary(lang).home.heroDefault;
+  return {
+    id: "default",
+    kind: "image",
+    image_url: DEFAULT_HERO_PHOTO,
+    mobile_image_url: null,
+    video_mp4_url: null,
+    video_webm_url: null,
+    poster_url: null,
+    alt: t.alt,
+    place_label: t.place,
+    place_href: `/tours?q=${encodeURIComponent(t.placeQuery)}`,
+    focal_x: 50,
+    focal_y: 50,
+  };
+}
+
+const HERO_DATA_TIMEOUT_MS = 2500;
+
+/**
+ * get_hero_data for the page's loader: the server renders the background
+ * with the page. Reading never holds the page up: after 2.5 s, or on an
+ * error, the built-in background without categories (`fallback`; the page
+ * reads again right away).
+ */
+export async function fetchHeroData(lang: SiteLang): Promise<HeroData> {
+  try {
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("hero data: timeout")), HERO_DATA_TIMEOUT_MS),
+    );
+    return await Promise.race([rpc<HeroData>("get_hero_data", { p_lang: lang }), timeout]);
+  } catch {
+    return { media: null, categories: [], fallback: true };
+  }
+}
+
+export type HomeLoaderData = { hero: HomeHeroData; heroData: HeroData };
+
+/** The home routes' loader: the hero's titles and its background, rendered on the server. */
+export async function loadHomePage(lang: SiteLang): Promise<HomeLoaderData> {
+  const [hero, heroData] = await Promise.all([fetchHomeHero(), fetchHeroData(lang)]);
+  return { hero, heroData };
+}
+
 /**
  * get_hero_data: the active background and the active categories. Kept at
- * most a minute; with `live` the page follows changes (useLiveHeroUpdates).
+ * most a minute (also read again every minute while the tab is visible);
+ * with `live` the page follows changes (useLiveHeroUpdates).
  */
-export function useHeroData(lang: SiteLang, { live = true }: { live?: boolean } = {}) {
+export function useHeroData(
+  lang: SiteLang,
+  { live = true, initial }: { live?: boolean; initial?: HeroData | undefined } = {},
+) {
   useLiveHeroUpdates(lang, live);
   return useQuery({
     queryKey: heroDataKey(lang),
     staleTime: LIVE_MAX_AGE_MS,
     gcTime: LIVE_MAX_AGE_MS,
+    refetchInterval: LIVE_MAX_AGE_MS,
+    ...(initial ? { initialData: initial } : {}),
+    // The built-in background from a failed load is read again right away.
+    ...(initial?.fallback ? { initialDataUpdatedAt: 0 } : {}),
     queryFn: () => rpc<HeroData>("get_hero_data", { p_lang: lang }),
   });
 }
 
 /**
  * The client contract (docs/living-home.md): one channel with postgres_changes
- * on categories and site_hero_media; any event refetches get_hero_data (500 ms
- * debounce). A hidden tab unsubscribes; when it is visible again it
+ * on categories, site_hero_media and site_live_signal (it hears the changes
+ * Realtime does not show guests, like a hidden category); any event refetches
+ * get_hero_data (500 ms debounce). A hidden tab unsubscribes; when it is visible again it
  * subscribes and refetches. LIVE_MODE 'focus': no channel, refetch on focus.
  */
 export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
@@ -89,6 +149,7 @@ export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
         .channel(`living-home-${lang}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, soon)
         .on("postgres_changes", { event: "*", schema: "public", table: "site_hero_media" }, soon)
+        .on("postgres_changes", { event: "*", schema: "public", table: "site_live_signal" }, soon)
         .subscribe();
     };
     const unsubscribe = () => {
@@ -104,9 +165,26 @@ export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
         unsubscribe();
       }
     };
-    if (document.visibilityState === "visible") subscribe();
+    // The first subscription waits until the page has loaded and is idle: the
+    // connection never competes with the first paint (the data came with the page).
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idle: number | undefined;
+    let startTimer: number | undefined;
+    const start = () => {
+      const go = () => document.visibilityState === "visible" && subscribe();
+      if (w.requestIdleCallback) idle = w.requestIdleCallback(go, { timeout: 3000 });
+      else startTimer = window.setTimeout(go, 1000);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.removeEventListener("load", start);
+      if (idle !== undefined) w.cancelIdleCallback?.(idle);
+      window.clearTimeout(startTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearTimeout(timer);
       unsubscribe();
@@ -186,7 +264,8 @@ function useInvalidateLiving() {
 
 /** Removes files from site-media; a file that stays behind is harmless, so this never fails. */
 async function removeFiles(paths: readonly (string | null | undefined)[]) {
-  const list = paths.filter((p): p is string => !!p);
+  // A photo goes with its smaller copies (uploadSitePhoto).
+  const list = paths.filter((p): p is string => !!p).flatMap((p) => [p, ...sitePhotoCopies(p)]);
   if (list.length === 0) return;
   const { error } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove(list);
   if (error) console.warn("[living-home] could not remove files", list, error);
@@ -467,20 +546,11 @@ const EXT: Record<string, string> = {
   "video/webm": "webm",
 };
 
-/**
- * Uploads a file to site-media/{folder}/{uuid}.{ext} with progress (0–100;
- * supabase-js has no upload progress, so this is the same request through
- * XMLHttpRequest). Returns its public URL.
- */
-export async function uploadSiteMedia(
-  file: Blob,
-  folder: "hero" | "categories",
-  onProgress: (percent: number) => void = () => {},
-): Promise<string> {
+/** PUT-like upload of one file through XMLHttpRequest, for its progress (0–1). */
+async function putFile(file: Blob, path: string, onProgress: (share: number) => void) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new MediaFileError("Войдите заново и повторите загрузку.");
-  const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;
   const base = import.meta.env["VITE_SUPABASE_URL"] as string;
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -491,7 +561,7 @@ export async function uploadSiteMedia(
     xhr.setRequestHeader("cache-control", "max-age=31536000");
     xhr.setRequestHeader("x-upsert", "false");
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
     };
     xhr.onload = () =>
       xhr.status >= 200 && xhr.status < 300
@@ -500,6 +570,90 @@ export async function uploadSiteMedia(
     xhr.onerror = () => reject(new MediaFileError("Файл не загрузился: нет соединения."));
     xhr.send(file);
   });
+}
+
+const publicUrl = (path: string) =>
+  supabase.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+
+/**
+ * Uploads a file (a video) to site-media/{folder}/{uuid}.{ext} with progress
+ * (0–100; supabase-js has no upload progress, so this is the same request
+ * through XMLHttpRequest). Returns its public URL.
+ */
+export async function uploadSiteMedia(
+  file: Blob,
+  folder: "hero" | "categories",
+  onProgress: (percent: number) => void = () => {},
+): Promise<string> {
+  const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;
+  await putFile(file, path, (share) => onProgress(Math.round(share * 100)));
   onProgress(100);
-  return supabase.storage.from(SITE_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
+  return publicUrl(path);
+}
+
+function loadImage(file: Blob): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new MediaFileError("Не получилось открыть фото. Попробуйте другой файл."));
+    };
+    img.src = url;
+  });
+}
+
+/** The photo `width` px wide (never wider than it is), as WebP — JPEG where the browser cannot. */
+async function encodePhoto(img: HTMLImageElement, width: number): Promise<Blob> {
+  const scale = Math.min(1, width / img.naturalWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new MediaFileError("Не получилось подготовить фото. Попробуйте другой браузер.");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const toBlob = (type: string, quality: number) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  const webp = await toBlob("image/webp", 0.8);
+  const blob = webp?.type === "image/webp" ? webp : await toBlob("image/jpeg", 0.85);
+  if (!blob) throw new MediaFileError("Не получилось подготовить фото. Попробуйте другой файл.");
+  return blob;
+}
+
+/**
+ * A hero or category photo: up to 2400 px wide, as WebP, saved as
+ * site-media/{folder}/{uuid}-2400w.webp with -1600w and -800w copies next to
+ * it (src/lib/images.ts picks the size; removing the photo removes them).
+ * Image transformations are not needed for phones to get a small file.
+ * Returns the URL of the full one and its width.
+ */
+export async function uploadSitePhoto(
+  file: File,
+  folder: "hero" | "categories",
+  onProgress: (percent: number) => void = () => {},
+): Promise<{ url: string; width: number }> {
+  const img = await loadImage(file);
+  try {
+    const sizes = [...SITE_PHOTO_WIDTHS].reverse(); // 2400 first: the server checks it
+    const blobs = await Promise.all(sizes.map((w) => encodePhoto(img, w)));
+    const ext = blobs[0]!.type === "image/webp" ? "webp" : "jpg";
+    const id = crypto.randomUUID();
+    const total = blobs.reduce((n, b) => n + b.size, 0);
+    let done = 0;
+    for (const [i, blob] of blobs.entries()) {
+      await putFile(blob, `${folder}/${id}-${sizes[i]}w.${ext}`, (share) =>
+        onProgress(Math.round(((done + share * blob.size) / total) * 100)),
+      );
+      done += blob.size;
+    }
+    onProgress(100);
+    return {
+      url: publicUrl(`${folder}/${id}-${sizes[0]}w.${ext}`),
+      width: Math.min(img.naturalWidth, sizes[0]!),
+    };
+  } finally {
+    URL.revokeObjectURL(img.src);
+  }
 }

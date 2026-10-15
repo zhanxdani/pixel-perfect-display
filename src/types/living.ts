@@ -51,6 +51,8 @@ export type HeroCategory = {
 export type HeroData = {
   media: HeroMedia | null;
   categories: HeroCategory[];
+  /** Set by the page (fetchHeroData), not the database: reading failed, read again. */
+  fallback?: boolean;
 };
 
 /** A contest entry for the moving rows. */

@@ -90,19 +90,29 @@ export function trackTourCardClick({
   track("tour_card_click", { tour_id: tourId, source, position: position ?? null });
 }
 
-/* ---------------- Home hero moods ---------------- */
+/* ---------------- Home hero (docs/living-home.md) ---------------- */
 
-/**
- * The user picked a hero mood (hover, tap or keyboard focus) — once per mood
- * per page view; autoplay sends nothing.
- */
-export function trackHeroMoodSelect(mood: string, method: "hover" | "tap" | "focus") {
-  once(`hero_mood_select:${mood}`, () => track("hero_mood_select", { mood, method }));
+/** A category was chosen in the hero (its photo shows) — on every choice. */
+export function trackHeroCategorySelect({
+  slug,
+  hasPhoto,
+  photoSource,
+}: {
+  slug: string;
+  hasPhoto: boolean;
+  photoSource: string | null;
+}) {
+  track("hero_category_select", { slug, has_photo: hasPhoto, photo_source: photoSource });
 }
 
-/** The user went from a hero mood to the catalog — on every click. */
-export function trackHeroMoodClick(mood: string) {
-  track("hero_mood_click", { mood });
+/** The user went from a hero category to the catalog — on every click. */
+export function trackHeroCategoryClick(slug: string) {
+  track("hero_category_click", { slug });
+}
+
+/** The user paused the hero video with its button. */
+export function trackHeroVideoPause() {
+  track("hero_video_pause");
 }
 
 /* ---------------- Contests (docs/contests.md) ---------------- */

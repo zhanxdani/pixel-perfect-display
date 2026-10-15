@@ -1,0 +1,79 @@
+/*
+ * Marquee (src/components/marquee/Marquee.tsx, docs/living-home.md).
+ * The track moves with one transform (Web Animations API); this file holds
+ * the edge fade, the reduced-motion list and the fade-in of new items.
+ */
+
+.marquee {
+  position: relative;
+  overflow: hidden;
+  /* A vertical swipe over a row always scrolls the page. */
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--marquee-fade, 48px),
+    #000 calc(100% - var(--marquee-fade, 48px)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--marquee-fade, 48px),
+    #000 calc(100% - var(--marquee-fade, 48px)),
+    transparent
+  );
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+/* One copy of the items; its trailing gap makes the two copies exactly 50% each. */
+.marquee-copy {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--marquee-gap, 12px);
+  padding-right: var(--marquee-gap, 12px);
+}
+
+.marquee-item {
+  flex-shrink: 0;
+}
+
+@keyframes marquee-item-in {
+  from {
+    opacity: 0;
+  }
+}
+.marquee-item[data-new="true"] {
+  animation: marquee-item-in 400ms ease both;
+}
+
+/* prefers-reduced-motion: a plain list that scrolls sideways, one copy. */
+.marquee[data-static="true"] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--marquee-fade, 48px);
+  scrollbar-width: none;
+  touch-action: auto;
+}
+.marquee[data-static="true"]::-webkit-scrollbar {
+  display: none;
+}
+.marquee[data-static="true"] .marquee-track {
+  padding-inline: var(--marquee-fade, 48px);
+  will-change: auto;
+}
+.marquee[data-static="true"] .marquee-item {
+  scroll-snap-align: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-item[data-new="true"] {
+    animation: none;
+  }
+}

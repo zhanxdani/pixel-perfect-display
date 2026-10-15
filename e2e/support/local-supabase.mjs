@@ -6,10 +6,12 @@
 //   /e2e/confirm  → the "link in the confirmation email"
 //   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
 //   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
+//   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
+//                   (docs/living-home.md); see «Realtime» below for what it covers
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
-import { createHmac, randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { createHash, createHmac, randomUUID } from "node:crypto";
+import { execFile, execFileSync } from "node:child_process";
 
 const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 54321);
 const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:54322";
@@ -339,6 +341,189 @@ function handleStorage(req, res, url, raw) {
   return send(req, res, 404, { message: "storage emulator: not found" });
 }
 
+/* ---------------- Realtime ----------------
+ * Enough of Supabase Realtime for pages that follow table changes: a
+ * WebSocket with the Phoenix protocol realtime-js speaks (vsn 2.0.0, JSON
+ * arrays [join_ref, ref, topic, event, payload]), channel joins with
+ * postgres_changes bindings, heartbeats. While someone listens, the tables of
+ * the living home page are compared every 400 ms; a change sends an UPDATE
+ * event (no row data) to the bindings for that table. Read rules are not
+ * applied: every listener hears every change.
+ */
+const WATCHED_TABLES = ["categories", "site_hero_media", "site_live_signal"];
+const realtimeClients = new Set();
+let nextBindingId = 1;
+
+function wsFrame(text) {
+  const payload = Buffer.from(text);
+  const n = payload.length;
+  const head =
+    n < 126
+      ? Buffer.from([0x81, n])
+      : n < 65536
+        ? Buffer.from([0x81, 126, n >> 8, n & 255])
+        : Buffer.concat([
+            Buffer.from([0x81, 127]),
+            (() => {
+              const b = Buffer.alloc(8);
+              b.writeBigUInt64BE(BigInt(n));
+              return b;
+            })(),
+          ]);
+  return Buffer.concat([head, payload]);
+}
+
+function readWsFrame(buf) {
+  if (buf.length < 2) return null;
+  const opcode = buf[0] & 0x0f;
+  const masked = (buf[1] & 0x80) !== 0;
+  let len = buf[1] & 0x7f;
+  let off = 2;
+  if (len === 126) {
+    if (buf.length < 4) return null;
+    len = buf.readUInt16BE(2);
+    off = 4;
+  } else if (len === 127) {
+    if (buf.length < 10) return null;
+    len = Number(buf.readBigUInt64BE(2));
+    off = 10;
+  }
+  const mask = masked ? buf.subarray(off, off + 4) : null;
+  if (masked) off += 4;
+  if (buf.length < off + len) return null;
+  const payload = Buffer.from(buf.subarray(off, off + len));
+  if (mask) for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+  return { opcode, payload, size: off + len };
+}
+
+function realtimeSend(client, message) {
+  if (!client.socket.destroyed) client.socket.write(wsFrame(JSON.stringify(message)));
+}
+
+function onRealtimeMessage(client, [joinRef, ref, topic, event, payload]) {
+  const reply = (response = {}) =>
+    realtimeSend(client, [joinRef, ref, topic, "phx_reply", { status: "ok", response }]);
+  if (event === "phx_join") {
+    const bindings = (payload?.config?.postgres_changes ?? []).map((f) => ({
+      id: nextBindingId++,
+      ...f,
+    }));
+    client.channels.set(topic, bindings);
+    reply({
+      postgres_changes: bindings.map(({ id, event: ev, schema, table, filter }) => ({
+        id,
+        event: ev,
+        schema,
+        table,
+        ...(filter ? { filter } : {}),
+      })),
+    });
+    realtimeSend(client, [
+      null,
+      null,
+      topic,
+      "system",
+      {
+        status: "ok",
+        message: "Subscribed to PostgreSQL",
+        extension: "postgres_changes",
+        channel: topic,
+      },
+    ]);
+    return;
+  }
+  if (event === "phx_leave") client.channels.delete(topic);
+  reply();
+}
+
+function handleRealtimeUpgrade(req, socket) {
+  const key = req.headers["sec-websocket-key"];
+  if (!req.url?.startsWith("/realtime/v1/websocket") || !key) return socket.destroy();
+  const accept = createHash("sha1")
+    .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest("base64");
+  socket.write(
+    `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
+  );
+  const client = { socket, channels: new Map() };
+  realtimeClients.add(client);
+  let buf = Buffer.alloc(0);
+  socket.on("data", (chunk) => {
+    buf = Buffer.concat([buf, chunk]);
+    for (let frame = readWsFrame(buf); frame; frame = readWsFrame(buf)) {
+      buf = buf.subarray(frame.size);
+      if (frame.opcode === 0x8) {
+        socket.end(Buffer.from([0x88, 0]));
+        return;
+      }
+      if (frame.opcode === 0x9) socket.write(Buffer.from([0x8a, 0]));
+      if (frame.opcode !== 0x1) continue;
+      try {
+        onRealtimeMessage(client, JSON.parse(frame.payload.toString()));
+      } catch (err) {
+        console.error("realtime:", err);
+      }
+    }
+  });
+  const drop = () => realtimeClients.delete(client);
+  socket.on("close", drop);
+  socket.on("error", drop);
+}
+
+const TABLE_SIGNATURES = `select ${WATCHED_TABLES.map(
+  (t) => `coalesce((select md5(string_agg(x::text, '|' order by x::text)) from public.${t} x), '')`,
+).join(" || ' ' || ")}`;
+let lastSignatures = null;
+let polling = false;
+
+setInterval(() => {
+  const listening = [...realtimeClients].some((c) => c.channels.size > 0);
+  if (!listening || polling) return;
+  polling = true;
+  execFile("psql", [DATABASE_URL, "-X", "-q", "-At", "-c", TABLE_SIGNATURES], (err, out) => {
+    polling = false;
+    if (err) return;
+    const now = out.trim().split(" ");
+    const before = lastSignatures;
+    lastSignatures = now;
+    if (!before) return;
+    WATCHED_TABLES.forEach((table, i) => {
+      if (before[i] === now[i]) return;
+      for (const client of realtimeClients) {
+        for (const [topic, bindings] of client.channels) {
+          const ids = bindings
+            .filter(
+              (b) =>
+                (b.schema ?? "public") === "public" &&
+                (!b.table || b.table === "*" || b.table === table),
+            )
+            .map((b) => b.id);
+          if (ids.length === 0) continue;
+          realtimeSend(client, [
+            null,
+            null,
+            topic,
+            "postgres_changes",
+            {
+              ids,
+              data: {
+                schema: "public",
+                table,
+                commit_timestamp: new Date().toISOString(),
+                type: "UPDATE",
+                record: {},
+                old_record: {},
+                columns: [],
+                errors: null,
+              },
+            },
+          ]);
+        }
+      }
+    });
+  });
+}, 400);
+
 createServer(async (req, res) => {
   try {
     if (req.method === "OPTIONS") return send(req, res, 204);
@@ -359,4 +544,6 @@ createServer(async (req, res) => {
     console.error(err);
     return send(req, res, 500, { message: String(err?.message ?? err) });
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`local supabase on http://127.0.0.1:${PORT}`));
+})
+  .on("upgrade", handleRealtimeUpgrade)
+  .listen(PORT, "127.0.0.1", () => console.log(`local supabase on http://127.0.0.1:${PORT}`));

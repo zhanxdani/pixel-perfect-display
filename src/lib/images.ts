@@ -6,6 +6,9 @@
  *   when they are enabled for the project — set
  *   VITE_SUPABASE_IMAGE_TRANSFORMS=true. Until then the original is used.
  * - Unsplash (images.unsplash.com): w, q, auto=format.
+ * - Photos the admin panel uploads to site-media (hero/, categories/;
+ *   docs/living-home.md): «{uuid}-2400w.webp» (or .jpg) comes with «-800w»
+ *   and «-1600w» copies, so they have sizes without image transformations.
  * - Anything else (other hosts, /demo/… files): unchanged.
  */
 
@@ -21,6 +24,24 @@ export const STORAGE_TRANSFORMS_ENABLED =
   import.meta.env["VITE_SUPABASE_IMAGE_TRANSFORMS"] === "true";
 
 export type ImageOptions = { width: number; quality?: number };
+
+/** Sizes of a site-media photo (uploadSitePhoto): the copies and the full one. */
+export const SITE_PHOTO_WIDTHS = [800, 1600, 2400] as const;
+const SITE_PHOTO = /^(.+\/site-media\/(?:hero|categories)\/[0-9a-f-]{36})-2400w\.(webp|jpg)$/i;
+
+/** A site-media photo's copy for `width`, or null when the URL is not one. */
+function sitePhotoUrl(url: string, width: number): string | null {
+  const m = SITE_PHOTO.exec(url.split("?")[0]!);
+  if (!m) return null;
+  const w = SITE_PHOTO_WIDTHS.find((size) => size >= width) ?? 2400;
+  return `${m[1]}-${w}w.${m[2]}`;
+}
+
+/** The copies of a site-media photo besides the URL itself (to remove them with it). */
+export function sitePhotoCopies(path: string): string[] {
+  const m = /^(.*[0-9a-f-]{36})-2400w\.(webp|jpg)$/i.exec(path);
+  return m ? SITE_PHOTO_WIDTHS.filter((w) => w !== 2400).map((w) => `${m[1]}-${w}w.${m[2]}`) : [];
+}
 
 function parse(url: string): URL | null {
   if (!/^https?:\/\//i.test(url)) return null;
@@ -39,6 +60,8 @@ export function getImageUrl(
   url: string,
   { width, quality = DEFAULT_QUALITY }: ImageOptions,
 ): string {
+  const copy = sitePhotoUrl(url, width);
+  if (copy) return copy;
   const u = parse(url);
   if (!u) return url;
   const w = String(Math.max(1, Math.round(width)));
@@ -64,7 +87,7 @@ export function getImageUrl(
 
 /** Whether getImageUrl can resize this URL. */
 export function canResizeImage(url: string): boolean {
-  return getImageUrl(url, { width: 400 }) !== url;
+  return sitePhotoUrl(url, 400) !== null || getImageUrl(url, { width: 400 }) !== url;
 }
 
 /**
