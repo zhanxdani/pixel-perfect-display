@@ -17,6 +17,7 @@ import {
   readableLink,
   removeUnusedSiteMedia,
   uploadSiteMedia,
+  uploadSitePhoto,
   useSaveHeroMedia,
   type HeroMediaPayload,
 } from "@/lib/livingHome";
@@ -105,11 +106,16 @@ export function HeroMediaForm({
     try {
       const m = measured ?? (await checks[key](f));
       patch(key, { progress: 0 });
-      const url = await uploadSiteMedia(f, "hero", (n) => patch(key, { progress: n }));
+      const progress = (n: number) => patch(key, { progress: n });
+      // Photos go up as WebP with smaller copies for phones (uploadSitePhoto).
+      const isVideo = key === "mp4" || key === "webm";
+      const { url, width } = isVideo
+        ? { url: await uploadSiteMedia(f, "hero", progress), width: m.width }
+        : await uploadSitePhoto(f, "hero", progress);
       uploaded.current.push(url);
       patch(key, {
         url,
-        width: m.width ?? null,
+        width: width ?? null,
         duration: m.duration ?? null,
         busy: false,
         progress: null,

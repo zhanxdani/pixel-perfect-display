@@ -1,0 +1,144 @@
+import { Pause, Play } from "lucide-react";
+import { type PointerEvent } from "react";
+import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
+import { splitRows } from "@/components/home/hero/rows";
+import { Marquee } from "@/components/marquee/Marquee";
+import { count, UNITS, useLang, useT } from "@/i18n";
+import { cn } from "@/lib/utils";
+import type { HeroCategory } from "@/types/living";
+
+/*
+ * Two rows of category chips under the hero's search (docs/living-home.md):
+ * 1st, 3rd, 5th… categories on top moving left, 2nd, 4th… below moving
+ * right. With fewer than 8 categories both rows show all of them (the lower
+ * one reversed). One button stops both rows; the choice lasts the session.
+ */
+
+export function HeroCategoryRows({
+  categories,
+  selectedId,
+  moving,
+  userPaused,
+  onTogglePause,
+  onPick,
+  onPreload,
+}: {
+  categories: readonly HeroCategory[];
+  selectedId: string | null;
+  /** false: stopped by the visitor or while a category is chosen. */
+  moving: boolean;
+  userPaused: boolean;
+  onTogglePause: () => void;
+  onPick: (c: HeroCategory) => void;
+  /** The visitor is about to pick it: load its photo now. */
+  onPreload: (c: HeroCategory) => void;
+}) {
+  const t = useT();
+  if (categories.length === 0) return null;
+  const { top, bottom, repeated } = splitRows(categories);
+
+  const chip = (forceHidden: boolean) =>
+    function renderChip(c: HeroCategory, { hidden }: { hidden: boolean }) {
+      return (
+        <CategoryChip
+          category={c}
+          selected={c.id === selectedId}
+          hidden={hidden || forceHidden}
+          onPick={onPick}
+          onPreload={onPreload}
+        />
+      );
+    };
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <Marquee
+        items={top}
+        getKey={(c) => c.id}
+        renderItem={chip(false)}
+        direction="left"
+        speed={40}
+        gap={8}
+        ariaLabel={t.home.categoriesLabel}
+        paused={!moving}
+        onItemFocus={onPreload}
+      />
+      <div className="flex items-center gap-2">
+        {/* The lower row repeats the upper one when there are few categories:
+            keyboards and screen readers get each category once. */}
+        <div className="min-w-0 flex-1" aria-hidden={repeated || undefined}>
+          <Marquee
+            items={bottom}
+            getKey={(c) => c.id}
+            renderItem={chip(repeated)}
+            direction="right"
+            speed={32}
+            gap={8}
+            ariaLabel={t.home.categoriesMoreLabel}
+            paused={!moving}
+            onItemFocus={onPreload}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={onTogglePause}
+          aria-label={userPaused ? t.home.rowsPlayLabel : t.home.rowsPauseLabel}
+          title={userPaused ? t.home.rowsPlay : t.home.rowsPause}
+          className="glass glass-dark relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-card transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
+        >
+          {userPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CategoryChip({
+  category: c,
+  selected,
+  hidden,
+  onPick,
+  onPreload,
+}: {
+  category: HeroCategory;
+  selected: boolean;
+  hidden: boolean;
+  onPick: (c: HeroCategory) => void;
+  onPreload: (c: HeroCategory) => void;
+}) {
+  const lang = useLang();
+  const onPointerEnter = (e: PointerEvent) => e.pointerType === "mouse" && onPreload(c);
+  const onPointerDown = (e: PointerEvent) => e.pointerType !== "mouse" && onPreload(c);
+  return (
+    <button
+      type="button"
+      data-chip={c.id}
+      tabIndex={hidden ? -1 : undefined}
+      aria-pressed={selected}
+      onClick={() => onPick(c)}
+      onPointerEnter={onPointerEnter}
+      onPointerDown={onPointerDown}
+      className={cn(
+        "relative flex h-12 items-center gap-2 whitespace-nowrap rounded-full pl-4 pr-4 text-[15px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
+        selected ? "border border-card bg-card text-foreground" : "glass glass-dark text-card",
+      )}
+    >
+      <CategoryIcon name={c.icon} className="h-[18px] w-[18px] shrink-0" />
+      <span>{c.name}</span>
+      {c.tours_count > 0 ? (
+        <>
+          <span
+            aria-hidden
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+              selected ? "bg-secondary text-foreground" : "bg-card/15 text-card",
+            )}
+          >
+            {c.tours_count}
+          </span>
+          <span className="sr-only">, {count(lang, c.tours_count, UNITS.tour)}</span>
+        </>
+      ) : null}
+    </button>
+  );
+}

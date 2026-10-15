@@ -9,15 +9,21 @@ import {
 } from "@/components/home/HomeFeedBlocks";
 import { localePath, useLang, useT } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
-import { useHomeHero, type HomeHeroData } from "@/lib/hero";
+import { useHomeHero } from "@/lib/hero";
+import { useHeroData, type HomeLoaderData } from "@/lib/livingHome";
 import type { HomeSectionKey } from "@/types/carousels";
+import type { HeroData } from "@/types/living";
+
+const NO_HERO_DATA: HeroData = { media: null, categories: [] };
 
 /** The home page (/, /en): hero, then the feed in the page's language. */
-export function HomePage({ hero }: { hero?: HomeHeroData }) {
-  const heroData = useHomeHero(hero).data;
+export function HomePage({ data }: { data?: HomeLoaderData }) {
+  const lang = useLang();
+  const titles = useHomeHero(data?.hero).data;
+  const heroData = useHeroData(lang, { initial: data?.heroData }).data ?? NO_HERO_DATA;
   return (
     <>
-      <HomeHero {...(heroData ? { hero: heroData } : {})} />
+      <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
 
       <HomeFeedSections />
     </>

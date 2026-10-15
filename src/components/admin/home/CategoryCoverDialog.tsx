@@ -21,7 +21,7 @@ import {
   MEDIA_LIMITS,
   MediaFileError,
   removeUnusedSiteMedia,
-  uploadSiteMedia,
+  uploadSitePhoto,
   useUpdateCategoryCover,
 } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
@@ -118,9 +118,10 @@ function CoverForm({
     setError(null);
     setSlot((s) => ({ ...s, busy: true, progress: null, error: null }));
     try {
-      const { width } = await checkImageFile(file, MEDIA_LIMITS.minImageWidth);
+      await checkImageFile(file, MEDIA_LIMITS.minImageWidth);
       setSlot((s) => ({ ...s, progress: 0 }));
-      const url = await uploadSiteMedia(file, "categories", (n) =>
+      // WebP with smaller copies for phones (uploadSitePhoto).
+      const { url, width } = await uploadSitePhoto(file, "categories", (n) =>
         setSlot((s) => ({ ...s, progress: n })),
       );
       uploaded.current.push(url);

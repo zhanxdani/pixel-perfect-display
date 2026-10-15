@@ -232,14 +232,14 @@ import { CARD_IMAGE_WIDTHS, GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from 
 
 **PostHog в проекте пока нет.** События уходят в `window.posthog.capture`, если PostHog подключён сниппетом или пакетом `posthog-js`. Иначе их нет, а в режиме разработки они пишутся в консоль. При подключении PostHog этот файл менять не нужно.
 
-| Функция                                            | Событие и свойства                                | Когда отправляется                                                                                                             |
-| -------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `trackCarouselView(section, itemsCount)`           | `carousel_view` `{ section, items_count }`        | один раз за просмотр страницы для каждой секции                                                                                |
-| `trackCarouselScroll(section)`                     | `carousel_scroll` `{ section }`                   | один раз за просмотр страницы для каждой секции                                                                                |
-| `trackCardPhotoSwipe(tourId)`                      | `card_photo_swipe` `{ tour_id }`                  | один раз за просмотр страницы для каждого тура                                                                                 |
-| `trackTourCardClick({ tourId, source, position })` | `tour_card_click` `{ tour_id, source, position }` | на каждый клик                                                                                                                 |
-| `trackHeroMoodSelect(mood, method)`                | `hero_mood_select` `{ mood, method }`             | один раз за просмотр страницы для каждого настроения hero; `method` — `hover`, `tap` или `focus`; автопрокрутка ничего не шлёт |
-| `trackHeroMoodClick(mood)`                         | `hero_mood_click` `{ mood }`                      | на каждый переход из настроения в каталог                                                                                      |
+| Функция                                            | Событие и свойства                                | Когда отправляется                              |
+| -------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------- |
+| `trackCarouselView(section, itemsCount)`           | `carousel_view` `{ section, items_count }`        | один раз за просмотр страницы для каждой секции |
+| `trackCarouselScroll(section)`                     | `carousel_scroll` `{ section }`                   | один раз за просмотр страницы для каждой секции |
+| `trackCardPhotoSwipe(tourId)`                      | `card_photo_swipe` `{ tour_id }`                  | один раз за просмотр страницы для каждого тура  |
+| `trackTourCardClick({ tourId, source, position })` | `tour_card_click` `{ tour_id, source, position }` | на каждый клик                                  |
+
+События Hero главной (`hero_category_select`, `hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной».
 
 - **`source`** — `"catalog"`, `"home"`, `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
 - **`position`** — номер карточки в списке, начиная с 1.

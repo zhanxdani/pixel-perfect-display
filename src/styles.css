@@ -2,6 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./components/app-shell/glass.css";
+@import "./components/marquee/marquee.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -230,30 +231,25 @@ html {
   scroll-padding-bottom: var(--tabbar-offset);
 }
 
-/* Home hero: readable white text on any mood photo. */
+/* Home hero: readable white text on any photo or video. */
 @utility hero-overlay {
   background: linear-gradient(to bottom, oklch(0 0 0 / 0.25), oklch(0 0 0 / 0.55));
 }
-@keyframes hero-zoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
-}
-@keyframes hero-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-@utility animate-hero-zoom {
-  animation: hero-zoom 8s ease-out forwards;
-}
-@utility animate-hero-progress {
-  animation: hero-progress 7s linear forwards;
-}
-/* Reduced motion: no zoom and no autoplay progress, also before hydration. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-hero-zoom {
-    animation: none;
+/* A new background (or a category photo) fades in over the one before. */
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
   }
-  .animate-hero-progress {
-    display: none;
+}
+@utility animate-hero-fade-in {
+  animation: hero-fade-in 600ms ease both;
+}
+@utility animate-hero-caption-in {
+  animation: hero-fade-in 300ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-fade-in,
+  .animate-hero-caption-in {
+    animation: none;
   }
 }

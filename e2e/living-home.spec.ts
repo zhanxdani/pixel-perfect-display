@@ -122,7 +122,14 @@ test.describe("Living home in the admin panel", () => {
       buffer: await jpeg(page, 2400, 1350),
     });
     await expect(photoForm.getByRole("button", { name: "Заменить" }).first()).toBeVisible();
-    expect(Number(heroFiles())).toBe(files + 1);
+    // WebP with its 1600 and 800 px copies for phones.
+    expect(Number(heroFiles())).toBe(files + 3);
+    expect(
+      sql(
+        `select string_agg(regexp_replace(name, '^hero/[0-9a-f-]{36}', ''), ',' order by name)
+         from storage.objects where bucket_id = 'site-media' and name ~ '^hero/[0-9a-f-]{36}-'`,
+      ),
+    ).toBe("-1600w.webp,-2400w.webp,-800w.webp");
     await photoForm.getByRole("button", { name: "Отмена" }).click();
     await expect(photoForm).toHaveCount(0);
     await expect.poll(() => Number(heroFiles())).toBe(files);
@@ -138,7 +145,8 @@ test.describe("Living home in the admin panel", () => {
     await expect(form.locator("img[src*='/site-media/hero/']").first()).toBeVisible({
       timeout: 20_000,
     });
-    expect(Number(heroFiles())).toBe(files + 2);
+    // The video, and the poster with its two copies.
+    expect(Number(heroFiles())).toBe(files + 4);
 
     // Saving without a description is refused in the form.
     await form.getByRole("button", { name: "Сохранить" }).click();
@@ -160,7 +168,7 @@ test.describe("Living home in the admin panel", () => {
 
     const saved = sql(
       `select kind || '|' || alt_ru || '|' || place_href || '|' || (focal_x > 60) || '|' ||
-         (poster_url like '%/site-media/hero/%.jpg') from public.site_hero_media where is_active`,
+         (poster_url like '%/site-media/hero/%-2400w.webp') from public.site_hero_media where is_active`,
     );
     expect(saved).toBe("video|Облака над Сон-Кулем|/tours?q=Сон-Куль|true|true");
     const hero = await rpcFromPage(page, "get_hero_data", { p_lang: "en" });
@@ -242,7 +250,9 @@ test.describe("Living home in the admin panel", () => {
     const file = sql(
       `select substring(cover_url from '/site-media/(.*)$') from public.categories where id = '${lakes}'`,
     );
-    expect(sql(`select count(*) from storage.objects where name = '${file}'`)).toBe("1");
+    const copies = file.replace(/-2400w\.webp$/, "-%w.webp");
+    expect(file).toMatch(/^categories\/[0-9a-f-]{36}-2400w\.webp$/);
+    expect(sql(`select count(*) from storage.objects where name like '${copies}'`)).toBe("3");
 
     // Removing: the tour photo (or none) is back, the file is gone.
     await row.getByRole("button", { name: "Фото: Озёра" }).click();
@@ -251,7 +261,7 @@ test.describe("Living home in the admin panel", () => {
     await expect(page.getByText("Фото категории убрано")).toBeVisible();
     await expect(row.getByText(before, { exact: true })).toBeVisible();
     await expect
-      .poll(() => sql(`select count(*) from storage.objects where name = '${file}'`))
+      .poll(() => sql(`select count(*) from storage.objects where name like '${copies}'`))
       .toBe("0");
     expect(sql(`select count(*) from public.admin_audit_log where action = 'category.cover'`)).toBe(
       "2",
