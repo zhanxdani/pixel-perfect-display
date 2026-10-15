@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261015090000_cc_living_signal.sql
+-- Tests for drizzle/migrations/0013_cc_living_signal.sql
 -- (docs/living-home.md, «Живые обновления»): one row everyone reads, touched
 -- by every change of categories and site_hero_media.
 --

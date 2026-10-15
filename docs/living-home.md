@@ -12,7 +12,7 @@ Hero главной уже работает на этих данных (разд
 Миграции:
 
 - `drizzle/migrations/0012_cc_living_home.sql` — таблицы, функции, Realtime;
-- `supabase/migrations/20261015090000_cc_living_signal.sql` — сигнал изменений для открытых страниц (раздел «Живые обновления»).
+- `drizzle/migrations/0013_cc_living_signal.sql` — сигнал изменений для открытых страниц (раздел «Живые обновления»).
 
 ## Админка
 
