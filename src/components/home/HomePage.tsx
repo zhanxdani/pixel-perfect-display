@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { ContestHomeBanner } from "@/components/contests/ContestHomeBanner";
@@ -7,6 +8,8 @@ import {
   FeaturedReviewCard,
   FeedTourCard,
 } from "@/components/home/HomeFeedBlocks";
+import { LiveFeedSection } from "@/components/home/LiveFeedSection";
+import { useReveal } from "@/hooks/use-reveal";
 import { localePath, useLang, useT } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
 import { useHomeHero } from "@/lib/hero";
@@ -84,6 +87,7 @@ function HomeFeedSections() {
         getKey={(d) => d.location_slug}
         renderItem={(d) => <DestinationTile d={d} />}
       />
+      <LiveFeedSection />
       <CarouselSection
         title={t.home.reviewsTitle}
         sectionKey="reviews"
@@ -93,8 +97,20 @@ function HomeFeedSections() {
         renderItem={(r) => <FeaturedReviewCard r={r} />}
       />
       {ordered.slice(0, 1).map(tourSection)}
-      <ContestHomeBanner />
+      <Reveal>
+        <ContestHomeBanner />
+      </Reveal>
       {ordered.slice(1).map(tourSection)}
+    </div>
+  );
+}
+
+/** A block that rises into view the first time it is scrolled to (useReveal). */
+function Reveal({ children }: { children: ReactNode }) {
+  const ref = useReveal<HTMLDivElement>();
+  return (
+    <div ref={ref}>
+      <div className="reveal-up">{children}</div>
     </div>
   );
 }

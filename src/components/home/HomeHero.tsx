@@ -5,6 +5,7 @@ import { HeroBackground } from "@/components/home/hero/HeroBackground";
 import { preloadPhoto, type HeroBg } from "@/components/home/hero/heroMedia";
 import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
 import { useRowsPaused } from "@/components/home/hero/rows";
+import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import {
@@ -148,6 +149,8 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   /* ---- rows ---- */
   const [rowsPaused, setRowsPaused] = useRowsPaused();
 
+  useHeroExit(sectionRef);
+
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
@@ -157,7 +160,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   return (
     <section
       ref={sectionRef}
-      className="relative isolate flex min-h-[max(560px,min(80svh,calc(100svh-var(--tabbar-offset))))] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
+      className="hero-exit relative isolate flex min-h-[max(560px,min(80svh,calc(100svh-var(--tabbar-offset))))] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
     >
       <HeroBackground
         bg={bg}
@@ -167,7 +170,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
       />
       <div className="hero-overlay absolute inset-0 -z-10" />
 
-      <div className="container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
+      <div className="hero-exit-content container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
         <h1 className="h1-display max-w-3xl text-card">{hero.title[lang] || t.home.title}</h1>
         <p className="mt-4 max-w-xl text-[17px] text-card">
           {hero.subtitle[lang] || t.home.subtitle}

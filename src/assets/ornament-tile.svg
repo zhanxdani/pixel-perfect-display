@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="0 0 240 240" fill="none" stroke="#0F6E74" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<path id="h" d="M0 0C0-17 8-29 21-29S39-17 33-10 21-7 21-14"/>
+<g id="p"><use href="#h" xlink:href="#h"/><use href="#h" xlink:href="#h" transform="scale(-1 1)"/></g>
+<g id="r"><use href="#p" xlink:href="#p"/><use href="#p" xlink:href="#p" transform="rotate(90)"/><use href="#p" xlink:href="#p" transform="rotate(180)"/><use href="#p" xlink:href="#p" transform="rotate(270)"/><path d="M3 -9v6h6v6h-6v6h-6v-6h-6v-6h6v-6z"/></g>
+<g id="s"><path d="M3 -15v6h6v6h6v6h-6v6h-6v6h-6v-6h-6v-6h-6v-6h6v-6h6v-6z"/><path d="M0-6 6 0 0 6-6 0z"/></g>
+</defs>
+<use href="#r" xlink:href="#r"/><use href="#r" xlink:href="#r" x="240"/><use href="#r" xlink:href="#r" y="240"/><use href="#r" xlink:href="#r" x="240" y="240"/>
+<use href="#s" xlink:href="#s" x="120"/><use href="#s" xlink:href="#s" x="120" y="240"/><use href="#s" xlink:href="#s" y="120"/><use href="#s" xlink:href="#s" x="240" y="120"/>
+<g transform="translate(120 120)">
+<path d="M5.5 -49.5v11h11v11h11v11h11v11h11v11h-11v11h-11v11h-11v11h-11v11h-11v-11h-11v-11h-11v-11h-11v-11h-11v-11h11v-11h11v-11h11v-11h11v-11z"/><path d="M4 -20v8h8v8h8v8h-8v8h-8v8h-8v-8h-8v-8h-8v-8h8v-8h8v-8z"/><path d="M0-6 6 0 0 6-6 0z"/>
+<use href="#p" xlink:href="#p" transform="translate(30 -30) rotate(45)"/><use href="#p" xlink:href="#p" transform="translate(30 30) rotate(135)"/><use href="#p" xlink:href="#p" transform="translate(-30 30) rotate(225)"/><use href="#p" xlink:href="#p" transform="translate(-30 -30) rotate(315)"/>
+</g>
+</svg>

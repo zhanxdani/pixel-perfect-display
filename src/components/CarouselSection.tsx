@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { Bone } from "@/components/Skeletons";
+import { revealStep, useReveal } from "@/hooks/use-reveal";
 import { useT } from "@/i18n";
 import { trackCarouselScroll, trackCarouselView } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ function Header({
   const t = useT();
   return (
     <div className="flex items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div className="reveal-title min-w-0">
         <h2 className="h2-display text-foreground">{title}</h2>
         {subtitle ? <p className="mt-2 text-[16px] text-muted-foreground">{subtitle}</p> : null}
       </div>
@@ -102,6 +103,19 @@ export function CarouselSection<T>({
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const scrolled = useRef(false);
+  // Appears on first scroll into view: the title from the left, the cards from the right.
+  const revealRef = useReveal<HTMLElement>();
+  const setSection = useCallback(
+    (el: HTMLElement | null) => {
+      sectionRef.current = el;
+      const stop = revealRef(el);
+      return () => {
+        stop?.();
+        sectionRef.current = null;
+      };
+    },
+    [revealRef],
+  );
 
   const markScroll = useCallback(() => {
     if (scrolled.current) return;
@@ -165,7 +179,7 @@ export function CarouselSection<T>({
     "hidden h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors duration-150 hover:border-foreground/40 disabled:cursor-default disabled:opacity-40 disabled:hover:border-border lg:inline-flex";
 
   return (
-    <section ref={sectionRef} className="container-page py-10 md:py-12">
+    <section ref={setSection} className="container-page py-10 md:py-12">
       <Header title={title} subtitle={subtitle} seeAllHref={seeAllHref}>
         <div className="hidden items-center gap-2 lg:flex">
           <button type="button" aria-label={t.carousel.prev} className={arrow} disabled={!canPrev} onClick={() => go(-1)}>
@@ -188,7 +202,9 @@ export function CarouselSection<T>({
           <CarouselContent className="-ml-3 py-1 lg:-ml-6">
             {items.map((item, i) => (
               <CarouselItem key={getKey ? getKey(item, i) : i} className={cn(itemClassName)}>
-                {renderItem(item, i)}
+                <div className="reveal-right h-full" style={revealStep(i)}>
+                  {renderItem(item, i)}
+                </div>
               </CarouselItem>
             ))}
           </CarouselContent>

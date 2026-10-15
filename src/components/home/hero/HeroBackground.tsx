@@ -63,7 +63,7 @@ export function HeroBackground({
   );
 
   return (
-    <div className="absolute inset-0 -z-20 overflow-hidden bg-foreground">
+    <div className="hero-exit-media absolute inset-0 -z-20 overflow-hidden bg-foreground">
       {layers.map((l, i) => {
         const top = i === layers.length - 1;
         return (

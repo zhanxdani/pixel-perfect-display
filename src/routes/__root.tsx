@@ -24,6 +24,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
+import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 
 function NotFoundComponent() {
   const lang = useLang();
@@ -169,7 +170,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <div className="flex min-h-screen flex-col overflow-x-clip bg-background">
+        {/* Behind everything; the page background is the body's (docs/living-home.md, «Орнамент»). */}
+        <OrnamentLayer />
+        <div className="flex min-h-screen flex-col overflow-x-clip">
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[12px] focus:bg-card focus:px-4 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-primary focus:shadow-[var(--shadow-card-hover)]"

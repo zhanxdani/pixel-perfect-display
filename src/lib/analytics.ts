@@ -115,6 +115,18 @@ export function trackHeroVideoPause() {
   track("hero_video_pause");
 }
 
+/* ---------------- Live feed on the home page (docs/living-home.md) ---------------- */
+
+/** «Что происходит на Tourricon» came into view — once per page view. */
+export function trackLiveFeedView(rowsVisible: number) {
+  track("live_feed_view", { rows_visible: rowsVisible });
+}
+
+/** A card of the live feed was opened — on every click. */
+export function trackLiveFeedClick(kind: "post" | "comment" | "tour") {
+  track("live_feed_click", { kind });
+}
+
 /* ---------------- Contests (docs/contests.md) ---------------- */
 
 /** A contest page was opened — once per page view. */

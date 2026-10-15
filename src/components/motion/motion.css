@@ -1,0 +1,78 @@
+/*
+ * Scroll animations of the home page (docs/living-home.md, «Анимации прокрутки»).
+ * Only transform and opacity move; with prefers-reduced-motion nothing does.
+ */
+
+/* ---- Sections appear (useReveal sets data-reveal on the section) ---- */
+
+[data-reveal="hidden"] .reveal-title {
+  opacity: 0;
+  transform: translate3d(-24px, 0, 0);
+}
+[data-reveal="hidden"] .reveal-up {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+}
+[data-reveal="hidden"] .reveal-right {
+  opacity: 0;
+  transform: translate3d(48px, 0, 0);
+}
+/* Transitions only on the way in: hiding a section below the screen is instant. */
+[data-reveal="shown"] :is(.reveal-title, .reveal-up, .reveal-right) {
+  transition:
+    opacity 500ms ease-out,
+    transform 500ms ease-out;
+}
+[data-reveal="shown"] :is(.reveal-up, .reveal-right) {
+  transition-delay: calc(var(--reveal-i, 0) * 60ms);
+}
+
+/* ---- The hero leaves: its picture moves slower and grows a little, the
+   title, search and rows fade and drift up. Scroll-driven where the browser
+   has it; HomeHero's useHeroExit does the same with requestAnimationFrame
+   elsewhere. ---- */
+
+@keyframes hero-exit-media {
+  to {
+    transform: translate3d(0, 30%, 0) scale(1.06);
+  }
+}
+@keyframes hero-exit-content {
+  60% {
+    opacity: 0;
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -64px, 0);
+  }
+}
+@supports (animation-timeline: view()) {
+  .hero-exit {
+    view-timeline: --hero-exit block;
+  }
+  .hero-exit-media,
+  .hero-exit-content {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --hero-exit;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+  }
+  .hero-exit-media {
+    animation-name: hero-exit-media;
+  }
+  .hero-exit-content {
+    animation-name: hero-exit-content;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] :is(.reveal-title, .reveal-up, .reveal-right) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-exit-media,
+  .hero-exit-content {
+    animation: none;
+  }
+}
