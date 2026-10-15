@@ -24,6 +24,26 @@ const carousel = (page: Page, title: string) =>
 const firstSlideX = async (section: Locator) =>
   (await section.locator("[aria-roledescription='slide']").first().boundingBox())!.x;
 
+/**
+ * The first slide's x once the carousel has stopped: the arrows switch off as
+ * soon as the last slide is the target, before the scroll there has ended.
+ */
+const settledSlideX = async (section: Locator) => {
+  let last = NaN;
+  await expect
+    .poll(
+      async () => {
+        const x = await firstSlideX(section);
+        const still = x === last;
+        last = x;
+        return still;
+      },
+      { intervals: [150] },
+    )
+    .toBe(true);
+  return last;
+};
+
 test.describe("carousels UI", () => {
   test("home: sections, arrows, «Смотреть все», analytics", async ({ page }) => {
     const events = await captureEvents(page);
@@ -60,7 +80,7 @@ test.describe("carousels UI", () => {
 
     // Keyboard: the carousel is focusable, arrow keys move it.
     await region.focus();
-    const atEnd = await firstSlideX(newTours);
+    const atEnd = await settledSlideX(newTours);
     await page.keyboard.press("ArrowLeft");
     await expect.poll(() => firstSlideX(newTours)).toBeGreaterThan(atEnd + 50);
 
