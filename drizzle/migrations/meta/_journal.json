@@ -92,6 +92,13 @@
       "when": 1791934279894,
       "tag": "0012_cc_living_home",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792083414192,
+      "tag": "0013_cc_living_signal",
+      "breakpoints": true
     }
   ]
 }
