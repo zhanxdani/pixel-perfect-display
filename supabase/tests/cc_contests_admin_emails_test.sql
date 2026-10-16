@@ -245,7 +245,7 @@ select pg_temp.check((select status = 'skipped' and last_error = 'outdated' from
   '7) rejected, then approved before the send: the rejection email is skipped');
 select pg_temp.check((select jsonb_array_length(x -> 'winners') = 2 and x -> 'winners' -> 0 ->> 'place' = '1'
   from batch where x ->> 'kind' = 'results' and x ->> 'to' = 'mail-3@test.kg'), '7) results list the winners');
-select pg_temp.check((select x ->> 'unsubscribe_token' is not null and x ->> 'site_url' = 'https://tourricon.lovable.app'
+select pg_temp.check((select x ->> 'unsubscribe_token' is not null and x ->> 'site_url' = 'https://tourricon.app'
   from batch where x ->> 'kind' = 'contest_announced'), '7) the announcement has an unsubscribe token');
 select pg_temp.check(public.contest_emails_claim(100) = '[]'::jsonb, '7) a second claim gets nothing');
 
