@@ -598,7 +598,7 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 - **Функция.** Отправляет каждое письмо с `Idempotency-Key = dedupe_key`: даже повтор после сбоя Resend не доставит дважды. Результат сообщает через `contest_emails_mark()`. Ошибка возвращает письмо в очередь; после 5 попыток оно `failed`, а застрявшее в `sending` на 15 минут уходит на повтор.
 - **Скорость.** Функция работает до 50 секунд за вызов, с паузой под лимит Resend (`RESEND_RPS`, по умолчанию 2 письма в секунду).
 - **Расписание.** pg_cron раз в минуту вызывает `contest_emails_kick()`: она добавляет письма в очередь и, если что-то ждёт, через pg_net делает `POST` на функцию с заголовком `x-cron-secret`. Без pg_net очередь всё равно наполняется, а функцию можно вызывать по расписанию снаружи: `POST` с `Authorization: Bearer <service role key>`.
-- **Настройки** — в `contest_email_settings` (читает только service role): `site_url` для ссылок в письмах (по умолчанию `https://tourricon.lovable.app`), `function_url`, `cron_secret`.
+- **Настройки** — в `contest_email_settings` (читает только service role): `site_url` для ссылок в письмах (`https://tourricon.app`; до своего домена был `https://tourricon.lovable.app`, сменён миграцией `20261016150000_cc_site_url_tourricon_app.sql`), `function_url`, `cron_secret`.
 - **Отписка.** В письме о новом конкурсе есть ссылка `/unsubscribe/contests?token=…` и заголовки `List-Unsubscribe` / `List-Unsubscribe-Post` (one-click `POST` на функцию). Токен — случайный uuid в `contest_news_tokens`, по нему `contest_news_unsubscribe()` выключает `contest_news_opt_in`.
 - **Шаблоны** — `supabase/functions/contest-emails/templates.ts`: HTML и текстовая версия, все пользовательские данные экранируются.
 
@@ -610,7 +610,7 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 2. Бакет `contest-entries` — публичный, 15 МБ (задаётся инструментом хранилища). Типы файлов ограничивают правило загрузки и `submit_contest_entry()` из `0010_cc_contest_photos_only.sql` — см. раздел [Фото](#фото).
 3. Расписания: `select jobname, schedule from cron.job;` — должны быть `contests-advance-stages` (каждые 5 минут) и `contest-emails` (каждую минуту). Если их нет — включить pg_cron и pg_net и создать (разделы [Расписание](#расписание) и [Письма](#письма)).
 4. Функция `contest-emails` (`supabase/functions/contest-emails`, `verify_jwt = false` в `supabase/config.toml`: её вызывают pg_cron и почтовые клиенты). Секреты: `RESEND_API_KEY`, `EMAIL_FROM` (домен подтверждён в Resend, иначе Resend шлёт только на почту владельца аккаунта), по желанию `RESEND_RPS`.
-5. `contest_email_settings`: `site_url` — адрес сайта (свой домен, когда появится), `function_url` — адрес функции.
+5. `contest_email_settings`: `site_url` — адрес сайта (`https://tourricon.app`), `function_url` — адрес функции.
 6. Демо-конкурсы: если их нет — `select public.contests_seed_demo();` после появления демо-пользователей.
 
 ## Тесты
