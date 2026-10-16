@@ -470,6 +470,10 @@ test.describe("Contests: admin, participants, emails", () => {
     sql(
       `update public.contest_entries set title = '=HYPERLINK("http://evil.example";"x")' where id = ${other}`,
     );
+    // …and a name that starts like one after a space (some spreadsheets trim spaces on import).
+    const author = `(select user_id from public.contest_entries where id = ${other})`;
+    const originalName = sql(`select name from public.profiles where id = ${author}`);
+    sql(`update public.profiles set name = ' +SUM(1)' where id = ${author}`);
 
     await signIn(page, "admin@e2e.kg");
     await open(page, `/admin/contests/${contestId()}?tab=export`);
@@ -486,10 +490,13 @@ test.describe("Contests: admin, participants, emails", () => {
     expect(rows).toHaveLength(2);
     expect(rows.find((r) => r.includes("Peaks at dawn"))).toContain(";aidai.peaks;");
     expect(rows.find((r) => r.includes("HYPERLINK"))).toContain(
-      `;"'=HYPERLINK(""http://evil.example"";""x"")";`,
+      `;"'=HYPERLINK(""http://evil.example"";""x"")";' +SUM(1);`,
     );
     sql(
       `update public.contest_entries set title = nullif('${originalTitle.replace(/'/g, "''")}', '') where id = ${other}`,
+    );
+    sql(
+      `update public.profiles set name = '${originalName.replace(/'/g, "''")}' where id = ${author}`,
     );
     await expect(page.getByText("Выгружено работ: 2")).toBeVisible();
     expect(
