@@ -99,6 +99,13 @@
       "when": 1792083414192,
       "tag": "0013_cc_living_signal",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792166080226,
+      "tag": "0014_20261016150000_cc_site_url_tourricon_app",
+      "breakpoints": true
     }
   ]
 }
