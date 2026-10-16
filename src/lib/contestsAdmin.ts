@@ -418,13 +418,17 @@ const CSV_COLUMNS: { key: keyof AdminContestExportRow; label: string }[] = [
 
 /**
  * One CSV cell. Texts people typed (entry titles, names) that start like a
- * formula (= + - @, a tab or a line break) get a leading apostrophe, so Excel
- * shows them as text instead of running them (CSV injection, OWASP).
+ * formula — = + - @ (also full-width, also after spaces, which some
+ * spreadsheets trim on import), a tab or a line break — get a leading
+ * apostrophe, so Excel shows them as text instead of running them (CSV
+ * injection, OWASP).
  */
+const FORMULA_START = /^(?:[\t\r\n]|\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+
 const csvCell = (v: unknown) => {
   let s =
     v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "да" : "нет") : String(v);
-  if (typeof v === "string" && /^[=+\-@\t\r\n]/.test(s)) s = `'${s}`;
+  if (typeof v === "string" && FORMULA_START.test(s)) s = `'${s}`;
   return /[";\n\r\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
