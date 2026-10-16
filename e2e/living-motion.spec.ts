@@ -1,0 +1,507 @@
+import { readFileSync } from "node:fs";
+import { devices, expect, test, type Locator, type Page } from "@playwright/test";
+import { open, signIn, sql, uploadClip } from "./support/helpers";
+
+// The living home page (docs/living-home.md) on a 1440px desktop and an
+// iPhone 15: the hero's moving rows, a category's photo, live changes, the
+// video, «Что происходит на Tourricon», reduced motion and the tab bar.
+// Chromium only: the iPhone profile keeps its size and touch.
+
+const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
+
+const LAKES = "82b6b7c4-a376-48a7-a066-45b8c9b20e9b";
+const SEED_ALT = "Заснеженные пики Тянь-Шаня в ущелье Ала-Арча";
+const TOP = "Категории туров";
+const FEED = "Что происходит на Tourricon";
+const POSTS = "Фото участников конкурсов";
+const COMMENTS = "Отзывы путешественников";
+const TOURS = "Ещё туры";
+const CONTEST = "ef000000-0000-0000-0000-000000000001";
+
+type Captured = [string, Record<string, unknown>][];
+
+/** Five approved contest photos and three more good reviews: every feed row has ≥ 4 cards. */
+function seedFeed() {
+  sql(`
+    insert into public.contests (id, slug, status, title, short_description, rules, prizes, cover_url,
+      announced_at, entries_open_at, entries_close_at, voting_open_at, voting_close_at, results_due_at,
+      require_instagram_handle, min_photo_width, require_adult, premoderate_entries,
+      min_voter_account_age_days, max_likes_per_user, comment_weight, min_comment_length)
+    values ('${CONTEST}', 'e2e-live', 'accepting', 'Горы рядом', 'Снимки из походов',
+      'Одна работа от участника.', '1 место — тур', '/demo/kyrgyzstan.jpg',
+      now() - interval '10 days', now() - interval '5 days', now() + interval '5 days',
+      now() - interval '5 days', now() + interval '10 days', now() + interval '12 days',
+      false, 1600, false, true, 0, 5, 0.5, 20);
+    insert into public.contest_entries (id, contest_id, user_id, photo_url, photo_width, photo_height,
+      title, status, approved_at, instagram_handle_snapshot)
+    select ('ef100000-0000-0000-0000-00000000000' || n)::uuid, '${CONTEST}',
+      ('e0000000-0000-0000-0000-00000000000' || n)::uuid, '/demo/kyrgyzstan.jpg?post' || n, 1600, 1000,
+      'Работа ' || n, 'approved', now() - (n || ' hours')::interval,
+      case when n % 2 = 1 then 'peak_' || n end
+    from generate_series(1, 5) n;
+    insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status, status_changed_at)
+    select ('ef600000-0000-0000-0000-00000000000' || n)::uuid, tour::uuid,
+      'e0000000-0000-0000-0000-000000000003', 'Айгуль', '+996 555 111 222', current_date - 6,
+      'completed', now() - interval '5 days'
+    from (values (1, 'e5000000-0000-0000-0000-000000000001'), (2, 'e5000000-0000-0000-0000-000000000004'),
+                 (3, 'e5000000-0000-0000-0000-000000000006')) b(n, tour);
+    insert into public.reviews (id, booking_id, tour_id, organizer_id, tourist_id, rating, text, language, created_at)
+    select ('ef700000-0000-0000-0000-00000000000' || r.n)::uuid, b.id, b.tour_id, t.organizer_id, b.tourist_id,
+      r.rating, r.text, r.lang, now() - interval '1 day'
+    from (values
+      (1, 5, 'Тропа к водопаду Ак-Сай оказалась проще, чем казалось. Гид следил за темпом, а виды невероятные.', 'ru'),
+      (2, 5, 'Great horses and a calm guide. We rode along the shore of Issyk-Kul at sunset, worth every som.', 'en'),
+      (3, 4, 'Каракол за один день — насыщенно, но успели всё: и мечеть, и собор, и обед у местной семьи.', 'ru')
+    ) r(n, rating, text, lang)
+    join public.bookings b on b.id = ('ef600000-0000-0000-0000-00000000000' || r.n)::uuid
+    join public.tours t on t.id = b.tour_id;
+  `);
+}
+
+function dropFeed() {
+  sql(`
+    delete from public.reviews where id::text like 'ef700000-%';
+    delete from public.bookings where id::text like 'ef600000-%';
+    delete from public.contests where id = '${CONTEST}';
+  `);
+}
+
+const resetHero = () =>
+  sql(`delete from public.site_hero_media
+         where id <> (select id from public.site_hero_media order by created_at limit 1);
+       update public.site_hero_media set is_active = true where not is_active;
+       update public.categories set cover_url = null, cover_alt_ru = null, cover_alt_en = null,
+         cover_focal_x = 50, cover_focal_y = 50 where cover_url is not null;
+       delete from public.categories where slug like 'e2e-motion-%';`);
+
+async function setUp(page: Page, { strongDevice = false } = {}) {
+  await page.route("https://images.unsplash.com/**", (route) =>
+    route.fulfill({ body: photo, contentType: "image/jpeg" }),
+  );
+  await page.addInitScript((strong) => {
+    const w = window as unknown as { __events: unknown[]; posthog: unknown };
+    w.__events = [];
+    w.posthog = { capture: (event: string, props: unknown) => w.__events.push([event, props]) };
+    // The test machine has 4 cores: the ornament would stand still there.
+    if (strong) Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 8 });
+  }, strongDevice);
+  return () => page.evaluate(() => (window as unknown as { __events: Captured }).__events);
+}
+
+const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
+
+/** The first chip of a category that keyboards and screen readers get. */
+const chip = (page: Page, name: string) =>
+  row(page, TOP).locator("button[data-chip]:not([tabindex='-1'])").filter({ hasText: name });
+
+/** The hero background on top: the only picture with this description. */
+const background = (page: Page, alt: string) =>
+  page.locator("section img").and(page.getByAltText(alt, { exact: true }));
+
+/**
+ * How far a row's track moved between two readings, in px (− left, + right),
+ * whichever way round the loop it went.
+ */
+async function trackShift(marquee: Locator, ms: number) {
+  const read = () =>
+    marquee.locator(".marquee-track").evaluate((el) => ({
+      x: new DOMMatrix(getComputedStyle(el).transform).m41,
+      loop: el.scrollWidth / 2,
+    }));
+  const a = await read();
+  await marquee.page().waitForTimeout(ms);
+  const b = await read();
+  let d = b.x - a.x;
+  if (d > a.loop / 2) d -= a.loop;
+  if (d < -a.loop / 2) d += a.loop;
+  return d;
+}
+
+/**
+ * A point on a card of a row that stands still, inside the row and past its
+ * faded edges, and where the card leads. Repeats count too: hidden from screen
+ * readers, but a mouse or a finger can use them. A review card is a link as a
+ * whole (its tour link covers it).
+ */
+async function cardPoint(rowLocator: Locator) {
+  await rowLocator.scrollIntoViewIfNeeded();
+  const point = await rowLocator.evaluate((row) => {
+    const r = row.getBoundingClientRect();
+    for (const a of row.querySelectorAll("a")) {
+      const card = (a.closest("article") ?? a).getBoundingClientRect();
+      const left = Math.max(card.left, r.left + 60);
+      const right = Math.min(card.right, r.right - 60);
+      if (right - left >= 40) {
+        return {
+          href: a.getAttribute("href")!,
+          x: (left + right) / 2,
+          y: card.top + card.height / 2,
+        };
+      }
+    }
+    return null;
+  });
+  if (!point) throw new Error("no card on screen");
+  return point;
+}
+
+/** A vertical swipe over an element (CDP touch events, like a finger). */
+async function swipeUp(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  const touch = (type: string, yy: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y: yy }],
+    });
+  await touch("touchStart", y);
+  for (let i = 1; i <= 8; i++) await touch("touchMove", y - i * 25);
+  await touch("touchEnd", 0);
+}
+
+const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 15"];
+const SCREENS = [
+  { name: "desktop 1440", use: { viewport: { width: 1440, height: 900 } }, phone: false },
+  { name: "iPhone 15", use: IPHONE, phone: true },
+] as const;
+
+test.beforeAll(() => {
+  dropFeed();
+  resetHero();
+  seedFeed();
+  sql(`update public.categories set cover_url = '/demo/kyrgyzstan.jpg?lakes',
+         cover_alt_ru = 'Озеро для теста', cover_focal_x = 30, cover_focal_y = 60
+       where id = '${LAKES}'`);
+});
+test.afterAll(() => {
+  dropFeed();
+  resetHero();
+});
+
+for (const screen of SCREENS) {
+  test.describe(`living home, ${screen.name}`, () => {
+    test.use(screen.use);
+
+    test("1) the category rows move in opposite directions; hover or touch and «Пауза» stop them", async ({
+      page,
+    }) => {
+      await setUp(page);
+      await open(page, "/");
+      const top = row(page, TOP);
+      const bottom = page.locator(".hero-exit .marquee").nth(1);
+      await expect(top).toHaveAttribute("data-running", "true");
+      await expect(bottom).toHaveAttribute("data-running", "true");
+      expect(await trackShift(top, 2000)).toBeLessThan(-20);
+      expect(await trackShift(bottom, 2000)).toBeGreaterThan(20);
+
+      if (screen.phone) {
+        // A touch stops the row for 3 s.
+        await swipeUp(page, top);
+        await expect(top).not.toHaveAttribute("data-running", "true");
+        await page.evaluate(() => window.scrollTo(0, 0));
+      } else {
+        await top.hover();
+        await expect(top).not.toHaveAttribute("data-running", "true");
+        expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
+        await page.mouse.move(5, 5);
+      }
+      await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
+
+      await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
+      await expect(top).not.toHaveAttribute("data-running", "true");
+      await expect(bottom).not.toHaveAttribute("data-running", "true");
+      expect(Math.abs(await trackShift(bottom, 1000))).toBeLessThan(1);
+    });
+
+    test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
+      page,
+    }) => {
+      await setUp(page);
+      sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+           values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
+      await open(page, "/");
+      const pick = async (name: string) => {
+        if (screen.phone) await chip(page, name).tap({ force: true });
+        else {
+          await row(page, TOP).hover();
+          await chip(page, name).click();
+        }
+      };
+
+      await pick("Озёра");
+      await expect(background(page, "Озеро для теста")).toBeVisible();
+      await page.getByRole("button", { name: "Убрать фото категории" }).click();
+      await expect(background(page, SEED_ALT)).toBeVisible();
+      await expect(background(page, "Озеро для теста")).toHaveCount(0);
+
+      await pick("Озёра");
+      await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
+      await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
+
+      await open(page, "/");
+      await pick("Без фото");
+      await expect(page).toHaveURL(/\/tours\?category=/);
+      sql(`delete from public.categories where slug = 'e2e-motion-nophoto'`);
+    });
+
+    test("3) a category added in the database appears in a row within 5 s", async ({ page }) => {
+      await setUp(page);
+      await open(page, "/");
+      // Let the page subscribe first (after load and idle).
+      await page.waitForTimeout(1500);
+      sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+           values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
+      await expect(chip(page, "Новая категория")).toBeAttached({ timeout: 5_000 });
+      sql(`delete from public.categories where slug = 'e2e-motion-new'`);
+      await expect(chip(page, "Новая категория")).toHaveCount(0, { timeout: 5_000 });
+    });
+
+    test("4) a video background plays muted; with reduced motion only its poster shows", async ({
+      page,
+      browser,
+    }) => {
+      await setUp(page);
+      await open(page, "/");
+      const clip = await uploadClip(page);
+      sql(`update public.site_hero_media set is_active = false where is_active;
+           insert into public.site_hero_media (kind, video_mp4_url, video_webm_url, poster_url, alt_ru, is_active)
+           values ('video', '${clip}', '${clip}', '/demo/kyrgyzstan.jpg?poster', 'Облака над озером', true);`);
+      try {
+        await open(page, "/");
+        const video = page.locator("section video");
+        await expect
+          .poll(() =>
+            video.evaluate((v: HTMLVideoElement) => ({
+              playing: !v.paused && v.currentTime > 0,
+              muted: v.muted,
+            })),
+          )
+          .toEqual({ playing: true, muted: true });
+
+        const context = await browser.newContext({
+          ...screen.use,
+          locale: "ru-RU",
+          reducedMotion: "reduce",
+        });
+        const calm = await context.newPage();
+        await setUp(calm);
+        const videoRequests: string[] = [];
+        calm.on("request", (r) => {
+          if (r.url().includes("e2e-clip")) videoRequests.push(r.url());
+        });
+        await open(calm, "/");
+        await expect(background(calm, "Облака над озером")).toBeVisible();
+        await calm.waitForTimeout(2500);
+        await expect(calm.locator("section video")).toHaveCount(0);
+        expect(videoRequests).toEqual([]);
+        await context.close();
+      } finally {
+        resetHero();
+        sql(`update public.categories set cover_url = '/demo/kyrgyzstan.jpg?lakes',
+               cover_alt_ru = 'Озеро для теста', cover_focal_x = 30, cover_focal_y = 60
+             where id = '${LAKES}'`);
+      }
+    });
+
+    test("5) the live feed: three rows; a post opens the contest entry, a review opens the tour", async ({
+      page,
+    }) => {
+      const events = await setUp(page);
+      await open(page, "/");
+      const feed = page.getByRole("region", { name: FEED });
+      await feed.scrollIntoViewIfNeeded();
+      // Directions: posts and tours to the left, reviews to the right.
+      for (const [name, sign] of [
+        [POSTS, -1],
+        [COMMENTS, 1],
+        [TOURS, -1],
+      ] as const) {
+        const r = row(page, name);
+        await r.scrollIntoViewIfNeeded();
+        await expect(r).toHaveAttribute("data-running", "true");
+        expect(sign * (await trackShift(r, 1500))).toBeGreaterThan(10);
+      }
+      // Each card once for keyboards and screen readers (as many as get_live_feed gives).
+      const [posts, comments, tours] = sql(
+        `select jsonb_array_length(f->'posts') || ',' || jsonb_array_length(f->'comments') || ',' ||
+                jsonb_array_length(f->'tours') from (select public.get_live_feed('ru') f) x`,
+      )
+        .split(",")
+        .map(Number);
+      expect(posts).toBeGreaterThanOrEqual(5);
+      await expect(row(page, POSTS).getByRole("link")).toHaveCount(posts!);
+      await expect(row(page, COMMENTS).getByRole("link")).toHaveCount(comments!);
+      await expect(row(page, TOURS).getByRole("link")).toHaveCount(tours!);
+
+      // «Пауза» stops all three (and is remembered for the session).
+      await feed.getByRole("button", { name: "Пауза" }).click();
+      for (const name of [POSTS, COMMENTS, TOURS]) {
+        await expect(row(page, name)).not.toHaveAttribute("data-running", "true");
+      }
+
+      const tap = (p: { x: number; y: number }) =>
+        screen.phone ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y);
+      const post = await cardPoint(row(page, POSTS));
+      expect(post.href).toMatch(/^\/contests\/[a-z0-9-]+\/entries\/[0-9a-f-]{36}$/);
+      await tap(post);
+      await expect(page).toHaveURL(post.href);
+
+      await page.goBack();
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("region", { name: FEED }).scrollIntoViewIfNeeded();
+      await expect(
+        page.getByRole("region", { name: FEED }).getByRole("button", { name: "Воспроизвести" }),
+      ).toBeVisible();
+      const review = await cardPoint(row(page, COMMENTS));
+      expect(review.href).toMatch(/^\/tours\/[a-z-]+#reviews$/);
+      await tap(review);
+      await expect(page).toHaveURL(review.href);
+
+      const sent = await events();
+      expect(sent.filter(([e]) => e === "live_feed_click")).toEqual([
+        ["live_feed_click", { kind: "post" }],
+        ["live_feed_click", { kind: "comment" }],
+      ]);
+    });
+
+    test("6) reduced motion: rows stand still and scroll sideways, no parallax, a still ornament", async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        ...screen.use,
+        locale: "ru-RU",
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await setUp(page, { strongDevice: true });
+      await open(page, "/");
+      for (const name of [TOP]) {
+        await expect(row(page, name)).toHaveAttribute("data-static", "true");
+      }
+      const media = page.locator(".hero-exit-media");
+      const height = await page.locator(".hero-exit").evaluate((el) => el.clientHeight);
+      await page.evaluate((y) => window.scrollTo(0, y), Math.round(height / 2));
+      await page.waitForTimeout(300);
+      expect(await media.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+
+      await page.getByRole("region", { name: FEED }).scrollIntoViewIfNeeded();
+      for (const name of [POSTS, COMMENTS, TOURS]) {
+        const r = row(page, name);
+        await expect(r).toHaveAttribute("data-static", "true");
+        expect(await r.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+      }
+      // Sections are simply there: nothing waits to slide in.
+      await expect(page.locator("[data-reveal='hidden']")).toHaveCount(0);
+      const ornament = page.locator(".ornament");
+      await expect(ornament).toBeAttached();
+      expect(await ornament.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+      await context.close();
+    });
+  });
+}
+
+test.describe("living home, motion on a 1440px desktop", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("sections slide in once; the hero leaves with parallax; the ornament crawls, pauses, and stays out of /admin", async ({
+    page,
+  }) => {
+    await setUp(page, { strongDevice: true });
+    await open(page, "/");
+    // Below the screen: waiting to slide in.
+    const reviews = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "Что говорят путешественники", exact: true }),
+    });
+    await expect(reviews).toHaveAttribute("data-reveal", "hidden");
+    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "0");
+    await reviews.scrollIntoViewIfNeeded();
+    await expect(reviews).toHaveAttribute("data-reveal", "shown");
+    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "1");
+    await expect(reviews.locator(".reveal-right").first()).toHaveCSS("transform", "none");
+
+    // Halfway past the hero its picture has moved down and grown, the title faded.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const height = await page.locator(".hero-exit").evaluate((el) => el.clientHeight);
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(height / 2));
+    await expect
+      .poll(() =>
+        page
+          .locator(".hero-exit-media")
+          .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+      )
+      .toBeGreaterThan(1.02);
+    await expect
+      .poll(() =>
+        page.locator(".hero-exit-content").evaluate((el) => Number(getComputedStyle(el).opacity)),
+      )
+      .toBeLessThan(0.5);
+
+    // The ornament: one layer behind everything, crawling; a hidden tab pauses it.
+    const ornament = page.locator(".ornament");
+    await expect(ornament).toHaveAttribute("data-moving", "true");
+    expect(await ornament.evaluate((el) => getComputedStyle(el).zIndex)).toBe("-1");
+    expect(await ornament.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+    await expect(ornament).toHaveAttribute("aria-hidden", "true");
+    const x = () => ornament.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
+    const x0 = await x();
+    await expect.poll(x).toBeGreaterThan(x0);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        get: () => "hidden",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(ornament).toHaveAttribute("data-paused", "true");
+    expect(await ornament.evaluate((el) => getComputedStyle(el).animationPlayState)).toContain(
+      "paused",
+    );
+
+    await signIn(page, "admin@e2e.kg");
+    await open(page, "/admin");
+    await expect(page.locator(".ornament")).toHaveCount(0);
+    await open(page, "/account");
+    await expect(page.locator(".ornament")).toBeAttached();
+  });
+});
+
+test.describe("living home, 375px signed in", () => {
+  test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+
+  test("7) nothing covers the tab bar; a vertical swipe over the feed rows scrolls the page", async ({
+    page,
+  }) => {
+    await setUp(page);
+    await signIn(page, "aigul@e2e.kg");
+    await open(page, "/");
+    const bar = page.getByRole("navigation", { name: "Основная навигация" });
+    await expect(bar).toBeVisible();
+    const barBox = (await bar.boundingBox())!;
+    // Whatever is scrolled under it, the tab bar is on top.
+    const onTop = () =>
+      page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest(".app-tabbar"), {
+        x: Math.round(barBox.x + barBox.width / 2),
+        y: Math.round(barBox.y + barBox.height / 2),
+      });
+    expect(await onTop()).toBe(true);
+    const caption = (await page
+      .getByRole("link", { name: "Ала-Арча, Чуйская область" })
+      .boundingBox())!;
+    expect(caption.y + caption.height).toBeLessThanOrEqual(barBox.y);
+
+    const feed = page.getByRole("region", { name: FEED });
+    await feed.scrollIntoViewIfNeeded();
+    expect(await onTop()).toBe(true);
+    const comments = row(page, COMMENTS);
+    await comments.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await swipeUp(page, comments);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 60);
+    expect(await onTop()).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+    expect(await onTop()).toBe(true);
+  });
+});

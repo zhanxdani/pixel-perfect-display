@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { open, signIn, sql, SUPABASE_URL } from "./support/helpers";
+import { open, signIn, sql, uploadClip } from "./support/helpers";
 
 // The home hero (docs/living-home.md): the admin's background, two moving rows
 // of categories, a category's photo and its button, the way back, the pause
@@ -271,50 +271,6 @@ test.describe("home hero", () => {
 
 /* ---------------- video ---------------- */
 
-/**
- * A short 1080p clip recorded in the browser (the test Chromium has no H.264):
- * WebM, uploaded to the storage stand-in as the hero's MP4 and WebM.
- */
-async function uploadClip(page: Page): Promise<string> {
-  const b64 = await page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1920;
-    canvas.height = 1080;
-    const ctx = canvas.getContext("2d")!;
-    const recorder = new MediaRecorder(canvas.captureStream(15), { mimeType: "video/webm" });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => chunks.push(e.data);
-    const stopped = new Promise((r) => (recorder.onstop = r));
-    recorder.start();
-    const started = performance.now();
-    await new Promise<void>((resolve) => {
-      const draw = () => {
-        const t = (performance.now() - started) / 1500;
-        ctx.fillStyle = `hsl(${180 + t * 60}, 40%, 45%)`;
-        ctx.fillRect(0, 0, 1920, 1080);
-        if (t < 1) requestAnimationFrame(draw);
-        else resolve();
-      };
-      draw();
-    });
-    recorder.stop();
-    await stopped;
-    const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
-    let s = "";
-    for (const b of bytes) s += String.fromCharCode(b);
-    return btoa(s);
-  });
-  const res = await page.request.post(
-    `${SUPABASE_URL}/storage/v1/object/site-media/hero/e2e-clip.webm`,
-    {
-      data: Buffer.from(b64, "base64"),
-      headers: { "content-type": "video/webm" },
-    },
-  );
-  expect(res.ok()).toBe(true);
-  return `${SUPABASE_URL}/storage/v1/object/public/site-media/hero/e2e-clip.webm`;
-}
-
 test.describe("home hero video", () => {
   test.afterAll(resetHero);
 
@@ -338,9 +294,19 @@ test.describe("home hero video", () => {
     );
     const video = page.locator("section video");
     await expect(video).toHaveAttribute("poster", /kyrgyzstan\.jpg\?poster/);
+    // The whole state, so a failure says where the video got stuck.
     await expect
-      .poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0))
-      .toBe(true);
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => ({
+          playing: !v.paused && v.currentTime > 0,
+          paused: v.paused,
+          currentTime: v.currentTime,
+          readyState: v.readyState,
+          networkState: v.networkState,
+          error: v.error?.code ?? null,
+        })),
+      )
+      .toMatchObject({ playing: true });
 
     await page.getByRole("button", { name: "Остановить видео" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);

@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 @import "./components/app-shell/glass.css";
 @import "./components/marquee/marquee.css";
+@import "./components/motion/motion.css";
+@import "./components/ornament/ornament.css";
 
 @custom-variant dark (&:is(.dark *));
 

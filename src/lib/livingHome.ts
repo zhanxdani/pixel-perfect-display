@@ -192,11 +192,21 @@ export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
   }, [lang, enabled, qc]);
 }
 
-/** get_live_feed: contest posts, reviews and more tours for the moving rows. */
-export function useLiveFeed(lang: SiteLang, limit = 16) {
+/** The live feed refreshes this often while the tab is visible, and when it comes back. */
+const LIVE_FEED_REFRESH_MS = 5 * 60_000;
+
+/**
+ * get_live_feed: contest posts, reviews and more tours for the moving rows of
+ * «Что происходит на Tourricon». One call for the three rows.
+ */
+export function useLiveFeed(lang: SiteLang, { limit = 16, enabled = true } = {}) {
   return useQuery({
     queryKey: ["live-feed", lang, limit],
+    enabled,
     staleTime: LIVE_MAX_AGE_MS,
+    refetchInterval: LIVE_FEED_REFRESH_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     queryFn: () => rpc<LiveFeed>("get_live_feed", { p_lang: lang, p_limit: limit }),
   });
 }
