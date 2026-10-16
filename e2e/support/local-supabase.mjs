@@ -39,6 +39,17 @@ function verifyJwt(token) {
   return payload;
 }
 const ANON_JWT = signJwt({ role: "anon", iss: "e2e", exp: 4102444800 });
+/** The key the app is started with (run.sh): what realtime-js sends as `apikey`. */
+const PUBLISHABLE_KEY = process.env.E2E_PUBLISHABLE_KEY ?? "e2e-publishable-key";
+
+/*
+ * Only pages from this machine may talk to the stand-in. A browser sends
+ * Origin with its fetches and WebSockets: another site open in the same
+ * browser while the tests run must not read the test data or its live
+ * changes. Requests without Origin come from local processes (the tests, curl).
+ */
+const LOCAL_ORIGIN = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
+const fromLocalPage = (req) => !req.headers.origin || LOCAL_ORIGIN.test(req.headers.origin);
 
 const lit = (v) =>
   v === null || v === undefined ? "null" : `'${String(v).replaceAll("'", "''")}'`;
@@ -95,7 +106,7 @@ function session(u) {
 
 function cors(req) {
   return {
-    "access-control-allow-origin": req.headers.origin ?? "*",
+    "access-control-allow-origin": fromLocalPage(req) ? (req.headers.origin ?? "*") : "null",
     "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS",
     "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*",
     "access-control-expose-headers": "content-range, content-profile, preference-applied, location",
@@ -438,7 +449,15 @@ function onRealtimeMessage(client, [joinRef, ref, topic, event, payload]) {
 
 function handleRealtimeUpgrade(req, socket) {
   const key = req.headers["sec-websocket-key"];
-  if (!req.url?.startsWith("/realtime/v1/websocket") || !key) return socket.destroy();
+  const url = new URL(req.url ?? "/", "http://127.0.0.1");
+  // Like Supabase: the project's key (or a session token) is required, and only
+  // pages from this machine may connect (see fromLocalPage).
+  const apikey = url.searchParams.get("apikey");
+  const allowed = fromLocalPage(req) && (apikey === PUBLISHABLE_KEY || !!verifyJwt(apikey));
+  if (url.pathname !== "/realtime/v1/websocket" || !key || !allowed) {
+    socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+    return;
+  }
   const accept = createHash("sha1")
     .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
     .digest("base64");
@@ -526,6 +545,7 @@ setInterval(() => {
 
 createServer(async (req, res) => {
   try {
+    if (!fromLocalPage(req)) return send(req, res, 403, { message: "origin not allowed" });
     if (req.method === "OPTIONS") return send(req, res, 204);
     const url = new URL(req.url, `http://${req.headers.host}`);
     const raw = await readBody(req);
