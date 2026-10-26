@@ -2199,6 +2199,14 @@ export type Database = {
       }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
+      apply_category_order: {
+        Args: never
+        Returns: {
+          category: string
+          pos: number
+          wanted: string
+        }[]
+      }
       assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
       become_organizer: {
