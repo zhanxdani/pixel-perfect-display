@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
+import { fetchPartnersSafe, type Partner } from "@/lib/partners";
 import { untypedSupabase } from "@/lib/tours";
 import type {
   AdminCategoryPhoto,
@@ -83,12 +84,24 @@ export async function fetchHeroData(lang: SiteLang): Promise<HeroData> {
   }
 }
 
-export type HomeLoaderData = { hero: HomeHeroData; heroData: HeroData };
+export type HomeLoaderData = {
+  hero: HomeHeroData;
+  heroData: HeroData;
+  /** null: reading failed, the page reads the partners again. */
+  partners: Partner[] | null;
+};
 
-/** The home routes' loader: the hero's titles and its background, rendered on the server. */
+/**
+ * The home routes' loader: the hero's titles, its background and the partners
+ * row under it, rendered on the server.
+ */
 export async function loadHomePage(lang: SiteLang): Promise<HomeLoaderData> {
-  const [hero, heroData] = await Promise.all([fetchHomeHero(), fetchHeroData(lang)]);
-  return { hero, heroData };
+  const [hero, heroData, partners] = await Promise.all([
+    fetchHomeHero(),
+    fetchHeroData(lang),
+    fetchPartnersSafe(),
+  ]);
+  return { hero, heroData, partners };
 }
 
 /**

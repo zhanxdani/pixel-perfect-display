@@ -36,6 +36,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
       title: t.footer.about,
       links: [
         { to: routeTo(lang, "/about"), label: t.footer.links.aboutUs },
+        { to: routeTo(lang, "/partners"), label: t.footer.links.partners },
         {
           to: routeTo(lang, "/about"),
           label: t.footer.links.contacts,

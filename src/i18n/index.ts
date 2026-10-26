@@ -81,6 +81,8 @@ const TRANSLATED_PAGES = [
   /^\/tours\/?$/,
   /^\/tours\/[^/]+\/?$/,
   /^\/organizers\/[^/]+\/?$/,
+  /^\/partners\/?$/,
+  /^\/partners\/[^/]+\/?$/,
   /^\/contests\/?$/,
   /^\/contests\/[^/]+\/?$/,
   /^\/contests\/[^/]+\/submit\/?$/,
