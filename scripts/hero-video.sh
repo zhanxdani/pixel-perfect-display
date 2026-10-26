@@ -4,12 +4,16 @@
 #
 #   scripts/hero-video.sh <clips dir> [out dir]
 #
-# The clips dir holds 02.mp4 … 11.mp4, one per shot of the storyboard;
-# 11.mp4 is the continuous «water → tilt up → the boat» clip that both ends
-# and starts the loop. Vertical takes for phones sit next to them as
-# 02-v.mp4 … 11-v.mp4; a shot without one is cropped from its wide take.
-# A cuts file (CUTS=path) overrides the cuts below, one «shot start length»
-# per line.
+# CUTS picks the edit: the pieces of the clips, in order.
+#   storyboard (default): 02.mp4 … 11.mp4, one clip per shot; 11.mp4 is the
+#     continuous «water → tilt up → the boat» clip, cut in two: its second
+#     part opens the video, its first part closes it, so the loop runs
+#     through one motion.
+#   seedance: seedance-a.mp4 … seedance-d.mp4, four 10 s clips of three
+#     shots each; d ends on the boat that a opens with.
+#   a file: one «clip start length [mask]» per line.
+# Vertical takes for phones sit next to the clips as 02-v.mp4,
+# seedance-a-v.mp4 …; a clip without one is cropped from its wide take.
 #
 # Out: hero-desktop.{mp4,webm,jpg} (1920×1080) and hero-mobile.{mp4,webm,jpg}
 # (1080×1920), muted, 24 fps, each under the site's 15 MB and 20 s.
@@ -20,28 +24,42 @@ SRC=${1:?clips dir}
 OUT=${2:-$SRC/out}
 FPS=24
 MAX_BYTES=$((15 * 1024 * 1024))
-# Where clip 11 is cut: the boat is already in frame. Its second part opens
-# the video, its first part closes it, so the loop runs through one motion.
-SPLIT=${SPLIT:-4.0}
-# Seconds of clip 11 on each side of the split.
-HEAD=${HEAD:-1.8}
-TAIL=${TAIL:-1.8}
-
-# shot  start-in-clip  length (s): the storyboard's timings.
-DEFAULT_CUTS="
+# clip  start-in-clip  length (s)  [mask: the binoculars over its start]
+STORYBOARD_CUTS="
+11 4.0 1.8
 02 0.5 1.4
 03 0.5 1.6
 04 0.5 1.8
 05 0.5 2.0
 06 0.5 1.2
-07 0.5 2.0
+07 0.5 2.0 mask
 08 0.5 1.0
 09 0.3 1.4
 10 0.5 2.0
+11 2.2 1.8
+"
+# The Seedance prompts' timelines: three shots in each 10 s clip.
+SEEDANCE_CUTS="
+seedance-a 0.3 1.6
+seedance-a 3.4 1.2
+seedance-a 6.3 1.4
+seedance-b 0.8 1.4
+seedance-b 3.6 1.6
+seedance-b 6.8 1.8
+seedance-c 0.8 1.0
+seedance-c 3.2 1.6
+seedance-c 7.8 1.4
+seedance-d 0.6 1.2
+seedance-d 3.4 1.8
+seedance-d 7.9 2.0
 "
 
 cuts() {
-  if [[ -n ${CUTS:-} ]]; then grep -v '^\s*\(#\|$\)' "$CUTS"; else echo "$DEFAULT_CUTS" | grep -v '^\s*$'; fi
+  case ${CUTS:-storyboard} in
+    storyboard) echo "$STORYBOARD_CUTS" ;;
+    seedance) echo "$SEEDANCE_CUTS" ;;
+    *) cat "$CUTS" ;;
+  esac | grep -v '^\s*\(#\|$\)'
 }
 
 command -v ffmpeg >/dev/null || { echo "ffmpeg is needed" >&2; exit 1; }
@@ -51,14 +69,14 @@ mkdir -p "$OUT"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-# The clip for a shot in a format: its own vertical take, or the wide one.
+# A clip in a format: its own vertical take, or the wide one.
 clip() {
-  local shot=$1 fmt=$2
-  if [[ $fmt == mobile && -f $SRC/$shot-v.mp4 ]]; then echo "$SRC/$shot-v.mp4"; else echo "$SRC/$shot.mp4"; fi
+  local name=$1 fmt=$2
+  if [[ $fmt == mobile && -f $SRC/$name-v.mp4 ]]; then echo "$SRC/$name-v.mp4"; else echo "$SRC/$name.mp4"; fi
 }
 
 # Two round eyepieces over black, the look through the climber's binoculars:
-# they hold, then open past the edges (the start of shot 07).
+# they hold, then open past the edges (the start of storyboard shot 07).
 binoculars() {
   local w=$1 h=$2 r
   r=$((h * 42 / 100 < w * 27 / 100 ? h * 42 / 100 : w * 27 / 100))
@@ -80,26 +98,16 @@ cut() {
 }
 
 build() {
-  local fmt=$1 w=$2 h=$3 c11
+  local fmt=$1 w=$2 h=$3 n=0 name start len mask in
   local list="$WORK/$fmt.txt"
   : >"$list"
-  c11=$(clip 11 "$fmt")
-  [[ -f $c11 ]] || { echo "missing $c11" >&2; exit 1; }
-
-  # Opens with the boat (clip 11 after the split) …
-  cut "$c11" "$SPLIT" "$HEAD" "$w" "$h" "$WORK/$fmt-00.mp4"
-  echo "file '$WORK/$fmt-00.mp4'" >>"$list"
-  while read -r shot start len; do
-    local in
-    in=$(clip "$shot" "$fmt")
+  while read -r name start len mask; do
+    in=$(clip "$name" "$fmt")
     [[ -f $in ]] || { echo "missing $in" >&2; exit 1; }
-    cut "$in" "$start" "$len" "$w" "$h" "$WORK/$fmt-$shot.mp4" \
-      "$([[ $shot == 07 ]] && echo mask)"
-    echo "file '$WORK/$fmt-$shot.mp4'" >>"$list"
+    n=$((n + 1))
+    cut "$in" "$start" "$len" "$w" "$h" "$WORK/$fmt-$n.mp4" "$mask"
+    echo "file '$WORK/$fmt-$n.mp4'" >>"$list"
   done < <(cuts)
-  # … and ends flying over the water up to the same boat.
-  cut "$c11" "$(awk "BEGIN{print $SPLIT-$TAIL}")" "$TAIL" "$w" "$h" "$WORK/$fmt-99.mp4"
-  echo "file '$WORK/$fmt-99.mp4'" >>"$list"
 
   ff -f concat -safe 0 -i "$list" -c copy "$WORK/$fmt-edit.mp4"
 
