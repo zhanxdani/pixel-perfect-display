@@ -2413,6 +2413,7 @@ export type Database = {
         Returns: Json
       }
       i18n_apply_reference_dictionary: { Args: never; Returns: Json }
+      i18n_apply_reference_dictionary_ky: { Args: never; Returns: Json }
       i18n_detect_language: {
         Args: { _preferred: string; _text: string }
         Returns: string
