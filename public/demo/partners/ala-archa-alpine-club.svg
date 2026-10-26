@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <title>ALA-ARCHA ALPINE CLUB (demo)</title>
+  <path d="M12 94 L58 22 L104 94 Z" fill="#3d4a8f"/><path d="M58 22 L70 42 L46 42 Z" fill="#ffffff"/><path d="M58 22 L58 6" stroke="#3d4a8f" stroke-width="3"/><path d="M58 6 L74 11 L58 16 Z" fill="#e0a526"/>
+  <text x="112" y="62" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" fill="#1d2a2b" letter-spacing="0.5">ALA-ARCHA</text>
+  <text x="113" y="88" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#3d4a8f" letter-spacing="3">ALPINE CLUB</text>
+</svg>
