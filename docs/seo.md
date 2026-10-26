@@ -291,7 +291,7 @@ from public.sitemap_entries() group by kind order by kind;
    - **Переменные сервера** (`SITE_URL`, `INDEXNOW_KEY`) читаются при каждом запросе. В чате Lovable: «Добавь секрет `INDEXNOW_KEY`» — Lovable откроет форму для значения (их список — **Cloud** → **Secrets**).
 
    Что задать:
-   - `SITE_URL=https://tourricon.app` и `VITE_SITE_URL=https://tourricon.app`. Необязательно: без них `tourricon.app` всё равно даёт адреса `https://tourricon.app`. С ними и превью пишут canonical на `tourricon.app` (превью всё равно `noindex`).
+   - `SITE_URL=https://tourricon.app` и `VITE_SITE_URL=https://tourricon.app`. Необязательно: без них `tourricon.app` всё равно даёт адреса `https://tourricon.app`. С ними и превью пишут canonical на `tourricon.app` (превью всё равно `noindex`). Задавайте обе или ни одной: если сервер и браузер считают адрес сайта по-разному, после загрузки на странице окажется два canonical.
    - `VITE_GOOGLE_SITE_VERIFICATION=<код>` — только если подтверждаете Google мета-тегом, а не DNS (шаг 2). Код — значение `content` из тега, который даст Google.
    - `VITE_YANDEX_VERIFICATION=<код>` — то же для Яндекса (шаг 3).
    - `INDEXNOW_KEY=<ключ>` — придумать: 32 символа из латиницы и цифр (например, вывод `openssl rand -hex 16`). Скрывать его не нужно: файл ключа публичный.
