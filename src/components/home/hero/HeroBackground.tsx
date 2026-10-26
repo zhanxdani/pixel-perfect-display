@@ -252,10 +252,12 @@ const SLOW_NETWORKS = ["slow-2g", "2g", "3g"];
 
 /**
  * Whether this browser should get the video at all: not with reduced motion,
- * Save-Data or a 3G-or-slower connection, nor on a phone that has its own photo.
+ * Save-Data or a 3G-or-slower connection, nor on a phone that has its own
+ * photo but no video of its own. `phone`: play the phone video.
  */
-function useVideoAllowed(reduced: boolean, hasPhonePhoto: boolean) {
+function useVideoAllowed(reduced: boolean, hasPhonePhoto: boolean, hasPhoneVideo: boolean) {
   const [allowed, setAllowed] = useState(false);
+  const [phone, setPhone] = useState(false);
   // Not before the page has loaded and is idle: the poster carries the first paint.
   const idle = usePageIdle();
   useEffect(() => {
@@ -264,7 +266,8 @@ function useVideoAllowed(reduced: boolean, hasPhonePhoto: boolean) {
     const update = () => {
       const slow =
         !!connection?.saveData || SLOW_NETWORKS.includes(connection?.effectiveType ?? "");
-      setAllowed(!reduced && !slow && !(hasPhonePhoto && phone.matches));
+      setAllowed(!reduced && !slow && !(hasPhonePhoto && !hasPhoneVideo && phone.matches));
+      setPhone(hasPhoneVideo && phone.matches);
     };
     update();
     phone.addEventListener("change", update);
@@ -273,14 +276,15 @@ function useVideoAllowed(reduced: boolean, hasPhonePhoto: boolean) {
       phone.removeEventListener("change", update);
       connection?.removeEventListener("change", update);
     };
-  }, [reduced, hasPhonePhoto]);
-  return allowed && idle;
+  }, [reduced, hasPhonePhoto, hasPhoneVideo]);
+  return { allowed: allowed && idle, phone };
 }
 
 /**
  * The background video over its poster. Muted, looped, inline; it fades in
  * once it plays, so a black first frame never shows. Not rendered at all (no
- * request) where useVideoAllowed says no: the poster stays.
+ * request) where useVideoAllowed says no: the poster stays. Phones play the
+ * vertical video when there is one.
  */
 function HeroVideo({
   media,
@@ -296,7 +300,11 @@ function HeroVideo({
   reduced: boolean;
   onVideoChange: ((hasVideo: boolean) => void) | undefined;
 }) {
-  const allowed = useVideoAllowed(reduced, !!media.mobile_image_url);
+  const { allowed, phone } = useVideoAllowed(
+    reduced,
+    !!media.mobile_image_url,
+    !!media.mobile_video_mp4_url,
+  );
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -304,6 +312,8 @@ function HeroVideo({
     onVideoChange?.(allowed);
   }, [allowed, onVideoChange]);
   useEffect(() => () => onVideoChange?.(false), [onVideoChange]);
+  // The other file starts hidden again, until it plays.
+  useEffect(() => setPlaying(false), [phone]);
 
   useEffect(() => {
     const video = ref.current;
@@ -314,11 +324,13 @@ function HeroVideo({
     } else {
       video.pause();
     }
-  }, [wanted, allowed]);
+  }, [wanted, allowed, phone]);
 
   if (!allowed) return null;
   return (
     <video
+      // A new element when the screen crosses the phone size: other files.
+      key={phone ? "phone" : "main"}
       ref={ref}
       muted
       autoPlay
@@ -335,10 +347,17 @@ function HeroVideo({
         "absolute inset-x-0 top-0 h-[calc(100%-1px)] w-full object-cover transition-opacity duration-300",
         playing ? "opacity-100" : "opacity-0",
       )}
-      style={{ objectPosition: `${media.focal_x}% ${media.focal_y}%` }}
+      // The focal point is the main video's; the phone video is framed for phones.
+      style={{ objectPosition: phone ? "50% 50%" : `${media.focal_x}% ${media.focal_y}%` }}
     >
-      {media.video_webm_url ? <source src={media.video_webm_url} type="video/webm" /> : null}
-      <source src={media.video_mp4_url ?? undefined} type="video/mp4" />
+      {phone ? (
+        <source src={media.mobile_video_mp4_url ?? undefined} type="video/mp4" />
+      ) : (
+        <>
+          {media.video_webm_url ? <source src={media.video_webm_url} type="video/webm" /> : null}
+          <source src={media.video_mp4_url ?? undefined} type="video/mp4" />
+        </>
+      )}
     </video>
   );
 }

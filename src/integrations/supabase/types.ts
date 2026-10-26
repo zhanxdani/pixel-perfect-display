@@ -1322,6 +1322,7 @@ export type Database = {
           is_demo: boolean
           kind: string
           mobile_image_url: string | null
+          mobile_video_mp4_url: string | null
           place_href: string | null
           place_label_en: string | null
           place_label_ru: string | null
@@ -1342,6 +1343,7 @@ export type Database = {
           is_demo?: boolean
           kind: string
           mobile_image_url?: string | null
+          mobile_video_mp4_url?: string | null
           place_href?: string | null
           place_label_en?: string | null
           place_label_ru?: string | null
@@ -1362,6 +1364,7 @@ export type Database = {
           is_demo?: boolean
           kind?: string
           mobile_image_url?: string | null
+          mobile_video_mp4_url?: string | null
           place_href?: string | null
           place_label_en?: string | null
           place_label_ru?: string | null

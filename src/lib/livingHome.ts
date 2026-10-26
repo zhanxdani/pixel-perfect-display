@@ -56,6 +56,7 @@ export function defaultHeroMedia(lang: SiteLang): HeroMedia {
     video_mp4_url: null,
     video_webm_url: null,
     poster_url: null,
+    mobile_video_mp4_url: null,
     alt: t.alt,
     place_label: t.place,
     place_href: `/tours?q=${encodeURIComponent(t.placeQuery)}`,
@@ -255,6 +256,8 @@ export type HeroMediaPayload = {
   video_duration?: number | null;
   poster_url?: string | null;
   poster_width?: number | null;
+  mobile_video_mp4_url?: string | null;
+  mobile_video_duration?: number | null;
   alt_ru: string;
   alt_en?: string | null;
   place_label_ru?: string | null;

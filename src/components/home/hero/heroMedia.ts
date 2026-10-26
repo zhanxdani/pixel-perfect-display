@@ -7,7 +7,7 @@ import type { HeroData, HeroMedia } from "@/types/living";
 /* The hero's pictures (docs/living-home.md): sizes, keys, preloading. */
 
 export const HERO_WIDTHS = [800, 1600, 2400] as const;
-/** Phones get the admin's phone photo when there is one (and no video). */
+/** Phones get the admin's phone photo when there is one, and the phone video. */
 export const PHONE_QUERY = "(max-width: 767px)";
 
 export type HeroBg =
@@ -27,6 +27,7 @@ export function heroBgKey(bg: HeroBg): string {
     m.mobile_image_url,
     m.video_mp4_url,
     m.video_webm_url,
+    m.mobile_video_mp4_url,
   ].join(":");
 }
 

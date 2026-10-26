@@ -244,6 +244,7 @@ const fieldLabels: Record<string, string> = {
   mobile_image_url: "фото для телефона",
   video_mp4_url: "видео",
   video_webm_url: "видео WebM",
+  mobile_video_mp4_url: "видео для телефона",
   poster_url: "обложка",
   alt_ru: "описание",
   alt_en: "описание (en)",

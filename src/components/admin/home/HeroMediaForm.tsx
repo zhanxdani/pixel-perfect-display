@@ -31,7 +31,7 @@ const IMAGE_ACCEPT = MEDIA_LIMITS.imageTypes.join(",");
 const inputClass =
   "h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
-type SlotKey = "image" | "mobile" | "mp4" | "webm" | "poster";
+type SlotKey = "image" | "mobile" | "mp4" | "webm" | "poster" | "mobileMp4";
 type Slots = Record<SlotKey, SlotState>;
 type Texts = {
   alt_ru: string;
@@ -50,6 +50,7 @@ const checks: Record<SlotKey, (file: File) => Promise<Measured>> = {
   mobile: (f) => checkImageFile(f, MEDIA_LIMITS.minMobileWidth),
   mp4: (f) => checkVideoFile(f, "mp4"),
   webm: (f) => checkVideoFile(f, "webm"),
+  mobileMp4: (f) => checkVideoFile(f, "mp4"),
 };
 
 const fileMessage = (e: unknown) => (e instanceof MediaFileError ? e.message : t.uploadFailed);
@@ -78,6 +79,7 @@ export function HeroMediaForm({
     mp4: emptySlot(initial?.video_mp4_url ?? null),
     webm: emptySlot(initial?.video_webm_url ?? null),
     poster: emptySlot(initial?.poster_url ?? null),
+    mobileMp4: emptySlot(initial?.mobile_video_mp4_url ?? null),
   }));
   const [texts, setTexts] = useState<Texts>({
     alt_ru: initial?.alt_ru ?? "",
@@ -108,7 +110,7 @@ export function HeroMediaForm({
       patch(key, { progress: 0 });
       const progress = (n: number) => patch(key, { progress: n });
       // Photos go up as WebP with smaller copies for phones (uploadSitePhoto).
-      const isVideo = key === "mp4" || key === "webm";
+      const isVideo = key === "mp4" || key === "webm" || key === "mobileMp4";
       const { url, width } = isVideo
         ? { url: await uploadSiteMedia(f, "hero", progress), width: m.width }
         : await uploadSitePhoto(f, "hero", progress);
@@ -179,7 +181,8 @@ export function HeroMediaForm({
   const isVideo = kind === "video";
   const final = (key: SlotKey) => {
     if (key === "image") return isVideo ? null : slots.image.url;
-    if (key === "mp4" || key === "webm" || key === "poster") return isVideo ? slots[key].url : null;
+    if (key === "mp4" || key === "webm" || key === "poster" || key === "mobileMp4")
+      return isVideo ? slots[key].url : null;
     return slots.mobile.url;
   };
 
@@ -210,6 +213,8 @@ export function HeroMediaForm({
       video_webm_url: final("webm"),
       poster_url: final("poster"),
       poster_width: slots.poster.width,
+      mobile_video_mp4_url: final("mobileMp4"),
+      mobile_video_duration: slots.mobileMp4.duration,
       alt_ru: texts.alt_ru.trim(),
       alt_en: texts.alt_en.trim() || null,
       place_label_ru: texts.place_label_ru.trim() || null,
@@ -223,7 +228,9 @@ export function HeroMediaForm({
       focal_y: focal.y,
     };
     const kept = new Set(
-      (["image", "mobile", "mp4", "webm", "poster"] as const).map(final).filter(Boolean),
+      (["image", "mobile", "mp4", "webm", "poster", "mobileMp4"] as const)
+        .map(final)
+        .filter(Boolean),
     );
     const before = initial
       ? [
@@ -232,6 +239,7 @@ export function HeroMediaForm({
           initial.video_mp4_url,
           initial.video_webm_url,
           initial.poster_url,
+          initial.mobile_video_mp4_url,
         ]
       : [];
     const discard = [...uploaded.current, ...before].filter((u) => u && !kept.has(u));
@@ -282,6 +290,7 @@ export function HeroMediaForm({
             image: isVideo ? slots.poster.url : slots.image.url,
             video: slots.mp4.url,
             mobileImage: slots.mobile.url,
+            mobileVideo: isVideo ? slots.mobileMp4.url : null,
             alt: texts.alt_ru,
             place: texts.place_label_ru.trim(),
             focalX: focal.x,
@@ -337,6 +346,16 @@ export function HeroMediaForm({
                   onPick={(f) => pick("webm", f)}
                   onRemove={() => patch("webm", emptySlot())}
                 />
+                <FileSlot
+                  name="hero-mobile-mp4"
+                  label={t.mobileVideo}
+                  hint={t.mobileVideoHint}
+                  accept="video/mp4"
+                  video
+                  slot={slots.mobileMp4}
+                  onPick={(f) => pick("mobileMp4", f)}
+                  onRemove={() => patch("mobileMp4", emptySlot())}
+                />
               </>
             ) : (
               <FileSlot
@@ -351,7 +370,7 @@ export function HeroMediaForm({
             <FileSlot
               name="hero-mobile"
               label={t.mobile}
-              hint={t.mobileHint}
+              hint={isVideo ? t.mobileVideoPosterHint : t.mobileHint}
               accept={IMAGE_ACCEPT}
               slot={slots.mobile}
               onPick={(f) => pick("mobile", f)}

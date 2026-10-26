@@ -1,5 +1,5 @@
--- Tests for drizzle/migrations/0012_cc_living_home.sql
--- (docs/living-home.md): hero media, category photos, get_hero_data,
+-- Tests for drizzle/migrations/0012_cc_living_home.sql and the phone video
+-- (supabase/migrations/20261026120000_cc_hero_mobile_video.sql; docs/living-home.md): hero media, category photos, get_hero_data,
 -- get_live_feed and the admin functions.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_living_home_test.sql
@@ -163,6 +163,7 @@ insert into public.contest_entries (id, contest_id, user_id, photo_url, photo_wi
 select pg_temp.upload('hero/photo.jpg', 'image/jpeg', 2 * 1024 * 1024);
 select pg_temp.upload('hero/big.jpg', 'image/jpeg', 11 * 1024 * 1024);
 select pg_temp.upload('hero/clip.mp4', 'video/mp4', 9 * 1024 * 1024);
+select pg_temp.upload('hero/phone.mp4', 'video/mp4', 5 * 1024 * 1024);
 select pg_temp.upload('hero/poster.jpg', 'image/jpeg', 800 * 1024);
 select pg_temp.upload('hero/fake.mp4', 'image/png', 1024);
 select pg_temp.upload('categories/b.jpg', 'image/webp', 900 * 1024);
@@ -220,6 +221,16 @@ select pg_temp.check_error(format($$select public.admin_upsert_hero_media(jsonb_
   pg_temp.media('hero/fake.mp4'), pg_temp.media('hero/poster.jpg')),
   'site_media_invalid_type', '3) an MP4 that is not a video is refused');
 select pg_temp.check_error(format($$select public.admin_upsert_hero_media(jsonb_build_object(
+  'kind', 'video', 'video_mp4_url', %L, 'video_duration', 10, 'poster_url', %L, 'poster_width', 1920,
+  'mobile_video_mp4_url', %L, 'mobile_video_duration', 25, 'alt_ru', 'Видео'))$$,
+  pg_temp.media('hero/clip.mp4'), pg_temp.media('hero/poster.jpg'), pg_temp.media('hero/phone.mp4')),
+  'hero_media_video_too_long', '3) a phone video over 20 s is refused');
+select pg_temp.check_error(format($$select public.admin_upsert_hero_media(jsonb_build_object(
+  'kind', 'video', 'video_mp4_url', %L, 'video_duration', 10, 'poster_url', %L, 'poster_width', 1920,
+  'mobile_video_mp4_url', %L, 'mobile_video_duration', 10, 'alt_ru', 'Видео'))$$,
+  pg_temp.media('hero/clip.mp4'), pg_temp.media('hero/poster.jpg'), pg_temp.media('hero/fake.mp4')),
+  'site_media_invalid_type', '3) a phone MP4 that is not a video is refused');
+select pg_temp.check_error(format($$select public.admin_upsert_hero_media(jsonb_build_object(
   'kind', 'image', 'image_url', %L, 'image_width', 2400, 'alt_ru', 'Горы', 'place_href', 'javascript:alert(1)'))$$,
   pg_temp.media('hero/photo.jpg')), 'hero_media_invalid_link', '3) the place link is a site path or https');
 
@@ -228,14 +239,17 @@ grant all on ids to anon, authenticated;
 insert into ids values ('photo', public.admin_upsert_hero_media(jsonb_build_object(
   'kind', 'image', 'image_url', pg_temp.media('hero/photo.jpg'), 'image_width', 2400,
   'alt_ru', '  Горы на закате  ', 'alt_en', '', 'place_label_ru', 'Ала-Арча', 'place_href', '/tours?q=ala',
-  'focal_x', 30, 'focal_y', 70)));
+  'focal_x', 30, 'focal_y', 70, 'mobile_video_mp4_url', pg_temp.media('hero/phone.mp4'))));
 insert into ids values ('video', public.admin_upsert_hero_media(jsonb_build_object(
   'kind', 'video', 'video_mp4_url', pg_temp.media('hero/clip.mp4'), 'video_duration', 14.8,
-  'poster_url', pg_temp.media('hero/poster.jpg'), 'poster_width', 1920, 'alt_ru', 'Облака над озером')));
+  'poster_url', pg_temp.media('hero/poster.jpg'), 'poster_width', 1920,
+  'mobile_video_mp4_url', pg_temp.media('hero/phone.mp4'), 'mobile_video_duration', 14.8, 'alt_ru', 'Облака над озером')));
 select pg_temp.check((select alt_ru = 'Горы на закате' and alt_en is null and focal_x = 30 and focal_y = 70
     and not is_active and created_by = pg_temp.u(1)
   from public.site_hero_media where id = (select id from ids where name = 'photo')),
   '3) a photo is saved trimmed, inactive, with its focal point');
+select pg_temp.check((select mobile_video_mp4_url is null
+  from public.site_hero_media where id = (select id from ids where name = 'photo')), '3) a photo keeps no phone video');
 select pg_temp.check((select kind = 'video' and image_url is null and poster_url is not null
   from public.site_hero_media where id = (select id from ids where name = 'video')), '3) a video is saved with its poster');
 select pg_temp.check((select count(*) = 2 from public.admin_audit_log where action = 'hero_media.create'),
@@ -250,15 +264,16 @@ select pg_temp.check((select count(*) = 1 from public.admin_audit_log where acti
   '4) …and is logged');
 select pg_temp.act_as_anon();
 select pg_temp.check((public.get_hero_data('en') -> 'media' ->> 'kind') = 'video'
-    and (public.get_hero_data('en') -> 'media' ->> 'alt') = 'Облака над озером',
-  '4) get_hero_data gives the active video (no English text → Russian)');
+    and (public.get_hero_data('en') -> 'media' ->> 'alt') = 'Облака над озером'
+    and (public.get_hero_data('en') -> 'media' ->> 'mobile_video_mp4_url') = pg_temp.media('hero/phone.mp4'),
+  '4) get_hero_data gives the active video and its phone video (no English text → Russian)');
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check_error(format('select public.admin_delete_hero_media(%L)', (select id from ids where name = 'video')),
   'hero_media_active', '4) the active hero cannot be deleted');
 select public.admin_set_active_hero_media((select id from ids where name = 'photo'));
 select pg_temp.check(
   (select public.admin_delete_hero_media((select id from ids where name = 'video')) -> 'paths')
-    = '["hero/clip.mp4", "hero/poster.jpg"]'::jsonb,
+    = '["hero/clip.mp4", "hero/phone.mp4", "hero/poster.jpg"]'::jsonb,
   '4) deleting returns its files to remove from Storage');
 select pg_temp.check(not exists (select 1 from public.site_hero_media where id = (select id from ids where name = 'video')),
   '4) …and the row is gone');
