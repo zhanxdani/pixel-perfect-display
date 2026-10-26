@@ -259,6 +259,46 @@ test("the tour's JSON-LD: its language, price in som, a rating only with reviews
   expect(reviewed["review"]).toHaveLength(1);
 });
 
+/* ---------------- Demo content ---------------- */
+
+// INDEX_DEMO_CONTENT = false (src/lib/seo.ts): made-up tours and the sample
+// partners (slug demo-…) stay on the site, out of search and the sitemaps.
+test("demo content: noindex,follow and not in the sitemaps", async ({ request, page }) => {
+  const demoTour = "bishkek-city-walk";
+  const demoPartner = "demo-e2e-seo";
+  sql(`
+    update public.tours set is_demo = true where slug = '${demoTour}';
+    delete from public.partners where slug = '${demoPartner}';
+    insert into public.partners (slug, name, logo_url, description_ru, website_url, is_active, sort_order)
+      values ('${demoPartner}', 'Пример партнёра', '/demo/partners/tian-shan-trek.svg',
+        'Пример партнёра для проверки SEO.', 'https://example.com', true, 991);
+  `);
+  try {
+    for (const path of [
+      `/tours/${demoTour}`,
+      `/en/tours/${demoTour}`,
+      `/partners/${demoPartner}`,
+    ]) {
+      const h = await fetchHead(request, page, path);
+      expect(h.status, path).toBe(200);
+      expect(h.robots, path).toBe("noindex,follow");
+    }
+    const tours = await (await request.get("/sitemap-tours.xml", { headers: AS_SITE })).text();
+    expect(tours).not.toContain(`/tours/${demoTour}<`);
+    expect(tours).toContain(`/tours/${TOUR}<`);
+    const partners = await (
+      await request.get("/sitemap-partners.xml", { headers: AS_SITE })
+    ).text();
+    expect(partners).not.toContain(`/partners/${demoPartner}<`);
+    expect(partners).toContain(`/partners/${PARTNER}<`);
+  } finally {
+    sql(`
+      update public.tours set is_demo = false where slug = '${demoTour}';
+      delete from public.partners where slug = '${demoPartner}';
+    `);
+  }
+});
+
 /* ---------------- Not found, private, catalog filters ---------------- */
 
 test("missing pages: 404 with noindex, in the page's language", async ({ request, page }) => {

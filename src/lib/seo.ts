@@ -7,10 +7,12 @@ import { isProductionHost, PRODUCTION_ORIGIN } from "@/lib/site";
 export { PRODUCTION_ORIGIN } from "@/lib/site";
 
 /**
- * Whether demo tours and organizers (is_demo) are indexed and listed in the
- * sitemaps. false: their pages get noindex and leave the sitemaps.
+ * Whether demo content — tours, organizers and contests marked is_demo, the
+ * sample partners (slug demo-…) — is indexed and listed in the sitemaps.
+ * false: their pages get noindex,follow and leave the sitemaps, so made-up
+ * tours and reviews never show in search (docs/seo.md, «Демо-контент»).
  */
-export const INDEX_DEMO_CONTENT = true;
+export const INDEX_DEMO_CONTENT = false;
 
 /**
  * The site's origin for absolute links: canonical, hreflang, og:url and
