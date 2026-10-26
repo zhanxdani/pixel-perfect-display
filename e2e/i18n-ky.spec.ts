@@ -221,9 +221,12 @@ test.describe("traveller's cabinet in Kyrgyz, phone", () => {
     );
     await menu.getByRole("link", { name: "Жеке маалымат" }).click();
     await expect(page).toHaveURL(/\/ky\/account\/profile$/);
-    // All three languages fit in the top bar.
+    // The globe with the page's language fits in the top bar and opens the other two.
+    await expect(languageButton(page)).toBeVisible();
+    await expect(languageButton(page)).toHaveText("KG");
+    await languageButton(page).click();
     for (const name of ["Русский", "English"]) {
-      await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
     }
   });
 });

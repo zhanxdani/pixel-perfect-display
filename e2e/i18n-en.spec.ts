@@ -101,7 +101,7 @@ test.describe("English site", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tours in Kyrgyzstan");
     await expect(page.getByLabel("Sort by")).toHaveValue("rating");
 
-    await page.locator("header").getByRole("link", { name: "Русский" }).click();
+    await pickLanguage(page, "Русский");
     await expect(page).toHaveURL(/\/tours\?sort=rating$/);
     await expect(page).not.toHaveURL(/\/en\//);
 
@@ -117,7 +117,7 @@ test.describe("English site", () => {
       await expect(page).toHaveURL(new RegExp(`/en${path}$`));
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-      await page.locator("header").getByRole("link", { name: "Русский" }).click();
+      await pickLanguage(page, "Русский");
       await expect(page).toHaveURL(new RegExp(`[^n]${path}$`));
     }
     // The footer of an English page leads to the English versions.

@@ -180,8 +180,15 @@ export async function uploadClip(page: Page): Promise<string> {
 export const languageButton = (page: Page) =>
   page.locator("header").getByRole("button", { name: /^(Язык|Language|Тил): / });
 
-/** Switches the site's language with the globe in the header. */
+/**
+ * Switches the site's language with the globe in the header. Right after a
+ * page load the button may not be hydrated yet: it is pressed until the menu opens.
+ */
 export async function pickLanguage(page: Page, name: "Русский" | "English" | "Кыргызча") {
-  await languageButton(page).click();
-  await page.getByRole("menuitem", { name }).click();
+  const item = page.getByRole("menuitem", { name });
+  await expect(async () => {
+    if (!(await item.isVisible())) await languageButton(page).click();
+    await expect(item).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await item.click();
 }
