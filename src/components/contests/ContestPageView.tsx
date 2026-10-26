@@ -128,7 +128,7 @@ function ContestHeader({ contest: c }: { contest: ContestDetails }) {
       <div className="aspect-[4/3] sm:aspect-[21/9]">
         <ContestImage
           url={c.cover_url}
-          alt=""
+          alt={c.title}
           sizes="(min-width: 1200px) 1200px, 100vw"
           widths={[800, 1600, 2400]}
           eager

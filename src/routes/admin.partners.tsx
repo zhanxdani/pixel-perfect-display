@@ -38,12 +38,13 @@ import {
   type Partner,
 } from "@/lib/partners";
 import { cn } from "@/lib/utils";
+import { noindex } from "@/lib/seo";
 
 const t = ru.admin.partners;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 export const Route = createFileRoute("/admin/partners")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }] }),
+  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
   component: PartnersAdminPage,
 });
 

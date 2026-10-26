@@ -32,6 +32,7 @@ export function TourCatalogCard({
         <CardPhotos
           tourId={tour.id}
           photos={tour.photos.length ? tour.photos : tour.cover_url ? [tour.cover_url] : []}
+          alt={[tour.title, tour.location_names[0]].filter(Boolean).join(", ")}
           sizes={sizes}
           inCarousel={inCarousel}
           priority={imagePriority}

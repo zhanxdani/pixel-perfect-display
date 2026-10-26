@@ -45,10 +45,12 @@ import {
 import { useAuth, type UserRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Search = { q?: string; role?: UserRole; status?: UserStatus; page?: number };
 
 export const Route = createFileRoute("/admin/users")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
     ...(USER_ROLES.includes(s["role"] as UserRole) ? { role: s["role"] as UserRole } : {}),

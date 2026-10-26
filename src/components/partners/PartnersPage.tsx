@@ -50,7 +50,7 @@ function PartnerCard({ partner: p }: { partner: Partner }) {
       >
         <img
           src={p.logo_url}
-          alt=""
+          alt={p.name}
           loading="lazy"
           decoding="async"
           className="max-h-full max-w-full object-contain"

@@ -1,16 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ForOrganizersPage } from "@/components/pages/ForOrganizersPage";
 import ru from "@/i18n/ru";
-import { alternates, seo } from "@/lib/seo";
+import { faqPage } from "@/lib/jsonld";
+import { staticHead } from "@/lib/pageSeo";
 
 export const Route = createFileRoute("/for-organizers")({
-  head: () => ({
-    meta: seo({
-      title: "Организаторам — Tourricon",
-      description: `${ru.forOrganizers.title}. ${ru.forOrganizers.subtitle}.`,
-      path: "/for-organizers",
+  head: () =>
+    staticHead("ru", "forOrganizers", "/for-organizers", {
+      nodes: [faqPage("ru", ru.forOrganizers.faq)],
     }),
-    links: alternates("/for-organizers", "ru"),
-  }),
   component: ForOrganizersPage,
 });

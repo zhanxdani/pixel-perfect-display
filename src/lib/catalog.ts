@@ -1,3 +1,4 @@
+import type { Robots } from "@/lib/seo";
 import type { CatalogTour } from "@/lib/tours";
 
 /**
@@ -59,6 +60,22 @@ export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch 
   if (typeof sort === "string" && (SORTS as readonly string[]).includes(sort))
     out.sort = sort as CatalogSort;
   return out;
+}
+
+/**
+ * robots of a catalog address (docs/seo.md, «Каталог»): the clean /tours, or
+ * one region or one category, may be indexed (their canonical is /tours all
+ * the same); search results and any other filter or combination are
+ * noindex,follow, so filters never make an endless set of pages to index.
+ */
+export function catalogRobots(s: CatalogSearch): Robots {
+  if (s.q) return "noindex,follow";
+  const used = Object.keys(s).filter((k) => s[k as keyof CatalogSearch] !== undefined);
+  if (used.length === 0) return "index,follow";
+  const single =
+    used.length === 1 &&
+    ((used[0] === "region" && !s.region?.includes(",")) || used[0] === "category");
+  return single ? "index,follow" : "noindex,follow";
 }
 
 /** Turns a see_all_query («min_reviews=3&sort=rating») into catalog search params. */

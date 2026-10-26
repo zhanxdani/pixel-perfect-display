@@ -3,8 +3,10 @@ import { ContestForm } from "@/components/admin/contests/ContestForm";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAdminContest } from "@/lib/contestsAdmin";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/contests/$contestId/edit")({
+  head: () => ({ meta: [noindex()] }),
   component: EditContest,
 });
 

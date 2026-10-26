@@ -5,13 +5,11 @@ import { ReviewCard } from "@/components/organizer/ReviewCard";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews } from "@/lib/organizer";
 import { ListSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/reviews")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.organizer.reviews.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.organizer.reviews.title} — Tourricon` }, noindex()],
   }),
   component: ReviewsPage,
 });

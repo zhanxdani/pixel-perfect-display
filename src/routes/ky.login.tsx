@@ -14,6 +14,7 @@ export const Route = createFileRoute("/ky/login")({
       title: "Кирүү — Tourricon",
       description: ky.pages.login.description,
       path: "/ky/login",
+      robots: "noindex,follow",
       lang: "ky",
     }),
   }),

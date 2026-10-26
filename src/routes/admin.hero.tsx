@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HeroEditor } from "@/components/admin/HeroEditor";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { useAdminHero } from "@/lib/hero";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/hero")({
+  head: () => ({ meta: [noindex()] }),
   component: AdminHeroPage,
 });
 

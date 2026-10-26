@@ -3,18 +3,27 @@ import { Link } from "@tanstack/react-router";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourPageSkeleton } from "@/components/Skeletons";
+import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { TourView } from "@/components/tours/TourView";
 import { routeTo, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import type { PublicTour } from "@/lib/booking";
+import type { PublicReview } from "@/lib/reviews";
 import { useSimilarTours } from "@/lib/carousels";
 
 /**
  * The tour page (/tours/:slug, /en/tours/:slug): skeleton, error, not found,
  * the tour and similar tours, in the page's language.
  */
-export function TourPageView({ tour }: { tour: UseQueryResult<PublicTour | null> }) {
+export function TourPageView({
+  tour,
+  reviews,
+}: {
+  tour: UseQueryResult<PublicTour | null>;
+  /** The loader's reviews (server), for the HTML and structured data. */
+  reviews?: PublicReview[] | undefined;
+}) {
   const lang = useLang();
   const t = useT();
 
@@ -50,7 +59,8 @@ export function TourPageView({ tour }: { tour: UseQueryResult<PublicTour | null>
   return (
     <>
       <div className="container-page py-8 md:py-12">
-        <TourView tour={tour.data} />
+        <PageBreadcrumbs current={tour.data.title} />
+        <TourView tour={tour.data} reviews={reviews} />
       </div>
       {tour.data.status === "published" ? <SimilarTours tourId={tour.data.id} /> : null}
     </>

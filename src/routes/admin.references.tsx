@@ -51,11 +51,13 @@ import { useAdminCategoryPhotos } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 import type { AdminCategoryPhoto } from "@/types/living";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Tab = "categories" | "regions" | "locations";
 type Search = { tab?: Exclude<Tab, "categories">; region?: string; q?: string };
 
 export const Route = createFileRoute("/admin/references")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(s["tab"] === "regions" || s["tab"] === "locations" ? { tab: s["tab"] } : {}),
     ...(typeof s["region"] === "string" && s["region"] ? { region: s["region"] } : {}),

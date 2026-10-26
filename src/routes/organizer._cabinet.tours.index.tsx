@@ -22,13 +22,11 @@ import {
 } from "@/lib/organizer";
 import { tourErrorMessage, useSubmitTour } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.organizer.tours.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.organizer.tours.title} — Tourricon` }, noindex()],
   }),
   component: ToursPage,
 });

@@ -1,21 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PartnersPage } from "@/components/partners/PartnersPage";
-import ky from "@/i18n/ky";
 import { fetchPartners } from "@/lib/partners";
-import { alternates, seo } from "@/lib/seo";
+import { itemList } from "@/lib/jsonld";
+import { staticHead } from "@/lib/pageSeo";
 
 // The Kyrgyz partners page (docs/partners.md), rendered with its cards on the server.
 export const Route = createFileRoute("/ky/partners/")({
   loader: async () => ({ partners: await fetchPartners().catch(() => null) }),
-  head: () => ({
-    meta: seo({
-      title: `${ky.partners.pageTitle} — Tourricon`,
-      description: ky.partners.metaDescription,
-      path: "/ky/partners",
-      lang: "ky",
+  head: ({ loaderData }) =>
+    staticHead("ky", "partners", "/partners", {
+      nodes: [
+        itemList(
+          "ky",
+          (loaderData?.partners ?? []).map((p) => ({ name: p.name, path: `/partners/${p.slug}` })),
+        ),
+      ],
     }),
-    links: alternates("/partners", "ky"),
-  }),
   component: Partners,
 });
 

@@ -67,13 +67,17 @@ export function ContestsListPage({
             </div>
           </div>
         ) : (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {contests.data.map((c, i) => (
-              <li key={c.id}>
-                <ContestCard contest={c} eager={i < 3} />
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* The list's heading (card titles are h3): the chosen tab. */}
+            <h2 className="sr-only">{t.tabs[tab]}</h2>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {contests.data.map((c, i) => (
+                <li key={c.id}>
+                  <ContestCard contest={c} eager={i < 3} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </div>
@@ -92,7 +96,7 @@ export function ContestCard({ contest: c, eager = false }: { contest: Card; eage
       <div className="relative aspect-video overflow-hidden bg-muted">
         <ContestImage
           url={c.cover_url}
-          alt=""
+          alt={c.title}
           sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           eager={eager}
           className="h-full w-full transition-transform duration-300 group-hover:scale-[1.02]"

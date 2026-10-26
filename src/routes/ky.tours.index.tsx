@@ -1,9 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CatalogPage } from "@/components/tours/CatalogPage";
-import ky from "@/i18n/ky";
-import { parseCatalogSearch, type CatalogSearch } from "@/lib/catalog";
+import {
+  catalogRobots,
+  filterCatalogTours,
+  parseCatalogSearch,
+  type CatalogSearch,
+} from "@/lib/catalog";
 import { catalogKey, fetchCatalogTours } from "@/lib/tours";
-import { alternates, seo } from "@/lib/seo";
+import { breadcrumbs, itemList } from "@/lib/jsonld";
+import { staticHead, trail } from "@/lib/pageSeo";
 
 // The Kyrgyz catalog: the same page and URL parameters as /tours, cards in
 // Kyrgyz, the search box through search_tours (docs/i18n.md).
@@ -14,15 +19,22 @@ export const Route = createFileRoute("/ky/tours/")({
       .ensureQueryData({ queryKey: catalogKey("ky"), queryFn: () => fetchCatalogTours("ky") })
       .catch(() => null),
   }),
-  head: () => ({
-    meta: seo({
-      title: "Кыргызстан боюнча турлар — Tourricon",
-      description: ky.catalog.subtitle,
-      path: "/ky/tours",
-      lang: "ky",
-    }),
-    links: alternates("/tours", "ky"),
-  }),
+  head: ({ loaderData, match }) => {
+    const robots = catalogRobots(match.search);
+    // The cards the page shows, in its order (indexable addresses only).
+    const tours =
+      robots === "index,follow" ? filterCatalogTours(loaderData?.tours ?? [], match.search) : [];
+    return staticHead("ky", "tours", "/tours", {
+      robots,
+      nodes: [
+        itemList(
+          "ky",
+          tours.slice(0, 100).map((t) => ({ name: t.title, path: `/tours/${t.slug}` })),
+        ),
+        breadcrumbs("ky", trail("ky")),
+      ],
+    });
+  },
   component: KyrgyzCatalog,
 });
 

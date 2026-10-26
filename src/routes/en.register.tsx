@@ -18,6 +18,7 @@ export const Route = createFileRoute("/en/register")({
       title: "Sign up — Tourricon",
       description: en.pages.register.description,
       path: "/en/register",
+      robots: "noindex,follow",
       lang: "en",
     }),
   }),

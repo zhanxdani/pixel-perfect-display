@@ -1,14 +1,32 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# Tourricon — https://tourricon.app (docs/seo.md, «robots.txt»).
+# Everything public is open, private pages are closed in every language.
+# /assets, /_server, /_serverFn and addresses with a query string stay open:
+# robots need them to render a page, and a closed address cannot show its noindex.
+# «/organizer$» and «/organizer/», not «/organizer»: /organizers/<slug> is public.
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /organizer$
+Disallow: /organizer/
+Disallow: /account
+Disallow: /en/account
+Disallow: /ky/account
+Disallow: /login
+Disallow: /en/login
+Disallow: /ky/login
+Disallow: /register
+Disallow: /en/register
+Disallow: /ky/register
+Disallow: /forgot-password
+Disallow: /en/forgot-password
+Disallow: /ky/forgot-password
+Disallow: /reset-password
+Disallow: /en/reset-password
+Disallow: /ky/reset-password
+Disallow: /unsubscribe
+Disallow: /en/unsubscribe
+Disallow: /ky/unsubscribe
+Disallow: /~oauth
+
+Sitemap: https://tourricon.app/sitemap.xml

@@ -7,8 +7,10 @@ import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { StatsSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/")({
+  head: () => ({ meta: [noindex()] }),
   component: OverviewPage,
 });
 

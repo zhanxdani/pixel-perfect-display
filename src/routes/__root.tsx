@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   useRouterState,
@@ -11,13 +10,22 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import manropeCyrillic from "@/assets/fonts/manrope-cyrillic.woff2?url";
+import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { AppTabBar } from "@/components/app-shell/AppTabBar";
-import { MountainsImage } from "@/components/MountainsImage";
+import { NotFoundPage } from "@/components/NotFoundPage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { isHomePath, langFromPath, routeTo, useLang, useT } from "@/i18n";
-import ru from "@/i18n/ru";
+import {
+  dictionary,
+  isHomePath,
+  langFromPath,
+  routeTo,
+  useLang,
+  useT,
+  type SiteLang,
+} from "@/i18n";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { Toaster } from "@/components/ui/sonner";
@@ -25,42 +33,7 @@ import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
-
-function NotFoundComponent() {
-  const lang = useLang();
-  const t = useT().notFound;
-  return (
-    <div className="container-page py-10 md:py-16">
-      <div className="relative isolate overflow-hidden rounded-[24px]">
-        <MountainsImage
-          alt={t.imageAlt}
-          priority
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/45 to-foreground/15" />
-        <div className="relative flex min-h-[460px] flex-col justify-end p-6 md:min-h-[560px] md:p-12">
-          <span className="text-[15px] font-semibold text-card/80">404</span>
-          <h1 className="h1-display mt-3 max-w-2xl text-card">{t.title}</h1>
-          <p className="mt-4 max-w-lg text-[17px] text-card/85">{t.text}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              to={routeTo(lang, "/")}
-              className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-5 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
-            >
-              {t.home}
-            </Link>
-            <Link
-              to={routeTo(lang, "/tours")}
-              className="inline-flex h-12 items-center justify-center rounded-[12px] border border-card/60 px-5 text-[15px] font-semibold text-card transition-colors duration-150 hover:bg-card/10"
-            >
-              {t.tours}
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { currentPathname, notFoundHead } from "@/lib/seo";
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
@@ -98,45 +71,91 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Tourricon — туры по Кыргызстану" },
-      { name: "description", content: ru.brand.tagline },
-      // Installed app (docs/app-shell.md): the manifest, iOS home-screen mode, browser colours.
-      { name: "theme-color", content: "#FAFAF7", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#16191C", media: "(prefers-color-scheme: dark)" },
-      { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "apple-mobile-web-app-title", content: "Tourricon" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap",
-      },
-    ],
-  }),
+  // Defaults in the page's language; every page sets its own. Only the root
+  // matched: an unknown address — the 404 texts and noindex (docs/seo.md).
+  head: ({ matches }) => {
+    const pathname = currentPathname();
+    const lang = langFromPath(pathname);
+    const brand = dictionary(lang).brand;
+    // The page's main alphabet (styles.css); the others load when the text needs them.
+    const fonts = [lang === "en" ? manropeLatin : manropeCyrillic];
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        ...(matches.length > 1
+          ? [{ title: brand.tagline }, { name: "description", content: brand.tagline }]
+          : notFoundHead(pathname).meta),
+        // Installed app (docs/app-shell.md): the manifest, iOS home-screen mode.
+        // The two theme colours are in RootShell: head() keeps one meta per name.
+        { name: "mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+        { name: "apple-mobile-web-app-title", content: "Tourricon" },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "manifest", href: "/manifest.webmanifest" },
+        { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
+        ...fonts.map((href) => ({
+          rel: "preload",
+          href,
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous" as const,
+        })),
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
-  notFoundComponent: NotFoundComponent,
+  notFoundComponent: () => <NotFoundPage />,
   errorComponent: ErrorComponent,
 });
 
+const OG_LOCALES: Record<SiteLang, string> = { ru: "ru_RU", en: "en_US", ky: "ky_KG" };
+
+/** Search Console and Yandex Webmaster verification codes (docs/seo.md); nothing when unset. */
+const VERIFICATION = [
+  ["google-site-verification", import.meta.env["VITE_GOOGLE_SITE_VERIFICATION"]],
+  ["yandex-verification", import.meta.env["VITE_YANDEX_VERIFICATION"]],
+].filter((v): v is [string, string] => typeof v[1] === "string" && v[1].trim() !== "");
+
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const lang = langFromPath(pathname);
+  // og:locale:alternate follows the page's hreflang: the languages it exists in.
+  const alternates = useRouterState({
+    select: (s) =>
+      [
+        ...new Set(
+          s.matches.flatMap((m) =>
+            (m.links ?? []).flatMap((l) =>
+              l?.rel === "alternate" && l.hrefLang && l.hrefLang in OG_LOCALES ? [l.hrefLang] : [],
+            ),
+          ),
+        ),
+      ]
+        .filter((l) => l !== lang)
+        .join(","),
+  });
   return (
-    <html lang={langFromPath(pathname)}>
+    <html lang={lang}>
       <head>
         <HeadContent />
+        <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#16191C" media="(prefers-color-scheme: dark)" />
+        {VERIFICATION.map(([name, content]) => (
+          <meta key={name} name={name} content={content.trim()} />
+        ))}
+        {alternates
+          ? alternates
+              .split(",")
+              .map((l) => (
+                <meta key={l} property="og:locale:alternate" content={OG_LOCALES[l as SiteLang]} />
+              ))
+          : null}
       </head>
       <body>
         {children}

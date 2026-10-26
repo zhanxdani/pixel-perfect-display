@@ -35,6 +35,9 @@ export type PublicTour = {
   what_to_bring: string[];
   days: { day_number: number; title: string | null; description: string | null }[];
   locations: string[];
+  /** Regions of its places and its categories: links to the catalog filtered by them. */
+  regions?: { id: string; name: string }[];
+  categories?: { id: string; name: string }[];
   /** Set by get_tour_page (other languages): where the texts come from. */
   i18n?: {
     is_translated: boolean;
@@ -122,7 +125,7 @@ export async function fetchPublicTour(
   let query = supabase
     .from("tours")
     .select(
-      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru))",
+      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru, regions(id, name_ru))), tour_categories(categories(id, name_ru))",
     );
   query = "slug" in match ? query.eq("slug", match.slug) : query.eq("id", match.id);
   if (!includeDeleted) query = query.is("deleted_at", null);
@@ -159,8 +162,22 @@ export async function fetchPublicTour(
     locations: (data.tour_locations ?? [])
       .map((l) => l.locations?.name_ru)
       .filter((n): n is string => !!n),
+    regions: uniqueById(
+      (data.tour_locations ?? []).flatMap((l) =>
+        l.locations?.regions
+          ? [{ id: l.locations.regions.id, name: l.locations.regions.name_ru }]
+          : [],
+      ),
+    ),
+    categories: (data.tour_categories ?? []).flatMap((c) =>
+      c.categories ? [{ id: c.categories.id, name: c.categories.name_ru }] : [],
+    ),
   };
 }
+
+const uniqueById = <T extends { id: string }>(items: T[]) => [
+  ...new Map(items.map((i) => [i.id, i])).values(),
+];
 
 /**
  * The tour page in a language (get_tour_page, docs/i18n.md), in the shape the
@@ -211,6 +228,8 @@ export async function fetchTourPage(slug: string, lang: SiteLang): Promise<Publi
       description: d.description,
     })),
     locations: page.locations.map((l) => l.name),
+    regions: uniqueById(page.locations.map((l) => ({ id: l.region_id, name: l.region_name }))),
+    categories: page.categories.map((c) => ({ id: c.id, name: c.name })),
     i18n: {
       is_translated: t.is_translated,
       translation_source: t.translation_source,

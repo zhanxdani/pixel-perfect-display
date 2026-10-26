@@ -155,11 +155,14 @@ export function CatalogPage({
           </div>
         ) : (
           <>
-            {filtered ? (
-              <p className="mb-4 text-[14px] text-muted-foreground">
-                {t.found.replace("{count}", String(visible.length))}
-              </p>
-            ) : null}
+            {/* The list's heading: card titles are h3 (docs/seo.md, «Заголовки»). */}
+            <h2
+              className={
+                filtered ? "mb-4 text-[14px] font-normal text-muted-foreground" : "sr-only"
+              }
+            >
+              {filtered ? t.found.replace("{count}", String(visible.length)) : t.allTours}
+            </h2>
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {visible.map((tour, i) => (
                 <li key={tour.id}>

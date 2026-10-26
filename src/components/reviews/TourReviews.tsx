@@ -6,7 +6,7 @@ import { Stars } from "@/components/organizer/ReviewCard";
 import { ReportDialog } from "@/components/reviews/ReportDialog";
 import { count, formatDateIn, LOCALES, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
-import { useMyReportedReviewIds, useTourReviews } from "@/lib/reviews";
+import { useMyReportedReviewIds, useTourReviews, type PublicReview } from "@/lib/reviews";
 
 const REVIEW_UNIT = {
   ru: ["отзыв", "отзыва", "отзывов"],
@@ -15,12 +15,18 @@ const REVIEW_UNIT = {
 } as const;
 
 /** Published reviews of a tour; signed-in visitors can report a review. */
-export function TourReviews({ tourId }: { tourId: string }) {
+export function TourReviews({
+  tourId,
+  initial,
+}: {
+  tourId: string;
+  initial?: PublicReview[] | undefined;
+}) {
   const lang = useLang();
   const dict = useT();
   const t = dict.reviews;
   const { user } = useAuth();
-  const reviews = useTourReviews(tourId);
+  const reviews = useTourReviews(tourId, initial);
   const reported = useMyReportedReviewIds();
   const [reporting, setReporting] = useState<string | null>(null);
 

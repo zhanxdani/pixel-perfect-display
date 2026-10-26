@@ -15,6 +15,7 @@ import {
 import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 const t = ru.cabinet.organizer.bookings;
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/organizer/_cabinet/bookings")({
   validateSearch: (search: Record<string, unknown>): { id?: string } =>
     typeof search["id"] === "string" ? { id: search["id"] } : {},
   head: () => ({
-    meta: [{ title: `${t.title} — Tourricon` }, { name: "robots", content: "noindex" }],
+    meta: [{ title: `${t.title} — Tourricon` }, noindex()],
   }),
   component: OrganizerBookingsPage,
 });

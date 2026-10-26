@@ -217,7 +217,9 @@ for (const screen of SCREENS) {
         await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
           0,
         );
-        await expect(page.getByRole("link", { name: "Ала-Арча, Чуйская область" })).toHaveCount(0);
+        await expect(
+          page.getByRole("link", { name: "Ала-Арча, Чуйская область", exact: true }),
+        ).toHaveCount(0);
         // Right under the hero, every category once.
         const hero = (await page.locator(".hero-exit").boundingBox())!;
         expect(Math.round((await s.boundingBox())!.y)).toBe(Math.round(hero.y + hero.height));

@@ -20,6 +20,12 @@ import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SitemapContestsDotxmlRouteImport } from './routes/sitemap-contests[.]xml'
+import { Route as SitemapOrganizersDotxmlRouteImport } from './routes/sitemap-organizers[.]xml'
+import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
+import { Route as SitemapPartnersDotxmlRouteImport } from './routes/sitemap-partners[.]xml'
+import { Route as SitemapToursDotxmlRouteImport } from './routes/sitemap-tours[.]xml'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
@@ -170,6 +176,36 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapContestsDotxmlRoute = SitemapContestsDotxmlRouteImport.update({
+  id: '/sitemap-contests.xml',
+  path: '/sitemap-contests.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapOrganizersDotxmlRoute = SitemapOrganizersDotxmlRouteImport.update({
+  id: '/sitemap-organizers.xml',
+  path: '/sitemap-organizers.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapPagesDotxmlRoute = SitemapPagesDotxmlRouteImport.update({
+  id: '/sitemap-pages.xml',
+  path: '/sitemap-pages.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapPartnersDotxmlRoute = SitemapPartnersDotxmlRouteImport.update({
+  id: '/sitemap-partners.xml',
+  path: '/sitemap-partners.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapToursDotxmlRoute = SitemapToursDotxmlRouteImport.update({
+  id: '/sitemap-tours.xml',
+  path: '/sitemap-tours.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -673,6 +709,12 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
+  '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
@@ -779,6 +821,12 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
+  '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
@@ -885,6 +933,12 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
+  '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
+  '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
+  '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
@@ -996,6 +1050,12 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/sitemap-contests.xml'
+    | '/sitemap-organizers.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-partners.xml'
+    | '/sitemap-tours.xml'
+    | '/sitemap.xml'
     | '/terms'
     | '/account/bookings'
     | '/account/completed'
@@ -1102,6 +1162,12 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/sitemap-contests.xml'
+    | '/sitemap-organizers.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-partners.xml'
+    | '/sitemap-tours.xml'
+    | '/sitemap.xml'
     | '/terms'
     | '/account/bookings'
     | '/account/completed'
@@ -1207,6 +1273,12 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/sitemap-contests.xml'
+    | '/sitemap-organizers.xml'
+    | '/sitemap-pages.xml'
+    | '/sitemap-partners.xml'
+    | '/sitemap-tours.xml'
+    | '/sitemap.xml'
     | '/terms'
     | '/account/bookings'
     | '/account/completed'
@@ -1317,6 +1389,12 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SitemapContestsDotxmlRoute: typeof SitemapContestsDotxmlRoute
+  SitemapOrganizersDotxmlRoute: typeof SitemapOrganizersDotxmlRoute
+  SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
+  SitemapPartnersDotxmlRoute: typeof SitemapPartnersDotxmlRoute
+  SitemapToursDotxmlRoute: typeof SitemapToursDotxmlRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ContestsSlugRoute: typeof ContestsSlugRoute
   EnAboutRoute: typeof EnAboutRoute
@@ -1447,6 +1525,48 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-contests.xml': {
+      id: '/sitemap-contests.xml'
+      path: '/sitemap-contests.xml'
+      fullPath: '/sitemap-contests.xml'
+      preLoaderRoute: typeof SitemapContestsDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-organizers.xml': {
+      id: '/sitemap-organizers.xml'
+      path: '/sitemap-organizers.xml'
+      fullPath: '/sitemap-organizers.xml'
+      preLoaderRoute: typeof SitemapOrganizersDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-pages.xml': {
+      id: '/sitemap-pages.xml'
+      path: '/sitemap-pages.xml'
+      fullPath: '/sitemap-pages.xml'
+      preLoaderRoute: typeof SitemapPagesDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-partners.xml': {
+      id: '/sitemap-partners.xml'
+      path: '/sitemap-partners.xml'
+      fullPath: '/sitemap-partners.xml'
+      preLoaderRoute: typeof SitemapPartnersDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-tours.xml': {
+      id: '/sitemap-tours.xml'
+      path: '/sitemap-tours.xml'
+      fullPath: '/sitemap-tours.xml'
+      preLoaderRoute: typeof SitemapToursDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -2282,6 +2402,12 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SitemapContestsDotxmlRoute: SitemapContestsDotxmlRoute,
+  SitemapOrganizersDotxmlRoute: SitemapOrganizersDotxmlRoute,
+  SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
+  SitemapPartnersDotxmlRoute: SitemapPartnersDotxmlRoute,
+  SitemapToursDotxmlRoute: SitemapToursDotxmlRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ContestsSlugRoute: ContestsSlugRoute,
   EnAboutRoute: EnAboutRoute,

@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-
 /** Large 1–5 star picker with a word label for the hovered / chosen value. */
 export function StarRatingInput({
   value,

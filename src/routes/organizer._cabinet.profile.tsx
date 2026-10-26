@@ -6,13 +6,11 @@ import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTransl
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
 import { translationTargets } from "@/lib/translations";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/profile")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.organizer.profile.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.organizer.profile.title} — Tourricon` }, noindex()],
   }),
   component: OrganizerProfilePage,
 });

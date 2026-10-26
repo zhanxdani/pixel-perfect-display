@@ -18,6 +18,7 @@ export const Route = createFileRoute("/ky/register")({
       title: "Катталуу — Tourricon",
       description: ky.pages.register.description,
       path: "/ky/register",
+      robots: "noindex,follow",
       lang: "ky",
     }),
   }),

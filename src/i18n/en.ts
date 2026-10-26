@@ -207,6 +207,7 @@ export const en: Dict = {
     sortPriceDesc: "Price: high to low",
     sortRating: "Highest rated",
     found: "Tours found: {count}",
+    allTours: "All tours",
     emptyTitle: "No tours yet",
     emptyText: "Tours from local operators will appear here soon.",
     emptyFiltered: "Nothing matches your search. Try changing the filters.",
@@ -218,6 +219,49 @@ export const en: Dict = {
     homeTitle: "New tours",
     homeAll: "All tours",
     promoted: "Recommended",
+  },
+  seo: {
+    home: "Home",
+    breadcrumbsLabel: "You are here",
+    som: "som",
+    organizerTitle: "{name}: tours and reviews | Tourricon",
+    organizerDescription:
+      "{name}: {tours} in Kyrgyzstan. Itineraries, prices and traveller reviews; book directly with the organizer.",
+    partnerTitle: "{name} — Tourricon partner",
+    contestTitle: "{title} — Tourricon contest",
+    entryTitle: "{title} — {contest}",
+    pages: {
+      home: {
+        title: "Kyrgyzstan Tours with Local Guides — Tourricon",
+        description:
+          "Kyrgyzstan tours from local guides: Issyk-Kul, Song-Kul horse treks, Ala-Archa hikes, day trips from Bishkek. Compare ratings and reviews, book direct.",
+      },
+      tours: {
+        title: "Kyrgyzstan Tours: Prices and Reviews — Tourricon",
+        description:
+          "All Kyrgyzstan tours in one place: Issyk-Kul tours, Song-Kul horse treks, Bishkek day trips and hikes. Compare prices and reviews, book with local guides.",
+      },
+      about: {
+        title: "About Tourricon: Kyrgyzstan tours from local guides",
+        description:
+          "Tourricon is a marketplace for Kyrgyzstan tours: local guides and tour companies list their trips, travellers compare them and contact the organizer directly.",
+      },
+      forOrganizers: {
+        title: "List Your Kyrgyzstan Tours for Free — Tourricon",
+        description:
+          "For guides and tour companies in Kyrgyzstan: list your tours on Tourricon and get requests from travellers. Free and commission-free for early organizers.",
+      },
+      partners: {
+        title: "Tourricon Partners in Kyrgyzstan",
+        description:
+          "Companies and projects Tourricon works with in Kyrgyzstan: who they are, their websites and social links.",
+      },
+      contests: {
+        title: "Kyrgyzstan Travel Photo Contests — Tourricon",
+        description:
+          "Tourricon photo contests: send photos from your trips around Kyrgyzstan, vote for the best entries and win prizes.",
+      },
+    },
   },
   auth: {
     fields: {
@@ -328,6 +372,7 @@ export const en: Dict = {
     },
   },
   tourPage: {
+    moreTours: "More tours",
     program: "Itinerary",
     day: "Day {n}",
     included: "Included",

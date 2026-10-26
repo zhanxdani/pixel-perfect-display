@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Sparkles } from "lucide-react";
 import ru from "@/i18n/ru";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/plan")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.organizer.plan.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.organizer.plan.title} — Tourricon` }, noindex()],
   }),
   component: PlanPage,
 });

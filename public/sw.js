@@ -26,9 +26,10 @@ const SHELL = [
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
 ];
-// Same-origin paths that must never be cached (API-like, auth, uploads).
+// Same-origin paths that must never be cached (API-like, auth, uploads), and
+// what search engines read: robots.txt and the sitemaps (docs/seo.md).
 const NEVER =
-  /^\/(auth|rest|storage|functions|realtime|graphql|api|~oauth|_server|_serverFn)(\/|$)/;
+  /^\/(auth|rest|storage|functions|realtime|graphql|api|~oauth|_server|_serverFn)(\/|$)|^\/(robots\.txt|sitemap[\w-]*\.xml)$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
