@@ -1,5 +1,5 @@
 -- Tests for the Kyrgyz reference names:
--- supabase/migrations/20261026090000_cc_i18n_ky_dictionaries.sql (docs/i18n.md).
+-- drizzle/migrations/0015_20261026090000_cc_i18n_ky_dictionaries.sql (docs/i18n.md).
 --
 -- Plain SQL, no pgTAP needed: run it with psql against a database where all
 -- migrations are applied (local or a staging copy — not production):
