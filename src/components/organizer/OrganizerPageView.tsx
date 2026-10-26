@@ -8,6 +8,7 @@ import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { count, formatDateIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import type { OrganizerPage } from "@/types/i18n";
+import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 
 const REVIEW_UNIT = {
   ru: ["отзыв", "отзыва", "отзывов"],
@@ -61,11 +62,12 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
 
   return (
     <div className="container-page py-10 md:py-14">
+      <PageBreadcrumbs current={o.display_name} />
       <header className="flex flex-col gap-6 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)] md:flex-row md:items-start md:p-8">
         {o.logo_url ? (
           <img
             src={o.logo_url}
-            alt=""
+            alt={o.display_name}
             width={96}
             height={96}
             className="h-24 w-24 shrink-0 rounded-[16px] object-cover"

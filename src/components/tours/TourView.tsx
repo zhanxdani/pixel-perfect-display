@@ -105,6 +105,7 @@ export function TourView({
               </div>
             ))}
           </dl>
+          <MoreTours tour={t} />
 
           {t.short_description ? (
             <p className="mt-8 text-[18px] text-foreground">{t.short_description}</p>
@@ -209,6 +210,36 @@ function TranslationNote({ tour }: { tour: PublicTour }) {
       <Languages className="h-3.5 w-3.5" />
       {text}
     </p>
+  );
+}
+
+/** «Ещё туры: Чуйская область · Конные туры» — the catalog filtered by the tour's region or category. */
+function MoreTours({ tour: t }: { tour: PublicTour }) {
+  const lang = useLang();
+  const tp = useT().tourPage;
+  const links = [
+    ...(t.regions ?? []).map((r) => ({ key: `r:${r.id}`, name: r.name, search: { region: r.id } })),
+    ...(t.categories ?? []).map((c) => ({
+      key: `c:${c.id}`,
+      name: c.name,
+      search: { category: c.id },
+    })),
+  ];
+  if (!links.length) return null;
+  return (
+    <nav aria-label={tp.moreTours} className="mt-4 flex flex-wrap items-center gap-2">
+      <span className="text-[14px] text-muted-foreground">{tp.moreTours}:</span>
+      {links.map((l) => (
+        <Link
+          key={l.key}
+          to={routeTo(lang, "/tours")}
+          search={l.search}
+          className="chip transition-colors duration-150 hover:bg-secondary/70"
+        >
+          {l.name}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

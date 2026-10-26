@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourPageSkeleton } from "@/components/Skeletons";
+import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { TourView } from "@/components/tours/TourView";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -58,6 +59,7 @@ export function TourPageView({
   return (
     <>
       <div className="container-page py-8 md:py-12">
+        <PageBreadcrumbs current={tour.data.title} />
         <TourView tour={tour.data} reviews={reviews} />
       </div>
       {tour.data.status === "published" ? <SimilarTours tourId={tour.data.id} /> : null}

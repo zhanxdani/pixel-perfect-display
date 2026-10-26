@@ -61,7 +61,7 @@ export function DestinationTile({ d }: { d: Destination }) {
           src={getImageUrl(d.cover_url, { width: 400 })}
           srcSet={getSrcSet(d.cover_url, CARD_IMAGE_WIDTHS)}
           sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 82vw"
-          alt=""
+          alt={`${d.name}, ${d.region_name}`}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />

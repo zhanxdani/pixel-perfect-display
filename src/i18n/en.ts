@@ -207,6 +207,7 @@ export const en: Dict = {
     sortPriceDesc: "Price: high to low",
     sortRating: "Highest rated",
     found: "Tours found: {count}",
+    allTours: "All tours",
     emptyTitle: "No tours yet",
     emptyText: "Tours from local operators will appear here soon.",
     emptyFiltered: "Nothing matches your search. Try changing the filters.",
@@ -221,6 +222,7 @@ export const en: Dict = {
   },
   seo: {
     home: "Home",
+    breadcrumbsLabel: "You are here",
     som: "som",
     organizerTitle: "{name}: tours and reviews | Tourricon",
     organizerDescription:
@@ -370,6 +372,7 @@ export const en: Dict = {
     },
   },
   tourPage: {
+    moreTours: "More tours",
     program: "Itinerary",
     day: "Day {n}",
     included: "Included",

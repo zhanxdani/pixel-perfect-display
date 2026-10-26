@@ -185,8 +185,9 @@ export const ru = {
   },
   /** Titles and descriptions for search engines (docs/seo.md). */
   seo: {
-    /** Breadcrumbs: the home page. */
+    /** Breadcrumbs: the home page and the name of the trail. */
     home: "Главная",
+    breadcrumbsLabel: "Вы здесь",
     som: "сом",
     organizerTitle: "{name}: туры и отзывы | Tourricon",
     organizerDescription:
@@ -347,6 +348,7 @@ export const ru = {
     sortPriceDesc: "Сначала дороже",
     sortRating: "Сначала с высоким рейтингом",
     found: "Найдено туров: {count}",
+    allTours: "Все туры",
     emptyTitle: "Туров пока нет",
     emptyText: "Скоро здесь появятся туры от местных организаторов.",
     emptyFiltered: "По вашему запросу ничего не нашлось. Попробуйте изменить фильтры.",
@@ -360,6 +362,8 @@ export const ru = {
     promoted: "Рекомендуем",
   },
   tourPage: {
+    /** Links to the catalog filtered by the tour's region and categories. */
+    moreTours: "Ещё туры",
     program: "Программа",
     day: "День {n}",
     included: "Включено",

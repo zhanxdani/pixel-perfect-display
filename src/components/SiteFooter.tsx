@@ -60,7 +60,7 @@ export function SiteFooter() {
           </div>
           {columns.map((column) => (
             <div key={column.title} className="min-w-0">
-              <h3 className="text-[15px] font-semibold text-foreground">{column.title}</h3>
+              <h2 className="text-[15px] font-semibold text-foreground">{column.title}</h2>
               <ul className="mt-3 flex flex-col">
                 {column.links.map((link) => (
                   <li key={link.label}>

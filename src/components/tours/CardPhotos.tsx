@@ -27,12 +27,15 @@ function useTouchOnly() {
 export function CardPhotos({
   tourId,
   photos,
+  alt,
   sizes,
   inCarousel = false,
   priority = "lazy",
 }: {
   tourId: string;
   photos: string[];
+  /** The tour and its place: «Башня Бурана, Бурана»; later photos add «Фото N». */
+  alt: string;
   sizes: string;
   inCarousel?: boolean;
   /** The first photo: "lazy" below the fold, "eager" on screen, "high" for the page's main image. */
@@ -123,7 +126,7 @@ export function CardPhotos({
               src={getImageUrl(url, { width: 400 })}
               srcSet={getSrcSet(url, CARD_IMAGE_WIDTHS)}
               sizes={sizes}
-              alt=""
+              alt={i === 0 ? alt : `${alt} — ${t.gallery.photo.replace("{n}", String(i + 1))}`}
               // Only the first photo loads up front; the rest once the card is used.
               loading={i === 0 ? (priority === "lazy" ? "lazy" : "eager") : "eager"}
               {...(i === 0 && priority === "high" ? { fetchPriority: "high" as const } : {})}

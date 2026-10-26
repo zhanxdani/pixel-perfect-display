@@ -210,6 +210,7 @@ export const ky: Dict = {
     sortPriceDesc: "Кымбаттан арзанга",
     sortRating: "Рейтинги жогорулар",
     found: "Табылган турлар: {count}",
+    allTours: "Бардык турлар",
     emptyTitle: "Азырынча турлар жок",
     emptyText: "Жакында бул жерде жергиликтүү уюштуруучулардын турлары пайда болот.",
     emptyFiltered: "Сурамыңыз боюнча эч нерсе табылган жок. Чыпкаларды өзгөртүп көрүңүз.",
@@ -224,6 +225,7 @@ export const ky: Dict = {
   },
   seo: {
     home: "Башкы бет",
+    breadcrumbsLabel: "Сиз бул жердесиз",
     som: "сом",
     organizerTitle: "{name}: турлар жана пикирлер | Tourricon",
     organizerDescription:
@@ -375,6 +377,7 @@ export const ky: Dict = {
     },
   },
   tourPage: {
+    moreTours: "Дагы турлар",
     program: "Программа",
     day: "{n}-күн",
     included: "Баага кирет",
