@@ -1109,6 +1109,57 @@ export type Database = {
           },
         ]
       }
+      partners: {
+        Row: {
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          id: string
+          instagram_url: string | null
+          is_active: boolean
+          logo_url: string
+          name: string
+          slug: string
+          sort_order: number
+          telegram_url: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          id?: string
+          instagram_url?: string | null
+          is_active?: boolean
+          logo_url: string
+          name: string
+          slug: string
+          sort_order?: number
+          telegram_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          id?: string
+          instagram_url?: string | null
+          is_active?: boolean
+          logo_url?: string
+          name?: string
+          slug?: string
+          sort_order?: number
+          telegram_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           active_mode: string
@@ -1840,6 +1891,7 @@ export type Database = {
         Returns: Json
       }
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
+      admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
       admin_i18n_reference_check: {
@@ -2053,6 +2105,7 @@ export type Database = {
         Args: { _reason: string; _tour_id: string }
         Returns: undefined
       }
+      admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
       admin_resolve_report: {
         Args: { p_report_id: string }
         Returns: undefined
@@ -2086,6 +2139,10 @@ export type Database = {
           _region_id: string
           _synonyms: string[]
         }
+        Returns: string
+      }
+      admin_save_partner: {
+        Args: { p_data: Json; p_id: string }
         Returns: string
       }
       admin_save_region: {
@@ -2513,6 +2570,9 @@ export type Database = {
           tour_title: string
         }[]
       }
+      partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
+      partner_telegram_ok: { Args: { _url: string }; Returns: boolean }
+      partner_website_ok: { Args: { _url: string }; Returns: boolean }
       purge_demo_data: { Args: never; Returns: Json }
       recalc_ratings: {
         Args: { _organizer_id: string; _tour_id: string }
