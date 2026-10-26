@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
-import { formatNumberIn, formatRatingIn, localePath, useLang, useT } from "@/i18n";
+import { formatNumberIn, formatRatingIn, localePath, routeTo, useLang, useT } from "@/i18n";
 import { trackLiveFeedClick } from "@/lib/analytics";
 import { contestPhotoUrl } from "@/lib/contests";
 import { CARD_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
@@ -105,7 +105,7 @@ export function FeedCommentCard({ comment: c, hidden }: { comment: LiveComment; 
           <p className="truncate text-[14px] font-semibold text-foreground">{c.author_display}</p>
           {/* The whole card opens the tour: the link covers it (after:inset-0). */}
           <Link
-            to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+            to={routeTo(lang, "/tours/$slug")}
             params={{ slug: c.tour_slug }}
             hash="reviews"
             tabIndex={hidden ? -1 : undefined}
@@ -127,7 +127,7 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
   const photo = tour.photos[0] ?? null;
   return (
     <Link
-      to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+      to={routeTo(lang, "/tours/$slug")}
       params={{ slug: tour.slug }}
       tabIndex={hidden ? -1 : undefined}
       onClick={() => trackLiveFeedClick("tour")}

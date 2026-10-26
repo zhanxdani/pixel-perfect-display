@@ -84,6 +84,14 @@ export const en: Dict = {
     cta: "Browse tours",
     destinationsTitle: "Popular destinations",
     reviewsTitle: "What travellers say",
+    sectionTitles: {
+      recommended: "Recommended",
+      top_rated: "Top-rated tours",
+      one_day: "Day trips",
+      near_bishkek: "Near Bishkek",
+      horse: "Horse riding tours",
+      new: "New on Tourricon",
+    },
     toursCount: "{n} {word}",
     reviewAnonymous: "Traveller",
     heroDefault: {
@@ -134,6 +142,11 @@ export const en: Dict = {
     loadError: "Could not load the data.",
     retry: "Try again",
     skipToContent: "Skip to content",
+    pageError: {
+      title: "The page didn't load",
+      text: "Something went wrong. Try reloading the page or go back to the home page.",
+      reload: "Reload",
+    },
   },
   pages: {
     ...ru.pages,

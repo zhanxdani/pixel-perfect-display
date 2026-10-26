@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { accountPath } from "@/components/account/paths";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth, type ActiveMode } from "@/lib/auth";
 import { useSwitchMode } from "@/lib/mode";
 import { firstTabPath, tabTo } from "@/components/app-shell/tabs";
@@ -41,7 +41,7 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
 
   const onSignOut = async () => {
     await signOut();
-    void navigate({ to: lang === "en" ? "/en" : "/" });
+    void navigate({ to: routeTo(lang, "/") });
   };
 
   return (
@@ -86,7 +86,7 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
             <Item to="/organizer/onboarding" icon={UserPlus}>
               {dict.nav.becomeOrganizer}
             </Item>
-            <Item to={lang === "en" ? "/en/for-organizers" : "/for-organizers"} icon={Handshake}>
+            <Item to={routeTo(lang, "/for-organizers")} icon={Handshake}>
               {dict.nav.forOrganizers}
             </Item>
           </>
@@ -116,8 +116,7 @@ function Item({
     | ReturnType<typeof accountPath>
     | "/organizer/plan"
     | "/organizer/onboarding"
-    | "/for-organizers"
-    | "/en/for-organizers"
+    | ReturnType<typeof routeTo<"/for-organizers">>
     | "/admin";
   icon: LucideIcon;
   children: ReactNode;

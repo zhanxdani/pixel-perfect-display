@@ -1,7 +1,6 @@
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { enUS, ru as ruLocale } from "date-fns/locale";
 import { CalendarDays, CircleCheck, Minus, Plus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Field, FormAlert, SubmitButton, TextInput, isEmail } from "@/components/auth/AuthForm";
@@ -15,6 +14,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatNumberIn, useLang, useT } from "@/i18n";
+import { DATE_LOCALES, LONG_DATE_FORMAT } from "@/i18n/dateLocale";
 import { useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
@@ -44,7 +44,7 @@ export function BookingSheet({
   const lang = useLang();
   const dict = useT();
   const t = dict.booking;
-  const dateLocale = lang === "en" ? enUS : ruLocale;
+  const dateLocale = DATE_LOCALES[lang];
   const { user, profile } = useAuth();
   const create = useCreateBooking(lang);
   const max = tour.max_participants ?? DEFAULT_MAX_PARTICIPANTS;
@@ -195,7 +195,7 @@ export function BookingSheet({
                       )}
                     >
                       {date
-                        ? format(date, lang === "en" ? "EEEE, MMMM d, yyyy" : "d MMMM yyyy, EEEE", {
+                        ? format(date, LONG_DATE_FORMAT[lang], {
                             locale: dateLocale,
                           })
                         : t.datePlaceholder}

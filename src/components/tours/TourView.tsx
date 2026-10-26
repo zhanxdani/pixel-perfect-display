@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { TourReviews } from "@/components/reviews/TourReviews";
-import { formatDurationIn, useLang, useT } from "@/i18n";
+import { formatDurationIn, routeTo, useLang, useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +85,7 @@ export function TourView({
           <TranslationNote tour={t} />
           {t.organizer ? (
             <Link
-              to={lang === "en" ? "/en/organizers/$slug" : "/organizers/$slug"}
+              to={routeTo(lang, "/organizers/$slug")}
               params={{ slug: t.organizer.slug }}
               className="mt-2 inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
             >
@@ -161,7 +161,11 @@ export function TourView({
               </p>
             </section>
           ) : null}
-          {t.status === "published" ? <div id="reviews" className="scroll-mt-24"><TourReviews tourId={t.id} /></div> : null}
+          {t.status === "published" ? (
+            <div id="reviews" className="scroll-mt-24">
+              <TourReviews tourId={t.id} />
+            </div>
+          ) : null}
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">

@@ -71,6 +71,15 @@ export const ru = {
     cta: "Смотреть туры",
     destinationsTitle: "Популярные направления",
     reviewsTitle: "Что говорят путешественники",
+    /** Titles of the feed sections by key (get_home_feed has them for ru and en only). */
+    sectionTitles: {
+      recommended: "Рекомендуем",
+      top_rated: "Лучшие туры",
+      one_day: "Однодневные поездки",
+      near_bishkek: "Рядом с Бишкеком",
+      horse: "Конные туры",
+      new: "Новые на Tourricon",
+    },
     toursCount: "{n} {word}",
     reviewAnonymous: "Путешественник",
     heroDefault: {
@@ -121,6 +130,11 @@ export const ru = {
     loadError: "Не удалось загрузить данные.",
     retry: "Повторить",
     skipToContent: "Перейти к содержимому",
+    pageError: {
+      title: "Страница не загрузилась",
+      text: "Что-то пошло не так. Попробуйте обновить страницу или вернитесь на главную.",
+      reload: "Обновить",
+    },
   },
   pages: {
     tours: {

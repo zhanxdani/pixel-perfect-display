@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CircleCheck, CircleAlert, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Panel } from "@/components/contests/ContestBits";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { unsubscribeContestNews } from "@/lib/contests";
 import { accountPath } from "@/components/account/paths";
 
@@ -57,7 +57,7 @@ export function UnsubscribePage({ token }: { token: string | undefined }) {
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
-                to={lang === "en" ? "/en/contests" : "/contests"}
+                to={routeTo(lang, "/contests")}
                 className="inline-flex h-11 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
               >
                 {t.contests}

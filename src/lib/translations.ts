@@ -8,16 +8,20 @@ import type { Lang, TranslationSource } from "@/types/i18n";
 /**
  * Translations written in the organizer cabinet (docs/i18n.md, «Запись
  * переводов»): a tour's texts and the organizer's description in the other
- * site language. Prices, photos, places and dates are shared, so only texts
- * are translated.
+ * site languages (English and Kyrgyz for a Russian original). Prices, photos,
+ * places and dates are shared, so only texts are translated.
  */
 
-/** The language a translation is written in: English for Russian originals, Russian otherwise. */
-export function translationTarget(original: string | null | undefined): Lang {
-  return original === "en" ? "ru" : "en";
-}
-
 const asLang = (v: string | null | undefined): Lang => (v === "en" || v === "ky" ? v : "ru");
+
+/**
+ * The languages a translation can be written in: every site language but the
+ * original, Russian first, then English and Kyrgyz.
+ */
+export function translationTargets(original: string | null | undefined): Lang[] {
+  const o = asLang(original);
+  return (["ru", "en", "ky"] as const).filter((l) => l !== o);
+}
 
 /** Cabinet errors: the Russian text of the error code, or a generic message. */
 export function translationErrorMessage(error: unknown): string {
@@ -62,12 +66,12 @@ const lines = (v: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** The tour's translation into the other language, with its saved days, for the form. */
-export function useTourTranslation(tourId: string) {
+/** The tour's translation into `lang`, with its saved days, for the form. */
+export function useTourTranslation(tourId: string, lang: Lang) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   return useQuery({
-    queryKey: translationKey(uid, tourId),
+    queryKey: [...translationKey(uid, tourId), lang],
     enabled: !!uid,
     queryFn: async (): Promise<TourTranslationData | null> => {
       const { data: tour, error } = await supabase
@@ -79,7 +83,6 @@ export function useTourTranslation(tourId: string) {
       if (error) throw error;
       if (!tour) return null;
       const original = asLang(tour.original_language);
-      const lang = translationTarget(original);
       const days = [...(tour.tour_days ?? [])].sort((a, b) => a.day_number - b.day_number);
 
       const [tr, dayTr] = await Promise.all([
@@ -188,10 +191,9 @@ export type OrganizerTranslationData = {
   is_auto: boolean;
 };
 
-export function useOrganizerTranslation(organizerId: string, originalLanguage: string | null) {
+export function useOrganizerTranslation(organizerId: string, lang: Lang) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
-  const lang = translationTarget(originalLanguage);
   return useQuery({
     queryKey: ["organizer", uid, "profile-translation", organizerId, lang],
     enabled: !!uid,

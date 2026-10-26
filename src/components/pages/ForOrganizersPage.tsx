@@ -7,7 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +19,7 @@ function Cta({ inverted = false, className }: { inverted?: boolean; className?: 
   const { user, profile } = useAuth();
   const isOrganizer = !!profile?.organizer_id;
   const linkProps = !user
-    ? lang === "en"
-      ? ({ to: "/en/register", search: { role: "organizer" } } as const)
-      : ({ to: "/register", search: { role: "organizer" } } as const)
+    ? ({ to: routeTo(lang, "/register"), search: { role: "organizer" } } as const)
     : isOrganizer
       ? ({ to: "/organizer" } as const)
       : ({ to: "/organizer/onboarding" } as const);

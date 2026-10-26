@@ -7,11 +7,10 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
-import { EN_DB_ERRORS } from "@/i18n/errors";
+import { dbErrorByCode } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import { errorCode, errorText } from "@/lib/errors";
 import { untypedSupabase } from "@/lib/tours";
-import type { DbErrorCode } from "@/types/i18n";
 import type {
   ContestCard,
   ContestCommentsPage,
@@ -138,8 +137,8 @@ export function contestErrorMessage(error: unknown, lang: SiteLang): string {
   const code = errorCode(error);
   const generic = dictionary(lang).auth.errors.generic;
   if (!code) return generic;
-  if (lang === "en") return EN_DB_ERRORS[code as DbErrorCode] ?? generic;
-  return errorText(error) || generic;
+  if (lang === "ru") return errorText(error) || generic;
+  return dbErrorByCode(lang, error) ?? (lang === "en" ? generic : errorText(error) || generic);
 }
 
 /** Why the user cannot send an entry (get_contest_page → me.submit_reason). */
@@ -535,7 +534,7 @@ export function useContestLocations() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("locations")
-        .select("id, name_ru, name_en")
+        .select("id, name_ru, name_en, names")
         .order("name_ru");
       if (error) throw error;
       return data;

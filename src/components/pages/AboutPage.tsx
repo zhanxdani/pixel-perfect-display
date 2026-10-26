@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Compass, Mail, MapPin, MessageSquareText, Mountain, Send } from "lucide-react";
 import { MountainsImage } from "@/components/MountainsImage";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 
 const howIcons = [Mountain, Compass, Send, MessageSquareText];
 
@@ -51,13 +51,13 @@ export function AboutPage() {
           </ul>
           <div className="mt-12 flex flex-wrap gap-3">
             <Link
-              to={lang === "en" ? "/en/tours" : "/tours"}
+              to={routeTo(lang, "/tours")}
               className="inline-flex h-12 items-center rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
             >
               {t.toursCta}
             </Link>
             <Link
-              to={lang === "en" ? "/en/for-organizers" : "/for-organizers"}
+              to={routeTo(lang, "/for-organizers")}
               className="inline-flex h-12 items-center rounded-[12px] border border-border bg-card px-6 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
             >
               {t.organizersCta}

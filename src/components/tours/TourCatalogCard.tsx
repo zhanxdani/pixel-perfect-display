@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, MapPin, Sparkles, Star } from "lucide-react";
 import { CardPhotos } from "@/components/tours/CardPhotos";
-import { formatDurationIn, formatNumberIn, formatRatingIn, useLang, useT } from "@/i18n";
+import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import type { CatalogTour } from "@/lib/tours";
 
 export function TourCatalogCard({
@@ -23,7 +23,7 @@ export function TourCatalogCard({
   const t = useT().catalog;
   return (
     <Link
-      to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+      to={routeTo(lang, "/tours/$slug")}
       params={{ slug: tour.slug }}
       onClick={onClick}
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"

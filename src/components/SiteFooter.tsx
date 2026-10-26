@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
-import { useLang, useT, type Dict, type SiteLang } from "@/i18n";
+import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
 const footerColumns = (t: Dict, lang: SiteLang) =>
@@ -8,25 +8,25 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
     {
       title: t.footer.forTourists,
       links: [
-        { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.tours },
-        { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.destinations },
-        { to: lang === "en" ? "/en/contests" : "/contests", label: t.footer.links.contests },
-        { to: lang === "en" ? "/en/about" : "/about", label: t.footer.links.how },
+        { to: routeTo(lang, "/tours"), label: t.footer.links.tours },
+        { to: routeTo(lang, "/tours"), label: t.footer.links.destinations },
+        { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
+        { to: routeTo(lang, "/about"), label: t.footer.links.how },
       ],
     },
     {
       title: t.footer.forOrganizers,
       links: [
         {
-          to: lang === "en" ? "/en/for-organizers" : "/for-organizers",
+          to: routeTo(lang, "/for-organizers"),
           label: t.footer.links.publish,
         },
         {
-          to: lang === "en" ? "/en/for-organizers" : "/for-organizers",
+          to: routeTo(lang, "/for-organizers"),
           label: t.footer.links.pricing,
         },
         {
-          to: lang === "en" ? "/en/register" : "/register",
+          to: routeTo(lang, "/register"),
           label: t.nav.register,
           search: { role: "organizer" },
         },
@@ -35,9 +35,9 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
     {
       title: t.footer.about,
       links: [
-        { to: lang === "en" ? "/en/about" : "/about", label: t.footer.links.aboutUs },
+        { to: routeTo(lang, "/about"), label: t.footer.links.aboutUs },
         {
-          to: lang === "en" ? "/en/about" : "/about",
+          to: routeTo(lang, "/about"),
           label: t.footer.links.contacts,
           hash: "contacts",
         },
@@ -82,13 +82,13 @@ export function SiteFooter() {
           <p>{t.footer.copyright}</p>
           <div className="flex flex-wrap gap-x-6">
             <Link
-              to={lang === "en" ? "/en/terms" : "/terms"}
+              to={routeTo(lang, "/terms")}
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
               {t.footer.terms}
             </Link>
             <Link
-              to={lang === "en" ? "/en/privacy" : "/privacy"}
+              to={routeTo(lang, "/privacy")}
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
               {t.footer.privacy}

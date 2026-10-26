@@ -21,7 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { dictionary, LOCALES } from "@/i18n";
+import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import {
   allowedActions,
@@ -91,14 +91,13 @@ function Details({
     );
   };
 
-  // The message is in the tourist's language when the site has it (English), else Russian.
-  const waLang = b.language === "en" ? "en" : "ru";
-  const waDate = new Intl.DateTimeFormat(LOCALES[waLang], {
+  // The message is in the tourist's language (Russian, English or Kyrgyz).
+  const waLang: SiteLang = isSiteLang(b.language) ? b.language : "ru";
+  const waDate = formatDate(waLang, parseISODate(b.desired_date), {
     day: "numeric",
     month: "long",
     year: "numeric",
   })
-    .format(parseISODate(b.desired_date))
     // "5 октября 2026 г." → drop the trailing "г." so the sentence ends cleanly.
     .replace(/\s*г\.$/, "");
   const wa = whatsappLink(

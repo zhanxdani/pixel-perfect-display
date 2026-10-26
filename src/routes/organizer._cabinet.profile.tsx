@@ -5,6 +5,7 @@ import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileFor
 import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
+import { translationTargets } from "@/lib/translations";
 
 export const Route = createFileRoute("/organizer/_cabinet/profile")({
   head: () => ({
@@ -43,7 +44,13 @@ function OrganizerProfilePage() {
         initial={organizer}
         submitLabel={ru.cabinet.organizer.form.save}
       />
-      <OrganizerTranslationForm key={`${organizer.id}-tr`} organizer={organizer} />
+      {translationTargets(organizer.original_language).map((lang) => (
+        <OrganizerTranslationForm
+          key={`${organizer.id}-${lang}`}
+          organizer={organizer}
+          lang={lang}
+        />
+      ))}
     </div>
   );
 }

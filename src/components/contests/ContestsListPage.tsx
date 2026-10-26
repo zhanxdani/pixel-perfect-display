@@ -3,7 +3,7 @@ import { Gift, Trophy, Users } from "lucide-react";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { count, useLang, useT } from "@/i18n";
+import { count, routeTo, useLang, useT } from "@/i18n";
 import { useContests } from "@/lib/contests";
 import type { ContestCard as Card, ContestFilter } from "@/types/contests";
 import {
@@ -85,7 +85,7 @@ export function ContestCard({ contest: c, eager = false }: { contest: Card; eage
   const t = useT().contests;
   return (
     <Link
-      to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+      to={routeTo(lang, "/contests/$slug")}
       params={{ slug: c.slug }}
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
     >

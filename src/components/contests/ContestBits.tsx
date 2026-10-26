@@ -10,7 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { count, formatNumberIn, LOCALES, localePath, useLang, useT, type SiteLang } from "@/i18n";
+import {
+  count,
+  formatDate,
+  formatNumberIn,
+  localePath,
+  routeTo,
+  useLang,
+  useT,
+  type SiteLang,
+} from "@/i18n";
 import { trackContestLike } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { contestErrorMessage, contestPhotoUrl, useToggleLike } from "@/lib/contests";
@@ -26,10 +35,14 @@ import type {
 /* ---------------- Words and time ---------------- */
 
 export const CONTEST_UNITS = {
-  participant: { ru: ["участник", "участника", "участников"], en: ["participant", "participants"] },
-  day: { ru: ["день", "дня", "дней"], en: ["day", "days"] },
-  hour: { ru: ["час", "часа", "часов"], en: ["hour", "hours"] },
-  minute: { ru: ["минута", "минуты", "минут"], en: ["minute", "minutes"] },
+  participant: {
+    ru: ["участник", "участника", "участников"],
+    en: ["participant", "participants"],
+    ky: "катышуучу",
+  },
+  day: { ru: ["день", "дня", "дней"], en: ["day", "days"], ky: "күн" },
+  hour: { ru: ["час", "часа", "часов"], en: ["hour", "hours"], ky: "саат" },
+  minute: { ru: ["минута", "минуты", "минут"], en: ["minute", "minutes"], ky: "мүнөт" },
 } as const;
 
 /** "3 дня", "5 hours", "12 минут" — what is left until a moment. */
@@ -44,12 +57,12 @@ export function formatLeft(lang: SiteLang, ms: number, lessThanMinute: string): 
 
 /** «5 октября» / "October 5" (Bishkek time), optionally with the time. */
 export function formatBishkek(lang: SiteLang, iso: string, withTime = false): string {
-  return new Intl.DateTimeFormat(LOCALES[lang], {
+  return formatDate(lang, new Date(iso), {
     day: "numeric",
     month: "long",
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
     timeZone: "Asia/Bishkek",
-  }).format(new Date(iso));
+  });
 }
 
 /** The current time, updated every minute; null on the server and before the first render. */
@@ -265,14 +278,14 @@ export function AuthLinks({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
       <Link
-        to={lang === "en" ? "/en/login" : "/login"}
+        to={routeTo(lang, "/login")}
         search={search}
         className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
       >
         {t.login}
       </Link>
       <Link
-        to={lang === "en" ? "/en/register" : "/register"}
+        to={routeTo(lang, "/register")}
         search={search}
         className="inline-flex h-11 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
       >

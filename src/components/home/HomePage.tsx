@@ -59,7 +59,7 @@ function HomeFeedSections() {
   const tourSection = (s: (typeof sections)[number]) => (
     <CarouselSection
       key={s.key}
-      title={s.title}
+      title={t.home.sectionTitles[s.key] ?? s.title}
       sectionKey={s.key}
       seeAllHref={`${localePath(lang, "/tours")}?${s.see_all_query}`}
       items={s.items}

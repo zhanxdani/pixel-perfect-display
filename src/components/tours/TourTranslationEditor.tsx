@@ -19,12 +19,21 @@ const t = ru.tourEditor;
 const tr = ru.tourEditor.translation;
 
 /**
- * The tour's texts in the other site language (upsert_tour_translation).
- * Only texts: price, photos, places and the rest come from the main version.
- * The original is shown under every field.
+ * The tour's texts in another site language (upsert_tour_translation): one
+ * editor per language, each in its own tab. Only texts: price, photos,
+ * places and the rest come from the main version. The original is shown
+ * under every field.
  */
-export function TourTranslationEditor({ tourId, status }: { tourId: string; status: string }) {
-  const translation = useTourTranslation(tourId);
+export function TourTranslationEditor({
+  tourId,
+  lang,
+  status,
+}: {
+  tourId: string;
+  lang: Lang;
+  status: string;
+}) {
+  const translation = useTourTranslation(tourId, lang);
   if (translation.isPending) return <LoadingBlock />;
   if (translation.isError || !translation.data) {
     return <ErrorBlock onRetry={() => void translation.refetch()} />;
@@ -56,6 +65,8 @@ function TranslationForm({
 
   const lang = data.lang;
   const original = data.original_language;
+  // Every language's form is on the page at once: ids carry the language.
+  const id = (name: string) => `tt-${lang}-${name}`;
   const published = status === "published" || status === "hidden";
   const busy = save.isPending || remove.isPending;
 
@@ -130,9 +141,9 @@ function TranslationForm({
       </div>
 
       <Section title={t.sections.main}>
-        <Field id="tt-title" label={t.title} error={titleError ?? undefined}>
+        <Field id={id("title")} label={t.title} error={titleError ?? undefined}>
           <TextInput
-            id="tt-title"
+            id={id("title")}
             value={draft.title}
             maxLength={120}
             onChange={(e) => set("title", e.target.value)}
@@ -140,9 +151,9 @@ function TranslationForm({
           />
           <Original lang={original} text={o?.title} />
         </Field>
-        <Field id="tt-short" label={t.shortDescription}>
+        <Field id={id("short")} label={t.shortDescription}>
           <textarea
-            id="tt-short"
+            id={id("short")}
             rows={2}
             maxLength={300}
             value={draft.short_description}
@@ -151,9 +162,9 @@ function TranslationForm({
           />
           <Original lang={original} text={o?.short_description} />
         </Field>
-        <Field id="tt-descr" label={t.description}>
+        <Field id={id("descr")} label={t.description}>
           <textarea
-            id="tt-descr"
+            id={id("descr")}
             rows={7}
             maxLength={5000}
             value={draft.description}
@@ -162,9 +173,9 @@ function TranslationForm({
           />
           <Original lang={original} text={o?.description} />
         </Field>
-        <Field id="tt-req" label={t.requirements}>
+        <Field id={id("req")} label={t.requirements}>
           <textarea
-            id="tt-req"
+            id={id("req")}
             rows={3}
             maxLength={2000}
             value={draft.requirements}
@@ -187,18 +198,18 @@ function TranslationForm({
             <legend className="px-1 text-[15px] font-semibold text-foreground" lang="ru">
               {tr.day.replace("{n}", String(day.day_number))}
             </legend>
-            <Field id={`tt-day-${day.id}-title`} label={t.dayTitle}>
+            <Field id={id(`day-${day.id}-title`)} label={t.dayTitle}>
               <TextInput
-                id={`tt-day-${day.id}-title`}
+                id={id(`day-${day.id}-title`)}
                 value={day.title}
                 maxLength={200}
                 onChange={(e) => setDay(i, { title: e.target.value })}
               />
               <Original lang={original} text={day.original_title} />
             </Field>
-            <Field id={`tt-day-${day.id}-descr`} label={t.dayDescription}>
+            <Field id={id(`day-${day.id}-descr`)} label={t.dayDescription}>
               <textarea
-                id={`tt-day-${day.id}-descr`}
+                id={id(`day-${day.id}-descr`)}
                 rows={3}
                 maxLength={3000}
                 value={day.description}
@@ -220,9 +231,9 @@ function TranslationForm({
               ["what_to_bring", t.whatToBring],
             ] as const
           ).map(([key, label]) => (
-            <Field key={key} id={`tt-${key}`} label={label} hint={t.listHint}>
+            <Field key={key} id={id(key)} label={label} hint={t.listHint}>
               <textarea
-                id={`tt-${key}`}
+                id={id(key)}
                 rows={5}
                 value={draft[key]}
                 onChange={(e) => set(key, e.target.value)}

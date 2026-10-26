@@ -15,7 +15,7 @@ import {
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { supabase } from "@/integrations/supabase/client";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { cabinetPath, useAuth } from "@/lib/auth";
 
 type Errors = Partial<Record<"email" | "password", string>>;
@@ -49,18 +49,13 @@ export function LoginPage() {
     } else if (fromConfirm && profile) {
       const wantsOrganizer = user.user_metadata?.["initial_mode"] === "organizer";
       void navigate({
-        to:
-          wantsOrganizer && !profile.organizer_id
-            ? "/organizer/onboarding"
-            : lang === "en"
-              ? "/en"
-              : "/",
+        to: wantsOrganizer && !profile.organizer_id ? "/organizer/onboarding" : routeTo(lang, "/"),
         replace: true,
       });
     } else if (profile) {
       void navigate({ to: cabinetPath(profile, lang), replace: true });
     } else {
-      void navigate({ to: lang === "en" ? "/en" : "/", replace: true });
+      void navigate({ to: routeTo(lang, "/"), replace: true });
     }
   }, [authLoading, user, profile, redirect, navigate, fromConfirm, lang]);
 
@@ -126,7 +121,7 @@ export function LoginPage() {
               />
             </Field>
             <Link
-              to={lang === "en" ? "/en/forgot-password" : "/forgot-password"}
+              to={routeTo(lang, "/forgot-password")}
               className="inline-flex min-h-10 items-center self-end text-[14px] font-semibold text-primary hover:underline"
             >
               {dict.auth.login.forgot}
@@ -138,7 +133,7 @@ export function LoginPage() {
           <p className="text-center text-[15px] text-muted-foreground">
             {dict.auth.login.noAccount}{" "}
             <Link
-              to={lang === "en" ? "/en/register" : "/register"}
+              to={routeTo(lang, "/register")}
               search={redirect ? { redirect } : {}}
               className="font-semibold text-primary hover:underline"
             >

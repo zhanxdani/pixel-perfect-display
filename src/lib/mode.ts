@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth, type ActiveMode } from "@/lib/auth";
 import { errorText } from "@/lib/errors";
 import type { FileRouteTypes } from "@/routeTree.gen";
@@ -33,9 +33,7 @@ export function useSwitchMode() {
         await refreshProfile();
         void qc.invalidateQueries();
         await navigate({
-          to:
-            to ??
-            (mode === "organizer" ? "/organizer" : lang === "en" ? "/en/account" : "/account"),
+          to: to ?? (mode === "organizer" ? "/organizer" : routeTo(lang, "/account")),
         });
         toast.success(mode === "organizer" ? t.nowOrganizer : t.nowTourist);
       } catch (err) {

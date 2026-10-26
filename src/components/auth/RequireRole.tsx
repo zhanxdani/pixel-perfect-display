@@ -3,13 +3,13 @@ import { Ban, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { cabinetPath, useAuth } from "@/lib/auth";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 
 /**
  * Client-side route guard. The session lives in browser storage, so the check
- * runs after hydration: guests go to /login or /en/login (and come back
- * afterwards), users with another role go to their own cabinet, blocked users
- * see a notice.
+ * runs after hydration: guests go to the sign-in page in the page's language
+ * (and come back afterwards), users with another role go to their own
+ * cabinet, blocked users see a notice.
  */
 type Need = "user" | "organizer" | "admin";
 
@@ -37,7 +37,7 @@ export function RequireRole({ need, children }: { need: Need; children: ReactNod
     redirected.current = true;
     if (!user) {
       void navigate({
-        to: lang === "en" ? "/en/login" : "/login",
+        to: routeTo(lang, "/login"),
         search: { redirect: href },
         replace: true,
       });
@@ -47,7 +47,7 @@ export function RequireRole({ need, children }: { need: Need; children: ReactNod
         void navigate({ to: "/organizer/onboarding", replace: true });
       } else {
         void navigate({
-          to: profile ? cabinetPath(profile, lang) : lang === "en" ? "/en" : "/",
+          to: profile ? cabinetPath(profile, lang) : routeTo(lang, "/"),
           replace: true,
         });
       }
@@ -79,7 +79,7 @@ export function RequireRole({ need, children }: { need: Need; children: ReactNod
             type="button"
             // Leave the guarded page first, so the guard does not send the
             // signed-out user to /login.
-            onClick={() => void navigate({ to: lang === "en" ? "/en" : "/" }).then(signOut)}
+            onClick={() => void navigate({ to: routeTo(lang, "/") }).then(signOut)}
             className="mt-6 inline-flex h-11 items-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >
             {b.logout}

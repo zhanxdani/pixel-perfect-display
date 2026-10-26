@@ -4,11 +4,15 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { ReportDialog } from "@/components/reviews/ReportDialog";
-import { count, formatDateIn, useLang, useT } from "@/i18n";
+import { count, formatDateIn, LOCALES, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyReportedReviewIds, useTourReviews } from "@/lib/reviews";
 
-const REVIEW_UNIT = { ru: ["отзыв", "отзыва", "отзывов"], en: ["review", "reviews"] } as const;
+const REVIEW_UNIT = {
+  ru: ["отзыв", "отзыва", "отзывов"],
+  en: ["review", "reviews"],
+  ky: "пикир",
+} as const;
 
 /** Published reviews of a tour; signed-in visitors can report a review. */
 export function TourReviews({ tourId }: { tourId: string }) {
@@ -30,7 +34,7 @@ export function TourReviews({ tourId }: { tourId: string }) {
         {list.length > 0 ? (
           <span className="inline-flex items-center gap-1.5 text-[17px] font-semibold text-foreground">
             <Star className="h-5 w-5 fill-rating text-rating" />
-            {avg.toLocaleString(lang === "en" ? "en-US" : "ru-RU", {
+            {avg.toLocaleString(LOCALES[lang], {
               minimumFractionDigits: 1,
               maximumFractionDigits: 1,
             })}

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
-import { count, formatDateIn, useLang, useT, UNITS } from "@/i18n";
+import { count, formatDateIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import { getImageUrl, getSrcSet, CARD_IMAGE_WIDTHS } from "@/lib/images";
 import type { CatalogTour } from "@/lib/tours";
@@ -52,7 +52,7 @@ export function DestinationTile({ d }: { d: Destination }) {
   const lang = useLang();
   return (
     <Link
-      to={lang === "en" ? "/en/tours" : "/tours"}
+      to={routeTo(lang, "/tours")}
       search={{ q: d.name }}
       className="group relative block aspect-[3/4] overflow-hidden rounded-[16px] bg-muted"
     >
@@ -87,7 +87,7 @@ export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
     <article className="flex h-full flex-col gap-4 rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
       <div
         className="flex gap-0.5"
-        aria-label={lang === "en" ? `${r.rating} out of 5` : `${r.rating} из 5`}
+        aria-label={t.home.liveFeed.rating.replace("{rating}", String(r.rating))}
       >
         {Array.from({ length: 5 }, (_, i) => (
           <Star
@@ -116,7 +116,7 @@ export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
         </div>
       </div>
       <Link
-        to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+        to={routeTo(lang, "/tours/$slug")}
         params={{ slug: r.tour_slug }}
         hash="reviews"
         className="truncate text-[14px] font-semibold text-primary hover:underline"

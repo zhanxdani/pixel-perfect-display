@@ -3,7 +3,7 @@
  *
  * Every error a person can see starts with a stable code («own_tour_booking:
  * Нельзя оставить заявку на собственный тур»). Russian pages keep showing the
- * messages they always did (per-function maps by `hint`); other languages
+ * messages they always did (per-function maps by `hint`); English and Kyrgyz
  * translate by the code, then by the hint, then fall back to a generic text.
  */
 import type { SiteLang } from "@/i18n";
@@ -180,10 +180,100 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   instagram_taken: "This Instagram handle is already used by another account.",
 };
 
+/**
+ * Kyrgyz texts of the codes a visitor can meet on the Kyrgyz site: sign-in,
+ * requests, reviews, reports, contests. The tour operator's cabinet and the
+ * admin panel are Russian only; a code missing here shows the Russian text.
+ */
+export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
+  auth_required: "Сайтка кириңиз.",
+  account_blocked: "Аккаунтуңуз бөгөттөлгөн.",
+  invalid_language: "Белгисиз тил.",
+  invalid_mode: "Белгисиз режим.",
+  mode_not_organizer: "Уюштуруучу режими уюштуруучу профилин түзгөндөн кийин ачылат.",
+  organizer_required: "Уюштуруучу профили керек.",
+  organizer_exists: "Сизде уюштуруучу профили бар.",
+  email_not_confirmed: "Адегенде электрондук почтаңызды ырастаңыз.",
+  tour_unavailable: "Бул тур азыр өтүнмө кабыл албайт.",
+  own_tour_booking: "Өз туруңузга өтүнмө калтыра албайсыз.",
+  booking_invalid_name: "Атыңызды жазыңыз.",
+  booking_invalid_phone: "Телефон номерин текшериңиз.",
+  booking_invalid_email: "Электрондук почтаны текшериңиз.",
+  booking_invalid_date: "Эртеңки же андан кийинки күндү тандаңыз.",
+  booking_invalid_participants: "Катышуучулардын мындай санына болбойт.",
+  booking_comment_too_long: "Комментарий өтө узун.",
+  booking_duplicate: "Бул турга өтүнмө жөнөткөнсүз.",
+  booking_not_found: "Өтүнмө табылган жок.",
+  own_tour_booking_status: "Бир өтүнмөдө саякатчы да, уюштуруучу да боло албайсыз.",
+  booking_transition_not_allowed: "Бул аракет азыр жеткиликсиз. Баракты жаңыртыңыз.",
+  booking_too_early: "Турду тандалган күндөн мурда белгилөөгө болбойт.",
+  booking_reason_required: "Себебин жазыңыз.",
+  booking_reason_too_long: "Себеп өтө узун.",
+  review_booking_not_found: "Өтүнмө табылган жок.",
+  own_tour_review: "Өз туруңузга пикир калтыра албайсыз.",
+  review_not_completed: "Пикирди тур өткөндөн кийин гана калтырууга болот.",
+  review_too_late: "Пикир жазуу мөөнөтү өтүп кеткен.",
+  review_duplicate: "Бул сапарга пикир калтыргансыз.",
+  review_invalid_rating: "Бирден бешке чейин баа тандаңыз.",
+  review_invalid_text: "Пикирдин узундугу 20–2000 белги болушу керек.",
+  review_not_found: "Пикир табылган жок.",
+  review_edit_too_late: "Бул пикирди түзөтүү мөөнөтү өтүп кеткен.",
+  reply_duplicate: "Бул пикирге жооп берилген.",
+  reply_invalid_text: "Жооптун узундугу 1–1000 белги болушу керек.",
+  report_invalid_reason: "Себепти тандаңыз.",
+  report_comment_required: "Эмне туура эмес экенин жазыңыз.",
+  report_comment_too_long: "Комментарий өтө узун.",
+  report_duplicate: "Бул пикирге даттануу жөнөткөнсүз.",
+  tour_not_found: "Тур табылган жок.",
+  admin_account_delete: "Администратордун аккаунтун бул жерден өчүрүүгө болбойт.",
+  user_not_found: "Колдонуучу табылган жок.",
+  contest_not_found: "Сынак табылган жок.",
+  contest_entry_not_found: "Сынактык иш табылган жок.",
+  contest_comment_not_found: "Комментарий табылган жок.",
+  contest_report_not_found: "Даттануу табылган жок.",
+  contest_not_accepting: "Азыр иштер кабыл алынбайт.",
+  contest_voting_closed: "Азыр добуш берүү жабык.",
+  contest_entry_limit: "Бул сынакка уруксат берилген иштердин баарын жөнөткөнсүз.",
+  contest_instagram_required: "Профилиңизге Instagram аккаунтуңузду кошуңуз.",
+  contest_post_required: "Instagram'дагы постуңуздун шилтемесин кошуңуз.",
+  contest_post_invalid: "Шилтеме Instagram'дагы постко же Reels'ке алып барышы керек.",
+  contest_photo_invalid: "Сүрөт табылган жок. Аны кайра жүктөңүз.",
+  contest_photo_too_small: "Сүрөт бул сынак үчүн өтө кичине.",
+  contest_consent_required: "Сынактын эрежелерин жана сүрөттүн лицензиясын кабыл алыңыз.",
+  contest_adult_required: "18 жашка толгонуңузду ырастаңыз.",
+  contest_location_invalid: "Жер табылган жок.",
+  contest_invalid_text: "Тексттин узундугун текшериңиз.",
+  contest_entry_not_editable: "Бул ишти азыр өзгөртүүгө болбойт.",
+  contest_own_entry: "Өз ишиңизге добуш бере албайсыз.",
+  contest_account_too_new: "Аккаунтуңуз бул сынакта добуш берүү үчүн өтө жаңы.",
+  contest_like_limit: "Бул сынактагы бардык добуштарыңызды колдондуңуз.",
+  contest_rate_limited: "Өтө тез. Бир аздан кийин кайра аракет кылыңыз.",
+  contest_banned: "Сынактарга катыша албайсыз.",
+  contest_comments_disabled: "Бул жерде комментарийлер жабык.",
+  contest_comment_edit_too_late: "Комментарийди 15 мүнөттүн ичинде гана түзөтүүгө болот.",
+  contest_report_invalid: "Даттануунун себебин тандаңыз.",
+  contest_report_duplicate: "Буга даттануу жөнөткөнсүз.",
+  instagram_invalid: "Instagram аккаунтунун атын текшериңиз.",
+  instagram_taken: "Бул Instagram аккаунту башка колдонуучуга байланган.",
+};
+
+const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {
+  en: EN_DB_ERRORS,
+  ky: KY_DB_ERRORS,
+};
+
 const GENERIC: Record<SiteLang, string> = {
   ru: "Что-то пошло не так. Попробуйте ещё раз.",
   en: "Something went wrong. Please try again.",
+  ky: "Бир нерсе туура эмес болуп калды. Кайра аракет кылыңыз.",
 };
+
+/** The text of a stable error code in a language other than Russian, if there is one. */
+export function dbErrorByCode(lang: SiteLang, error: unknown): string | null {
+  if (lang === "ru") return null;
+  const code = errorCode(error) as DbErrorCode | null;
+  return (code && BY_CODE[lang][code]) || null;
+}
 
 /**
  * The message for a database error: Russian — by hint (as always); other
@@ -197,6 +287,5 @@ export function dbErrorMessage(
 ): string {
   const hint = (error as { hint?: string } | null)?.hint ?? "";
   if (lang === "ru") return byHint[hint] ?? generic;
-  const code = errorCode(error) as DbErrorCode | null;
-  return (code && EN_DB_ERRORS[code]) || byHint[hint] || generic;
+  return dbErrorByCode(lang, error) || byHint[hint] || generic;
 }
