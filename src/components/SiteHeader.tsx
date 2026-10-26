@@ -1,5 +1,17 @@
 import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { ArrowLeft, Check, LayoutDashboard, LogOut, Menu, Shield, UserPlus, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Shield,
+  Smartphone,
+  Ticket,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { TABS, activeTabIndex, isTabRoot, tabTo } from "@/components/app-shell/tabs";
 import { Logo } from "@/components/Logo";
@@ -26,7 +38,8 @@ import { cn, nameInitials } from "@/lib/utils";
 const navLinks = (t: Dict, lang: SiteLang) =>
   [
     { to: routeTo(lang, "/tours"), label: t.nav.tours },
-    { to: routeTo(lang, "/tours"), label: t.nav.destinations, hash: "destinations" },
+    // «Сервисы» opens eSIM Travel and Buy Tickets (docs/extra.md); on phones they are in the menu.
+    { to: routeTo(lang, "/esim"), label: t.nav.services, services: true },
     { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
     { to: routeTo(lang, "/for-organizers"), label: t.nav.forOrganizers },
   ] as const;
@@ -159,25 +172,29 @@ export function SiteHeader() {
     >
       <EmailConfirmBanner />
       <div className="container-page grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:h-20">
-        <div className="flex min-w-0 items-center gap-10">
+        <div className="flex min-w-0 items-center gap-6 lg:gap-10">
           {nested ? <BackTitle inverted={transparent} /> : null}
           <Logo inverted={transparent} className={nested ? "hidden md:inline-flex" : ""} />
-          <nav className="hidden items-center gap-8 md:flex">
-            {links.map((link) => (
-              <Link
-                key={link.label}
-                to={link.to}
-                className={cn(
-                  "text-[15px] font-medium transition-colors duration-150",
-                  transparent
-                    ? "text-primary-foreground/90 hover:text-primary-foreground"
-                    : "text-muted-foreground hover:text-primary",
-                )}
-              >
-                {link.label}
-                {"contests" in link && contestLive ? <LiveDot /> : null}
-              </Link>
-            ))}
+          <nav className="hidden items-center gap-5 md:flex lg:gap-8">
+            {links.map((link) =>
+              "services" in link ? (
+                <ServicesMenu key={link.label} transparent={transparent} />
+              ) : (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  className={cn(
+                    "whitespace-nowrap text-[14px] font-medium transition-colors duration-150 lg:text-[15px]",
+                    transparent
+                      ? "text-primary-foreground/90 hover:text-primary-foreground"
+                      : "text-muted-foreground hover:text-primary",
+                  )}
+                >
+                  {link.label}
+                  {"contests" in link && contestLive ? <LiveDot /> : null}
+                </Link>
+              ),
+            )}
           </nav>
         </div>
 
@@ -251,19 +268,30 @@ export function SiteHeader() {
       {open ? (
         <div className="border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
-            {links.map((link) => (
-              <Link
-                key={link.label}
-                to={link.to}
-                className="py-3 text-[17px] font-medium text-foreground transition-colors duration-150 hover:text-primary"
-              >
-                {link.label}
-                {"contests" in link && contestLive ? <LiveDot /> : null}
+            {links
+              .filter((link) => !("services" in link))
+              .map((link) => (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  className="py-3 text-[17px] font-medium text-foreground transition-colors duration-150 hover:text-primary"
+                >
+                  {link.label}
+                  {"contests" in link && contestLive ? <LiveDot /> : null}
+                </Link>
+              ))}
+            {/* eSIM Travel and Buy Tickets in one row above «Войти» (docs/extra.md). */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Link to={routeTo(lang, "/esim")} className={serviceButtonClass}>
+                {t.extra.esim}
               </Link>
-            ))}
+              <Link to={routeTo(lang, "/tickets")} className={serviceButtonClass}>
+                {t.extra.tickets}
+              </Link>
+            </div>
             <Link
               to={routeTo(lang, "/login")}
-              className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
+              className="mt-2 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
             >
               {t.nav.login}
             </Link>
@@ -382,6 +410,51 @@ function UserMenu({
         >
           <LogOut className="h-4 w-4" />
           {t.nav.logout}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** eSIM Travel and Buy Tickets in the phone menu: the look of «Войти». */
+const serviceButtonClass =
+  "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[12px] bg-primary px-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
+
+/** «Сервисы» in the header (docs/extra.md): opens eSIM Travel and Buy Tickets. */
+function ServicesMenu({ transparent }: { transparent: boolean }) {
+  const lang = useLang();
+  const t = useT();
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        className={cn(
+          "inline-flex items-center gap-1 whitespace-nowrap rounded-[8px] text-[14px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 lg:text-[15px]",
+          transparent
+            ? "text-primary-foreground/90 hover:text-primary-foreground focus-visible:outline-primary-foreground"
+            : "text-muted-foreground hover:text-primary focus-visible:outline-primary data-[state=open]:text-primary",
+        )}
+      >
+        {t.nav.services}
+        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-52 rounded-[12px] p-1.5">
+        <DropdownMenuItem asChild>
+          <Link
+            to={routeTo(lang, "/esim")}
+            className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[15px]"
+          >
+            <Smartphone className="h-4 w-4 text-primary" />
+            {t.extra.esim}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
+            to={routeTo(lang, "/tickets")}
+            className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[15px]"
+          >
+            <Ticket className="h-4 w-4 text-primary" />
+            {t.extra.tickets}
+          </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,4 +1,4 @@
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 
 export function PlaceholderPage({
   title,
@@ -9,6 +9,7 @@ export function PlaceholderPage({
   description?: string;
   eyebrow?: string;
 }) {
+  const t = useT();
   return (
     <div className="container-page section-y">
       <div className="max-w-2xl">
@@ -18,7 +19,7 @@ export function PlaceholderPage({
           <p className="mt-5 text-[17px] text-muted-foreground">{description}</p>
         ) : null}
         <p className="mt-10 inline-flex rounded-[12px] border border-border bg-card px-4 py-3 text-[15px] font-medium text-muted-foreground">
-          {ru.common.inDevelopment}
+          {t.common.inDevelopment}
         </p>
       </div>
     </div>

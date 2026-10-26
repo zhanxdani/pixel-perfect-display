@@ -21,8 +21,9 @@ export const ky: Dict = {
   nav: {
     /** The language menu (the globe in the header). */
     language: "Тил",
+    /** eSIM Travel and Buy Tickets (docs/extra.md). */
+    services: "Кызматтар",
     tours: "Турлар",
-    destinations: "Багыттар",
     contests: "Сынактар",
     forOrganizers: "Уюштуруучуларга",
     login: "Кирүү",
@@ -1192,6 +1193,25 @@ export const ky: Dict = {
       aboutUs: "Биз жөнүндө",
       contacts: "Байланыштар",
       partners: "Өнөктөштөр",
+    },
+  },
+  /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
+  extra: {
+    label: "EXTRA",
+    esim: "eSIM Travel",
+    tickets: "Buy Tickets",
+    esimPage: {
+      title: "eSIM Travel",
+      lead: "Саякатта мобилдик интернет: Кыргызстан жана башка өлкөлөр үчүн eSIM — SIM-картасыз жана роумингсиз. Жакында бул жерден пакет тандап, сатып алгандан кийин дароо eSIM ала аласыз.",
+      seoTitle: "eSIM Travel — саякатта интернет | Tourricon",
+      seoDescription:
+        "Кыргызстан жана дүйнө боюнча саякат үчүн eSIM: SIM-картасыз жана роумингсиз мобилдик интернет. Жакында Tourricon'до.",
+    },
+    ticketsPage: {
+      title: "Buy Tickets",
+      lead: "Саякат үчүн билеттер — жакында Tourricon'до.",
+      seoTitle: "Buy Tickets — саякат үчүн билеттер | Tourricon",
+      seoDescription: "Кыргызстан боюнча саякат үчүн билет сатып алуу — жакында Tourricon'до.",
     },
   },
 };

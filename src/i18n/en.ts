@@ -19,8 +19,9 @@ export const en: Dict = {
   nav: {
     /** The language menu (the globe in the header). */
     language: "Language",
+    /** eSIM Travel and Buy Tickets (docs/extra.md). */
+    services: "Services",
     tours: "Tours",
-    destinations: "Destinations",
     contests: "Contests",
     forOrganizers: "For tour operators",
     login: "Sign in",
@@ -1187,6 +1188,25 @@ export const en: Dict = {
       aboutUs: "About us",
       contacts: "Contacts",
       partners: "Partners",
+    },
+  },
+  /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
+  extra: {
+    label: "EXTRA",
+    esim: "eSIM Travel",
+    tickets: "Buy Tickets",
+    esimPage: {
+      title: "eSIM Travel",
+      lead: "Mobile internet for your trip: an eSIM for Kyrgyzstan and other countries — no SIM card, no roaming. Soon you will be able to pick a data plan here and get your eSIM right after buying it.",
+      seoTitle: "eSIM Travel — mobile internet for your trip | Tourricon",
+      seoDescription:
+        "eSIM for travelling in Kyrgyzstan and around the world: mobile data with no SIM card and no roaming. Coming soon to Tourricon.",
+    },
+    ticketsPage: {
+      title: "Buy Tickets",
+      lead: "Tickets for your trips — coming soon to Tourricon.",
+      seoTitle: "Buy Tickets — tickets for your trips | Tourricon",
+      seoDescription: "Buying tickets for trips in Kyrgyzstan — coming soon to Tourricon.",
     },
   },
 };

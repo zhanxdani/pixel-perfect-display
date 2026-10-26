@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
@@ -27,6 +28,7 @@ import { Route as SitemapPartnersDotxmlRouteImport } from './routes/sitemap-part
 import { Route as SitemapToursDotxmlRouteImport } from './routes/sitemap-tours[.]xml'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TicketsRouteImport } from './routes/tickets'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
 import { Route as AccountCompletedRouteImport } from './routes/account.completed'
@@ -47,6 +49,7 @@ import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
+import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
 import { Route as EnLoginRouteImport } from './routes/en.login'
@@ -54,9 +57,11 @@ import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
 import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
+import { Route as EnTicketsRouteImport } from './routes/en.tickets'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
 import { Route as KyAboutRouteImport } from './routes/ky.about'
 import { Route as KyAccountRouteImport } from './routes/ky.account'
+import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
 import { Route as KyLoginRouteImport } from './routes/ky.login'
@@ -64,6 +69,7 @@ import { Route as KyPrivacyRouteImport } from './routes/ky.privacy'
 import { Route as KyRegisterRouteImport } from './routes/ky.register'
 import { Route as KyResetPasswordRouteImport } from './routes/ky.reset-password'
 import { Route as KyTermsRouteImport } from './routes/ky.terms'
+import { Route as KyTicketsRouteImport } from './routes/ky.tickets'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
@@ -143,6 +149,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EsimRoute = EsimRouteImport.update({
+  id: '/esim',
+  path: '/esim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForOrganizersRoute = ForOrganizersRouteImport.update({
   id: '/for-organizers',
   path: '/for-organizers',
@@ -211,6 +222,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TicketsRoute = TicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
@@ -313,6 +329,11 @@ const EnAccountRoute = EnAccountRouteImport.update({
   path: '/en/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnEsimRoute = EnEsimRouteImport.update({
+  id: '/en/esim',
+  path: '/en/esim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnForOrganizersRoute = EnForOrganizersRouteImport.update({
   id: '/en/for-organizers',
   path: '/en/for-organizers',
@@ -348,6 +369,11 @@ const EnTermsRoute = EnTermsRouteImport.update({
   path: '/en/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnTicketsRoute = EnTicketsRouteImport.update({
+  id: '/en/tickets',
+  path: '/en/tickets',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KyIndexRoute = KyIndexRouteImport.update({
   id: '/ky/',
   path: '/ky/',
@@ -361,6 +387,11 @@ const KyAboutRoute = KyAboutRouteImport.update({
 const KyAccountRoute = KyAccountRouteImport.update({
   id: '/ky/account',
   path: '/ky/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyEsimRoute = KyEsimRouteImport.update({
+  id: '/ky/esim',
+  path: '/ky/esim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyForOrganizersRoute = KyForOrganizersRouteImport.update({
@@ -396,6 +427,11 @@ const KyResetPasswordRoute = KyResetPasswordRouteImport.update({
 const KyTermsRoute = KyTermsRouteImport.update({
   id: '/ky/terms',
   path: '/ky/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyTicketsRoute = KyTicketsRouteImport.update({
+  id: '/ky/tickets',
+  path: '/ky/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
@@ -702,6 +738,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -716,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/tickets': typeof TicketsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
@@ -732,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
@@ -739,8 +778,10 @@ export interface FileRoutesByFullPath {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/tickets': typeof EnTicketsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/login': typeof KyLoginRoute
@@ -748,6 +789,7 @@ export interface FileRoutesByFullPath {
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
+  '/ky/tickets': typeof KyTicketsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
@@ -814,6 +856,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -828,6 +871,7 @@ export interface FileRoutesByTo {
   '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/tickets': typeof TicketsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
@@ -843,6 +887,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
+  '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
@@ -850,7 +895,9 @@ export interface FileRoutesByTo {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/tickets': typeof EnTicketsRoute
   '/ky/about': typeof KyAboutRoute
+  '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/login': typeof KyLoginRoute
@@ -858,6 +905,7 @@ export interface FileRoutesByTo {
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
+  '/ky/tickets': typeof KyTicketsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
@@ -926,6 +974,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -940,6 +989,7 @@ export interface FileRoutesById {
   '/sitemap-tours.xml': typeof SitemapToursDotxmlRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/tickets': typeof TicketsRoute
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
@@ -956,6 +1006,7 @@ export interface FileRoutesById {
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
@@ -963,8 +1014,10 @@ export interface FileRoutesById {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/en/tickets': typeof EnTicketsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/login': typeof KyLoginRoute
@@ -972,6 +1025,7 @@ export interface FileRoutesById {
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
+  '/ky/tickets': typeof KyTicketsRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -1043,6 +1097,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/esim'
     | '/for-organizers'
     | '/forgot-password'
     | '/login'
@@ -1057,6 +1112,7 @@ export interface FileRouteTypes {
     | '/sitemap-tours.xml'
     | '/sitemap.xml'
     | '/terms'
+    | '/tickets'
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
@@ -1073,6 +1129,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/en/about'
     | '/en/account'
+    | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
@@ -1080,8 +1137,10 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/en/tickets'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
     | '/ky/login'
@@ -1089,6 +1148,7 @@ export interface FileRouteTypes {
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
+    | '/ky/tickets'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
@@ -1155,6 +1215,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/esim'
     | '/for-organizers'
     | '/forgot-password'
     | '/login'
@@ -1169,6 +1230,7 @@ export interface FileRouteTypes {
     | '/sitemap-tours.xml'
     | '/sitemap.xml'
     | '/terms'
+    | '/tickets'
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
@@ -1184,6 +1246,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/contests/$slug'
     | '/en/about'
+    | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
@@ -1191,7 +1254,9 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/en/tickets'
     | '/ky/about'
+    | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
     | '/ky/login'
@@ -1199,6 +1264,7 @@ export interface FileRouteTypes {
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
+    | '/ky/tickets'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
@@ -1266,6 +1332,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/esim'
     | '/for-organizers'
     | '/forgot-password'
     | '/login'
@@ -1280,6 +1347,7 @@ export interface FileRouteTypes {
     | '/sitemap-tours.xml'
     | '/sitemap.xml'
     | '/terms'
+    | '/tickets'
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
@@ -1296,6 +1364,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/en/about'
     | '/en/account'
+    | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
@@ -1303,8 +1372,10 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/en/tickets'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
     | '/ky/login'
@@ -1312,6 +1383,7 @@ export interface FileRouteTypes {
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
+    | '/ky/tickets'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -1382,6 +1454,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  EsimRoute: typeof EsimRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
@@ -1396,9 +1469,11 @@ export interface RootRouteChildren {
   SitemapToursDotxmlRoute: typeof SitemapToursDotxmlRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  TicketsRoute: typeof TicketsRoute
   ContestsSlugRoute: typeof ContestsSlugRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
+  EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
   EnLoginRoute: typeof EnLoginRoute
@@ -1406,8 +1481,10 @@ export interface RootRouteChildren {
   EnRegisterRoute: typeof EnRegisterRoute
   EnResetPasswordRoute: typeof EnResetPasswordRoute
   EnTermsRoute: typeof EnTermsRoute
+  EnTicketsRoute: typeof EnTicketsRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
+  KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
   KyLoginRoute: typeof KyLoginRoute
@@ -1415,6 +1492,7 @@ export interface RootRouteChildren {
   KyRegisterRoute: typeof KyRegisterRoute
   KyResetPasswordRoute: typeof KyResetPasswordRoute
   KyTermsRoute: typeof KyTermsRoute
+  KyTicketsRoute: typeof KyTicketsRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   PartnersSlugRoute: typeof PartnersSlugRoute
   ToursSlugRoute: typeof ToursSlugRoute
@@ -1476,6 +1554,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/esim': {
+      id: '/esim'
+      path: '/esim'
+      fullPath: '/esim'
+      preLoaderRoute: typeof EsimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/for-organizers': {
@@ -1574,6 +1659,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tickets': {
+      id: '/tickets'
+      path: '/tickets'
+      fullPath: '/tickets'
+      preLoaderRoute: typeof TicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/': {
@@ -1716,6 +1808,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/esim': {
+      id: '/en/esim'
+      path: '/en/esim'
+      fullPath: '/en/esim'
+      preLoaderRoute: typeof EnEsimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/for-organizers': {
       id: '/en/for-organizers'
       path: '/en/for-organizers'
@@ -1765,6 +1864,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/tickets': {
+      id: '/en/tickets'
+      path: '/en/tickets'
+      fullPath: '/en/tickets'
+      preLoaderRoute: typeof EnTicketsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ky/': {
       id: '/ky/'
       path: '/ky'
@@ -1784,6 +1890,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/account'
       fullPath: '/ky/account'
       preLoaderRoute: typeof KyAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/esim': {
+      id: '/ky/esim'
+      path: '/ky/esim'
+      fullPath: '/ky/esim'
+      preLoaderRoute: typeof KyEsimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/for-organizers': {
@@ -1833,6 +1946,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/terms'
       fullPath: '/ky/terms'
       preLoaderRoute: typeof KyTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/tickets': {
+      id: '/ky/tickets'
+      path: '/ky/tickets'
+      fullPath: '/ky/tickets'
+      preLoaderRoute: typeof KyTicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/_cabinet': {
@@ -2395,6 +2515,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  EsimRoute: EsimRoute,
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
@@ -2409,9 +2530,11 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapToursDotxmlRoute: SitemapToursDotxmlRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  TicketsRoute: TicketsRoute,
   ContestsSlugRoute: ContestsSlugRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
+  EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
   EnLoginRoute: EnLoginRoute,
@@ -2419,8 +2542,10 @@ const rootRouteChildren: RootRouteChildren = {
   EnRegisterRoute: EnRegisterRoute,
   EnResetPasswordRoute: EnResetPasswordRoute,
   EnTermsRoute: EnTermsRoute,
+  EnTicketsRoute: EnTicketsRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
+  KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,
   KyForgotPasswordRoute: KyForgotPasswordRoute,
   KyLoginRoute: KyLoginRoute,
@@ -2428,6 +2553,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyRegisterRoute: KyRegisterRoute,
   KyResetPasswordRoute: KyResetPasswordRoute,
   KyTermsRoute: KyTermsRoute,
+  KyTicketsRoute: KyTicketsRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   PartnersSlugRoute: PartnersSlugRoute,
   ToursSlugRoute: ToursSlugRoute,

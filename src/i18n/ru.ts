@@ -6,8 +6,9 @@ export const ru = {
   nav: {
     /** The language menu (the globe in the header). */
     language: "Язык",
+    /** eSIM Travel and Buy Tickets (docs/extra.md). */
+    services: "Сервисы",
     tours: "Туры",
-    destinations: "Направления",
     contests: "Конкурсы",
     forOrganizers: "Организаторам",
     login: "Войти",
@@ -2453,6 +2454,25 @@ export const ru = {
       aboutUs: "О нас",
       contacts: "Контакты",
       partners: "Партнёры",
+    },
+  },
+  /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
+  extra: {
+    label: "EXTRA",
+    esim: "eSIM Travel",
+    tickets: "Buy Tickets",
+    esimPage: {
+      title: "eSIM Travel",
+      lead: "Мобильный интернет в поездке: eSIM для Кыргызстана и других стран — без сим-карты и роуминга. Скоро здесь можно будет выбрать пакет и получить eSIM сразу после покупки.",
+      seoTitle: "eSIM Travel — интернет в поездке | Tourricon",
+      seoDescription:
+        "eSIM для путешествий по Кыргызстану и миру: мобильный интернет без сим-карты и роуминга. Скоро на Tourricon.",
+    },
+    ticketsPage: {
+      title: "Buy Tickets",
+      lead: "Билеты для поездок — скоро на Tourricon.",
+      seoTitle: "Buy Tickets — билеты для поездок | Tourricon",
+      seoDescription: "Покупка билетов для поездок по Кыргызстану — скоро на Tourricon.",
     },
   },
 } as const;

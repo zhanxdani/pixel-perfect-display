@@ -96,6 +96,23 @@ export function staticHead(
   } satisfies Head;
 }
 
+/* ---------------- eSIM Travel, Buy Tickets ---------------- */
+
+/** head() of /esim and /tickets (docs/extra.md): out of search until they have something to show. */
+export function extraHead(lang: SiteLang, page: "esim" | "tickets") {
+  const d = dictionary(lang).extra;
+  const t = page === "esim" ? d.esimPage : d.ticketsPage;
+  return {
+    meta: seo({
+      title: t.seoTitle,
+      description: t.seoDescription,
+      path: localePath(lang, page === "esim" ? "/esim" : "/tickets"),
+      lang,
+      robots: "noindex,follow",
+    }),
+  };
+}
+
 /* ---------------- Tours ---------------- */
 
 export type TourLoaderData = {

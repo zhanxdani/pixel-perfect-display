@@ -23,11 +23,15 @@ import { cn } from "@/lib/utils";
 
 const row =
   "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60";
+/** eSIM Travel and Buy Tickets: the look of «Войти». */
+const extraButton =
+  "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[12px] bg-primary px-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
 
 /**
  * Phones: what the burger menu and the cabinet sidebar used to offer, at the
- * top of «Профиль» (the tab bar's last tab). Hidden from 768px, where the
- * sidebar and the header menu are back.
+ * top of «Профиль» (the tab bar's last tab), with EXTRA — eSIM Travel and
+ * Buy Tickets — first. Hidden from 768px, where the sidebar and the header
+ * menu (with «Сервисы») are back.
  */
 export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; className?: string }) {
   const lang = useLang();
@@ -46,6 +50,18 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
 
   return (
     <nav aria-label={dict.appShell.menuLabel} className={cn("md:hidden", className)}>
+      {/* EXTRA: eSIM Travel and Buy Tickets in one row (docs/extra.md). */}
+      <p className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {dict.extra.label}
+      </p>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <Link to={routeTo(lang, "/esim")} className={extraButton}>
+          {dict.extra.esim}
+        </Link>
+        <Link to={routeTo(lang, "/tickets")} className={extraButton}>
+          {dict.extra.tickets}
+        </Link>
+      </div>
       <ul className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
         {mode === "tourist" ? (
           <>
