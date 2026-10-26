@@ -22,14 +22,23 @@ export type PageFacts = {
   updatedAt: string | null;
 };
 
-type Row = { slug: string; updated_at: string | null; is_demo: boolean; langs: string[] | null };
+type Row = {
+  kind: string;
+  slug: string;
+  updated_at: string | null;
+  is_demo: boolean;
+  langs: string[] | null;
+};
+
+/** Partners have no is_demo: the sample ones (cc_partners_demo) have slugs starting with demo-. */
+const SAMPLE_PARTNER = /^demo-/;
 
 const toFacts = (r: Row): PageFacts => {
   const langs = (r.langs ?? []).filter(isSiteLang);
   return {
     slug: r.slug,
     langs: langs.length ? langs : ["ru"],
-    isDemo: r.is_demo,
+    isDemo: r.is_demo || (r.kind === "partner" && SAMPLE_PARTNER.test(r.slug)),
     updatedAt: r.updated_at,
   };
 };
