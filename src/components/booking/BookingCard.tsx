@@ -1,9 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, MailWarning } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
-import { BookingSheet } from "@/components/booking/BookingSheet";
 import { LoadingBlock } from "@/components/LoadingBlock";
 import {
   Dialog,
@@ -22,6 +21,11 @@ const primaryButton =
 const secondaryButton =
   "inline-flex h-12 w-full items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary";
 
+// The booking form (calendar, date-fns) is not in the tour page's bundle: it
+// loads for signed-in tourists only, once the page is up (docs/seo.md, «Скорость»).
+const loadBookingSheet = () => import("@/components/booking/BookingSheet");
+const BookingSheet = lazy(() => loadBookingSheet().then((m) => ({ default: m.BookingSheet })));
+
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
   const lang = useLang();
@@ -37,6 +41,10 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const isTourist = !!profile && !isOwnTour;
   const confirmed = !!user?.email_confirmed_at;
   const openBooking = useMyOpenBooking(tour.id, isTourist && confirmed);
+  const canBook = isTourist && confirmed;
+  useEffect(() => {
+    if (canBook) void loadBookingSheet();
+  }, [canBook]);
   const cardRef = useRef<HTMLDivElement>(null);
   const cardInView = useInView(cardRef);
   // What «Оставить заявку» does now, when it is offered at all.
@@ -149,8 +157,10 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         </DialogContent>
       </Dialog>
 
-      {isTourist && confirmed ? (
-        <BookingSheet tour={tour} open={sheetOpen} onOpenChange={setSheetOpen} />
+      {canBook ? (
+        <Suspense fallback={null}>
+          <BookingSheet tour={tour} open={sheetOpen} onOpenChange={setSheetOpen} />
+        </Suspense>
       ) : null}
 
       {book && !cardInView ? (
