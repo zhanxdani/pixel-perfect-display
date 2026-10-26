@@ -219,6 +219,15 @@ export const en: Dict = {
     homeAll: "All tours",
     promoted: "Recommended",
   },
+  seo: {
+    som: "som",
+    organizerTitle: "{name}: tours and reviews | Tourricon",
+    organizerDescription:
+      "{name}: {tours} in Kyrgyzstan. Itineraries, prices and traveller reviews; book directly with the organizer.",
+    partnerTitle: "{name} — Tourricon partner",
+    contestTitle: "{title} — Tourricon contest",
+    entryTitle: "{title} — {contest}",
+  },
   auth: {
     fields: {
       name: "Name",

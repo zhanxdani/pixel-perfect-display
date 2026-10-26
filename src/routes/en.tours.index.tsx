@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CatalogPage } from "@/components/tours/CatalogPage";
 import en from "@/i18n/en";
-import { parseCatalogSearch, type CatalogSearch } from "@/lib/catalog";
+import { catalogRobots, parseCatalogSearch, type CatalogSearch } from "@/lib/catalog";
 import { catalogKey, fetchCatalogTours } from "@/lib/tours";
 import { alternates, seo } from "@/lib/seo";
 
@@ -14,11 +14,12 @@ export const Route = createFileRoute("/en/tours/")({
       .ensureQueryData({ queryKey: catalogKey("en"), queryFn: () => fetchCatalogTours("en") })
       .catch(() => null),
   }),
-  head: () => ({
+  head: ({ match }) => ({
     meta: seo({
       title: "Tours in Kyrgyzstan — Tourricon",
       description: en.catalog.subtitle,
       path: "/en/tours",
+      robots: catalogRobots(match.search),
       lang: "en",
     }),
     links: alternates("/tours", "en"),

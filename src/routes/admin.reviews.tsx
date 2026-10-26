@@ -42,6 +42,7 @@ import {
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Tab = "reports" | "all";
 type Search = {
@@ -56,6 +57,7 @@ const REPORT_STATUSES: ReportStatus[] = ["new", "resolved", "dismissed"];
 const REVIEW_STATUSES: ReviewStatus[] = ["published", "hidden"];
 
 export const Route = createFileRoute("/admin/reviews")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(s["tab"] === "all" ? { tab: "all" as const } : {}),
     ...(REPORT_STATUSES.includes(s["report"] as ReportStatus)

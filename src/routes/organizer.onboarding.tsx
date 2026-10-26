@@ -5,13 +5,11 @@ import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/onboarding")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.organizer.onboarding.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.organizer.onboarding.title} — Tourricon` }, noindex()],
   }),
   component: OnboardingPage,
 });

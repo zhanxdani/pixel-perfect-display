@@ -32,6 +32,7 @@ import {
 import { formatPrice, useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Search = {
   q?: string;
@@ -43,6 +44,7 @@ type Search = {
 };
 
 export const Route = createFileRoute("/admin/tours/")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
     ...(ADMIN_TOUR_STATUSES.includes(s["status"] as AdminTourStatus)

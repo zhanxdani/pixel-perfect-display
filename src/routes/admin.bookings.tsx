@@ -40,6 +40,7 @@ import {
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Search = {
   status?: BookingStatus;
@@ -53,6 +54,7 @@ type Search = {
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export const Route = createFileRoute("/admin/bookings")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(BOOKING_STATUSES.includes(s["status"] as BookingStatus)
       ? { status: s["status"] as BookingStatus }

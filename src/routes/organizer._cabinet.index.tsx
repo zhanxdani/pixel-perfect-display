@@ -8,8 +8,10 @@ import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
 import { plural } from "@/lib/tours";
 import { ListSkeleton, StatsSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/")({
+  head: () => ({ meta: [noindex()] }),
   component: OrganizerHome,
 });
 

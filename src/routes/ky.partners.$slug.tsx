@@ -1,35 +1,33 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { NotFoundPage } from "@/components/NotFoundPage";
 import { PartnerPage } from "@/components/partners/PartnerPage";
-import ky from "@/i18n/ky";
-import { fetchPartner, partnerDescription } from "@/lib/partners";
-import { alternates, seo } from "@/lib/seo";
+import { fetchPageFactsOrNull } from "@/lib/pageLangs";
+import { partnerHead } from "@/lib/pageSeo";
+import { fetchPartner, usePartner } from "@/lib/partners";
 
-// A partner's Kyrgyz page (docs/partners.md): read on the server for link previews.
+// A partner's Kyrgyz page (docs/partners.md): read on the server for search
+// engines and link previews. A hidden or unknown partner: 404 (an admin still sees it).
 export const Route = createFileRoute("/ky/partners/$slug")({
-  loader: async ({ params }) => ({
-    partner: await fetchPartner(params.slug).catch(() => undefined),
-  }),
-  head: ({ loaderData, params }) => {
-    const p = loaderData?.partner;
-    return {
-      meta: [
-        ...seo({
-          title: p ? `${p.name} — Tourricon` : `${ky.partners.notFound} — Tourricon`,
-          description:
-            (p && partnerDescription(p, "ky")?.slice(0, 200)) || ky.partners.metaDescription,
-          path: `/ky/partners/${params.slug}`,
-          image: p?.logo_url ?? null,
-          lang: "ky",
-        }),
-        ...(p === null ? [{ name: "robots", content: "noindex" }] : []),
-      ],
-      links: alternates(`/partners/${params.slug}`, "ky"),
-    };
+  loader: async ({ params }) => {
+    const [partner, facts] = await Promise.all([
+      fetchPartner(params.slug).catch(() => undefined),
+      fetchPageFactsOrNull("partner", params.slug),
+    ]);
+    if (partner === null) throw notFound();
+    return { partner, facts };
   },
+  head: ({ loaderData, params }) => partnerHead("ky", params.slug, loaderData),
   component: Partner,
+  notFoundComponent: PartnerNotFound,
 });
 
 function Partner() {
   const { slug } = Route.useParams();
   return <PartnerPage slug={slug} initial={Route.useLoaderData().partner} />;
+}
+
+function PartnerNotFound() {
+  const { slug } = Route.useParams();
+  const partner = usePartner(slug).data;
+  return partner ? <PartnerPage slug={slug} initial={partner} /> : <NotFoundPage />;
 }

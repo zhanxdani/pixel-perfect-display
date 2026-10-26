@@ -18,13 +18,11 @@ import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
 import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { cn } from "@/lib/utils";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
-    meta: [
-      { title: `${ru.cabinet.admin.title} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.cabinet.admin.title} — Tourricon` }, noindex()],
   }),
   component: () => (
     <RequireRole need="admin">

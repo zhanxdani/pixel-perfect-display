@@ -1,57 +1,39 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { NotFoundPage } from "@/components/NotFoundPage";
 import { TourPageView } from "@/components/tours/TourPage";
-import ru from "@/i18n/ru";
-import { fetchPublicTour, usePublicTour, type PublicTour } from "@/lib/booking";
-import { formatPrice } from "@/lib/organizer";
-import { alternates, seo } from "@/lib/seo";
-import { formatDuration } from "@/lib/tours";
+import { fetchPublicTour, usePublicTour } from "@/lib/booking";
+import { fetchPageFactsOrNull } from "@/lib/pageLangs";
+import { tourHead } from "@/lib/pageSeo";
 
+// The tour page (docs/seo.md). Loaded on the server too, so search engines
+// and link previews (WhatsApp, Telegram) get the tour. No such public tour:
+// 404; the organizer still sees their draft — NotFound reads it again in
+// the browser with their session.
 export const Route = createFileRoute("/tours/$slug")({
-  // Loaded on the server too, so link previews (WhatsApp, Telegram) get the
-  // tour's photo, title and price. The page itself reads the query below,
-  // which also covers organizers previewing their own drafts.
   loader: async ({ params }) => {
-    try {
-      return { tour: await fetchPublicTour({ slug: params.slug }) };
-    } catch {
-      return { tour: null };
-    }
+    const [tour, facts] = await Promise.all([
+      fetchPublicTour({ slug: params.slug }).catch(() => undefined),
+      fetchPageFactsOrNull("tour", params.slug),
+    ]);
+    if (tour === null || (tour && tour.status !== "published" && typeof window === "undefined"))
+      throw notFound();
+    // undefined: the read failed — the page renders and reads again in the browser.
+    return { tour: tour ?? null, facts };
   },
-  head: ({ loaderData, params }) => ({
-    meta: tourMeta(loaderData?.tour ?? null, params.slug),
-    links: alternates(`/tours/${params.slug}`, "ru"),
-  }),
-  component: TourDetail,
+  head: ({ loaderData, params }) => tourHead("ru", params.slug, loaderData),
+  component: Tour,
+  notFoundComponent: TourNotFound,
 });
 
-/** «18 500 сом за человека · 3 дня · Сон-Куль. Краткое описание» */
-function tourMeta(t: PublicTour | null, slug: string) {
-  if (!t || t.status !== "published") {
-    return seo({
-      title: "Тур — Tourricon",
-      description: ru.pages.tourDetail.description,
-      path: `/tours/${slug}`,
-    });
-  }
-  const facts = [
-    `${formatPrice(t.price_kgs)} сом ${ru.catalog.perPerson}`,
-    t.duration_hours ? formatDuration(t.duration_hours) : null,
-    t.locations.slice(0, 3).join(", ") || null,
-  ].filter(Boolean);
-  const description = [facts.join(" · "), t.short_description].filter(Boolean).join(". ");
-  return seo({
-    title: `${t.title} — ${formatPrice(t.price_kgs)} сом | Tourricon`,
-    description,
-    path: `/tours/${t.slug}`,
-    image: t.cover_url,
-    imageAlt: t.title,
-    type: "article",
-  });
+function Tour() {
+  const { slug } = Route.useParams();
+  // The loader's copy renders the page on the server, so the gallery photo is in the HTML.
+  return <TourPageView tour={usePublicTour(slug, Route.useLoaderData().tour)} />;
 }
 
-function TourDetail() {
+/** 404 from the server; in the browser the organizer's own draft still opens. */
+function TourNotFound() {
   const { slug } = Route.useParams();
-  // The loader's copy (public tours only) renders the page on the server, so
-  // the gallery photo is in the HTML; drafts still load in the browser.
-  return <TourPageView tour={usePublicTour(slug, Route.useLoaderData().tour)} />;
+  const tour = usePublicTour(slug);
+  return tour.data ? <TourPageView tour={tour} /> : <NotFoundPage />;
 }

@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { DUPLICATE_HOSTS, PRODUCTION_HOST, PRODUCTION_ORIGIN, requestHost } from "./lib/site";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,12 +45,53 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/**
+ * One host and one URL per page (docs/seo.md, «Один адрес»): the
+ * production site's other names go to https://tourricon.app, and a path
+ * with a trailing slash to the one without (the home page aside); both
+ * 301, the query string kept. Lovable previews and localhost stay as they are.
+ */
+function canonicalRedirect(request: Request, host: string): Response | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const url = new URL(request.url);
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") || "/" : "/";
+  if (DUPLICATE_HOSTS.includes(host)) {
+    return Response.redirect(`${PRODUCTION_ORIGIN}${path}${url.search}`, 301);
+  }
+  if (path !== url.pathname) {
+    // Relative: the proxy in front may know the scheme and host better than request.url.
+    return new Response(null, { status: 301, headers: { location: `${path}${url.search}` } });
+  }
+  return null;
+}
+
+/**
+ * Response headers every page gets. Not on tourricon.app (previews,
+ * localhost): X-Robots-Tag noindex, so a preview never competes with the
+ * site. HTML is never cached by the edge: pages are rendered per request.
+ */
+function withSiteHeaders(response: Response, host: string): Response {
+  const headers = new Headers(response.headers);
+  if (host !== PRODUCTION_HOST) headers.set("x-robots-tag", "noindex, nofollow");
+  if ((headers.get("content-type") ?? "").includes("text/html") && !headers.has("cache-control")) {
+    headers.set("cache-control", "private, no-cache");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
+    const redirect = canonicalRedirect(request, host);
+    if (redirect) return redirect;
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withSiteHeaders(await normalizeCatastrophicSsrResponse(response), host);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

@@ -20,6 +20,7 @@ import {
 } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Search = { admin?: string; action?: string; from?: string; to?: string; page?: number };
 
@@ -36,6 +37,7 @@ const actionOptions = [
 ];
 
 export const Route = createFileRoute("/admin/log")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["admin"] === "string" && s["admin"] ? { admin: s["admin"] } : {}),
     ...(typeof s["action"] === "string" && actionOptions.some((o) => o.value === s["action"])

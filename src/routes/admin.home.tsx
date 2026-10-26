@@ -10,8 +10,10 @@ import ru from "@/i18n/ru";
 import { MEDIA_LIMITS, readableLink, useAdminHeroMedia } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 import type { AdminHeroMedia, HeroMediaKind } from "@/types/living";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/home")({
+  head: () => ({ meta: [noindex()] }),
   component: AdminHomePage,
 });
 

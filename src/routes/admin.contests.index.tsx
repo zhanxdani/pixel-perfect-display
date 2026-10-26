@@ -16,6 +16,7 @@ import ru from "@/i18n/ru";
 import { formatBishkekDay, useAdminContests } from "@/lib/contestsAdmin";
 import { cn } from "@/lib/utils";
 import type { AdminContestListItem, ContestStatus } from "@/types/contests";
+import { noindex } from "@/lib/seo";
 
 const STATUSES: ContestStatus[] = [
   "draft",
@@ -30,6 +31,7 @@ const STATUSES: ContestStatus[] = [
 type Search = { status?: ContestStatus };
 
 export const Route = createFileRoute("/admin/contests/")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search =>
     STATUSES.includes(s["status"] as ContestStatus) ? { status: s["status"] as ContestStatus } : {},
   component: ContestsPage,

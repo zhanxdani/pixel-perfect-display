@@ -1,31 +1,80 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import shareImage from "@/assets/hero-kyrgyzstan.jpg";
-import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
+import { dictionary, langFromPath, localePath, SITE_LANGS, type SiteLang } from "@/i18n";
+import { isProductionHost, PRODUCTION_ORIGIN } from "@/lib/site";
+
+export { PRODUCTION_ORIGIN } from "@/lib/site";
 
 /**
- * The site's origin for absolute links in meta tags. Messengers (WhatsApp,
- * Telegram) need absolute og:image / og:url. SITE_URL (or VITE_SITE_URL)
- * wins when set, e.g. for a custom domain; otherwise the request's host.
+ * Whether demo tours and organizers (is_demo) are indexed and listed in the
+ * sitemaps. false: their pages get noindex and leave the sitemaps.
+ */
+export const INDEX_DEMO_CONTENT = true;
+
+/**
+ * The site's origin for absolute links: canonical, hreflang, og:url and
+ * og:image (messengers need absolute ones), JSON-LD, sitemaps. SITE_URL (or
+ * VITE_SITE_URL) wins when set; the production site under any of its names
+ * is always PRODUCTION_ORIGIN; previews and localhost use their own origin.
  */
 export const siteOrigin = createIsomorphicFn()
   .server(() => {
     const configured = process.env["SITE_URL"] || process.env["VITE_SITE_URL"];
     if (configured) return configured.replace(/\/+$/, "");
-    return getRequestUrl({ xForwardedHost: true, xForwardedProto: true }).origin;
+    const url = getRequestUrl({ xForwardedHost: true, xForwardedProto: true });
+    return isProductionHost(url.hostname) ? PRODUCTION_ORIGIN : url.origin;
   })
   .client(() => {
     const configured = import.meta.env["VITE_SITE_URL"] as string | undefined;
-    return configured ? configured.replace(/\/+$/, "") : window.location.origin;
+    if (configured) return configured.replace(/\/+$/, "");
+    return isProductionHost(window.location.hostname) ? PRODUCTION_ORIGIN : window.location.origin;
   });
+
+/** The path being rendered: the request's on the server, the address bar's in the browser. */
+export const currentPathname = createIsomorphicFn()
+  .server(() => getRequestUrl().pathname)
+  .client(() => window.location.pathname);
 
 const OG_LOCALES: Record<SiteLang, string> = { ru: "ru_RU", en: "en_US", ky: "ky_KG" };
 
-const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${siteOrigin()}${url}`);
+export const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${siteOrigin()}${url}`);
+
+/** What robots may do with a page. Indexable pages also allow large image previews. */
+export type Robots = "index,follow" | "noindex,follow" | "noindex,nofollow";
+
+/** The robots meta tag. Private pages: noindex() — login and sign-up: noindex("noindex,follow"). */
+export function noindex(robots: Exclude<Robots, "index,follow"> = "noindex,nofollow") {
+  return { name: "robots", content: robots };
+}
+
+const TITLE_MAX = 60;
+const DESCRIPTION_MAX = 160;
 
 /**
- * Title, description and the Open Graph / Twitter tags for a public page.
- * Without an image the page shares the mountain photo.
+ * Text for a meta description: markdown and line breaks gone, at most
+ * ~160 characters, cut on a word boundary with «…».
+ */
+export function metaDescription(text: string | null | undefined, max = DESCRIPTION_MAX): string {
+  const plain = (text ?? "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+•]|\d+[.)])\s+/gm, "")
+    .replace(/(\*\*|__|`|~~)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (plain.length <= max) return plain;
+  const cut = plain.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  const words = space > max * 0.6 ? cut.slice(0, space) : cut;
+  return `${words.replace(/[\s,.;:—–-]+$/, "")}…`;
+}
+
+/**
+ * Title, description, robots and the Open Graph / Twitter tags of a page.
+ * Without an image the page shares the mountain photo. og:locale:alternate
+ * comes from the page's hreflang (RootShell in __root.tsx): head() keeps
+ * one meta per property.
  */
 export function seo({
   title,
@@ -33,58 +82,95 @@ export function seo({
   path,
   image,
   imageAlt,
+  imageWidth,
+  imageHeight,
   type = "website",
   lang = "ru",
+  robots = "index,follow",
 }: {
   title: string;
   description: string;
-  /** Path of the page, for og:url. */
-  path?: string;
+  /** Path of the page (with its language prefix), for og:url. */
+  path: string;
   image?: string | null;
   imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   type?: "website" | "article";
   /** The page's language (Russian by default). */
   lang?: SiteLang;
+  robots?: Robots;
 }) {
+  if (import.meta.env.DEV && title.length > TITLE_MAX) {
+    console.warn(`[seo] title longer than ${TITLE_MAX} characters (${title.length}): ${title}`);
+  }
+  const text = metaDescription(description);
   const img = absolute(image || shareImage);
+  const size = image
+    ? imageWidth && imageHeight
+      ? { width: imageWidth, height: imageHeight }
+      : null
+    : { width: 1920, height: 1200 };
   const meta: { title?: string; name?: string; property?: string; content?: string }[] = [
     { title },
-    { name: "description", content: description },
+    { name: "description", content: text },
+    {
+      name: "robots",
+      content: robots === "index,follow" ? "index,follow,max-image-preview:large" : robots,
+    },
     { property: "og:site_name", content: "Tourricon" },
     { property: "og:locale", content: OG_LOCALES[lang] },
     { property: "og:type", content: type },
     { property: "og:title", content: title },
-    { property: "og:description", content: description },
+    { property: "og:description", content: text },
+    { property: "og:url", content: absolute(path) },
     { property: "og:image", content: img },
     { property: "og:image:alt", content: imageAlt ?? title },
     { name: "twitter:card", content: "summary_large_image" },
     { name: "twitter:title", content: title },
-    { name: "twitter:description", content: description },
+    { name: "twitter:description", content: text },
     { name: "twitter:image", content: img },
   ];
-  if (!image) {
+  if (size) {
     meta.push(
-      { property: "og:image:width", content: "1920" },
-      { property: "og:image:height", content: "1200" },
+      { property: "og:image:width", content: String(size.width) },
+      { property: "og:image:height", content: String(size.height) },
     );
   }
-  if (path) meta.push({ property: "og:url", content: absolute(path) });
   return meta;
 }
 
 /**
- * <link> tags of a page that exists in every language: canonical (this
- * language) and hreflang alternates (ru, en, ky, x-default → Russian).
- * `path` is the Russian path ("/", "/tours").
+ * <link> tags of a page: canonical and hreflang alternates. `path` is the
+ * Russian path ("/", "/tours/burana-day"); `langs` the languages the page
+ * exists in, all by default. A language the page is not in (its text fell
+ * back to another) points its canonical at the first of `langs` — the
+ * original — and stays out of hreflang. x-default: Russian when it exists.
  */
-export function alternates(path: string, lang: SiteLang) {
+export function alternates(path: string, lang: SiteLang, langs: readonly SiteLang[] = SITE_LANGS) {
+  const own = langs.length ? langs : SITE_LANGS;
+  const canonical = own.includes(lang) ? lang : own[0]!;
+  const fallback = own.includes("ru") ? "ru" : own[0]!;
   return [
-    { rel: "canonical", href: absolute(localePath(lang, path)) },
-    ...SITE_LANGS.map((l) => ({
+    { rel: "canonical", href: absolute(localePath(canonical, path)) },
+    ...own.map((l) => ({
       rel: "alternate",
       hrefLang: l,
       href: absolute(localePath(l, path)),
     })),
-    { rel: "alternate", hrefLang: "x-default", href: absolute(path) },
+    { rel: "alternate", hrefLang: "x-default", href: absolute(localePath(fallback, path)) },
   ];
+}
+
+/** The head of a «not found» page in the language of `pathname`: 404 texts, noindex. */
+export function notFoundHead(pathname = currentPathname()) {
+  const lang = langFromPath(pathname);
+  const t = dictionary(lang).pages.notFound;
+  return {
+    meta: [
+      { title: `${t.title} — Tourricon` },
+      { name: "description", content: t.description },
+      noindex("noindex,follow"),
+    ],
+  };
 }

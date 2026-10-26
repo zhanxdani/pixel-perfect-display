@@ -1,36 +1,34 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ContestPageView } from "@/components/contests/ContestPageView";
-import ru from "@/i18n/ru";
-import { fetchContestPage } from "@/lib/contests";
-import { alternates, seo } from "@/lib/seo";
+import { NotFoundPage } from "@/components/NotFoundPage";
+import { fetchContestPage, useContestPage } from "@/lib/contests";
+import { fetchPageFactsOrNull } from "@/lib/pageLangs";
+import { contestHead } from "@/lib/pageSeo";
 
 export const Route = createFileRoute("/contests/$slug")({
-  // A guest's view on the server, for link previews; the page reads it again
-  // with the user's session.
+  // A guest's view on the server, for search engines and link previews; the
+  // page reads it again with the user's session. Unknown or draft: 404.
   loader: async ({ params }) => {
-    try {
-      return { page: await fetchContestPage(params.slug, "ru") };
-    } catch {
-      return { page: null };
-    }
+    const [page, facts] = await Promise.all([
+      fetchContestPage(params.slug, "ru").catch(() => undefined),
+      fetchPageFactsOrNull("contest", params.slug),
+    ]);
+    if (page === null) throw notFound();
+    return { page: page ?? null, facts };
   },
-  head: ({ loaderData, params }) => {
-    const c = loaderData?.page?.contest;
-    return {
-      meta: seo({
-        title: c ? `${c.title} — Tourricon` : `${ru.contests.title}`,
-        description: c?.short_description || ru.contests.metaDescription,
-        path: `/contests/${params.slug}`,
-        image: c?.cover_url ?? null,
-        type: "article",
-      }),
-      links: alternates(`/contests/${params.slug}`, "ru"),
-    };
-  },
+  head: ({ loaderData, params }) => contestHead("ru", params.slug, loaderData),
   component: Contest,
+  notFoundComponent: ContestNotFound,
 });
 
 function Contest() {
   const { slug } = Route.useParams();
   return <ContestPageView slug={slug} initial={Route.useLoaderData().page} />;
+}
+
+/** 404 from the server; in the browser an admin still sees a draft. */
+function ContestNotFound() {
+  const { slug } = Route.useParams();
+  const page = useContestPage(slug, "ru").data;
+  return page ? <ContestPageView slug={slug} initial={page} /> : <NotFoundPage />;
 }

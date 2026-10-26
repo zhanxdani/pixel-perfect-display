@@ -183,6 +183,16 @@ export const ru = {
       description: "Возможно, ссылка устарела или страница была перемещена.",
     },
   },
+  /** Titles and descriptions for search engines (docs/seo.md). */
+  seo: {
+    som: "сом",
+    organizerTitle: "{name}: туры и отзывы | Tourricon",
+    organizerDescription:
+      "{name}: {tours} по Кыргызстану. Программы, цены и отзывы туристов, заявка напрямую организатору.",
+    partnerTitle: "{name} — партнёр Tourricon",
+    contestTitle: "{title} — конкурс Tourricon",
+    entryTitle: "{title} — {contest}",
+  },
   auth: {
     fields: {
       name: "Имя",

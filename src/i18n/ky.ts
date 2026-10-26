@@ -222,6 +222,15 @@ export const ky: Dict = {
     homeAll: "Бардык турлар",
     promoted: "Сунушталат",
   },
+  seo: {
+    som: "сом",
+    organizerTitle: "{name}: турлар жана пикирлер | Tourricon",
+    organizerDescription:
+      "{name}: Кыргызстан боюнча {tours}. Программалар, баалар жана саякатчылардын пикирлери, өтүнмө түз уюштуруучуга.",
+    partnerTitle: "{name} — Tourricon өнөктөшү",
+    contestTitle: "{title} — Tourricon сынагы",
+    entryTitle: "{title} — {contest}",
+  },
   auth: {
     fields: {
       name: "Аты",

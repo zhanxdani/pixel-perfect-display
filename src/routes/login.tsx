@@ -14,6 +14,7 @@ export const Route = createFileRoute("/login")({
       title: "Войти — Tourricon",
       description: ru.pages.login.description,
       path: "/login",
+      robots: "noindex,follow",
     }),
   }),
   component: LoginPage,

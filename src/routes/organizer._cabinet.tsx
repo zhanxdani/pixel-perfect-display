@@ -10,8 +10,10 @@ import { useAuth } from "@/lib/auth";
 import { setActiveMode } from "@/lib/mode";
 import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
+import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
+  head: () => ({ meta: [noindex()] }),
   component: () => (
     <RequireRole need="organizer">
       <OrganizerCabinetLayout />

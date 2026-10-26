@@ -1,34 +1,34 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { NotFoundPage } from "@/components/NotFoundPage";
 import { OrganizerPageView } from "@/components/organizer/OrganizerPageView";
-import ru from "@/i18n/ru";
 import { fetchOrganizerPage, useOrganizerPage } from "@/lib/organizer";
-import { alternates, seo } from "@/lib/seo";
+import { fetchPageFactsOrNull } from "@/lib/pageLangs";
+import { organizerHead } from "@/lib/pageSeo";
 
-// The public organizer page (get_organizer_page, docs/i18n.md).
+// The public organizer page (get_organizer_page, docs/i18n.md, docs/seo.md).
+// No such organizer for a guest: 404; an admin still sees a blocked one in the browser.
 export const Route = createFileRoute("/organizers/$slug")({
   loader: async ({ params }) => {
-    try {
-      return { page: await fetchOrganizerPage(params.slug, "ru") };
-    } catch {
-      return { page: null };
-    }
+    const [page, facts] = await Promise.all([
+      fetchOrganizerPage(params.slug, "ru").catch(() => undefined),
+      fetchPageFactsOrNull("organizer", params.slug),
+    ]);
+    if (page === null || (page && !page.organizer.is_public && typeof window === "undefined"))
+      throw notFound();
+    return { page: page ?? null, facts };
   },
-  head: ({ loaderData, params }) => {
-    const o = loaderData?.page?.organizer;
-    return {
-      meta: seo({
-        title: o ? `${o.display_name} — туры на Tourricon` : "Организатор туров — Tourricon",
-        description: o?.description?.slice(0, 200) || ru.pages.organizer.description,
-        path: `/organizers/${params.slug}`,
-        image: o?.logo_url ?? null,
-      }),
-      links: alternates(`/organizers/${params.slug}`, "ru"),
-    };
-  },
-  component: OrganizerPage,
+  head: ({ loaderData, params }) => organizerHead("ru", params.slug, loaderData),
+  component: Organizer,
+  notFoundComponent: OrganizerNotFound,
 });
 
-function OrganizerPage() {
+function Organizer() {
   const { slug } = Route.useParams();
   return <OrganizerPageView page={useOrganizerPage(slug, "ru", Route.useLoaderData().page)} />;
+}
+
+function OrganizerNotFound() {
+  const { slug } = Route.useParams();
+  const page = useOrganizerPage(slug, "ru");
+  return page.data ? <OrganizerPageView page={page} /> : <NotFoundPage />;
 }

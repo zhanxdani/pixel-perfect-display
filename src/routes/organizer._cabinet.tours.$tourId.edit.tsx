@@ -7,6 +7,7 @@ import { tourErrorMessage, useEditableTour } from "@/lib/tours";
 import { translationTargets } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 import { LANGS, type Lang } from "@/types/i18n";
+import { noindex } from "@/lib/seo";
 
 /** tab=translation&lang=ky: the Kyrgyz version; without lang — the first translation. */
 type Search = { submitError?: string; tab?: "translation"; lang?: Lang };
@@ -18,10 +19,7 @@ export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
     ...(LANGS.includes(search["lang"] as Lang) ? { lang: search["lang"] as Lang } : {}),
   }),
   head: () => ({
-    meta: [
-      { title: `${ru.tourEditor.editTitle} — Tourricon` },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: `${ru.tourEditor.editTitle} — Tourricon` }, noindex()],
   }),
   component: EditTourPage,
 });

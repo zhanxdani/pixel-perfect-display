@@ -14,10 +14,12 @@ import { formatDateTime, PAGE_SIZE, timeAgo, useAdminStats, useAdminTours } from
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
+import { noindex } from "@/lib/seo";
 
 type Search = { edited?: boolean; page?: number };
 
 export const Route = createFileRoute("/admin/moderation/")({
+  head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(s["edited"] === true || s["edited"] === "true" ? { edited: true } : {}),
     ...(typeof s["page"] === "number" && s["page"] > 1 ? { page: Math.floor(s["page"]) } : {}),
