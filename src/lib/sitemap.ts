@@ -1,0 +1,141 @@
+import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
+import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
+import { siteOrigin } from "@/lib/seo";
+
+/*
+ * Sitemaps (docs/seo.md, «Sitemap»): /sitemap.xml lists the files below,
+ * each <url> is one language version of a page with its hreflang
+ * alternates (the languages the page exists in, x-default) and <lastmod>.
+ * Read as a guest: only what is public. Server routes in
+ * src/routes/sitemap*.xml.ts.
+ */
+
+export const SITEMAPS = ["pages", "tours", "organizers", "partners", "contests"] as const;
+export type SitemapName = (typeof SITEMAPS)[number];
+
+/** Pages without a slug, in every language. */
+const STATIC_PAGES = [
+  "/",
+  "/tours",
+  "/about",
+  "/for-organizers",
+  "/partners",
+  "/contests",
+  "/terms",
+  "/privacy",
+];
+
+const KIND_PATH: Record<PageKind, string> = {
+  tour: "/tours",
+  organizer: "/organizers",
+  partner: "/partners",
+  contest: "/contests",
+};
+
+/** The protocol's limit per file; split into pages if a list ever gets near it. */
+const MAX_URLS = 50_000;
+
+const xml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+type Page = {
+  path: string;
+  langs: readonly SiteLang[];
+  listed: readonly SiteLang[];
+  lastmod: string | null;
+};
+
+function urlset(pages: Page[]): string {
+  const origin = siteOrigin();
+  const href = (lang: SiteLang, path: string) => xml(`${origin}${localePath(lang, path)}`);
+  const urls: string[] = [];
+  for (const p of pages) {
+    const fallback: SiteLang = p.langs.includes("ru") ? "ru" : p.langs[0]!;
+    const links = [
+      ...p.langs.map(
+        (l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href(l, p.path)}"/>`,
+      ),
+      `    <xhtml:link rel="alternate" hreflang="x-default" href="${href(fallback, p.path)}"/>`,
+    ].join("\n");
+    for (const lang of p.listed) {
+      urls.push(
+        [
+          "  <url>",
+          `    <loc>${href(lang, p.path)}</loc>`,
+          ...(p.lastmod ? [`    <lastmod>${p.lastmod.slice(0, 10)}</lastmod>`] : []),
+          links,
+          "  </url>",
+        ].join("\n"),
+      );
+    }
+  }
+  if (urls.length > MAX_URLS) {
+    console.warn(`[sitemap] ${urls.length} URLs, over ${MAX_URLS}: split the file`);
+    urls.length = MAX_URLS;
+  }
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...urls,
+    "</urlset>",
+    "",
+  ].join("\n");
+}
+
+const entityPages = (kind: PageKind, facts: PageFacts[]): Page[] =>
+  facts.map((f) => ({
+    path: `${KIND_PATH[kind]}/${f.slug}`,
+    langs: f.langs,
+    listed: f.langs.filter((l) => isListed(f, l)),
+    lastmod: f.updatedAt,
+  }));
+
+const KINDS: Record<Exclude<SitemapName, "pages">, PageKind> = {
+  tours: "tour",
+  organizers: "organizer",
+  partners: "partner",
+  contests: "contest",
+};
+
+/** The XML of one sitemap. */
+export async function buildSitemap(name: SitemapName): Promise<string> {
+  if (name === "pages") {
+    return urlset(
+      STATIC_PAGES.map((path) => ({ path, langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null })),
+    );
+  }
+  const kind = KINDS[name];
+  return urlset(entityPages(kind, await listPageFacts(kind)));
+}
+
+/** /sitemap.xml: the index of the sitemaps. */
+export function buildSitemapIndex(): string {
+  const origin = siteOrigin();
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...SITEMAPS.map((n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`),
+    "</sitemapindex>",
+    "",
+  ].join("\n");
+}
+
+const HEADERS = {
+  "content-type": "application/xml; charset=utf-8",
+  "cache-control": "public, max-age=3600",
+};
+
+/** The GET handler of a sitemap route. A failed read is a 503: robots come back later. */
+export function sitemapResponse(name: SitemapName | "index") {
+  return async () => {
+    try {
+      const body = name === "index" ? buildSitemapIndex() : await buildSitemap(name);
+      return new Response(body, { headers: HEADERS });
+    } catch (error) {
+      console.error(error);
+      return new Response("Sitemap is temporarily unavailable", {
+        status: 503,
+        headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "3600" },
+      });
+    }
+  };
+}
