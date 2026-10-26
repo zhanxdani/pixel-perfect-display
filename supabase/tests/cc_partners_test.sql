@@ -1,5 +1,5 @@
 -- Tests for the partners under the home hero:
--- supabase/migrations/20261026140000_cc_partners.sql (docs/partners.md).
+-- drizzle/migrations/0016_cc_partners.sql (docs/partners.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_partners_test.sql
 --

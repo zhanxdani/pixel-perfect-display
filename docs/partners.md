@@ -2,15 +2,15 @@
 
 Сразу под Hero главной идёт лента «Наши партнёры». Логотипы едут по кругу, каждый ведёт на страницу партнёра. У партнёра есть страница с описанием и ссылками на сайт, Instagram и Telegram. Партнёрами управляет админ в `/admin/partners`.
 
-| Что       | Где                                                                                    |
-| --------- | -------------------------------------------------------------------------------------- |
-| Миграция  | `supabase/migrations/20261026140000_cc_partners.sql` (применяется через Lovable)       |
-| SQL-тесты | `supabase/tests/cc_partners_test.sql`                                                  |
-| Данные    | `src/lib/partners.ts`                                                                  |
-| Лента     | `src/components/partners/PartnersRow.tsx` на `src/components/marquee/Marquee.tsx`      |
-| Страницы  | `PartnersPage`, `PartnerPage`; маршруты `partners.*`, `en.partners.*`, `ky.partners.*` |
-| Админка   | `src/routes/admin.partners.tsx`, `src/components/admin/partners/PartnerDialog.tsx`     |
-| E2E       | `e2e/partners.spec.ts`                                                                 |
+| Что       | Где                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Миграция  | `drizzle/migrations/0016_cc_partners.sql` — копия Lovable, защищённая cc-миграция, не менять |
+| SQL-тесты | `supabase/tests/cc_partners_test.sql`                                                        |
+| Данные    | `src/lib/partners.ts`                                                                        |
+| Лента     | `src/components/partners/PartnersRow.tsx` на `src/components/marquee/Marquee.tsx`            |
+| Страницы  | `PartnersPage`, `PartnerPage`; маршруты `partners.*`, `en.partners.*`, `ky.partners.*`       |
+| Админка   | `src/routes/admin.partners.tsx`, `src/components/admin/partners/PartnerDialog.tsx`           |
+| E2E       | `e2e/partners.spec.ts`                                                                       |
 
 ## База
 
