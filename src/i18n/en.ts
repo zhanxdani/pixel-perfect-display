@@ -2,9 +2,10 @@
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
  * Translated: the public pages (home, catalog, tour and organizer pages,
- * booking, reviews, sign-in), header, footer and errors. Sections taken from
- * ru (booking statuses and the rest of the cabinet, the tour editor, the
- * admin panel) stay Russian for now: the cabinet has no English version yet.
+ * booking, reviews, sign-in, about, for tour operators, legal pages), the
+ * traveller's cabinet, header, footer and errors. Sections taken from ru (the
+ * tour operator's cabinet, the tour editor, the admin panel) stay Russian:
+ * those areas have no English version and no language switch.
  */
 import type { Dict } from "@/i18n";
 import ru from "@/i18n/ru";
@@ -158,6 +159,26 @@ export const en: Dict = {
     register: {
       title: "Sign up",
       description: "Create a traveller or tour operator account.",
+    },
+    forOrganizers: {
+      title: "For tour operators",
+      description: "List your tours and get booking requests from travellers.",
+    },
+    about: {
+      title: "About",
+      description: "Tourricon connects travellers with local tour operators.",
+    },
+    terms: {
+      title: "Terms of use",
+      description: "The terms of using the Tourricon platform.",
+    },
+    privacy: {
+      title: "Privacy policy",
+      description: "How we process and protect your data.",
+    },
+    notFound: {
+      title: "Page not found",
+      description: "The link may be out of date, or the page has moved.",
     },
   },
   catalog: {
@@ -440,6 +461,196 @@ export const en: Dict = {
       own_tour: "You cannot send a request for your own tour.",
       blocked: "Your account is blocked.",
     },
+    status: {
+      new: "Awaiting confirmation",
+      accepted: "Confirmed",
+      rejected: "Declined",
+      completed: "Tour took place",
+      cancelled: "Cancelled",
+    },
+    filterAll: "All",
+    filterLabel: "Filter by status",
+    tourUnavailable: "The tour is no longer available",
+    people: "{count} people",
+    total: "{total} som",
+    reasonLabel: "Reason: {reason}",
+    actions: {
+      ...ru.booking.actions,
+      accept: "Accept",
+      reject: "Decline",
+      cancel: "Cancel",
+      cancelBooking: "Cancel request",
+      complete: "Tour done",
+      tourHappened: "The tour took place",
+      whatsapp: "Message on WhatsApp",
+    },
+    reasonDialog: {
+      ...ru.booking.reasonDialog,
+      rejectTitle: "Decline the request",
+      cancelTitle: "Cancel the request",
+      text: "The {who} will see the reason.",
+      whoTourist: "traveller",
+      whoOrganizer: "tour operator",
+      choose: "Choose a reason",
+      details: "Details",
+      detailsRequired: "Describe the reason",
+      detailsPlaceholder: "A few words about the reason",
+      other: "Other",
+      submit: "Confirm",
+      back: "Back",
+      touristCancel: [
+        "My plans changed",
+        "The dates do not suit me",
+        "I found another tour",
+        "Too expensive",
+      ],
+      organizerReject: [
+        "No free places",
+        "The dates do not suit",
+        "The tour does not run at this time",
+        "Too few participants",
+      ],
+      organizerCancel: [
+        "Weather conditions",
+        "Not enough participants",
+        "Illness or force majeure",
+      ],
+    },
+    contacts: {
+      ...ru.booking.contacts,
+      title: "Tour operator contacts",
+      phone: "Phone",
+      whatsapp: "WhatsApp",
+    },
+    history: {
+      ...ru.booking.history,
+      title: "History",
+      created: "Request sent",
+      byTourist: "traveller",
+      byOrganizer: "tour operator",
+      byAdmin: "administrator",
+    },
+    statusErrors: {
+      ...ru.booking.statusErrors,
+      transition_not_allowed: "This action is not available right now. Refresh the page.",
+      too_early: "You can mark the tour no earlier than the chosen date.",
+      reason_required: "Give a reason.",
+      reason_too_long: "The reason is too long (up to 500 characters).",
+    },
+  },
+  cabinet: {
+    ...ru.cabinet,
+    account: {
+      title: "Traveller dashboard",
+      description: "Your requests, saved tours and reviews.",
+      nav: {
+        home: "Home",
+        bookings: "My requests",
+        completed: "Past tours",
+        reviews: "My reviews",
+        contests: "My contests",
+        profile: "Profile",
+        label: "Dashboard sections",
+      },
+      findTour: "Find a tour",
+      home: {
+        greeting: "Hello, {name}!",
+        greetingNoName: "Hello!",
+        becomeOrganizer: {
+          title: "Do you run tours? List them on Tourricon for free",
+          button: "Become a tour operator",
+          hide: "Hide",
+        },
+        subtitle: "Your trips, requests and reviews will be here.",
+        upcoming: {
+          title: "Upcoming trips",
+          text: "No confirmed trips yet. Choose a tour and send a request to the tour operator.",
+        },
+        pending: {
+          title: "Awaiting confirmation",
+          text: "Requests you send will appear here until the tour operator confirms them.",
+        },
+        showAll: "All requests",
+        awaitingReview: {
+          title: "Waiting for your review",
+          text: "After a trip you can rate the tour here and help other travellers.",
+        },
+      },
+      bookings: {
+        title: "My requests",
+        date: "Date",
+        people: "{count} people",
+        total: "{total} som",
+        sentAt: "Sent on {date}",
+        reason: "Reason: {reason}",
+        emptyTitle: "No requests yet",
+        emptyText: "Find a tour you like and send a request — the tour operator will get in touch.",
+        emptyFiltered: "No requests match these filters.",
+      },
+      completed: {
+        title: "Past tours",
+        reviewSoon: "You will be able to leave a review soon",
+        emptyTitle: "No past tours yet",
+        emptyText: "The history of your trips with Tourricon will be here.",
+      },
+      reviews: {
+        title: "My reviews",
+        emptyTitle: "No reviews yet",
+        emptyText: "You can leave a review after a completed tour.",
+      },
+      profile: {
+        title: "Profile",
+        photo: {
+          title: "Profile photo",
+          hint: "JPG, PNG or WebP, up to 5 MB",
+          upload: "Upload a photo",
+          change: "Change photo",
+          remove: "Remove photo",
+          badType: "Only JPG, PNG and WebP are supported",
+          tooBig: "The file is larger than 5 MB",
+          uploaded: "Photo updated",
+          removed: "Photo removed",
+          cropTitle: "Crop the photo",
+          cropHint: "Drag the photo and adjust the zoom",
+          zoom: "Zoom",
+          save: "Save",
+          cancel: "Cancel",
+          loadError: "Could not open the image",
+        },
+        info: {
+          title: "Personal details",
+          phone: "Phone",
+          phonePlaceholder: "+996 555 123 456",
+          phoneInvalid: "Enter the number in international format, e.g. +996 555 123 456",
+          emailHint: "Your email is used to sign in and cannot be changed",
+          save: "Save",
+          saved: "Details saved",
+        },
+        password: {
+          title: "Change password",
+          current: "Current password",
+          next: "New password",
+          repeat: "Repeat the new password",
+          mismatch: "The passwords do not match",
+          sameAsOld: "The new password is the same as the current one",
+          wrongCurrent: "The current password is wrong",
+          submit: "Change password",
+          changed: "Password changed",
+        },
+        danger: {
+          title: "Delete account",
+          text: "Your account and profile data will be deleted for good.",
+          button: "Delete account",
+          confirmTitle: "Delete your account?",
+          confirmText: "This cannot be undone. To confirm, type the word “delete”.",
+          confirmWord: "delete",
+          confirmLabel: "Confirmation",
+          cancel: "Cancel",
+          confirm: "Delete for good",
+          done: "Account deleted",
+        },
+      },
+    },
   },
   notFound: {
     title: "Looks like this route hasn't been mapped yet",
@@ -717,6 +928,167 @@ export const en: Dict = {
       profile: "Open profile",
       contests: "See contests",
     },
+  },
+  about: {
+    title: "About Tourricon",
+    lead: "Tourricon is a platform where travellers find tours in Kyrgyzstan from local guides and tour companies.",
+    missionTitle: "Our mission",
+    mission:
+      "We want as many people as possible to discover the mountains, lakes and hospitality of Kyrgyzstan, and we want local guides and small tour companies to get travellers directly — without middlemen or extra fees. By growing tourism, we help the regions grow.",
+    howTitle: "How the platform works",
+    how: [
+      {
+        title: "Tour operators publish tours",
+        text: "Guides and companies describe the route, the itinerary and the prices. A moderator checks every tour.",
+      },
+      {
+        title: "Travellers choose and send requests",
+        text: "The catalog with filters helps you find the right tour, and your request goes straight to the tour operator.",
+      },
+      {
+        title: "You agree directly",
+        text: "The tour operator confirms the request and gets in touch with you. You pay the tour operator, with no platform fee.",
+      },
+      {
+        title: "Reviews help you choose",
+        text: "After the trip, travellers leave reviews and ratings, which makes the choice easier for the next ones.",
+      },
+    ],
+    contactsTitle: "Contacts",
+    contactsText:
+      "Questions, ideas or partnership — write to us, and we will reply within a working day.",
+    email: "hello@tourricon.kg",
+    emailLabel: "Email",
+    cityLabel: "City",
+    city: "Bishkek, Kyrgyzstan",
+    toursCta: "Browse tours",
+    organizersCta: "List a tour",
+  },
+  forOrganizers: {
+    heroAlt: "A guide with horses in the mountains of Kyrgyzstan",
+    title: "Travellers are looking for your tours. Help them find you",
+    subtitle: "Free listing for the first tour operators on Tourricon",
+    cta: "List a tour for free",
+    ctaCabinet: "Go to your dashboard",
+    ctaHint: "Signing up takes a couple of minutes",
+    benefitsTitle: "Why Tourricon",
+    benefits: [
+      {
+        title: "Requests straight from travellers",
+        text: "A traveller picks a date and sends a request; you get their contacts and agree without middlemen.",
+      },
+      {
+        title: "Ratings and reviews work for you",
+        text: "Only travellers who went on a tour with you can leave a review. Good ratings build trust in your tours.",
+      },
+      {
+        title: "A handy dashboard on your phone",
+        text: "Accept requests, reply to reviews and edit your tours right from your smartphone, wherever you are.",
+      },
+      {
+        title: "No commission on your tours",
+        text: "Travellers pay you directly. We do not take a cut of your trips.",
+      },
+    ],
+    stepsTitle: "How to start",
+    steps: [
+      {
+        title: "Sign up",
+        text: "Create a tour operator account and tell us about yourself: your name or company name, region and contacts.",
+      },
+      {
+        title: "Add a tour in 15 minutes",
+        text: "Describe the route, the day-by-day itinerary and the price, and add photos. After a quick check the tour appears in the catalog.",
+      },
+      {
+        title: "Get requests",
+        text: "Travellers send requests for the dates that suit them — you confirm them and get in touch directly.",
+      },
+    ],
+    faqTitle: "Frequently asked questions",
+    faq: [
+      {
+        q: "How much does it cost?",
+        a: "For the first tour operators, listing is free: no subscription fee and no commission on tours. We will announce any paid features in advance, and they will be optional.",
+      },
+      {
+        q: "How will travellers contact me?",
+        a: "A traveller sends a request with a date, the number of people and their contacts. You see it in your dashboard, confirm it and message the traveller — for example, on WhatsApp in one click. The traveller sees your contacts once you confirm the request.",
+      },
+      {
+        q: "Who checks the tours?",
+        a: "A Tourricon moderator checks every new tour and every change to a published tour: the description, the photos and whether the information is accurate. It usually takes no more than a day.",
+      },
+      {
+        q: "Can I list several tours?",
+        a: "Yes, there is no limit on the number of tours. Each tour is moderated separately, and requests for all your tours come to one dashboard.",
+      },
+      {
+        q: "How do reviews work?",
+        a: "Only a traveller whose request is marked as completed can leave a review. You can reply publicly to each review once, and if a review breaks the rules, you can report it to a moderator.",
+      },
+    ],
+    finalTitle: "Ready to welcome travellers?",
+    finalText: "List your first tour today — it is free.",
+  },
+  legal: {
+    draft: "The text is being prepared",
+    draftText:
+      "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
+    updated: "Version of 1 October 2026",
+    contents: "Contents",
+    terms: [
+      {
+        title: "1. General provisions",
+        text: "These terms govern how travellers and tour operators use the Tourricon platform.",
+      },
+      {
+        title: "2. Sign-up and account",
+        text: "Users provide accurate information and are responsible for keeping their password safe.",
+      },
+      {
+        title: "3. Listing tours",
+        text: "Tour operators are responsible for the accuracy of their tour descriptions; tours are moderated before they are published.",
+      },
+      {
+        title: "4. Requests and payment",
+        text: "The platform passes your request to the tour operator; the terms of the tour and the payment are agreed directly between the traveller and the tour operator.",
+      },
+      {
+        title: "5. Reviews",
+        text: "Reviews are left by people who went on the tour; a moderator may hide reviews that break the rules.",
+      },
+      {
+        title: "6. Liability",
+        text: "Tourricon is an information platform and does not organise tours itself.",
+      },
+    ],
+    privacy: [
+      {
+        title: "1. What data we collect",
+        text: "Your name, email, phone number and the details of your requests, which you provide yourself.",
+      },
+      {
+        title: "2. Why we need it",
+        text: "To pass your requests to tour operators, show reviews and keep your account working.",
+      },
+      {
+        title: "3. Who we share it with",
+        text: "Only the tour operator of the tour you sent a request for receives your contacts.",
+      },
+      {
+        title: "4. Storage and protection",
+        text: "Data is stored on secure servers, and access to it is restricted.",
+      },
+      {
+        title: "5. Your rights",
+        text: "You can change your data in your profile or delete your account.",
+      },
+      {
+        title: "6. Contacts",
+        text: "For questions about data processing, write to hello@tourricon.kg.",
+      },
+    ],
   },
   footer: {
     forTourists: "For travellers",

@@ -58,7 +58,7 @@ export function LoginPage() {
         replace: true,
       });
     } else if (profile) {
-      void navigate({ to: cabinetPath(profile), replace: true });
+      void navigate({ to: cabinetPath(profile, lang), replace: true });
     } else {
       void navigate({ to: lang === "en" ? "/en" : "/", replace: true });
     }

@@ -1,6 +1,6 @@
-import ru from "@/i18n/ru";
 import type { BookingStatus } from "@/lib/booking";
 import { cn } from "@/lib/utils";
+import { useLang, useT } from "@/i18n";
 
 const styles: Record<BookingStatus, string> = {
   new: "bg-warning/15 text-warning",
@@ -17,6 +17,7 @@ export function BookingStatusBadge({
   status: BookingStatus;
   className?: string;
 }) {
+  const dict = useT();
   return (
     <span
       className={cn(
@@ -25,7 +26,7 @@ export function BookingStatusBadge({
         className,
       )}
     >
-      {ru.booking.status[status]}
+      {dict.booking.status[status]}
     </span>
   );
 }

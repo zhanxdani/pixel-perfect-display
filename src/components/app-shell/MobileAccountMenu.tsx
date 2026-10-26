@@ -14,13 +14,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import ru from "@/i18n/ru";
+import { accountPath } from "@/components/account/paths";
+import { useLang, useT } from "@/i18n";
 import { useAuth, type ActiveMode } from "@/lib/auth";
 import { useSwitchMode } from "@/lib/mode";
 import { firstTabPath, tabTo } from "@/components/app-shell/tabs";
 import { cn } from "@/lib/utils";
 
-const a = ru.cabinet.account.nav;
 const row =
   "flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60";
 
@@ -30,6 +30,9 @@ const row =
  * sidebar and the header menu are back.
  */
 export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; className?: string }) {
+  const lang = useLang();
+  const dict = useT();
+  const a = dict.cabinet.account.nav;
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { switchTo, pending } = useSwitchMode();
@@ -38,30 +41,30 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
 
   const onSignOut = async () => {
     await signOut();
-    void navigate({ to: "/" });
+    void navigate({ to: lang === "en" ? "/en" : "/" });
   };
 
   return (
-    <nav aria-label={ru.appShell.menuLabel} className={cn("md:hidden", className)}>
+    <nav aria-label={dict.appShell.menuLabel} className={cn("md:hidden", className)}>
       <ul className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
         {mode === "tourist" ? (
           <>
-            <Item to="/account/completed" icon={CalendarCheck}>
+            <Item to={accountPath(lang, "completed")} icon={CalendarCheck}>
               {a.completed}
             </Item>
-            <Item to="/account/reviews" icon={MessageSquareText}>
+            <Item to={accountPath(lang, "reviews")} icon={MessageSquareText}>
               {a.reviews}
             </Item>
-            <Item to="/account/contests" icon={Trophy}>
+            <Item to={accountPath(lang, "contests")} icon={Trophy}>
               {a.contests}
             </Item>
-            <Item to="/account/profile" icon={UserRound}>
-              {ru.appShell.personal}
+            <Item to={accountPath(lang, "profile")} icon={UserRound}>
+              {dict.appShell.personal}
             </Item>
           </>
         ) : (
           <Item to="/organizer/plan" icon={BadgePercent}>
-            {ru.cabinet.organizer.nav.plan}
+            {dict.cabinet.organizer.nav.plan}
           </Item>
         )}
         {isOrganizer ? (
@@ -69,34 +72,34 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
             <button
               type="button"
               disabled={pending}
-              onClick={() => void switchTo(other, tabTo("ru", firstTabPath(other)))}
+              onClick={() => void switchTo(other, tabTo(lang, firstTabPath(other)))}
               className={row}
             >
               <Repeat className="h-5 w-5 shrink-0 text-primary" aria-hidden />
               <span className="flex-1">
-                {other === "organizer" ? ru.nav.toOrganizerMode : ru.nav.toTouristMode}
+                {other === "organizer" ? dict.nav.toOrganizerMode : dict.nav.toTouristMode}
               </span>
             </button>
           </li>
         ) : (
           <>
             <Item to="/organizer/onboarding" icon={UserPlus}>
-              {ru.nav.becomeOrganizer}
+              {dict.nav.becomeOrganizer}
             </Item>
-            <Item to="/for-organizers" icon={Handshake}>
-              {ru.nav.forOrganizers}
+            <Item to={lang === "en" ? "/en/for-organizers" : "/for-organizers"} icon={Handshake}>
+              {dict.nav.forOrganizers}
             </Item>
           </>
         )}
         {profile?.is_admin ? (
           <Item to="/admin" icon={Shield}>
-            {ru.nav.adminPanel}
+            {dict.nav.adminPanel}
           </Item>
         ) : null}
         <li>
           <button type="button" onClick={() => void onSignOut()} className={row}>
             <LogOut className="h-5 w-5 shrink-0 text-primary" aria-hidden />
-            <span className="flex-1">{ru.nav.logout}</span>
+            <span className="flex-1">{dict.nav.logout}</span>
           </button>
         </li>
       </ul>
@@ -110,13 +113,11 @@ function Item({
   children,
 }: {
   to:
-    | "/account/completed"
-    | "/account/reviews"
-    | "/account/contests"
-    | "/account/profile"
+    | ReturnType<typeof accountPath>
     | "/organizer/plan"
     | "/organizer/onboarding"
     | "/for-organizers"
+    | "/en/for-organizers"
     | "/admin";
   icon: LucideIcon;
   children: ReactNode;

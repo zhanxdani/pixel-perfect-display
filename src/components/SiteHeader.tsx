@@ -22,13 +22,13 @@ import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
 import { cn, nameInitials } from "@/lib/utils";
 
-// The catalog in the page's language; «For tour operators» has only a Russian page so far.
+// Every link in the page's language.
 const navLinks = (t: Dict, lang: SiteLang) =>
   [
     { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.tours },
     { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.destinations, hash: "destinations" },
     { to: lang === "en" ? "/en/contests" : "/contests", label: t.nav.contests, contests: true },
-    { to: "/for-organizers", label: t.nav.forOrganizers },
+    { to: lang === "en" ? "/en/for-organizers" : "/for-organizers", label: t.nav.forOrganizers },
   ] as const;
 
 function LiveDot() {
@@ -41,13 +41,13 @@ function LiveDot() {
 }
 
 /** Cabinet pages without a title of their own (they share the cabinet's). */
-const SCREEN_TITLES: Record<string, string> = {
-  "/account/completed": ru.cabinet.account.nav.completed,
-  "/account/reviews": ru.cabinet.account.nav.reviews,
-  "/account/contests": ru.cabinet.account.nav.contests,
-  "/account/profile": ru.appShell.personal,
-  "/organizer/plan": ru.cabinet.organizer.nav.plan,
-};
+const screenTitles = (t: Dict): Record<string, string> => ({
+  "/account/completed": t.cabinet.account.nav.completed,
+  "/account/reviews": t.cabinet.account.nav.reviews,
+  "/account/contests": t.cabinet.account.nav.contests,
+  "/account/profile": t.appShell.personal,
+  "/organizer/plan": t.cabinet.organizer.nav.plan,
+});
 
 /** The page's <title> as it changes (route heads set it after loading). */
 function useDocumentTitle() {
@@ -75,7 +75,7 @@ function BackTitle({ inverted }: { inverted: boolean }) {
   const { profile } = useAuth();
   const path = stripLang(useRouterState({ select: (s) => s.location.pathname }));
   const documentTitle = useDocumentTitle();
-  const title = SCREEN_TITLES[path] ?? documentTitle.split(/\s[—|]\s/)[0] ?? "";
+  const title = screenTitles(t)[path] ?? documentTitle.split(/\s[—|]\s/)[0] ?? "";
 
   const back = () => {
     if (router.history.canGoBack()) return router.history.back();
@@ -121,7 +121,7 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const { loading, user, profile, signOut } = useAuth();
-  const cabinet = profile ? cabinetPath(profile) : null;
+  const cabinet = profile ? cabinetPath(profile, lang) : null;
   const isOrganizer = !!profile?.organizer_id;
   const mode = shownMode(profile);
   // Phones, signed in: the tab bar replaces the burger; nested pages get a back arrow.
@@ -291,7 +291,7 @@ function UserMenu({
   name: string;
   email: string;
   avatarUrl: string | null;
-  cabinet: "/account" | "/organizer" | null;
+  cabinet: ReturnType<typeof cabinetPath> | null;
   isOrganizer: boolean;
   isAdmin: boolean;
   mode: ActiveMode;

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/Logo";
 import { useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
-// The catalog in the page's language; the other pages have only a Russian version so far.
+// Every link in the page's language.
 const footerColumns = (t: Dict, lang: SiteLang) =>
   [
     {
@@ -11,22 +11,36 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
         { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.tours },
         { to: lang === "en" ? "/en/tours" : "/tours", label: t.footer.links.destinations },
         { to: lang === "en" ? "/en/contests" : "/contests", label: t.footer.links.contests },
-        { to: "/about", label: t.footer.links.how },
+        { to: lang === "en" ? "/en/about" : "/about", label: t.footer.links.how },
       ],
     },
     {
       title: t.footer.forOrganizers,
       links: [
-        { to: "/for-organizers", label: t.footer.links.publish },
-        { to: "/for-organizers", label: t.footer.links.pricing },
-        { to: "/register", label: t.nav.register, search: { role: "organizer" } },
+        {
+          to: lang === "en" ? "/en/for-organizers" : "/for-organizers",
+          label: t.footer.links.publish,
+        },
+        {
+          to: lang === "en" ? "/en/for-organizers" : "/for-organizers",
+          label: t.footer.links.pricing,
+        },
+        {
+          to: lang === "en" ? "/en/register" : "/register",
+          label: t.nav.register,
+          search: { role: "organizer" },
+        },
       ],
     },
     {
       title: t.footer.about,
       links: [
-        { to: "/about", label: t.footer.links.aboutUs },
-        { to: "/about", label: t.footer.links.contacts, hash: "contacts" },
+        { to: lang === "en" ? "/en/about" : "/about", label: t.footer.links.aboutUs },
+        {
+          to: lang === "en" ? "/en/about" : "/about",
+          label: t.footer.links.contacts,
+          hash: "contacts",
+        },
       ],
     },
   ] as const;
@@ -68,13 +82,13 @@ export function SiteFooter() {
           <p>{t.footer.copyright}</p>
           <div className="flex flex-wrap gap-x-6">
             <Link
-              to="/terms"
+              to={lang === "en" ? "/en/terms" : "/terms"}
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
               {t.footer.terms}
             </Link>
             <Link
-              to="/privacy"
+              to={lang === "en" ? "/en/privacy" : "/privacy"}
               className="inline-flex min-h-10 items-center transition-colors duration-150 hover:text-primary"
             >
               {t.footer.privacy}

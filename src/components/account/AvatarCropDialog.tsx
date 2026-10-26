@@ -9,10 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
-import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
-
-const t = ru.cabinet.account.profile.photo;
+import { useLang, useT } from "@/i18n";
 
 /** On-screen crop circle diameter, px. */
 const VIEWPORT = 260;
@@ -30,7 +28,7 @@ export function AvatarCropDialog({
   file,
   onCancel,
   onConfirm,
-  title = t.cropTitle,
+  title,
   shape = "circle",
 }: {
   file: File | null;
@@ -40,6 +38,8 @@ export function AvatarCropDialog({
   /** Visual crop frame; the output is always a square image. */
   shape?: "circle" | "rounded";
 }) {
+  const t = useT().cabinet.account.profile.photo;
+  const heading = title ?? t.cropTitle;
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -131,7 +131,7 @@ export function AvatarCropDialog({
     <Dialog open={!!file} onOpenChange={(open) => !open && !saving && onCancel()}>
       <DialogContent className="max-w-[400px] rounded-[16px]">
         <DialogHeader>
-          <DialogTitle className="text-[20px]">{title}</DialogTitle>
+          <DialogTitle className="text-[20px]">{heading}</DialogTitle>
           <DialogDescription>{t.cropHint}</DialogDescription>
         </DialogHeader>
 

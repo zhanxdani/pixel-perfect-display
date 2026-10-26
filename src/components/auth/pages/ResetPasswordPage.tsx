@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
     setDone(true);
     setTimeout(() => {
       void navigate({
-        to: profile ? cabinetPath(profile) : lang === "en" ? "/en" : "/",
+        to: profile ? cabinetPath(profile, lang) : lang === "en" ? "/en" : "/",
         replace: true,
       });
     }, 1200);

@@ -105,8 +105,33 @@ test.describe("English site", () => {
     await expect(page).toHaveURL(/\/tours\?sort=rating$/);
     await expect(page).not.toHaveURL(/\/en\//);
 
-    // A page without an English version yet: English home.
-    await open(page, "/about");
+    // Every public page has both languages: the switch stays on it, both ways.
+    for (const [path, heading] of [
+      ["/about", "About Tourricon"],
+      ["/for-organizers", "Travellers are looking for your tours. Help them find you"],
+      ["/privacy", "Privacy policy"],
+      ["/terms", "Terms of use"],
+    ] as const) {
+      await open(page, path);
+      await page.locator("header").getByRole("link", { name: "English" }).click();
+      await expect(page).toHaveURL(new RegExp(`/en${path}$`));
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      await page.locator("header").getByRole("link", { name: "Русский" }).click();
+      await expect(page).toHaveURL(new RegExp(`[^n]${path}$`));
+    }
+    // The footer of an English page leads to the English versions.
+    await open(page, "/en/tours");
+    await expect(
+      page.locator("footer").getByRole("link", { name: "Privacy policy" }),
+    ).toHaveAttribute("href", "/en/privacy");
+    await expect(page.locator("footer").getByRole("link", { name: "About us" })).toHaveAttribute(
+      "href",
+      "/en/about",
+    );
+
+    // An address with no page at all: English home.
+    await open(page, "/no-such-page");
     await page.locator("header").getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en$/);
   });

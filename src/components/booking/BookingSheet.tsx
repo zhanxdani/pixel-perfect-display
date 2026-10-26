@@ -26,6 +26,7 @@ import {
 } from "@/lib/booking";
 import { isPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
+import { accountPath } from "@/components/account/paths";
 
 const COMMENT_MAX = 1000;
 
@@ -118,7 +119,7 @@ export function BookingSheet({
             </SheetHeader>
             <div className="flex w-full flex-col gap-3 sm:flex-row">
               <Link
-                to="/account/bookings"
+                to={accountPath(lang, "bookings")}
                 className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
               >
                 {t.myBookings}
@@ -194,7 +195,9 @@ export function BookingSheet({
                       )}
                     >
                       {date
-                        ? format(date, lang === "en" ? "EEEE, MMMM d, yyyy" : "d MMMM yyyy, EEEE", { locale: dateLocale })
+                        ? format(date, lang === "en" ? "EEEE, MMMM d, yyyy" : "d MMMM yyyy, EEEE", {
+                            locale: dateLocale,
+                          })
                         : t.datePlaceholder}
                       <CalendarDays className="h-5 w-5 text-muted-foreground" />
                     </button>

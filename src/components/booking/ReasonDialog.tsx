@@ -9,10 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
+import { useLang, useT } from "@/i18n";
 
-const t = ru.booking.reasonDialog;
 const MAX = 500;
 
 /**
@@ -42,6 +41,8 @@ export function ReasonDialog({
   onCancel: () => void;
   onSubmit: (reason: string) => void;
 }) {
+  const dict = useT();
+  const t = dict.booking.reasonDialog;
   const [choice, setChoice] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ReasonDialog({
     if (!choice) return setLocalError(t.choose);
     if (choice === t.other && !text) return setLocalError(t.detailsRequired);
     const reason = choice === t.other ? text : text ? `${choice}: ${text}` : choice;
-    if (reason.length > MAX) return setLocalError(ru.booking.statusErrors.reason_too_long);
+    if (reason.length > MAX) return setLocalError(dict.booking.statusErrors.reason_too_long);
     setLocalError(null);
     onSubmit(reason);
   };

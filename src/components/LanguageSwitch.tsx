@@ -1,6 +1,13 @@
 import { useRouterState } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
-import { hasEnglishPage, localePath, stripLang, useLang, type SiteLang } from "@/i18n";
+import {
+  hasEnglishPage,
+  isRussianOnly,
+  localePath,
+  stripLang,
+  useLang,
+  type SiteLang,
+} from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { untypedSupabase } from "@/lib/tours";
 import { cn } from "@/lib/utils";
@@ -11,9 +18,12 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
 };
 
 /**
- * RU / EN: the same page in the other language (with its query string) when
- * it has one, otherwise that language's home page. Signed-in people get the
- * choice saved as their site language (profiles.preferred_language).
+ * RU / EN: the same page in the other language, with its query string and
+ * anchor. Every public page and the traveller's cabinet have both; a page
+ * that does not (an unknown address) leads to that language's home page.
+ * Not shown in the Russian-only tour operator's cabinet and admin panel.
+ * Signed-in people get the choice saved as their site language
+ * (profiles.preferred_language).
  */
 export function LanguageSwitch({
   inverted = false,
@@ -27,10 +37,13 @@ export function LanguageSwitch({
   const location = useRouterState({ select: (s) => s.location });
   const path = stripLang(location.pathname);
   const search = location.searchStr ?? "";
+  const hash = location.hash ? `#${location.hash}` : "";
 
   const href = (target: SiteLang) => {
-    if (target === "ru") return `${path}${search}`;
-    return hasEnglishPage(path) ? `${localePath(target, path)}${search}` : localePath(target, "/");
+    if (target === "ru") return `${path}${search}${hash}`;
+    return hasEnglishPage(path)
+      ? `${localePath(target, path)}${search}${hash}`
+      : localePath(target, "/");
   };
 
   // Signed in: save the choice first (a full page load would cancel the request),
@@ -43,6 +56,8 @@ export function LanguageSwitch({
     const timeout = new Promise((resolve) => setTimeout(resolve, 1500));
     void Promise.race([save, timeout]).finally(() => window.location.assign(to));
   };
+
+  if (isRussianOnly(path)) return null;
 
   return (
     <div className={cn("flex items-center gap-1 text-[14px] font-semibold", className)}>

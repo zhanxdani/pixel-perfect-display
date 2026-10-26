@@ -38,10 +38,15 @@ import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as EnIndexRouteImport } from './routes/en.index'
+import { Route as EnAboutRouteImport } from './routes/en.about'
+import { Route as EnAccountRouteImport } from './routes/en.account'
+import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
 import { Route as EnLoginRouteImport } from './routes/en.login'
+import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
 import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
+import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
@@ -55,6 +60,12 @@ import { Route as AdminModerationTourIdRouteImport } from './routes/admin.modera
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
 import { Route as ContestsSlugSubmitRouteImport } from './routes/contests.$slug_.submit'
+import { Route as EnAccountIndexRouteImport } from './routes/en.account.index'
+import { Route as EnAccountBookingsRouteImport } from './routes/en.account.bookings'
+import { Route as EnAccountCompletedRouteImport } from './routes/en.account.completed'
+import { Route as EnAccountContestsRouteImport } from './routes/en.account.contests'
+import { Route as EnAccountProfileRouteImport } from './routes/en.account.profile'
+import { Route as EnAccountReviewsRouteImport } from './routes/en.account.reviews'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
@@ -220,6 +231,21 @@ const EnIndexRoute = EnIndexRouteImport.update({
   path: '/en/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnAboutRoute = EnAboutRouteImport.update({
+  id: '/en/about',
+  path: '/en/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnAccountRoute = EnAccountRouteImport.update({
+  id: '/en/account',
+  path: '/en/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnForOrganizersRoute = EnForOrganizersRouteImport.update({
+  id: '/en/for-organizers',
+  path: '/en/for-organizers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnForgotPasswordRoute = EnForgotPasswordRouteImport.update({
   id: '/en/forgot-password',
   path: '/en/forgot-password',
@@ -230,6 +256,11 @@ const EnLoginRoute = EnLoginRouteImport.update({
   path: '/en/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnPrivacyRoute = EnPrivacyRouteImport.update({
+  id: '/en/privacy',
+  path: '/en/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnRegisterRoute = EnRegisterRouteImport.update({
   id: '/en/register',
   path: '/en/register',
@@ -238,6 +269,11 @@ const EnRegisterRoute = EnRegisterRouteImport.update({
 const EnResetPasswordRoute = EnResetPasswordRouteImport.update({
   id: '/en/reset-password',
   path: '/en/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnTermsRoute = EnTermsRouteImport.update({
+  id: '/en/terms',
+  path: '/en/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
@@ -303,6 +339,36 @@ const ContestsSlugSubmitRoute = ContestsSlugSubmitRouteImport.update({
   id: '/contests/$slug_/submit',
   path: '/contests/$slug/submit',
   getParentRoute: () => rootRouteImport,
+} as any)
+const EnAccountIndexRoute = EnAccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountBookingsRoute = EnAccountBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountCompletedRoute = EnAccountCompletedRouteImport.update({
+  id: '/completed',
+  path: '/completed',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountContestsRoute = EnAccountContestsRouteImport.update({
+  id: '/contests',
+  path: '/contests',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountProfileRoute = EnAccountProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountReviewsRoute = EnAccountReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => EnAccountRoute,
 } as any)
 const EnContestsIndexRoute = EnContestsIndexRouteImport.update({
   id: '/en/contests/',
@@ -434,10 +500,15 @@ export interface FileRoutesByFullPath {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/contests/$slug': typeof ContestsSlugRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/account': typeof EnAccountRouteWithChildren
+  '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
+  '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
+  '/en/terms': typeof EnTermsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -451,6 +522,11 @@ export interface FileRoutesByFullPath {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
+  '/en/account/bookings': typeof EnAccountBookingsRoute
+  '/en/account/completed': typeof EnAccountCompletedRoute
+  '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/profile': typeof EnAccountProfileRoute
+  '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
@@ -462,6 +538,7 @@ export interface FileRoutesByFullPath {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/organizer/': typeof OrganizerCabinetIndexRoute
@@ -498,10 +575,14 @@ export interface FileRoutesByTo {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/contests/$slug': typeof ContestsSlugRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
+  '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
+  '/en/terms': typeof EnTermsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -515,6 +596,11 @@ export interface FileRoutesByTo {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
+  '/en/account/bookings': typeof EnAccountBookingsRoute
+  '/en/account/completed': typeof EnAccountCompletedRoute
+  '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/profile': typeof EnAccountProfileRoute
+  '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
@@ -526,6 +612,7 @@ export interface FileRoutesByTo {
   '/admin/contests': typeof AdminContestsIndexRoute
   '/admin/moderation': typeof AdminModerationIndexRoute
   '/admin/tours': typeof AdminToursIndexRoute
+  '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
   '/en/tours': typeof EnToursIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
@@ -564,10 +651,15 @@ export interface FileRoutesById {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
   '/contests/$slug': typeof ContestsSlugRoute
+  '/en/about': typeof EnAboutRoute
+  '/en/account': typeof EnAccountRouteWithChildren
+  '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/login': typeof EnLoginRoute
+  '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
+  '/en/terms': typeof EnTermsRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -582,6 +674,11 @@ export interface FileRoutesById {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/contests/$slug_/submit': typeof ContestsSlugSubmitRoute
+  '/en/account/bookings': typeof EnAccountBookingsRoute
+  '/en/account/completed': typeof EnAccountCompletedRoute
+  '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/profile': typeof EnAccountProfileRoute
+  '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
@@ -593,6 +690,7 @@ export interface FileRoutesById {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
@@ -633,10 +731,15 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/users'
     | '/contests/$slug'
+    | '/en/about'
+    | '/en/account'
+    | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
+    | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
+    | '/en/terms'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -650,6 +753,11 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/contests/$slug/submit'
+    | '/en/account/bookings'
+    | '/en/account/completed'
+    | '/en/account/contests'
+    | '/en/account/profile'
+    | '/en/account/reviews'
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
@@ -661,6 +769,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/en/account/'
     | '/en/contests/'
     | '/en/tours/'
     | '/organizer/'
@@ -697,10 +806,14 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/users'
     | '/contests/$slug'
+    | '/en/about'
+    | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
+    | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
+    | '/en/terms'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -714,6 +827,11 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/contests/$slug/submit'
+    | '/en/account/bookings'
+    | '/en/account/completed'
+    | '/en/account/contests'
+    | '/en/account/profile'
+    | '/en/account/reviews'
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
@@ -725,6 +843,7 @@ export interface FileRouteTypes {
     | '/admin/contests'
     | '/admin/moderation'
     | '/admin/tours'
+    | '/en/account'
     | '/en/contests'
     | '/en/tours'
     | '/admin/contests/$contestId/edit'
@@ -762,10 +881,15 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/users'
     | '/contests/$slug'
+    | '/en/about'
+    | '/en/account'
+    | '/en/for-organizers'
     | '/en/forgot-password'
     | '/en/login'
+    | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
+    | '/en/terms'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -780,6 +904,11 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/contests/$slug_/submit'
+    | '/en/account/bookings'
+    | '/en/account/completed'
+    | '/en/account/contests'
+    | '/en/account/profile'
+    | '/en/account/reviews'
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
@@ -791,6 +920,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/en/account/'
     | '/en/contests/'
     | '/en/tours/'
     | '/organizer/_cabinet/'
@@ -818,10 +948,15 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   ContestsSlugRoute: typeof ContestsSlugRoute
+  EnAboutRoute: typeof EnAboutRoute
+  EnAccountRoute: typeof EnAccountRouteWithChildren
+  EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
   EnLoginRoute: typeof EnLoginRoute
+  EnPrivacyRoute: typeof EnPrivacyRoute
   EnRegisterRoute: typeof EnRegisterRoute
   EnResetPasswordRoute: typeof EnResetPasswordRoute
+  EnTermsRoute: typeof EnTermsRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   ToursSlugRoute: typeof ToursSlugRoute
   UnsubscribeContestsRoute: typeof UnsubscribeContestsRoute
@@ -1045,6 +1180,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/about': {
+      id: '/en/about'
+      path: '/en/about'
+      fullPath: '/en/about'
+      preLoaderRoute: typeof EnAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/account': {
+      id: '/en/account'
+      path: '/en/account'
+      fullPath: '/en/account'
+      preLoaderRoute: typeof EnAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/for-organizers': {
+      id: '/en/for-organizers'
+      path: '/en/for-organizers'
+      fullPath: '/en/for-organizers'
+      preLoaderRoute: typeof EnForOrganizersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/forgot-password': {
       id: '/en/forgot-password'
       path: '/en/forgot-password'
@@ -1059,6 +1215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/privacy': {
+      id: '/en/privacy'
+      path: '/en/privacy'
+      fullPath: '/en/privacy'
+      preLoaderRoute: typeof EnPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/register': {
       id: '/en/register'
       path: '/en/register'
@@ -1071,6 +1234,13 @@ declare module '@tanstack/react-router' {
       path: '/en/reset-password'
       fullPath: '/en/reset-password'
       preLoaderRoute: typeof EnResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/terms': {
+      id: '/en/terms'
+      path: '/en/terms'
+      fullPath: '/en/terms'
+      preLoaderRoute: typeof EnTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/_cabinet': {
@@ -1163,6 +1333,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/contests/$slug/submit'
       preLoaderRoute: typeof ContestsSlugSubmitRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/en/account/': {
+      id: '/en/account/'
+      path: '/'
+      fullPath: '/en/account/'
+      preLoaderRoute: typeof EnAccountIndexRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/bookings': {
+      id: '/en/account/bookings'
+      path: '/bookings'
+      fullPath: '/en/account/bookings'
+      preLoaderRoute: typeof EnAccountBookingsRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/completed': {
+      id: '/en/account/completed'
+      path: '/completed'
+      fullPath: '/en/account/completed'
+      preLoaderRoute: typeof EnAccountCompletedRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/contests': {
+      id: '/en/account/contests'
+      path: '/contests'
+      fullPath: '/en/account/contests'
+      preLoaderRoute: typeof EnAccountContestsRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/profile': {
+      id: '/en/account/profile'
+      path: '/profile'
+      fullPath: '/en/account/profile'
+      preLoaderRoute: typeof EnAccountProfileRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/reviews': {
+      id: '/en/account/reviews'
+      path: '/reviews'
+      fullPath: '/en/account/reviews'
+      preLoaderRoute: typeof EnAccountReviewsRouteImport
+      parentRoute: typeof EnAccountRoute
     }
     '/en/contests/': {
       id: '/en/contests/'
@@ -1400,6 +1612,28 @@ const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
   OrganizerRouteChildren,
 )
 
+interface EnAccountRouteChildren {
+  EnAccountBookingsRoute: typeof EnAccountBookingsRoute
+  EnAccountCompletedRoute: typeof EnAccountCompletedRoute
+  EnAccountContestsRoute: typeof EnAccountContestsRoute
+  EnAccountProfileRoute: typeof EnAccountProfileRoute
+  EnAccountReviewsRoute: typeof EnAccountReviewsRoute
+  EnAccountIndexRoute: typeof EnAccountIndexRoute
+}
+
+const EnAccountRouteChildren: EnAccountRouteChildren = {
+  EnAccountBookingsRoute: EnAccountBookingsRoute,
+  EnAccountCompletedRoute: EnAccountCompletedRoute,
+  EnAccountContestsRoute: EnAccountContestsRoute,
+  EnAccountProfileRoute: EnAccountProfileRoute,
+  EnAccountReviewsRoute: EnAccountReviewsRoute,
+  EnAccountIndexRoute: EnAccountIndexRoute,
+}
+
+const EnAccountRouteWithChildren = EnAccountRoute._addFileChildren(
+  EnAccountRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1414,10 +1648,15 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   ContestsSlugRoute: ContestsSlugRoute,
+  EnAboutRoute: EnAboutRoute,
+  EnAccountRoute: EnAccountRouteWithChildren,
+  EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
   EnLoginRoute: EnLoginRoute,
+  EnPrivacyRoute: EnPrivacyRoute,
   EnRegisterRoute: EnRegisterRoute,
   EnResetPasswordRoute: EnResetPasswordRoute,
+  EnTermsRoute: EnTermsRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   ToursSlugRoute: ToursSlugRoute,
   UnsubscribeContestsRoute: UnsubscribeContestsRoute,

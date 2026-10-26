@@ -14,7 +14,6 @@ import { useState } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
-import ru from "@/i18n/ru";
 import {
   allowedActions,
   bookingStatusErrorMessage,
@@ -25,8 +24,7 @@ import {
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
-
-const t = ru.booking;
+import { useLang, useT } from "@/i18n";
 
 export function TouristBookingCard({
   booking: b,
@@ -40,6 +38,9 @@ export function TouristBookingCard({
   /** Completed, not yet reviewed and still within the review window. */
   reviewable?: boolean;
 }) {
+  const lang = useLang();
+  const dict = useT();
+  const t = dict.booking;
   const change = useChangeBookingStatus();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -52,7 +53,7 @@ export function TouristBookingCard({
       { id: b.id, status: "cancelled", reason },
       {
         onSuccess: () => setCancelOpen(false),
-        onError: (e) => setError(bookingStatusErrorMessage(e)),
+        onError: (e) => setError(bookingStatusErrorMessage(e, lang)),
       },
     );
   };
@@ -61,7 +62,7 @@ export function TouristBookingCard({
     setError(null);
     change.mutate(
       { id: b.id, status: "completed" },
-      { onError: (e) => setError(bookingStatusErrorMessage(e)) },
+      { onError: (e) => setError(bookingStatusErrorMessage(e, lang)) },
     );
   };
 
@@ -93,7 +94,7 @@ export function TouristBookingCard({
           <div className="flex flex-wrap items-start justify-between gap-2">
             {b.tour ? (
               <Link
-                to="/tours/$slug"
+                to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
                 params={{ slug: b.tour.slug }}
                 className="text-[17px] font-bold leading-snug text-foreground hover:text-primary"
               >
@@ -110,7 +111,7 @@ export function TouristBookingCard({
           <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <CalendarDays className="h-4 w-4" />
-              {formatBookingDate(b.desired_date)}
+              {formatBookingDate(b.desired_date, lang)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-4 w-4" />
@@ -144,7 +145,7 @@ export function TouristBookingCard({
               className="mt-1 inline-flex h-10 items-center gap-2 self-start rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
             >
               <Star className="h-4 w-4" />
-              {ru.reviews.leave}
+              {dict.reviews.leave}
             </button>
           ) : null}
 
@@ -205,6 +206,7 @@ export function TouristBookingCard({
 }
 
 function ContactsBlock({ contacts: c }: { contacts: OrganizerContacts }) {
+  const t = useT().booking;
   const tg = c.telegram?.replace(/^@/, "");
   const wa = c.whatsapp?.replace(/\D/g, "");
   return (
