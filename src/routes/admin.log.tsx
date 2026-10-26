@@ -177,8 +177,20 @@ function heroMediaLabel(e: AuditEntry): string | null {
   return typeof alt === "string" && alt ? alt : null;
 }
 
+/**
+ * A partner (docs/partners.md): its name as the entry recorded it; a reorder
+ * concerns the whole row.
+ */
+function partnerLabel(e: AuditEntry): string | null {
+  if (e.entity !== "partner") return null;
+  if (e.action === "partner.reorder") return ru.admin.partners.order;
+  const name = asObject(e.new_value)["name"] ?? asObject(e.old_value)["name"];
+  return typeof name === "string" && name ? name : null;
+}
+
 function EntityCell({ entry: e }: { entry: AuditEntry }) {
-  const label = e.entity_label || heroMediaLabel(e) || t.deletedObject;
+  const own = e.entity_label || heroMediaLabel(e) || partnerLabel(e);
+  const label = own || t.deletedObject;
   return (
     <div className="min-w-[160px] max-w-[280px]">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -201,12 +213,7 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
           {label}
         </Link>
       ) : (
-        <p
-          className={cn(
-            "line-clamp-2",
-            e.entity_label || heroMediaLabel(e) ? "text-foreground" : "text-muted-foreground",
-          )}
-        >
+        <p className={cn("line-clamp-2", own ? "text-foreground" : "text-muted-foreground")}>
           {label}
         </p>
       )}
@@ -257,6 +264,20 @@ const fieldLabels: Record<string, string> = {
   cover_alt_en: "описание фото (en)",
   cover_focal_x: "фокус по горизонтали, %",
   cover_focal_y: "фокус по вертикали, %",
+  // Partners (docs/partners.md).
+  name: "название",
+  logo_url: "логотип",
+  description_ru: "описание",
+  description_en: "описание (en)",
+  description_ky: "описание (ky)",
+  website_url: "сайт",
+  instagram_url: "Instagram",
+  telegram_url: "Telegram",
+  order: "порядок",
+};
+/** The same field reads differently on some objects. */
+const entityFieldLabels: Record<string, Record<string, string>> = {
+  partner: { is_active: "на сайте", sort_order: "место в ленте" },
 };
 const ignored = new Set([
   "id",
@@ -297,9 +318,12 @@ function show(v: Json | undefined, labels: Record<string, string> = {}): string 
   return JSON.stringify(v);
 }
 
+/** Links people follow (a partner's site and pages): shown whole. */
+const linkKeys = new Set(["website_url", "instagram_url", "telegram_url"]);
+
 /** A file (…_url): its name is enough, «…/site-media/hero/1f2e….jpg» → «1f2e….jpg». */
 function showValue(key: string, v: Json | undefined, labels: Record<string, string>): string {
-  if (key.endsWith("_url") && typeof v === "string" && v)
+  if (key.endsWith("_url") && !linkKeys.has(key) && typeof v === "string" && v)
     return v.split("?")[0]!.split("/").pop() || v;
   return show(v, labels);
 }
@@ -321,7 +345,9 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
     <ul className="flex min-w-[200px] max-w-[380px] flex-col gap-0.5 text-[13px]">
       {keys.map((k) => (
         <li key={k}>
-          <span className="text-muted-foreground">{fieldLabels[k] ?? k}: </span>
+          <span className="text-muted-foreground">
+            {entityFieldLabels[e.entity]?.[k] ?? fieldLabels[k] ?? k}:{" "}
+          </span>
           {!created && k in before ? (
             <>
               <span className="text-muted-foreground line-through decoration-1">

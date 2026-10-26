@@ -365,8 +365,16 @@ export const TOUR_MEDIA_BUCKET = "tour-media";
 export const MAX_PHOTOS = 10;
 const MAX_SIDE = 1600;
 
-/** Downscale to at most `maxSide` px (1600) on the long side and re-encode as WebP (JPEG fallback). */
-export async function preparePhoto(file: File, maxSide = MAX_SIDE): Promise<Blob> {
+/**
+ * Downscale to at most `maxSide` px (1600) on the long side and re-encode as
+ * WebP. Where the browser cannot encode WebP: JPEG, or PNG for images that
+ * may be transparent (logos).
+ */
+export async function preparePhoto(
+  file: File,
+  maxSide = MAX_SIDE,
+  fallback: "image/jpeg" | "image/png" = "image/jpeg",
+): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -388,7 +396,7 @@ export async function preparePhoto(file: File, maxSide = MAX_SIDE): Promise<Blob
         (webp) =>
           webp && webp.type === "image/webp"
             ? resolve(webp)
-            : canvas.toBlob(resolve, "image/jpeg", 0.85),
+            : canvas.toBlob(resolve, fallback, 0.85),
         "image/webp",
         0.85,
       ),

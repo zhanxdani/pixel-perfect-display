@@ -178,6 +178,17 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   contest_not_judging: 'Results are published after voting (status "judging").',
   instagram_invalid: "Check the Instagram handle.",
   instagram_taken: "This Instagram handle is already used by another account.",
+  partner_invalid_data: "No partner data.",
+  partner_not_found: "Partner not found.",
+  partner_invalid_name: "The name must be 1 to 80 characters.",
+  partner_logo_required: "Upload a logo.",
+  partner_text_too_long: "A description must be up to 3000 characters.",
+  partner_invalid_website: "The website must be a link like https://example.kg.",
+  partner_invalid_instagram: "Instagram must be a link like https://instagram.com/name.",
+  partner_invalid_telegram: "Telegram must be a link like https://t.me/name.",
+  partner_invalid_slug: "The page address: Latin letters, digits and dashes, up to 60 characters.",
+  partner_slug_taken: "This page address is already taken.",
+  partner_invalid_order: "The list of partners has changed. Refresh the page.",
 };
 
 /**

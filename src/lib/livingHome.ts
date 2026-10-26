@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
+import { fetchPartnersForHome, type Partner } from "@/lib/partners";
 import { untypedSupabase } from "@/lib/tours";
 import type {
   AdminCategoryPhoto,
@@ -83,12 +84,24 @@ export async function fetchHeroData(lang: SiteLang): Promise<HeroData> {
   }
 }
 
-export type HomeLoaderData = { hero: HomeHeroData; heroData: HeroData };
+export type HomeLoaderData = {
+  hero: HomeHeroData;
+  heroData: HeroData;
+  /** The partners' row under the hero; null — reading failed, the page reads again. */
+  partners: Partner[] | null;
+};
 
-/** The home routes' loader: the hero's titles and its background, rendered on the server. */
+/**
+ * The home routes' loader: the hero's titles, its background and the
+ * partners' row, rendered on the server.
+ */
 export async function loadHomePage(lang: SiteLang): Promise<HomeLoaderData> {
-  const [hero, heroData] = await Promise.all([fetchHomeHero(), fetchHeroData(lang)]);
-  return { hero, heroData };
+  const [hero, heroData, partners] = await Promise.all([
+    fetchHomeHero(),
+    fetchHeroData(lang),
+    fetchPartnersForHome(),
+  ]);
+  return { hero, heroData, partners };
 }
 
 /**
@@ -592,7 +605,7 @@ const publicUrl = (path: string) =>
  */
 export async function uploadSiteMedia(
   file: Blob,
-  folder: "hero" | "categories",
+  folder: "hero" | "categories" | "partners",
   onProgress: (percent: number) => void = () => {},
 ): Promise<string> {
   const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;
