@@ -72,7 +72,10 @@ test.describe("home hero", () => {
     const events = await setUp(page);
     await open(page, "/");
     await expect(background(page, SEED_ALT)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Ала-Арча, Чуйская область" })).toBeVisible();
+    // The place caption; tour cards and the destination tile name the place in their alt.
+    await expect(
+      page.getByRole("link", { name: "Ала-Арча, Чуйская область", exact: true }),
+    ).toBeVisible();
 
     const top = page.getByRole("group", { name: TOP, exact: true });
     await expect(top).toHaveAttribute("data-running", "true");
