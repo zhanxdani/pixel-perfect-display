@@ -9,6 +9,7 @@ import {
   FeedTourCard,
 } from "@/components/home/HomeFeedBlocks";
 import { LiveFeedSection } from "@/components/home/LiveFeedSection";
+import { PartnersRow } from "@/components/partners/PartnersRow";
 import { useReveal } from "@/hooks/use-reveal";
 import { localePath, useLang, useT } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
@@ -19,7 +20,7 @@ import type { HeroData } from "@/types/living";
 
 const NO_HERO_DATA: HeroData = { media: null, categories: [] };
 
-/** The home page (/, /en): hero, then the feed in the page's language. */
+/** The home page (/, /en, /ky): hero, the partners row, then the feed in the page's language. */
 export function HomePage({ data }: { data?: HomeLoaderData }) {
   const lang = useLang();
   const titles = useHomeHero(data?.hero).data;
@@ -27,6 +28,7 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
   return (
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
+      <PartnersRow initial={data?.partners} />
 
       <HomeFeedSections />
     </>

@@ -170,11 +170,15 @@ function LogPage() {
   );
 }
 
-/** A hero background has no name: its description stands in, also once it is deleted. */
+/**
+ * A hero background has no name: its description stands in, also once it is
+ * deleted. A partner: the name saved with the change.
+ */
 function heroMediaLabel(e: AuditEntry): string | null {
-  if (e.entity !== "site_hero_media") return null;
-  const alt = asObject(e.new_value)["alt_ru"] ?? asObject(e.old_value)["alt_ru"];
-  return typeof alt === "string" && alt ? alt : null;
+  const field = e.entity === "site_hero_media" ? "alt_ru" : e.entity === "partner" ? "name" : null;
+  if (!field) return null;
+  const value = asObject(e.new_value)[field] ?? asObject(e.old_value)[field];
+  return typeof value === "string" && value ? value : null;
 }
 
 function EntityCell({ entry: e }: { entry: AuditEntry }) {
