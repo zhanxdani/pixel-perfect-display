@@ -134,6 +134,13 @@
       "when": 1793054326966,
       "tag": "0018_cc_category_order",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793055444521,
+      "tag": "0019_cc_category_types",
+      "breakpoints": true
     }
   ]
 }
