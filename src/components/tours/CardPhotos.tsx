@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { useT } from "@/i18n";
+import { useSwipeLock } from "@/hooks/use-swipe-lock";
 import { trackCardPhotoSwipe } from "@/lib/analytics";
 import { CARD_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,9 @@ export function CardPhotos({
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const tracked = useRef(false);
+  // A sideways swipe flips the photo and leaves the page where it is (iOS).
+  const rootRef = useRef<HTMLDivElement>(null);
+  useSwipeLock(rootRef, swipeEnabled);
 
   const go = (next: number) => {
     const n = Math.max(0, Math.min(list.length - 1, next));
@@ -107,6 +111,7 @@ export function CardPhotos({
 
   return (
     <div
+      ref={rootRef}
       className="absolute inset-0"
       onMouseEnter={() => setAwake(true)}
       onFocus={() => setAwake(true)}

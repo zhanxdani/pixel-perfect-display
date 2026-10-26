@@ -5,8 +5,9 @@ import { usePartners, type Partner } from "@/lib/partners";
 
 /**
  * «Наши партнёры» right under the home hero (docs/partners.md): the shown
- * partners' logos moving in a row (Marquee: it stops under the mouse and for
- * 3 s after a touch, stands still with reduced motion). Every logo opens the
+ * partners' logos moving in a row from one edge of the screen to the other
+ * (Marquee: it can be dragged by hand, stops under the mouse and for 3 s
+ * after a touch, stands still with reduced motion). Every logo opens the
  * partner's page. Nothing at all while there are no partners.
  */
 export function PartnersRow({ initial }: { initial?: Partner[] | null | undefined }) {
@@ -29,7 +30,8 @@ export function PartnersRow({ initial }: { initial?: Partner[] | null | undefine
         </Link>
       </div>
       <Marquee
-        className="mt-4 md:mt-6"
+        // Edge to edge: the logos come in from behind the screen's edges.
+        className="mx-[calc(50%-50vw)] mt-4 md:mt-6"
         items={partners}
         getKey={(p) => p.id}
         ariaLabel={t.rowLabel}

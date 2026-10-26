@@ -8,6 +8,7 @@ import {
   CarouselItem,
   type CarouselApi,
 } from "@/components/ui/carousel";
+import { useSwipeLock } from "@/hooks/use-swipe-lock";
 import { useT } from "@/i18n";
 import { GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,9 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
   };
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
+  // Swiping the phone gallery never moves the page (iOS).
+  const mobileRef = useRef<HTMLDivElement>(null);
+  useSwipeLock(mobileRef, photos.length > 1);
 
   useEffect(() => {
     if (!api) return;
@@ -82,7 +86,7 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
   return (
     <>
       {/* Mobile */}
-      <div className="relative md:hidden">
+      <div ref={mobileRef} className="relative md:hidden">
         <Carousel
           setApi={setApi}
           opts={{ align: "start" }}

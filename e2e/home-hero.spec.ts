@@ -318,13 +318,17 @@ for (const size of PHONES) {
       await expect(hero.getByRole("link")).toHaveCount(0);
       await expect(hero.getByRole("group")).toHaveCount(0);
 
-      // The categories right under it: icons, 44px to tap, 20px from the edge.
+      // The categories right under it: icons in round glowing buttons, 44px to tap, 20px from the edge.
       const strip = page.getByRole("navigation", { name: x.categories, exact: true });
       const stripBox = (await strip.boundingBox())!;
       expect(Math.round(stripBox.y)).toBe(Math.round(box.y + box.height));
       const icon = strip.locator("svg").first();
-      await expect(icon).toHaveCSS("width", "24px");
+      await expect(icon).toHaveCSS("width", "22px");
       await expect(icon).toHaveCSS("stroke-width", "1.75px");
+      const dot = strip.locator(".neon-dot").first();
+      await expect(dot).toHaveCSS("width", "44px");
+      await expect(dot).toHaveCSS("border-radius", "9999px");
+      await expect(dot).not.toHaveCSS("box-shadow", "none");
       const first = (await strip.getByRole("link").first().boundingBox())!;
       expect(first.x).toBeGreaterThanOrEqual(20);
       expect(first.width).toBeGreaterThanOrEqual(44);

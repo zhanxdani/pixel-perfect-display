@@ -11,7 +11,9 @@ import type { HeroCategory } from "@/types/living";
  * Two rows of category chips under the hero's search (docs/living-home.md):
  * 1st, 3rd, 5th… categories on top moving left, 2nd, 4th… below moving
  * right. With fewer than 8 categories both rows show all of them (the lower
- * one reversed). One button stops both rows; the choice lasts the session.
+ * one reversed). The rows run from one edge of the screen to the other; the
+ * one button that stops both floats at the end of the lower row, where the
+ * page's content ends. The choice lasts the session.
  */
 
 export function HeroCategoryRows({
@@ -51,7 +53,7 @@ export function HeroCategoryRows({
     };
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div className="relative flex w-full flex-col gap-2">
       <Marquee
         items={top}
         getKey={(c) => c.id}
@@ -63,31 +65,34 @@ export function HeroCategoryRows({
         paused={!moving}
         onItemFocus={onPreload}
       />
-      <div className="flex items-center gap-2">
-        {/* The lower row repeats the upper one when there are few categories:
-            keyboards and screen readers get each category once. */}
-        <div className="min-w-0 flex-1" aria-hidden={repeated || undefined}>
-          <Marquee
-            items={bottom}
-            getKey={(c) => c.id}
-            renderItem={chip(repeated)}
-            direction="right"
-            speed={32}
-            gap={8}
-            ariaLabel={t.home.categoriesMoreLabel}
-            paused={!moving}
-            onItemFocus={onPreload}
-          />
+      {/* The lower row repeats the upper one when there are few categories:
+          keyboards and screen readers get each category once. */}
+      <div aria-hidden={repeated || undefined}>
+        <Marquee
+          items={bottom}
+          getKey={(c) => c.id}
+          renderItem={chip(repeated)}
+          direction="right"
+          speed={32}
+          gap={8}
+          ariaLabel={t.home.categoriesMoreLabel}
+          paused={!moving}
+          onItemFocus={onPreload}
+        />
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0">
+        <div className="container-page flex justify-end">
+          <button
+            type="button"
+            onClick={onTogglePause}
+            aria-label={userPaused ? t.home.rowsPlayLabel : t.home.rowsPauseLabel}
+            title={userPaused ? t.home.rowsPlay : t.home.rowsPause}
+            // Solid, not glass: chips pass under it.
+            className="pointer-events-auto relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-card/25 bg-foreground/90 text-card shadow-[0_4px_16px_oklch(0_0_0/0.3)] transition-colors duration-150 hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
+          >
+            {userPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onTogglePause}
-          aria-label={userPaused ? t.home.rowsPlayLabel : t.home.rowsPauseLabel}
-          title={userPaused ? t.home.rowsPlay : t.home.rowsPause}
-          className="glass glass-dark relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-card transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
-        >
-          {userPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-        </button>
       </div>
     </div>
   );
@@ -120,10 +125,15 @@ function CategoryChip({
       onPointerDown={onPointerDown}
       className={cn(
         "relative flex h-12 items-center gap-2 whitespace-nowrap rounded-full pl-4 pr-4 text-[15px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
-        selected ? "border border-card bg-card text-foreground" : "glass glass-dark text-card",
+        selected
+          ? "border border-card bg-card text-foreground"
+          : "glass glass-dark neon-chip text-card",
       )}
     >
-      <CategoryIcon name={c.icon} className="h-[18px] w-[18px] shrink-0" />
+      <CategoryIcon
+        name={c.icon}
+        className={cn("h-[18px] w-[18px] shrink-0", !selected && "neon-icon")}
+      />
       <span>{c.name}</span>
       {c.tours_count > 0 ? (
         <>

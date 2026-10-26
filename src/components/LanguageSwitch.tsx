@@ -1,5 +1,12 @@
 import { useRouterState } from "@tanstack/react-router";
+import { Check, ChevronDown, Globe } from "lucide-react";
 import type { MouseEvent } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   hasTranslatedPage,
   isRussianOnly,
@@ -7,6 +14,7 @@ import {
   SITE_LANGS,
   stripLang,
   useLang,
+  useT,
   type SiteLang,
 } from "@/i18n";
 import { useAuth } from "@/lib/auth";
@@ -20,12 +28,13 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
 };
 
 /**
- * RU / EN / KG: the same page in another language, with its query string and
- * anchor. Every public page and the traveller's cabinet exist in all of them;
- * a page that does not (an unknown address) leads to that language's home page.
- * Not shown in the Russian-only tour operator's cabinet and admin panel.
- * Signed-in people get the choice saved as their site language
- * (profiles.preferred_language).
+ * The globe in the header: it shows the page's language (RU / EN / KG) and
+ * opens the three languages. Each leads to the same page in that language,
+ * with its query string and anchor. Every public page and the traveller's
+ * cabinet exist in all of them; a page that does not (an unknown address)
+ * leads to that language's home page. Not shown in the Russian-only tour
+ * operator's cabinet and admin panel. Signed-in people get the choice saved
+ * as their site language (profiles.preferred_language).
  */
 export function LanguageSwitch({
   inverted = false,
@@ -35,6 +44,7 @@ export function LanguageSwitch({
   className?: string;
 }) {
   const lang = useLang();
+  const t = useT();
   const { user } = useAuth();
   const location = useRouterState({ select: (s) => s.location });
   const path = stripLang(location.pathname);
@@ -62,42 +72,49 @@ export function LanguageSwitch({
   if (isRussianOnly(path)) return null;
 
   return (
-    <div className={cn("flex items-center gap-1 text-[14px] font-semibold", className)}>
-      {SITE_LANGS.map((target) =>
-        target === lang ? (
-          <span
-            key={target}
-            aria-current="true"
-            title={LABELS[target].name}
-            className={cn(
-              "rounded-[8px] px-2 py-1",
-              inverted
-                ? "bg-primary-foreground/15 text-primary-foreground"
-                : "bg-secondary text-primary",
-            )}
-          >
-            {LABELS[target].short}
-          </span>
-        ) : (
-          // A plain link: the other language is another page (and another HTML lang).
-          <a
-            key={target}
-            href={href(target)}
-            hrefLang={target}
-            lang={target}
-            onClick={(e) => go(e, target)}
-            aria-label={LABELS[target].name}
-            className={cn(
-              "rounded-[8px] px-2 py-1 transition-colors duration-150",
-              inverted
-                ? "text-primary-foreground/80 hover:text-primary-foreground"
-                : "text-muted-foreground hover:text-primary",
-            )}
-          >
-            {LABELS[target].short}
-          </a>
-        ),
-      )}
-    </div>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        aria-label={`${t.nav.language}: ${LABELS[lang].name}`}
+        title={t.nav.language}
+        className={cn(
+          "inline-flex h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
+          inverted
+            ? "text-primary-foreground hover:bg-primary-foreground/15 focus-visible:outline-primary-foreground data-[state=open]:bg-primary-foreground/15"
+            : "text-foreground hover:bg-secondary focus-visible:outline-primary data-[state=open]:bg-secondary",
+          className,
+        )}
+      >
+        <Globe className="h-[18px] w-[18px]" strokeWidth={1.75} />
+        <span>{LABELS[lang].short}</span>
+        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44 rounded-[12px] p-1.5">
+        {SITE_LANGS.map((target) =>
+          target === lang ? (
+            <DropdownMenuItem
+              key={target}
+              aria-current="true"
+              className="flex items-center justify-between rounded-[8px] px-2.5 py-2 text-[15px] font-semibold text-primary"
+            >
+              {LABELS[target].name}
+              <Check className="h-4 w-4" />
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem key={target} asChild>
+              {/* A plain link: the other language is another page (and another HTML lang). */}
+              <a
+                href={href(target)}
+                hrefLang={target}
+                lang={target}
+                onClick={(e) => go(e, target)}
+                className="flex items-center rounded-[8px] px-2.5 py-2 text-[15px] text-foreground"
+              >
+                {LABELS[target].name}
+              </a>
+            </DropdownMenuItem>
+          ),
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

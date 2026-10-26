@@ -4,6 +4,8 @@ export const ru = {
     tagline: "Tourricon — туры по Кыргызстану от местных гидов",
   },
   nav: {
+    /** The language menu (the globe in the header). */
+    language: "Язык",
     tours: "Туры",
     destinations: "Направления",
     contests: "Конкурсы",

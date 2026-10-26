@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn, sql } from "./support/helpers";
+import { open, signIn, sql, pickLanguage } from "./support/helpers";
 
 // The English site, second step (docs/i18n.md): tour and organizer pages,
 // booking and sign-in in English.
@@ -61,7 +61,7 @@ test.describe("English pages", () => {
     await expect(page.getByRole("button", { name: "Оставить заявку" })).toBeVisible();
 
     // The language switch keeps the tour.
-    await page.locator("header").getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/tours\/burana-day$/);
   });
 

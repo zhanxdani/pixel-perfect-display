@@ -175,3 +175,20 @@ export async function uploadClip(page: Page): Promise<string> {
   expect(res.ok()).toBe(true);
   return `${SUPABASE_URL}/storage/v1/object/public/site-media/hero/e2e-clip.webm`;
 }
+
+/** The globe in the header that opens the languages («Язык: Русский», «Language: English», «Тил: Кыргызча»). */
+export const languageButton = (page: Page) =>
+  page.locator("header").getByRole("button", { name: /^(Язык|Language|Тил): / });
+
+/**
+ * Switches the site's language with the globe in the header. Right after a
+ * page load the button may not be hydrated yet: it is pressed until the menu opens.
+ */
+export async function pickLanguage(page: Page, name: "Русский" | "English" | "Кыргызча") {
+  const item = page.getByRole("menuitem", { name });
+  await expect(async () => {
+    if (!(await item.isVisible())) await languageButton(page).click();
+    await expect(item).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await item.click();
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { open, signIn, sql } from "./support/helpers";
+import { open, signIn, sql, pickLanguage } from "./support/helpers";
 
 // Partners (docs/partners.md): the moving row of logos under the home hero
 // (desktop and iPhone), /partners and a page per partner in ru / en / ky, and
@@ -244,7 +244,7 @@ test.describe("partner pages", () => {
     await expect(page.getByRole("img", { name: `Логотип ${PARTNERS[0].name}` })).toBeVisible();
 
     // The language switch keeps the partner; the description follows the page's language.
-    await page.locator("header").getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/partners\/ala-too-trek$/);
     await expect(page.getByText(PARTNERS[0].en)).toBeVisible();
     await expect(page.getByRole("link", { name: "All partners" })).toHaveAttribute(
@@ -255,7 +255,7 @@ test.describe("partner pages", () => {
       "href",
       /\/ky\/partners\/ala-too-trek$/,
     );
-    await page.locator("header").getByRole("link", { name: "Кыргызча" }).click();
+    await pickLanguage(page, "Кыргызча");
     await expect(page).toHaveURL(/\/ky\/partners\/ala-too-trek$/);
     await expect(page.getByText(PARTNERS[0].ky)).toBeVisible();
 

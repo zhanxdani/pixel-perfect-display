@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, signIn, sql } from "./support/helpers";
+import { open, signIn, sql, pickLanguage } from "./support/helpers";
 
 // The English site, first step (docs/i18n.md): /en and /en/tours in English,
 // the language switch, hreflang, search through search_tours. The Russian
@@ -96,12 +96,12 @@ test.describe("English site", () => {
 
   test("language switch keeps the page and its filters", async ({ page }) => {
     await open(page, "/tours?sort=rating");
-    await page.locator("header").getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/tours\?sort=rating$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tours in Kyrgyzstan");
     await expect(page.getByLabel("Sort by")).toHaveValue("rating");
 
-    await page.locator("header").getByRole("link", { name: "Русский" }).click();
+    await pickLanguage(page, "Русский");
     await expect(page).toHaveURL(/\/tours\?sort=rating$/);
     await expect(page).not.toHaveURL(/\/en\//);
 
@@ -113,11 +113,11 @@ test.describe("English site", () => {
       ["/terms", "Terms of use"],
     ] as const) {
       await open(page, path);
-      await page.locator("header").getByRole("link", { name: "English" }).click();
+      await pickLanguage(page, "English");
       await expect(page).toHaveURL(new RegExp(`/en${path}$`));
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-      await page.locator("header").getByRole("link", { name: "Русский" }).click();
+      await pickLanguage(page, "Русский");
       await expect(page).toHaveURL(new RegExp(`[^n]${path}$`));
     }
     // The footer of an English page leads to the English versions.
@@ -132,7 +132,7 @@ test.describe("English site", () => {
 
     // An address with no page at all: English home.
     await open(page, "/no-such-page");
-    await page.locator("header").getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en$/);
   });
 
@@ -188,7 +188,7 @@ test.describe("English site", () => {
     );
     await signIn(page, "aigul@e2e.kg");
     await open(page, "/tours");
-    await page.locator("header").getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/tours$/);
     await expect
       .poll(() =>
