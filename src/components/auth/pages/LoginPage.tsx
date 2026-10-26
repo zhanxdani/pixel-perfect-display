@@ -49,10 +49,7 @@ export function LoginPage() {
     } else if (fromConfirm && profile) {
       const wantsOrganizer = user.user_metadata?.["initial_mode"] === "organizer";
       void navigate({
-        to:
-          wantsOrganizer && !profile.organizer_id
-            ? "/organizer/onboarding"
-            : routeTo(lang, "/"),
+        to: wantsOrganizer && !profile.organizer_id ? "/organizer/onboarding" : routeTo(lang, "/"),
         replace: true,
       });
     } else if (profile) {

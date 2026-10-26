@@ -161,7 +161,11 @@ export function TourView({
               </p>
             </section>
           ) : null}
-          {t.status === "published" ? <div id="reviews" className="scroll-mt-24"><TourReviews tourId={t.id} /></div> : null}
+          {t.status === "published" ? (
+            <div id="reviews" className="scroll-mt-24">
+              <TourReviews tourId={t.id} />
+            </div>
+          ) : null}
         </div>
 
         <aside className="lg:sticky lg:top-28 lg:self-start">

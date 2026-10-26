@@ -45,7 +45,11 @@ function OrganizerProfilePage() {
         submitLabel={ru.cabinet.organizer.form.save}
       />
       {translationTargets(organizer.original_language).map((lang) => (
-        <OrganizerTranslationForm key={`${organizer.id}-${lang}`} organizer={organizer} lang={lang} />
+        <OrganizerTranslationForm
+          key={`${organizer.id}-${lang}`}
+          organizer={organizer}
+          lang={lang}
+        />
       ))}
     </div>
   );

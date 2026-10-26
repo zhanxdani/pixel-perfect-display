@@ -339,9 +339,7 @@ function ActionArea({ contest: c, me }: { contest: ContestDetails; me: ContestMe
               />
               <div className="min-w-0 flex-1">
                 <Link
-                  to={
-                    routeTo(lang, "/contests/$slug/entries/$entryId")
-                  }
+                  to={routeTo(lang, "/contests/$slug/entries/$entryId")}
                   params={{ slug: c.slug, entryId: e.id }}
                   className="block truncate text-[15px] font-semibold text-foreground hover:text-primary"
                 >
@@ -450,9 +448,7 @@ function WinnerCard({
     <article className="group relative flex flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
       {/* The 1st place fills the height of the column beside it. */}
       <Link
-        to={
-          routeTo(lang, "/contests/$slug/entries/$entryId")
-        }
+        to={routeTo(lang, "/contests/$slug/entries/$entryId")}
         params={{ slug, entryId: e.id }}
         className={cn("block", large && "flex-1")}
       >
@@ -607,9 +603,7 @@ function EntryCard({
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
       <Link
-        to={
-          routeTo(lang, "/contests/$slug/entries/$entryId")
-        }
+        to={routeTo(lang, "/contests/$slug/entries/$entryId")}
         params={{ slug, entryId: e.id }}
         search={{ sort, seed }}
         className="relative block aspect-[4/5] overflow-hidden bg-muted"

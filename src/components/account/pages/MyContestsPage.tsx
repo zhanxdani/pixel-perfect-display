@@ -120,9 +120,7 @@ function MyEntry({ entry: e, onWithdraw }: { entry: MyContestEntry; onWithdraw: 
           <div className="min-w-0">
             {visible ? (
               <Link
-                to={
-                  routeTo(lang, "/contests/$slug/entries/$entryId")
-                }
+                to={routeTo(lang, "/contests/$slug/entries/$entryId")}
                 params={{ slug: e.contest.slug, entryId: e.id }}
                 className="text-[17px] font-bold text-foreground hover:text-primary"
               >

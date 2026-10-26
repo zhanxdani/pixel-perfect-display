@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
-import { refName, routeTo, useLang, useT } from "@/i18n";
+import { LOCALES, refName, routeTo, useLang, useT } from "@/i18n";
 import { trackContestSubmitStart, trackContestSubmitSuccess } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import {
@@ -547,7 +547,7 @@ function LocationPicker({
     () =>
       (locations.data ?? [])
         .map((l) => ({ id: l.id, name: refName(lang, l) }))
-        .sort((a, b) => a.name.localeCompare(b.name, lang)),
+        .sort((a, b) => a.name.localeCompare(b.name, LOCALES[lang])),
     [locations.data, lang],
   );
   const selected = items.find((l) => l.id === value);

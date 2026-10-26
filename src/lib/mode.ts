@@ -33,9 +33,7 @@ export function useSwitchMode() {
         await refreshProfile();
         void qc.invalidateQueries();
         await navigate({
-          to:
-            to ??
-            (mode === "organizer" ? "/organizer" : routeTo(lang, "/account")),
+          to: to ?? (mode === "organizer" ? "/organizer" : routeTo(lang, "/account")),
         });
         toast.success(mode === "organizer" ? t.nowOrganizer : t.nowTourist);
       } catch (err) {
