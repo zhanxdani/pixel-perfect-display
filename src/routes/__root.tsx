@@ -116,6 +116,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 const OG_LOCALES: Record<SiteLang, string> = { ru: "ru_RU", en: "en_US", ky: "ky_KG" };
 
+/** Search Console and Yandex Webmaster verification codes (docs/seo.md); nothing when unset. */
+const VERIFICATION = [
+  ["google-site-verification", import.meta.env["VITE_GOOGLE_SITE_VERIFICATION"]],
+  ["yandex-verification", import.meta.env["VITE_YANDEX_VERIFICATION"]],
+].filter((v): v is [string, string] => typeof v[1] === "string" && v[1].trim() !== "");
+
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const lang = langFromPath(pathname);
@@ -140,6 +146,9 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#16191C" media="(prefers-color-scheme: dark)" />
+        {VERIFICATION.map(([name, content]) => (
+          <meta key={name} name={name} content={content.trim()} />
+        ))}
         {alternates
           ? alternates
               .split(",")

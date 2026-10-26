@@ -66,6 +66,22 @@ function canonicalRedirect(request: Request, host: string): Response | null {
 }
 
 /**
+ * IndexNow (Yandex, Bing; docs/seo.md): the key file /<INDEXNOW_KEY>.txt
+ * that proves the pings come from the site's owner. Nothing when unset.
+ */
+function indexNowKeyFile(request: Request): Response | null {
+  const key = process.env["INDEXNOW_KEY"]?.trim();
+  if (!key || !/^[A-Za-z0-9-]{8,128}$/.test(key)) return null;
+  if (new URL(request.url).pathname !== `/${key}.txt`) return null;
+  return new Response(key, {
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=86400",
+    },
+  });
+}
+
+/**
  * Response headers every page gets. Not on tourricon.app (previews,
  * localhost): X-Robots-Tag noindex, so a preview never competes with the
  * site. HTML is never cached by the edge: pages are rendered per request.
@@ -88,6 +104,8 @@ export default {
     const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
     const redirect = canonicalRedirect(request, host);
     if (redirect) return redirect;
+    const keyFile = indexNowKeyFile(request);
+    if (keyFile) return keyFile;
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
