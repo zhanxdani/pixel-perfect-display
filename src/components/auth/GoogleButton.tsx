@@ -1,6 +1,6 @@
 import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { useT } from "@/i18n";
+import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { clearOAuthIntent, signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
 
@@ -19,13 +19,14 @@ export function GoogleButton({
   className?: string;
 }) {
   const dict = useT();
+  const lang = useLang();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const onClick = async () => {
     setError(null);
     setPending(true);
-    const result = await signInWithGoogle({ ...(mode ? { mode } : {}), redirect });
+    const result = await signInWithGoogle({ ...(mode ? { mode } : {}), redirect, lang });
     // Redirected: the browser is on its way to Google.
     if (result.status === "redirected") return;
     setPending(false);
@@ -34,7 +35,9 @@ export function GoogleButton({
       // takes the user on, as after an email sign-in.
       clearOAuthIntent();
     } else {
-      setError(result.status === "cancelled" ? dict.auth.google.cancelled : dict.auth.google.failed);
+      setError(
+        result.status === "cancelled" ? dict.auth.google.cancelled : dict.auth.google.failed,
+      );
     }
   };
 

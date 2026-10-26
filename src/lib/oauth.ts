@@ -1,5 +1,6 @@
 import { lovable } from "@/integrations/lovable/index";
 import { safeRedirect } from "@/lib/auth";
+import type { SiteLang } from "@/i18n";
 
 /**
  * Sign-in with Google through Lovable Cloud's OAuth broker.
@@ -18,6 +19,8 @@ import { safeRedirect } from "@/lib/auth";
 export type OAuthIntent = {
   mode: "tourist" | "organizer";
   redirect?: string;
+  /** The language of the page the sign-in started on: the cabinet opens in it. */
+  lang?: SiteLang;
   at: number;
 };
 
@@ -33,13 +36,20 @@ export type GoogleSignInResult =
 export async function signInWithGoogle({
   mode = "tourist",
   redirect,
+  lang = "ru",
 }: {
   mode?: OAuthIntent["mode"];
   redirect?: string | undefined;
+  lang?: SiteLang;
 } = {}): Promise<GoogleSignInResult> {
   const back = safeRedirect(redirect);
   try {
-    const intent: OAuthIntent = { mode, ...(back ? { redirect: back } : {}), at: Date.now() };
+    const intent: OAuthIntent = {
+      mode,
+      ...(back ? { redirect: back } : {}),
+      lang,
+      at: Date.now(),
+    };
     localStorage.setItem(INTENT_KEY, JSON.stringify(intent));
   } catch {
     // Storage blocked: the user simply lands in their cabinet.
@@ -62,7 +72,9 @@ export function readOAuthIntent(): OAuthIntent | null {
     const raw = localStorage.getItem(INTENT_KEY);
     if (!raw) return null;
     const intent = JSON.parse(raw) as OAuthIntent;
-    return Date.now() - intent.at < INTENT_TTL_MS ? intent : null;
+    if (!(Date.now() - intent.at < INTENT_TTL_MS)) return null;
+    // Only the site's own languages: anything else in storage means Russian.
+    return { ...intent, lang: intent.lang === "en" ? "en" : "ru" };
   } catch {
     return null;
   }

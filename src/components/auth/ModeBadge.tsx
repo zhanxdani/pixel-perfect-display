@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import { useSwitchMode } from "@/lib/mode";
+import { useLang, useT } from "@/i18n";
 
 /** Small "current mode" badge with a switch link, shown at the top of cabinets. */
 export function ModeBadge({ mode }: { mode: "tourist" | "organizer" }) {
+  const dict = useT();
   const { profile } = useAuth();
   const { switchTo, pending } = useSwitchMode();
   const canSwitch = !!profile?.organizer_id;
@@ -12,7 +13,7 @@ export function ModeBadge({ mode }: { mode: "tourist" | "organizer" }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
       <span className="inline-flex h-7 items-center rounded-full bg-secondary px-3 text-[13px] font-semibold text-primary">
-        {mode === "organizer" ? ru.nav.badgeOrganizer : ru.nav.badgeTourist}
+        {mode === "organizer" ? dict.nav.badgeOrganizer : dict.nav.badgeTourist}
       </span>
       {canSwitch ? (
         <button
@@ -21,14 +22,14 @@ export function ModeBadge({ mode }: { mode: "tourist" | "organizer" }) {
           onClick={() => void switchTo(mode === "organizer" ? "tourist" : "organizer")}
           className="text-[14px] font-semibold text-primary transition-colors duration-150 hover:underline disabled:opacity-60"
         >
-          {ru.nav.switchMode}
+          {dict.nav.switchMode}
         </button>
       ) : (
         <Link
           to="/organizer/onboarding"
           className="text-[14px] font-semibold text-primary hover:underline"
         >
-          {ru.nav.becomeOrganizer}
+          {dict.nav.becomeOrganizer}
         </Link>
       )}
     </div>

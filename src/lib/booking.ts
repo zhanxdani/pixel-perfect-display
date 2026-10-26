@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { dictionary, type SiteLang } from "@/i18n";
+import { dictionary, LOCALES, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
-import ru from "@/i18n/ru";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { untypedSupabase } from "@/lib/tours";
@@ -545,10 +544,9 @@ export function useChangeBookingStatus() {
 }
 
 /** change_booking_status raises errors with a machine-readable `hint`. */
-export function bookingStatusErrorMessage(error: unknown): string {
-  const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const messages: Record<string, string> = ru.booking.statusErrors;
-  return messages[hint] ?? ru.auth.errors.generic;
+export function bookingStatusErrorMessage(error: unknown, lang: SiteLang = "ru"): string {
+  const t = dictionary(lang);
+  return dbErrorMessage(error, lang, t.booking.statusErrors, t.auth.errors.generic);
 }
 
 /** Today (local) as yyyy-MM-dd, for comparing with desired_date. */
@@ -576,13 +574,15 @@ export function parseISODate(value: string) {
   return new Date(y!, m! - 1, d!);
 }
 
-const longDate = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-export function formatBookingDate(value: string) {
-  return longDate.format(parseISODate(value));
+const longDates: Partial<Record<SiteLang, Intl.DateTimeFormat>> = {};
+/** «12 октября 2026» / "October 12, 2026": a yyyy-MM-dd date in the page's language. */
+export function formatBookingDate(value: string, lang: SiteLang = "ru") {
+  longDates[lang] ??= new Intl.DateTimeFormat(LOCALES[lang], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  return longDates[lang].format(parseISODate(value)).replace(/\s?г\.$/, "");
 }
 
 /** wa.me link with a prefilled message; null if the phone has no digits. */

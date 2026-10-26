@@ -1,16 +1,15 @@
 import { FileText } from "lucide-react";
-import ru from "@/i18n/ru";
+import { useT } from "@/i18n";
 
-const t = ru.legal;
-
-/** Text page for legal documents: title, a «Текст готовится» note, contents and sections. */
-export function LegalPage({
-  title,
-  sections,
-}: {
-  title: string;
-  sections: readonly { title: string; text: string }[];
-}) {
+/**
+ * Text page for legal documents in the page's language: title, a «Текст
+ * готовится» note, contents and sections.
+ */
+export function LegalPage({ doc }: { doc: "terms" | "privacy" }) {
+  const dict = useT();
+  const t = dict.legal;
+  const title = dict.pages[doc].title;
+  const sections = t[doc];
   return (
     <div className="container-page py-10 md:py-16">
       <div className="mx-auto max-w-[760px]">

@@ -2,6 +2,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { SiteLang } from "@/i18n";
 
 export type UserRole = "tourist" | "organizer" | "admin";
 
@@ -49,8 +50,16 @@ export function shownMode(profile: Profile | null): ActiveMode {
  * profile (signed up as an organizer) leads to /organizer, which sends the
  * user to the onboarding.
  */
-export function cabinetPath(profile: Profile | null): "/account" | "/organizer" {
-  return profile?.active_mode === "organizer" ? "/organizer" : "/account";
+/**
+ * The cabinet of the active mode. The traveller's cabinet has an English
+ * version (/en/account); the tour operator's is in Russian only.
+ */
+export function cabinetPath(
+  profile: Profile | null,
+  lang: SiteLang = "ru",
+): "/account" | "/en/account" | "/organizer" {
+  if (profile?.active_mode === "organizer") return "/organizer";
+  return lang === "en" ? "/en/account" : "/account";
 }
 
 /** Only allow same-origin relative paths as post-login redirect targets. */

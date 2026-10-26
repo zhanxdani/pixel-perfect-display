@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import ru from "@/i18n/ru";
+import { dictionary } from "@/i18n";
 import { cabinetPath, useAuth, type Profile } from "@/lib/auth";
 import { clearOAuthIntent, oauthLanding, readOAuthIntent, type OAuthIntent } from "@/lib/oauth";
 
@@ -9,7 +9,7 @@ import { clearOAuthIntent, oauthLanding, readOAuthIntent, type OAuthIntent } fro
 export function oauthTarget(intent: OAuthIntent | null, profile: Profile) {
   if (intent?.redirect) return intent.redirect;
   if (intent?.mode === "organizer" && !profile.organizer_id) return "/organizer/onboarding";
-  return cabinetPath(profile);
+  return cabinetPath(profile, intent?.lang ?? "ru");
 }
 
 /**
@@ -33,7 +33,7 @@ export function OAuthReturn() {
     } else if (!user && oauthLanding.error) {
       done.current = true;
       clearOAuthIntent();
-      toast.error(ru.auth.google.cancelled);
+      toast.error(dictionary(intent.lang ?? "ru").auth.google.cancelled);
     }
   }, [loading, user, profile, navigate]);
 

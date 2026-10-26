@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
 import {
   REVIEW_MAX,
   REVIEW_MIN,
@@ -19,8 +18,7 @@ import {
   useUpdateReview,
 } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
-
-const t = ru.reviews;
+import { useLang, useT } from "@/i18n";
 
 type Target =
   | { mode: "create"; bookingId: string }
@@ -37,6 +35,8 @@ export function ReviewDialog({
   target: Target;
   tour: { title: string; cover_url: string | null } | null;
 }) {
+  const lang = useLang();
+  const t = useT().reviews;
   const create = useCreateReview();
   const update = useUpdateReview();
   const initialRating = target.mode === "edit" ? target.rating : 0;
@@ -79,8 +79,8 @@ export function ReviewDialog({
       }
       setDone(true);
     } catch (err) {
-      setError(reviewErrorMessage(err));
-      toast.error(reviewErrorMessage(err));
+      setError(reviewErrorMessage(err, lang));
+      toast.error(reviewErrorMessage(err, lang));
     }
   };
 

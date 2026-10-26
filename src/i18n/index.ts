@@ -49,7 +49,10 @@ export function localePath(lang: SiteLang, path: string): string {
 /** The home page in any language. */
 export const isHomePath = (pathname: string) => stripLang(pathname) === "/";
 
-/** Pages that have an English version: home, catalog, tour and organizer pages, sign-in. */
+/**
+ * Pages that have an English version: every public page, sign-in and the
+ * traveller's cabinet. The language switch keeps you on the same page.
+ */
 const ENGLISH_PAGES = [
   /^\/$/,
   /^\/tours\/?$/,
@@ -61,8 +64,13 @@ const ENGLISH_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
+  /^\/(about|for-organizers|terms|privacy)\/?$/,
+  /^\/account(\/(bookings|completed|reviews|contests|profile))?\/?$/,
 ];
 export const hasEnglishPage = (path: string) => ENGLISH_PAGES.some((re) => re.test(path));
+
+/** The tour operator's cabinet and the admin panel are in Russian only: no language switch there. */
+export const isRussianOnly = (path: string) => /^\/(organizer|admin)(\/|$)/.test(path);
 
 export function useLang(): SiteLang {
   return useRouterState({ select: (s) => langFromPath(s.location.pathname) });

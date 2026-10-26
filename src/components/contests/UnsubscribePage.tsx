@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Panel } from "@/components/contests/ContestBits";
 import { useLang, useT } from "@/i18n";
 import { unsubscribeContestNews } from "@/lib/contests";
+import { accountPath } from "@/components/account/paths";
 
 /**
  * The link from a contest news email. Opening it unsubscribes (one click);
@@ -62,7 +63,7 @@ export function UnsubscribePage({ token }: { token: string | undefined }) {
                 {t.contests}
               </Link>
               <Link
-                to="/account/profile"
+                to={accountPath(lang, "profile")}
                 className="inline-flex h-11 items-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
               >
                 {t.profile}

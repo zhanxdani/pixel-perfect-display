@@ -1,6 +1,6 @@
-import ru from "@/i18n/ru";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
 import { cn } from "@/lib/utils";
+import { useLang, useT } from "@/i18n";
 
 /** Horizontal chip row: «Все» + every status, with optional counts. */
 export function StatusFilter({
@@ -12,11 +12,12 @@ export function StatusFilter({
   onChange: (value: BookingStatus | "all") => void;
   counts?: Partial<Record<BookingStatus | "all", number>>;
 }) {
+  const dict = useT();
   const options: (BookingStatus | "all")[] = ["all", ...BOOKING_STATUSES];
   return (
     <div
       role="radiogroup"
-      aria-label={ru.booking.filterLabel}
+      aria-label={dict.booking.filterLabel}
       className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0"
     >
       {options.map((o) => {
@@ -36,7 +37,7 @@ export function StatusFilter({
                 : "border-border bg-card text-foreground hover:bg-secondary",
             )}
           >
-            {o === "all" ? ru.booking.filterAll : ru.booking.status[o]}
+            {o === "all" ? dict.booking.filterAll : dict.booking.status[o]}
             {count !== undefined ? (
               <span
                 className={cn(selected ? "text-primary-foreground/80" : "text-muted-foreground")}

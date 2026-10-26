@@ -60,9 +60,9 @@ export function RegisterPage() {
       if (search.redirect) void navigate({ href: search.redirect, replace: true });
       else if (role === "organizer" && !profile.organizer_id)
         void navigate({ to: "/organizer/onboarding", replace: true });
-      else void navigate({ to: cabinetPath(profile), replace: true });
+      else void navigate({ to: cabinetPath(profile, lang), replace: true });
     }
-  }, [authLoading, user, profile, sentTo, search.redirect, navigate, role]);
+  }, [authLoading, user, profile, sentTo, search.redirect, navigate, role, lang]);
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -220,7 +220,7 @@ export function RegisterPage() {
               <label htmlFor="terms" className="text-[15px] leading-relaxed text-foreground">
                 {dict.auth.register.termsPrefix}
                 <Link
-                  to="/terms"
+                  to={lang === "en" ? "/en/terms" : "/terms"}
                   target="_blank"
                   className="font-semibold text-primary hover:underline"
                 >
@@ -228,7 +228,7 @@ export function RegisterPage() {
                 </Link>
                 {dict.auth.register.termsAnd}
                 <Link
-                  to="/privacy"
+                  to={lang === "en" ? "/en/privacy" : "/privacy"}
                   target="_blank"
                   className="font-semibold text-primary hover:underline"
                 >
@@ -290,6 +290,7 @@ function CheckEmail({ email, redirect }: { email: string; redirect?: string | un
 
 /** «Продолжая с Google, вы принимаете …» with links to both documents. */
 function GoogleTermsNote() {
+  const lang = useLang();
   const g = useT().auth.google;
   const [beforeTerms, rest = ""] = g.termsNote.split("{terms}");
   const [between, after] = rest.split("{privacy}");
@@ -297,11 +298,11 @@ function GoogleTermsNote() {
   return (
     <>
       {beforeTerms}
-      <Link to="/terms" target="_blank" className={link}>
+      <Link to={lang === "en" ? "/en/terms" : "/terms"} target="_blank" className={link}>
         {g.terms}
       </Link>
       {between}
-      <Link to="/privacy" target="_blank" className={link}>
+      <Link to={lang === "en" ? "/en/privacy" : "/privacy"} target="_blank" className={link}>
         {g.privacy}
       </Link>
       {after}

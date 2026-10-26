@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LegalPage } from "@/components/LegalPage";
 import ru from "@/i18n/ru";
-import { seo } from "@/lib/seo";
+import { alternates, seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/privacy")({
       description: ru.pages.privacy.description,
       path: "/privacy",
     }),
+    links: alternates("/privacy", "ru"),
   }),
-  component: () => <LegalPage title={ru.pages.privacy.title} sections={ru.legal.privacy} />,
+  component: () => <LegalPage doc="privacy" />,
 });
