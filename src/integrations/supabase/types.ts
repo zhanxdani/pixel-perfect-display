@@ -2606,6 +2606,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      seo_page_langs: {
+        Args: {
+          p_has_text: boolean
+          p_original: string
+          p_translated: string[]
+        }
+        Returns: string[]
+      }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
       set_contest_news_opt_in: { Args: { p_value: boolean }; Returns: boolean }
       set_instagram_handle: { Args: { p_handle: string }; Returns: string }
@@ -2620,6 +2628,16 @@ export type Database = {
       }
       site_media_in_use: { Args: { _path: string }; Returns: boolean }
       site_media_path: { Args: { _url: string }; Returns: string }
+      sitemap_entries: {
+        Args: { p_kind?: string; p_slug?: string }
+        Returns: {
+          is_demo: boolean
+          kind: string
+          langs: string[]
+          slug: string
+          updated_at: string
+        }[]
+      }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       submit_contest_entry: {
