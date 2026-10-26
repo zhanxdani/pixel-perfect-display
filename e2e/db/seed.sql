@@ -123,5 +123,5 @@ insert into public.reviews (booking_id, tour_id, organizer_id, tourist_id, ratin
    'Интересная поездка к Буране, гид много рассказывал об истории. Немного долго ехали, но в целом всё понравилось.',
    now() - interval '2 days');
 
--- Kyrgyz names of the reference rows above (supabase/migrations/*_cc_i18n_ky_dictionaries.sql).
+-- Kyrgyz names of the reference rows above (drizzle/migrations/0015_*_cc_i18n_ky_dictionaries.sql).
 select public.i18n_apply_reference_dictionary_ky();
