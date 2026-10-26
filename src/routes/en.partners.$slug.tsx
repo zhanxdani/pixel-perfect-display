@@ -29,5 +29,5 @@ function Partner() {
 function PartnerNotFound() {
   const { slug } = Route.useParams();
   const partner = usePartner(slug).data;
-  return partner ? <PartnerPage slug={slug} initial={partner} /> : <NotFoundPage />;
+  return partner ? <PartnerPage slug={slug} initial={partner} /> : <NotFoundPage kind="partner" />;
 }

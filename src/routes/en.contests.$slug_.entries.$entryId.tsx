@@ -57,6 +57,6 @@ function EntryNotFound() {
   return entry ? (
     <EntryPageView slug={slug} entryId={entryId} sort={sort} seed={seed} initial={entry} />
   ) : (
-    <NotFoundPage />
+    <NotFoundPage kind="entry" />
   );
 }

@@ -98,7 +98,12 @@ export function breadcrumbs(lang: SiteLang, items: { name: string; path: string 
 }
 
 /** A list of pages (catalog cards, partners) in the order shown. */
-export function itemList(lang: SiteLang, items: { name: string; path: string }[]): JsonLdNode {
+export function itemList(
+  lang: SiteLang,
+  items: { name: string; path: string }[],
+): JsonLdNode | null {
+  // An empty list is not valid structured data: no node at all.
+  if (!items.length) return null;
   return {
     "@type": "ItemList",
     numberOfItems: items.length,

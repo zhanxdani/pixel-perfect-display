@@ -30,5 +30,5 @@ function Contest() {
 function ContestNotFound() {
   const { slug } = Route.useParams();
   const page = useContestPage(slug, "ru").data;
-  return page ? <ContestPageView slug={slug} initial={page} /> : <NotFoundPage />;
+  return page ? <ContestPageView slug={slug} initial={page} /> : <NotFoundPage kind="contest" />;
 }

@@ -110,6 +110,7 @@ function checkNode(node: Record<string, unknown>) {
     case "BreadcrumbList":
     case "ItemList": {
       const items = node["itemListElement"] as Record<string, unknown>[];
+      expect(items.length, `${type}: items`).toBeGreaterThan(0);
       items.forEach((item, i) => {
         expect(item["position"]).toBe(i + 1);
         expect(item["name"]).toBeTruthy();
@@ -306,6 +307,11 @@ test("catalog search and filter combinations: noindex,follow, canonical on /tour
     const h = await fetchHead(request, page, path);
     expect(h.robots, path).toBe("noindex,follow");
     expect(h.canonical, path).toMatch(new RegExp(`^${ORIGIN}(/en)?/tours$`));
+    // No list of results for a page that is not indexed.
+    expect(
+      h.jsonld.map((n) => n["@type"]),
+      path,
+    ).toEqual(["BreadcrumbList"]);
   }
 });
 
@@ -390,6 +396,12 @@ test("sitemaps: valid XML, every URL answers 200, languages as on the pages", as
   expect(tours).toContain(
     `<xhtml:link rel="alternate" hreflang="en" href="${ORIGIN}/en/tours/${TOUR}"/>`,
   );
-  // Drafts and hidden partners are not listed.
-  expect(tours).not.toContain("/tours/karakol-skitour<");
+  // Tours that are not published (drafts, on review, deleted) are not listed.
+  const hidden = sql(
+    "select string_agg(slug, ' ') from public.tours where status <> 'published' or deleted_at is not null",
+  )
+    .split(" ")
+    .filter(Boolean);
+  expect(hidden.length).toBeGreaterThan(0);
+  for (const slug of hidden) expect(tours, slug).not.toContain(`/tours/${slug}<`);
 });

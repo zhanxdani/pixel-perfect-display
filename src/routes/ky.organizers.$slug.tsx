@@ -30,5 +30,5 @@ function Organizer() {
 function OrganizerNotFound() {
   const { slug } = Route.useParams();
   const page = useOrganizerPage(slug, "ky");
-  return page.data ? <OrganizerPageView page={page} /> : <NotFoundPage />;
+  return page.data ? <OrganizerPageView page={page} /> : <NotFoundPage kind="organizer" />;
 }

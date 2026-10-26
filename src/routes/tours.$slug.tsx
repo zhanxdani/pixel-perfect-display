@@ -39,5 +39,5 @@ function Tour() {
 function TourNotFound() {
   const { slug } = Route.useParams();
   const tour = usePublicTour(slug);
-  return tour.data ? <TourPageView tour={tour} /> : <NotFoundPage />;
+  return tour.data ? <TourPageView tour={tour} /> : <NotFoundPage kind="tour" />;
 }

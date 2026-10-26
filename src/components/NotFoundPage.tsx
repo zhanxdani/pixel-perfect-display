@@ -1,14 +1,26 @@
 import { Link } from "@tanstack/react-router";
 import { MountainsImage } from "@/components/MountainsImage";
-import { routeTo, useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT, type Dict } from "@/i18n";
+
+/** What was not found: its own heading and text («Тур не найден»); none — any page. */
+export type NotFoundKind = "tour" | "organizer" | "partner" | "contest" | "entry";
+
+const KIND_TEXTS: Record<NotFoundKind, (d: Dict) => { title: string; text: string }> = {
+  tour: (d) => ({ title: d.pages.tourDetail.notFound, text: d.pages.tourDetail.notFoundText }),
+  organizer: (d) => ({ title: d.organizerPage.notFound, text: d.organizerPage.notFoundText }),
+  partner: (d) => ({ title: d.partners.notFound, text: d.partners.notFoundText }),
+  contest: (d) => ({ title: d.contests.notFound.title, text: d.contests.notFound.text }),
+  entry: (d) => ({ title: d.contests.entry.notFound, text: d.contests.entry.notFoundText }),
+};
 
 /**
  * «Page not found» (HTTP 404, docs/seo.md): unknown addresses, and tours,
  * organizers, partners, contests and entries the server could not find.
  */
-export function NotFoundPage() {
+export function NotFoundPage({ kind }: { kind?: NotFoundKind }) {
   const lang = useLang();
-  const t = useT().notFound;
+  const d = useT();
+  const t = { ...d.notFound, ...(kind ? KIND_TEXTS[kind](d) : {}) };
   return (
     <div className="container-page py-10 md:py-16">
       <div className="relative isolate overflow-hidden rounded-[24px]">

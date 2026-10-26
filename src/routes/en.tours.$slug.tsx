@@ -38,5 +38,5 @@ function Tour() {
 function TourNotFound() {
   const { slug } = Route.useParams();
   const tour = useTourPage(slug, "en");
-  return tour.data ? <TourPageView tour={tour} /> : <NotFoundPage />;
+  return tour.data ? <TourPageView tour={tour} /> : <NotFoundPage kind="tour" />;
 }
