@@ -17,6 +17,8 @@ export const en: Dict = {
     tagline: "Tourricon — tours in Kyrgyzstan with local guides",
   },
   nav: {
+    /** The language menu (the globe in the header). */
+    language: "Language",
     tours: "Tours",
     destinations: "Destinations",
     contests: "Contests",

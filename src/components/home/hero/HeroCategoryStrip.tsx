@@ -7,9 +7,10 @@ import type { HeroCategory } from "@/types/living";
 
 /**
  * Phones only (docs/living-home.md, «Mobile»): the hero's categories as one
- * row of icons right under it, in the same order. It swipes sideways and
- * stands still; every category opens the catalog filtered by it. Nothing
- * while there are no categories.
+ * row of icons right under it, in the same order, each in a round mint
+ * button with a soft green glow (.neon-dot in styles.css). It swipes
+ * sideways and stands still; every category opens the catalog filtered by
+ * it. Nothing while there are no categories.
  */
 export function HeroCategoryStrip({ categories }: { categories: readonly HeroCategory[] }) {
   const lang = useLang();
@@ -18,7 +19,7 @@ export function HeroCategoryStrip({ categories }: { categories: readonly HeroCat
 
   return (
     <nav aria-label={t.home.categoriesLabel} className="border-b border-border lg:hidden">
-      <ul className="flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto overscroll-x-contain px-5 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto overscroll-x-contain px-5 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {categories.map((c) => (
           <li key={c.id} className="shrink-0 snap-start">
             <Link
@@ -32,10 +33,12 @@ export function HeroCategoryStrip({ categories }: { categories: readonly HeroCat
               }
               className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-1.5 rounded-[10px] px-1 py-1 text-[#4A5568] transition-opacity duration-150 active:opacity-60"
             >
-              <CategoryIcon
-                name={c.icon}
-                className="h-6 w-6 shrink-0 text-foreground [stroke-width:1.75]"
-              />
+              <span className="neon-dot h-11 w-11">
+                <CategoryIcon
+                  name={c.icon}
+                  className="h-[22px] w-[22px] shrink-0 [stroke-width:1.75]"
+                />
+              </span>
               <span className="whitespace-nowrap text-[12px] font-semibold leading-4">
                 {c.name}
               </span>

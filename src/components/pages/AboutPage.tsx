@@ -32,7 +32,8 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="border-y border-border bg-card">
+      {/* «Как это работает» in the footer leads here (/about#how). */}
+      <section id="how" className="scroll-mt-24 border-y border-border bg-card">
         <div className="container-page section-y">
           <h2 className="h2-display text-foreground">{t.howTitle}</h2>
           <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">

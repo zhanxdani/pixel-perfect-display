@@ -11,7 +11,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
         { to: routeTo(lang, "/tours"), label: t.footer.links.tours },
         { to: routeTo(lang, "/tours"), label: t.footer.links.destinations },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
-        { to: routeTo(lang, "/about"), label: t.footer.links.how },
+        { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
       ],
     },
     {

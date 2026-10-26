@@ -6,11 +6,13 @@ import {
   useState,
   type CSSProperties,
   type FocusEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { usePageIdle } from "@/hooks/use-page-idle";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { useSwipeLock } from "@/hooks/use-swipe-lock";
 import { cn } from "@/lib/utils";
 
 /*
@@ -22,9 +24,11 @@ import { cn } from "@/lib/utils";
  * the position: the animation goes on from the same point of its loop.
  *
  * It stops while the mouse is over it, while it holds keyboard focus, for 3 s
- * after a touch, off screen, on a hidden tab and when `paused`. With
- * prefers-reduced-motion it does not move: one copy in a list that scrolls
- * sideways. Only the first set of items is for keyboards and screen readers;
+ * after a touch, off screen, on a hidden tab and when `paused`. It can be
+ * dragged with a finger or the mouse (and scrolled sideways with a touchpad)
+ * at any time, paused too: the drag moves the loop and lets it coast; a link
+ * under a drag does not open. With prefers-reduced-motion it does not move:
+ * one copy in a list that scrolls sideways. Only the first set of items is for keyboards and screen readers;
  * the repeats are aria-hidden and renderItem gets `hidden` to drop them from
  * the tab order (tabIndex -1).
  */
@@ -55,6 +59,21 @@ export type MarqueeProps<T> = {
 
 const TOUCH_HOLD_MS = 3000;
 const NEW_ITEM_MS = 450;
+/** Movement before a press becomes a drag (a smaller one is a click), px. */
+const DRAG_PX = 6;
+/** Coasting after a drag: the speed keeps this share every 16 ms; it stops below COAST_MIN px/ms. */
+const COAST_FRICTION = 0.94;
+const COAST_MIN = 0.02;
+
+type Drag = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  moved: boolean;
+  /** Recent positions, for the speed at release. */
+  samples: { t: number; x: number }[];
+};
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -87,6 +106,13 @@ export function Marquee<T>({
   const [inView, setInView] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
   const touchTimer = useRef<number | undefined>(undefined);
+  const drag = useRef<Drag | null>(null);
+  const [dragging, setDragging] = useState(false);
+  /** A drag ended over a link: its click must not open it. */
+  const swallowClick = useRef(false);
+  const coastFrame = useRef<number | undefined>(undefined);
+  // A sideways drag on a phone never scrolls the page (iOS).
+  useSwipeLock(rootRef, moving);
 
   const running = !paused && !hovered && !focused && !touched && inView && pageVisible;
   const runningRef = useRef(running);
@@ -194,6 +220,7 @@ export function Marquee<T>({
   const onPointerEnter = (e: PointerEvent) => e.pointerType === "mouse" && setHovered(true);
   const onPointerLeave = (e: PointerEvent) => e.pointerType === "mouse" && setHovered(false);
   const onPointerDown = (e: PointerEvent) => {
+    dragStart(e);
     if (e.pointerType === "mouse") return;
     window.clearTimeout(touchTimer.current);
     setTouched(true);
@@ -203,22 +230,25 @@ export function Marquee<T>({
     window.clearTimeout(touchTimer.current);
     touchTimer.current = window.setTimeout(() => setTouched(false), TOUCH_HOLD_MS);
   };
+  const onPointerMove = (e: PointerEvent) => {
+    onPointerEnter(e);
+    dragMove(e);
+  };
+  const onPointerUp = (e: PointerEvent) => {
+    dragEnd(e, false);
+    releaseTouch(e);
+  };
+  const onPointerCancel = (e: PointerEvent) => {
+    dragEnd(e, true);
+    releaseTouch(e);
+  };
 
-  /** Moves the loop so a focused item is fully in view (keyboard users). */
-  const reveal = useCallback(
-    (el: HTMLElement) => {
-      const root = rootRef.current;
+  /** Moves the loop by dx pixels: a positive dx moves the items to the right. */
+  const shift = useCallback(
+    (dx: number) => {
       const anim = animRef.current;
       const copy = copyRef.current;
-      if (!root || !anim || !copy) return;
-      root.scrollLeft = 0;
-      const fade = 48;
-      const r = root.getBoundingClientRect();
-      const b = el.getBoundingClientRect();
-      let dx = 0;
-      if (b.left < r.left + fade) dx = r.left + fade - b.left;
-      else if (b.right > r.right - fade) dx = r.right - fade - b.right;
-      if (!dx) return;
+      if (!anim || !copy || !dx) return;
       const duration = Number(anim.effect?.getComputedTiming().duration) || 0;
       const copyWidth = copy.getBoundingClientRect().width;
       if (!duration || !copyWidth) return;
@@ -229,6 +259,115 @@ export function Marquee<T>({
     },
     [direction],
   );
+
+  /** Moves the loop so a focused item is fully in view (keyboard users). */
+  const reveal = useCallback(
+    (el: HTMLElement) => {
+      const root = rootRef.current;
+      if (!root) return;
+      root.scrollLeft = 0;
+      const margin = 16;
+      const r = root.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      if (b.left < r.left + margin) shift(r.left + margin - b.left);
+      else if (b.right > r.right - margin) shift(r.right - margin - b.right);
+    },
+    [shift],
+  );
+
+  /* ---- dragging ---- */
+  const stopCoast = () => {
+    if (coastFrame.current !== undefined) cancelAnimationFrame(coastFrame.current);
+    coastFrame.current = undefined;
+  };
+  useEffect(() => stopCoast, []);
+
+  /** After a drag the row coasts at the release speed and slows down. */
+  const coast = (speed: number) => {
+    stopCoast();
+    if (Math.abs(speed) < COAST_MIN * 10) return;
+    let v = speed;
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(now - last, 48);
+      last = now;
+      shift(v * dt);
+      v *= Math.pow(COAST_FRICTION, dt / 16);
+      coastFrame.current = Math.abs(v) > COAST_MIN ? requestAnimationFrame(step) : undefined;
+    };
+    coastFrame.current = requestAnimationFrame(step);
+  };
+
+  const dragStart = (e: PointerEvent) => {
+    if (!moving || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    stopCoast();
+    swallowClick.current = false;
+    drag.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      moved: false,
+      samples: [{ t: e.timeStamp, x: e.clientX }],
+    };
+  };
+  const dragMove = (e: PointerEvent) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!d.moved) {
+      const dx = Math.abs(e.clientX - d.startX);
+      const dy = Math.abs(e.clientY - d.startY);
+      if (dx < DRAG_PX && dy < DRAG_PX) return;
+      // Up or down: the page scrolls, the row stays.
+      if (dy >= dx) {
+        drag.current = null;
+        return;
+      }
+      d.moved = true;
+      setDragging(true);
+      rootRef.current?.setPointerCapture(e.pointerId);
+    }
+    shift(e.clientX - d.lastX);
+    d.lastX = e.clientX;
+    d.samples.push({ t: e.timeStamp, x: e.clientX });
+    while (d.samples.length > 2 && e.timeStamp - d.samples[0]!.t > 100) d.samples.shift();
+  };
+  const dragEnd = (e: PointerEvent, cancelled: boolean) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    drag.current = null;
+    if (!d.moved) return;
+    setDragging(false);
+    if (cancelled) return;
+    swallowClick.current = true;
+    const first = d.samples[0]!;
+    const dt = e.timeStamp - first.t;
+    coast(dt > 0 ? (e.clientX - first.x) / dt : 0);
+  };
+  const onClickCapture = (e: MouseEvent) => {
+    if (!swallowClick.current) return;
+    swallowClick.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  /* ---- touchpad: a sideways scroll moves the row ---- */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !moving) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      stopCoast();
+      shift(-e.deltaX);
+      // It stands still for a moment after, as after a touch.
+      window.clearTimeout(touchTimer.current);
+      setTouched(true);
+      touchTimer.current = window.setTimeout(() => setTouched(false), TOUCH_HOLD_MS);
+    };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => root.removeEventListener("wheel", onWheel);
+  }, [moving, shift]);
 
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -274,14 +413,19 @@ export function Marquee<T>({
       aria-label={ariaLabel}
       data-static={reduced || undefined}
       data-running={moving && running ? true : undefined}
+      data-draggable={moving || undefined}
+      data-dragging={dragging || undefined}
       className={cn("marquee", className)}
       style={{ "--marquee-gap": `${gap}px` } as CSSProperties}
       onPointerEnter={onPointerEnter}
-      onPointerMove={onPointerEnter}
+      onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
-      onPointerUp={releaseTouch}
-      onPointerCancel={releaseTouch}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onClickCapture={onClickCapture}
+      // Links and pictures are dragged as the row, not as files.
+      onDragStart={(e) => e.preventDefault()}
       onFocus={onFocus}
       onBlur={onBlur}
     >

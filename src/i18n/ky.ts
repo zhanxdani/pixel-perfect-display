@@ -19,6 +19,8 @@ export const ky: Dict = {
     tagline: "Tourricon — жергиликтүү гиддерден Кыргызстан боюнча турлар",
   },
   nav: {
+    /** The language menu (the globe in the header). */
+    language: "Тил",
     tours: "Турлар",
     destinations: "Багыттар",
     contests: "Сынактар",

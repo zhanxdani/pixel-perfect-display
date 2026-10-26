@@ -1,28 +1,25 @@
 /*
  * Marquee (src/components/marquee/Marquee.tsx, docs/living-home.md).
  * The track moves with one transform (Web Animations API); this file holds
- * the edge fade, the reduced-motion list and the fade-in of new items.
+ * the drag cursor, the reduced-motion list and the fade-in of new items.
+ * Items come in sharp at the row's edges: no fading mask over them.
  */
 
 .marquee {
   position: relative;
   overflow: hidden;
-  /* A vertical swipe over a row always scrolls the page. */
+  /* A vertical swipe over a row always scrolls the page; a sideways one drags the row. */
   touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--marquee-fade, 48px),
-    #000 calc(100% - var(--marquee-fade, 48px)),
-    transparent
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--marquee-fade, 48px),
-    #000 calc(100% - var(--marquee-fade, 48px)),
-    transparent
-  );
+}
+
+/* It can be dragged: a hand over the gaps (links keep their pointer), no text selection while dragging. */
+.marquee[data-draggable="true"] {
+  cursor: grab;
+}
+.marquee[data-dragging="true"],
+.marquee[data-dragging="true"] * {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .marquee-track {
@@ -57,7 +54,7 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--marquee-fade, 48px);
+  scroll-padding-inline: var(--marquee-pad, 16px);
   scrollbar-width: none;
   touch-action: auto;
 }
@@ -65,7 +62,7 @@
   display: none;
 }
 .marquee[data-static="true"] .marquee-track {
-  padding-inline: var(--marquee-fade, 48px);
+  padding-inline: var(--marquee-pad, 16px);
   will-change: auto;
 }
 .marquee[data-static="true"] .marquee-item {

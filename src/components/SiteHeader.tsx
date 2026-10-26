@@ -182,7 +182,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <LanguageSwitch inverted={transparent} className={user ? "flex" : "hidden md:flex"} />
+          <LanguageSwitch inverted={transparent} />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
           ) : user ? (
@@ -251,7 +251,6 @@ export function SiteHeader() {
       {open ? (
         <div className="border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
-            <LanguageSwitch className="mb-2" />
             {links.map((link) => (
               <Link
                 key={link.label}

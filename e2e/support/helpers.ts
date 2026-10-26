@@ -175,3 +175,13 @@ export async function uploadClip(page: Page): Promise<string> {
   expect(res.ok()).toBe(true);
   return `${SUPABASE_URL}/storage/v1/object/public/site-media/hero/e2e-clip.webm`;
 }
+
+/** The globe in the header that opens the languages («Язык: Русский», «Language: English», «Тил: Кыргызча»). */
+export const languageButton = (page: Page) =>
+  page.locator("header").getByRole("button", { name: /^(Язык|Language|Тил): / });
+
+/** Switches the site's language with the globe in the header. */
+export async function pickLanguage(page: Page, name: "Русский" | "English" | "Кыргызча") {
+  await languageButton(page).click();
+  await page.getByRole("menuitem", { name }).click();
+}

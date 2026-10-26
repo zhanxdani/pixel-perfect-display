@@ -282,7 +282,8 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
           ) : null}
         </div>
 
-        <div className="mt-3 hidden w-full lg:block">
+        {/* Edge to edge: the chips come in from behind the screen's edges. */}
+        <div className="mt-3 hidden w-screen max-w-none lg:block">
           <HeroCategoryRows
             categories={categories}
             selectedId={selectedId}

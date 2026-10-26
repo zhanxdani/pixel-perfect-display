@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, signIn, signOut } from "./support/helpers";
+import { PASSWORD, open, signIn, signOut, pickLanguage, languageButton } from "./support/helpers";
 
 // The traveller's cabinet in English and the language switch around it
 // (docs/i18n.md): /en/account/… mirrors /account/…, the switch keeps the
@@ -43,13 +43,13 @@ test.describe("traveller's cabinet in English", () => {
       /(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/,
     );
 
-    await header(page).getByRole("link", { name: "Русский" }).click();
+    await pickLanguage(page, "Русский");
     await expect(page).toHaveURL(/[^n]\/account\/bookings$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Мои заявки");
     await expect(page.getByText("Тур состоялся").first()).toBeVisible();
 
     await open(page, "/account/profile");
-    await header(page).getByRole("link", { name: "English" }).click();
+    await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/account\/profile$/);
     await expect(page.getByRole("heading", { name: "Personal details" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Change password" })).toBeVisible();
@@ -72,14 +72,14 @@ test.describe("traveller's cabinet in English", () => {
   }) => {
     await signIn(page, "altyn@e2e.kg");
     await open(page, "/organizer");
-    await expect(header(page).getByRole("link", { name: "English" })).toHaveCount(0);
+    await expect(languageButton(page)).toHaveCount(0);
     await signOut(page);
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin");
-    await expect(header(page).getByRole("link", { name: "English" })).toHaveCount(0);
+    await expect(languageButton(page)).toHaveCount(0);
     // A public page has it again.
     await open(page, "/tours");
-    await expect(header(page).getByRole("link", { name: "English" })).toBeVisible();
+    await expect(languageButton(page)).toBeVisible();
   });
 });
 
