@@ -120,6 +120,13 @@
       "when": 1793028200240,
       "tag": "0016_cc_partners",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793048064712,
+      "tag": "0017_cc_sitemap",
+      "breakpoints": true
     }
   ]
 }
