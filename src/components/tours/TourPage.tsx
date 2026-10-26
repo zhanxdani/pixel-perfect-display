@@ -5,7 +5,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourPageSkeleton } from "@/components/Skeletons";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { TourView } from "@/components/tours/TourView";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import type { PublicTour } from "@/lib/booking";
 import { useSimilarTours } from "@/lib/carousels";
@@ -38,7 +38,7 @@ export function TourPageView({ tour }: { tour: UseQueryResult<PublicTour | null>
         <h1 className="h2-display text-foreground">{t.pages.tourDetail.notFound}</h1>
         <p className="mt-4 text-[17px] text-muted-foreground">{t.pages.tourDetail.notFoundText}</p>
         <Link
-          to={lang === "en" ? "/en/tours" : "/tours"}
+          to={routeTo(lang, "/tours")}
           className="mt-8 inline-flex h-12 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           {t.home.cta}

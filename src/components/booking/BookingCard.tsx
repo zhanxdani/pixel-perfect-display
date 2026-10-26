@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatNumberIn, useLang, useT } from "@/i18n";
+import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
 import { accountPath } from "@/components/account/paths";
@@ -132,14 +132,14 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
           </DialogHeader>
           <div className="mt-2 flex flex-col gap-3">
             <Link
-              to={lang === "en" ? "/en/login" : "/login"}
+              to={routeTo(lang, "/login")}
               search={{ redirect: href }}
               className={primaryButton}
             >
               {t.login}
             </Link>
             <Link
-              to={lang === "en" ? "/en/register" : "/register"}
+              to={routeTo(lang, "/register")}
               search={{ redirect: href }}
               className={secondaryButton}
             >

@@ -37,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatNumberIn, useLang, useT } from "@/i18n";
+import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { trackContestView } from "@/lib/analytics";
 import { gallerySeed, submitReasonText, useContestEntries, useContestPage } from "@/lib/contests";
 import { cn } from "@/lib/utils";
@@ -80,7 +80,7 @@ export function ContestPageView({ slug, initial }: { slug: string; initial?: Con
         <h1 className="h2-display text-foreground">{t.notFound.title}</h1>
         <p className="mt-4 text-[17px] text-muted-foreground">{t.notFound.text}</p>
         <Link
-          to={lang === "en" ? "/en/contests" : "/contests"}
+          to={routeTo(lang, "/contests")}
           className="mt-8 inline-flex h-12 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           {t.notFound.back}
@@ -93,7 +93,7 @@ export function ContestPageView({ slug, initial }: { slug: string; initial?: Con
   return (
     <div className="container-page py-6 md:py-10">
       <Link
-        to={lang === "en" ? "/en/contests" : "/contests"}
+        to={routeTo(lang, "/contests")}
         className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -340,9 +340,7 @@ function ActionArea({ contest: c, me }: { contest: ContestDetails; me: ContestMe
               <div className="min-w-0 flex-1">
                 <Link
                   to={
-                    lang === "en"
-                      ? "/en/contests/$slug/entries/$entryId"
-                      : "/contests/$slug/entries/$entryId"
+                    routeTo(lang, "/contests/$slug/entries/$entryId")
                   }
                   params={{ slug: c.slug, entryId: e.id }}
                   className="block truncate text-[15px] font-semibold text-foreground hover:text-primary"
@@ -370,7 +368,7 @@ function ActionArea({ contest: c, me }: { contest: ContestDetails; me: ContestMe
     me.can_submit ? (
       <Link
         key="submit"
-        to={lang === "en" ? "/en/contests/$slug/submit" : "/contests/$slug/submit"}
+        to={routeTo(lang, "/contests/$slug/submit")}
         params={{ slug: c.slug }}
         className="inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
       >
@@ -453,7 +451,7 @@ function WinnerCard({
       {/* The 1st place fills the height of the column beside it. */}
       <Link
         to={
-          lang === "en" ? "/en/contests/$slug/entries/$entryId" : "/contests/$slug/entries/$entryId"
+          routeTo(lang, "/contests/$slug/entries/$entryId")
         }
         params={{ slug, entryId: e.id }}
         className={cn("block", large && "flex-1")}
@@ -610,7 +608,7 @@ function EntryCard({
     <article className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]">
       <Link
         to={
-          lang === "en" ? "/en/contests/$slug/entries/$entryId" : "/contests/$slug/entries/$entryId"
+          routeTo(lang, "/contests/$slug/entries/$entryId")
         }
         params={{ slug, entryId: e.id }}
         search={{ sort, seed }}

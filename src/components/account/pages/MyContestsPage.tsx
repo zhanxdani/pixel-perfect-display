@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { contestErrorMessage, useMyContestEntries, useWithdrawEntry } from "@/lib/contests";
 import type { MyContestEntry } from "@/types/contests";
-import { formatDateIn, useLang, useT } from "@/i18n";
+import { formatDateIn, routeTo, useLang, useT } from "@/i18n";
 
 /** Withdrawing is open while the entry is in play and voting has not closed. */
 function canWithdraw(e: MyContestEntry) {
@@ -55,7 +55,7 @@ export function MyContestsPage() {
               <p className="mt-2 max-w-md text-[15px] text-muted-foreground">{t.emptyText}</p>
             </div>
             <Link
-              to={lang === "en" ? "/en/contests" : "/contests"}
+              to={routeTo(lang, "/contests")}
               className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
             >
               {t.toContests}
@@ -121,9 +121,7 @@ function MyEntry({ entry: e, onWithdraw }: { entry: MyContestEntry; onWithdraw: 
             {visible ? (
               <Link
                 to={
-                  lang === "en"
-                    ? "/en/contests/$slug/entries/$entryId"
-                    : "/contests/$slug/entries/$entryId"
+                  routeTo(lang, "/contests/$slug/entries/$entryId")
                 }
                 params={{ slug: e.contest.slug, entryId: e.id }}
                 className="text-[17px] font-bold text-foreground hover:text-primary"
@@ -136,7 +134,7 @@ function MyEntry({ entry: e, onWithdraw }: { entry: MyContestEntry; onWithdraw: 
               </span>
             )}
             <Link
-              to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+              to={routeTo(lang, "/contests/$slug")}
               params={{ slug: e.contest.slug }}
               className="mt-0.5 block text-[15px] text-muted-foreground hover:text-primary"
             >

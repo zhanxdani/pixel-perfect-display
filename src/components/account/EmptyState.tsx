@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 
 export function EmptyState({
   icon: Icon,
@@ -31,7 +31,7 @@ export function EmptyState({
         <p className="mt-2 max-w-md text-[15px] text-muted-foreground">{text}</p>
       </div>
       <Link
-        to={lang === "en" ? "/en/tours" : "/tours"}
+        to={routeTo(lang, "/tours")}
         className="mt-auto inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
       >
         {dict.cabinet.account.findTour}

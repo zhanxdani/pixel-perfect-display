@@ -16,7 +16,7 @@ import { MountainsImage } from "@/components/MountainsImage";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { isHomePath, langFromPath, useLang, useT } from "@/i18n";
+import { isHomePath, langFromPath, routeTo, useLang, useT } from "@/i18n";
 import ru from "@/i18n/ru";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
@@ -44,13 +44,13 @@ function NotFoundComponent() {
           <p className="mt-4 max-w-lg text-[17px] text-card/85">{t.text}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              to={lang === "en" ? "/en" : "/"}
+              to={routeTo(lang, "/")}
               className="inline-flex h-12 items-center justify-center rounded-[12px] bg-card px-5 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-card/90"
             >
               {t.home}
             </Link>
             <Link
-              to={lang === "en" ? "/en/tours" : "/tours"}
+              to={routeTo(lang, "/tours")}
               className="inline-flex h-12 items-center justify-center rounded-[12px] border border-card/60 px-5 text-[15px] font-semibold text-card transition-colors duration-150 hover:bg-card/10"
             >
               {t.tours}
@@ -67,18 +67,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const router = useRouter();
   const lang = useLang();
   const t = useT();
-  const text =
-    lang === "en"
-      ? {
-          title: "The page didn't load",
-          body: "Something went wrong. Try reloading the page or go back to the home page.",
-          reload: "Reload",
-        }
-      : {
-          title: "Страница не загрузилась",
-          body: "Что-то пошло не так. Попробуйте обновить страницу или вернитесь на главную.",
-          reload: "Обновить",
-        };
+  const text = t.common.pageError;
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -86,7 +75,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   return (
     <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
       <h1 className="h2-display text-foreground">{text.title}</h1>
-      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">{text.body}</p>
+      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">{text.text}</p>
       <div className="mt-10 flex flex-wrap gap-3">
         <button
           onClick={() => {
@@ -98,7 +87,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
           {text.reload}
         </button>
         <a
-          href={lang === "en" ? "/en" : "/"}
+          href={routeTo(lang, "/")}
           className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
           {t.common.backHome}

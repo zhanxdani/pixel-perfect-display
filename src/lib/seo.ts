@@ -1,7 +1,7 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import shareImage from "@/assets/hero-kyrgyzstan.jpg";
-import { localePath, type SiteLang } from "@/i18n";
+import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 
 /**
  * The site's origin for absolute links in meta tags. Messengers (WhatsApp,
@@ -18,6 +18,8 @@ export const siteOrigin = createIsomorphicFn()
     const configured = import.meta.env["VITE_SITE_URL"] as string | undefined;
     return configured ? configured.replace(/\/+$/, "") : window.location.origin;
   });
+
+const OG_LOCALES: Record<SiteLang, string> = { ru: "ru_RU", en: "en_US", ky: "ky_KG" };
 
 const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${siteOrigin()}${url}`);
 
@@ -49,7 +51,7 @@ export function seo({
     { title },
     { name: "description", content: description },
     { property: "og:site_name", content: "Tourricon" },
-    { property: "og:locale", content: lang === "en" ? "en_US" : "ru_RU" },
+    { property: "og:locale", content: OG_LOCALES[lang] },
     { property: "og:type", content: type },
     { property: "og:title", content: title },
     { property: "og:description", content: description },
@@ -72,14 +74,17 @@ export function seo({
 
 /**
  * <link> tags of a page that exists in every language: canonical (this
- * language) and hreflang alternates (ru, en, x-default → Russian). `path` is
- * the Russian path ("/", "/tours").
+ * language) and hreflang alternates (ru, en, ky, x-default → Russian).
+ * `path` is the Russian path ("/", "/tours").
  */
 export function alternates(path: string, lang: SiteLang) {
   return [
     { rel: "canonical", href: absolute(localePath(lang, path)) },
-    { rel: "alternate", hrefLang: "ru", href: absolute(path) },
-    { rel: "alternate", hrefLang: "en", href: absolute(localePath("en", path)) },
+    ...SITE_LANGS.map((l) => ({
+      rel: "alternate",
+      hrefLang: l,
+      href: absolute(localePath(l, path)),
+    })),
     { rel: "alternate", hrefLang: "x-default", href: absolute(path) },
   ];
 }

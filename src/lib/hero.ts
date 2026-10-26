@@ -45,7 +45,10 @@ type HeroSlideRow = {
   link_query: string | null;
 };
 
-/** What the home page shows. Empty title / subtitle: the site's own texts. */
+/**
+ * What the home page shows. Empty title / subtitle: the site's own texts.
+ * The admin writes them in Russian and English; Kyrgyz always uses the site's.
+ */
 export type HomeHeroData = {
   title: Record<SiteLang, string | null>;
   subtitle: Record<SiteLang, string | null>;
@@ -54,8 +57,8 @@ export type HomeHeroData = {
 };
 
 export const DEFAULT_HERO: HomeHeroData = {
-  title: { ru: null, en: null },
-  subtitle: { ru: null, en: null },
+  title: { ru: null, en: null, ky: null },
+  subtitle: { ru: null, en: null, ky: null },
   loaded: false,
 };
 
@@ -78,8 +81,8 @@ export async function fetchHomeHero(): Promise<HomeHeroData> {
     );
     const settings = await Promise.race([fetchSettings(), timeout]);
     return {
-      title: { ru: settings?.title_ru ?? null, en: settings?.title_en ?? null },
-      subtitle: { ru: settings?.subtitle_ru ?? null, en: settings?.subtitle_en ?? null },
+      title: { ru: settings?.title_ru ?? null, en: settings?.title_en ?? null, ky: null },
+      subtitle: { ru: settings?.subtitle_ru ?? null, en: settings?.subtitle_en ?? null, ky: null },
       loaded: true,
     };
   } catch {

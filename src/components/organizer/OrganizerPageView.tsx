@@ -5,11 +5,15 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { CardGridSkeleton, ListSkeleton } from "@/components/Skeletons";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
-import { count, formatDateIn, formatRatingIn, useLang, useT } from "@/i18n";
+import { count, formatDateIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import type { OrganizerPage } from "@/types/i18n";
 
-const REVIEW_UNIT = { ru: ["отзыв", "отзыва", "отзывов"], en: ["review", "reviews"] } as const;
+const REVIEW_UNIT = {
+  ru: ["отзыв", "отзыва", "отзывов"],
+  en: ["review", "reviews"],
+  ky: "пикир",
+} as const;
 
 /**
  * The public organizer page (/organizers/:slug, /en/organizers/:slug):
@@ -42,7 +46,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
         <h1 className="h2-display text-foreground">{op.notFound}</h1>
         <p className="mt-4 text-[17px] text-muted-foreground">{op.notFoundText}</p>
         <Link
-          to={lang === "en" ? "/en/tours" : "/tours"}
+          to={routeTo(lang, "/tours")}
           className="mt-8 inline-flex h-12 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           {t.home.cta}
@@ -183,7 +187,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
                     </div>
                   ) : null}
                   <Link
-                    to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+                    to={routeTo(lang, "/tours/$slug")}
                     params={{ slug: r.tour_slug }}
                     className="mt-auto truncate text-[14px] font-semibold text-primary hover:underline"
                   >

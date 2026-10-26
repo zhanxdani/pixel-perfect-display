@@ -1,9 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import {
-  hasEnglishPage,
+  hasTranslatedPage,
   isRussianOnly,
   localePath,
+  SITE_LANGS,
   stripLang,
   useLang,
   type SiteLang,
@@ -15,12 +16,13 @@ import { cn } from "@/lib/utils";
 const LABELS: Record<SiteLang, { short: string; name: string }> = {
   ru: { short: "RU", name: "Русский" },
   en: { short: "EN", name: "English" },
+  ky: { short: "KG", name: "Кыргызча" },
 };
 
 /**
- * RU / EN: the same page in the other language, with its query string and
- * anchor. Every public page and the traveller's cabinet have both; a page
- * that does not (an unknown address) leads to that language's home page.
+ * RU / EN / KG: the same page in another language, with its query string and
+ * anchor. Every public page and the traveller's cabinet exist in all of them;
+ * a page that does not (an unknown address) leads to that language's home page.
  * Not shown in the Russian-only tour operator's cabinet and admin panel.
  * Signed-in people get the choice saved as their site language
  * (profiles.preferred_language).
@@ -41,7 +43,7 @@ export function LanguageSwitch({
 
   const href = (target: SiteLang) => {
     if (target === "ru") return `${path}${search}${hash}`;
-    return hasEnglishPage(path)
+    return hasTranslatedPage(path)
       ? `${localePath(target, path)}${search}${hash}`
       : localePath(target, "/");
   };
@@ -61,7 +63,7 @@ export function LanguageSwitch({
 
   return (
     <div className={cn("flex items-center gap-1 text-[14px] font-semibold", className)}>
-      {(["ru", "en"] as const).map((target) =>
+      {SITE_LANGS.map((target) =>
         target === lang ? (
           <span
             key={target}

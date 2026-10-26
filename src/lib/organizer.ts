@@ -70,7 +70,7 @@ export function useRegions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("regions")
-        .select("id, name_ru, name_en")
+        .select("id, name_ru, name_en, names")
         .order("name_ru");
       if (error) throw error;
       return data;

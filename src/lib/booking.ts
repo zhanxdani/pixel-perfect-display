@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { dictionary, LOCALES, type SiteLang } from "@/i18n";
+import { dictionary, formatDate, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
@@ -574,15 +574,13 @@ export function parseISODate(value: string) {
   return new Date(y!, m! - 1, d!);
 }
 
-const longDates: Partial<Record<SiteLang, Intl.DateTimeFormat>> = {};
-/** «12 октября 2026» / "October 12, 2026": a yyyy-MM-dd date in the page's language. */
+/** «12 октября 2026» / "October 12, 2026" / «2026-ж., 12-октябрь»: a yyyy-MM-dd date in the page's language. */
 export function formatBookingDate(value: string, lang: SiteLang = "ru") {
-  longDates[lang] ??= new Intl.DateTimeFormat(LOCALES[lang], {
+  return formatDate(lang, parseISODate(value), {
     day: "numeric",
     month: "long",
     year: "numeric",
-  });
-  return longDates[lang].format(parseISODate(value)).replace(/\s?г\.$/, "");
+  }).replace(/\s?г\.$/, "");
 }
 
 /** wa.me link with a prefilled message; null if the phone has no digits. */

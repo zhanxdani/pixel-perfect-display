@@ -27,7 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
 import { isPhone } from "@/lib/phone";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 
 const AVATAR_BUCKET = "avatars";
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -479,7 +479,7 @@ function DangerSection() {
     }
     // Leave the guarded page first so the guard doesn't bounce to /login,
     // then drop the local session (the user no longer exists on the server).
-    await navigate({ to: lang === "en" ? "/en" : "/", replace: true });
+    await navigate({ to: routeTo(lang, "/"), replace: true });
     await supabase.auth.signOut({ scope: "local" });
   };
 

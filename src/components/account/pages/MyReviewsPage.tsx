@@ -7,7 +7,7 @@ import { Stars } from "@/components/organizer/ReviewCard";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import { EDIT_WINDOW_DAYS, canEditReview, useMyReviews, type MyReview } from "@/lib/reviews";
 import { ListSkeleton } from "@/components/Skeletons";
-import { formatDateIn, useLang, useT } from "@/i18n";
+import { formatDateIn, routeTo, useLang, useT } from "@/i18n";
 
 /** «Мои отзывы» / My reviews: /account/reviews and /en/account/reviews. */
 export function MyReviewsPage() {
@@ -80,7 +80,7 @@ function ReviewItem({ review, onEdit }: { review: MyReview; onEdit: () => void }
         <div className="flex flex-wrap items-start justify-between gap-2">
           {review.tour ? (
             <Link
-              to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+              to={routeTo(lang, "/tours/$slug")}
               params={{ slug: review.tour.slug }}
               className="text-[17px] font-bold text-foreground hover:text-primary"
             >

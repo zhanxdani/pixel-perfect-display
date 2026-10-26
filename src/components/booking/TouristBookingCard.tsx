@@ -24,7 +24,7 @@ import {
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 
 export function TouristBookingCard({
   booking: b,
@@ -94,7 +94,7 @@ export function TouristBookingCard({
           <div className="flex flex-wrap items-start justify-between gap-2">
             {b.tour ? (
               <Link
-                to={lang === "en" ? "/en/tours/$slug" : "/tours/$slug"}
+                to={routeTo(lang, "/tours/$slug")}
                 params={{ slug: b.tour.slug }}
                 className="text-[17px] font-bold leading-snug text-foreground hover:text-primary"
               >

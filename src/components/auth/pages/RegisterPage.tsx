@@ -17,7 +17,7 @@ import { GoogleButton } from "@/components/auth/GoogleButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { localePath, useLang, useT, type Dict } from "@/i18n";
+import { localePath, routeTo, useLang, useT, type Dict } from "@/i18n";
 import { cabinetPath, emailRedirectUrl, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -220,7 +220,7 @@ export function RegisterPage() {
               <label htmlFor="terms" className="text-[15px] leading-relaxed text-foreground">
                 {dict.auth.register.termsPrefix}
                 <Link
-                  to={lang === "en" ? "/en/terms" : "/terms"}
+                  to={routeTo(lang, "/terms")}
                   target="_blank"
                   className="font-semibold text-primary hover:underline"
                 >
@@ -228,7 +228,7 @@ export function RegisterPage() {
                 </Link>
                 {dict.auth.register.termsAnd}
                 <Link
-                  to={lang === "en" ? "/en/privacy" : "/privacy"}
+                  to={routeTo(lang, "/privacy")}
                   target="_blank"
                   className="font-semibold text-primary hover:underline"
                 >
@@ -244,7 +244,7 @@ export function RegisterPage() {
           <p className="text-center text-[15px] text-muted-foreground">
             {dict.auth.register.haveAccount}{" "}
             <Link
-              to={lang === "en" ? "/en/login" : "/login"}
+              to={routeTo(lang, "/login")}
               search={search.redirect ? { redirect: search.redirect } : {}}
               className="font-semibold text-primary hover:underline"
             >
@@ -277,7 +277,7 @@ function CheckEmail({ email, redirect }: { email: string; redirect?: string | un
           <ResendConfirmationButton email={email} initialCooldown={60} />
         </div>
         <Link
-          to={lang === "en" ? "/en/login" : "/login"}
+          to={routeTo(lang, "/login")}
           search={redirect ? { redirect } : {}}
           className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
@@ -298,11 +298,11 @@ function GoogleTermsNote() {
   return (
     <>
       {beforeTerms}
-      <Link to={lang === "en" ? "/en/terms" : "/terms"} target="_blank" className={link}>
+      <Link to={routeTo(lang, "/terms")} target="_blank" className={link}>
         {g.terms}
       </Link>
       {between}
-      <Link to={lang === "en" ? "/en/privacy" : "/privacy"} target="_blank" className={link}>
+      <Link to={routeTo(lang, "/privacy")} target="_blank" className={link}>
         {g.privacy}
       </Link>
       {after}

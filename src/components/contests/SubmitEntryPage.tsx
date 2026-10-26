@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
-import { useLang, useT } from "@/i18n";
+import { refName, routeTo, useLang, useT } from "@/i18n";
 import { trackContestSubmitStart, trackContestSubmitSuccess } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import {
@@ -75,7 +75,7 @@ export function SubmitEntryPage({ slug }: { slug: string }) {
 
   const back = (
     <Link
-      to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+      to={routeTo(lang, "/contests/$slug")}
       params={{ slug }}
       className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
     >
@@ -117,7 +117,7 @@ export function SubmitEntryPage({ slug }: { slug: string }) {
             {result === "pending" ? t.submit.successPendingText : t.submit.successApprovedText}
           </p>
           <Link
-            to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+            to={routeTo(lang, "/contests/$slug")}
             params={{ slug }}
             hash="contest-gallery"
             className="inline-flex h-12 items-center rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
@@ -546,7 +546,7 @@ function LocationPicker({
   const items = useMemo(
     () =>
       (locations.data ?? [])
-        .map((l) => ({ id: l.id, name: lang === "en" ? l.name_en || l.name_ru : l.name_ru }))
+        .map((l) => ({ id: l.id, name: refName(lang, l) }))
         .sort((a, b) => a.name.localeCompare(b.name, lang)),
     [locations.data, lang],
   );

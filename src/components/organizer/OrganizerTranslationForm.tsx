@@ -11,17 +11,24 @@ import {
   useSaveOrganizerTranslation,
   type OrganizerTranslationData,
 } from "@/lib/translations";
+import type { Lang } from "@/types/i18n";
 
 const t = ru.cabinet.organizer.profile.translation;
 const DESCRIPTION_MAX = 1000;
 
 /**
- * The organizer's description in the other site language
- * (upsert_organizer_translation). Empty removes it: the page then shows the
- * profile's own description.
+ * The organizer's description in another site language
+ * (upsert_organizer_translation), a card per language. Empty removes it: the
+ * page then shows the profile's own description.
  */
-export function OrganizerTranslationForm({ organizer }: { organizer: OrganizerProfile }) {
-  const translation = useOrganizerTranslation(organizer.id, organizer.original_language);
+export function OrganizerTranslationForm({
+  organizer,
+  lang,
+}: {
+  organizer: OrganizerProfile;
+  lang: Lang;
+}) {
+  const translation = useOrganizerTranslation(organizer.id, lang);
   if (translation.isPending) return <LoadingBlock />;
   // Not critical for the profile page: without it, the form is just not shown.
   if (translation.isError) return null;
@@ -39,7 +46,7 @@ function Form({
   const [description, setDescription] = useState(data.description);
   const [isAuto, setIsAuto] = useState(data.is_auto);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const id = "org-translation";
+  const id = `org-translation-${data.lang}`;
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();

@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
-import { isHomePath, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
+import { isHomePath, routeTo, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
@@ -25,10 +25,10 @@ import { cn, nameInitials } from "@/lib/utils";
 // Every link in the page's language.
 const navLinks = (t: Dict, lang: SiteLang) =>
   [
-    { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.tours },
-    { to: lang === "en" ? "/en/tours" : "/tours", label: t.nav.destinations, hash: "destinations" },
-    { to: lang === "en" ? "/en/contests" : "/contests", label: t.nav.contests, contests: true },
-    { to: lang === "en" ? "/en/for-organizers" : "/for-organizers", label: t.nav.forOrganizers },
+    { to: routeTo(lang, "/tours"), label: t.nav.tours },
+    { to: routeTo(lang, "/tours"), label: t.nav.destinations, hash: "destinations" },
+    { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
+    { to: routeTo(lang, "/for-organizers"), label: t.nav.forOrganizers },
   ] as const;
 
 function LiveDot() {
@@ -132,7 +132,7 @@ export function SiteHeader() {
 
   const onSignOut = async () => {
     await signOut();
-    void navigate({ to: lang === "en" ? "/en" : "/" });
+    void navigate({ to: routeTo(lang, "/") });
   };
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export function SiteHeader() {
             </>
           ) : (
             <Link
-              to={lang === "en" ? "/en/login" : "/login"}
+              to={routeTo(lang, "/login")}
               className={cn(
                 "hidden rounded-[12px] px-4 py-2.5 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
                 transparent
@@ -263,7 +263,7 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              to={lang === "en" ? "/en/login" : "/login"}
+              to={routeTo(lang, "/login")}
               className="mt-3 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
             >
               {t.nav.login}

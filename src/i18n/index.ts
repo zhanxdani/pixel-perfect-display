@@ -1,12 +1,13 @@
 /**
  * Site languages (docs/i18n.md). Russian lives at the old URLs, English
- * under /en. The language of a page comes from its path, so it is known on
- * the server too. Kyrgyz ('ky') is ready in the database; adding it here is a
- * dictionary (src/i18n/ky.ts), an entry in DICTIONARIES and PREFIXES.
+ * under /en, Kyrgyz under /ky. The language of a page comes from its path,
+ * so it is known on the server too.
  */
 import { useRouterState } from "@tanstack/react-router";
 import en from "@/i18n/en";
+import ky from "@/i18n/ky";
 import ru from "@/i18n/ru";
+import type { FileRouteTypes } from "@/routeTree.gen";
 import type { Lang } from "@/types/i18n";
 
 export type { Lang } from "@/types/i18n";
@@ -20,16 +21,22 @@ type Widen<T> = T extends string
 export type Dict = Widen<typeof ru>;
 
 /** Languages the site has pages for. */
-export const SITE_LANGS = ["ru", "en"] as const satisfies readonly Lang[];
+export const SITE_LANGS = ["ru", "en", "ky"] as const satisfies readonly Lang[];
 export type SiteLang = (typeof SITE_LANGS)[number];
 
-const DICTIONARIES: Record<SiteLang, Dict> = { ru, en };
-/** URL prefix of each language ('' — no prefix). */
-const PREFIXES: Record<SiteLang, string> = { ru: "", en: "/en" };
+export const isSiteLang = (v: unknown): v is SiteLang => SITE_LANGS.includes(v as SiteLang);
 
-/** The language of a path: /en and /en/… are English, everything else Russian. */
+const DICTIONARIES: Record<SiteLang, Dict> = { ru, en, ky };
+/** URL prefix of each language ('' — no prefix). */
+const PREFIXES: Record<SiteLang, string> = { ru: "", en: "/en", ky: "/ky" };
+
+/** The language of a path: /en/… is English, /ky/… Kyrgyz, everything else Russian. */
 export function langFromPath(pathname: string): SiteLang {
-  return pathname === "/en" || pathname.startsWith("/en/") ? "en" : "ru";
+  for (const lang of SITE_LANGS) {
+    const prefix = PREFIXES[lang];
+    if (prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`))) return lang;
+  }
+  return "ru";
 }
 
 /** The path without its language prefix: /en/tours → /tours, /en → /. */
@@ -39,21 +46,37 @@ export function stripLang(pathname: string): string {
   return pathname.slice(PREFIXES[lang].length) || "/";
 }
 
-/** A site path in a language: localePath("en", "/tours") → /en/tours, ("en", "/") → /en. */
+/** A site path in a language: localePath("en", "/tours") → /en/tours, ("ky", "/") → /ky. */
 export function localePath(lang: SiteLang, path: string): string {
   const prefix = PREFIXES[lang];
   if (!prefix) return path;
   return path === "/" ? prefix : `${prefix}${path}`;
 }
 
+type To = FileRouteTypes["to"];
+/** A route path without a language prefix: "/tours/$slug". */
+type BasePath = Exclude<To, "/en" | "/ky" | `/en/${string}` | `/ky/${string}`>;
+type InEveryLang<P extends string> = P extends "/"
+  ? "/" | "/en" | "/ky"
+  : P | `/en${P}` | `/ky${P}`;
+
+/**
+ * localePath for a typed link: routeTo(lang, "/tours/$slug") is
+ * "/tours/$slug", "/en/tours/$slug" or "/ky/tours/$slug". A page without
+ * translations ("/organizer") stays as it is.
+ */
+export function routeTo<P extends BasePath>(lang: SiteLang, path: P): Extract<InEveryLang<P>, To> {
+  return (hasTranslatedPage(path) ? localePath(lang, path) : path) as Extract<InEveryLang<P>, To>;
+}
+
 /** The home page in any language. */
 export const isHomePath = (pathname: string) => stripLang(pathname) === "/";
 
 /**
- * Pages that have an English version: every public page, sign-in and the
- * traveller's cabinet. The language switch keeps you on the same page.
+ * Pages that exist in every site language: every public page, sign-in and
+ * the traveller's cabinet. The language switch keeps you on the same page.
  */
-const ENGLISH_PAGES = [
+const TRANSLATED_PAGES = [
   /^\/$/,
   /^\/tours\/?$/,
   /^\/tours\/[^/]+\/?$/,
@@ -67,10 +90,28 @@ const ENGLISH_PAGES = [
   /^\/(about|for-organizers|terms|privacy)\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|profile))?\/?$/,
 ];
-export const hasEnglishPage = (path: string) => ENGLISH_PAGES.some((re) => re.test(path));
+export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));
 
 /** The tour operator's cabinet and the admin panel are in Russian only: no language switch there. */
 export const isRussianOnly = (path: string) => /^\/(organizer|admin)(\/|$)/.test(path);
+
+/**
+ * A reference name (region, place, category) in a language: name_en for
+ * English, names.ky for Kyrgyz, the Russian name when there is none.
+ */
+export function refName(
+  lang: SiteLang,
+  r: { name_ru: string; name_en?: string | null; names?: unknown },
+): string {
+  if (lang === "en") return r.name_en || r.name_ru;
+  if (lang === "ky") {
+    const names =
+      r.names && typeof r.names === "object" ? (r.names as Record<string, unknown>) : {};
+    const ky = names["ky"];
+    return typeof ky === "string" && ky.trim() ? ky : r.name_ru;
+  }
+  return r.name_ru;
+}
 
 export function useLang(): SiteLang {
   return useRouterState({ select: (s) => langFromPath(s.location.pathname) });
@@ -87,17 +128,96 @@ export function useT(): Dict {
 
 /* ---------------- Formatting ---------------- */
 
-export const LOCALES: Record<SiteLang, string> = { ru: "ru-RU", en: "en-US" };
+/**
+ * Intl locales. Browsers have no Kyrgyz data (Chrome falls back to the
+ * browser's own language) while the server does, so Kyrgyz numbers use the
+ * Russian rules — the same as Kyrgyz: «18 500», «4,5» — and Kyrgyz dates are
+ * built by formatDate. The server and the browser then render the same text.
+ */
+export const LOCALES: Record<SiteLang, string> = { ru: "ru-RU", en: "en-US", ky: "ru-RU" };
+
+const KY_MONTHS = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь",
+] as const;
+const KY_MONTHS_SHORT = [
+  "янв.",
+  "фев.",
+  "мар.",
+  "апр.",
+  "май",
+  "июн.",
+  "июл.",
+  "авг.",
+  "сен.",
+  "окт.",
+  "ноя.",
+  "дек.",
+] as const;
+const KY_WEEKDAYS = ["жекшемби", "дүйшөмбү", "шейшемби", "шаршемби", "бейшемби", "жума", "ишемби"];
+const EN_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+type DateFormat = Pick<
+  Intl.DateTimeFormatOptions,
+  "day" | "month" | "year" | "weekday" | "hour" | "minute" | "timeZone"
+>;
+
+/**
+ * A date in a language with the given Intl options: Intl for Russian and
+ * English, the CLDR pattern by hand for Kyrgyz — «2026-ж., 16-октябрь»,
+ * «16-октябрь, 14:30», «2026-ж., 16-октябрь, жума».
+ */
+export function formatDate(lang: SiteLang, date: Date, options: DateFormat): string {
+  if (lang !== "ky") return new Intl.DateTimeFormat(LOCALES[lang], options).format(date);
+  // The parts in the right time zone, from a locale every browser has.
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      ...(options.timeZone ? { timeZone: options.timeZone } : {}),
+    })
+      .formatToParts(date)
+      .map((p) => [p.type, p.value]),
+  );
+  const month = Number(parts["month"]) - 1;
+  const day = Number(parts["day"]);
+  let text =
+    options.month === "long" || options.month === "short"
+      ? `${day}-${(options.month === "long" ? KY_MONTHS : KY_MONTHS_SHORT)[month]}`
+      : `${String(day).padStart(2, "0")}.${String(month + 1).padStart(2, "0")}`;
+  if (options.year) text = `${parts["year"]}-ж., ${text}`;
+  if (options.weekday)
+    text = `${text}, ${KY_WEEKDAYS[EN_WEEKDAYS.indexOf(parts["weekday"] ?? "")]}`;
+  if (options.hour) text = `${text}, ${parts["hour"]}:${parts["minute"]}`;
+  return text;
+}
 
 /**
  * A count with its word: count("en", 3, UNITS.tour) → "3 tours",
- * count("ru", 3, UNITS.tour) → "3 тура".
+ * count("ru", 3, UNITS.tour) → "3 тура", count("ky", 3, UNITS.tour) → "3 тур".
  */
 export function count(lang: SiteLang, n: number, unit: Unit): string {
   return `${n} ${pluralWord(lang, n, unit)}`;
 }
 
 export function pluralWord(lang: SiteLang, n: number, unit: Unit): string {
+  // Kyrgyz nouns do not change after a number: «1 тур», «5 тур».
+  if (lang === "ky") return unit.ky;
   if (lang === "en") return n === 1 ? unit.en[0] : unit.en[1];
   const [one, few, many] = unit.ru;
   const mod10 = n % 10;
@@ -107,15 +227,19 @@ export function pluralWord(lang: SiteLang, n: number, unit: Unit): string {
   return many;
 }
 
-type Unit = { ru: readonly [string, string, string]; en: readonly [string, string] };
+export type Unit = {
+  ru: readonly [string, string, string];
+  en: readonly [string, string];
+  ky: string;
+};
 
 export const UNITS = {
-  tour: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"] },
-  day: { ru: ["день", "дня", "дней"], en: ["day", "days"] },
-  hour: { ru: ["час", "часа", "часов"], en: ["hour", "hours"] },
+  tour: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"], ky: "тур" },
+  day: { ru: ["день", "дня", "дней"], en: ["day", "days"], ky: "күн" },
+  hour: { ru: ["час", "часа", "часов"], en: ["hour", "hours"], ky: "саат" },
 } as const satisfies Record<string, Unit>;
 
-/** 72 → «3 дня» / "3 days", 9 → «9 часов» / "9 hours". */
+/** 72 → «3 дня» / "3 days" / «3 күн», 9 → «9 часов» / "9 hours" / «9 саат». */
 export function formatDurationIn(lang: SiteLang, hours: number): string {
   if (hours >= 24 && hours % 24 === 0) return count(lang, hours / 24, UNITS.day);
   return count(lang, hours, UNITS.hour);
@@ -131,9 +255,11 @@ export function formatRatingIn(lang: SiteLang, rating: number): string {
   return rating.toLocaleString(LOCALES[lang], { minimumFractionDigits: 1 });
 }
 
-/** «5 октября 2026» / "October 5, 2026". */
+/** «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». */
 export function formatDateIn(lang: SiteLang, iso: string): string {
-  return new Date(iso)
-    .toLocaleDateString(LOCALES[lang], { day: "numeric", month: "long", year: "numeric" })
-    .replace(/\s?г\.$/, "");
+  return formatDate(lang, new Date(iso), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).replace(/\s?г\.$/, "");
 }

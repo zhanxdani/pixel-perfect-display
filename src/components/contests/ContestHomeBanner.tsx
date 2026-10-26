@@ -5,7 +5,7 @@ import {
   ContestImage,
   ContestStatusBadge,
 } from "@/components/contests/ContestBits";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { useContestBanner } from "@/lib/contests";
 
 /** A slim strip on the home page while a contest is announced, open or voting. */
@@ -17,19 +17,14 @@ export function ContestHomeBanner() {
   if (!c) return null;
 
   const cta = c.status === "accepting" ? t.participate : c.status === "voting" ? t.vote : t.more;
-  const en = lang === "en";
 
   return (
     <section className="container-page py-4 md:py-6" aria-label={t.label}>
       <Link
         to={
           c.status === "accepting"
-            ? en
-              ? "/en/contests/$slug/submit"
-              : "/contests/$slug/submit"
-            : en
-              ? "/en/contests/$slug"
-              : "/contests/$slug"
+            ? routeTo(lang, "/contests/$slug/submit")
+            : routeTo(lang, "/contests/$slug")
         }
         params={{ slug: c.slug }}
         {...(c.status === "voting" ? { hash: "contest-gallery" } : {})}

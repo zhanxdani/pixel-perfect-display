@@ -47,6 +47,16 @@ import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
 import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
+import { Route as KyIndexRouteImport } from './routes/ky.index'
+import { Route as KyAboutRouteImport } from './routes/ky.about'
+import { Route as KyAccountRouteImport } from './routes/ky.account'
+import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
+import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
+import { Route as KyLoginRouteImport } from './routes/ky.login'
+import { Route as KyPrivacyRouteImport } from './routes/ky.privacy'
+import { Route as KyRegisterRouteImport } from './routes/ky.register'
+import { Route as KyResetPasswordRouteImport } from './routes/ky.reset-password'
+import { Route as KyTermsRouteImport } from './routes/ky.terms'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
@@ -72,6 +82,18 @@ import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$sl
 import { Route as EnToursIndexRouteImport } from './routes/en.tours.index'
 import { Route as EnToursSlugRouteImport } from './routes/en.tours.$slug'
 import { Route as EnUnsubscribeContestsRouteImport } from './routes/en.unsubscribe.contests'
+import { Route as KyAccountIndexRouteImport } from './routes/ky.account.index'
+import { Route as KyAccountBookingsRouteImport } from './routes/ky.account.bookings'
+import { Route as KyAccountCompletedRouteImport } from './routes/ky.account.completed'
+import { Route as KyAccountContestsRouteImport } from './routes/ky.account.contests'
+import { Route as KyAccountProfileRouteImport } from './routes/ky.account.profile'
+import { Route as KyAccountReviewsRouteImport } from './routes/ky.account.reviews'
+import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
+import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
+import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
+import { Route as KyToursIndexRouteImport } from './routes/ky.tours.index'
+import { Route as KyToursSlugRouteImport } from './routes/ky.tours.$slug'
+import { Route as KyUnsubscribeContestsRouteImport } from './routes/ky.unsubscribe.contests'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
 import { Route as OrganizerCabinetBookingsRouteImport } from './routes/organizer._cabinet.bookings'
 import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
@@ -81,9 +103,11 @@ import { Route as AdminContestsContestIdIndexRouteImport } from './routes/admin.
 import { Route as AdminContestsContestIdEditRouteImport } from './routes/admin.contests.$contestId.edit'
 import { Route as ContestsSlugEntriesEntryIdRouteImport } from './routes/contests.$slug_.entries.$entryId'
 import { Route as EnContestsSlugSubmitRouteImport } from './routes/en.contests.$slug_.submit'
+import { Route as KyContestsSlugSubmitRouteImport } from './routes/ky.contests.$slug_.submit'
 import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organizer._cabinet.tours.index'
 import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
 import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.contests.$slug_.entries.$entryId'
+import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -276,6 +300,56 @@ const EnTermsRoute = EnTermsRouteImport.update({
   path: '/en/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KyIndexRoute = KyIndexRouteImport.update({
+  id: '/ky/',
+  path: '/ky/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyAboutRoute = KyAboutRouteImport.update({
+  id: '/ky/about',
+  path: '/ky/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyAccountRoute = KyAccountRouteImport.update({
+  id: '/ky/account',
+  path: '/ky/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyForOrganizersRoute = KyForOrganizersRouteImport.update({
+  id: '/ky/for-organizers',
+  path: '/ky/for-organizers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyForgotPasswordRoute = KyForgotPasswordRouteImport.update({
+  id: '/ky/forgot-password',
+  path: '/ky/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyLoginRoute = KyLoginRouteImport.update({
+  id: '/ky/login',
+  path: '/ky/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyPrivacyRoute = KyPrivacyRouteImport.update({
+  id: '/ky/privacy',
+  path: '/ky/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyRegisterRoute = KyRegisterRouteImport.update({
+  id: '/ky/register',
+  path: '/ky/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyResetPasswordRoute = KyResetPasswordRouteImport.update({
+  id: '/ky/reset-password',
+  path: '/ky/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyTermsRoute = KyTermsRouteImport.update({
+  id: '/ky/terms',
+  path: '/ky/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
   id: '/_cabinet',
   getParentRoute: () => OrganizerRoute,
@@ -400,6 +474,66 @@ const EnUnsubscribeContestsRoute = EnUnsubscribeContestsRouteImport.update({
   path: '/en/unsubscribe/contests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KyAccountIndexRoute = KyAccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountBookingsRoute = KyAccountBookingsRouteImport.update({
+  id: '/bookings',
+  path: '/bookings',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountCompletedRoute = KyAccountCompletedRouteImport.update({
+  id: '/completed',
+  path: '/completed',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountContestsRoute = KyAccountContestsRouteImport.update({
+  id: '/contests',
+  path: '/contests',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountProfileRoute = KyAccountProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountReviewsRoute = KyAccountReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyContestsIndexRoute = KyContestsIndexRouteImport.update({
+  id: '/ky/contests/',
+  path: '/ky/contests/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
+  id: '/ky/contests/$slug',
+  path: '/ky/contests/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyOrganizersSlugRoute = KyOrganizersSlugRouteImport.update({
+  id: '/ky/organizers/$slug',
+  path: '/ky/organizers/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyToursIndexRoute = KyToursIndexRouteImport.update({
+  id: '/ky/tours/',
+  path: '/ky/tours/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyToursSlugRoute = KyToursSlugRouteImport.update({
+  id: '/ky/tours/$slug',
+  path: '/ky/tours/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyUnsubscribeContestsRoute = KyUnsubscribeContestsRouteImport.update({
+  id: '/ky/unsubscribe/contests',
+  path: '/ky/unsubscribe/contests',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerCabinetIndexRoute = OrganizerCabinetIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -449,6 +583,11 @@ const EnContestsSlugSubmitRoute = EnContestsSlugSubmitRouteImport.update({
   path: '/en/contests/$slug/submit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KyContestsSlugSubmitRoute = KyContestsSlugSubmitRouteImport.update({
+  id: '/ky/contests/$slug_/submit',
+  path: '/ky/contests/$slug/submit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerCabinetToursIndexRoute =
   OrganizerCabinetToursIndexRouteImport.update({
     id: '/tours/',
@@ -465,6 +604,12 @@ const EnContestsSlugEntriesEntryIdRoute =
   EnContestsSlugEntriesEntryIdRouteImport.update({
     id: '/en/contests/$slug_/entries/$entryId',
     path: '/en/contests/$slug/entries/$entryId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const KyContestsSlugEntriesEntryIdRoute =
+  KyContestsSlugEntriesEntryIdRouteImport.update({
+    id: '/ky/contests/$slug_/entries/$entryId',
+    path: '/ky/contests/$slug/entries/$entryId',
     getParentRoute: () => rootRouteImport,
   } as any)
 const OrganizerCabinetToursTourIdEditRoute =
@@ -509,6 +654,15 @@ export interface FileRoutesByFullPath {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/ky/about': typeof KyAboutRoute
+  '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/for-organizers': typeof KyForOrganizersRoute
+  '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/login': typeof KyLoginRoute
+  '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/register': typeof KyRegisterRoute
+  '/ky/reset-password': typeof KyResetPasswordRoute
+  '/ky/terms': typeof KyTermsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -517,6 +671,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/ky/': typeof KyIndexRoute
   '/tours/': typeof ToursIndexRoute
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
@@ -531,6 +686,15 @@ export interface FileRoutesByFullPath {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
+  '/ky/account/bookings': typeof KyAccountBookingsRoute
+  '/ky/account/completed': typeof KyAccountCompletedRoute
+  '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/profile': typeof KyAccountProfileRoute
+  '/ky/account/reviews': typeof KyAccountReviewsRoute
+  '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
+  '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
@@ -541,14 +705,19 @@ export interface FileRoutesByFullPath {
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
+  '/ky/account/': typeof KyAccountIndexRoute
+  '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/tours/': typeof KyToursIndexRoute
   '/organizer/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
+  '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -583,6 +752,14 @@ export interface FileRoutesByTo {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/ky/about': typeof KyAboutRoute
+  '/ky/for-organizers': typeof KyForOrganizersRoute
+  '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/login': typeof KyLoginRoute
+  '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/register': typeof KyRegisterRoute
+  '/ky/reset-password': typeof KyResetPasswordRoute
+  '/ky/terms': typeof KyTermsRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
@@ -591,6 +768,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/contests': typeof ContestsIndexRoute
   '/en': typeof EnIndexRoute
+  '/ky': typeof KyIndexRoute
   '/tours': typeof ToursIndexRoute
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
@@ -605,6 +783,15 @@ export interface FileRoutesByTo {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
+  '/ky/account/bookings': typeof KyAccountBookingsRoute
+  '/ky/account/completed': typeof KyAccountCompletedRoute
+  '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/profile': typeof KyAccountProfileRoute
+  '/ky/account/reviews': typeof KyAccountReviewsRoute
+  '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
+  '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
@@ -615,13 +802,18 @@ export interface FileRoutesByTo {
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
   '/en/tours': typeof EnToursIndexRoute
+  '/ky/account': typeof KyAccountIndexRoute
+  '/ky/contests': typeof KyContestsIndexRoute
+  '/ky/tours': typeof KyToursIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
+  '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId': typeof AdminContestsContestIdIndexRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesById {
@@ -660,6 +852,15 @@ export interface FileRoutesById {
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
+  '/ky/about': typeof KyAboutRoute
+  '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/for-organizers': typeof KyForOrganizersRoute
+  '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/login': typeof KyLoginRoute
+  '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/register': typeof KyRegisterRoute
+  '/ky/reset-password': typeof KyResetPasswordRoute
+  '/ky/terms': typeof KyTermsRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -669,6 +870,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/ky/': typeof KyIndexRoute
   '/tours/': typeof ToursIndexRoute
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
@@ -683,6 +885,15 @@ export interface FileRoutesById {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
+  '/ky/account/bookings': typeof KyAccountBookingsRoute
+  '/ky/account/completed': typeof KyAccountCompletedRoute
+  '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/profile': typeof KyAccountProfileRoute
+  '/ky/account/reviews': typeof KyAccountReviewsRoute
+  '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
+  '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
@@ -693,14 +904,19 @@ export interface FileRoutesById {
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
+  '/ky/account/': typeof KyAccountIndexRoute
+  '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/tours/': typeof KyToursIndexRoute
   '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/contests/$slug_/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug_/submit': typeof EnContestsSlugSubmitRoute
+  '/ky/contests/$slug_/submit': typeof KyContestsSlugSubmitRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRouteTypes {
@@ -740,6 +956,15 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/ky/about'
+    | '/ky/account'
+    | '/ky/for-organizers'
+    | '/ky/forgot-password'
+    | '/ky/login'
+    | '/ky/privacy'
+    | '/ky/register'
+    | '/ky/reset-password'
+    | '/ky/terms'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -748,6 +973,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/ky/'
     | '/tours/'
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
@@ -762,6 +988,15 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/en/unsubscribe/contests'
+    | '/ky/account/bookings'
+    | '/ky/account/completed'
+    | '/ky/account/contests'
+    | '/ky/account/profile'
+    | '/ky/account/reviews'
+    | '/ky/contests/$slug'
+    | '/ky/organizers/$slug'
+    | '/ky/tours/$slug'
+    | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
@@ -772,14 +1007,19 @@ export interface FileRouteTypes {
     | '/en/account/'
     | '/en/contests/'
     | '/en/tours/'
+    | '/ky/account/'
+    | '/ky/contests/'
+    | '/ky/tours/'
     | '/organizer/'
     | '/admin/contests/$contestId/edit'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
+    | '/ky/contests/$slug/submit'
     | '/organizer/tours/new'
     | '/admin/contests/$contestId/'
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
+    | '/ky/contests/$slug/entries/$entryId'
     | '/organizer/tours/$tourId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -814,6 +1054,14 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/ky/about'
+    | '/ky/for-organizers'
+    | '/ky/forgot-password'
+    | '/ky/login'
+    | '/ky/privacy'
+    | '/ky/register'
+    | '/ky/reset-password'
+    | '/ky/terms'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/tours/$slug'
@@ -822,6 +1070,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contests'
     | '/en'
+    | '/ky'
     | '/tours'
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
@@ -836,6 +1085,15 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/en/unsubscribe/contests'
+    | '/ky/account/bookings'
+    | '/ky/account/completed'
+    | '/ky/account/contests'
+    | '/ky/account/profile'
+    | '/ky/account/reviews'
+    | '/ky/contests/$slug'
+    | '/ky/organizers/$slug'
+    | '/ky/tours/$slug'
+    | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
     | '/organizer/plan'
     | '/organizer/profile'
@@ -846,13 +1104,18 @@ export interface FileRouteTypes {
     | '/en/account'
     | '/en/contests'
     | '/en/tours'
+    | '/ky/account'
+    | '/ky/contests'
+    | '/ky/tours'
     | '/admin/contests/$contestId/edit'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
+    | '/ky/contests/$slug/submit'
     | '/organizer/tours/new'
     | '/admin/contests/$contestId'
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
+    | '/ky/contests/$slug/entries/$entryId'
     | '/organizer/tours/$tourId/edit'
   id:
     | '__root__'
@@ -890,6 +1153,15 @@ export interface FileRouteTypes {
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
+    | '/ky/about'
+    | '/ky/account'
+    | '/ky/for-organizers'
+    | '/ky/forgot-password'
+    | '/ky/login'
+    | '/ky/privacy'
+    | '/ky/register'
+    | '/ky/reset-password'
+    | '/ky/terms'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -899,6 +1171,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/ky/'
     | '/tours/'
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
@@ -913,6 +1186,15 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/tours/$slug'
     | '/en/unsubscribe/contests'
+    | '/ky/account/bookings'
+    | '/ky/account/completed'
+    | '/ky/account/contests'
+    | '/ky/account/profile'
+    | '/ky/account/reviews'
+    | '/ky/contests/$slug'
+    | '/ky/organizers/$slug'
+    | '/ky/tours/$slug'
+    | '/ky/unsubscribe/contests'
     | '/organizer/_cabinet/bookings'
     | '/organizer/_cabinet/plan'
     | '/organizer/_cabinet/profile'
@@ -923,14 +1205,19 @@ export interface FileRouteTypes {
     | '/en/account/'
     | '/en/contests/'
     | '/en/tours/'
+    | '/ky/account/'
+    | '/ky/contests/'
+    | '/ky/tours/'
     | '/organizer/_cabinet/'
     | '/admin/contests/$contestId/edit'
     | '/contests/$slug_/entries/$entryId'
     | '/en/contests/$slug_/submit'
+    | '/ky/contests/$slug_/submit'
     | '/organizer/_cabinet/tours/new'
     | '/admin/contests/$contestId/'
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
+    | '/ky/contests/$slug_/entries/$entryId'
     | '/organizer/_cabinet/tours/$tourId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -957,22 +1244,40 @@ export interface RootRouteChildren {
   EnRegisterRoute: typeof EnRegisterRoute
   EnResetPasswordRoute: typeof EnResetPasswordRoute
   EnTermsRoute: typeof EnTermsRoute
+  KyAboutRoute: typeof KyAboutRoute
+  KyAccountRoute: typeof KyAccountRouteWithChildren
+  KyForOrganizersRoute: typeof KyForOrganizersRoute
+  KyForgotPasswordRoute: typeof KyForgotPasswordRoute
+  KyLoginRoute: typeof KyLoginRoute
+  KyPrivacyRoute: typeof KyPrivacyRoute
+  KyRegisterRoute: typeof KyRegisterRoute
+  KyResetPasswordRoute: typeof KyResetPasswordRoute
+  KyTermsRoute: typeof KyTermsRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   ToursSlugRoute: typeof ToursSlugRoute
   UnsubscribeContestsRoute: typeof UnsubscribeContestsRoute
   ContestsIndexRoute: typeof ContestsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
+  KyIndexRoute: typeof KyIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
   ContestsSlugSubmitRoute: typeof ContestsSlugSubmitRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnToursSlugRoute: typeof EnToursSlugRoute
   EnUnsubscribeContestsRoute: typeof EnUnsubscribeContestsRoute
+  KyContestsSlugRoute: typeof KyContestsSlugRoute
+  KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
+  KyToursSlugRoute: typeof KyToursSlugRoute
+  KyUnsubscribeContestsRoute: typeof KyUnsubscribeContestsRoute
   EnContestsIndexRoute: typeof EnContestsIndexRoute
   EnToursIndexRoute: typeof EnToursIndexRoute
+  KyContestsIndexRoute: typeof KyContestsIndexRoute
+  KyToursIndexRoute: typeof KyToursIndexRoute
   ContestsSlugEntriesEntryIdRoute: typeof ContestsSlugEntriesEntryIdRoute
   EnContestsSlugSubmitRoute: typeof EnContestsSlugSubmitRoute
+  KyContestsSlugSubmitRoute: typeof KyContestsSlugSubmitRoute
   EnContestsSlugEntriesEntryIdRoute: typeof EnContestsSlugEntriesEntryIdRoute
+  KyContestsSlugEntriesEntryIdRoute: typeof KyContestsSlugEntriesEntryIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1243,6 +1548,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ky/': {
+      id: '/ky/'
+      path: '/ky'
+      fullPath: '/ky/'
+      preLoaderRoute: typeof KyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/about': {
+      id: '/ky/about'
+      path: '/ky/about'
+      fullPath: '/ky/about'
+      preLoaderRoute: typeof KyAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/account': {
+      id: '/ky/account'
+      path: '/ky/account'
+      fullPath: '/ky/account'
+      preLoaderRoute: typeof KyAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/for-organizers': {
+      id: '/ky/for-organizers'
+      path: '/ky/for-organizers'
+      fullPath: '/ky/for-organizers'
+      preLoaderRoute: typeof KyForOrganizersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/forgot-password': {
+      id: '/ky/forgot-password'
+      path: '/ky/forgot-password'
+      fullPath: '/ky/forgot-password'
+      preLoaderRoute: typeof KyForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/login': {
+      id: '/ky/login'
+      path: '/ky/login'
+      fullPath: '/ky/login'
+      preLoaderRoute: typeof KyLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/privacy': {
+      id: '/ky/privacy'
+      path: '/ky/privacy'
+      fullPath: '/ky/privacy'
+      preLoaderRoute: typeof KyPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/register': {
+      id: '/ky/register'
+      path: '/ky/register'
+      fullPath: '/ky/register'
+      preLoaderRoute: typeof KyRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/reset-password': {
+      id: '/ky/reset-password'
+      path: '/ky/reset-password'
+      fullPath: '/ky/reset-password'
+      preLoaderRoute: typeof KyResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/terms': {
+      id: '/ky/terms'
+      path: '/ky/terms'
+      fullPath: '/ky/terms'
+      preLoaderRoute: typeof KyTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/_cabinet': {
       id: '/organizer/_cabinet'
       path: ''
@@ -1418,6 +1793,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnUnsubscribeContestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ky/account/': {
+      id: '/ky/account/'
+      path: '/'
+      fullPath: '/ky/account/'
+      preLoaderRoute: typeof KyAccountIndexRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/bookings': {
+      id: '/ky/account/bookings'
+      path: '/bookings'
+      fullPath: '/ky/account/bookings'
+      preLoaderRoute: typeof KyAccountBookingsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/completed': {
+      id: '/ky/account/completed'
+      path: '/completed'
+      fullPath: '/ky/account/completed'
+      preLoaderRoute: typeof KyAccountCompletedRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/contests': {
+      id: '/ky/account/contests'
+      path: '/contests'
+      fullPath: '/ky/account/contests'
+      preLoaderRoute: typeof KyAccountContestsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/profile': {
+      id: '/ky/account/profile'
+      path: '/profile'
+      fullPath: '/ky/account/profile'
+      preLoaderRoute: typeof KyAccountProfileRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/reviews': {
+      id: '/ky/account/reviews'
+      path: '/reviews'
+      fullPath: '/ky/account/reviews'
+      preLoaderRoute: typeof KyAccountReviewsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/contests/': {
+      id: '/ky/contests/'
+      path: '/ky/contests'
+      fullPath: '/ky/contests/'
+      preLoaderRoute: typeof KyContestsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/contests/$slug': {
+      id: '/ky/contests/$slug'
+      path: '/ky/contests/$slug'
+      fullPath: '/ky/contests/$slug'
+      preLoaderRoute: typeof KyContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/organizers/$slug': {
+      id: '/ky/organizers/$slug'
+      path: '/ky/organizers/$slug'
+      fullPath: '/ky/organizers/$slug'
+      preLoaderRoute: typeof KyOrganizersSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/tours/': {
+      id: '/ky/tours/'
+      path: '/ky/tours'
+      fullPath: '/ky/tours/'
+      preLoaderRoute: typeof KyToursIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/tours/$slug': {
+      id: '/ky/tours/$slug'
+      path: '/ky/tours/$slug'
+      fullPath: '/ky/tours/$slug'
+      preLoaderRoute: typeof KyToursSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/unsubscribe/contests': {
+      id: '/ky/unsubscribe/contests'
+      path: '/ky/unsubscribe/contests'
+      fullPath: '/ky/unsubscribe/contests'
+      preLoaderRoute: typeof KyUnsubscribeContestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/_cabinet/': {
       id: '/organizer/_cabinet/'
       path: '/'
@@ -1481,6 +1940,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnContestsSlugSubmitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ky/contests/$slug_/submit': {
+      id: '/ky/contests/$slug_/submit'
+      path: '/ky/contests/$slug/submit'
+      fullPath: '/ky/contests/$slug/submit'
+      preLoaderRoute: typeof KyContestsSlugSubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizer/_cabinet/tours/': {
       id: '/organizer/_cabinet/tours/'
       path: '/tours'
@@ -1500,6 +1966,13 @@ declare module '@tanstack/react-router' {
       path: '/en/contests/$slug/entries/$entryId'
       fullPath: '/en/contests/$slug/entries/$entryId'
       preLoaderRoute: typeof EnContestsSlugEntriesEntryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/contests/$slug_/entries/$entryId': {
+      id: '/ky/contests/$slug_/entries/$entryId'
+      path: '/ky/contests/$slug/entries/$entryId'
+      fullPath: '/ky/contests/$slug/entries/$entryId'
+      preLoaderRoute: typeof KyContestsSlugEntriesEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/_cabinet/tours/$tourId/edit': {
@@ -1634,6 +2107,28 @@ const EnAccountRouteWithChildren = EnAccountRoute._addFileChildren(
   EnAccountRouteChildren,
 )
 
+interface KyAccountRouteChildren {
+  KyAccountBookingsRoute: typeof KyAccountBookingsRoute
+  KyAccountCompletedRoute: typeof KyAccountCompletedRoute
+  KyAccountContestsRoute: typeof KyAccountContestsRoute
+  KyAccountProfileRoute: typeof KyAccountProfileRoute
+  KyAccountReviewsRoute: typeof KyAccountReviewsRoute
+  KyAccountIndexRoute: typeof KyAccountIndexRoute
+}
+
+const KyAccountRouteChildren: KyAccountRouteChildren = {
+  KyAccountBookingsRoute: KyAccountBookingsRoute,
+  KyAccountCompletedRoute: KyAccountCompletedRoute,
+  KyAccountContestsRoute: KyAccountContestsRoute,
+  KyAccountProfileRoute: KyAccountProfileRoute,
+  KyAccountReviewsRoute: KyAccountReviewsRoute,
+  KyAccountIndexRoute: KyAccountIndexRoute,
+}
+
+const KyAccountRouteWithChildren = KyAccountRoute._addFileChildren(
+  KyAccountRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -1657,22 +2152,40 @@ const rootRouteChildren: RootRouteChildren = {
   EnRegisterRoute: EnRegisterRoute,
   EnResetPasswordRoute: EnResetPasswordRoute,
   EnTermsRoute: EnTermsRoute,
+  KyAboutRoute: KyAboutRoute,
+  KyAccountRoute: KyAccountRouteWithChildren,
+  KyForOrganizersRoute: KyForOrganizersRoute,
+  KyForgotPasswordRoute: KyForgotPasswordRoute,
+  KyLoginRoute: KyLoginRoute,
+  KyPrivacyRoute: KyPrivacyRoute,
+  KyRegisterRoute: KyRegisterRoute,
+  KyResetPasswordRoute: KyResetPasswordRoute,
+  KyTermsRoute: KyTermsRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   ToursSlugRoute: ToursSlugRoute,
   UnsubscribeContestsRoute: UnsubscribeContestsRoute,
   ContestsIndexRoute: ContestsIndexRoute,
   EnIndexRoute: EnIndexRoute,
+  KyIndexRoute: KyIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
   ContestsSlugSubmitRoute: ContestsSlugSubmitRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnToursSlugRoute: EnToursSlugRoute,
   EnUnsubscribeContestsRoute: EnUnsubscribeContestsRoute,
+  KyContestsSlugRoute: KyContestsSlugRoute,
+  KyOrganizersSlugRoute: KyOrganizersSlugRoute,
+  KyToursSlugRoute: KyToursSlugRoute,
+  KyUnsubscribeContestsRoute: KyUnsubscribeContestsRoute,
   EnContestsIndexRoute: EnContestsIndexRoute,
   EnToursIndexRoute: EnToursIndexRoute,
+  KyContestsIndexRoute: KyContestsIndexRoute,
+  KyToursIndexRoute: KyToursIndexRoute,
   ContestsSlugEntriesEntryIdRoute: ContestsSlugEntriesEntryIdRoute,
   EnContestsSlugSubmitRoute: EnContestsSlugSubmitRoute,
+  KyContestsSlugSubmitRoute: KyContestsSlugSubmitRoute,
   EnContestsSlugEntriesEntryIdRoute: EnContestsSlugEntriesEntryIdRoute,
+  KyContestsSlugEntriesEntryIdRoute: KyContestsSlugEntriesEntryIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

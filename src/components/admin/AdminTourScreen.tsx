@@ -18,7 +18,7 @@ import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
-import type { SiteLang } from "@/i18n";
+import { SITE_LANGS, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import {
   adminErrorMessage,
@@ -51,7 +51,8 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const show = useSetTourHidden();
   const reviewed = useMarkTourReviewed();
   const [version, setVersion] = useState<SiteLang>("ru");
-  const translated = useAdminTourIn(tour.data?.page.slug, "en", version === "en");
+  // The tour as visitors of the English or Kyrgyz site see it (get_tour_page).
+  const translated = useAdminTourIn(tour.data?.page.slug, version, version !== "ru");
   const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -278,7 +279,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
             aria-label={t.versions}
             className="flex gap-1 rounded-[12px] border border-border bg-card p-1"
           >
-            {(["ru", "en"] as const).map((l) => (
+            {SITE_LANGS.map((l) => (
               <button
                 key={l}
                 type="button"

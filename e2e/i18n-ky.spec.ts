@@ -1,0 +1,227 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, open, signIn, signOut } from "./support/helpers";
+
+// The Kyrgyz site (docs/i18n.md): /ky/… mirrors the English one — public
+// pages, sign-in and the traveller's cabinet in Kyrgyz, the RU / EN / KG
+// switch, Kyrgyz reference names (names.ky), hreflang. Tour texts without a
+// Kyrgyz translation are shown in Russian with a note.
+
+const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
+const TRAVELLER = "nurbek@e2e.kg"; // two completed trips in the seed
+const KG = "Кыргызча"; // the switch link's name ("KG" on screen)
+
+async function noUnsplash(page: Page) {
+  await page.route("https://images.unsplash.com/**", (route) =>
+    route.fulfill({ body: photo, contentType: "image/jpeg" }),
+  );
+}
+
+async function signInKyrgyz(page: Page, email: string, path = "/ky/login") {
+  await open(page, path);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Сырсөз", { exact: true }).fill(PASSWORD);
+  await page.locator("form button[type=submit]").click();
+  await expect(page).not.toHaveURL(/\/login/);
+  await page.waitForLoadState("networkidle");
+}
+
+const header = (page: Page) => page.locator("header");
+const hreflang = (page: Page, lang: string) =>
+  page.locator(`head link[rel=alternate][hreflang=${lang}]`);
+
+test.describe("Kyrgyz site", () => {
+  test("home: Kyrgyz texts, feed, names, links and SEO", async ({ page }) => {
+    await noUnsplash(page);
+    await open(page, "/ky");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ky");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Кыргызстан боюнча турлар");
+    await expect(page.getByRole("button", { name: "Турларды көрүү" })).toBeVisible();
+    // Hero categories: Kyrgyz names from names.ky (get_hero_data('ky')).
+    await expect(
+      page
+        .getByRole("group", { name: "Турлардын категориялары", exact: true })
+        .getByRole("button", { name: /Тоо турлары/ }),
+    ).toBeVisible();
+
+    // Section titles: the site's own Kyrgyz titles by section key.
+    for (const title of [
+      "Популярдуу багыттар",
+      "Саякатчылар эмне дейт",
+      "Tourricon'догу жаңы турлар",
+      "Бир күндүк сапарлар",
+      "Бишкекке жакын",
+      "Сунуштайбыз",
+    ]) {
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    }
+    const newTours = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Tourricon'догу жаңы турлар" }) });
+    await expect(newTours.locator("a[href^='/ky/tours/']").first()).toBeVisible();
+    // Kyrgyz units: «9 саат», «3 күн» — the word does not change after a number.
+    await expect(newTours.getByText(/\d+ (саат|күн)$/).first()).toBeVisible();
+    await expect(newTours.getByText("бир кишиге").first()).toBeVisible();
+    await expect(newTours.getByRole("link", { name: "Баарын көрүү" })).toHaveAttribute(
+      "href",
+      /^\/ky\/tours\?/,
+    );
+
+    await expect(header(page).getByRole("link", { name: "Турлар", exact: true })).toHaveAttribute(
+      "href",
+      "/ky/tours",
+    );
+    await expect(
+      page.locator("footer").getByRole("link", { name: "Бардык турлар" }),
+    ).toHaveAttribute("href", "/ky/tours");
+    await expect(
+      page.locator("footer").getByRole("link", { name: "Купуялык саясаты" }),
+    ).toHaveAttribute("href", "/ky/privacy");
+
+    // SEO: canonical, alternates in all three languages, og:locale.
+    await expect(page.locator("head link[rel=canonical]")).toHaveAttribute("href", /\/ky$/);
+    await expect(hreflang(page, "ky")).toHaveAttribute("href", /\/ky$/);
+    await expect(hreflang(page, "en")).toHaveAttribute("href", /\/en$/);
+    await expect(hreflang(page, "ru")).toHaveAttribute("href", /:\/\/[^/]+\/$/);
+    await expect(page.locator("head meta[property='og:locale']")).toHaveAttribute(
+      "content",
+      "ky_KG",
+    );
+  });
+
+  test("RU / EN / KG switch keeps the page and its filters", async ({ page }) => {
+    await open(page, "/tours?sort=rating");
+    await expect(header(page).getByRole("link", { name: KG })).toHaveText("KG");
+    await header(page).getByRole("link", { name: KG }).click();
+    await expect(page).toHaveURL(/\/ky\/tours\?sort=rating$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Кыргызстан боюнча турлар");
+    await expect(page.getByLabel("Иреттөө")).toHaveValue("rating");
+
+    // Kyrgyz → English directly, then back to Russian.
+    await header(page).getByRole("link", { name: "English" }).click();
+    await expect(page).toHaveURL(/\/en\/tours\?sort=rating$/);
+    await header(page).getByRole("link", { name: KG }).click();
+    await expect(page).toHaveURL(/\/ky\/tours\?sort=rating$/);
+    await header(page).getByRole("link", { name: "Русский" }).click();
+    await expect(page).toHaveURL(/:\/\/[^/]+\/tours\?sort=rating$/);
+
+    for (const [path, heading] of [
+      ["/about", "Tourricon жөнүндө"],
+      [
+        "/for-organizers",
+        "Саякатчылар сиздин турларыңызды издеп жатышат. Аларга сизди табууга жардам бериңиз",
+      ],
+      ["/privacy", "Купуялык саясаты"],
+      ["/terms", "Колдонуу шарттары"],
+      ["/contests", "Tourricon сынактары"],
+    ] as const) {
+      await open(page, path);
+      await header(page).getByRole("link", { name: KG }).click();
+      await expect(page).toHaveURL(new RegExp(`/ky${path}$`));
+      await expect(page.locator("html")).toHaveAttribute("lang", "ky");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+      await header(page).getByRole("link", { name: "Русский" }).click();
+      await expect(page).toHaveURL(new RegExp(`://[^/]+${path}$`));
+    }
+
+    // An address with no page at all: Kyrgyz home.
+    await open(page, "/no-such-page");
+    await header(page).getByRole("link", { name: KG }).click();
+    await expect(page).toHaveURL(/\/ky$/);
+  });
+
+  test("catalog and tour page: Kyrgyz names, Russian texts with a note", async ({ page }) => {
+    await noUnsplash(page);
+    await open(page, "/ky/tours");
+    // Regions by their Kyrgyz names (names.ky); the filter works with them.
+    const region = page.getByLabel("Аймак");
+    await expect(region.locator("option", { hasText: "Чүй облусу" })).toHaveCount(1);
+    await region.selectOption({ label: "Чүй облусу" });
+    await expect(page).toHaveURL(/region=/);
+    await expect(page.getByText(/^Табылган турлар: \d+$/)).toBeVisible();
+    const card = page.locator("main ul li a[href^='/ky/tours/']").first();
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect(page).toHaveURL(/\/ky\/tours\/[^/]+$/);
+    // No Kyrgyz translation yet: the original, with a note in Kyrgyz.
+    await expect(page.getByText("Түп нускасы көрсөтүлдү (орусча)").first()).toBeVisible();
+    await expect(page.getByText("Узактыгы").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Өтүнмө калтыруу" }).first()).toBeVisible();
+  });
+});
+
+test.describe("traveller's cabinet in Kyrgyz", () => {
+  test("sign-in from /ky lands in /ky/account; sections, statuses and dates are Kyrgyz; the switch keeps the page", async ({
+    page,
+  }) => {
+    await signInKyrgyz(page, TRAVELLER);
+    await expect(page).toHaveURL(/\/ky\/account$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ky");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Салам, Нурбек Алиев!");
+
+    const nav = page.getByRole("navigation", { name: "Кабинеттин бөлүмдөрү" });
+    await nav.getByRole("link", { name: "Менин өтүнмөлөрүм" }).click();
+    await expect(page).toHaveURL(/\/ky\/account\/bookings$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Менин өтүнмөлөрүм");
+    await expect(page.getByRole("radio", { name: /^Баары/ })).toBeVisible();
+    await expect(page.getByText("Тур өттү").first()).toBeVisible();
+    // Kyrgyz dates: «2026-ж., 12-октябрь».
+    await expect(page.locator("article").first()).toContainText(/\d{4}-ж\., \d{1,2}-[а-яө]+/);
+
+    await header(page).getByRole("link", { name: "Русский" }).click();
+    await expect(page).toHaveURL(/:\/\/[^/]+\/account\/bookings$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Мои заявки");
+
+    await open(page, "/account/profile");
+    await header(page).getByRole("link", { name: KG }).click();
+    await expect(page).toHaveURL(/\/ky\/account\/profile$/);
+    await expect(page.getByRole("heading", { name: "Жеке маалымат" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Сырсөздү өзгөртүү" })).toBeVisible();
+  });
+
+  test("a guest on a Kyrgyz cabinet page signs in in Kyrgyz and comes back", async ({ page }) => {
+    await open(page, "/ky/account/reviews");
+    await expect(page).toHaveURL(/\/ky\/login\?redirect=/);
+    await page.getByLabel("Email").fill(TRAVELLER);
+    await page.getByLabel("Сырсөз", { exact: true }).fill(PASSWORD);
+    await page.locator("form button[type=submit]").click();
+    await expect(page).toHaveURL(/\/ky\/account\/reviews$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Менин пикирлерим");
+  });
+
+  test("the tour operator's cabinet and the admin panel have no switch", async ({ page }) => {
+    await signIn(page, "altyn@e2e.kg");
+    await open(page, "/organizer");
+    await expect(header(page).getByRole("link", { name: KG })).toHaveCount(0);
+    await signOut(page);
+    await signIn(page, "admin@e2e.kg");
+    await open(page, "/admin");
+    await expect(header(page).getByRole("link", { name: KG })).toHaveCount(0);
+  });
+});
+
+test.describe("traveller's cabinet in Kyrgyz, phone", () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+
+  test("the tab bar and the cabinet menu stay in Kyrgyz", async ({ page }) => {
+    await signInKyrgyz(page, TRAVELLER);
+    const tabs = page.getByRole("navigation", { name: "Негизги навигация" });
+    await expect(tabs.getByRole("link", { name: /^Сапарлар/ })).toHaveAttribute(
+      "href",
+      "/ky/account/bookings",
+    );
+    await tabs.getByRole("link", { name: /^Профиль/ }).click();
+    await expect(page).toHaveURL(/\/ky\/account$/);
+    const menu = page.getByRole("navigation", { name: "Дагы" });
+    await expect(menu.getByRole("link", { name: "Менин пикирлерим" })).toHaveAttribute(
+      "href",
+      "/ky/account/reviews",
+    );
+    await menu.getByRole("link", { name: "Жеке маалымат" }).click();
+    await expect(page).toHaveURL(/\/ky\/account\/profile$/);
+    // All three languages fit in the top bar.
+    for (const name of ["Русский", "English"]) {
+      await expect(page.getByRole("link", { name, exact: true }).first()).toBeVisible();
+    }
+  });
+});

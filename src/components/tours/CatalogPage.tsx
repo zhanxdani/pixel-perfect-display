@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
-import { useLang, useT } from "@/i18n";
+import { refName, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
 import { filterCatalogTours, type CatalogSearch, type CatalogSort } from "@/lib/catalog";
 import { useRegions } from "@/lib/organizer";
@@ -90,7 +90,7 @@ export function CatalogPage({
           >
             <option value="">{t.allRegions}</option>
             {(regions.data ?? [])
-              .map((r) => ({ id: r.id, name: lang === "en" ? r.name_en || r.name_ru : r.name_ru }))
+              .map((r) => ({ id: r.id, name: refName(lang, r) }))
               .sort((a, b) => a.name.localeCompare(b.name, lang))
               .map((r) => (
                 <option key={r.id} value={r.id}>

@@ -9,7 +9,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import { hasEnglishPage, localePath, type SiteLang } from "@/i18n";
+import { hasTranslatedPage, localePath, type SiteLang } from "@/i18n";
 import type { ActiveMode } from "@/lib/auth";
 import type { FileRouteTypes } from "@/routeTree.gen";
 
@@ -101,7 +101,7 @@ export const pageHasTabBar = (path: string) => !NO_TAB_BAR.some((re) => re.test(
 
 type To = FileRouteTypes["to"];
 
-/** The tab's link in the page's language: /en/… when that page has an English version. */
+/** The tab's link in the page's language: /en/… or /ky/… when the page is translated. */
 export function tabTo(lang: SiteLang, path: string): To {
-  return (lang === "en" && hasEnglishPage(path) ? localePath("en", path) : path) as To;
+  return (hasTranslatedPage(path) ? localePath(lang, path) : path) as To;
 }

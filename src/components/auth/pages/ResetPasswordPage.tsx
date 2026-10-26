@@ -12,7 +12,7 @@ import {
   authErrorMessage,
 } from "@/components/auth/AuthForm";
 import { supabase } from "@/integrations/supabase/client";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { cabinetPath, useAuth } from "@/lib/auth";
 
 /** How long to wait for the recovery link's session to be picked up from the URL. */
@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
     setDone(true);
     setTimeout(() => {
       void navigate({
-        to: profile ? cabinetPath(profile, lang) : lang === "en" ? "/en" : "/",
+        to: profile ? cabinetPath(profile, lang) : routeTo(lang, "/"),
         replace: true,
       });
     }, 1200);
@@ -73,7 +73,7 @@ export function ResetPasswordPage() {
     return (
       <AuthLayout title={dict.auth.reset.invalidTitle} subtitle={dict.auth.reset.invalidText}>
         <Link
-          to={lang === "en" ? "/en/forgot-password" : "/forgot-password"}
+          to={routeTo(lang, "/forgot-password")}
           className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           {dict.auth.reset.requestNew}

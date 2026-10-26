@@ -7,7 +7,7 @@ import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
 import { useRowsPaused } from "@/components/home/hero/rows";
 import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { count, localePath, UNITS, useLang, useT } from "@/i18n";
+import { count, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
 import {
   trackHeroCategoryClick,
   trackHeroCategorySelect,
@@ -154,7 +154,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    void navigate({ to: lang === "en" ? "/en/tours" : "/tours", search: q ? { q } : {} });
+    void navigate({ to: routeTo(lang, "/tours"), search: q ? { q } : {} });
   };
 
   return (

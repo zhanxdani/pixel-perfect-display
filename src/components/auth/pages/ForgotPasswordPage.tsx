@@ -13,7 +13,7 @@ import {
   isEmail,
 } from "@/components/auth/AuthForm";
 import { supabase } from "@/integrations/supabase/client";
-import { localePath, useLang, useT } from "@/i18n";
+import { localePath, routeTo, useLang, useT } from "@/i18n";
 import { emailRedirectUrl } from "@/lib/auth";
 
 export function ForgotPasswordPage() {
@@ -61,7 +61,7 @@ export function ForgotPasswordPage() {
           </p>
           <p className="text-[15px] text-muted-foreground">{dict.auth.checkEmail.hint}</p>
           <Link
-            to={lang === "en" ? "/en/login" : "/login"}
+            to={routeTo(lang, "/login")}
             className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >
             {dict.auth.forgot.back}
@@ -90,7 +90,7 @@ export function ForgotPasswordPage() {
           </Field>
           <SubmitButton loading={submitting}>{dict.auth.forgot.submit}</SubmitButton>
           <Link
-            to={lang === "en" ? "/en/login" : "/login"}
+            to={routeTo(lang, "/login")}
             className="inline-flex min-h-11 items-center justify-center text-[15px] font-semibold text-primary hover:underline"
           >
             {dict.auth.forgot.back}

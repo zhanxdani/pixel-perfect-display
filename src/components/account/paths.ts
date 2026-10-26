@@ -1,8 +1,9 @@
 import type { SiteLang } from "@/i18n";
 
 /*
- * The traveller's cabinet in both languages (docs/i18n.md): /account/… in
- * Russian, /en/account/… in English. The tour operator's cabinet is Russian only.
+ * The traveller's cabinet in every site language (docs/i18n.md): /account/…
+ * in Russian, /en/account/… in English, /ky/account/… in Kyrgyz. The tour
+ * operator's cabinet is Russian only.
  */
 
 const PATHS = {
@@ -21,6 +22,14 @@ const PATHS = {
     reviews: "/en/account/reviews",
     contests: "/en/account/contests",
     profile: "/en/account/profile",
+  },
+  ky: {
+    home: "/ky/account",
+    bookings: "/ky/account/bookings",
+    completed: "/ky/account/completed",
+    reviews: "/ky/account/reviews",
+    contests: "/ky/account/contests",
+    profile: "/ky/account/profile",
   },
 } as const;
 

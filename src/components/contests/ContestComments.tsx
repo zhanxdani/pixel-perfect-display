@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { LOCALES, useLang, useT, type SiteLang } from "@/i18n";
+import { formatDate, LOCALES, useLang, useT, type SiteLang } from "@/i18n";
 import { trackContestComment } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import {
@@ -32,20 +32,26 @@ const MAX = 1000;
 const textareaClass =
   "w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
-/** «5 минут назад» / "5 minutes ago". */
+/** Kyrgyz «… мурун» (browsers have no Kyrgyz data for Intl.RelativeTimeFormat). */
+const KY_AGO = { second: "секунд", minute: "мүнөт", hour: "саат", day: "күн" } as const;
+function kyAgo(value: number, unit: keyof typeof KY_AGO) {
+  if (value >= 0) return "азыр";
+  if (unit === "day" && value === -1) return "кечээ";
+  return `${-value} ${KY_AGO[unit]} мурун`;
+}
+
+/** «5 минут назад» / "5 minutes ago" / «5 мүнөт мурун». */
 function timeAgo(lang: SiteLang, iso: string) {
   const rtf = new Intl.RelativeTimeFormat(LOCALES[lang], { numeric: "auto" });
+  const ago = (value: number, unit: keyof typeof KY_AGO) =>
+    lang === "ky" ? kyAgo(value, unit) : rtf.format(value, unit);
   const s = (new Date(iso).getTime() - Date.now()) / 1000;
   const a = Math.abs(s);
-  if (a < 60) return rtf.format(Math.round(s), "second");
-  if (a < 3600) return rtf.format(Math.round(s / 60), "minute");
-  if (a < 86400) return rtf.format(Math.round(s / 3600), "hour");
-  if (a < 30 * 86400) return rtf.format(Math.round(s / 86400), "day");
-  return new Date(iso).toLocaleDateString(LOCALES[lang], {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  if (a < 60) return ago(Math.round(s), "second");
+  if (a < 3600) return ago(Math.round(s / 60), "minute");
+  if (a < 86400) return ago(Math.round(s / 3600), "hour");
+  if (a < 30 * 86400) return ago(Math.round(s / 86400), "day");
+  return formatDate(lang, new Date(iso), { day: "numeric", month: "long", year: "numeric" });
 }
 
 /** Comments of an entry: the list, the form, own edits and reports. */

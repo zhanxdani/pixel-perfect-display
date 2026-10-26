@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useLang, useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { RamMark } from "@/components/RamMark";
 
@@ -10,7 +10,7 @@ export function Logo({ className, inverted = false }: { className?: string; inve
   const split = name.indexOf("rr");
   return (
     <Link
-      to={lang === "en" ? "/en" : "/"}
+      to={routeTo(lang, "/")}
       aria-label={name}
       className={cn(
         "inline-flex min-h-10 items-center text-[24px] font-extrabold tracking-tight transition-opacity duration-150 hover:opacity-80",

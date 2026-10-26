@@ -5,6 +5,7 @@ import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import type { TourCardRow } from "@/types/carousels";
+import type { Lang } from "@/types/i18n";
 
 /**
  * The client without the generated types, for the carousel functions
@@ -204,6 +205,8 @@ export type EditableTour = TourDraft & {
   id: string;
   slug: string;
   status: string;
+  /** The language the tour is written in; translations go to the others. */
+  original_language: Lang;
   rejection_reason: string | null;
   admin_hidden_reason: string | null;
 };
@@ -262,6 +265,9 @@ export function useEditableTour(tourId: string | undefined) {
         id: t.id,
         slug: t.slug,
         status: t.status,
+        original_language: (t.original_language === "en" || t.original_language === "ky"
+          ? t.original_language
+          : "ru") as Lang,
         rejection_reason: t.rejection_reason,
         admin_hidden_reason: t.admin_hidden_reason ?? null,
         title: t.title,

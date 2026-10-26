@@ -31,7 +31,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { localePath, useLang, useT } from "@/i18n";
+import { localePath, routeTo, useLang, useT } from "@/i18n";
 import { trackContestEntryView, trackContestInstagramEmbedOpen } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { useContestEntry, useContestPage } from "@/lib/contests";
@@ -109,7 +109,7 @@ export function EntryPageView({
         <h1 className="h2-display text-foreground">{t.entry.notFound}</h1>
         <p className="mt-4 text-[17px] text-muted-foreground">{t.entry.notFoundText}</p>
         <Link
-          to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+          to={routeTo(lang, "/contests/$slug")}
           params={{ slug }}
           className="mt-8 inline-flex h-12 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
@@ -127,7 +127,7 @@ export function EntryPageView({
   return (
     <div className="container-page py-6 md:py-10">
       <Link
-        to={lang === "en" ? "/en/contests/$slug" : "/contests/$slug"}
+        to={routeTo(lang, "/contests/$slug")}
         params={{ slug }}
         className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-muted-foreground hover:text-foreground"
       >
@@ -183,7 +183,7 @@ export function EntryPageView({
             ) : null}
             {e.location ? (
               <Link
-                to={lang === "en" ? "/en/tours" : "/tours"}
+                to={routeTo(lang, "/tours")}
                 search={{ q: e.location.name }}
                 className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-secondary px-3.5 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary/70"
               >
