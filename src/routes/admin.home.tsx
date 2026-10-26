@@ -170,6 +170,7 @@ function CurrentHero({ media, onEdit }: { media: AdminHeroMedia | null; onEdit: 
               image: media.kind === "video" ? media.poster_url : media.image_url,
               video: media.video_mp4_url,
               mobileImage: media.mobile_image_url,
+              mobileVideo: media.mobile_video_mp4_url,
               alt: media.alt_ru ?? "",
               place: media.place_label_ru ?? "",
               focalX: media.focal_x,

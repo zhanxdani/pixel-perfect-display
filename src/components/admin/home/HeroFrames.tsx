@@ -14,6 +14,7 @@ export type PreviewMedia = {
   image: string | null;
   video: string | null;
   mobileImage: string | null;
+  mobileVideo: string | null;
   alt: string;
   place: string;
   focalX: number;
@@ -68,7 +69,11 @@ export function HeroFrames({
           <div className="rounded-[26px] border-[5px] border-foreground/85 bg-foreground/85 shadow-[var(--shadow-card)]">
             <FocalFrame
               image={media.mobileImage ?? media.image}
-              video={media.kind === "video" && !media.mobileImage ? media.video : null}
+              video={
+                media.kind !== "video"
+                  ? null
+                  : (media.mobileVideo ?? (media.mobileImage ? null : media.video))
+              }
               alt={media.alt}
               focalX={media.focalX}
               focalY={media.focalY}

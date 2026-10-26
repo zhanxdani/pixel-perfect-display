@@ -12,12 +12,14 @@ export type HeroMedia = {
   kind: HeroMediaKind;
   /** kind = 'image' */
   image_url: string | null;
-  /** Optional photo for phones (both kinds). */
+  /** Optional photo for phones (both kinds); a phone video's poster. */
   mobile_image_url: string | null;
   /** kind = 'video': MP4 (H.264), optional WebM, the poster shown until it plays. */
   video_mp4_url: string | null;
   video_webm_url: string | null;
   poster_url: string | null;
+  /** kind = 'video': optional vertical MP4 that phones play instead. */
+  mobile_video_mp4_url: string | null;
   alt: string | null;
   place_label: string | null;
   /** A site path ("/tours?q=…", Russian) or an https link. */
@@ -102,6 +104,7 @@ export type AdminHeroMedia = {
   video_webm_url: string | null;
   poster_url: string | null;
   mobile_image_url: string | null;
+  mobile_video_mp4_url: string | null;
   alt_ru: string | null;
   alt_en: string | null;
   place_label_ru: string | null;
