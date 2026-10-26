@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <title>TIAN SHAN TREK (demo)</title>
+  <path d="M14 92 L44 40 L60 66 L72 48 L100 92 Z" fill="#1f6f6b"/><path d="M44 40 L52 54 L36 54 Z" fill="#ffffff"/><path d="M72 48 L78 58 L66 58 Z" fill="#ffffff"/>
+  <text x="112" y="62" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" fill="#1d2a2b" letter-spacing="0.5">TIAN SHAN</text>
+  <text x="113" y="88" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#1f6f6b" letter-spacing="3">TREK</text>
+</svg>

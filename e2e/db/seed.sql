@@ -125,3 +125,6 @@ insert into public.reviews (booking_id, tour_id, organizer_id, tourist_id, ratin
 
 -- Kyrgyz names of the reference rows above (drizzle/migrations/0015_*_cc_i18n_ky_dictionaries.sql).
 select public.i18n_apply_reference_dictionary_ky();
+
+-- The sample partners of the cc_partners_demo migration: specs add their own.
+delete from public.partners where slug like 'demo-%';

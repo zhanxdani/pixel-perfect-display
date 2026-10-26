@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <title>NOMAD YURT STAY (demo)</title>
+  <path d="M18 88 L18 66 Q58 26 98 66 L98 88 Z" fill="#c9822b"/><rect x="50" y="68" width="16" height="20" rx="2" fill="#ffffff"/><path d="M30 60 Q58 36 86 60" stroke="#ffffff" stroke-width="3" fill="none"/>
+  <text x="112" y="62" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" fill="#1d2a2b" letter-spacing="0.5">NOMAD</text>
+  <text x="113" y="88" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#c9822b" letter-spacing="3">YURT STAY</text>
+</svg>

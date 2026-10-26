@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <title>ISSYK-KUL SAILING (demo)</title>
+  <path d="M60 22 L60 78 L28 78 Z" fill="#2563a8"/><path d="M64 34 L64 78 L88 78 Z" fill="#5b9bd5"/><path d="M14 90 Q28 82 42 90 T70 90 T98 90" stroke="#2563a8" stroke-width="4" fill="none"/>
+  <text x="112" y="62" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" fill="#1d2a2b" letter-spacing="0.5">ISSYK-KUL</text>
+  <text x="113" y="88" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#2563a8" letter-spacing="3">SAILING</text>
+</svg>
