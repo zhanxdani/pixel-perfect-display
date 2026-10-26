@@ -1,0 +1,85 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import { PartnerLinks } from "@/components/partners/PartnerLinks";
+import { routeTo, useLang, useT } from "@/i18n";
+import { partnerDescription, usePartners, type Partner } from "@/lib/partners";
+
+/** /partners, /en/partners, /ky/partners: every shown partner as a card. */
+export function PartnersPage({ initial }: { initial?: Partner[] | null | undefined }) {
+  const t = useT().partners;
+  const partners = usePartners(initial);
+
+  return (
+    <section className="container-page section-y">
+      <h1 className="h1-display max-w-3xl text-foreground">{t.pageTitle}</h1>
+      <p className="mt-4 max-w-2xl text-[18px] text-muted-foreground">{t.pageSubtitle}</p>
+      <div className="mt-10">
+        {partners.isPending ? (
+          <LoadingBlock />
+        ) : partners.isError ? (
+          <ErrorBlock onRetry={() => void partners.refetch()} />
+        ) : partners.data.length === 0 ? (
+          <p className="text-[17px] text-muted-foreground">{t.empty}</p>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {partners.data.map((p) => (
+              <li key={p.id}>
+                <PartnerCard partner={p} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PartnerCard({ partner: p }: { partner: Partner }) {
+  const lang = useLang();
+  const t = useT().partners;
+  const description = partnerDescription(p, lang);
+  return (
+    <article className="flex h-full flex-col rounded-[16px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
+      <Link
+        to={routeTo(lang, "/partners/$slug")}
+        params={{ slug: p.slug }}
+        tabIndex={-1}
+        aria-hidden
+        className="flex h-28 items-center justify-center rounded-[12px] bg-background px-6 py-4"
+      >
+        <img
+          src={p.logo_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="max-h-full max-w-full object-contain"
+        />
+      </Link>
+      <h2 className="mt-5 text-[19px] font-bold leading-snug text-foreground">
+        <Link
+          to={routeTo(lang, "/partners/$slug")}
+          params={{ slug: p.slug }}
+          className="hover:text-primary"
+        >
+          {p.name}
+        </Link>
+      </h2>
+      {description ? (
+        <p className="mt-2 line-clamp-4 whitespace-pre-line text-[15px] text-muted-foreground">
+          {description}
+        </p>
+      ) : null}
+      <PartnerLinks partner={p} size="sm" className="mt-4" />
+      <Link
+        to={routeTo(lang, "/partners/$slug")}
+        params={{ slug: p.slug }}
+        className="mt-auto inline-flex min-h-10 items-center gap-1.5 self-start pt-4 text-[15px] font-semibold text-primary hover:underline"
+      >
+        {t.more}
+        <ArrowRight className="h-4 w-4" />
+        <span className="sr-only">: {p.name}</span>
+      </Link>
+    </article>
+  );
+}

@@ -360,4 +360,15 @@ export type DbErrorCode =
   | "contest_places_required"
   | "contest_not_judging"
   | "instagram_invalid"
-  | "instagram_taken";
+  | "instagram_taken"
+  | "partner_invalid_data"
+  | "partner_not_found"
+  | "partner_invalid_name"
+  | "partner_logo_required"
+  | "partner_text_too_long"
+  | "partner_invalid_website"
+  | "partner_invalid_instagram"
+  | "partner_invalid_telegram"
+  | "partner_invalid_slug"
+  | "partner_slug_taken"
+  | "partner_invalid_order";

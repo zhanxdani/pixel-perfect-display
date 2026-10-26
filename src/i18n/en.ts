@@ -1103,6 +1103,25 @@ export const en: Dict = {
       },
     ],
   },
+  partners: {
+    title: "Our partners",
+    all: "All partners",
+    rowLabel: "Partner logos",
+    pageTitle: "Partners",
+    pageSubtitle: "Companies and organisations Tourricon works with to grow tourism in Kyrgyzstan.",
+    metaDescription:
+      "Tourricon's partners: companies and organisations we work with to grow tourism in Kyrgyzstan.",
+    more: "Learn more",
+    website: "Website",
+    instagram: "Instagram",
+    telegram: "Telegram",
+    linksLabel: "Partner links",
+    back: "All partners",
+    notFound: "Partner not found",
+    notFoundText: "The link may be out of date, or the partner is no longer shown on the site.",
+    empty: "Our partners will appear here soon.",
+    logoAlt: "{name} logo",
+  },
   footer: {
     forTourists: "For travellers",
     forOrganizers: "For tour operators",
@@ -1119,6 +1138,7 @@ export const en: Dict = {
       pricing: "Terms for operators",
       aboutUs: "About us",
       contacts: "Contacts",
+      partners: "Partners",
     },
   },
 };
