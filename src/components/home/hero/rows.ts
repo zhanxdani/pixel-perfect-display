@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
+import { localePath, type SiteLang } from "@/i18n";
 import type { HeroCategory } from "@/types/living";
 
-/* The hero's category rows (docs/living-home.md): the split and the pause. */
+/* The hero's categories (docs/living-home.md): the split, the pause and where a category leads. */
 
 const ROWS_PAUSED_KEY = "tourricon:hero-rows-paused";
 /** The live feed's «Пауза» (LiveFeedSection). */
 export const FEED_PAUSED_KEY = "tourricon:live-feed-paused";
 const SPLIT_FROM = 8;
+
+/** The catalog filtered by the category, in the page's language. */
+export const categoryCatalogHref = (lang: SiteLang, c: HeroCategory) =>
+  `${localePath(lang, "/tours")}?${c.catalog_query}`;
 
 export function splitRows(categories: readonly HeroCategory[]) {
   if (categories.length < SPLIT_FROM) {

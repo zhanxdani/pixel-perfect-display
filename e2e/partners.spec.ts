@@ -187,6 +187,31 @@ test.describe("partners row, iPhone 15", () => {
   });
 });
 
+// Phones: the hero is compact, so the partners' heading is on the first screen.
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
+]) {
+  test.describe(`partners row, phone ${size.width}×${size.height}`, () => {
+    test.use({ viewport: size, isMobile: true, hasTouch: true });
+
+    for (const [path, title] of [
+      ["/", "Наши партнёры"],
+      ["/en", "Our partners"],
+      ["/ky", "Биздин өнөктөштөр"],
+    ] as const) {
+      test(`${path}: the heading is visible without scrolling`, async ({ page }) => {
+        await open(page, path);
+        const heading = page.getByRole("heading", { name: title, exact: true });
+        await expect(heading).toBeVisible();
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        const box = (await heading.boundingBox())!;
+        expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      });
+    }
+  });
+}
+
 test.describe("partner pages", () => {
   test("/partners: cards with descriptions and links; a page per partner in three languages", async ({
     page,

@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MapPin, Pause, Play, Search, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { HeroBackground } from "@/components/home/hero/HeroBackground";
 import { preloadPhoto, type HeroBg } from "@/components/home/hero/heroMedia";
 import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
-import { useRowsPaused } from "@/components/home/hero/rows";
+import { categoryCatalogHref, useRowsPaused } from "@/components/home/hero/rows";
 import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { count, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
@@ -15,6 +15,7 @@ import {
 } from "@/lib/analytics";
 import { DEFAULT_HERO, type HomeHeroData } from "@/lib/hero";
 import { defaultHeroMedia } from "@/lib/livingHome";
+import { cn } from "@/lib/utils";
 import type { HeroCategory, HeroData, HeroMedia } from "@/types/living";
 
 /** A category's photo stays this long without any interaction, then the hero's own comes back. */
@@ -25,6 +26,11 @@ const CATEGORY_IDLE_MS = 15_000;
  * title and the search, and two moving rows of categories. Tapping a category
  * shows its photo and a button to its tours; tapping it again, or the button,
  * opens the catalog. Everything follows the admin panel live.
+ *
+ * Phones (below lg) get a compact hero: the title, the slogan and a search
+ * pill at the bottom left, nothing else; the categories are a strip of icons
+ * under it (HeroCategoryStrip). Each layout's own controls are display:none
+ * in the other, so keyboards and screen readers meet every control once.
  */
 export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; data: HeroData }) {
   const navigate = useNavigate();
@@ -45,7 +51,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
     if (selectedId && !selected?.photo_url) setSelectedId(null);
   }, [selectedId, selected?.photo_url]);
 
-  const catalogHref = (c: HeroCategory) => `${localePath(lang, "/tours")}?${c.catalog_query}`;
+  const catalogHref = (c: HeroCategory) => categoryCatalogHref(lang, c);
   const goToCatalog = (c: HeroCategory) => {
     trackHeroCategoryClick(c.slug);
     void navigate({ href: catalogHref(c) });
@@ -151,6 +157,11 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
 
   useHeroExit(sectionRef);
 
+  const subtitle = hero.subtitle[lang] || t.home.subtitle;
+  // Phones: the slogan breaks after its first sentence.
+  const cut = subtitle.indexOf(". ");
+  const searchTitleId = useId();
+
   const onSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = query.trim();
@@ -160,7 +171,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   return (
     <section
       ref={sectionRef}
-      className="hero-exit relative isolate flex min-h-[max(560px,min(80svh,calc(100svh-var(--tabbar-offset))))] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
+      className="hero-exit relative isolate flex min-h-[max(400px,min(460px,58svh))] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
     >
       <HeroBackground
         bg={bg}
@@ -170,13 +181,61 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
       />
       <div className="hero-overlay absolute inset-0 -z-10" />
 
-      <div className="hero-exit-content container-page flex flex-1 flex-col items-center justify-center pt-20 text-center">
+      <div className="hero-exit-content container-page flex flex-1 flex-col items-start justify-end pb-6 pt-20 text-left lg:items-center lg:justify-center lg:pb-0 lg:text-center">
         <h1 className="h1-display max-w-3xl text-card">{hero.title[lang] || t.home.title}</h1>
-        <p className="mt-4 max-w-xl text-[17px] text-card">
-          {hero.subtitle[lang] || t.home.subtitle}
+        <p className="mt-3 max-w-xl text-[15px] text-card/90 lg:mt-4 lg:text-[17px] lg:text-card">
+          {cut < 0 ? (
+            subtitle
+          ) : (
+            <>
+              {subtitle.slice(0, cut + 1)}
+              <br className="lg:hidden" /> {subtitle.slice(cut + 2)}
+            </>
+          )}
         </p>
 
-        <form onSubmit={onSearch} role="search" className="mt-8 flex w-full max-w-xl gap-2">
+        {/* Phones: one pill, «Куда поедем?» over the hint, and a round button. */}
+        <form
+          onSubmit={onSearch}
+          role="search"
+          className="mt-5 flex h-14 w-full max-w-xl items-center rounded-full bg-card pr-[7px] shadow-[0_8px_24px_oklch(0_0_0/0.18)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-card lg:hidden"
+        >
+          <label className="flex h-full min-w-0 flex-1 cursor-text items-center gap-3 pl-5 pr-3">
+            <Search aria-hidden className="h-5 w-5 shrink-0 text-foreground" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span
+                id={searchTitleId}
+                className="text-[15px] font-semibold leading-5 text-foreground"
+              >
+                {t.home.searchTitle}
+              </span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.home.searchHint}
+                aria-labelledby={searchTitleId}
+                enterKeyHint="search"
+                // 16px: iOS zooms into smaller fields.
+                className="h-5 w-full min-w-0 text-ellipsis bg-transparent p-0 text-[16px] leading-5 text-foreground placeholder:text-[13px] placeholder:text-muted-foreground focus-visible:outline-none"
+              />
+            </span>
+          </label>
+          <button
+            type="submit"
+            aria-label={t.home.cta}
+            title={t.home.cta}
+            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <ArrowRight className="h-5 w-5" />
+          </button>
+        </form>
+
+        <form
+          onSubmit={onSearch}
+          role="search"
+          className="mt-8 hidden w-full max-w-xl gap-2 lg:flex"
+        >
           <label className="relative flex-1">
             <span className="sr-only">{t.catalog.search}</span>
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -197,7 +256,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
         </form>
 
         {/* The chosen category's button; its place is kept so nothing below jumps. */}
-        <div className="mt-3 flex h-12 w-full max-w-xl items-center justify-center gap-2">
+        <div className="mt-3 hidden h-12 w-full max-w-xl items-center justify-center gap-2 lg:flex">
           {selected ? (
             <>
               <Link
@@ -223,7 +282,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
           ) : null}
         </div>
 
-        <div className="-mx-5 mt-3 w-[calc(100%+40px)] lg:mx-0 lg:w-full">
+        <div className="mt-3 hidden w-full lg:block">
           <HeroCategoryRows
             categories={categories}
             selectedId={selectedId}
@@ -236,21 +295,52 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
         </div>
       </div>
 
-      <div className="container-page relative h-14">
+      <div className="container-page relative hidden h-14 lg:block">
         <PlaceCaption media={media} selected={selected} catalogHref={catalogHref} />
         {hasVideo && !selected ? (
-          <button
-            type="button"
-            onClick={toggleVideo}
-            aria-label={videoPaused ? t.home.videoPlay : t.home.videoPause}
-            title={videoPaused ? t.home.videoPlay : t.home.videoPause}
-            className="glass glass-dark absolute bottom-3 right-5 flex h-11 w-11 items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
-          >
-            {videoPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-          </button>
+          <VideoButton
+            paused={videoPaused}
+            onToggle={toggleVideo}
+            className="bottom-3 right-5 h-11 w-11"
+          />
         ) : null}
       </div>
+      {/* Phones: the video's pause, top right under the header. */}
+      {hasVideo && !selected ? (
+        <VideoButton
+          paused={videoPaused}
+          onToggle={toggleVideo}
+          className="right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
+        />
+      ) : null}
     </section>
+  );
+}
+
+function VideoButton({
+  paused,
+  onToggle,
+  className,
+}: {
+  paused: boolean;
+  onToggle: () => void;
+  /** Where it stands and its size. */
+  className: string;
+}) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={paused ? t.home.videoPlay : t.home.videoPause}
+      title={paused ? t.home.videoPlay : t.home.videoPause}
+      className={cn(
+        "glass glass-dark absolute flex items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
+        className,
+      )}
+    >
+      {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+    </button>
   );
 }
 

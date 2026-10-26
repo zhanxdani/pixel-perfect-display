@@ -66,9 +66,11 @@ export const ru = {
   },
   home: {
     title: "Туры по Кыргызстану",
-    subtitle:
-      "Найдите тур от местных гидов и компаний. Сравните по рейтингам и отзывам и отправьте заявку.",
+    /** On phones it breaks into two lines after the first ". " (HomeHero). */
+    subtitle: "Местные гиды • рейтинги • отзывы. Напрямую — без посредников.",
     cta: "Смотреть туры",
+    searchTitle: "Куда поедем?",
+    searchHint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
     destinationsTitle: "Популярные направления",
     reviewsTitle: "Что говорят путешественники",
     /** Titles of the feed sections by key (get_home_feed has them for ru and en only). */

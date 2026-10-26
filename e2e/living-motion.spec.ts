@@ -3,8 +3,9 @@ import { devices, expect, test, type Locator, type Page } from "@playwright/test
 import { open, signIn, sql, uploadClip } from "./support/helpers";
 
 // The living home page (docs/living-home.md) on a 1440px desktop and an
-// iPhone 15: the hero's moving rows, a category's photo, live changes, the
-// video, «Что происходит на Tourricon», reduced motion and the tab bar.
+// iPhone 15: the hero's moving rows (desktop) or the strip of categories under
+// it (phones), a category's photo, live changes, the video, «Что происходит
+// на Tourricon», reduced motion and the tab bar.
 // Chromium only: the iPhone profile keeps its size and touch.
 
 const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
@@ -145,6 +146,25 @@ async function cardPoint(rowLocator: Locator) {
   return point;
 }
 
+/** Phones: the categories under the hero. */
+const strip = (page: Page) => page.getByRole("navigation", { name: TOP, exact: true });
+
+/** A sideways swipe to the left over an element (CDP touch events, like a finger). */
+async function swipeLeft(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = Math.round(box.x + box.width * 0.8);
+  const y = Math.round(box.y + box.height / 2);
+  const touch = (type: string, xx: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: xx, y }],
+    });
+  await touch("touchStart", x);
+  for (let i = 1; i <= 8; i++) await touch("touchMove", x - i * 25);
+  await touch("touchEnd", 0);
+}
+
 /** A vertical swipe over an element (CDP touch events, like a finger). */
 async function swipeUp(page: Page, target: Locator) {
   const box = (await target.boundingBox())!;
@@ -184,79 +204,137 @@ for (const screen of SCREENS) {
   test.describe(`living home, ${screen.name}`, () => {
     test.use(screen.use);
 
-    test("1) the category rows move in opposite directions; hover or touch and «Пауза» stop them", async ({
-      page,
-    }) => {
-      await setUp(page);
-      await open(page, "/");
-      const top = row(page, TOP);
-      const bottom = page.locator(".hero-exit .marquee").nth(1);
-      await expect(top).toHaveAttribute("data-running", "true");
-      await expect(bottom).toHaveAttribute("data-running", "true");
-      expect(await trackShift(top, 2000)).toBeLessThan(-20);
-      expect(await trackShift(bottom, 2000)).toBeGreaterThan(20);
+    if (screen.phone) {
+      test("1) phones: no rows over the photo; the categories are a still strip of icons under it", async ({
+        page,
+      }) => {
+        await setUp(page);
+        await open(page, "/");
+        const s = strip(page);
+        await expect(s).toBeVisible();
+        // The rows, their pause and the place caption are for wide screens only.
+        await expect(row(page, TOP)).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
+          0,
+        );
+        await expect(page.getByRole("link", { name: "Ала-Арча, Чуйская область" })).toHaveCount(0);
+        // Right under the hero, every category once.
+        const hero = (await page.locator(".hero-exit").boundingBox())!;
+        expect(Math.round((await s.boundingBox())!.y)).toBe(Math.round(hero.y + hero.height));
+        const categories = Number(sql("select count(*) from public.categories where is_active"));
+        await expect(s.getByRole("link")).toHaveCount(categories);
+        await expect(s.getByRole("link", { name: /^Озёра, \d+ тур/ })).toBeVisible();
+        // It stands still and swipes sideways, snapping to a category.
+        const list = s.getByRole("list");
+        expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toBe(
+          "x mandatory",
+        );
+        const left = () => list.evaluate((el) => el.scrollLeft);
+        await page.waitForTimeout(1500);
+        expect(await left()).toBe(0);
+        await swipeLeft(page, list);
+        await expect.poll(left).toBeGreaterThan(20);
+      });
 
-      if (screen.phone) {
-        // A touch stops the row for 3 s.
-        await swipeUp(page, top);
-        await expect(top).not.toHaveAttribute("data-running", "true");
-        await page.evaluate(() => window.scrollTo(0, 0));
-      } else {
+      test("2) phones: every category of the strip opens the catalog filtered by it", async ({
+        page,
+      }) => {
+        const events = await setUp(page);
+        const rows = sql(
+          "select name_ru || '|' || id || '|' || slug from public.categories where is_active",
+        ).split("\n");
+        expect(rows.length).toBeGreaterThan(1);
+        for (const line of rows) {
+          const [name, id, slug] = line.split("|") as [string, string, string];
+          await open(page, "/");
+          const link = strip(page).getByRole("link", { name: new RegExp(`^${name}(,|$)`) });
+          await link.scrollIntoViewIfNeeded();
+          await link.tap();
+          await expect(page).toHaveURL(new RegExp(`/tours\\?category=${id}$`));
+          expect((await events()).at(-1)).toEqual(["hero_category_click", { slug }]);
+        }
+        // No category photo on the way: straight to the catalog.
+        expect((await events()).filter(([e]) => e !== "hero_category_click")).toEqual([]);
+      });
+
+      test("3) phones: a category added in the database appears in the strip within 5 s", async ({
+        page,
+      }) => {
+        await setUp(page);
+        await open(page, "/");
+        await page.waitForTimeout(1500);
+        sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+             values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
+        const added = strip(page).getByRole("link", { name: "Новая категория", exact: true });
+        await expect(added).toBeAttached({ timeout: 5_000 });
+        sql(`delete from public.categories where slug = 'e2e-motion-new'`);
+        await expect(added).toHaveCount(0, { timeout: 5_000 });
+      });
+    } else {
+      test("1) the category rows move in opposite directions; hover or touch and «Пауза» stop them", async ({
+        page,
+      }) => {
+        await setUp(page);
+        await open(page, "/");
+        const top = row(page, TOP);
+        const bottom = page.locator(".hero-exit .marquee").nth(1);
+        await expect(top).toHaveAttribute("data-running", "true");
+        await expect(bottom).toHaveAttribute("data-running", "true");
+        expect(await trackShift(top, 2000)).toBeLessThan(-20);
+        expect(await trackShift(bottom, 2000)).toBeGreaterThan(20);
+
         await top.hover();
         await expect(top).not.toHaveAttribute("data-running", "true");
         expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
         await page.mouse.move(5, 5);
-      }
-      await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
+        await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
 
-      await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
-      await expect(top).not.toHaveAttribute("data-running", "true");
-      await expect(bottom).not.toHaveAttribute("data-running", "true");
-      expect(Math.abs(await trackShift(bottom, 1000))).toBeLessThan(1);
-    });
+        await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
+        await expect(top).not.toHaveAttribute("data-running", "true");
+        await expect(bottom).not.toHaveAttribute("data-running", "true");
+        expect(Math.abs(await trackShift(bottom, 1000))).toBeLessThan(1);
+      });
 
-    test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
-      page,
-    }) => {
-      await setUp(page);
-      sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
-           values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
-      await open(page, "/");
-      const pick = async (name: string) => {
-        if (screen.phone) await chip(page, name).tap({ force: true });
-        else {
+      test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
+        page,
+      }) => {
+        await setUp(page);
+        sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+             values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
+        await open(page, "/");
+        const pick = async (name: string) => {
           await row(page, TOP).hover();
           await chip(page, name).click();
-        }
-      };
+        };
 
-      await pick("Озёра");
-      await expect(background(page, "Озеро для теста")).toBeVisible();
-      await page.getByRole("button", { name: "Убрать фото категории" }).click();
-      await expect(background(page, SEED_ALT)).toBeVisible();
-      await expect(background(page, "Озеро для теста")).toHaveCount(0);
+        await pick("Озёра");
+        await expect(background(page, "Озеро для теста")).toBeVisible();
+        await page.getByRole("button", { name: "Убрать фото категории" }).click();
+        await expect(background(page, SEED_ALT)).toBeVisible();
+        await expect(background(page, "Озеро для теста")).toHaveCount(0);
 
-      await pick("Озёра");
-      await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
-      await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
+        await pick("Озёра");
+        await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
+        await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
 
-      await open(page, "/");
-      await pick("Без фото");
-      await expect(page).toHaveURL(/\/tours\?category=/);
-      sql(`delete from public.categories where slug = 'e2e-motion-nophoto'`);
-    });
+        await open(page, "/");
+        await pick("Без фото");
+        await expect(page).toHaveURL(/\/tours\?category=/);
+        sql(`delete from public.categories where slug = 'e2e-motion-nophoto'`);
+      });
 
-    test("3) a category added in the database appears in a row within 5 s", async ({ page }) => {
-      await setUp(page);
-      await open(page, "/");
-      // Let the page subscribe first (after load and idle).
-      await page.waitForTimeout(1500);
-      sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
-           values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
-      await expect(chip(page, "Новая категория")).toBeAttached({ timeout: 5_000 });
-      sql(`delete from public.categories where slug = 'e2e-motion-new'`);
-      await expect(chip(page, "Новая категория")).toHaveCount(0, { timeout: 5_000 });
-    });
+      test("3) a category added in the database appears in a row within 5 s", async ({ page }) => {
+        await setUp(page);
+        await open(page, "/");
+        // Let the page subscribe first (after load and idle).
+        await page.waitForTimeout(1500);
+        sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+             values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
+        await expect(chip(page, "Новая категория")).toBeAttached({ timeout: 5_000 });
+        sql(`delete from public.categories where slug = 'e2e-motion-new'`);
+        await expect(chip(page, "Новая категория")).toHaveCount(0, { timeout: 5_000 });
+      });
+    }
 
     test("4) a video background plays muted; with reduced motion only its poster shows", async ({
       page,
@@ -279,6 +357,20 @@ for (const screen of SCREENS) {
             })),
           )
           .toEqual({ playing: true, muted: true });
+
+        if (screen.phone) {
+          // A 40px round button top right, under the header; it pauses the video.
+          const pause = page.getByRole("button", { name: "Остановить видео" });
+          const b = (await pause.boundingBox())!;
+          const header = (await page.locator("header").first().boundingBox())!;
+          expect([Math.round(b.width), Math.round(b.height)]).toEqual([40, 40]);
+          expect(b.y).toBeGreaterThanOrEqual(header.y + header.height);
+          expect(Math.round(b.x + b.width)).toBe(IPHONE.viewport.width - 20);
+          await pause.tap();
+          await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+          await page.getByRole("button", { name: "Включить видео" }).tap();
+          await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+        }
 
         const context = await browser.newContext({
           ...screen.use,
@@ -377,9 +469,8 @@ for (const screen of SCREENS) {
       const page = await context.newPage();
       await setUp(page, { strongDevice: true });
       await open(page, "/");
-      for (const name of [TOP]) {
-        await expect(row(page, name)).toHaveAttribute("data-static", "true");
-      }
+      if (screen.phone) await expect(strip(page)).toBeVisible();
+      else await expect(row(page, TOP)).toHaveAttribute("data-static", "true");
       const media = page.locator(".hero-exit-media");
       const height = await page.locator(".hero-exit").evaluate((el) => el.clientHeight);
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(height / 2));
@@ -486,10 +577,11 @@ test.describe("living home, 375px signed in", () => {
         y: Math.round(barBox.y + barBox.height / 2),
       });
     expect(await onTop()).toBe(true);
-    const caption = (await page
-      .getByRole("link", { name: "Ала-Арча, Чуйская область" })
-      .boundingBox())!;
-    expect(caption.y + caption.height).toBeLessThanOrEqual(barBox.y);
+    // The hero's search and the categories under it end above the bar.
+    for (const part of [page.getByRole("search"), strip(page)]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(barBox.y);
+    }
 
     const feed = page.getByRole("region", { name: FEED });
     await feed.scrollIntoViewIfNeeded();
