@@ -185,6 +185,8 @@ export const ru = {
   },
   /** Titles and descriptions for search engines (docs/seo.md). */
   seo: {
+    /** Breadcrumbs: the home page. */
+    home: "Главная",
     som: "сом",
     organizerTitle: "{name}: туры и отзывы | Tourricon",
     organizerDescription:
@@ -192,6 +194,39 @@ export const ru = {
     partnerTitle: "{name} — партнёр Tourricon",
     contestTitle: "{title} — конкурс Tourricon",
     entryTitle: "{title} — {contest}",
+    /** Titles and descriptions of the pages without a slug, written for search. */
+    pages: {
+      home: {
+        title: "Туры по Кыргызстану от местных гидов — Tourricon",
+        description:
+          "Туры по Кыргызстану от местных гидов: Иссык-Куль, Сон-Куль, Ала-Арча, конные и пешие маршруты, экскурсии из Бишкека. Рейтинги, отзывы, заявка без посредников.",
+      },
+      tours: {
+        title: "Туры по Кыргызстану: цены и отзывы — Tourricon",
+        description:
+          "Каталог туров по Кыргызстану: туры на Иссык-Куль и Сон-Куль, экскурсии из Бишкека, конные и пешие походы. Сравните цены и отзывы и отправьте заявку.",
+      },
+      about: {
+        title: "О Tourricon: туры напрямую от местных гидов",
+        description:
+          "Tourricon — площадка туров по Кыргызстану: местные гиды и туристические компании публикуют туры, а путешественники сравнивают их и пишут организатору напрямую.",
+      },
+      forOrganizers: {
+        title: "Разместить тур бесплатно — Tourricon для гидов",
+        description:
+          "Гидам и туркомпаниям Кыргызстана: разместите туры на Tourricon и получайте заявки от туристов. Для первых организаторов — бесплатно и без комиссии.",
+      },
+      partners: {
+        title: "Партнёры Tourricon в Кыргызстане",
+        description:
+          "Компании и проекты, с которыми Tourricon работает в Кыргызстане: кто они, их сайты и соцсети.",
+      },
+      contests: {
+        title: "Фотоконкурсы о путешествиях по Кыргызстану — Tourricon",
+        description:
+          "Фотоконкурсы Tourricon: присылайте снимки из поездок по Кыргызстану, голосуйте за лучшие работы и выигрывайте призы.",
+      },
+    },
   },
   auth: {
     fields: {

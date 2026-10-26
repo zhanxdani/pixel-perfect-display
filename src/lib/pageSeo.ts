@@ -9,8 +9,19 @@ import {
 } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
 import { contestPhotoUrl } from "@/lib/contests";
+import {
+  breadcrumbs,
+  contestNode,
+  entryNode,
+  jsonLd,
+  organizerNode,
+  partnerNode,
+  tourNodes,
+  type JsonLdNode,
+} from "@/lib/jsonld";
 import { pageRobots, type PageFacts } from "@/lib/pageLangs";
 import { partnerDescription, type Partner } from "@/lib/partners";
+import type { PublicReview } from "@/lib/reviews";
 import { alternates, notFoundHead, seo, type Robots } from "@/lib/seo";
 import type { ContestEntryPage, ContestPage } from "@/types/contests";
 import type { OrganizerPage } from "@/types/i18n";
@@ -42,11 +53,57 @@ export function fitTitle(name: string, parts: (string | null | undefined)[]): st
 type Head = {
   meta: ReturnType<typeof seo>;
   links: ReturnType<typeof alternates>;
+  scripts?: ReturnType<typeof jsonLd>[];
 };
+
+/** Home → Tours (→ the page): the trail the catalog, tour and organizer pages show. */
+export function trail(lang: SiteLang, last?: { name: string; path: string }) {
+  const d = dictionary(lang);
+  const base = [
+    { name: d.seo.home, path: "/" },
+    { name: d.nav.tours, path: "/tours" },
+  ];
+  return last ? [...base, last] : base;
+}
+
+/* ---------------- Pages without a slug ---------------- */
+
+export type StaticPage = "home" | "tours" | "about" | "forOrganizers" | "partners" | "contests";
+
+/**
+ * head() of the home page, the catalog, «О проекте», «Организаторам» and
+ * the partners and contests lists: the search title and description of the
+ * page in its language (seo.pages in the dictionaries), all languages in
+ * hreflang, and structured data when given.
+ */
+export function staticHead(
+  lang: SiteLang,
+  page: StaticPage,
+  path: string,
+  { robots, nodes = [] }: { robots?: Robots; nodes?: (JsonLdNode | null | undefined)[] } = {},
+) {
+  const t = dictionary(lang).seo.pages[page];
+  return {
+    meta: seo({
+      title: t.title,
+      description: t.description,
+      path: localePath(lang, path),
+      lang,
+      ...(robots ? { robots } : {}),
+    }),
+    links: alternates(path, lang),
+    scripts: nodes.some(Boolean) ? [jsonLd(...nodes)] : [],
+  } satisfies Head;
+}
 
 /* ---------------- Tours ---------------- */
 
-export type TourLoaderData = { tour: PublicTour | null; facts: PageFacts | null };
+export type TourLoaderData = {
+  tour: PublicTour | null;
+  facts: PageFacts | null;
+  /** Published reviews read on the server; undefined when the read failed. */
+  reviews?: PublicReview[] | undefined;
+};
 
 /** «Башня Бурана — 2 500 сом · 8 часов | Tourricon»; «2 500 сом за человека · 8 часов · Бурана. …» */
 export function tourHead(lang: SiteLang, slug: string, data: TourLoaderData | undefined) {
@@ -83,6 +140,12 @@ export function tourHead(lang: SiteLang, slug: string, data: TourLoaderData | un
       robots: pageRobots(data.facts, lang),
     }),
     links: alternates(path, lang, data.facts?.langs),
+    scripts: [
+      jsonLd(
+        ...tourNodes(lang, t, data.reviews ?? []),
+        breadcrumbs(lang, trail(lang, { name: t.title, path })),
+      ),
+    ],
   } satisfies Head;
 }
 
@@ -128,6 +191,12 @@ export function organizerHead(lang: SiteLang, slug: string, data: OrganizerLoade
       robots,
     }),
     links: alternates(path, lang, data.facts?.langs),
+    scripts: [
+      jsonLd(
+        organizerNode(lang, o, page.rating, page.tours),
+        breadcrumbs(lang, trail(lang, { name: o.display_name, path })),
+      ),
+    ],
   } satisfies Head;
 }
 
@@ -152,6 +221,7 @@ export function partnerHead(lang: SiteLang, slug: string, data: PartnerLoaderDat
       robots: pageRobots(data.facts, lang),
     }),
     links: alternates(path, lang, data.facts?.langs),
+    scripts: p ? [jsonLd(partnerNode(lang, p, partnerDescription(p, lang)))] : [],
   } satisfies Head;
 }
 
@@ -179,6 +249,7 @@ export function contestHead(lang: SiteLang, slug: string, data: ContestLoaderDat
       robots: pageRobots(data.facts, lang),
     }),
     links: alternates(path, lang, data.facts?.langs),
+    scripts: c ? [jsonLd(contestNode(lang, c))] : [],
   } satisfies Head;
 }
 
@@ -216,5 +287,25 @@ export function entryHead(
       robots: pageRobots(data.facts, lang),
     }),
     links: alternates(path, lang, data.facts?.langs),
+    scripts: p
+      ? [
+          jsonLd(
+            entryNode(
+              lang,
+              {
+                id: p.entry.id,
+                title: p.entry.title || d.contests.gallery.untitled,
+                story: p.entry.story,
+                photo: contestPhotoUrl(p.entry),
+                width: p.entry.photo_width,
+                height: p.entry.photo_height,
+                author: p.entry.author.name,
+                created_at: p.entry.approved_at ?? p.entry.created_at,
+              },
+              p.contest,
+            ),
+          ),
+        ]
+      : [],
   } satisfies Head;
 }

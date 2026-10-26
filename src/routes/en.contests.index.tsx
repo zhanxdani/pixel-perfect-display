@@ -1,20 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ContestsListPage } from "@/components/contests/ContestsListPage";
 import { parseContestTab } from "@/lib/contestSearch";
-import en from "@/i18n/en";
-import { alternates, seo } from "@/lib/seo";
+import { staticHead } from "@/lib/pageSeo";
 
 export const Route = createFileRoute("/en/contests/")({
   validateSearch: parseContestTab,
-  head: () => ({
-    meta: seo({
-      title: `${en.contests.title}`,
-      description: en.contests.metaDescription,
-      path: "/en/contests",
-      lang: "en",
-    }),
-    links: alternates("/contests", "en"),
-  }),
+  head: () => staticHead("en", "contests", "/contests"),
   component: Contests,
 });
 

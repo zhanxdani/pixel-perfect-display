@@ -86,18 +86,20 @@ export function useMyReviews() {
   });
 }
 
-export function useTourReviews(tourId: string | undefined) {
+/** A tour's published reviews, newest first (the page shows up to 100). */
+export async function fetchTourReviews(tourId: string): Promise<PublicReview[]> {
+  const { data, error } = await supabase.rpc("tour_reviews", { _tour_id: tourId, _limit: 100 });
+  if (error) throw error;
+  return (data ?? []) as PublicReview[];
+}
+
+/** initial: the route loader's copy (read on the server), so reviews are in the page's HTML. */
+export function useTourReviews(tourId: string | undefined, initial?: PublicReview[] | undefined) {
   return useQuery({
     queryKey: ["tour-reviews", tourId],
     enabled: !!tourId,
-    queryFn: async (): Promise<PublicReview[]> => {
-      const { data, error } = await supabase.rpc("tour_reviews", {
-        _tour_id: tourId!,
-        _limit: 100,
-      });
-      if (error) throw error;
-      return (data ?? []) as PublicReview[];
-    },
+    queryFn: () => fetchTourReviews(tourId!),
+    ...(initial ? { initialData: initial } : {}),
   });
 }
 

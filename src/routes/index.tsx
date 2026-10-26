@@ -2,20 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { HomePage } from "@/components/home/HomePage";
 import { heroPreloadLinks } from "@/components/home/hero/heroMedia";
 import { loadHomePage } from "@/lib/livingHome";
-import ru from "@/i18n/ru";
-import { alternates, seo } from "@/lib/seo";
+import { organization, website } from "@/lib/jsonld";
+import { staticHead } from "@/lib/pageSeo";
 
 export const Route = createFileRoute("/")({
   // The hero from the admin panel, rendered on the server with the page.
   loader: () => loadHomePage("ru"),
-  head: ({ loaderData }) => ({
-    meta: seo({
-      title: "Tourricon — туры по Кыргызстану от местных гидов",
-      description: ru.home.subtitle,
-      path: "/",
-    }),
-    links: [...heroPreloadLinks(loaderData?.heroData, "ru"), ...alternates("/", "ru")],
-  }),
+  head: ({ loaderData }) => {
+    const head = staticHead("ru", "home", "/", { nodes: [organization("ru"), website("ru")] });
+    return { ...head, links: [...heroPreloadLinks(loaderData?.heroData, "ru"), ...head.links] };
+  },
   component: Home,
 });
 

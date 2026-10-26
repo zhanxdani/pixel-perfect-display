@@ -3,6 +3,7 @@ import { NotFoundPage } from "@/components/NotFoundPage";
 import { TourPageView } from "@/components/tours/TourPage";
 import { fetchPublicTour, usePublicTour } from "@/lib/booking";
 import { fetchPageFactsOrNull } from "@/lib/pageLangs";
+import { fetchTourReviews } from "@/lib/reviews";
 import { tourHead } from "@/lib/pageSeo";
 
 // The tour page (docs/seo.md). Loaded on the server too, so search engines
@@ -17,8 +18,10 @@ export const Route = createFileRoute("/tours/$slug")({
     ]);
     if (tour === null || (tour && tour.status !== "published" && typeof window === "undefined"))
       throw notFound();
-    // undefined: the read failed — the page renders and reads again in the browser.
-    return { tour: tour ?? null, facts };
+    // Reviews for the HTML and the structured data (rating, up to 5 reviews).
+    const reviews = tour ? await fetchTourReviews(tour.id).catch(() => undefined) : undefined;
+    // tour undefined: the read failed — the page renders and reads again in the browser.
+    return { tour: tour ?? null, facts, reviews };
   },
   head: ({ loaderData, params }) => tourHead("ru", params.slug, loaderData),
   component: Tour,
@@ -28,7 +31,8 @@ export const Route = createFileRoute("/tours/$slug")({
 function Tour() {
   const { slug } = Route.useParams();
   // The loader's copy renders the page on the server, so the gallery photo is in the HTML.
-  return <TourPageView tour={usePublicTour(slug, Route.useLoaderData().tour)} />;
+  const data = Route.useLoaderData();
+  return <TourPageView tour={usePublicTour(slug, data.tour)} reviews={data.reviews} />;
 }
 
 /** 404 from the server; in the browser the organizer's own draft still opens. */

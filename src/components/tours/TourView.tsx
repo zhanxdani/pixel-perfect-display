@@ -6,6 +6,7 @@ import { BookingCard } from "@/components/booking/BookingCard";
 import { TourReviews } from "@/components/reviews/TourReviews";
 import { formatDurationIn, routeTo, useLang, useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
+import type { PublicReview } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,10 +15,13 @@ import { cn } from "@/lib/utils";
  */
 export function TourView({
   tour: t,
+  reviews,
   banner,
   aside,
 }: {
   tour: PublicTour;
+  /** The tour's reviews read on the server, so they are in the page's HTML. */
+  reviews?: PublicReview[] | undefined;
   /** Shown above the page. Defaults to the preview note for unpublished tours; null hides it. */
   banner?: ReactNode;
   /** The right column. Defaults to the booking card (or the preview note). */
@@ -163,7 +167,7 @@ export function TourView({
           ) : null}
           {t.status === "published" ? (
             <div id="reviews" className="scroll-mt-24">
-              <TourReviews tourId={t.id} />
+              <TourReviews tourId={t.id} initial={reviews} />
             </div>
           ) : null}
         </div>
