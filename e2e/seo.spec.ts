@@ -436,12 +436,21 @@ test("sitemaps: valid XML, every URL answers 200, languages as on the pages", as
   expect(tours).toContain(
     `<xhtml:link rel="alternate" hreflang="en" href="${ORIGIN}/en/tours/${TOUR}"/>`,
   );
-  // Tours that are not published (drafts, on review, deleted) are not listed.
-  const hidden = sql(
-    "select string_agg(slug, ' ') from public.tours where status <> 'published' or deleted_at is not null",
-  )
-    .split(" ")
-    .filter(Boolean);
-  expect(hidden.length).toBeGreaterThan(0);
-  for (const slug of hidden) expect(tours, slug).not.toContain(`/tours/${slug}<`);
+  // Tours that are not published (drafts, on review, deleted) are not listed —
+  // one draft of its own, whatever other specs published before.
+  const draft = "karakol-skitour";
+  const was = sql(`select status from public.tours where slug = '${draft}'`).trim();
+  sql(`update public.tours set status = 'draft' where slug = '${draft}'`);
+  try {
+    const now = await (await request.get("/sitemap-tours.xml", { headers: AS_SITE })).text();
+    const hidden = sql(
+      "select string_agg(slug, ' ') from public.tours where status <> 'published' or deleted_at is not null",
+    )
+      .split(" ")
+      .filter(Boolean);
+    expect(hidden).toContain(draft);
+    for (const slug of hidden) expect(now, slug).not.toContain(`/tours/${slug}<`);
+  } finally {
+    sql(`update public.tours set status = '${was}' where slug = '${draft}'`);
+  }
 });
