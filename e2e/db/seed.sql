@@ -128,3 +128,5 @@ select public.i18n_apply_reference_dictionary_ky();
 
 -- The sample partners of the cc_partners_demo migration: specs add their own.
 delete from public.partners where slug like 'demo-%';
+-- The tour types the cc_category_types migration adds: specs use their own categories.
+delete from public.categories where slug like 'type-%';
