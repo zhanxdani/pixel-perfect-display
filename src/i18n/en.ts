@@ -79,9 +79,10 @@ export const en: Dict = {
   },
   home: {
     title: "Tours in Kyrgyzstan",
-    subtitle:
-      "Find a tour from local guides and companies. Compare ratings and reviews, then send a request.",
+    subtitle: "Local guides • ratings • reviews. Direct, no middlemen.",
     cta: "Browse tours",
+    searchTitle: "Where to?",
+    searchHint: "Issyk-Kul, Son-Kul, Ala-Archa…",
     destinationsTitle: "Popular destinations",
     reviewsTitle: "What travellers say",
     sectionTitles: {

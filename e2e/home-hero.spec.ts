@@ -5,7 +5,7 @@ import { open, signIn, sql, uploadClip } from "./support/helpers";
 // The home hero (docs/living-home.md): the admin's background, two moving rows
 // of categories, a category's photo and its button, the way back, the pause
 // buttons, live changes (the local Realtime stand-in), the video rules and
-// reduced motion.
+// reduced motion; on phones the compact hero and the strip of categories.
 
 // Unsplash is not reachable from the test machine.
 const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
@@ -210,45 +210,9 @@ test.describe("home hero", () => {
     await context.close();
   });
 
-  test("mobile: a vertical swipe on the rows scrolls the page, a tap shows the photo", async ({
+  test("signed in on a phone: the search and the categories end above the tab bar", async ({
     browser,
   }) => {
-    const context = await browser.newContext({
-      viewport: { width: 375, height: 667 },
-      isMobile: true,
-      hasTouch: true,
-      locale: "ru-RU",
-    });
-    const page = await context.newPage();
-    const events = await setUp(page);
-    await open(page, "/");
-    const top = page.getByRole("group", { name: TOP, exact: true });
-    const box = (await top.boundingBox())!;
-    const cdp = await context.newCDPSession(page);
-    const x = Math.round(box.x + box.width / 2);
-    const y = Math.round(box.y + box.height / 2);
-    const touch = (type: string, yy: number) =>
-      cdp.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: type === "touchEnd" ? [] : [{ x, y: yy }],
-      });
-    await touch("touchStart", y);
-    for (let i = 1; i <= 10; i++) await touch("touchMove", y - i * 30);
-    await touch("touchEnd", 0);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-    expect(await events()).toEqual([]);
-    // A touch stops the rows for 3 s (and so does being scrolled away).
-    await expect(top).not.toHaveAttribute("data-running", "true");
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
-
-    await chip(page, "Озёра").tap({ force: true });
-    await expect(background(page, "Озеро для теста")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Смотреть туры: Озёра" })).toBeVisible();
-    await context.close();
-  });
-
-  test("signed in on a phone: the hero ends above the tab bar", async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 375, height: 667 },
       isMobile: true,
@@ -259,15 +223,119 @@ test.describe("home hero", () => {
     await setUp(page);
     await signIn(page, "aigul@e2e.kg");
     await open(page, "/");
-    const bar = await page.getByRole("navigation", { name: "Основная навигация" }).boundingBox();
-    const caption = await page
-      .getByRole("link", { name: "Ала-Арча, Чуйская область" })
-      .boundingBox();
-    expect(bar && caption).toBeTruthy();
-    expect(caption!.y + caption!.height).toBeLessThanOrEqual(bar!.y);
+    const bar = (await page.getByRole("navigation", { name: "Основная навигация" }).boundingBox())!;
+    for (const part of [
+      page.getByRole("search"),
+      page.getByRole("navigation", { name: TOP, exact: true }),
+    ]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+    }
     await context.close();
   });
 });
+
+/* ---------------- phones ---------------- */
+
+const PHONES = [
+  { width: 390, height: 844 },
+  { width: 360, height: 740 },
+] as const;
+
+const PHONE_TEXTS = {
+  ru: {
+    path: "/",
+    slogan: "Местные гиды • рейтинги • отзывы.\nНапрямую — без посредников.",
+    search: "Куда поедем?",
+    hint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
+    go: "Смотреть туры",
+    categories: "Категории туров",
+    catalog: "/tours",
+  },
+  en: {
+    path: "/en",
+    slogan: "Local guides • ratings • reviews.\nDirect, no middlemen.",
+    search: "Where to?",
+    hint: "Issyk-Kul, Son-Kul, Ala-Archa…",
+    go: "Browse tours",
+    categories: "Tour categories",
+    catalog: "/en/tours",
+  },
+  ky: {
+    path: "/ky",
+    slogan: "Жергиликтүү гиддер • рейтингдер • пикирлер.\nТүз — ортомчусуз.",
+    search: "Кайда барабыз?",
+    hint: "Ысык-Көл, Соң-Көл, Ала-Арча…",
+    go: "Турларды көрүү",
+    categories: "Турлардын категориялары",
+    catalog: "/ky/tours",
+  },
+} as const;
+
+for (const size of PHONES) {
+  for (const [lang, x] of Object.entries(PHONE_TEXTS)) {
+    test(`phone ${size.width}×${size.height}, ${lang}: a compact hero — title, slogan in two lines, the search pill — and the categories under it`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        viewport: size,
+        isMobile: true,
+        hasTouch: true,
+        locale: "ru-RU",
+      });
+      const page = await context.newPage();
+      await setUp(page);
+      await open(page, x.path);
+      const hero = page.locator(".hero-exit");
+      const box = (await hero.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(400);
+      expect(box.height).toBeLessThanOrEqual(460);
+
+      // The slogan breaks after its first sentence.
+      const slogan = hero.locator("p").first();
+      expect(await slogan.evaluate((el) => (el as HTMLElement).innerText)).toBe(x.slogan);
+      await expect(slogan).toHaveCSS("font-size", "15px");
+
+      // One search: «Куда поедем?» over the hint, a 16px field, a round button.
+      const search = page.getByRole("search");
+      await expect(search).toHaveCount(1);
+      const pill = (await search.boundingBox())!;
+      expect(Math.round(pill.height)).toBe(56);
+      // Bottom left: 24px of photo under it.
+      expect(Math.round(box.y + box.height - (pill.y + pill.height))).toBe(24);
+      const field = search.getByRole("searchbox", { name: x.search, exact: true });
+      await expect(field).toHaveAttribute("placeholder", x.hint);
+      await expect(field).toHaveCSS("font-size", "16px");
+      const go = search.getByRole("button", { name: x.go, exact: true });
+      const goBox = (await go.boundingBox())!;
+      expect([Math.round(goBox.width), Math.round(goBox.height)]).toEqual([42, 42]);
+
+      // Nothing else in the hero: no rows, no pause, no category button, no caption.
+      await expect(hero.getByRole("button")).toHaveCount(1);
+      await expect(hero.getByRole("link")).toHaveCount(0);
+      await expect(hero.getByRole("group")).toHaveCount(0);
+
+      // The categories right under it: icons, 44px to tap, 20px from the edge.
+      const strip = page.getByRole("navigation", { name: x.categories, exact: true });
+      const stripBox = (await strip.boundingBox())!;
+      expect(Math.round(stripBox.y)).toBe(Math.round(box.y + box.height));
+      const icon = strip.locator("svg").first();
+      await expect(icon).toHaveCSS("width", "24px");
+      await expect(icon).toHaveCSS("stroke-width", "1.75px");
+      const first = (await strip.getByRole("link").first().boundingBox())!;
+      expect(first.x).toBeGreaterThanOrEqual(20);
+      expect(first.width).toBeGreaterThanOrEqual(44);
+      expect(first.height).toBeGreaterThanOrEqual(44);
+
+      // The search opens the catalog with the words typed.
+      await field.fill("Ала-Арча");
+      await go.tap();
+      await expect(page).toHaveURL((u) => u.pathname === x.catalog);
+      expect(new URL(page.url()).searchParams.get("q")).toBe("Ала-Арча");
+      await context.close();
+    });
+  }
+}
 
 /* ---------------- video ---------------- */
 

@@ -3,6 +3,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { ContestHomeBanner } from "@/components/contests/ContestHomeBanner";
 import { HomeHero } from "@/components/home/HomeHero";
+import { HeroCategoryStrip } from "@/components/home/hero/HeroCategoryStrip";
 import {
   DestinationTile,
   FeaturedReviewCard,
@@ -20,7 +21,10 @@ import type { HeroData } from "@/types/living";
 
 const NO_HERO_DATA: HeroData = { media: null, categories: [] };
 
-/** The home page (/, /en, /ky): hero, the partners' row, then the feed in the page's language. */
+/**
+ * The home page (/, /en, /ky): hero (on phones with its categories under it),
+ * the partners' row, then the feed in the page's language.
+ */
 export function HomePage({ data }: { data?: HomeLoaderData }) {
   const lang = useLang();
   const titles = useHomeHero(data?.hero).data;
@@ -28,6 +32,7 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
   return (
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
+      <HeroCategoryStrip categories={heroData.categories} />
       <PartnersRow initial={data?.partners} />
 
       <HomeFeedSections />
