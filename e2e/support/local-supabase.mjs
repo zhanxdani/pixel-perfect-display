@@ -8,6 +8,9 @@
 //   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
+//   /functions/v1/esim-orders, esim-installation → the edge functions, run in
+//                   this process (Node strips their types) against the TransitPay
+//                   and Resend stand-in (support/transitpay-mock.mjs)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
 import { createHash, createHmac, randomUUID } from "node:crypto";
@@ -543,6 +546,67 @@ setInterval(() => {
   });
 }, 400);
 
+/*
+ * Edge functions (supabase/functions/<name>/index.ts) with a Deno stand-in:
+ * Deno.env reads the values below, Deno.serve hands over the handler. They
+ * talk to this stand-in as Supabase and to the TransitPay / Resend mock.
+ */
+const FUNCTIONS = ["esim-orders", "esim-installation"];
+const functionHandlers = new Map();
+/** The key the e2e functions encrypt the installation data with (32 bytes). */
+export const E2E_ESIM_DATA_KEY = Buffer.alloc(32, 7).toString("base64");
+async function loadFunctions() {
+  const mock = process.env.E2E_TRANSITPAY_URL;
+  if (!mock) return;
+  const env = {
+    SUPABASE_URL: `http://127.0.0.1:${PORT}`,
+    SUPABASE_SERVICE_ROLE_KEY: signJwt({ role: "service_role", iss: "e2e", exp: 4102444800 }),
+    SUPABASE_ANON_KEY: ANON_JWT,
+    TRANSITPAY_BASE_URL: `${mock}/api/v1`,
+    TRANSITPAY_API_KEY: process.env.E2E_TRANSITPAY_KEY ?? "tp_e2e_key",
+    TRANSITPAY_TIMEOUT_MS: "1500",
+    ESIM_DATA_KEY: E2E_ESIM_DATA_KEY,
+    ESIM_TIME_BUDGET_MS: "2500",
+    RESEND_API_KEY: "re_test",
+    RESEND_API_URL: `${mock}/resend/emails`,
+    RESEND_RPS: "100",
+    EMAIL_FROM: "Tourricon <esim@e2e.kg>",
+  };
+  let current = null;
+  globalThis.Deno = {
+    env: { get: (k) => env[k] },
+    serve: (handler) => {
+      current = handler;
+    },
+  };
+  for (const name of FUNCTIONS) {
+    current = null;
+    await import(new URL(`../../supabase/functions/${name}/index.ts`, import.meta.url).href);
+    functionHandlers.set(name, current);
+  }
+}
+await loadFunctions();
+
+async function handleFunction(req, res, url, raw) {
+  const handler = functionHandlers.get(url.pathname.slice("/functions/v1/".length));
+  if (!handler) return send(req, res, 404, { message: "no such function" });
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
+  const response = await handler(
+    new Request(`http://127.0.0.1:${PORT}${url.pathname}${url.search}`, {
+      method: req.method,
+      headers,
+      ...(raw.length && req.method !== "GET" ? { body: raw } : {}),
+    }),
+  );
+  const out = {};
+  response.headers.forEach((v, k) => {
+    out[k] = v;
+  });
+  res.writeHead(response.status, { ...out, ...cors(req) });
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
+
 createServer(async (req, res) => {
   try {
     if (!fromLocalPage(req)) return send(req, res, 403, { message: "origin not allowed" });
@@ -552,6 +616,7 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith("/rest/v1/")) return await handleRest(req, res, url, raw);
     if (url.pathname.startsWith("/auth/v1/")) return await handleAuth(req, res, url, raw);
     if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url, raw);
+    if (url.pathname.startsWith("/functions/v1/")) return await handleFunction(req, res, url, raw);
     if (url.pathname === "/e2e/confirm") return handleConfirm(req, res, url);
     if (url.pathname === "/e2e/oauth/initiate") return handleOAuthInitiate(req, res, url);
     if (url.pathname === "/e2e/google" && req.method === "POST") {

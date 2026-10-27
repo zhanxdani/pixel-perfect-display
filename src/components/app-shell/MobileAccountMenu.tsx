@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Repeat,
   Shield,
+  Smartphone,
   Trophy,
   UserPlus,
   UserRound,
@@ -73,6 +74,9 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
             </Item>
             <Item to={accountPath(lang, "contests")} icon={Trophy}>
               {a.contests}
+            </Item>
+            <Item to={accountPath(lang, "esim")} icon={Smartphone}>
+              {a.esim}
             </Item>
             <Item to={accountPath(lang, "profile")} icon={UserRound}>
               {dict.appShell.personal}

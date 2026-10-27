@@ -33,10 +33,12 @@ import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountBookingsRouteImport } from './routes/account.bookings'
 import { Route as AccountCompletedRouteImport } from './routes/account.completed'
 import { Route as AccountContestsRouteImport } from './routes/account.contests'
+import { Route as AccountEsimRouteImport } from './routes/account.esim'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
+import { Route as AdminEsimRouteImport } from './routes/admin.esim'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
@@ -89,6 +91,7 @@ import { Route as EnAccountIndexRouteImport } from './routes/en.account.index'
 import { Route as EnAccountBookingsRouteImport } from './routes/en.account.bookings'
 import { Route as EnAccountCompletedRouteImport } from './routes/en.account.completed'
 import { Route as EnAccountContestsRouteImport } from './routes/en.account.contests'
+import { Route as EnAccountEsimRouteImport } from './routes/en.account.esim'
 import { Route as EnAccountProfileRouteImport } from './routes/en.account.profile'
 import { Route as EnAccountReviewsRouteImport } from './routes/en.account.reviews'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
@@ -103,6 +106,7 @@ import { Route as KyAccountIndexRouteImport } from './routes/ky.account.index'
 import { Route as KyAccountBookingsRouteImport } from './routes/ky.account.bookings'
 import { Route as KyAccountCompletedRouteImport } from './routes/ky.account.completed'
 import { Route as KyAccountContestsRouteImport } from './routes/ky.account.contests'
+import { Route as KyAccountEsimRouteImport } from './routes/ky.account.esim'
 import { Route as KyAccountProfileRouteImport } from './routes/ky.account.profile'
 import { Route as KyAccountReviewsRouteImport } from './routes/ky.account.reviews'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
@@ -249,6 +253,11 @@ const AccountContestsRoute = AccountContestsRouteImport.update({
   path: '/contests',
   getParentRoute: () => AccountRoute,
 } as any)
+const AccountEsimRoute = AccountEsimRouteImport.update({
+  id: '/esim',
+  path: '/esim',
+  getParentRoute: () => AccountRoute,
+} as any)
 const AccountProfileRoute = AccountProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -267,6 +276,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminBookingsRoute = AdminBookingsRouteImport.update({
   id: '/bookings',
   path: '/bookings',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminEsimRoute = AdminEsimRouteImport.update({
+  id: '/esim',
+  path: '/esim',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminHeroRoute = AdminHeroRouteImport.update({
@@ -528,6 +542,11 @@ const EnAccountContestsRoute = EnAccountContestsRouteImport.update({
   path: '/contests',
   getParentRoute: () => EnAccountRoute,
 } as any)
+const EnAccountEsimRoute = EnAccountEsimRouteImport.update({
+  id: '/esim',
+  path: '/esim',
+  getParentRoute: () => EnAccountRoute,
+} as any)
 const EnAccountProfileRoute = EnAccountProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -596,6 +615,11 @@ const KyAccountCompletedRoute = KyAccountCompletedRouteImport.update({
 const KyAccountContestsRoute = KyAccountContestsRouteImport.update({
   id: '/contests',
   path: '/contests',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountEsimRoute = KyAccountEsimRouteImport.update({
+  id: '/esim',
+  path: '/esim',
   getParentRoute: () => KyAccountRoute,
 } as any)
 const KyAccountProfileRoute = KyAccountProfileRouteImport.update({
@@ -757,9 +781,11 @@ export interface FileRoutesByFullPath {
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
+  '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -809,6 +835,7 @@ export interface FileRoutesByFullPath {
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
@@ -819,6 +846,7 @@ export interface FileRoutesByFullPath {
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
@@ -875,9 +903,11 @@ export interface FileRoutesByTo {
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
+  '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -925,6 +955,7 @@ export interface FileRoutesByTo {
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
@@ -935,6 +966,7 @@ export interface FileRoutesByTo {
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
@@ -993,9 +1025,11 @@ export interface FileRoutesById {
   '/account/bookings': typeof AccountBookingsRoute
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
+  '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/bookings': typeof AdminBookingsRoute
+  '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1046,6 +1080,7 @@ export interface FileRoutesById {
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
+  '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
@@ -1056,6 +1091,7 @@ export interface FileRoutesById {
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
+  '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
@@ -1116,9 +1152,11 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
+    | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/esim'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -1168,6 +1206,7 @@ export interface FileRouteTypes {
     | '/en/account/bookings'
     | '/en/account/completed'
     | '/en/account/contests'
+    | '/en/account/esim'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/contests/$slug'
@@ -1178,6 +1217,7 @@ export interface FileRouteTypes {
     | '/ky/account/bookings'
     | '/ky/account/completed'
     | '/ky/account/contests'
+    | '/ky/account/esim'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/contests/$slug'
@@ -1234,9 +1274,11 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
+    | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/esim'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -1284,6 +1326,7 @@ export interface FileRouteTypes {
     | '/en/account/bookings'
     | '/en/account/completed'
     | '/en/account/contests'
+    | '/en/account/esim'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/contests/$slug'
@@ -1294,6 +1337,7 @@ export interface FileRouteTypes {
     | '/ky/account/bookings'
     | '/ky/account/completed'
     | '/ky/account/contests'
+    | '/ky/account/esim'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/contests/$slug'
@@ -1351,9 +1395,11 @@ export interface FileRouteTypes {
     | '/account/bookings'
     | '/account/completed'
     | '/account/contests'
+    | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/bookings'
+    | '/admin/esim'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -1404,6 +1450,7 @@ export interface FileRouteTypes {
     | '/en/account/bookings'
     | '/en/account/completed'
     | '/en/account/contests'
+    | '/en/account/esim'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/contests/$slug'
@@ -1414,6 +1461,7 @@ export interface FileRouteTypes {
     | '/ky/account/bookings'
     | '/ky/account/completed'
     | '/ky/account/contests'
+    | '/ky/account/esim'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/contests/$slug'
@@ -1696,6 +1744,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountContestsRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/account/esim': {
+      id: '/account/esim'
+      path: '/esim'
+      fullPath: '/account/esim'
+      preLoaderRoute: typeof AccountEsimRouteImport
+      parentRoute: typeof AccountRoute
+    }
     '/account/profile': {
       id: '/account/profile'
       path: '/profile'
@@ -1722,6 +1777,13 @@ declare module '@tanstack/react-router' {
       path: '/bookings'
       fullPath: '/admin/bookings'
       preLoaderRoute: typeof AdminBookingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/esim': {
+      id: '/admin/esim'
+      path: '/esim'
+      fullPath: '/admin/esim'
+      preLoaderRoute: typeof AdminEsimRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/hero': {
@@ -2088,6 +2150,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountContestsRouteImport
       parentRoute: typeof EnAccountRoute
     }
+    '/en/account/esim': {
+      id: '/en/account/esim'
+      path: '/esim'
+      fullPath: '/en/account/esim'
+      preLoaderRoute: typeof EnAccountEsimRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
     '/en/account/profile': {
       id: '/en/account/profile'
       path: '/profile'
@@ -2184,6 +2253,13 @@ declare module '@tanstack/react-router' {
       path: '/contests'
       fullPath: '/ky/account/contests'
       preLoaderRoute: typeof KyAccountContestsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/esim': {
+      id: '/ky/account/esim'
+      path: '/esim'
+      fullPath: '/ky/account/esim'
+      preLoaderRoute: typeof KyAccountEsimRouteImport
       parentRoute: typeof KyAccountRoute
     }
     '/ky/account/profile': {
@@ -2368,6 +2444,7 @@ interface AccountRouteChildren {
   AccountBookingsRoute: typeof AccountBookingsRoute
   AccountCompletedRoute: typeof AccountCompletedRoute
   AccountContestsRoute: typeof AccountContestsRoute
+  AccountEsimRoute: typeof AccountEsimRoute
   AccountProfileRoute: typeof AccountProfileRoute
   AccountReviewsRoute: typeof AccountReviewsRoute
   AccountIndexRoute: typeof AccountIndexRoute
@@ -2377,6 +2454,7 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountBookingsRoute: AccountBookingsRoute,
   AccountCompletedRoute: AccountCompletedRoute,
   AccountContestsRoute: AccountContestsRoute,
+  AccountEsimRoute: AccountEsimRoute,
   AccountProfileRoute: AccountProfileRoute,
   AccountReviewsRoute: AccountReviewsRoute,
   AccountIndexRoute: AccountIndexRoute,
@@ -2387,6 +2465,7 @@ const AccountRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminBookingsRoute: typeof AdminBookingsRoute
+  AdminEsimRoute: typeof AdminEsimRoute
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHomeRoute: typeof AdminHomeRoute
   AdminLogRoute: typeof AdminLogRoute
@@ -2407,6 +2486,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBookingsRoute: AdminBookingsRoute,
+  AdminEsimRoute: AdminEsimRoute,
   AdminHeroRoute: AdminHeroRoute,
   AdminHomeRoute: AdminHomeRoute,
   AdminLogRoute: AdminLogRoute,
@@ -2470,6 +2550,7 @@ interface EnAccountRouteChildren {
   EnAccountBookingsRoute: typeof EnAccountBookingsRoute
   EnAccountCompletedRoute: typeof EnAccountCompletedRoute
   EnAccountContestsRoute: typeof EnAccountContestsRoute
+  EnAccountEsimRoute: typeof EnAccountEsimRoute
   EnAccountProfileRoute: typeof EnAccountProfileRoute
   EnAccountReviewsRoute: typeof EnAccountReviewsRoute
   EnAccountIndexRoute: typeof EnAccountIndexRoute
@@ -2479,6 +2560,7 @@ const EnAccountRouteChildren: EnAccountRouteChildren = {
   EnAccountBookingsRoute: EnAccountBookingsRoute,
   EnAccountCompletedRoute: EnAccountCompletedRoute,
   EnAccountContestsRoute: EnAccountContestsRoute,
+  EnAccountEsimRoute: EnAccountEsimRoute,
   EnAccountProfileRoute: EnAccountProfileRoute,
   EnAccountReviewsRoute: EnAccountReviewsRoute,
   EnAccountIndexRoute: EnAccountIndexRoute,
@@ -2492,6 +2574,7 @@ interface KyAccountRouteChildren {
   KyAccountBookingsRoute: typeof KyAccountBookingsRoute
   KyAccountCompletedRoute: typeof KyAccountCompletedRoute
   KyAccountContestsRoute: typeof KyAccountContestsRoute
+  KyAccountEsimRoute: typeof KyAccountEsimRoute
   KyAccountProfileRoute: typeof KyAccountProfileRoute
   KyAccountReviewsRoute: typeof KyAccountReviewsRoute
   KyAccountIndexRoute: typeof KyAccountIndexRoute
@@ -2501,6 +2584,7 @@ const KyAccountRouteChildren: KyAccountRouteChildren = {
   KyAccountBookingsRoute: KyAccountBookingsRoute,
   KyAccountCompletedRoute: KyAccountCompletedRoute,
   KyAccountContestsRoute: KyAccountContestsRoute,
+  KyAccountEsimRoute: KyAccountEsimRoute,
   KyAccountProfileRoute: KyAccountProfileRoute,
   KyAccountReviewsRoute: KyAccountReviewsRoute,
   KyAccountIndexRoute: KyAccountIndexRoute,

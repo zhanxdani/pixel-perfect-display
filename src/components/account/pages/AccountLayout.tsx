@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Home,
   MessageSquareText,
+  Smartphone,
   Trophy,
   UserRound,
 } from "lucide-react";
@@ -18,6 +19,7 @@ const ITEMS = [
   { section: "completed", icon: CalendarCheck, exact: false },
   { section: "reviews", icon: MessageSquareText, exact: false },
   { section: "contests", icon: Trophy, exact: false },
+  { section: "esim", icon: Smartphone, exact: false },
   { section: "profile", icon: UserRound, exact: false },
 ] as const;
 

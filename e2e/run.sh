@@ -23,8 +23,13 @@ export E2E_POSTGREST_URL="http://127.0.0.1:${E2E_POSTGREST_PORT}"
 export E2E_APP_PORT="${E2E_APP_PORT:-5188}"
 export E2E_APP_URL="http://127.0.0.1:${E2E_APP_PORT}"
 export E2E_SUPABASE_URL="http://127.0.0.1:${E2E_SUPABASE_PORT}"
+# The TransitPay and Resend stand-in for eSIM (support/transitpay-mock.mjs).
+export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-54335}"
+export E2E_TRANSITPAY_URL="http://127.0.0.1:${E2E_TRANSITPAY_PORT}"
+export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-tp_e2e_key}"
 POSTGREST_BIN="${E2E_POSTGREST_BIN:-postgrest}"
 LOGS="${E2E_LOGS:-$(mktemp -d)}"
+export E2E_LOGS="$LOGS"
 export PGOPTIONS="-c client_min_messages=warning"
 
 pids=()
@@ -57,6 +62,7 @@ PGRST_DB_URI="postgresql://authenticator:authenticator@${E2E_DATABASE_URL#*@}" \
 PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$E2E_JWT_SECRET" \
 PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POOL=5 \
   "$POSTGREST_BIN" > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
+node support/transitpay-mock.mjs > "$LOGS/transitpay.log" 2>&1 & pids+=($!)
 node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 (cd "$ROOT" && \
   VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
@@ -65,6 +71,7 @@ node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 
 wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }
 wait_for "$E2E_POSTGREST_URL/"
+wait_for "$E2E_TRANSITPAY_URL/__mock/state"
 wait_for "$E2E_SUPABASE_URL/e2e/anon-key"
 wait_for "$E2E_APP_URL/"
 curl -s -o /dev/null "$E2E_APP_URL/tours" || true  # warm up the dev server

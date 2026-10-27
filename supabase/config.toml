@@ -4,3 +4,12 @@ project_id = "kjerylrrcryvcqzlcpac"
 # (one-click unsubscribe): no user JWT. See supabase/functions/contest-emails.
 [functions.contest-emails]
 verify_jwt = false
+
+# eSIM Travel (docs/extra.md). esim-orders: called by pg_cron (pg_net) with
+# the x-cron-secret header — no user JWT. esim-installation: the customer's
+# session is checked by the database (my_esim_installation), not the gateway.
+[functions.esim-orders]
+verify_jwt = false
+
+[functions.esim-installation]
+verify_jwt = false
