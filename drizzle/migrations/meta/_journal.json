@@ -141,6 +141,20 @@
       "when": 1793055444521,
       "tag": "0019_cc_category_types",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793079651348,
+      "tag": "0020_cc_esim",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793079788707,
+      "tag": "0021_cc_esim_alert_restore",
+      "breakpoints": true
     }
   ]
 }
