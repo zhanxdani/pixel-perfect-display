@@ -371,4 +371,9 @@ export type DbErrorCode =
   | "partner_invalid_telegram"
   | "partner_invalid_slug"
   | "partner_slug_taken"
-  | "partner_invalid_order";
+  | "partner_invalid_order"
+  | "esim_sales_closed"
+  | "esim_package_unavailable"
+  | "esim_too_many_unpaid"
+  | "esim_order_not_cancellable"
+  | "esim_order_not_found";

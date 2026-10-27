@@ -189,6 +189,11 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   partner_invalid_slug: "The page address: Latin letters, digits and dashes, up to 60 characters.",
   partner_slug_taken: "This page address is already taken.",
   partner_invalid_order: "The list of partners has changed. Refresh the page.",
+  esim_sales_closed: "eSIM sales are closed for now.",
+  esim_package_unavailable: "This package is not available now — choose another one.",
+  esim_too_many_unpaid: "You already have three unpaid orders — pay for or cancel one of them.",
+  esim_order_not_cancellable: "This order can no longer be cancelled. Refresh the page.",
+  esim_order_not_found: "Order not found.",
 };
 
 /**
@@ -266,6 +271,11 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   contest_report_duplicate: "Буга даттануу жөнөткөнсүз.",
   instagram_invalid: "Instagram аккаунтунун атын текшериңиз.",
   instagram_taken: "Бул Instagram аккаунту башка колдонуучуга байланган.",
+  esim_sales_closed: "eSIM сатуу азырынча жабык.",
+  esim_package_unavailable: "Бул пакет азыр жеткиликсиз — башкасын тандаңыз.",
+  esim_too_many_unpaid: "Сизде үч төлөнбөгөн буйрутма бар — бирөөнү төлөңүз же жокко чыгарыңыз.",
+  esim_order_not_cancellable: "Бул буйрутманы жокко чыгарууга болбойт. Баракты жаңыртыңыз.",
+  esim_order_not_found: "Буйрутма табылган жок.",
 };
 
 const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {

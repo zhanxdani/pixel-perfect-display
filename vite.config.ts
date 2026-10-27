@@ -7,6 +7,11 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  vite: {
+    // uqr is only imported by the «Мои eSIM» page (docs/extra.md): prepared at
+    // start, so the dev server does not reload the page on its first visit.
+    optimizeDeps: { include: ["uqr"] },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

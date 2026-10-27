@@ -89,7 +89,8 @@ const TRANSLATED_PAGES = [
   /^\/(login|register|forgot-password|reset-password)\/?$/,
   /^\/(about|for-organizers|terms|privacy)\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
-  /^\/account(\/(bookings|completed|reviews|contests|profile))?\/?$/,
+  /^\/(esim|tickets)\/?$/,
+  /^\/account(\/(bookings|completed|reviews|contests|esim|profile))?\/?$/,
 ];
 export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));
 

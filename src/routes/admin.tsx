@@ -8,6 +8,7 @@ import {
   Inbox,
   PanelsTopLeft,
   LayoutDashboard,
+  Smartphone,
   Map,
   MessageSquareText,
   Trophy,
@@ -17,6 +18,7 @@ import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
 import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
+import { useAdminEsimWaiting } from "@/lib/esim";
 import { cn } from "@/lib/utils";
 import { noindex } from "@/lib/seo";
 
@@ -45,18 +47,22 @@ const items = [
   { to: "/admin/home", label: t.home, icon: House, exact: false },
   { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
   { to: "/admin/partners", label: t.partners, icon: Handshake, exact: false },
+  { to: "/admin/esim", label: t.esim, icon: Smartphone, exact: false },
   { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;
 
 function AdminLayout() {
   const stats = useAdminStats().data;
   const contestsWaiting = useAdminContestsWaiting().data;
+  const esimWaiting = useAdminEsimWaiting().data;
   // Items that wait for an admin: tours in moderation, new review reports,
-  // contest entries in moderation and contest reports.
+  // contest entries in moderation and contest reports, eSIM orders to pay,
+  // decide on or refund.
   const counts: Partial<Record<(typeof items)[number]["to"], number>> = {
     "/admin/moderation": stats?.pending_tours ?? 0,
     "/admin/reviews": stats?.reports_new ?? 0,
     "/admin/contests": contestsWaiting ?? 0,
+    "/admin/esim": esimWaiting ?? 0,
   };
 
   return (
