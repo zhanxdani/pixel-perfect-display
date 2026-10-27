@@ -102,6 +102,8 @@ grant all on ids to authenticated, anon, service_role;
 
 -- ---------- 0. the migration ----------
 select pg_temp.check((select markup_percent from public.esim_settings) = 40, '0) the owner''s markup to start with: 40 %');
+select pg_temp.check(not public.esim_schedule_ok(),
+  '0) the migration creates no cron job (Lovable refuses HTTP jobs in migrations)');
 select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.esim_settings'::regclass, 'public.esim_packages'::regclass,
@@ -507,7 +509,9 @@ select pg_temp.act_as('fe000000-0000-0000-0000-000000000001');
 select pg_temp.check((select (v -> 'counts' ->> 'issued')::int = 1 and (v -> 'counts' ->> 'refunded')::int = 1
     and (v ->> 'packages_available')::int = 2 and (v ->> 'available_usd')::numeric = 300
     and v -> 'admin_emails' = '["esim-admin@test.kg"]' and not (v ? 'cron_secret')
-  from (select public.admin_esim_overview() as v) x), '13) the overview: counts, catalogue, balance, no cron secret');
+    and (v -> 'schedule_ok') = 'false'::jsonb
+  from (select public.admin_esim_overview() as v) x),
+  '13) the overview: counts, catalogue, balance, no cron secret; no pg_cron job here — schedule_ok false');
 select pg_temp.act_as_system();
 create temp table num as select number::text as n from public.esim_orders where id = (select id from ids where name = 'a');
 grant select on num to authenticated;

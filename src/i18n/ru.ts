@@ -1001,6 +1001,10 @@ export const ru = {
           "Нет секрета TRANSITPAY_API_KEY или ESIM_DATA_KEY (или ESIM_DATA_KEY короче 32 символов).",
       },
       pausedHint: "Заказы ждут. Исправьте причину и нажмите «Возобновить».",
+      scheduleMissing:
+        "Расписание не создано: каталог, баланс, опрос заказов и письма сами не идут",
+      scheduleHint:
+        "Один раз выполните в базе (не миграцией): select cron.schedule('esim-orders', '* * * * *', 'select public.esim_kick()'); — docs/extra.md, «Запуск».",
       resume: "Возобновить",
       refresh: "Обновить каталог и баланс",
       refreshed: "Обновим в течение минуты",
