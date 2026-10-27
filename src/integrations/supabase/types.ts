@@ -824,6 +824,394 @@ export type Database = {
         }
         Relationships: []
       }
+      esim_emails: {
+        Row: {
+          attempts: number
+          created_at: string
+          data: Json
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          order_id: string | null
+          provider_id: string | null
+          sent_at: string | null
+          status: string
+          to_email: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          data?: Json
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          order_id?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          data?: Json
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          order_id?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esim_emails_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "esim_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esim_installations: {
+        Row: {
+          ciphertext: string
+          created_at: string
+          iv: string
+          key_version: number
+          order_id: string
+        }
+        Insert: {
+          ciphertext: string
+          created_at?: string
+          iv: string
+          key_version?: number
+          order_id: string
+        }
+        Update: {
+          ciphertext?: string
+          created_at?: string
+          iv?: string
+          key_version?: number
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esim_installations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "esim_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esim_orders: {
+        Row: {
+          cancelled_at: string | null
+          client_request_id: string
+          cost_usd: number
+          created_at: string
+          error_streak: number
+          esim_expires_at: string | null
+          failed_at: string | null
+          failure_reason: string | null
+          hold_reason: string | null
+          iccid: string | null
+          id: string
+          issued_at: string | null
+          last_error: string | null
+          locked_until: string | null
+          next_attempt_at: string | null
+          number: number
+          package: Json
+          package_id: string
+          paid_at: string | null
+          paid_by: string | null
+          payment_note: string | null
+          polls: number
+          price_override: boolean
+          price_usd: number
+          refund_note: string | null
+          refunded_at: string | null
+          refunded_by: string | null
+          send_attempts: number
+          sent_at: string | null
+          status: string
+          tp_created_at: string | null
+          tp_currency: string | null
+          tp_order_id: string | null
+          tp_price_usd: number | null
+          tp_status: string | null
+          uncertain: boolean
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          cancelled_at?: string | null
+          client_request_id: string
+          cost_usd: number
+          created_at?: string
+          error_streak?: number
+          esim_expires_at?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
+          hold_reason?: string | null
+          iccid?: string | null
+          id?: string
+          issued_at?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string | null
+          number?: never
+          package: Json
+          package_id: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_note?: string | null
+          polls?: number
+          price_override?: boolean
+          price_usd: number
+          refund_note?: string | null
+          refunded_at?: string | null
+          refunded_by?: string | null
+          send_attempts?: number
+          sent_at?: string | null
+          status?: string
+          tp_created_at?: string | null
+          tp_currency?: string | null
+          tp_order_id?: string | null
+          tp_price_usd?: number | null
+          tp_status?: string | null
+          uncertain?: boolean
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          cancelled_at?: string | null
+          client_request_id?: string
+          cost_usd?: number
+          created_at?: string
+          error_streak?: number
+          esim_expires_at?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
+          hold_reason?: string | null
+          iccid?: string | null
+          id?: string
+          issued_at?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt_at?: string | null
+          number?: never
+          package?: Json
+          package_id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_note?: string | null
+          polls?: number
+          price_override?: boolean
+          price_usd?: number
+          refund_note?: string | null
+          refunded_at?: string | null
+          refunded_by?: string | null
+          send_attempts?: number
+          sent_at?: string | null
+          status?: string
+          tp_created_at?: string | null
+          tp_currency?: string | null
+          tp_order_id?: string | null
+          tp_price_usd?: number | null
+          tp_status?: string | null
+          uncertain?: boolean
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "esim_orders_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "esim_packages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "esim_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      esim_packages: {
+        Row: {
+          activation_type: string | null
+          code: string
+          cost_usd: number
+          covered_country_codes: string[]
+          created_at: string
+          currency: string
+          data_allowance_type: string
+          data_volume_bytes: number | null
+          destination_code: string
+          fup_policy: string | null
+          id: string
+          in_catalog: boolean
+          ip_location: string | null
+          is_available: boolean
+          is_refundable: boolean | null
+          name: string
+          network_types: string | null
+          networks: Json | null
+          receives_sms: boolean | null
+          synced_at: string
+          unused_validity_days: number | null
+          validity_days: number | null
+        }
+        Insert: {
+          activation_type?: string | null
+          code: string
+          cost_usd: number
+          covered_country_codes?: string[]
+          created_at?: string
+          currency: string
+          data_allowance_type: string
+          data_volume_bytes?: number | null
+          destination_code: string
+          fup_policy?: string | null
+          id: string
+          in_catalog?: boolean
+          ip_location?: string | null
+          is_available?: boolean
+          is_refundable?: boolean | null
+          name: string
+          network_types?: string | null
+          networks?: Json | null
+          receives_sms?: boolean | null
+          synced_at?: string
+          unused_validity_days?: number | null
+          validity_days?: number | null
+        }
+        Update: {
+          activation_type?: string | null
+          code?: string
+          cost_usd?: number
+          covered_country_codes?: string[]
+          created_at?: string
+          currency?: string
+          data_allowance_type?: string
+          data_volume_bytes?: number | null
+          destination_code?: string
+          fup_policy?: string | null
+          id?: string
+          in_catalog?: boolean
+          ip_location?: string | null
+          is_available?: boolean
+          is_refundable?: boolean | null
+          name?: string
+          network_types?: string | null
+          networks?: Json | null
+          receives_sms?: boolean | null
+          synced_at?: string
+          unused_validity_days?: number | null
+          validity_days?: number | null
+        }
+        Relationships: []
+      }
+      esim_settings: {
+        Row: {
+          alert_emails: string[]
+          available_usd: number | null
+          balance_check_requested: boolean
+          balance_checked_at: string | null
+          balance_currency: string | null
+          balance_operations: Json
+          balance_usd: number | null
+          catalog_sync_requested: boolean
+          catalog_synced_at: string | null
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          low_balance_alerted: boolean
+          low_balance_usd: number
+          markup_percent: number
+          paused_at: string | null
+          paused_reason: string | null
+          payment_instructions_en: string | null
+          payment_instructions_ky: string | null
+          payment_instructions_ru: string | null
+          payment_qr_url: string | null
+          reserved_usd: number | null
+          sales_enabled: boolean
+          site_url: string
+          updated_at: string
+        }
+        Insert: {
+          alert_emails?: string[]
+          available_usd?: number | null
+          balance_check_requested?: boolean
+          balance_checked_at?: string | null
+          balance_currency?: string | null
+          balance_operations?: Json
+          balance_usd?: number | null
+          catalog_sync_requested?: boolean
+          catalog_synced_at?: string | null
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          low_balance_alerted?: boolean
+          low_balance_usd?: number
+          markup_percent?: number
+          paused_at?: string | null
+          paused_reason?: string | null
+          payment_instructions_en?: string | null
+          payment_instructions_ky?: string | null
+          payment_instructions_ru?: string | null
+          payment_qr_url?: string | null
+          reserved_usd?: number | null
+          sales_enabled?: boolean
+          site_url?: string
+          updated_at?: string
+        }
+        Update: {
+          alert_emails?: string[]
+          available_usd?: number | null
+          balance_check_requested?: boolean
+          balance_checked_at?: string | null
+          balance_currency?: string | null
+          balance_operations?: Json
+          balance_usd?: number | null
+          catalog_sync_requested?: boolean
+          catalog_synced_at?: string | null
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          low_balance_alerted?: boolean
+          low_balance_usd?: number
+          markup_percent?: number
+          paused_at?: string | null
+          paused_reason?: string | null
+          payment_instructions_en?: string | null
+          payment_instructions_ky?: string | null
+          payment_instructions_ru?: string | null
+          payment_qr_url?: string | null
+          reserved_usd?: number | null
+          sales_enabled?: boolean
+          site_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       home_hero_settings: {
         Row: {
           autoplay_seconds: number
@@ -2373,6 +2761,14 @@ export type Database = {
         Args: { p_comment_id: string; p_text: string }
         Returns: undefined
       }
+      esim_alert: {
+        Args: { _data: Json; _key: string; _kind: string; _order_id: string }
+        Returns: undefined
+      }
+      esim_customer_price: { Args: { _cost: number }; Returns: number }
+      esim_decimal: { Args: { _v: string }; Returns: number }
+      esim_poll_delay: { Args: { _polls: number }; Returns: string }
+      esim_time: { Args: { _v: string }; Returns: string }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
       get_contest_entries: {
         Args: {
