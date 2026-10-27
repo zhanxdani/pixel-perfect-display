@@ -18,7 +18,8 @@
 --
 -- Part 1 (this file): the tables and the first helpers — what Lovable applied
 -- as drizzle/migrations/0020_cc_esim.sql (+ 0021). Everything here can run
--- again. Part 2 — the functions: 20261027130000_cc_esim_functions.sql.
+-- again. Part 2 — the functions: drizzle/migrations/0022_cc_esim_functions.sql
+-- (Lovable's copy; the original is removed).
 
 -- ---------- settings ----------
 create table if not exists public.esim_settings (

@@ -32,19 +32,19 @@
 
 Сделано по документации TransitPay и её разделу «Integration guide» (`llms-full.txt`). «Правило N» — номер из его раздела Rules.
 
-| Что               | Где                                                                                                                                                            |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Миграции          | `supabase/migrations/20261027100000_cc_esim.sql` (таблицы; применена как `drizzle/migrations/0020` + `0021`), `20261027130000_cc_esim_functions.sql` (функции) |
-| SQL-тесты         | `supabase/tests/cc_esim_test.sql` — 102 проверки                                                                                                               |
-| Клиент TransitPay | `supabase/functions/_shared/transitpay.ts`                                                                                                                     |
-| Шифрование        | `supabase/functions/_shared/esim-crypto.ts`                                                                                                                    |
-| Фоновая функция   | `supabase/functions/esim-orders/` (`index.ts`, письма — `templates.ts`)                                                                                        |
-| Данные установки  | `supabase/functions/esim-installation/index.ts`                                                                                                                |
-| Данные сайта      | `src/lib/esim.ts`                                                                                                                                              |
-| Каталог           | `src/components/esim/EsimShop.tsx`, QR — `EsimQr.tsx` (библиотека `uqr`, рисуется в браузере)                                                                  |
-| «Мои eSIM»        | `src/components/account/pages/MyEsimsPage.tsx`; маршруты `account.esim`, `en.*`, `ky.*`                                                                        |
-| Админка           | `src/components/admin/esim/EsimAdmin.tsx`, маршрут `admin.esim.tsx`                                                                                            |
-| E2E               | `e2e/esim.spec.ts` (сайт), `e2e/esim-worker.spec.ts` (TransitPay), заглушка `e2e/support/transitpay-mock.mjs`                                                  |
+| Что               | Где                                                                                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграции          | таблицы — `supabase/migrations/20261027100000_cc_esim.sql` (применена как `drizzle/migrations/0020` + `0021`); функции — `drizzle/migrations/0022_cc_esim_functions.sql` (копия Lovable, оригинал удалён) |
+| SQL-тесты         | `supabase/tests/cc_esim_test.sql` — 102 проверки                                                                                                                                                          |
+| Клиент TransitPay | `supabase/functions/_shared/transitpay.ts`                                                                                                                                                                |
+| Шифрование        | `supabase/functions/_shared/esim-crypto.ts`                                                                                                                                                               |
+| Фоновая функция   | `supabase/functions/esim-orders/` (`index.ts`, письма — `templates.ts`)                                                                                                                                   |
+| Данные установки  | `supabase/functions/esim-installation/index.ts`                                                                                                                                                           |
+| Данные сайта      | `src/lib/esim.ts`                                                                                                                                                                                         |
+| Каталог           | `src/components/esim/EsimShop.tsx`, QR — `EsimQr.tsx` (библиотека `uqr`, рисуется в браузере)                                                                                                             |
+| «Мои eSIM»        | `src/components/account/pages/MyEsimsPage.tsx`; маршруты `account.esim`, `en.*`, `ky.*`                                                                                                                   |
+| Админка           | `src/components/admin/esim/EsimAdmin.tsx`, маршрут `admin.esim.tsx`                                                                                                                                       |
+| E2E               | `e2e/esim.spec.ts` (сайт), `e2e/esim-worker.spec.ts` (TransitPay), заглушка `e2e/support/transitpay-mock.mjs`                                                                                             |
 
 ### Что видит покупатель
 
@@ -205,10 +205,9 @@
 
 ### Запуск
 
-1. Миграции, по порядку:
-   - `supabase/migrations/20261027100000_cc_esim.sql` — таблицы. Уже применена как `0020` + `0021`; файл можно выполнить ещё раз;
-   - `supabase/migrations/20261027130000_cc_esim_functions.sql` — функции, **целиком**;
-   - затем обновить типы Supabase.
+1. Миграции — применены (октябрь 2026), типы обновлены:
+   - таблицы — `supabase/migrations/20261027100000_cc_esim.sql`, в базе это `drizzle/migrations/0020` + `0021`; файл можно выполнить ещё раз;
+   - функции — `drizzle/migrations/0022_cc_esim_functions.sql`.
 2. Задеплоить функции `esim-orders` и `esim-installation`: в `supabase/config.toml` у обеих `verify_jwt = false`; сессию покупателя проверяет база.
 3. Секреты (Lovable Cloud → Secrets):
    - `TRANSITPAY_API_KEY` — ключ из консоли TransitPay (API access; показывается один раз);
