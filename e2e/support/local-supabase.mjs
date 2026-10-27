@@ -553,8 +553,9 @@ setInterval(() => {
  */
 const FUNCTIONS = ["esim-orders", "esim-installation"];
 const functionHandlers = new Map();
-/** The key the e2e functions encrypt the installation data with (32 bytes). */
-export const E2E_ESIM_DATA_KEY = Buffer.alloc(32, 7).toString("base64");
+/** The secret the e2e functions encrypt the installation data with: a random string, like Lovable makes. */
+export const E2E_ESIM_DATA_KEY =
+  randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
 async function loadFunctions() {
   const mock = process.env.E2E_TRANSITPAY_URL;
   if (!mock) return;

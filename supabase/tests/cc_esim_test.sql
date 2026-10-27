@@ -100,6 +100,16 @@ insert into storage.objects (bucket_id, name, owner, metadata) values
 create temp table ids (name text primary key, id uuid);
 grant all on ids to authenticated, anon, service_role;
 
+-- ---------- 0. the migration ----------
+select pg_temp.check((select markup_percent from public.esim_settings) = 40, '0) the owner''s markup to start with: 40 %');
+select pg_temp.check(not exists (select 1 from pg_constraint c
+    where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
+      and c.conrelid in ('public.esim_settings'::regclass, 'public.esim_packages'::regclass,
+        'public.esim_orders'::regclass, 'public.esim_installations'::regclass, 'public.esim_emails'::regclass))
+  and exists (select 1 from pg_constraint c where c.contype = 'f'
+    and c.conrelid = 'public.esim_orders'::regclass and c.confrelid = 'public.profiles'::regclass),
+  '0) no link to auth.users (Lovable refuses them); the buyer is a profile');
+
 -- ---------- 1. rights ----------
 select pg_temp.act_as_anon();
 select pg_temp.check_error($q$select * from public.esim_orders$q$, 'permission denied',

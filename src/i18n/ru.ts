@@ -998,7 +998,7 @@ export const ru = {
         forbidden: "TransitPay ответил 403: eSIM не включена для компании.",
         not_set_up: "TransitPay ответил 404: аккаунт ещё не настроен для eSIM.",
         not_configured:
-          "Нет секрета TRANSITPAY_API_KEY или ESIM_DATA_KEY (или ключ шифрования неверный).",
+          "Нет секрета TRANSITPAY_API_KEY или ESIM_DATA_KEY (или ESIM_DATA_KEY короче 32 символов).",
       },
       pausedHint: "Заказы ждут. Исправьте причину и нажмите «Возобновить».",
       resume: "Возобновить",

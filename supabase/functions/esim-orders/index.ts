@@ -13,7 +13,7 @@
 // Installation data is encrypted here (ESIM_DATA_KEY) before it reaches the
 // database and is never logged. 401/403 stop every request (esim_pause).
 //
-// Secrets: TRANSITPAY_API_KEY, ESIM_DATA_KEY (32 bytes, base64), RESEND_API_KEY,
+// Secrets: TRANSITPAY_API_KEY, ESIM_DATA_KEY (a random string, 32+ characters), RESEND_API_KEY,
 // EMAIL_FROM. Optional: TRANSITPAY_BASE_URL (tests: a mock server),
 // TRANSITPAY_TIMEOUT_MS, ESIM_TIME_BUDGET_MS, RESEND_API_URL, RESEND_RPS.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
