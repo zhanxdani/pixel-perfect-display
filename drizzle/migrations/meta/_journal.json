@@ -162,6 +162,13 @@
       "when": 1793081520882,
       "tag": "0022_cc_esim_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793120325080,
+      "tag": "0023_cc_esim_video",
+      "breakpoints": true
     }
   ]
 }

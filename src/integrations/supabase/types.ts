@@ -1142,6 +1142,7 @@ export type Database = {
           cron_secret: string
           function_url: string | null
           id: boolean
+          install_video_url: string | null
           last_run_at: string | null
           low_balance_alerted: boolean
           low_balance_usd: number
@@ -1170,6 +1171,7 @@ export type Database = {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          install_video_url?: string | null
           last_run_at?: string | null
           low_balance_alerted?: boolean
           low_balance_usd?: number
@@ -1198,6 +1200,7 @@ export type Database = {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          install_video_url?: string | null
           last_run_at?: string | null
           low_balance_alerted?: boolean
           low_balance_usd?: number
