@@ -49,8 +49,9 @@ create table public.esim_settings (
   catalog_sync_requested boolean not null default true,
   updated_at timestamptz not null default now()
 );
-insert into public.esim_settings (id, function_url)
-values (true, 'https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/esim-orders');
+-- The owner's markup: 40 %.
+insert into public.esim_settings (id, function_url, markup_percent)
+values (true, 'https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/esim-orders', 40);
 
 -- ---------- catalogue ----------
 -- A copy of GET /esim/packages. cost_usd is TransitPay's price for us; the
@@ -96,7 +97,8 @@ create table public.esim_orders (
   number integer generated always as identity (start with 1001) unique,
   client_request_id text not null unique
     constraint esim_orders_client_request_id_check check (client_request_id ~ '^[A-Za-z0-9-]{1,100}$'),
-  user_id uuid references auth.users (id) on delete set null,
+  -- The buyer (profiles.id is the account id); kept when the account goes.
+  user_id uuid references public.profiles (id) on delete set null,
   package_id uuid not null references public.esim_packages (id),
   -- The package as the customer bought it.
   package jsonb not null,
@@ -128,13 +130,15 @@ create table public.esim_orders (
   locked_until timestamptz,
   last_error text,
   paid_at timestamptz,
-  paid_by uuid references auth.users (id) on delete set null,
+  -- The admin who marked it paid.
+  paid_by uuid,
   payment_note text constraint esim_orders_payment_note_check check (char_length(payment_note) <= 500),
   sent_at timestamptz,
   issued_at timestamptz,
   failed_at timestamptz,
   refunded_at timestamptz,
-  refunded_by uuid references auth.users (id) on delete set null,
+  -- The admin who returned the money.
+  refunded_by uuid,
   refund_note text constraint esim_orders_refund_note_check check (char_length(refund_note) <= 500),
   cancelled_at timestamptz,
   created_at timestamptz not null default now(),
