@@ -22,6 +22,7 @@ import {
   destinationName,
   esimErrorText,
   fetchEsimInstallation,
+  kickEsimWorker,
   formatUsd,
   packageTitle,
   paymentText,
@@ -50,6 +51,14 @@ export function MyEsimsPage() {
   const t = dict.esim.my;
   const { id } = useSearch({ strict: false }) as { id?: string };
   const q = useMyEsimOrders();
+  // No schedule: while an eSIM is being prepared, this page starts the worker.
+  const waiting = q.data?.orders.some((o) => o.stage === "preparing" || o.stage === "review");
+  useEffect(() => {
+    if (!waiting) return;
+    kickEsimWorker();
+    const id = setInterval(kickEsimWorker, 15_000);
+    return () => clearInterval(id);
+  }, [waiting]);
 
   useEffect(() => {
     if (!id || !q.data) return;

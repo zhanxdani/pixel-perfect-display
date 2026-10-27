@@ -32,19 +32,19 @@
 
 Сделано по документации TransitPay и её разделу «Integration guide» (`llms-full.txt`). «Правило N» — номер из его раздела Rules.
 
-| Что               | Где                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| Миграция          | `supabase/migrations/20261027100000_cc_esim.sql`                                                              |
-| SQL-тесты         | `supabase/tests/cc_esim_test.sql` — 95 проверок                                                               |
-| Клиент TransitPay | `supabase/functions/_shared/transitpay.ts`                                                                    |
-| Шифрование        | `supabase/functions/_shared/esim-crypto.ts`                                                                   |
-| Фоновая функция   | `supabase/functions/esim-orders/` (`index.ts`, письма — `templates.ts`)                                       |
-| Данные установки  | `supabase/functions/esim-installation/index.ts`                                                               |
-| Данные сайта      | `src/lib/esim.ts`                                                                                             |
-| Каталог           | `src/components/esim/EsimShop.tsx`, QR — `EsimQr.tsx` (библиотека `uqr`, рисуется в браузере)                 |
-| «Мои eSIM»        | `src/components/account/pages/MyEsimsPage.tsx`; маршруты `account.esim`, `en.*`, `ky.*`                       |
-| Админка           | `src/components/admin/esim/EsimAdmin.tsx`, маршрут `admin.esim.tsx`                                           |
-| E2E               | `e2e/esim.spec.ts` (сайт), `e2e/esim-worker.spec.ts` (TransitPay), заглушка `e2e/support/transitpay-mock.mjs` |
+| Что               | Где                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграции          | `supabase/migrations/20261027100000_cc_esim.sql` (таблицы; применена как `drizzle/migrations/0020` + `0021`), `20261027130000_cc_esim_functions.sql` (функции) |
+| SQL-тесты         | `supabase/tests/cc_esim_test.sql` — 102 проверки                                                                                                               |
+| Клиент TransitPay | `supabase/functions/_shared/transitpay.ts`                                                                                                                     |
+| Шифрование        | `supabase/functions/_shared/esim-crypto.ts`                                                                                                                    |
+| Фоновая функция   | `supabase/functions/esim-orders/` (`index.ts`, письма — `templates.ts`)                                                                                        |
+| Данные установки  | `supabase/functions/esim-installation/index.ts`                                                                                                                |
+| Данные сайта      | `src/lib/esim.ts`                                                                                                                                              |
+| Каталог           | `src/components/esim/EsimShop.tsx`, QR — `EsimQr.tsx` (библиотека `uqr`, рисуется в браузере)                                                                  |
+| «Мои eSIM»        | `src/components/account/pages/MyEsimsPage.tsx`; маршруты `account.esim`, `en.*`, `ky.*`                                                                        |
+| Админка           | `src/components/admin/esim/EsimAdmin.tsx`, маршрут `admin.esim.tsx`                                                                                            |
+| E2E               | `e2e/esim.spec.ts` (сайт), `e2e/esim-worker.spec.ts` (TransitPay), заглушка `e2e/support/transitpay-mock.mjs`                                                  |
 
 ### Что видит покупатель
 
@@ -119,7 +119,7 @@
 Таблицы закрыты для `anon` и `authenticated`; покупатель и админ работают через функции, фоновая функция — через service role. Покупатель заказа — ссылка на `public.profiles` (ссылки на `auth.users` Lovable не принимает), админы в `paid_by` и `refunded_by` — просто uuid.
 
 1. `esim_create_order(package_id)` создаёт строку `esim_orders` со статусом `awaiting_payment`. `client_request_id = 'tr-' || id` задаётся сразу, до любых запросов, и не меняется никогда — это защищает триггер (правило 2).
-2. Админ: `admin_esim_mark_paid` → `paid`, и сразу `esim_kick()`.
+2. Админ: `admin_esim_mark_paid` → `paid`; страница админки сразу запускает фоновую функцию.
 3. `esim-orders` берёт оплаченный заказ:
    - сначала проверка пакета: `GET /esim/packages/{id}`. Не продаётся → `failed`, деньги назад, каталог перечитывается (правило 7). Дороже, чем заплатил покупатель → `on_hold` «Пакет подорожал»;
    - `POST /esim/orders`;
@@ -141,14 +141,34 @@
 
 ### Фон
 
-- `pg_cron` раз в минуту зовёт `esim_kick()`. Если есть дело (оплаченные или ждущие опроса заказы, письма, каталог старше 6 часов, баланс старше 15 минут), `pg_net` вызывает `esim-orders` с заголовком `x-cron-secret`.
-- Один запуск — до 50 секунд; письма — в конце.
-- Задание pg_cron `esim-orders` миграция **не создаёт**: Lovable не принимает в миграциях задания cron, которые ведут к HTTP-запросу. Его создают один раз отдельным запросом (раздел [«Запуск»](#запуск)). Пока его нет, `/admin/esim` показывает предупреждение (`esim_schedule_ok()`); заказ после «Оплачено» всё равно уходит сразу (`esim_kick()` из функции админа), но каталог, баланс, долгий опрос и письма сами не идут.
-- Без ключа (`TRANSITPAY_API_KEY` или `ESIM_DATA_KEY`) функция сама ставит паузу `not_configured` и пишет команде: после добавления секретов нужно нажать «Возобновить».
+Расписания нет: Lovable не принимает в миграциях HTTP-запросы из SQL (pg_net), обращения к pg_cron и задания чаще раза в час. Фоновую функцию `esim-orders` запускает сайт:
+
+- `/admin/esim` — при открытии, каждые 30 секунд, пока страница открыта, и сразу после «Оплачено», «Отправить снова», «Возобновить», «Обновить»;
+- покупатель — сразу после заказа (письмо команде) и каждые 15 секунд на «Мои eSIM», пока eSIM готовится или проверяется.
+
+Как это устроено:
+
+- страница вызывает функцию с сессией вошедшего (`kickEsimWorker()`);
+- функция спрашивает базу от его имени (`esim_worker_ping()`): запуск разрешён не чаще раза в 10 секунд, кто бы ни просил; гостю — нет;
+- на Supabase страница не ждёт: работа идёт после ответа (`EdgeRuntime.waitUntil`);
+- один запуск — до 50 секунд; письма — в конце;
+- время последнего запуска видно в `/admin/esim`.
+
+Чего без расписания нет:
+
+- если страницы закрыты, долгий опрос (`NeedsReview`), каталог, баланс и письмо о низком балансе ждут следующего открытия страницы;
+- заказ после «Оплачено» уходит сразу и обычно выдаётся за ту же минуту.
+
+Если понадобится работа без открытых страниц — любой внешний планировщик раз в минуту:
+
+- `POST https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/esim-orders`;
+- заголовок `x-cron-secret` = `select cron_secret from public.esim_settings`.
+
+Без ключа (`TRANSITPAY_API_KEY` или `ESIM_DATA_KEY`) функция сама ставит паузу `not_configured` и пишет команде: после добавления секретов нужно нажать «Возобновить».
 
 ### Тесты
 
-- `supabase/tests/cc_esim_test.sql` — 95 проверок:
+- `supabase/tests/cc_esim_test.sql` — 102 проверки:
   - права и закрытые таблицы;
   - каталог (десятичные цены, пропавшие пакеты, пустой список);
   - наценка;
@@ -161,9 +181,11 @@
   - баланс и порог;
   - пауза;
   - письма;
-  - проверка пакета перед заказом.
+  - проверка пакета перед заказом;
+  - ни одна функция не делает HTTP-запросов и не трогает pg_cron;
+  - запуск с сайта: вошедший — раз в 10 секунд, гость — нет.
 - TransitPay тестовой среды не даёт, поэтому — заглушка `e2e/support/transitpay-mock.mjs` на примерах из документации (она же подменяет Resend).
-- `e2e/esim-worker.spec.ts` (7 тестов) — функция против заглушки:
+- `e2e/esim-worker.spec.ts` (8 тестов) — функция против заглушки:
   - каталог и баланс;
   - путь до `Issued`, шифрование, отсутствие кодов в логе;
   - данные установки только покупателю;
@@ -171,6 +193,7 @@
   - `insufficient_balance`;
   - пакет снят с продажи;
   - `Failed` и `NeedsReview`;
+  - запуск с сайта: вошедший — раз в 10 секунд, гость — 401;
   - отозванный ключ.
 - `e2e/esim.spec.ts` (5 тестов) — сайт:
   - админ открывает продажу;
@@ -182,20 +205,16 @@
 
 ### Запуск
 
-1. Применить миграцию `supabase/migrations/20261027100000_cc_esim.sql` и обновить типы Supabase.
+1. Миграции, по порядку:
+   - `supabase/migrations/20261027100000_cc_esim.sql` — таблицы. Уже применена как `0020` + `0021`; файл можно выполнить ещё раз;
+   - `supabase/migrations/20261027130000_cc_esim_functions.sql` — функции, **целиком**;
+   - затем обновить типы Supabase.
 2. Задеплоить функции `esim-orders` и `esim-installation`: в `supabase/config.toml` у обеих `verify_jwt = false`; сессию покупателя проверяет база.
 3. Секреты (Lovable Cloud → Secrets):
    - `TRANSITPAY_API_KEY` — ключ из консоли TransitPay (API access; показывается один раз);
    - `ESIM_DATA_KEY` — случайная строка не короче 32 символов (буквы и цифры; генератор секретов Lovable подходит). Ключ шифрования — SHA-256 от неё. **Не менять и не терять** после первой выданной eSIM: без него старые QR-коды не открыть;
    - `RESEND_API_KEY` и `EMAIL_FROM` уже есть для писем конкурсов.
-4. Создать расписание — один раз, отдельным запросом в базе, **не миграцией** (pg_cron и pg_net уже включены для конкурсов):
-
-   ```sql
-   select cron.schedule('esim-orders', '* * * * *', 'select public.esim_kick()');
-   ```
-
-   Проверка: `select jobname, schedule, active from cron.job;` — есть `esim-orders`; предупреждение в `/admin/esim` пропадает.
-
+4. Расписание не нужно (раздел [«Фон»](#фон)).
 5. В `/admin/esim`:
    - «Возобновить»;
    - через минуту — баланс и каталог;

@@ -25,6 +25,7 @@ import { errorText } from "@/lib/errors";
 import {
   destinationName,
   formatUsd,
+  kickEsimWorker,
   uploadEsimQr,
   useAdminEsimOrders,
   useAdminEsimOverview,
@@ -64,6 +65,12 @@ const field =
 /** /admin/esim (docs/extra.md): payments, orders on hold, refunds, TransitPay's state, settings. */
 export function EsimAdminPage() {
   const overview = useAdminEsimOverview();
+  // No schedule: while this page is open, the worker runs every 30 s.
+  useEffect(() => {
+    kickEsimWorker();
+    const id = setInterval(kickEsimWorker, 30_000);
+    return () => clearInterval(id);
+  }, []);
   return (
     <div>
       <AdminPageHeader title={t.title}>
@@ -117,18 +124,6 @@ function StatePanel({ o }: { o: AdminEsimOverview }) {
   const kinds = t.operationKinds as Record<string, string>;
   return (
     <div className="flex flex-col gap-4">
-      {!o.schedule_ok ? (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-[12px] border border-warning/40 bg-warning/10 p-4"
-        >
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-          <div className="min-w-0">
-            <p className="text-[15px] font-semibold text-foreground">{t.scheduleMissing}</p>
-            <p className="mt-1 break-words text-[13px] text-muted-foreground">{t.scheduleHint}</p>
-          </div>
-        </div>
-      ) : null}
       {o.paused_reason ? (
         <div
           role="alert"
@@ -196,6 +191,10 @@ function StatePanel({ o }: { o: AdminEsimOverview }) {
           <p className="mt-1 text-[13px] text-muted-foreground">
             {t.syncedAt.replace("{date}", when(o.catalog_synced_at))}
           </p>
+          <p className="mt-3 text-[13px] text-foreground">
+            {o.last_run_at ? t.lastRun.replace("{date}", when(o.last_run_at)) : t.lastRunNever}
+          </p>
+          <p className="mt-1 text-[12px] text-muted-foreground">{t.backgroundHint}</p>
           <button
             type="button"
             className={cn(secondary, "mt-4")}
