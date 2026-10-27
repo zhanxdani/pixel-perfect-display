@@ -1,6 +1,6 @@
 # eSIM setup
 
-- [ ] Apply the eSIM migration: was blocked by esim_orders foreign keys to auth.users. Fixed: user_id now references public.profiles, paid_by and refunded_by are plain UUIDs; the starting markup is 40 %. Apply supabase/migrations/20261027100000_cc_esim.sql again (the version from this merge, not the earlier one).
+- [ ] Apply the eSIM migration: submitted unchanged from main at d7ab104; the migration tool rejected the HTTP cron job. Database checks confirm the eSIM tables remain absent; no Drizzle copy was created. Requires a version separating HTTP scheduling from the SQL migration.
 - [x] Deploy esim-orders and esim-installation; redeploy after configuring ESIM_DATA_KEY.
 - [x] Create ESIM_DATA_KEY using the secure generator; preserve it permanently. TRANSITPAY_API_KEY is present. Encrypted issuance has not been verified because the migration remains blocked.
-- [ ] Redeploy esim-orders and esim-installation once more: the deployed code expects ESIM_DATA_KEY as 32 bytes in base64; this merge accepts any random string of at least 32 characters (the AES key is its SHA-256), as the secure generator makes.
+- [x] Redeploy esim-orders and esim-installation from d7ab104, including the updated key handling; endpoints respond with expected 405 and 401 to unauthenticated checks. ESIM_DATA_KEY was not accessed or changed.
