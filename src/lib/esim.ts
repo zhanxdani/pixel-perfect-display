@@ -297,6 +297,8 @@ export type AdminEsimOverview = {
   payment_qr_url: string | null;
   paused_reason: string | null;
   paused_at: string | null;
+  /** pg_cron runs the worker (the job is created outside migrations). */
+  schedule_ok: boolean;
   balance_usd: number | null;
   reserved_usd: number | null;
   available_usd: number | null;

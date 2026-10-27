@@ -2,7 +2,8 @@
 -- docs/extra.md, «eSIM Travel». TransitPay sells the eSIMs from our prepaid
 -- USD balance. The customer pays Tourricon by bank transfer or QR, an admin
 -- confirms the payment, then the edge function esim-orders (pg_cron through
--- pg_net, every minute) orders the eSIM, follows it to Issued or Failed and
+-- pg_net, every minute; the job itself is created outside migrations — see
+-- «schedule» at the end) orders the eSIM, follows it to Issued or Failed and
 -- sends the emails.
 --   * esim_settings — one row: sales on/off, markup, payment details, alerts,
 --     and the worker's state (balance, the pause after 401/403);
@@ -520,6 +521,27 @@ as $$
     where status in ('awaiting_payment', 'on_hold', 'failed')) else 0 end
 $$;
 
+-- Whether pg_cron runs the worker: the job «esim-orders» exists and is active.
+create or replace function public.esim_schedule_ok()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  _ok boolean := false;
+begin
+  if to_regclass('cron.job') is null then
+    return false;
+  end if;
+  execute 'select exists (select 1 from cron.job where jobname = $1 and active)' into _ok using 'esim-orders';
+  return coalesce(_ok, false);
+exception when others then
+  return false;
+end
+$$;
+
 -- Settings (without the cron secret), the balance and the counts.
 create or replace function public.admin_esim_overview()
 returns jsonb
@@ -540,6 +562,7 @@ begin
       'payment_instructions_ky', s.payment_instructions_ky,
       'payment_qr_url', s.payment_qr_url,
       'paused_reason', s.paused_reason, 'paused_at', s.paused_at,
+      'schedule_ok', public.esim_schedule_ok(),
       'balance_usd', s.balance_usd, 'reserved_usd', s.reserved_usd, 'available_usd', s.available_usd,
       'balance_currency', s.balance_currency, 'balance_operations', s.balance_operations,
       'balance_checked_at', s.balance_checked_at,
@@ -1373,6 +1396,7 @@ revoke all on function public.esim_alert(text, text, uuid, jsonb) from public, a
 revoke all on function public.esim_notify_buyer(text, public.esim_orders) from public, anon, authenticated;
 revoke all on function public.esim_order_brief(public.esim_orders) from public, anon, authenticated;
 revoke all on function public.esim_package_row(jsonb) from public, anon, authenticated;
+revoke all on function public.esim_schedule_ok() from public, anon, authenticated;
 
 revoke all on function public.esim_destinations() from public;
 revoke all on function public.esim_packages_for(text) from public;
@@ -1429,21 +1453,8 @@ grant execute on function public.esim_emails_mark(uuid, boolean, text, text) to 
 grant execute on function public.esim_kick() to service_role;
 
 -- ---------- schedule ----------
-do $$
-begin
-  if exists (select 1 from pg_available_extensions where name = 'pg_cron')
-    and exists (select 1 from pg_available_extensions where name = 'pg_net') then
-    begin
-      create extension if not exists pg_cron;
-      create extension if not exists pg_net;
-      execute $cron$
-        select cron.schedule('esim-orders', '* * * * *', 'select public.esim_kick()')
-      $cron$;
-    exception when others then
-      raise notice 'esim: the schedule was not created (%). See docs/extra.md.', sqlerrm;
-    end;
-  else
-    raise notice 'pg_cron or pg_net is not available: schedule the eSIM worker by hand (docs/extra.md)';
-  end if;
-end
-$$;
+-- The pg_cron job is not created here: Lovable's migrations refuse a cron job
+-- that ends in an HTTP call. It is one statement run once outside migrations
+-- (docs/extra.md, «Запуск»):
+--   select cron.schedule('esim-orders', '* * * * *', 'select public.esim_kick()');
+-- /admin/esim shows a warning while it is missing (esim_schedule_ok()).

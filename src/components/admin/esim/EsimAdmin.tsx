@@ -117,6 +117,18 @@ function StatePanel({ o }: { o: AdminEsimOverview }) {
   const kinds = t.operationKinds as Record<string, string>;
   return (
     <div className="flex flex-col gap-4">
+      {!o.schedule_ok ? (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-[12px] border border-warning/40 bg-warning/10 p-4"
+        >
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-foreground">{t.scheduleMissing}</p>
+            <p className="mt-1 break-words text-[13px] text-muted-foreground">{t.scheduleHint}</p>
+          </div>
+        </div>
+      ) : null}
       {o.paused_reason ? (
         <div
           role="alert"
