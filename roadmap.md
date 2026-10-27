@@ -1,6 +1,8 @@
 # eSIM setup
 
-- [ ] Complete the eSIM migration: 0020 + 0021 hold part 1 (tables and six helpers) — that is now the whole of supabase/migrations/20261027100000_cc_esim.sql, rewritten to be safely re-runnable. Apply part 2 as one whole file: supabase/migrations/20261027130000_cc_esim_functions.sql (all remaining functions and grants). It makes no HTTP calls from SQL, does not touch pg_cron and creates no job. Then update the Supabase types.
+- [x] Apply the eSIM migration: tables — 0020 + 0021; functions — 0022_cc_esim_functions.sql (identical to the original, which is removed). Supabase types updated.
 - [x] No schedule: do not create the `esim-orders` cron job. The site starts the worker (admin page, buyers' pages) through esim_worker_ping(), at most once every 10 seconds.
-- [ ] Redeploy esim-orders: it now accepts runs started by signed-in visitors (with CORS). esim-installation is unchanged.
+- [x] Redeploy esim-orders (runs started by signed-in visitors, with CORS). esim-installation is unchanged.
 - [x] Create ESIM_DATA_KEY using the secure generator; preserve it permanently. TRANSITPAY_API_KEY is present.
+- [ ] In /admin/esim: press «Возобновить»; within seconds the balance, the catalogue and «Фоновая работа: последний запуск …» appear. Then fill in «Как оплатить», the bank QR, and open sales.
+- [ ] The first real order — only with the owner's permission: the cheapest package, once, up to «Выдана»; balance operations show Reserve, then Capture.

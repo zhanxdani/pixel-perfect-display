@@ -1,5 +1,7 @@
--- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql (part 1)
--- and 20261027130000_cc_esim_functions.sql (part 2) — docs/extra.md. TransitPay's answers are the examples of its documentation.
+-- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql (part 1,
+-- applied as drizzle/migrations/0020 + 0021) and drizzle/migrations/
+-- 0022_cc_esim_functions.sql (part 2) — docs/extra.md. TransitPay's answers
+-- are the examples of its documentation.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_esim_test.sql
 --
