@@ -1142,6 +1142,7 @@ export type Database = {
           cron_secret: string
           function_url: string | null
           id: boolean
+          last_run_at: string | null
           low_balance_alerted: boolean
           low_balance_usd: number
           markup_percent: number
@@ -1169,6 +1170,7 @@ export type Database = {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          last_run_at?: string | null
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -1196,6 +1198,7 @@ export type Database = {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          last_run_at?: string | null
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -2282,6 +2285,33 @@ export type Database = {
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
+      admin_esim_cancel: {
+        Args: { p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_esim_mark_paid: {
+        Args: { p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_esim_mark_refunded: {
+        Args: { p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_esim_orders: {
+        Args: {
+          p_filter?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      admin_esim_overview: { Args: never; Returns: Json }
+      admin_esim_refresh: { Args: never; Returns: undefined }
+      admin_esim_resend: { Args: { p_id: string }; Returns: undefined }
+      admin_esim_resume: { Args: never; Returns: undefined }
+      admin_esim_save_settings: { Args: { p_data: Json }; Returns: undefined }
+      admin_esim_waiting: { Args: never; Returns: number }
       admin_i18n_reference_check: {
         Args: never
         Returns: {
@@ -2765,10 +2795,85 @@ export type Database = {
         Args: { _data: Json; _key: string; _kind: string; _order_id: string }
         Returns: undefined
       }
+      esim_cancel_order: { Args: { p_id: string }; Returns: undefined }
+      esim_claim_orders: { Args: { p_limit?: number }; Returns: Json }
+      esim_create_order: { Args: { p_package_id: string }; Returns: string }
       esim_customer_price: { Args: { _cost: number }; Returns: number }
       esim_decimal: { Args: { _v: string }; Returns: number }
+      esim_destinations: { Args: never; Returns: Json }
+      esim_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      esim_emails_mark: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_ok: boolean
+          p_provider_id?: string
+        }
+        Returns: undefined
+      }
+      esim_mark_run: { Args: never; Returns: undefined }
+      esim_notify_buyer: {
+        Args: {
+          _kind: string
+          _o: Database["public"]["Tables"]["esim_orders"]["Row"]
+        }
+        Returns: undefined
+      }
+      esim_order_brief: {
+        Args: { _o: Database["public"]["Tables"]["esim_orders"]["Row"] }
+        Returns: Json
+      }
+      esim_order_event: {
+        Args: { p_data?: Json; p_event: string; p_id: string; p_install?: Json }
+        Returns: string
+      }
+      esim_package_row: {
+        Args: { _i: Json }
+        Returns: {
+          activation_type: string | null
+          code: string
+          cost_usd: number
+          covered_country_codes: string[]
+          created_at: string
+          currency: string
+          data_allowance_type: string
+          data_volume_bytes: number | null
+          destination_code: string
+          fup_policy: string | null
+          id: string
+          in_catalog: boolean
+          ip_location: string | null
+          is_available: boolean
+          is_refundable: boolean | null
+          name: string
+          network_types: string | null
+          networks: Json | null
+          receives_sms: boolean | null
+          synced_at: string
+          unused_validity_days: number | null
+          validity_days: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "esim_packages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      esim_packages_for: { Args: { p_code: string }; Returns: Json }
+      esim_pause: { Args: { p_reason: string }; Returns: undefined }
       esim_poll_delay: { Args: { _polls: number }; Returns: string }
+      esim_save_balance: {
+        Args: { p_account: Json; p_operations?: Json }
+        Returns: undefined
+      }
+      esim_save_packages: {
+        Args: { p_full?: boolean; p_items: Json }
+        Returns: number
+      }
       esim_time: { Args: { _v: string }; Returns: string }
+      esim_worker_ping: { Args: never; Returns: boolean }
+      esim_worker_state: { Args: never; Returns: Json }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
       get_contest_entries: {
         Args: {
@@ -2948,6 +3053,8 @@ export type Database = {
           whatsapp: string
         }[]
       }
+      my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
+      my_esim_orders: { Args: never; Returns: Json }
       my_organizer_id: { Args: never; Returns: string }
       organizer_dashboard_stats: {
         Args: never
