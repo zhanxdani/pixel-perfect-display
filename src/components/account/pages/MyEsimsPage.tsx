@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Copy, Loader2, Smartphone } from "lucide-react";
+import { BookOpen, Copy, Loader2, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SectionTitle } from "@/components/account/EmptyState";
@@ -256,14 +256,24 @@ function ReadyBlock({ order }: { order: MyEsimOrder }) {
         ) : null}
         {expires ? <span>{t.expires.replace("{date}", expires)}</span> : null}
       </div>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="mt-4 inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-      >
-        {open ? t.hide : t.show}
-      </button>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+        >
+          {open ? t.hide : t.show}
+        </button>
+        <Link
+          to={routeTo(lang, "/esim")}
+          hash="guide"
+          className="inline-flex items-center gap-2 text-[15px] font-medium text-primary hover:underline"
+        >
+          <BookOpen className="h-4 w-4" aria-hidden />
+          {t.guideLink}
+        </Link>
+      </div>
       {open ? <Installation orderId={order.id} /> : null}
     </div>
   );

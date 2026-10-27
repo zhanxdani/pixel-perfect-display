@@ -28,7 +28,10 @@ export function EsimPage() {
   if (!destinations.data?.enabled) return <PlaceholderPage title={t.title} description={t.lead} />;
   return (
     <Suspense fallback={null}>
-      <EsimShop destinations={destinations.data.destinations} />
+      <EsimShop
+        destinations={destinations.data.destinations}
+        videoUrl={destinations.data.video_url}
+      />
     </Suspense>
   );
 }

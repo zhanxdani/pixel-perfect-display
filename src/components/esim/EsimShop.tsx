@@ -1,8 +1,9 @@
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, Check, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
+import { EsimGuide } from "@/components/esim/EsimGuide";
 import {
   Dialog,
   DialogContent,
@@ -19,13 +20,13 @@ import {
   destinationName,
   esimErrorText,
   formatUsd,
-  isCountryCode,
   packageTitle,
   useCreateEsimOrder,
   useEsimPackages,
   type EsimDestination,
   type EsimPackage,
 } from "@/lib/esim";
+import { CONTINENTS, continentOf, type Continent } from "@/lib/esimContinents";
 import { cn } from "@/lib/utils";
 
 const primaryButton =
@@ -34,10 +35,18 @@ const secondaryButton =
   "inline-flex h-12 w-full items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary";
 
 /**
- * /esim when sales are open (docs/extra.md): destinations → packages (?to=GE)
- * → an order. Guests are asked to sign in: the eSIM lives in the account.
+ * /esim when sales are open (docs/extra.md): destinations by continent
+ * (?part=europe) → packages (?to=GE) → an order, and below — how to use an
+ * eSIM, with the install video. Guests are asked to sign in: the eSIM lives
+ * in the account.
  */
-export function EsimShop({ destinations }: { destinations: EsimDestination[] }) {
+export function EsimShop({
+  destinations,
+  videoUrl,
+}: {
+  destinations: EsimDestination[];
+  videoUrl: string | null | undefined;
+}) {
   const dict = useT();
   const t = dict.esim.shop;
   const { to } = useSearch({ strict: false }) as { to?: string };
@@ -46,47 +55,52 @@ export function EsimShop({ destinations }: { destinations: EsimDestination[] }) 
       <header className="max-w-2xl">
         <h1 className="h1-display text-foreground">{dict.extra.esimPage.title}</h1>
         <p className="mt-5 text-[17px] text-muted-foreground">{t.lead}</p>
+        <a
+          href="#guide"
+          className="mt-4 inline-flex items-center gap-2 text-[15px] font-medium text-primary hover:underline"
+        >
+          <BookOpen className="h-4 w-4" aria-hidden />
+          {t.guide.title}
+        </a>
       </header>
-      <div className="mt-10">
+      <div className="mt-8 md:mt-10">
         {to ? <Packages code={to} /> : <Destinations list={destinations} />}
       </div>
-      <section aria-labelledby="esim-how" className="mt-14 max-w-3xl">
-        <h2 id="esim-how" className="h3-display text-foreground">
-          {t.howTitle}
-        </h2>
-        <ol className="mt-4 grid gap-3 md:grid-cols-3">
-          {[t.how1, t.how2, t.how3].map((step, i) => (
-            <li key={step} className="rounded-[16px] border border-border bg-card p-5 text-[15px]">
-              <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-secondary font-semibold text-primary">
-                {i + 1}
-              </span>
-              {step}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-4 text-[14px] text-muted-foreground">{t.compat}</p>
-      </section>
+      <EsimGuide videoUrl={videoUrl} />
     </div>
   );
 }
 
+type NamedDestination = EsimDestination & { name: string; continent: Continent };
+
 function Destinations({ list }: { list: EsimDestination[] }) {
   const lang = useLang();
   const t = useT().esim.shop;
+  const { part } = useSearch({ strict: false }) as { part?: Continent };
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const named = useMemo(
     () =>
       list
-        .map((d) => ({ ...d, name: destinationName(lang, d.code) }))
+        .map((d) => ({ ...d, name: destinationName(lang, d.code), continent: continentOf(d.code) }))
         .sort((a, b) => a.name.localeCompare(b.name, lang)),
     [list, lang],
   );
+  const byContinent = useMemo(() => {
+    const m = new Map<Continent, NamedDestination[]>();
+    for (const d of named) m.set(d.continent, [...(m.get(d.continent) ?? []), d]);
+    return m;
+  }, [named]);
+  const tabs = CONTINENTS.filter((c) => byContinent.has(c));
+  const current: Continent | undefined =
+    part && byContinent.has(part) ? part : byContinent.has("asia") ? "asia" : tabs[0];
+  const choose = (c: Continent) =>
+    void navigate({ to: routeTo(lang, "/esim"), search: { part: c }, replace: true });
+
   const q = query.trim().toLowerCase();
-  const shown = q
+  const found = q
     ? named.filter((d) => d.name.toLowerCase().includes(q) || d.code.toLowerCase() === q)
-    : named;
-  const countries = shown.filter((d) => isCountryCode(d.code));
-  const regions = shown.filter((d) => !isCountryCode(d.code));
+    : [];
 
   return (
     <div>
@@ -106,51 +120,88 @@ function Destinations({ list }: { list: EsimDestination[] }) {
           />
         </span>
       </label>
-      {shown.length === 0 ? (
-        <p className="mt-8 text-[15px] text-muted-foreground">{t.nothingFound}</p>
-      ) : null}
-      {[
-        { title: t.countries, items: countries },
-        { title: t.regions, items: regions },
-      ].map((group) =>
-        group.items.length ? (
-          <section key={group.title} className="mt-8">
-            <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {group.title}
-            </h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.items.map((d) => (
-                <li key={d.code}>
-                  <Link
-                    to={routeTo(lang, "/esim")}
-                    search={{ to: d.code }}
-                    className="flex items-center gap-4 rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-primary"
-                  >
-                    <span className="text-[28px] leading-none" aria-hidden>
-                      {destinationFlag(d.code)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold text-foreground">
-                        {d.name}
-                      </span>
-                      <span className="block text-[14px] text-muted-foreground">
-                        {count(lang, d.packages, UNIT_PACKAGE)}
-                        {d.countries > 1
-                          ? ` · ${t.coversCountries.replace("{count}", countriesCount(lang, d.countries))}`
-                          : ""}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-[15px] font-semibold text-primary">
-                      {t.from.replace("{price}", formatUsd(d.from_usd))}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null,
+
+      {q ? (
+        found.length === 0 ? (
+          <p className="mt-6 text-[15px] text-muted-foreground">{t.nothingFound}</p>
+        ) : (
+          <Tiles items={found} withContinent />
+        )
+      ) : (
+        <>
+          <div role="tablist" aria-label={t.continentsLabel} className="mt-6 flex flex-wrap gap-2">
+            {tabs.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={c === current}
+                onClick={() => choose(c)}
+                className={cn(
+                  "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-semibold transition-colors duration-150",
+                  c === current
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:border-primary",
+                )}
+              >
+                {t.continents[c]}
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    c === current ? "opacity-80" : "text-muted-foreground",
+                  )}
+                >
+                  {byContinent.get(c)!.length}
+                </span>
+              </button>
+            ))}
+          </div>
+          {current ? <Tiles items={byContinent.get(current)!} /> : null}
+        </>
       )}
     </div>
+  );
+}
+
+/** Destinations as compact tiles: two in a row on phones, long names on two lines. */
+function Tiles({
+  items,
+  withContinent = false,
+}: {
+  items: NamedDestination[];
+  withContinent?: boolean;
+}) {
+  const lang = useLang();
+  const t = useT().esim.shop;
+  return (
+    <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+      {items.map((d) => (
+        <li key={d.code} className="min-w-0">
+          <Link
+            to={routeTo(lang, "/esim")}
+            search={{ to: d.code }}
+            className="flex h-full min-w-0 flex-col gap-1 rounded-[14px] border border-border bg-card p-3 shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-primary sm:p-4"
+          >
+            <span className="text-[24px] leading-none" aria-hidden>
+              {destinationFlag(d.code)}
+            </span>
+            <span className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
+              {d.name}
+            </span>
+            <span className="truncate text-[13px] text-muted-foreground">
+              {withContinent
+                ? t.continents[d.continent]
+                : d.countries > 1
+                  ? t.coversCountries.replace("{count}", countriesCount(lang, d.countries))
+                  : count(lang, d.packages, UNIT_PACKAGE)}
+            </span>
+            <span className="mt-auto pt-1 text-[14px] font-semibold text-primary">
+              {t.from.replace("{price}", formatUsd(d.from_usd))}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -165,6 +216,7 @@ function Packages({ code }: { code: string }) {
     <div>
       <Link
         to={routeTo(lang, "/esim")}
+        search={{ part: continentOf(code) }}
         className="inline-flex items-center gap-2 text-[15px] font-medium text-primary hover:underline"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />

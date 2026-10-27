@@ -18,14 +18,17 @@ const noInstallPrompt = (page: Page) =>
 
 test.describe.configure({ mode: "serial" });
 
+const CLOSED =
+  "sales_enabled = false, markup_percent = 0, payment_instructions_ru = null, install_video_url = null";
+
 test.beforeAll(async () => {
-  await resetEsim("sales_enabled = false, markup_percent = 0, payment_instructions_ru = null");
+  await resetEsim(CLOSED);
   await runWorker(); // the catalogue and the balance
 });
 
 // Sales closed again for the specs after this one (/esim «в разработке»).
 test.afterAll(async () => {
-  await resetEsim("sales_enabled = false, markup_percent = 0, payment_instructions_ru = null");
+  await resetEsim(CLOSED);
 });
 
 test("closed sales: «в разработке»; the admin opens them in /admin/esim", async ({ page }) => {
@@ -52,14 +55,30 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {
   await open(page, "/esim");
   await expect(page.getByRole("heading", { level: 1, name: "eSIM Travel" })).toBeVisible();
-  await page.getByPlaceholder("Страна или регион").fill("груз");
+  // By continents, Asia first; packages for several countries have their own tab.
+  const tabs = page.getByRole("tablist", { name: "Части света" });
+  await expect(tabs.getByRole("tab")).toHaveText([/^Азия\s*1$/, /^Несколько стран\s*1$/]);
+  await expect(tabs.getByRole("tab", { name: /Азия/ })).toHaveAttribute("aria-selected", "true");
   const georgia = page.getByRole("link", { name: /Грузия/ });
+  const europe = page.getByRole("link", { name: /Европа/ });
   await expect(georgia).toContainText("от $2.34");
-  await expect(page.getByRole("link", { name: /Европа/ })).toHaveCount(0);
+  await expect(europe).toHaveCount(0);
   await shot(page, "shop-destinations");
+  await tabs.getByRole("tab", { name: /Несколько стран/ }).click();
+  await expect(page).toHaveURL(/\/esim\?part=regions$/);
+  await expect(europe).toContainText("Работает в 5 странах");
+  await expect(georgia).toHaveCount(0);
+  // The search looks through every continent.
+  await page.getByPlaceholder("Страна или регион").fill("груз");
+  await expect(georgia).toContainText("Азия");
+  await expect(europe).toHaveCount(0);
   await georgia.click();
   await expect(page).toHaveURL(/\/esim\?to=GE$/);
   await expect(page.getByRole("heading", { name: "eSIM: Грузия" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Все страны" })).toHaveAttribute(
+    "href",
+    /\/esim\?part=asia$/,
+  );
   // Its own packages first, then the regional one; the price with the markup.
   const cards = page.locator("article");
   await expect(cards).toHaveCount(3);
@@ -74,6 +93,48 @@ test("a guest picks Georgia and is asked to sign in", async ({ page }) => {
     "href",
     /redirect=%2Fesim%3Fto%3DGE/,
   );
+});
+
+test("the guide for first-timers and the install video from /admin/esim", async ({ page }) => {
+  await page.route("https://www.youtube-nocookie.com/**", (route) => route.abort());
+  await open(page, "/esim");
+  const guide = page.locator("#guide");
+  await expect(guide.getByRole("heading", { name: "Как пользоваться eSIM" })).toBeVisible();
+  // Folded: the page stays short.
+  const iphone = guide.getByRole("button", { name: "Как установить на iPhone" });
+  await expect(iphone).toHaveAttribute("aria-expanded", "false");
+  await expect(guide.getByText(/Добавить eSIM → Использовать QR-код/)).toHaveCount(0);
+  await iphone.click();
+  await expect(guide.getByText(/Добавить eSIM → Использовать QR-код/)).toBeVisible();
+  // No video yet: its place.
+  await expect(guide.getByText("Здесь появится видео с установкой eSIM")).toBeVisible();
+
+  // The admin adds a YouTube video; a link from elsewhere is refused.
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin/esim");
+  const video = page.getByLabel("Видео «Как установить eSIM»");
+  await video.fill("https://vimeo.com/123");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(
+    page.getByText("Видео — файл MP4, загруженный здесь, или ссылка на YouTube"),
+  ).toBeVisible();
+  await video.fill("https://youtu.be/dQw4w9WgXcQ");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByText("Сохранено")).toBeVisible();
+
+  // YouTube loads only on «Смотреть видео».
+  await open(page, "/esim");
+  await expect(guide.locator("iframe")).toHaveCount(0);
+  await guide.getByRole("button", { name: "Смотреть видео" }).click();
+  await expect(guide.locator("iframe")).toHaveAttribute(
+    "src",
+    "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0",
+  );
+  // An uploaded MP4 plays on the page.
+  sql(`update public.esim_settings set install_video_url = '/e2e/install.mp4' where id`);
+  await page.reload();
+  await expect(guide.locator("video")).toHaveAttribute("src", "/e2e/install.mp4");
+  sql(`update public.esim_settings set install_video_url = null where id`);
 });
 
 test("the buyer orders, pays, and installs the eSIM from «Мои eSIM»", async ({ page, context }) => {
@@ -165,5 +226,35 @@ test.describe("phone", () => {
     await expect(page).toHaveURL(/\/account\/esim$/);
     await expect(page.locator("article").first()).toContainText("Готова");
     await shot(page, "my-phone");
+    // The step-by-step guide on /esim, scrolled to.
+    await page.getByRole("link", { name: "Подробная инструкция и видео" }).first().click();
+    await expect(page).toHaveURL(/\/esim#guide$/);
+    await expect(page.getByRole("heading", { name: "Как пользоваться eSIM" })).toBeInViewport();
+  });
+
+  test("nothing sticks out of a 360px screen", async ({ page }) => {
+    await noInstallPrompt(page);
+    await page.setViewportSize({ width: 360, height: 740 });
+    const fits = () =>
+      page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const out = Array.from(document.querySelectorAll("main a, main button, main input"))
+          .map((el) => [el, el.getBoundingClientRect()] as const)
+          .filter(([, b]) => b.width > 1 && (b.right > vw + 0.5 || b.left < -0.5))
+          .map(([el]) => el.textContent?.trim());
+        return { wide: document.documentElement.scrollWidth > vw, out };
+      });
+    await open(page, "/esim");
+    const folded = page.locator("#guide button[aria-expanded=false]");
+    while (await folded.count()) await folded.first().click();
+    expect(await fits()).toEqual({ wide: false, out: [] });
+    await open(page, "/esim?to=GE");
+    await expect(page.locator("article")).toHaveCount(3);
+    expect(await fits()).toEqual({ wide: false, out: [] });
+    await signIn(page, "aigul@e2e.kg");
+    await open(page, "/account/esim");
+    await page.locator("article").first().getByRole("button", { name: "Показать QR-код" }).click();
+    await expect(page.getByRole("img", { name: "Установка eSIM" })).toBeVisible();
+    expect(await fits()).toEqual({ wide: false, out: [] });
   });
 });

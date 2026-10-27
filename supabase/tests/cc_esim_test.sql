@@ -1,6 +1,7 @@
 -- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql (part 1,
--- applied as drizzle/migrations/0020 + 0021) and drizzle/migrations/
--- 0022_cc_esim_functions.sql (part 2) — docs/extra.md. TransitPay's answers
+-- applied as drizzle/migrations/0020 + 0021), drizzle/migrations/
+-- 0022_cc_esim_functions.sql (part 2) and 20261027150000_cc_esim_video.sql —
+-- docs/extra.md. TransitPay's answers
 -- are the examples of its documentation.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_esim_test.sql
@@ -122,7 +123,8 @@ select pg_temp.check_error($q$select * from public.esim_orders$q$, 'permission d
   '1) a guest cannot read the orders');
 select pg_temp.check_error($q$select * from public.esim_packages$q$, 'permission denied',
   '1) a guest cannot read the packages table (our cost is in it)');
-select pg_temp.check(public.esim_destinations() = '{"enabled": false, "destinations": []}',
+select pg_temp.check((select v -> 'enabled' = 'false'::jsonb and v -> 'destinations' = '[]'::jsonb
+  from (select public.esim_destinations() as v) x),
   '1) a guest sees that sales are closed');
 select pg_temp.check_error($q$select public.esim_create_order(gen_random_uuid())$q$, 'permission denied',
   '1) a guest cannot order');
@@ -571,5 +573,35 @@ select pg_temp.act_as_system();
 update public.esim_settings set last_run_at = now() - interval '11 seconds' where id;
 select pg_temp.act_as('fe000000-0000-0000-0000-000000000002');
 select pg_temp.check(public.esim_worker_ping(), '15) after 10 seconds — again');
+
+-- ---------- 16. the install video (20261027150000_cc_esim_video.sql) ----------
+select pg_temp.act_as_system();
+insert into storage.objects (bucket_id, name, owner, metadata) values
+  ('site-media', 'esim/install.mp4', 'fe000000-0000-0000-0000-000000000001', '{"mimetype": "video/mp4", "size": 9000000}'),
+  ('site-media', 'esim/huge.mp4', 'fe000000-0000-0000-0000-000000000001', '{"mimetype": "video/mp4", "size": 20000000}');
+select pg_temp.act_as('fe000000-0000-0000-0000-000000000001');
+select pg_temp.check_error($q$select public.admin_esim_save_settings(
+  (select jsonb_build_object('sales_enabled', true, 'payment_instructions_ru', 'МБанк', 'install_video_url', 'https://vimeo.com/123'))
+)$q$, 'esim_invalid_video', '16) only an uploaded MP4 or a YouTube link');
+select pg_temp.check_error($q$select public.admin_esim_save_settings(jsonb_build_object('sales_enabled', true,
+  'payment_instructions_ru', 'МБанк',
+  'install_video_url', 'https://example.supabase.co/storage/v1/object/public/site-media/esim/huge.mp4'))$q$,
+  'site_media_too_large', '16) an MP4 up to 15 MB');
+select public.admin_esim_save_settings(jsonb_build_object('sales_enabled', true, 'payment_instructions_ru', 'МБанк',
+  'install_video_url', ' https://youtu.be/dQw4w9WgXcQ '));
+select pg_temp.check((public.admin_esim_overview() ->> 'install_video_url') = 'https://youtu.be/dQw4w9WgXcQ',
+  '16) a YouTube link is saved, trimmed');
+select public.admin_esim_save_settings(jsonb_build_object('sales_enabled', true, 'payment_instructions_ru', 'МБанк'));
+select pg_temp.check((public.admin_esim_overview() ->> 'install_video_url') = 'https://youtu.be/dQw4w9WgXcQ',
+  '16) saving without the field keeps the video');
+select public.admin_esim_save_settings(jsonb_build_object('sales_enabled', true, 'payment_instructions_ru', 'МБанк',
+  'install_video_url', 'https://example.supabase.co/storage/v1/object/public/site-media/esim/install.mp4'));
+select pg_temp.act_as_anon();
+select pg_temp.check(public.esim_destinations() ->> 'video_url' like '%/site-media/esim/install.mp4',
+  '16) /esim gets the uploaded MP4');
+select pg_temp.act_as('fe000000-0000-0000-0000-000000000001');
+select public.admin_esim_save_settings(jsonb_build_object('sales_enabled', true, 'payment_instructions_ru', 'МБанк',
+  'install_video_url', ''));
+select pg_temp.check(public.admin_esim_overview() -> 'install_video_url' = 'null'::jsonb, '16) an empty field removes it');
 
 rollback;
