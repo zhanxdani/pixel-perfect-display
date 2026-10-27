@@ -27,6 +27,7 @@ import {
   formatUsd,
   kickEsimWorker,
   uploadEsimQr,
+  uploadEsimVideo,
   useAdminEsimOrders,
   useAdminEsimOverview,
   useCancelEsim,
@@ -516,9 +517,11 @@ function Settings({ o }: { o: AdminEsimOverview }) {
     payment_instructions_en: o.payment_instructions_en ?? "",
     payment_instructions_ky: o.payment_instructions_ky ?? "",
     payment_qr_url: o.payment_qr_url ?? "",
+    install_video_url: o.install_video_url ?? "",
   });
   const [form, setForm] = useState(initial);
   const [uploading, setUploading] = useState(false);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
   const set = <K extends keyof ReturnType<typeof initial>>(
     k: K,
     v: ReturnType<typeof initial>[K],
@@ -533,6 +536,22 @@ function Settings({ o }: { o: AdminEsimOverview }) {
       toast.error(errorMessage(e));
     } finally {
       setUploading(false);
+    }
+  };
+
+  const onVideo = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.type !== "video/mp4" || file.size > 15 * 1024 * 1024) {
+      toast.error(t.videoFileError);
+      return;
+    }
+    setVideoProgress(0);
+    try {
+      set("install_video_url", await uploadEsimVideo(file, setVideoProgress));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setVideoProgress(null);
     }
   };
 
@@ -653,13 +672,52 @@ function Settings({ o }: { o: AdminEsimOverview }) {
               ) : null}
             </div>
           </div>
+          <div>
+            <label className="block">
+              <span className="text-[13px] font-semibold text-foreground">{t.video}</span>
+              <input
+                value={form.install_video_url}
+                onChange={(e) => set("install_video_url", e.target.value)}
+                placeholder="https://youtu.be/…"
+                className={cn(field, "mt-1 h-10")}
+              />
+            </label>
+            <span className="mt-1 block text-[12px] text-muted-foreground">{t.videoHint}</span>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <label className={cn(secondary, "cursor-pointer")}>
+                {videoProgress !== null ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="h-4 w-4" />
+                )}
+                {videoProgress !== null ? `${videoProgress}%` : t.videoUpload}
+                <input
+                  type="file"
+                  accept="video/mp4"
+                  className="sr-only"
+                  disabled={videoProgress !== null}
+                  onChange={(e) => void onVideo(e.target.files?.[0])}
+                />
+              </label>
+              {form.install_video_url ? (
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => set("install_video_url", "")}
+                >
+                  <X className="h-4 w-4" />
+                  {t.qrRemove}
+                </button>
+              ) : null}
+            </div>
+          </div>
         </div>
       </div>
       <div className="mt-5 flex justify-end">
         <button
           type="button"
           className={primary}
-          disabled={save.isPending || uploading}
+          disabled={save.isPending || uploading || videoProgress !== null}
           onClick={submit}
         >
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

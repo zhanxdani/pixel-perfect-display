@@ -4,6 +4,7 @@ import { type SiteLang, UNITS, count, type Unit } from "@/i18n";
 import { dbErrorByCode } from "@/i18n/errors";
 import { errorText } from "@/lib/errors";
 import { uploadSiteMedia } from "@/lib/livingHome";
+import { isContinent, type Continent } from "@/lib/esimContinents";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
 
 /*
@@ -88,9 +89,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 /* ---------------- Search params of /esim ---------------- */
 
 /** /esim?to=GE — the chosen country or region. */
-export const validateEsimSearch = (search: Record<string, unknown>): { to?: string } => {
+/** /esim?to=GE — the chosen country or region; /esim?part=europe — the continent shown. */
+export const validateEsimSearch = (
+  search: Record<string, unknown>,
+): { to?: string; part?: Continent } => {
   const to = search["to"];
-  return typeof to === "string" && /^[A-Za-z_]{2,40}$/.test(to) ? { to: to.toUpperCase() } : {};
+  const part = search["part"];
+  return {
+    ...(typeof to === "string" && /^[A-Za-z_]{2,40}$/.test(to) ? { to: to.toUpperCase() } : {}),
+    ...(isContinent(part) ? { part } : {}),
+  };
 };
 
 /* ---------------- Names, flags, volumes ---------------- */
@@ -220,7 +228,10 @@ export function useEsimDestinations() {
   return useQuery({
     queryKey: ["esim", "destinations"],
     staleTime: 5 * 60_000,
-    queryFn: () => rpc<{ enabled: boolean; destinations: EsimDestination[] }>("esim_destinations"),
+    queryFn: () =>
+      rpc<{ enabled: boolean; destinations: EsimDestination[]; video_url?: string | null }>(
+        "esim_destinations",
+      ),
   });
 }
 
@@ -306,6 +317,7 @@ export type AdminEsimOverview = {
   payment_instructions_en: string | null;
   payment_instructions_ky: string | null;
   payment_qr_url: string | null;
+  install_video_url: string | null;
   paused_reason: string | null;
   paused_at: string | null;
   /** When the worker last started (the site starts it: kickEsimWorker). */
@@ -413,6 +425,8 @@ export type EsimSettingsPayload = {
   payment_instructions_en: string;
   payment_instructions_ky: string;
   payment_qr_url: string;
+  /** An MP4 in site-media/esim/ or a YouTube link; empty — none. */
+  install_video_url: string;
 };
 
 export const useSaveEsimSettings = () =>
@@ -440,4 +454,18 @@ export const useRefreshEsim = () => useAdminEsimMutation(() => rpc("admin_esim_r
 export async function uploadEsimQr(file: File): Promise<string> {
   const blob = await preparePhoto(file, 1200, "image/png");
   return uploadSiteMedia(blob, "esim");
+}
+
+/** The install video: an MP4 up to 15 MB in site-media/esim/ (admin_esim_save_settings checks it). */
+export async function uploadEsimVideo(file: File, onProgress: (percent: number) => void) {
+  return uploadSiteMedia(file, "esim", onProgress);
+}
+
+/** A YouTube link → its video id (for a privacy-enhanced embed); null for anything else. */
+export function youtubeId(url: string): string | null {
+  const m =
+    /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(
+      url.trim(),
+    );
+  return m ? m[1]! : null;
 }
