@@ -10,13 +10,18 @@
 //   /api/v1/account[/operations]   balance; Reserve, Capture, Release
 //   /resend/emails                 Resend: keeps the email
 //   /__mock/reset, /__mock/scenario, /__mock/state   control for the tests
-// Every TransitPay request must carry X-Api-Key = E2E_TRANSITPAY_KEY.
+// Every TransitPay request must carry X-Api-Key = E2E_TRANSITPAY_KEY (run.sh
+// makes a random one each run).
 // No dependencies: plain Node.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.E2E_TRANSITPAY_PORT ?? 54335);
-const API_KEY = process.env.E2E_TRANSITPAY_KEY ?? "tp_e2e_key";
+const API_KEY = process.env.E2E_TRANSITPAY_KEY;
+if (!API_KEY) {
+  console.error("E2E_TRANSITPAY_KEY is required (e2e/run.sh sets it)");
+  process.exit(1);
+}
 
 const PACKAGES = () => [
   {

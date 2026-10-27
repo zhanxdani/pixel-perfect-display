@@ -26,7 +26,8 @@ export E2E_SUPABASE_URL="http://127.0.0.1:${E2E_SUPABASE_PORT}"
 # The TransitPay and Resend stand-in for eSIM (support/transitpay-mock.mjs).
 export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-54335}"
 export E2E_TRANSITPAY_URL="http://127.0.0.1:${E2E_TRANSITPAY_PORT}"
-export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-tp_e2e_key}"
+# A new random key each run: the stand-in accepts only it.
+export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write(require("node:crypto").randomBytes(16).toString("hex"))')}"
 POSTGREST_BIN="${E2E_POSTGREST_BIN:-postgrest}"
 LOGS="${E2E_LOGS:-$(mktemp -d)}"
 export E2E_LOGS="$LOGS"

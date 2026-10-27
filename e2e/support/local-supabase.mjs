@@ -563,7 +563,7 @@ async function loadFunctions() {
     SUPABASE_SERVICE_ROLE_KEY: signJwt({ role: "service_role", iss: "e2e", exp: 4102444800 }),
     SUPABASE_ANON_KEY: ANON_JWT,
     TRANSITPAY_BASE_URL: `${mock}/api/v1`,
-    TRANSITPAY_API_KEY: process.env.E2E_TRANSITPAY_KEY ?? "tp_e2e_key",
+    TRANSITPAY_API_KEY: process.env.E2E_TRANSITPAY_KEY ?? "",
     TRANSITPAY_TIMEOUT_MS: "1500",
     ESIM_DATA_KEY: E2E_ESIM_DATA_KEY,
     ESIM_TIME_BUDGET_MS: "2500",
