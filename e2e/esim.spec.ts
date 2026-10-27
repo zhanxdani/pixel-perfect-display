@@ -102,7 +102,10 @@ test("the buyer orders, pays, and installs the eSIM from «Мои eSIM»", async
   await admin.getByLabel("Заметка (как и когда оплатили)").fill("МБанк, 12:40");
   await admin.getByRole("button", { name: "Подтвердить" }).click();
   await expect(admin.getByRole("dialog")).toHaveCount(0);
-  expect(sql(`select status from public.esim_orders where id = '${id}'`)).toBe("paid");
+  // «Оплачено» starts the worker at once: the order may already be at TransitPay.
+  expect(["paid", "sent"]).toContain(
+    sql(`select status from public.esim_orders where id = '${id}'`),
+  );
   await admin.close();
 
   // The worker: package check and order, Processing, Issued.

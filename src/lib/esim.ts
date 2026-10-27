@@ -252,11 +252,22 @@ export function useMyEsimOrders(enabled = true) {
   });
 }
 
+/**
+ * Asks the worker esim-orders to run now (docs/extra.md, «Фон»): there is no
+ * schedule, the site starts it. The server lets one run start every 10 s;
+ * a failed request changes nothing, so it is never reported.
+ */
+export function kickEsimWorker() {
+  void supabase.functions.invoke("esim-orders", { body: {} }).catch(() => {});
+}
+
 export function useCreateEsimOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (packageId: string) =>
       rpc<string>("esim_create_order", { p_package_id: packageId }),
+    // The team's email about the new order goes with the next run.
+    onSuccess: kickEsimWorker,
     onSettled: () => void qc.invalidateQueries({ queryKey: myEsimOrdersKey }),
   });
 }
@@ -297,8 +308,8 @@ export type AdminEsimOverview = {
   payment_qr_url: string | null;
   paused_reason: string | null;
   paused_at: string | null;
-  /** pg_cron runs the worker (the job is created outside migrations). */
-  schedule_ok: boolean;
+  /** When the worker last started (the site starts it: kickEsimWorker). */
+  last_run_at: string | null;
   balance_usd: number | null;
   reserved_usd: number | null;
   available_usd: number | null;
@@ -383,10 +394,12 @@ export function useAdminEsimWaiting() {
   });
 }
 
-function useAdminEsimMutation<A>(fn: (args: A) => Promise<unknown>) {
+/** `kick`: the action gives the worker something to do — start it at once. */
+function useAdminEsimMutation<A>(fn: (args: A) => Promise<unknown>, kick = false) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
+    ...(kick ? { onSuccess: kickEsimWorker } : {}),
     onSettled: () => void qc.invalidateQueries({ queryKey: adminEsimKey }),
   });
 }
@@ -405,21 +418,23 @@ export type EsimSettingsPayload = {
 export const useSaveEsimSettings = () =>
   useAdminEsimMutation((p: EsimSettingsPayload) => rpc("admin_esim_save_settings", { p_data: p }));
 export const useMarkEsimPaid = () =>
-  useAdminEsimMutation((a: { id: string; note: string }) =>
-    rpc("admin_esim_mark_paid", { p_id: a.id, p_note: a.note.trim() || null }),
+  useAdminEsimMutation(
+    (a: { id: string; note: string }) =>
+      rpc("admin_esim_mark_paid", { p_id: a.id, p_note: a.note.trim() || null }),
+    true,
   );
 export const useCancelEsim = () =>
   useAdminEsimMutation((a: { id: string; note: string }) =>
     rpc("admin_esim_cancel", { p_id: a.id, p_note: a.note.trim() || null }),
   );
 export const useResendEsim = () =>
-  useAdminEsimMutation((id: string) => rpc("admin_esim_resend", { p_id: id }));
+  useAdminEsimMutation((id: string) => rpc("admin_esim_resend", { p_id: id }), true);
 export const useMarkEsimRefunded = () =>
   useAdminEsimMutation((a: { id: string; note: string }) =>
     rpc("admin_esim_mark_refunded", { p_id: a.id, p_note: a.note.trim() || null }),
   );
-export const useResumeEsim = () => useAdminEsimMutation(() => rpc("admin_esim_resume"));
-export const useRefreshEsim = () => useAdminEsimMutation(() => rpc("admin_esim_refresh"));
+export const useResumeEsim = () => useAdminEsimMutation(() => rpc("admin_esim_resume"), true);
+export const useRefreshEsim = () => useAdminEsimMutation(() => rpc("admin_esim_refresh"), true);
 
 /** The payment QR: a picture in site-media/esim/ (admin_esim_save_settings checks it). */
 export async function uploadEsimQr(file: File): Promise<string> {

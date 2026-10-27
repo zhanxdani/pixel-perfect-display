@@ -1,6 +1,9 @@
 // Edge Function esim-orders: the eSIM worker (docs/extra.md, «eSIM Travel»).
-// pg_cron calls it every minute through pg_net (esim_kick(), header
-// x-cron-secret), and right after an admin marks an order paid. One run:
+// Started by the site: pages of signed-in visitors ask for a run (a new
+// order, an order being prepared, /admin/esim every 30 s and after each
+// action) — esim_worker_ping() lets one start every 10 s. An outside
+// scheduler may call it too, with the header x-cron-secret. pg_cron is not
+// used: Lovable refuses HTTP jobs in migrations and every-minute jobs. One run:
 //   1. the catalogue, when due (4 times a day) — GET /esim/packages;
 //   2. the balance, when due (every 15 minutes) — GET /account, operations;
 //   3. orders, for up to 50 s: paid ones — the package check, then POST
@@ -16,7 +19,8 @@
 // Secrets: TRANSITPAY_API_KEY, ESIM_DATA_KEY (a random string, 32+ characters), RESEND_API_KEY,
 // EMAIL_FROM. Optional: TRANSITPAY_BASE_URL (tests: a mock server),
 // TRANSITPAY_TIMEOUT_MS, ESIM_TIME_BUDGET_MS, RESEND_API_URL, RESEND_RPS.
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by
+// Supabase.
 
 import { dataKeyOk, sealInstallation } from "../_shared/esim-crypto.ts";
 import {
@@ -40,6 +44,7 @@ const deno = (
 const env = (name: string) => deno.env.get(name) ?? "";
 const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+const ANON_KEY = env("SUPABASE_ANON_KEY");
 const TP_KEY = env("TRANSITPAY_API_KEY");
 const DATA_KEY = env("ESIM_DATA_KEY");
 const RESEND_API_KEY = env("RESEND_API_KEY");
@@ -54,10 +59,17 @@ const tp = transitPay({
   timeoutMs: Number(env("TRANSITPAY_TIMEOUT_MS") || "20000") || 20_000,
 });
 
+// Pages of the site call it from the browser.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: { ...CORS, "content-type": "application/json; charset=utf-8" },
   });
 
 async function db(path: string, init: RequestInit = {}) {
@@ -355,18 +367,51 @@ async function cronSecret(): Promise<string | null> {
   return rows[0]?.cron_secret ?? null;
 }
 
+/**
+ * A signed-in visitor's page asks for a run: esim_worker_ping() as that
+ * visitor. true — run, false — one started less than 10 s ago, null — not
+ * signed in.
+ */
+async function visitorMayRun(req: Request, bearer: string): Promise<boolean | null> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/esim_worker_ping`, {
+    method: "POST",
+    headers: {
+      apikey: req.headers.get("apikey") || ANON_KEY,
+      authorization: `Bearer ${bearer}`,
+      "content-type": "application/json",
+    },
+    body: "{}",
+  });
+  if (!res.ok) return null;
+  return (await res.json()) === true;
+}
+
 deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const secret = req.headers.get("x-cron-secret");
-  const allowed =
+  const trusted =
     (!!SERVICE_KEY && bearer === SERVICE_KEY) || (!!secret && secret === (await cronSecret()));
-  if (!allowed) return json(401, { error: "unauthorized" });
-
-  try {
-    return json(200, await run());
-  } catch (e) {
-    console.error(`[esim] run failed: ${e instanceof Error ? e.message.slice(0, 300) : "error"}`);
-    return json(500, { error: "run failed" });
+  if (trusted) {
+    await rpc("esim_mark_run");
+  } else {
+    const may = bearer ? await visitorMayRun(req, bearer) : null;
+    if (may === null) return json(401, { error: "unauthorized" });
+    if (!may) return json(200, { skipped: true });
   }
+
+  const work = run().catch((e: unknown) => {
+    console.error(`[esim] run failed: ${e instanceof Error ? e.message.slice(0, 300) : "error"}`);
+    return null;
+  });
+  // A visitor's page does not wait: on Supabase the run goes on after the answer.
+  const edge = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } })
+    .EdgeRuntime;
+  if (!trusted && edge?.waitUntil) {
+    edge.waitUntil(work);
+    return json(202, { started: true });
+  }
+  const report = await work;
+  return report ? json(200, report) : json(500, { error: "run failed" });
 });

@@ -232,6 +232,32 @@ test("Failed and NeedsReview: Failed returns the money; NeedsReview waits, then 
   expect(order(review).status).toBe("issued");
 });
 
+test("the site starts the worker: a signed-in visitor, once every 10 seconds; not a guest", async () => {
+  sql("update public.esim_settings set last_run_at = null where id");
+  const ping = async (bearer: string | null) =>
+    fetch(`${SUPABASE_URL}/functions/v1/esim-orders`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: "{}",
+    });
+  const buyer = await token(BUYER);
+  const first = await ping(buyer);
+  expect(first.status).toBe(200);
+  expect(await first.json()).toHaveProperty("orders");
+  const second = await ping(buyer);
+  expect(await second.json()).toEqual({ skipped: true });
+  expect((await ping(null)).status).toBe(401);
+  expect((await ping("not-a-token")).status).toBe(401);
+  // The pages call it from the browser.
+  const preflight = await fetch(`${SUPABASE_URL}/functions/v1/esim-orders`, {
+    method: "OPTIONS",
+  });
+  expect(preflight.status).toBe(204);
+});
+
 test("a revoked key (401): every request stops, the team is told, «Возобновить» starts again", async () => {
   await mock("/__mock/scenario", { unauthorized: true });
   const id = await paidOrder();

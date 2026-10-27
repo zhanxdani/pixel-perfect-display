@@ -1,5 +1,5 @@
--- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql
--- (docs/extra.md). TransitPay's answers are the examples of its documentation.
+-- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql (part 1)
+-- and 20261027130000_cc_esim_functions.sql (part 2) — docs/extra.md. TransitPay's answers are the examples of its documentation.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_esim_test.sql
 --
@@ -102,8 +102,10 @@ grant all on ids to authenticated, anon, service_role;
 
 -- ---------- 0. the migration ----------
 select pg_temp.check((select markup_percent from public.esim_settings) = 40, '0) the owner''s markup to start with: 40 %');
-select pg_temp.check(not public.esim_schedule_ok(),
-  '0) the migration creates no cron job (Lovable refuses HTTP jobs in migrations)');
+select pg_temp.check(not exists (select 1 from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname like 'esim%'
+      and (p.prosrc ~ 'net\.http' or p.prosrc ~ 'cron\.')),
+  '0) no eSIM function makes HTTP calls or touches pg_cron (Lovable refuses both)');
 select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.esim_settings'::regclass, 'public.esim_packages'::regclass,
@@ -509,9 +511,9 @@ select pg_temp.act_as('fe000000-0000-0000-0000-000000000001');
 select pg_temp.check((select (v -> 'counts' ->> 'issued')::int = 1 and (v -> 'counts' ->> 'refunded')::int = 1
     and (v ->> 'packages_available')::int = 2 and (v ->> 'available_usd')::numeric = 300
     and v -> 'admin_emails' = '["esim-admin@test.kg"]' and not (v ? 'cron_secret')
-    and (v -> 'schedule_ok') = 'false'::jsonb
+    and v ? 'last_run_at'
   from (select public.admin_esim_overview() as v) x),
-  '13) the overview: counts, catalogue, balance, no cron secret; no pg_cron job here — schedule_ok false');
+  '13) the overview: counts, catalogue, balance, last run, no cron secret');
 select pg_temp.act_as_system();
 create temp table num as select number::text as n from public.esim_orders where id = (select id from ids where name = 'a');
 grant select on num to authenticated;
@@ -552,9 +554,20 @@ select pg_temp.check((select hold_reason = 'price_increased' and last_error = 'p
   and (select not is_available and cost_usd = 1.95 from public.esim_packages where code = 'GE_1GB_7D'),
   '14) the reason is kept; the catalogue row is updated from the answer');
 
--- ---------- 15. the schedule ----------
+-- ---------- 15. starting the worker from the site ----------
 select pg_temp.act_as_system();
-select public.esim_kick();
-select pg_temp.check(true, '15) esim_kick without pg_net does nothing and fails nothing');
+update public.esim_settings set last_run_at = null where id;
+select pg_temp.act_as_anon();
+select pg_temp.check_error($q$select public.esim_worker_ping()$q$, 'permission denied',
+  '15) a guest cannot start the worker');
+select pg_temp.act_as('fe000000-0000-0000-0000-000000000003');
+select pg_temp.check(public.esim_worker_ping(), '15) a signed-in visitor starts it');
+select pg_temp.check(not public.esim_worker_ping(), '15) not again within 10 seconds');
+select pg_temp.check_error($q$select public.esim_mark_run()$q$, 'permission denied',
+  '15) only the worker marks its own runs');
+select pg_temp.act_as_system();
+update public.esim_settings set last_run_at = now() - interval '11 seconds' where id;
+select pg_temp.act_as('fe000000-0000-0000-0000-000000000002');
+select pg_temp.check(public.esim_worker_ping(), '15) after 10 seconds — again');
 
 rollback;
