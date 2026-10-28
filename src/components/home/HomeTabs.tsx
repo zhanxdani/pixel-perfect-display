@@ -98,21 +98,6 @@ export function HomeTabs({
   const current = keys.includes(selected) ? selected : first;
   const visible = keys.includes(shown) ? shown : current;
 
-  // The remembered tab, once it exists (a block's tabs may come after hydration).
-  // Before the pill is measured, so it does not slide there on load.
-  useLayoutEffect(() => {
-    if (restored.current || userChose.current) return;
-    const stored = readStored(storageKey);
-    if (stored && keys.includes(stored)) {
-      restored.current = true;
-      if (stored !== current) {
-        setSelected(stored);
-        setShown(stored);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keysId stands for keys
-  }, [keysId, storageKey]);
-
   // The solid pill under the chosen tab: its place and width from the tab itself.
   const measure = useCallback(() => {
     const el = triggers.current.get(current);
@@ -123,7 +108,24 @@ export function HomeTabs({
         : { x: el.offsetLeft, w: el.offsetWidth },
     );
   }, [current]);
-  useLayoutEffect(measure, [measure, keysId]);
+
+  // The remembered tab first, once it exists (a block's tabs may come after
+  // hydration); only then the pill is placed, so it never slides there on load.
+  useLayoutEffect(() => {
+    if (!restored.current && !userChose.current) {
+      const stored = readStored(storageKey);
+      if (stored && keys.includes(stored)) {
+        restored.current = true;
+        if (stored !== current) {
+          setSelected(stored);
+          setShown(stored);
+          return;
+        }
+      }
+    }
+    measure();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keysId stands for keys
+  }, [measure, keysId, storageKey]);
   useEffect(() => {
     const list = listRef.current;
     if (!list || typeof ResizeObserver === "undefined") return;

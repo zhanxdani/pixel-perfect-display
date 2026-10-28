@@ -512,10 +512,10 @@ test.describe("living home, motion on a 1440px desktop", () => {
     // Below the screen: waiting to slide in.
     const reviews = page.getByRole("region", { name: FEED });
     await expect(reviews).toHaveAttribute("data-reveal", "hidden");
-    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "0");
+    await expect(reviews.locator("h2.reveal-title")).toHaveCSS("opacity", "0");
     await reviews.scrollIntoViewIfNeeded();
     await expect(reviews).toHaveAttribute("data-reveal", "shown");
-    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "1");
+    await expect(reviews.locator("h2.reveal-title")).toHaveCSS("opacity", "1");
     await expect(reviews.locator(".reveal-right").first()).toHaveCSS("transform", "none");
 
     // Halfway past the hero its picture has moved down and grown, the title faded.
