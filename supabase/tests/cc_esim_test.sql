@@ -1,6 +1,6 @@
 -- Tests for eSIM Travel: supabase/migrations/20261027100000_cc_esim.sql (part 1,
 -- applied as drizzle/migrations/0020 + 0021), drizzle/migrations/
--- 0022_cc_esim_functions.sql (part 2) and 20261027150000_cc_esim_video.sql —
+-- 0022_cc_esim_functions.sql (part 2) and 0023_cc_esim_video.sql —
 -- docs/extra.md. TransitPay's answers
 -- are the examples of its documentation.
 --
@@ -574,7 +574,7 @@ update public.esim_settings set last_run_at = now() - interval '11 seconds' wher
 select pg_temp.act_as('fe000000-0000-0000-0000-000000000002');
 select pg_temp.check(public.esim_worker_ping(), '15) after 10 seconds — again');
 
--- ---------- 16. the install video (20261027150000_cc_esim_video.sql) ----------
+-- ---------- 16. the install video (drizzle/migrations/0023_cc_esim_video.sql) ----------
 select pg_temp.act_as_system();
 insert into storage.objects (bucket_id, name, owner, metadata) values
   ('site-media', 'esim/install.mp4', 'fe000000-0000-0000-0000-000000000001', '{"mimetype": "video/mp4", "size": 9000000}'),
