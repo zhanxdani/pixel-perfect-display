@@ -117,7 +117,13 @@ test.describe("carousels data layer", () => {
   test("home page, catalog and tour page still work", async ({ page }) => {
     await open(page, "/");
     await expect(page.getByText("Башня Бурана за один день").first()).toBeVisible();
-    await expect(page.getByText("Поход в ущелье Ала-Арча").first()).toBeVisible();
+    // Other sections' tours are in their tabs.
+    await page.getByRole("tab", { name: "Новые", exact: true }).click();
+    await expect(
+      page
+        .getByRole("region", { name: "Новые на Tourricon", exact: true })
+        .getByText("Поход в ущелье Ала-Арча"),
+    ).toBeVisible();
 
     await open(page, "/tours");
     const cards = page.locator("main ul li a[href^='/tours/']");

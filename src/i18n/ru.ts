@@ -85,6 +85,23 @@ export const ru = {
       horse: "Конные туры",
       new: "Новые на Tourricon",
     },
+    toursTitle: "Туры на Tourricon",
+    /** Short names of the feed sections for the tabs of «Туры на Tourricon». */
+    sectionTabs: {
+      recommended: "Рекомендуем",
+      top_rated: "Лучшие",
+      one_day: "На 1 день",
+      near_bishkek: "Рядом с Бишкеком",
+      horse: "Конные",
+      new: "Новые",
+    },
+    destinationsAll: "Показать все направления ({n})",
+    destinationsLess: "Свернуть",
+    /** The tabs of «Что происходит на Tourricon». */
+    lifeTabs: {
+      reviews: "Отзывы",
+      photos: "Фото конкурсов",
+    },
     toursCount: "{n} {word}",
     reviewAnonymous: "Путешественник",
     heroDefault: {

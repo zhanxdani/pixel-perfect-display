@@ -98,6 +98,21 @@ export const ky: Dict = {
       horse: "Атчан турлар",
       new: "Tourricon'догу жаңы турлар",
     },
+    toursTitle: "Tourricon'догу турлар",
+    sectionTabs: {
+      recommended: "Сунуштайбыз",
+      top_rated: "Мыктылар",
+      one_day: "1 күндүк",
+      near_bishkek: "Бишкекке жакын",
+      horse: "Атчан",
+      new: "Жаңылар",
+    },
+    destinationsAll: "Бардык багыттарды көрсөтүү ({n})",
+    destinationsLess: "Жыйноо",
+    lifeTabs: {
+      reviews: "Пикирлер",
+      photos: "Сынак сүрөттөрү",
+    },
     toursCount: "{n} {word}",
     reviewAnonymous: "Саякатчы",
     heroDefault: {

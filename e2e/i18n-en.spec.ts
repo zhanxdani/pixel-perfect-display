@@ -32,28 +32,27 @@ test.describe("English site", () => {
         .getByRole("button", { name: /Mountain tours/ }),
     ).toBeVisible();
 
-    // Section titles come translated from get_home_feed('en').
-    for (const title of [
-      "Popular destinations",
-      "What travellers say",
-      "New on Tourricon",
-      "Day trips",
-      "Near Bishkek",
-      "Recommended",
-    ]) {
+    // Blocks and tabs in English; the carousel keeps the section's full title from get_home_feed('en').
+    for (const title of ["Tours on Tourricon", "Popular destinations", "Happening on Tourricon"]) {
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
+    const tours = page.getByRole("region", { name: "Tours on Tourricon", exact: true });
+    await expect(tours.getByRole("tab")).toHaveText([
+      "Recommended",
+      "New",
+      "Day trips",
+      "Near Bishkek",
+    ]);
+    await tours.getByRole("tab", { name: "New", exact: true }).click();
     // Cards: English units and links to the English tour page.
-    const newTours = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "New on Tourricon" }) });
+    const newTours = tours.getByRole("region", { name: "New on Tourricon", exact: true });
     await expect(newTours.locator("a[href^='/en/tours/']").first()).toBeVisible();
     await expect(newTours.getByText(/\d+ (hours?|days?)$/).first()).toBeVisible();
     await expect(newTours.getByText("per person").first()).toBeVisible();
     // «See all» keeps the English catalog.
-    await expect(newTours.getByRole("link", { name: "See all" })).toHaveAttribute(
+    await expect(tours.getByRole("link", { name: "See all" })).toHaveAttribute(
       "href",
-      /^\/en\/tours\?/,
+      /^\/en\/tours\?sort=new$/,
     );
 
     // Header and footer in English, catalog links stay English.
@@ -84,7 +83,7 @@ test.describe("English site", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Туры по Кыргызстану");
     await expect(
-      page.getByRole("heading", { name: "Новые на Tourricon", exact: true }),
+      page.getByRole("heading", { name: "Туры на Tourricon", exact: true }),
     ).toBeVisible();
     await expect(page.locator("head link[rel=canonical]")).toHaveAttribute("href", /:\/\/[^/]+\/$/);
     await expect(hreflang(page, "en")).toHaveAttribute("href", /\/en$/);

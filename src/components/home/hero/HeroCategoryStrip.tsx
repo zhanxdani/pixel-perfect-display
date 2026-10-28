@@ -31,9 +31,9 @@ export function HeroCategoryStrip({ categories }: { categories: readonly HeroCat
                   ? `${c.name}, ${count(lang, c.tours_count, UNITS.tour)}`
                   : undefined
               }
-              className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-1.5 rounded-[10px] px-1 py-1 text-[#4A5568] transition-opacity duration-150 active:opacity-60"
+              className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-1.5 rounded-[10px] px-1 py-1 text-[#4A5568]"
             >
-              <span className="neon-dot h-11 w-11">
+              <span className="neon-dot h-[46px] w-[46px]">
                 <CategoryIcon
                   name={c.icon}
                   className="h-[22px] w-[22px] shrink-0 [stroke-width:1.75]"

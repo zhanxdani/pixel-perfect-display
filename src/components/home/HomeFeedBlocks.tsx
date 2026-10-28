@@ -48,19 +48,20 @@ export function FeedTourCard({
   );
 }
 
+/** A destination in the home grid (two in a row on phones): its best tour's photo, 4:5. */
 export function DestinationTile({ d }: { d: Destination }) {
   const lang = useLang();
   return (
     <Link
       to={routeTo(lang, "/tours")}
       search={{ q: d.name }}
-      className="group relative block aspect-[3/4] overflow-hidden rounded-[16px] bg-muted"
+      className="group relative block aspect-[4/5] overflow-hidden rounded-[16px] bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-primary"
     >
       {d.cover_url ? (
         <img
           src={getImageUrl(d.cover_url, { width: 400 })}
           srcSet={getSrcSet(d.cover_url, CARD_IMAGE_WIDTHS)}
-          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 45vw, 82vw"
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
           alt={`${d.name}, ${d.region_name}`}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -71,9 +72,11 @@ export function DestinationTile({ d }: { d: Destination }) {
         </div>
       )}
       {/* 60% and solid white text: WCAG AA (4.5:1) even over a white photo. */}
-      <div className="absolute inset-x-0 bottom-0 bg-foreground/60 px-5 pb-5 pt-4 backdrop-blur-[2px]">
-        <p className="text-[20px] font-bold leading-tight text-card">{d.name}</p>
-        <p className="mt-1 text-[14px] text-card">{count(lang, d.tours_count, UNITS.tour)}</p>
+      <div className="absolute inset-x-0 bottom-0 bg-foreground/60 p-3 backdrop-blur-[2px] sm:px-5 sm:pb-5 sm:pt-4">
+        <p className="text-[16px] font-bold leading-tight text-card sm:text-[20px]">{d.name}</p>
+        <p className="mt-1 text-[13px] text-card sm:text-[14px]">
+          {count(lang, d.tours_count, UNITS.tour)}
+        </p>
       </div>
     </Link>
   );

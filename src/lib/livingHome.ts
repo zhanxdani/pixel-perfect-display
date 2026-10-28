@@ -1,12 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/live";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
+import { carouselKeys, fetchHomeFeed, HOME_FEED_STALE_MS } from "@/lib/carousels";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
 import { fetchPartnersForHome, type Partner } from "@/lib/partners";
 import { untypedSupabase } from "@/lib/tours";
+import type { HomeFeed } from "@/types/carousels";
 import type {
   AdminCategoryPhoto,
   AdminHeroMedia,
@@ -89,19 +91,50 @@ export type HomeLoaderData = {
   heroData: HeroData;
   /** The partners' row under the hero; null — reading failed, the page reads again. */
   partners: Partner[] | null;
+  /** get_home_feed: every tour of the feed in the server's HTML; null — the page reads it. */
+  feed?: HomeFeed | null;
 };
+
+const HOME_FEED_TIMEOUT_MS = 2500;
+
+/**
+ * get_home_feed for the page's loader, from the query cache when it is
+ * there (coming back to the page). Never holds the page up: after 2.5 s, or
+ * on an error, null — the page shows its skeleton and reads it itself.
+ */
+async function loadHomeFeed(lang: SiteLang, queryClient?: QueryClient): Promise<HomeFeed | null> {
+  try {
+    const read = queryClient
+      ? queryClient.ensureQueryData({
+          queryKey: carouselKeys.homeFeedIn(lang),
+          queryFn: () => fetchHomeFeed(lang),
+          staleTime: HOME_FEED_STALE_MS,
+        })
+      : fetchHomeFeed(lang);
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("home feed: timeout")), HOME_FEED_TIMEOUT_MS),
+    );
+    return await Promise.race([read, timeout]);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The home routes' loader: the hero's titles, its background and the
  * partners' row, rendered on the server.
  */
-export async function loadHomePage(lang: SiteLang): Promise<HomeLoaderData> {
-  const [hero, heroData, partners] = await Promise.all([
+export async function loadHomePage(
+  lang: SiteLang,
+  queryClient?: QueryClient,
+): Promise<HomeLoaderData> {
+  const [hero, heroData, partners, feed] = await Promise.all([
     fetchHomeHero(),
     fetchHeroData(lang),
     fetchPartnersForHome(),
+    loadHomeFeed(lang, queryClient),
   ]);
-  return { hero, heroData, partners };
+  return { hero, heroData, partners, feed };
 }
 
 /**

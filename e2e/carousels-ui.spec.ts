@@ -1,9 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { open, sql } from "./support/helpers";
 
-// The carousels UI on top of the data layer (docs/carousels.md): home
-// carousels, card photos in carousels and in the catalog grid, the tour page
-// gallery with its lightbox, and the analytics events they send.
+// The carousels UI on top of the data layer (docs/carousels.md): the home
+// page's blocks (tours in tabs, destinations that open in place), card photos
+// in carousels and in the catalog grid, the tour page gallery with its
+// lightbox, and the analytics events they send.
 
 type Captured = [string, Record<string, unknown>][];
 
@@ -19,6 +20,36 @@ async function captureEvents(page: Page) {
 
 const carousel = (page: Page, title: string) =>
   page.locator("section").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+
+const TOURS = "Туры на Tourricon";
+
+/** «Туры на Tourricon» on the home page. */
+const toursBlock = (page: Page) => page.getByRole("region", { name: TOURS, exact: true });
+
+/** A home tours tab: choose it, then its carousel (named by the section's full title). */
+async function tourTab(page: Page, tab: string, title: string) {
+  const block = toursBlock(page);
+  await block.scrollIntoViewIfNeeded();
+  await block.getByRole("tab", { name: tab, exact: true }).click();
+  const region = block.getByRole("region", { name: title, exact: true });
+  await expect(region).toBeVisible();
+  return region;
+}
+
+/** Records every data-phase a home tab panel takes (to see the switch's steps). */
+async function recordPhases(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __phases: string[] };
+    w.__phases = [];
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const v = (r.target as Element).getAttribute("data-phase");
+        if (v && w.__phases.at(-1) !== v) w.__phases.push(v);
+      }
+    }).observe(document.body, { subtree: true, attributeFilter: ["data-phase"] });
+  });
+  return () => page.evaluate(() => (window as unknown as { __phases: string[] }).__phases);
+}
 
 /** The x position of the first slide: changes when the carousel moves. */
 const firstSlideX = async (section: Locator) =>
@@ -45,31 +76,35 @@ const settledSlideX = async (section: Locator) => {
 };
 
 test.describe("carousels UI", () => {
-  test("home: sections, arrows, «Смотреть все», analytics", async ({ page }) => {
+  test("home: tabs, arrows, «Смотреть все», analytics", async ({ page }) => {
     const events = await captureEvents(page);
     await open(page, "/");
 
-    for (const title of [
-      "Рекомендуем",
-      "Однодневные поездки",
-      "Популярные направления",
-      "Что говорят путешественники",
-      "Рядом с Бишкеком",
-      "Новые на Tourricon",
-    ]) {
+    // Three blocks: tours (a tab per feed section), destinations, the life of Tourricon.
+    for (const title of [TOURS, "Популярные направления", "Что происходит на Tourricon"]) {
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
+    const tours = toursBlock(page);
+    await expect(tours.getByRole("tab")).toHaveText([
+      "Рекомендуем",
+      "Новые",
+      "На 1 день",
+      "Рядом с Бишкеком",
+    ]);
+    await expect(tours.getByRole("tab", { name: "Рекомендуем" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(tours.getByRole("region", { name: "Рекомендуем", exact: true })).toBeVisible();
 
     // Each carousel is a labelled region announced as a carousel.
-    const newTours = carousel(page, "Новые на Tourricon");
-    const region = newTours.getByRole("region", { name: "Новые на Tourricon" });
-    await expect(region).toHaveAttribute("aria-roledescription", "carousel");
+    const newTours = await tourTab(page, "Новые", "Новые на Tourricon");
+    await expect(newTours).toHaveAttribute("aria-roledescription", "carousel");
 
     // Desktop arrows move the carousel and disable at the ends (6 tours, 4 visible).
-    await newTours.scrollIntoViewIfNeeded();
-    // The section arrows come first; cards with several photos have their own.
-    const prev = newTours.getByRole("button", { name: "Назад", exact: true }).first();
-    const next = newTours.getByRole("button", { name: "Вперёд", exact: true }).first();
+    // The block's arrows come first; cards with several photos have their own.
+    const prev = tours.getByRole("button", { name: "Назад", exact: true }).first();
+    const next = tours.getByRole("button", { name: "Вперёд", exact: true }).first();
     await expect(prev).toBeDisabled();
     const x0 = await firstSlideX(newTours);
     await next.click();
@@ -79,13 +114,14 @@ test.describe("carousels UI", () => {
     await expect(next).toBeDisabled();
 
     // Keyboard: the carousel is focusable, arrow keys move it.
-    await region.focus();
+    await newTours.focus();
     const atEnd = await settledSlideX(newTours);
     await page.keyboard.press("ArrowLeft");
     await expect.poll(() => firstSlideX(newTours)).toBeGreaterThan(atEnd + 50);
 
-    // Analytics: one carousel_view per section with items_count, one carousel_scroll
-    // for the carousel that moved, none for the others.
+    // Analytics: one carousel_view per tab shown and per block, with items_count; one
+    // carousel_scroll for the carousel that moved; home_tab_select for the user's choice only.
+    await page.getByRole("region", { name: "Популярные направления" }).scrollIntoViewIfNeeded();
     await page.mouse.wheel(0, 3000);
     await page.waitForTimeout(500);
     const sent = await events();
@@ -93,14 +129,19 @@ test.describe("carousels UI", () => {
     expect(views.filter(([, p]) => p["section"] === "new")).toEqual([
       ["carousel_view", { section: "new", items_count: 6 }],
     ]);
+    expect(views.map(([, p]) => p["section"])).toEqual(
+      expect.arrayContaining(["recommended", "new", "destinations", "reviews"]),
+    );
     expect(new Set(views.map(([, p]) => p["section"])).size).toBe(views.length);
     expect(sent.filter(([e]) => e === "carousel_scroll")).toEqual([
       ["carousel_scroll", { section: "new" }],
     ]);
+    expect(sent.filter(([e]) => e === "home_tab_select")).toEqual([
+      ["home_tab_select", { block: "tours", key: "new" }],
+    ]);
 
     // A click on a card (no scrolling) is a tour_card_click, not a carousel_scroll.
-    const oneDay = carousel(page, "Однодневные поездки");
-    await oneDay.scrollIntoViewIfNeeded();
+    const oneDay = await tourTab(page, "На 1 день", "Однодневные поездки");
     await oneDay.getByRole("link").filter({ hasText: "Башня Бурана за один день" }).click();
     await expect(page).toHaveURL(/\/tours\/burana-day$/);
     const afterClick = await events();
@@ -118,10 +159,24 @@ test.describe("carousels UI", () => {
       ],
     ]);
 
-    // «Смотреть все» opens the catalog with the section's filters and order.
+    // Back from the tour: the same tab, restored without a home_tab_select.
+    await page.goBack();
+    await expect(toursBlock(page).getByRole("tab", { name: "На 1 день" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(
+      toursBlock(page).getByRole("region", { name: "Однодневные поездки", exact: true }),
+    ).toBeVisible();
+    expect((await events()).filter(([e]) => e === "home_tab_select")).toEqual([
+      ["home_tab_select", { block: "tours", key: "new" }],
+      ["home_tab_select", { block: "tours", key: "one_day" }],
+    ]);
+
+    // «Смотреть все» opens the catalog with the chosen tab's filters and order.
     await open(page, "/");
-    const near = carousel(page, "Рядом с Бишкеком");
-    await near.getByRole("link", { name: "Смотреть все" }).click();
+    await tourTab(page, "Рядом с Бишкеком", "Рядом с Бишкеком");
+    await toursBlock(page).getByRole("link", { name: "Смотреть все" }).click();
     await expect(page).toHaveURL(/\/tours\?region=[0-9a-f-]{36}(%2C|,)[0-9a-f-]{36}&sort=rating/);
     const cards = page.locator("main ul li a[href^='/tours/']");
     await expect(cards).toHaveCount(4);
@@ -138,6 +193,127 @@ test.describe("carousels UI", () => {
     );
   });
 
+  test("home tabs: the cards and «Смотреть все» follow the tab; every tour is in the HTML; the pill slides", async ({
+    page,
+  }) => {
+    // Every tab's tours are links in the server's HTML (the hidden tabs as plain links).
+    const html = await (await page.request.get("/")).text();
+    for (const slug of [
+      "burana-day",
+      "chon-kemin-horse",
+      "ala-archa-hike",
+      "bishkek-city-walk",
+      "karakol-day",
+    ]) {
+      expect(html).toContain(`href="/tours/${slug}"`);
+    }
+
+    await open(page, "/");
+    const tours = toursBlock(page);
+    await tours.scrollIntoViewIfNeeded();
+    const seeAll = tours.getByRole("link", { name: "Смотреть все" });
+    await expect(seeAll).toHaveAttribute("href", "/tours?promoted=1&sort=rating");
+    await expect(tours.locator("[role=tabpanel][hidden]")).toHaveCount(3);
+
+    // The switch: the old cards fade out, the new ones come in, the block keeps its place.
+    const phases = await recordPhases(page);
+    const near = await tourTab(page, "Рядом с Бишкеком", "Рядом с Бишкеком");
+    await expect(tours.getByRole("region", { name: "Рекомендуем", exact: true })).toHaveCount(0);
+    await expect(near.getByRole("link").first()).toContainText("Конный тур в Чон-Кемин");
+    await expect(seeAll).toHaveAttribute("href", /^\/tours\?region=.+&sort=rating$/);
+    await expect.poll(phases).toEqual(["out", "in", "idle"]);
+    // The carousel starts from its first card.
+    expect(await firstSlideX(near)).toBeLessThan(400);
+
+    // The solid pill stands under the chosen tab.
+    const chosen = tours.getByRole("tab", { name: "Рядом с Бишкеком" });
+    const pill = tours.locator(".home-tabs-pill");
+    await expect
+      .poll(async () => {
+        const [a, b] = [(await chosen.boundingBox())!, (await pill.boundingBox())!];
+        return Math.abs(a.x - b.x) < 1 && Math.abs(a.width - b.width) < 1;
+      })
+      .toBe(true);
+    await expect(pill).toHaveCSS("background-color", "oklch(0.483 0.069 200)");
+    await expect(chosen).toHaveCSS("color", "oklch(1 0 0)");
+
+    // Keyboard: arrows move between the tabs and choose them.
+    await chosen.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(tours.getByRole("tab", { name: "На 1 день" })).toBeFocused();
+    await expect(tours.getByRole("tab", { name: "На 1 день" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(tours.getByRole("region", { name: "Однодневные поездки" })).toBeVisible();
+    await expect(seeAll).toHaveAttribute("href", "/tours?max_hours=24&sort=rating");
+  });
+
+  test("home: «Показать все направления» opens and closes the grid, by keyboard too", async ({
+    page,
+  }) => {
+    const events = await captureEvents(page);
+    await open(page, "/");
+    const block = page.getByRole("region", { name: "Популярные направления" });
+    await block.scrollIntoViewIfNeeded();
+    const count = Number(sql(`select jsonb_array_length(public.get_home_feed()->'destinations')`));
+    expect(count).toBeGreaterThan(4);
+    // The first four; the rest are in the HTML but out of reach.
+    await expect(block.getByRole("link")).toHaveCount(4);
+    await expect(block.locator("a[href^='/tours?q=']")).toHaveCount(count);
+    const button = block.locator("button[aria-controls]");
+    await expect(button).toHaveText(`Показать все направления (${count})`);
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    const more = page.locator(`[id="${await button.getAttribute("aria-controls")}"]`);
+    await expect(more).toHaveAttribute("aria-hidden", "true");
+
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(button).toHaveText("Свернуть");
+    await expect(block.getByRole("link")).toHaveCount(count);
+    await expect(more).not.toHaveAttribute("aria-hidden", "true");
+    // The fifth tile can be reached with Tab now.
+    await block.getByRole("link").nth(4).focus();
+    await expect(block.getByRole("link").nth(4)).toBeFocused();
+
+    await button.focus();
+    await page.keyboard.press(" ");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(block.getByRole("link")).toHaveCount(4);
+    await expect(button).toBeInViewport();
+
+    const sent = await events();
+    expect(sent.filter(([e]) => e === "home_destinations_expand")).toEqual([
+      ["home_destinations_expand", {}],
+    ]);
+    expect(
+      sent.filter(([e, p]) => e === "carousel_view" && p["section"] === "destinations"),
+    ).toEqual([["carousel_view", { section: "destinations", items_count: count }]]);
+  });
+
+  test("home tabs with reduced motion: the switch is instant", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "ru-RU", reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await open(page, "/");
+    const phases = await recordPhases(page);
+    const tours = toursBlock(page);
+    await tours.scrollIntoViewIfNeeded();
+    await tours.getByRole("tab", { name: "Новые" }).click();
+    // At once: the new carousel is there and the old one gone, without a fade.
+    expect(
+      await tours.evaluate(
+        (el) =>
+          el.querySelectorAll("[role=tabpanel]:not([hidden]) [aria-roledescription='carousel']")
+            .length,
+      ),
+    ).toBe(1);
+    await expect(tours.getByRole("region", { name: "Новые на Tourricon" })).toBeVisible();
+    expect(await phases()).not.toContain("out");
+    await expect(tours.locator(".home-tabs-pill")).toHaveCSS("transition-duration", "0s");
+    await context.close();
+  });
+
   test("mobile: a swipe moves the carousel, not the card photos", async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 375, height: 812 },
@@ -147,8 +323,7 @@ test.describe("carousels UI", () => {
     });
     const page = await context.newPage();
     await open(page, "/");
-    const oneDay = carousel(page, "Однодневные поездки");
-    await oneDay.scrollIntoViewIfNeeded();
+    const oneDay = await tourTab(page, "На 1 день", "Однодневные поездки");
     // The first card (Чон-Кемин) has 3 photos; on a touch screen in a carousel they don't swipe.
     const card = oneDay.getByRole("link").filter({ hasText: "Конный тур в Чон-Кемин" });
     const dots = card.getByRole("button", { name: /^Фото \d$/ });
