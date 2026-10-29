@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { open, sql } from "./support/helpers";
 
 // The catalog (/tours, docs/catalog.md): tour-type chips, the region
 // schematic, duration, price, format and reviews — a sidebar on a desktop, a
@@ -251,5 +251,57 @@ test.describe("catalog on a phone", () => {
       expect(bar.x + bar.width).toBeLessThanOrEqual(360);
     }
     await context.close();
+  });
+
+  test("long place names stay inside the card, in every view", async ({ browser }) => {
+    // Like «Джети-Огуз, Иссык-Куль, Сказка (каньон)…» on the live site: the
+    // place line is cut with «…», the card keeps the screen's width.
+    const KARAKOL = "e5000000-0000-0000-0000-000000000006";
+    const places = [
+      ["e2000000-0000-0000-0000-00000000f001", "Джети-Огуз", "Jeti-Oguz"],
+      ["e2000000-0000-0000-0000-00000000f002", "Сказка (каньон Сказка)", "Skazka Canyon"],
+      ["e2000000-0000-0000-0000-00000000f003", "Григорьевское ущелье", "Grigoriev Gorge"],
+    ];
+    sql(`
+      insert into public.locations (id, region_id, name_ru, name_en, slug) values
+        ${places.map(([id, ru, en], i) => `('${id}', '${ISSYK}', '${ru}', '${en}', 'e2e-long-place-${i}')`).join(",")};
+      insert into public.tour_locations (tour_id, location_id) values
+        ${places.map(([id]) => `('${KARAKOL}', '${id}')`).join(",")};
+    `);
+    const { context, page } = await phone(browser, 360);
+    try {
+      const inside = async () => {
+        const overflow = await page.evaluate(() => {
+          const cards = [...document.querySelectorAll("main section ul li a[href*='/tours/']")];
+          return cards
+            .filter((a) => a.getBoundingClientRect().width > 0)
+            .map((a) => Math.round(a.getBoundingClientRect().right))
+            .filter((right) => right > innerWidth - 16);
+        });
+        expect(overflow).toEqual([]);
+      };
+      for (const path of ["/tours", "/en/tours"]) {
+        await open(page, path);
+        const card = page
+          .locator("main section ul li a")
+          .filter({ hasText: /Каракол за один день/ });
+        await expect(card).toContainText(/Джети-Огуз|Jeti-Oguz/);
+        await inside();
+      }
+      await page.getByRole("button", { name: "Grid" }).click();
+      await inside();
+      await page.locator("[data-catalog-bar]").getByRole("button", { name: "Region map" }).click();
+      await page.getByRole("button", { name: /^Issyk-Kul, \d+ tours?$/ }).click();
+      await expect(page.getByRole("region", { name: "Region map" }).locator("ul li a")).toHaveCount(
+        2,
+      );
+      await inside();
+    } finally {
+      await context.close();
+      sql(`
+        delete from public.tour_locations where location_id::text like 'e2000000-0000-0000-0000-00000000f%';
+        delete from public.locations where slug like 'e2e-long-place-%';
+      `);
+    }
   });
 });

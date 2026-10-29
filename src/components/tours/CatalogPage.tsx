@@ -435,8 +435,10 @@ function Results({
   return (
     <ul
       className={cn(
+        // Columns of minmax(0, 1fr): a long line in a card (places, a title)
+        // is cut with «…» instead of making the column wider than the screen.
         "grid sm:grid-cols-2 sm:gap-5 xl:grid-cols-3",
-        phone === "tile" ? "grid-cols-2 gap-3" : "gap-2.5",
+        phone === "tile" ? "grid-cols-2 gap-3" : "grid-cols-1 gap-2.5",
       )}
     >
       {visible.map((tour, i) => (
@@ -471,7 +473,7 @@ function ResultsSkeleton({ phone }: { phone: PhoneCardLayout }) {
       aria-busy
       className={cn(
         "grid sm:grid-cols-2 sm:gap-5 xl:grid-cols-3",
-        phone === "tile" ? "grid-cols-2 gap-3" : "gap-2.5",
+        phone === "tile" ? "grid-cols-2 gap-3" : "grid-cols-1 gap-2.5",
       )}
     >
       <span className="sr-only">{t.common.loading}</span>
@@ -579,7 +581,7 @@ function RegionsView({
           </p>
           {visible.length > 0 ? (
             <>
-              <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {visible.slice(0, 3).map((tour, i) => (
                   <li key={tour.id}>
                     <TourCatalogCard
