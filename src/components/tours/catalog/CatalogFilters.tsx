@@ -1,6 +1,5 @@
 import { X } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
 import {
   NEIGHBOURS,
@@ -48,7 +47,11 @@ const chipOff = "border-border bg-card text-[#4A5568] hover:border-primary/50";
 const chipOn =
   "border-primary bg-primary text-primary-foreground shadow-[0_4px_12px_rgb(15_110_116/0.3)]";
 
-/** The tour types: «All» and every type that has tours, with counts under the other filters. */
+/**
+ * The tour types: «All» and every type that has tours, with counts under the
+ * other filters. Text only: the category icons (CategoryIcon) would add ~40
+ * small scripts to the page's start (docs/catalog.md, «Скорость»).
+ */
 export function TypeChips({
   categories,
   facets,
@@ -91,12 +94,8 @@ export function TypeChips({
             onClick={() =>
               set({ category: on ? undefined : c.id }, ["category", on ? "all" : c.slug])
             }
-            className={cn(chip, "pl-2.5", on ? chipOn : chipOff, !on && n === 0 && "opacity-60")}
+            className={cn(chip, on ? chipOn : chipOff, !on && n === 0 && "opacity-60")}
           >
-            <CategoryIcon
-              name={c.icon}
-              className={cn("h-4 w-4", on ? "text-primary-foreground" : "text-primary")}
-            />
             {refName(lang, c)}
             <span className={on ? "opacity-80" : "text-muted-foreground"}>{n}</span>
           </button>

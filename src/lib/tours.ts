@@ -165,7 +165,7 @@ export function useCategories() {
 export async function fetchCatalogCategories() {
   const { data, error } = await supabase
     .from("categories")
-    .select("id, slug, name_ru, name_en, names, icon")
+    .select("id, slug, name_ru, name_en, names")
     .eq("is_active", true)
     .order("sort_order")
     .order("name_ru");
