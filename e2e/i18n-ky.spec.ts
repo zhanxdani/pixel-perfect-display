@@ -144,12 +144,13 @@ test.describe("Kyrgyz site", () => {
   test("catalog and tour page: Kyrgyz names, Russian texts with a note", async ({ page }) => {
     await noUnsplash(page);
     await open(page, "/ky/tours");
-    // Regions by their Kyrgyz names (names.ky); the filter works with them.
-    const region = page.getByLabel("Аймак");
-    await expect(region.locator("option", { hasText: "Чүй облусу" })).toHaveCount(1);
-    await region.selectOption({ label: "Чүй облусу" });
+    // Regions by their Kyrgyz names (names.ky) on the schematic; the filter works with them.
+    await page
+      .getByRole("complementary", { name: "Чыпкалар" })
+      .getByRole("button", { name: /^Чүй облусу, \d+ тур$/ })
+      .click();
     await expect(page).toHaveURL(/region=/);
-    await expect(page.getByText(/^Табылган турлар: \d+$/)).toBeVisible();
+    await expect(page.locator("#catalog-results")).toHaveText(/^\d+ тур$/);
     const card = page.locator("main ul li a[href^='/ky/tours/']").first();
     await expect(card).toBeVisible();
     await card.click();

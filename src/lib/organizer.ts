@@ -63,18 +63,27 @@ export function useMyOrganizer() {
   });
 }
 
-export function useRegions() {
+export const regionsKey = ["regions"] as const;
+const REGIONS_STALE_MS = 60 * 60 * 1000;
+
+/** The regions (reference data): for route loaders and useRegions. */
+export async function fetchRegions() {
+  const { data, error } = await supabase
+    .from("regions")
+    .select("id, slug, name_ru, name_en, names")
+    .order("name_ru");
+  if (error) throw error;
+  return data;
+}
+
+export type RegionRow = Awaited<ReturnType<typeof fetchRegions>>[number];
+
+export function useRegions(initial?: RegionRow[] | null) {
   return useQuery({
-    queryKey: ["regions"],
-    staleTime: 60 * 60 * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("regions")
-        .select("id, name_ru, name_en, names")
-        .order("name_ru");
-      if (error) throw error;
-      return data;
-    },
+    queryKey: regionsKey,
+    staleTime: REGIONS_STALE_MS,
+    queryFn: fetchRegions,
+    ...(initial ? { initialData: initial } : {}),
   });
 }
 

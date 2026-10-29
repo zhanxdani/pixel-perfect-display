@@ -161,6 +161,32 @@ export function useCategories() {
   });
 }
 
+/** The tour types shown as the catalog's chips (docs/catalog.md): active ones, in their order. */
+export async function fetchCatalogCategories() {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, slug, name_ru, name_en, names, icon")
+    .eq("is_active", true)
+    .order("sort_order")
+    .order("name_ru");
+  if (error) throw error;
+  return data;
+}
+
+export type CatalogCategory = Awaited<ReturnType<typeof fetchCatalogCategories>>[number];
+
+export const catalogCategoriesKey = ["catalog-categories"] as const;
+
+export function useCatalogCategories(initial?: CatalogCategory[] | null) {
+  return useQuery({
+    queryKey: catalogCategoriesKey,
+    // Categories change live (docs/living-home.md): kept at most a minute.
+    staleTime: 60 * 1000,
+    queryFn: fetchCatalogCategories,
+    ...(initial ? { initialData: initial } : {}),
+  });
+}
+
 export function useLocations() {
   return useQuery({
     queryKey: ["locations"],

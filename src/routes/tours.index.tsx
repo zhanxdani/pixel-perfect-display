@@ -6,7 +6,7 @@ import {
   parseCatalogSearch,
   type CatalogSearch,
 } from "@/lib/catalog";
-import { catalogKey, fetchCatalogTours } from "@/lib/tours";
+import { loadCatalogPage } from "@/lib/catalogPage";
 import { breadcrumbs, itemList } from "@/lib/jsonld";
 import { staticHead, trail } from "@/lib/pageSeo";
 
@@ -17,11 +17,7 @@ export const Route = createFileRoute("/tours/")({
   validateSearch: (s: Record<string, unknown>): CatalogSearch => parseCatalogSearch(s),
   // Loaded on the server for the first page, so the cards (and the first
   // photo) are in the HTML; on later visits the cached list is reused.
-  loader: async ({ context }) => ({
-    tours: await context.queryClient
-      .ensureQueryData({ queryKey: catalogKey("ru"), queryFn: () => fetchCatalogTours("ru") })
-      .catch(() => null),
-  }),
+  loader: ({ context }) => loadCatalogPage(context.queryClient, "ru"),
   head: ({ loaderData, match }) => {
     const robots = catalogRobots(match.search);
     // The cards the page shows, in its order (indexable addresses only).
@@ -46,7 +42,7 @@ function RussianCatalog() {
   return (
     <CatalogPage
       search={Route.useSearch()}
-      initialTours={Route.useLoaderData().tours}
+      initial={Route.useLoaderData()}
       // Drop empty values so the URL stays clean (and exactOptionalPropertyTypes holds).
       onSearch={(patch) =>
         void navigate({
