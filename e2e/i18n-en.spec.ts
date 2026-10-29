@@ -139,10 +139,12 @@ test.describe("English site", () => {
     await open(page, "/en/tours");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByPlaceholder("Search by tour or place")).toBeVisible();
-    // Region names from name_en.
-    await expect(page.getByLabel("Region").locator("option", { hasText: "Issyk-Kul" })).toHaveCount(
-      1,
-    );
+    // Region names from name_en, on the region schematic.
+    await expect(
+      page
+        .getByRole("complementary", { name: "Filters" })
+        .getByRole("button", { name: "Issyk-Kul, 2 tours" }),
+    ).toBeVisible();
     await expect(page.locator(CARDS).first()).toBeVisible();
 
     // English query, Russian tours: found by the region's English name.

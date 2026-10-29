@@ -134,8 +134,11 @@ test.describe("carousels data layer", () => {
     await expect(burana).toContainText("Бурана");
     await expect(burana).toContainText("Ала-Тоо Трек");
 
-    // The region filter of the current page.
-    await page.locator("main select").first().selectOption({ label: "Бишкек" });
+    // The region filter of the current page: a tile of the region schematic.
+    await page
+      .getByRole("complementary", { name: "Фильтры" })
+      .getByRole("button", { name: "Бишкек, 1 тур" })
+      .click();
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText("Прогулка по Бишкеку");
 

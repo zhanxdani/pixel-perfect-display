@@ -6,7 +6,7 @@ import {
   parseCatalogSearch,
   type CatalogSearch,
 } from "@/lib/catalog";
-import { catalogKey, fetchCatalogTours } from "@/lib/tours";
+import { loadCatalogPage } from "@/lib/catalogPage";
 import { breadcrumbs, itemList } from "@/lib/jsonld";
 import { staticHead, trail } from "@/lib/pageSeo";
 
@@ -14,11 +14,7 @@ import { staticHead, trail } from "@/lib/pageSeo";
 // Kyrgyz, the search box through search_tours (docs/i18n.md).
 export const Route = createFileRoute("/ky/tours/")({
   validateSearch: (s: Record<string, unknown>): CatalogSearch => parseCatalogSearch(s),
-  loader: async ({ context }) => ({
-    tours: await context.queryClient
-      .ensureQueryData({ queryKey: catalogKey("ky"), queryFn: () => fetchCatalogTours("ky") })
-      .catch(() => null),
-  }),
+  loader: ({ context }) => loadCatalogPage(context.queryClient, "ky"),
   head: ({ loaderData, match }) => {
     const robots = catalogRobots(match.search);
     // The cards the page shows, in its order (indexable addresses only).
@@ -43,7 +39,7 @@ function KyrgyzCatalog() {
   return (
     <CatalogPage
       search={Route.useSearch()}
-      initialTours={Route.useLoaderData().tours}
+      initial={Route.useLoaderData()}
       onSearch={(patch) =>
         void navigate({
           search: (prev) => parseCatalogSearch({ ...prev, ...patch }),

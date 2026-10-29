@@ -1,5 +1,6 @@
 import type { Robots } from "@/lib/seo";
 import type { CatalogTour } from "@/lib/tours";
+import type { TourCardFormat } from "@/types/carousels";
 
 /**
  * Catalog URL parameters (/tours?…) and filtering.
@@ -9,6 +10,8 @@ import type { CatalogTour } from "@/lib/tours";
  * promoted and sort=rating, and region can list several ids. The /tours page
  * reads all of them through parseCatalogSearch + filterCatalogTours, so a
  * «see all» link shows the same tours as its carousel (docs/carousels.md).
+ * The catalog's own filters add min_hours, price_min / price_max, format and
+ * min_rating (docs/catalog.md).
  */
 
 export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating";
@@ -20,8 +23,16 @@ export type CatalogSearch = {
   region?: string;
   /** Category id. */
   category?: string;
+  /** Duration from this many hours (2–3 days: 25). */
+  min_hours?: number;
   /** Duration up to this many hours (one-day trips: 24). */
   max_hours?: number;
+  /** Price per person from / up to, in som. */
+  price_min?: number;
+  price_max?: number;
+  format?: TourCardFormat;
+  /** Average rating from this value (4.5); tours without reviews are left out. */
+  min_rating?: number;
   /** At least this many reviews. */
   min_reviews?: number;
   /** Active promotions only. */
@@ -35,6 +46,62 @@ const positiveInt = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
   return Number.isInteger(n) && n > 0 ? n : undefined;
 };
+
+const positiveNumber = (v: unknown) => {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
+/**
+ * The duration choices of the catalog's filters (docs/catalog.md): each sets
+ * min_hours / max_hours. A «see all» link's max_hours=24 is «one day».
+ */
+export const DURATIONS = [
+  { id: "short", max_hours: 4 },
+  { id: "day", max_hours: 24 },
+  { id: "days", min_hours: 25, max_hours: 72 },
+  { id: "long", min_hours: 73 },
+] as const;
+
+export type DurationId = (typeof DURATIONS)[number]["id"];
+
+/** The duration choice the search matches exactly, or null. */
+export function durationOf(s: CatalogSearch): DurationId | null {
+  const d = DURATIONS.find(
+    (d) =>
+      ("min_hours" in d ? d.min_hours : undefined) === s.min_hours &&
+      ("max_hours" in d ? d.max_hours : undefined) === s.max_hours,
+  );
+  return d ? d.id : null;
+}
+
+/** The search change for a duration choice (null: any duration). */
+export function durationPatch(
+  id: DurationId | null,
+): Pick<CatalogSearch, "min_hours" | "max_hours"> {
+  const d = DURATIONS.find((d) => d.id === id);
+  return {
+    min_hours: d && "min_hours" in d ? d.min_hours : undefined,
+    max_hours: d && "max_hours" in d ? d.max_hours : undefined,
+  } as Pick<CatalogSearch, "min_hours" | "max_hours">;
+}
+
+/** A change to the search: undefined takes a parameter out of the URL. */
+export type CatalogSearchPatch = { [K in keyof CatalogSearch]?: CatalogSearch[K] | undefined };
+
+/** The region ids of a search (region=<id>,<id>). */
+export const regionIds = (s: CatalogSearch) =>
+  (s.region ?? "")
+    .split(",")
+    .map((r) => r.trim())
+    .filter(Boolean);
+
+/** Region ids with one added or taken away; undefined when none is left. */
+export function toggleRegion(s: CatalogSearch, id: string): string | undefined {
+  const ids = regionIds(s);
+  const next = ids.includes(id) ? ids.filter((r) => r !== id) : [...ids, id];
+  return next.length ? next.join(",") : undefined;
+}
 
 /** For the /tours route's validateSearch: unknown or invalid values are dropped. */
 export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
@@ -50,8 +117,18 @@ export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch 
   if (region) out.region = region;
   const category = str("category");
   if (category) out.category = category;
+  const minHours = positiveInt(raw["min_hours"]);
+  if (minHours) out.min_hours = minHours;
   const maxHours = positiveInt(raw["max_hours"]);
   if (maxHours) out.max_hours = maxHours;
+  const priceMin = positiveInt(raw["price_min"]);
+  if (priceMin) out.price_min = priceMin;
+  const priceMax = positiveInt(raw["price_max"]);
+  if (priceMax) out.price_max = priceMax;
+  const format = raw["format"];
+  if (format === "group" || format === "individual") out.format = format;
+  const minRating = positiveNumber(raw["min_rating"]);
+  if (minRating && minRating <= 5) out.min_rating = minRating;
   const minReviews = positiveInt(raw["min_reviews"]);
   if (minReviews) out.min_reviews = minReviews;
   if (raw["promoted"] === "1" || raw["promoted"] === 1 || raw["promoted"] === true)
@@ -88,25 +165,124 @@ const byRating = (a: CatalogTour, b: CatalogTour) =>
   b.total_reviews - a.total_reviews ||
   (b.published_at ?? "").localeCompare(a.published_at ?? "");
 
+/** The catalog's filters, each of them one or a few search parameters. */
+export type CatalogFilter =
+  "q" | "region" | "category" | "duration" | "price" | "format" | "rating" | "reviews" | "promoted";
+
+/** What each filter keeps in the URL (to remove one: set these to undefined). */
+export const FILTER_PARAMS: Record<CatalogFilter, (keyof CatalogSearch)[]> = {
+  q: ["q"],
+  region: ["region"],
+  category: ["category"],
+  duration: ["min_hours", "max_hours"],
+  price: ["price_min", "price_max"],
+  format: ["format"],
+  rating: ["min_rating"],
+  reviews: ["min_reviews"],
+  promoted: ["promoted"],
+};
+
+/** The filters a search uses, in the order the page shows them. */
+export function activeFilters(s: CatalogSearch): CatalogFilter[] {
+  return (Object.keys(FILTER_PARAMS) as CatalogFilter[]).filter((f) =>
+    FILTER_PARAMS[f].some((k) => s[k] !== undefined && s[k] !== ""),
+  );
+}
+
+/** The search without some filters. */
+export function withoutFilters(s: CatalogSearch, filters: CatalogFilter[]): CatalogSearch {
+  const out: CatalogSearch = { ...s };
+  for (const f of filters) for (const k of FILTER_PARAMS[f]) delete out[k];
+  return out;
+}
+
+/** Every filter's parameters set to undefined (the search text stays). */
+export function clearAll(): CatalogSearchPatch {
+  return {
+    region: undefined,
+    category: undefined,
+    min_hours: undefined,
+    max_hours: undefined,
+    price_min: undefined,
+    price_max: undefined,
+    format: undefined,
+    min_rating: undefined,
+    min_reviews: undefined,
+    promoted: undefined,
+  };
+}
+
+/** Whether a tour passes the search's filters (all of them, or all but `except`). */
+export function tourMatches(t: CatalogTour, s: CatalogSearch, except?: CatalogFilter): boolean {
+  const on = (f: CatalogFilter) => f !== except;
+  const q = on("q") ? (s.q ?? "").trim().toLowerCase() : "";
+  const regions = on("region") ? regionIds(s) : [];
+  return (
+    (regions.length === 0 || t.region_ids.some((id) => regions.includes(id))) &&
+    (!on("category") || !s.category || t.category_ids.includes(s.category)) &&
+    (!on("duration") ||
+      ((!s.min_hours || (t.duration_hours !== null && t.duration_hours >= s.min_hours)) &&
+        (!s.max_hours || (t.duration_hours !== null && t.duration_hours <= s.max_hours)))) &&
+    (!on("price") ||
+      ((!s.price_min || t.price_kgs >= s.price_min) &&
+        (!s.price_max || t.price_kgs <= s.price_max))) &&
+    (!on("format") || !s.format || t.format === s.format) &&
+    (!on("rating") || !s.min_rating || (t.total_reviews > 0 && t.average_rating >= s.min_rating)) &&
+    (!on("reviews") || !s.min_reviews || t.total_reviews >= s.min_reviews) &&
+    (!on("promoted") || !s.promoted || t.is_promoted) &&
+    (!q ||
+      t.title.toLowerCase().includes(q) ||
+      (t.short_description ?? "").toLowerCase().includes(q) ||
+      t.location_names.some((n) => n.toLowerCase().includes(q)))
+  );
+}
+
+/**
+ * Counts for the filters (docs/catalog.md): how many tours each category and
+ * each region would show with the other filters as they are, and how many
+ * more each active filter hides (for «few results» hints). `tours` — the
+ * catalog, already narrowed by the server search where there is one.
+ */
+export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
+  const byCategory = new Map<string, number>();
+  for (const t of tours) {
+    if (!tourMatches(t, s, "category")) continue;
+    for (const id of t.category_ids) byCategory.set(id, (byCategory.get(id) ?? 0) + 1);
+  }
+  const byRegion = new Map<string, number>();
+  for (const t of tours) {
+    if (!tourMatches(t, s, "region")) continue;
+    for (const id of new Set(t.region_ids)) byRegion.set(id, (byRegion.get(id) ?? 0) + 1);
+  }
+  const total = tours.filter((t) => tourMatches(t, s)).length;
+  const hidden = new Map<CatalogFilter, number>();
+  for (const f of activeFilters(s)) {
+    if (f === "q") continue;
+    hidden.set(f, tours.filter((t) => tourMatches(t, s, f)).length - total);
+  }
+  return {
+    total,
+    /** Tours of the whole catalog in each category (with no filters). */
+    allByCategory: tours.reduce((m, t) => {
+      for (const id of t.category_ids) m.set(id, (m.get(id) ?? 0) + 1);
+      return m;
+    }, new Map<string, number>()),
+    byCategory,
+    byRegion,
+    hidden,
+  };
+}
+
+/** Price per person of the catalog: the cheapest and the dearest tour. */
+export function priceRange(tours: readonly CatalogTour[]): { min: number; max: number } | null {
+  if (tours.length === 0) return null;
+  const prices = tours.map((t) => t.price_kgs);
+  return { min: Math.min(...prices), max: Math.max(...prices) };
+}
+
 /** The tours matching the search, in its order (default: newest first, as loaded). */
 export function filterCatalogTours(tours: readonly CatalogTour[], s: CatalogSearch): CatalogTour[] {
-  const q = (s.q ?? "").trim().toLowerCase();
-  const regions = (s.region ?? "")
-    .split(",")
-    .map((r) => r.trim())
-    .filter(Boolean);
-  const list = tours.filter(
-    (t) =>
-      (regions.length === 0 || t.region_ids.some((id) => regions.includes(id))) &&
-      (!s.category || t.category_ids.includes(s.category)) &&
-      (!s.max_hours || (t.duration_hours !== null && t.duration_hours <= s.max_hours)) &&
-      (!s.min_reviews || t.total_reviews >= s.min_reviews) &&
-      (!s.promoted || t.is_promoted) &&
-      (!q ||
-        t.title.toLowerCase().includes(q) ||
-        (t.short_description ?? "").toLowerCase().includes(q) ||
-        t.location_names.some((n) => n.toLowerCase().includes(q))),
-  );
+  const list = tours.filter((t) => tourMatches(t, s));
   if (s.sort === "price_asc") return [...list].sort((a, b) => a.price_kgs - b.price_kgs);
   if (s.sort === "price_desc") return [...list].sort((a, b) => b.price_kgs - a.price_kgs);
   if (s.sort === "rating") return [...list].sort(byRating);

@@ -195,7 +195,7 @@ const similar = useSimilarTours(tour.id); // TourCardRow[]
 - `filterCatalogTours(tours, search)` — фильтры и сортировка, повторяющие правила секций;
 - `catalogSearchFromQuery(see_all_query)` — превращает `see_all_query` в объект параметров.
 
-`/tours` использует `parseCatalogSearch` в `validateSearch` и `filterCatalogTours` для списка, в сортировке есть «Сначала с высоким рейтингом». Поэтому «Смотреть все» показывает те же туры, что и карусель, включая `near_bishkek` с двумя регионами. Отдельных полей для категории и длительности в форме нет: эти фильтры приходят только из ссылки, «Сбросить» снимает и их. Текст поиска `q` хранится как введён (с пробелами), обрезается только при сравнении.
+`/tours` использует `parseCatalogSearch` в `validateSearch` и `filterCatalogTours` для списка, в сортировке есть «Сначала с высоким рейтингом». Поэтому «Смотреть все» показывает те же туры, что и карусель, включая `near_bishkek` с двумя регионами. Все эти параметры видны в фильтрах каталога (тип тура, схема регионов, «Сколько длится», «С отзывами») и снимаются чипами над списком. Свои фильтры каталога и как он устроен — в `docs/catalog.md`. Текст поиска `q` хранится как введён (с пробелами), обрезается только при сравнении.
 
 ## Изображения: `src/lib/images.ts`
 
@@ -241,9 +241,9 @@ import { CARD_IMAGE_WIDTHS, GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from 
 | `trackHomeTabSelect(block, key)`                   | `home_tab_select` `{ block, key }`                | посетитель сам выбрал вкладку блока главной: `block` — `tours` или `life`, `key` — секция (`new`, `one_day`…) или `reviews` / `photos`. Не уходит для вкладки по умолчанию и для восстановленной из сессии |
 | `trackDestinationsExpand()`                        | `home_destinations_expand`                        | открыли «Показать все направления» — при каждом открытии                                                                                                                                                   |
 
-События Hero главной (`hero_category_select`, `hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной».
+События Hero главной (`hero_category_select`, `hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной». События каталога (`catalog_filter`, `catalog_view_mode`) — в `docs/catalog.md`, «Аналитика».
 
-- **`source`** — `"catalog"`, `"home"`, `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
+- **`source`** — `"catalog"`, `"catalog:regions"` (туры под схемой регионов на телефоне), `"home"`, `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
 - **`position`** — номер карточки в списке, начиная с 1.
 - **«Просмотр страницы»** длится, пока человек на той же странице (путь URL). Переход на другую страницу и возврат назад начинают новый просмотр: корневой маршрут вызывает `startPageView` при каждой смене пути. Смена одних параметров (фильтры каталога) — нет.
 - `tour_card_click` отправляют карусели главной (`carousel:<key>`), «Похожие туры» (`similar`) и сетка каталога (`catalog`).

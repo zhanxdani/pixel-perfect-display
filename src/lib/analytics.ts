@@ -83,11 +83,23 @@ export function trackDestinationsExpand() {
   track("home_destinations_expand");
 }
 
+/* ---------------- Catalog (docs/catalog.md) ---------------- */
+
+/** The user changed a catalog filter (region, category, duration, …) — on every change. */
+export function trackCatalogFilter(filter: string, value: string) {
+  track("catalog_filter", { filter, value });
+}
+
+/** The user switched the catalog's view on a phone: list, grid or the region map. */
+export function trackCatalogView(mode: "list" | "grid" | "regions") {
+  track("catalog_view_mode", { mode });
+}
+
 /* ---------------- Tour cards ---------------- */
 
 /** Where a tour card was clicked: a page, or a home carousel («carousel:top_rated»). */
 export type TourCardClickSource =
-  "catalog" | "home" | "similar" | "organizer" | `carousel:${HomeSectionKey}`;
+  "catalog" | "catalog:regions" | "home" | "similar" | "organizer" | `carousel:${HomeSectionKey}`;
 
 /** A click on a tour card; position is 1-based within its list or carousel. */
 export function trackTourCardClick({
