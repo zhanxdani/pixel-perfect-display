@@ -1,7 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { toTourCardRow, untypedSupabase } from "@/lib/tours";
-import type { HomeFeed, TourCardData, TourCardRow } from "@/types/carousels";
+import type {
+  HomeFeed,
+  HomeSection,
+  HomeSectionKey,
+  TourCardData,
+  TourCardRow,
+} from "@/types/carousels";
 
 /**
  * Data for the carousels (docs/carousels.md). Plain fetchers for route
@@ -70,11 +76,15 @@ export const carouselKeys = {
       : (["similar-tours", tourId, limit, lang] as const),
 };
 
-export function useHomeFeed(lang: SiteLang = "ru") {
+export const HOME_FEED_STALE_MS = 5 * 60 * 1000;
+
+/** The home feed; `initial` — what the page's loader read on the server. */
+export function useHomeFeed(lang: SiteLang = "ru", initial?: HomeFeed | null) {
   return useQuery({
     queryKey: carouselKeys.homeFeedIn(lang),
     queryFn: () => fetchHomeFeed(lang),
-    staleTime: 5 * 60 * 1000,
+    staleTime: HOME_FEED_STALE_MS,
+    ...(initial ? { initialData: initial } : {}),
   });
 }
 
@@ -89,4 +99,24 @@ export function useSimilarTours(
     enabled: !!tourId,
     staleTime: 5 * 60 * 1000,
   });
+}
+
+/* ---------------- Home page tabs (docs/carousels.md, «Главная») ---------------- */
+
+/** The order of the tour tabs; sections the feed adds later follow in its order. */
+export const TOUR_TAB_ORDER: HomeSectionKey[] = [
+  "recommended",
+  "top_rated",
+  "new",
+  "one_day",
+  "near_bishkek",
+  "horse",
+];
+
+/** The feed's sections in the tabs' order. */
+export function orderSections(sections: HomeSection[]): HomeSection[] {
+  return [
+    ...TOUR_TAB_ORDER.flatMap((k) => sections.filter((s) => s.key === k)),
+    ...sections.filter((s) => !TOUR_TAB_ORDER.includes(s.key)),
+  ];
 }

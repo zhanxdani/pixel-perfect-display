@@ -299,50 +299,72 @@ html {
 }
 
 /*
- * Tour types (the hero's category chips, the phone strip under it): a muted
- * green neon glow, so the eye finds them first. Static — nothing pulses.
- * --neon is the light, --neon-ink the same green dark enough for a light page.
+ * Tour types (the hero's category chips, the phone strip under it): one style
+ * with the logo, the search button and the links — solid logo teal with white
+ * icons. Static — nothing pulses. --neon is the logo's light teal (#5FD3D9),
+ * for rims and halos only; --neon-ink the brand teal.
  */
 :root {
-  --neon: oklch(0.86 0.16 152);
-  --neon-ink: oklch(0.5 0.12 152);
+  --neon: #5fd3d9;
+  --neon-ink: var(--primary);
 }
-/* A dark glass chip over the photo: green rim, soft halo, green icon. */
+/* A dark glass chip over the photo: a light teal rim and halo; the icon in a solid teal circle. */
 .glass.glass-dark.neon-chip {
-  border-color: oklch(0.86 0.16 152 / 0.55);
+  border-color: rgb(95 211 217 / 0.55);
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.12),
-    inset 0 0 10px oklch(0.86 0.16 152 / 0.12),
-    0 0 14px oklch(0.8 0.17 152 / 0.3),
-    0 4px 16px oklch(0 0 0 / 0.18);
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0 14px rgb(95 211 217 / 0.28),
+    0 4px 16px rgb(0 0 0 / 0.18);
   transition:
     box-shadow 200ms ease,
     border-color 200ms ease;
 }
 .glass.glass-dark.neon-chip:hover {
-  border-color: oklch(0.86 0.16 152 / 0.8);
+  border-color: rgb(95 211 217 / 0.85);
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.12),
-    inset 0 0 12px oklch(0.86 0.16 152 / 0.18),
-    0 0 20px oklch(0.8 0.17 152 / 0.42),
-    0 4px 16px oklch(0 0 0 / 0.18);
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 0 20px rgb(95 211 217 / 0.4),
+    0 4px 16px rgb(0 0 0 / 0.18);
 }
-.neon-chip .neon-icon {
-  color: var(--neon);
-  filter: drop-shadow(0 0 3px oklch(0.8 0.17 152 / 0.7));
+/* White on #168A91 is 4.1:1, on #0F6E74 6.0:1 (icons need 3:1). */
+.neon-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: linear-gradient(160deg, #168a91, var(--neon-ink));
+  color: #fff;
+  box-shadow: 0 0 0 1px rgb(95 211 217 / 0.45);
 }
-/* On the light page: a round mint button with a soft green halo. */
+/* On the light page: a solid teal round button, white icon, a soft light teal halo. */
 .neon-dot {
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  border: 1px solid oklch(0.78 0.12 152 / 0.7);
-  background: oklch(0.97 0.035 152);
-  color: var(--neon-ink);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  background: linear-gradient(160deg, #168a91, var(--neon-ink));
+  color: #fff;
   box-shadow:
-    0 0 0 3px oklch(0.86 0.16 152 / 0.14),
-    0 0 12px oklch(0.8 0.17 152 / 0.35);
+    0 0 0 3px rgb(95 211 217 / 0.22),
+    0 6px 16px rgb(15 110 116 / 0.35);
+  transition: transform 120ms ease-out;
+}
+/* Pressed: a little smaller (transform only). */
+:active > .neon-dot {
+  transform: scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon-dot {
+    transition: none;
+  }
+}
+/* Forced colours drop the fill: the buttons keep a visible border. */
+@media (forced-colors: active) {
+  .neon-dot,
+  .neon-icon {
+    border: 1px solid ButtonText;
+  }
 }
 
 /* The loading horns (RamGrowing in src/components/RamLoader.tsx): grow, hold, fade, again. */

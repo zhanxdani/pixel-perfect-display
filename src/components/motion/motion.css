@@ -1,6 +1,7 @@
 /*
- * Scroll animations of the home page (docs/living-home.md, «Анимации прокрутки»).
- * Only transform and opacity move; with prefers-reduced-motion nothing does.
+ * Scroll animations of the home page (docs/living-home.md, «Анимации прокрутки»)
+ * and its tabs (docs/carousels.md, «Главная»). Only transform and opacity move
+ * (and the grid rows of «Показать все»); with prefers-reduced-motion nothing does.
  */
 
 /* ---- Sections appear (useReveal sets data-reveal on the section) ---- */
@@ -25,6 +26,133 @@
 }
 [data-reveal="shown"] :is(.reveal-up, .reveal-right) {
   transition-delay: calc(var(--reveal-i, 0) * 60ms);
+}
+
+/* ---- Home tabs (src/components/home/HomeTabs.tsx): a row of pills under a
+   block's title; one solid teal pill slides under the chosen one. ---- */
+
+/* One line that scrolls sideways out to the page's edges; no wrapping. */
+.home-tabs-list {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  /* 12 px from the title to the pills, 16 px from the pills to the cards (with the panels' 4 px). */
+  margin: 8px -20px 0;
+  /* 36 px pills + 4 px above and below: 44 px to tap; 12 px below for the chosen pill's shadow. */
+  padding: 4px 20px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 20px;
+  scrollbar-width: none;
+  background: transparent;
+  border-radius: 0;
+  color: inherit;
+}
+.home-tabs-list::-webkit-scrollbar {
+  display: none;
+}
+.home-tab {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--card);
+  color: #4a5568;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  transition:
+    color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.home-tab:hover {
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+}
+.home-tab[data-state="active"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+.home-tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.home-tabs-pill {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow: 0 4px 12px rgb(15 110 116 / 0.3);
+  pointer-events: none;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Before the sliding pill is measured (the server's HTML), the chosen tab is solid itself. */
+.home-tabs-list[data-pill="pending"] .home-tab[data-state="active"] {
+  background: var(--primary);
+  box-shadow: 0 4px 12px rgb(15 110 116 / 0.3);
+}
+@media (forced-colors: active) {
+  .home-tab[data-state="active"] {
+    border-color: Highlight;
+  }
+}
+
+/* ---- Switching tabs: the old cards fade (120 ms), then the new ones come in
+   from the side of the move (220 ms, the first four 30 ms apart). ---- */
+
+.home-tab-panel[data-phase="out"] {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+.home-tab-panel[data-phase="in"] :is(.carousel-card, .tab-item) {
+  animation: home-tab-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(min(var(--reveal-i, 0), 3) * 30ms);
+}
+@keyframes home-tab-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--tab-dx, 16px), 0, 0);
+  }
+}
+
+/* ---- «Показать все направления»: the rest of the grid opens in place ---- */
+
+.home-more {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms ease-out;
+}
+.home-more[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.home-more > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.home-more[data-open="true"] .home-more-item {
+  animation: home-more-in 280ms ease-out both;
+  animation-delay: calc(var(--more-i, 0) * 60ms);
+}
+@keyframes home-more-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---- The hero leaves: its picture moves slower and grows a little, the
@@ -73,6 +201,20 @@
   }
   .hero-exit-media,
   .hero-exit-content {
+    animation: none;
+  }
+  /* Tabs and «Показать все» switch at once: no slide, no fade, no stagger. */
+  .home-tabs-pill,
+  .home-tab,
+  .home-more {
+    transition: none;
+  }
+  .home-tab-panel[data-phase] {
+    opacity: 1;
+    transition: none;
+  }
+  .home-tab-panel[data-phase] :is(.carousel-card, .tab-item),
+  .home-more .home-more-item {
     animation: none;
   }
 }

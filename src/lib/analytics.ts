@@ -71,6 +71,18 @@ export function trackCardPhotoSwipe(tourId: string) {
   once(`card_photo_swipe:${tourId}`, () => track("card_photo_swipe", { tour_id: tourId }));
 }
 
+/* ---------------- Home page blocks (docs/carousels.md, «Главная») ---------------- */
+
+/** The user chose a tab of a home block — not the default, not one restored from the session. */
+export function trackHomeTabSelect(block: "tours" | "life", key: string) {
+  track("home_tab_select", { block, key });
+}
+
+/** «Показать все направления» was opened — on every opening. */
+export function trackDestinationsExpand() {
+  track("home_destinations_expand");
+}
+
 /* ---------------- Tour cards ---------------- */
 
 /** Where a tour card was clicked: a page, or a home carousel («carousel:top_rated»). */
@@ -117,9 +129,9 @@ export function trackHeroVideoPause() {
 
 /* ---------------- Live feed on the home page (docs/living-home.md) ---------------- */
 
-/** «Что происходит на Tourricon» came into view — once per page view. */
+/** The contest photos of «Что происходит на Tourricon» came into view — once per page view. */
 export function trackLiveFeedView(rowsVisible: number) {
-  track("live_feed_view", { rows_visible: rowsVisible });
+  once("live_feed_view", () => track("live_feed_view", { rows_visible: rowsVisible }));
 }
 
 /** A card of the live feed was opened — on every click. */

@@ -399,64 +399,68 @@ for (const screen of SCREENS) {
       }
     });
 
-    test("5) the live feed: three rows; a post opens the contest entry, a review opens the tour", async ({
+    test("5) the live feed: «Отзывы» and «Фото конкурсов» tabs; a photo opens the contest entry", async ({
       page,
     }) => {
       const events = await setUp(page);
       await open(page, "/");
       const feed = page.getByRole("region", { name: FEED });
       await feed.scrollIntoViewIfNeeded();
-      // Directions: posts and tours to the left, reviews to the right.
-      for (const [name, sign] of [
-        [POSTS, -1],
-        [COMMENTS, 1],
-        [TOURS, -1],
-      ] as const) {
-        const r = row(page, name);
-        await r.scrollIntoViewIfNeeded();
-        await expect(r).toHaveAttribute("data-running", "true");
-        expect(sign * (await trackShift(r, 1500))).toBeGreaterThan(10);
-      }
-      // Each card once for keyboards and screen readers (as many as get_live_feed gives).
-      const [posts, comments, tours] = sql(
-        `select jsonb_array_length(f->'posts') || ',' || jsonb_array_length(f->'comments') || ',' ||
-                jsonb_array_length(f->'tours') from (select public.get_live_feed('ru') f) x`,
-      )
-        .split(",")
-        .map(Number);
-      expect(posts).toBeGreaterThanOrEqual(5);
-      await expect(row(page, POSTS).getByRole("link")).toHaveCount(posts!);
-      await expect(row(page, COMMENTS).getByRole("link")).toHaveCount(comments!);
-      await expect(row(page, TOURS).getByRole("link")).toHaveCount(tours!);
+      const tabs = feed.getByRole("tab");
+      await expect(tabs).toHaveText(["Отзывы", "Фото конкурсов"]);
+      await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
 
-      // «Пауза» stops all three (and is remembered for the session).
+      // «Отзывы»: a carousel of the feed's reviews that never moves by itself; no «Пауза».
+      const reviews = feed.getByRole("region", { name: "Что говорят путешественники" });
+      await expect(reviews).toHaveAttribute("aria-roledescription", "carousel");
+      const count = Number(sql(`select jsonb_array_length(public.get_home_feed()->'reviews')`));
+      await expect(reviews.locator("article")).toHaveCount(count);
+      await expect(feed.getByRole("button", { name: "Пауза" })).toHaveCount(0);
+      // The live feed's own review and tour rows are gone from the home page.
+      await expect(row(page, COMMENTS)).toHaveCount(0);
+      await expect(row(page, TOURS)).toHaveCount(0);
+
+      // «Фото конкурсов»: one row moving left, each photo once for keyboards; «Пауза» in the header.
+      await feed.getByRole("tab", { name: "Фото конкурсов" }).click();
+      const posts = row(page, POSTS);
+      await expect(posts).toHaveAttribute("data-running", "true");
+      expect(await trackShift(posts, 1500)).toBeLessThan(-10);
+      const total = Number(sql(`select jsonb_array_length(public.get_live_feed('ru')->'posts')`));
+      expect(total).toBeGreaterThanOrEqual(5);
+      await expect(posts.getByRole("link")).toHaveCount(total);
+
+      // «Пауза» stops it (and is remembered for the session).
       await feed.getByRole("button", { name: "Пауза" }).click();
-      for (const name of [POSTS, COMMENTS, TOURS]) {
-        await expect(row(page, name)).not.toHaveAttribute("data-running", "true");
-      }
+      await expect(posts).not.toHaveAttribute("data-running", "true");
 
       const tap = (p: { x: number; y: number }) =>
         screen.phone ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y);
-      const post = await cardPoint(row(page, POSTS));
+      const post = await cardPoint(posts);
       expect(post.href).toMatch(/^\/contests\/[a-z0-9-]+\/entries\/[0-9a-f-]{36}$/);
       await tap(post);
       await expect(page).toHaveURL(post.href);
 
+      // Back: the photos tab is still chosen, still on pause.
       await page.goBack();
       await page.waitForLoadState("networkidle");
-      await page.getByRole("region", { name: FEED }).scrollIntoViewIfNeeded();
-      await expect(
-        page.getByRole("region", { name: FEED }).getByRole("button", { name: "Воспроизвести" }),
-      ).toBeVisible();
-      const review = await cardPoint(row(page, COMMENTS));
-      expect(review.href).toMatch(/^\/tours\/[a-z-]+#reviews$/);
-      await tap(review);
-      await expect(page).toHaveURL(review.href);
+      const back = page.getByRole("region", { name: FEED });
+      await back.scrollIntoViewIfNeeded();
+      await expect(back.getByRole("tab", { name: "Фото конкурсов" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await expect(back.getByRole("button", { name: "Воспроизвести" })).toBeVisible();
 
       const sent = await events();
       expect(sent.filter(([e]) => e === "live_feed_click")).toEqual([
         ["live_feed_click", { kind: "post" }],
-        ["live_feed_click", { kind: "comment" }],
+      ]);
+      expect(sent.filter(([e]) => e === "home_tab_select")).toEqual([
+        ["home_tab_select", { block: "life", key: "photos" }],
+      ]);
+      expect(sent.filter(([e]) => e === "live_feed_view")).toContainEqual([
+        "live_feed_view",
+        { rows_visible: 1 },
       ]);
     });
 
@@ -479,12 +483,14 @@ for (const screen of SCREENS) {
       await page.waitForTimeout(300);
       expect(await media.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
 
-      await page.getByRole("region", { name: FEED }).scrollIntoViewIfNeeded();
-      for (const name of [POSTS, COMMENTS, TOURS]) {
-        const r = row(page, name);
-        await expect(r).toHaveAttribute("data-static", "true");
-        expect(await r.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
-      }
+      const feed = page.getByRole("region", { name: FEED });
+      await feed.scrollIntoViewIfNeeded();
+      // The tab switches at once: no fade, no slide.
+      await feed.getByRole("tab", { name: "Фото конкурсов" }).click();
+      await expect(feed.locator(".home-tab-panel[data-phase='out']")).toHaveCount(0);
+      const r = row(page, POSTS);
+      await expect(r).toHaveAttribute("data-static", "true");
+      expect(await r.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
       // Sections are simply there: nothing waits to slide in.
       await expect(page.locator("[data-reveal='hidden']")).toHaveCount(0);
       const ornament = page.locator(".ornament");
@@ -504,14 +510,12 @@ test.describe("living home, motion on a 1440px desktop", () => {
     await setUp(page, { strongDevice: true });
     await open(page, "/");
     // Below the screen: waiting to slide in.
-    const reviews = page.locator("section").filter({
-      has: page.getByRole("heading", { name: "Что говорят путешественники", exact: true }),
-    });
+    const reviews = page.getByRole("region", { name: FEED });
     await expect(reviews).toHaveAttribute("data-reveal", "hidden");
-    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "0");
+    await expect(reviews.locator("h2.reveal-title")).toHaveCSS("opacity", "0");
     await reviews.scrollIntoViewIfNeeded();
     await expect(reviews).toHaveAttribute("data-reveal", "shown");
-    await expect(reviews.locator(".reveal-title")).toHaveCSS("opacity", "1");
+    await expect(reviews.locator("h2.reveal-title")).toHaveCSS("opacity", "1");
     await expect(reviews.locator(".reveal-right").first()).toHaveCSS("transform", "none");
 
     // Halfway past the hero its picture has moved down and grown, the title faded.
@@ -588,10 +592,11 @@ test.describe("living home, 375px signed in", () => {
     const feed = page.getByRole("region", { name: FEED });
     await feed.scrollIntoViewIfNeeded();
     expect(await onTop()).toBe(true);
-    const comments = row(page, COMMENTS);
-    await comments.scrollIntoViewIfNeeded();
+    await feed.getByRole("tab", { name: "Фото конкурсов" }).tap();
+    const posts = row(page, POSTS);
+    await posts.scrollIntoViewIfNeeded();
     const before = await page.evaluate(() => window.scrollY);
-    await swipeUp(page, comments);
+    await swipeUp(page, posts);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 60);
     expect(await onTop()).toBe(true);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

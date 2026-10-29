@@ -124,16 +124,21 @@ function CategoryChip({
       onPointerEnter={onPointerEnter}
       onPointerDown={onPointerDown}
       className={cn(
-        "relative flex h-12 items-center gap-2 whitespace-nowrap rounded-full pl-4 pr-4 text-[15px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
+        "relative flex h-12 items-center gap-2 whitespace-nowrap rounded-full pl-2 pr-4 text-[15px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
         selected
-          ? "border border-card bg-card text-foreground"
+          ? "border border-primary bg-primary text-primary-foreground"
           : "glass glass-dark neon-chip text-card",
       )}
     >
-      <CategoryIcon
-        name={c.icon}
-        className={cn("h-[18px] w-[18px] shrink-0", !selected && "neon-icon")}
-      />
+      {/* The icon in a small solid teal circle (on the solid teal chosen chip: a lighter one). */}
+      <span
+        className={cn(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+          selected ? "bg-card/20 text-primary-foreground" : "neon-icon",
+        )}
+      >
+        <CategoryIcon name={c.icon} className="h-[18px] w-[18px] shrink-0" />
+      </span>
       <span>{c.name}</span>
       {c.tours_count > 0 ? (
         <>
@@ -141,7 +146,7 @@ function CategoryChip({
             aria-hidden
             className={cn(
               "rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
-              selected ? "bg-secondary text-foreground" : "bg-card/15 text-card",
+              selected ? "bg-card/20 text-primary-foreground" : "bg-card/15 text-card",
             )}
           >
             {c.tours_count}

@@ -117,11 +117,9 @@ test.describe("partners row, desktop 1440", () => {
       .getByRole("heading", { level: 1 })
       .evaluate((h) => h.closest("section")!.getBoundingClientRect().bottom + window.scrollY);
     const top = (await section.boundingBox())!.y;
-    const destinations = (await page
-      .getByRole("heading", { name: "Популярные направления" })
-      .boundingBox())!.y;
+    const tours = (await page.getByRole("heading", { name: "Туры на Tourricon" }).boundingBox())!.y;
     expect(top).toBeGreaterThanOrEqual(heroBottom - 1);
-    expect(top).toBeLessThan(destinations);
+    expect(top).toBeLessThan(tours);
 
     const row = partnersRow(page);
     await row.scrollIntoViewIfNeeded();

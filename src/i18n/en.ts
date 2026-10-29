@@ -96,6 +96,21 @@ export const en: Dict = {
       horse: "Horse riding tours",
       new: "New on Tourricon",
     },
+    toursTitle: "Tours on Tourricon",
+    sectionTabs: {
+      recommended: "Recommended",
+      top_rated: "Top rated",
+      one_day: "Day trips",
+      near_bishkek: "Near Bishkek",
+      horse: "Horse riding",
+      new: "New",
+    },
+    destinationsAll: "Show all destinations ({n})",
+    destinationsLess: "Show less",
+    lifeTabs: {
+      reviews: "Reviews",
+      photos: "Contest photos",
+    },
     toursCount: "{n} {word}",
     reviewAnonymous: "Traveller",
     heroDefault: {

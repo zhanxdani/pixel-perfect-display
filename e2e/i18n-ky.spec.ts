@@ -44,28 +44,37 @@ test.describe("Kyrgyz site", () => {
         .getByRole("button", { name: /Тоо турлары/ }),
     ).toBeVisible();
 
-    // Section titles: the site's own Kyrgyz titles by section key.
+    // Blocks and tabs in Kyrgyz; the carousel keeps the section's full Kyrgyz title.
     for (const title of [
+      "Tourricon'догу турлар",
       "Популярдуу багыттар",
-      "Саякатчылар эмне дейт",
-      "Tourricon'догу жаңы турлар",
-      "Бир күндүк сапарлар",
-      "Бишкекке жакын",
-      "Сунуштайбыз",
+      "Tourricon'до эмне болуп жатат",
     ]) {
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
-    const newTours = page
-      .locator("section")
-      .filter({ has: page.getByRole("heading", { name: "Tourricon'догу жаңы турлар" }) });
+    const tours = page.getByRole("region", { name: "Tourricon'догу турлар", exact: true });
+    await expect(tours.getByRole("tab")).toHaveText([
+      "Сунуштайбыз",
+      "Жаңылар",
+      "1 күндүк",
+      "Бишкекке жакын",
+    ]);
+    await tours.getByRole("tab", { name: "Жаңылар", exact: true }).click();
+    const newTours = tours.getByRole("region", { name: "Tourricon'догу жаңы турлар", exact: true });
     await expect(newTours.locator("a[href^='/ky/tours/']").first()).toBeVisible();
     // Kyrgyz units: «9 саат», «3 күн» — the word does not change after a number.
     await expect(newTours.getByText(/\d+ (саат|күн)$/).first()).toBeVisible();
     await expect(newTours.getByText("бир кишиге").first()).toBeVisible();
-    await expect(newTours.getByRole("link", { name: "Баарын көрүү" })).toHaveAttribute(
+    await expect(tours.getByRole("link", { name: "Баарын көрүү" })).toHaveAttribute(
       "href",
-      /^\/ky\/tours\?/,
+      /^\/ky\/tours\?sort=new$/,
     );
+    // Reviews (here the only tab, so no pills) and «Показать все» in Kyrgyz.
+    const life = page.getByRole("region", { name: "Tourricon'до эмне болуп жатат", exact: true });
+    await expect(life.getByRole("region", { name: "Саякатчылар эмне дейт" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Бардык багыттарды көрсөтүү \(\d+\)$/ }),
+    ).toBeVisible();
 
     await expect(header(page).getByRole("link", { name: "Турлар", exact: true })).toHaveAttribute(
       "href",

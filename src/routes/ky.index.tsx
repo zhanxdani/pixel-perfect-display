@@ -8,7 +8,7 @@ import { staticHead } from "@/lib/pageSeo";
 // The Kyrgyz home page: the same page as /, texts and the feed in Kyrgyz.
 export const Route = createFileRoute("/ky/")({
   // The hero from the admin panel, rendered on the server with the page.
-  loader: () => loadHomePage("ky"),
+  loader: ({ context }) => loadHomePage("ky", context.queryClient),
   head: ({ loaderData }) => {
     const head = staticHead("ky", "home", "/", { nodes: [organization("ky"), website("ky")] });
     return { ...head, links: [...heroPreloadLinks(loaderData?.heroData, "ky"), ...head.links] };
