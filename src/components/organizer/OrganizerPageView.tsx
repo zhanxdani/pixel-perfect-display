@@ -128,7 +128,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
             {op.noTours}
           </p>
         ) : (
-          <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {tours.map((c, i) => (
               <li key={c.id}>
                 <TourCatalogCard
