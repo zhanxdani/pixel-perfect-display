@@ -169,6 +169,13 @@
       "when": 1793120325080,
       "tag": "0023_cc_esim_video",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793484796727,
+      "tag": "0024_cc_hero_stories",
+      "breakpoints": true
     }
   ]
 }
