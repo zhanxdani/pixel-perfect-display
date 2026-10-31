@@ -171,10 +171,36 @@ export function SiteHeader() {
       )}
     >
       <EmailConfirmBanner />
-      <div className="container-page grid h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:h-20">
+      {/* Phones (below 768 px), like an app: the menu on the left (guests) or «Назад» with the
+          screen's title (nested pages), the logo in the middle, the language on the right.
+          From 768 px: the logo and the links on the left, the rest on the right. */}
+      <div
+        className={cn(
+          "container-page grid h-16 items-center gap-2 md:h-20 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4",
+          nested
+            ? "grid-cols-[minmax(0,1fr)_auto]"
+            : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+        )}
+      >
         <div className="flex min-w-0 items-center gap-6 lg:gap-10">
           {nested ? <BackTitle inverted={transparent} /> : null}
-          <Logo inverted={transparent} className={nested ? "hidden md:inline-flex" : ""} />
+          {!loading && !user ? (
+            <button
+              type="button"
+              aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className={cn(
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] border transition-colors duration-150 md:hidden",
+                transparent
+                  ? "border-primary-foreground/30 text-primary-foreground"
+                  : "border-border text-foreground hover:bg-secondary",
+              )}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          ) : null}
+          <Logo inverted={transparent} className="hidden md:inline-flex" />
           <nav className="hidden items-center gap-5 md:flex lg:gap-8">
             {links.map((link) =>
               "services" in link ? (
@@ -198,7 +224,10 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* The phone's logo, in the middle (not on nested pages: their title is there). */}
+        {nested ? null : <Logo inverted={transparent} className="justify-self-center md:hidden" />}
+
+        <div className="flex items-center justify-end gap-2">
           <LanguageSwitch inverted={transparent} />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
@@ -247,21 +276,6 @@ export function SiteHeader() {
               {t.nav.login}
             </Link>
           )}
-          {!loading && !user ? (
-            <button
-              type="button"
-              aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
-              onClick={() => setOpen((v) => !v)}
-              className={cn(
-                "inline-flex h-11 w-11 items-center justify-center rounded-[12px] border transition-colors duration-150 md:hidden",
-                transparent
-                  ? "border-primary-foreground/30 text-primary-foreground"
-                  : "border-border text-foreground hover:bg-secondary",
-              )}
-            >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          ) : null}
         </div>
       </div>
 
