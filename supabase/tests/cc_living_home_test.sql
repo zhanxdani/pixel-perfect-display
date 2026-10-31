@@ -1,6 +1,7 @@
 -- Tests for drizzle/migrations/0012_cc_living_home.sql
 -- (docs/living-home.md): hero media, category photos, get_hero_data,
--- get_live_feed and the admin functions.
+-- get_live_feed and the admin functions; section 8 — the «stories» fields of
+-- supabase/migrations/20261101120000_cc_hero_stories.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_living_home_test.sql
 --
@@ -341,5 +342,47 @@ select pg_temp.check((select t ? 'photos' and t ? 'price_kgs' from feed, jsonb_a
 select pg_temp.check((select f -> 'tours' from feed) = (public.get_live_feed('ru', 16) -> 'tours'),
   '7) the tour order is stable within a day');
 select pg_temp.check(jsonb_array_length(public.get_live_feed('ru', 1) -> 'comments') = 1, '7) p_limit limits each list');
+
+-- ---------- 8. get_hero_data: latest_published_at and tours_total ----------
+-- B gets three more tours, each newer than T2 but not visible: hidden,
+-- deleted, waiting for review. None of them may count.
+select pg_temp.act_as_system();
+insert into public.tours (id, organizer_id, slug, title, short_description, price_kgs, duration_hours,
+  max_participants, format, status, published_at, deleted_at) values
+  (pg_temp.id(25), pg_temp.id(2), 'living-t5', 'Скрытый', 'Озеро.', 3000, 24, 10, 'group', 'hidden', now() - interval '1 day', null),
+  (pg_temp.id(26), pg_temp.id(2), 'living-t6', 'Удалённый', 'Озеро.', 3000, 24, 10, 'group', 'published', now() - interval '2 days', now()),
+  (pg_temp.id(27), pg_temp.id(2), 'living-t7', 'На проверке', 'Озеро.', 3000, 24, 10, 'group', 'pending_review', now() - interval '3 hours', null);
+insert into public.tour_categories (tour_id, category_id) values
+  (pg_temp.id(25), pg_temp.id(12)), (pg_temp.id(26), pg_temp.id(12)), (pg_temp.id(27), pg_temp.id(12));
+create temp table visible_count as select count(*)::int as n from public.living_visible_tours('ru');
+grant select on visible_count to anon;
+
+select pg_temp.act_as_anon();
+select pg_temp.check((select (c ->> 'latest_published_at')::timestamptz
+    = (select published_at from public.tours where id = pg_temp.id(22))
+  from pg_temp.cat('ru', pg_temp.id(12)) c),
+  '8) B: latest_published_at is its newest visible tour (T2); hidden, deleted, unpublished and draft tours do not count');
+select pg_temp.check((select (c ->> 'tours_count')::int = 2 from pg_temp.cat('ru', pg_temp.id(12)) c),
+  '8) …and they are not in its count either');
+select pg_temp.check((select (c ->> 'latest_published_at')::timestamptz
+    = (select published_at from public.tours where id = pg_temp.id(24))
+  from pg_temp.cat('ru', pg_temp.id(11)) c), '8) A: its only tour''s date');
+select pg_temp.check((select c ? 'latest_published_at' and c -> 'latest_published_at' = 'null'::jsonb
+  from pg_temp.cat('ru', pg_temp.id(13)) c), '8) C: no tours — latest_published_at is null');
+select pg_temp.check((pg_temp.hero() ->> 'tours_total')::int = (select n from visible_count),
+  '8) tours_total is the number of visible tours');
+select pg_temp.act_as_system();
+insert into public.tour_categories (tour_id, category_id) values (pg_temp.id(22), pg_temp.id(11));
+select pg_temp.act_as_anon();
+select pg_temp.check((pg_temp.hero() ->> 'tours_total')::int = (select n from visible_count)
+    and (select (c ->> 'tours_count')::int = 2 from pg_temp.cat('ru', pg_temp.id(11)) c),
+  '8) a tour in two categories counts once in tours_total (and in each category)');
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(pg_temp.hero()) k)
+    = array['categories', 'media', 'tours_total'],
+  '8) the top level: media, categories, tours_total');
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(pg_temp.cat('ru', pg_temp.id(12))) k)
+    = array['catalog_query', 'icon', 'id', 'latest_published_at', 'name', 'photo_alt', 'photo_focal_x',
+      'photo_focal_y', 'photo_source', 'photo_url', 'slug', 'sort_order', 'tours_count'],
+  '8) a category: the fields it had, and latest_published_at');
 
 rollback;

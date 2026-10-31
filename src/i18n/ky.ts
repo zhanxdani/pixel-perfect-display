@@ -121,6 +121,11 @@ export const ky: Dict = {
       placeQuery: "Ала-Арча",
     },
     categoriesLabel: "Турлардын категориялары",
+    /** The phone's category «stories» under the hero (docs/living-home.md, «Mobile»). */
+    storyAll: "Баары",
+    storyNew: "Жаңы",
+    storyNewSr: "жаңы турлар бар",
+    storySoon: "жакында",
     categoriesMoreLabel: "Турлардын категориялары, экинчи катар",
     rowsPause: "Тындыруу",
     rowsPlay: "Ойнотуу",

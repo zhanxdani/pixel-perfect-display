@@ -46,11 +46,18 @@ export type HeroCategory = {
   photo_source: CategoryPhotoSource | null;
   /** The /tours query for this category: "category=<id>". */
   catalog_query: string;
+  /**
+   * When its newest visible tour was published; null — no tours. Missing
+   * until the migration cc_hero_stories is applied (docs/living-home.md).
+   */
+  latest_published_at?: string | null;
 };
 
 export type HeroData = {
   media: HeroMedia | null;
   categories: HeroCategory[];
+  /** Visible tours in all (each once); missing until cc_hero_stories is applied. */
+  tours_total?: number;
   /** Set by the page (fetchHeroData), not the database: reading failed, read again. */
   fallback?: boolean;
 };

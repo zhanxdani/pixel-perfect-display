@@ -205,7 +205,7 @@ for (const screen of SCREENS) {
     test.use(screen.use);
 
     if (screen.phone) {
-      test("1) phones: no rows over the photo; the categories are a still strip of icons under it", async ({
+      test("1) phones: no rows over the photo; the categories are a still strip of «stories» under it", async ({
         page,
       }) => {
         await setUp(page);
@@ -220,17 +220,16 @@ for (const screen of SCREENS) {
         await expect(
           page.getByRole("link", { name: "Ала-Арча, Чуйская область", exact: true }),
         ).toHaveCount(0);
-        // Right under the hero, every category once.
+        // Right under the hero: «Все», then every category once.
         const hero = (await page.locator(".hero-exit").boundingBox())!;
         expect(Math.round((await s.boundingBox())!.y)).toBe(Math.round(hero.y + hero.height));
         const categories = Number(sql("select count(*) from public.categories where is_active"));
-        await expect(s.getByRole("link")).toHaveCount(categories);
+        await expect(s.getByRole("link")).toHaveCount(categories + 1);
         await expect(s.getByRole("link", { name: /^Озёра, \d+ тур/ })).toBeVisible();
-        // It stands still and swipes sideways, snapping to a category.
+        // It stands still and swipes sideways, snapping to a category near where it stops.
         const list = s.getByRole("list");
-        expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toBe(
-          "x mandatory",
-        );
+        // («proximity» is the default, so it reads back as plain "x").
+        expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toBe("x");
         const left = () => list.evaluate((el) => el.scrollLeft);
         await page.waitForTimeout(1500);
         expect(await left()).toBe(0);
@@ -267,7 +266,11 @@ for (const screen of SCREENS) {
         await page.waitForTimeout(1500);
         sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
              values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
-        const added = strip(page).getByRole("link", { name: "Новая категория", exact: true });
+        // Named with its count: no tours yet — «скоро».
+        const added = strip(page).getByRole("link", {
+          name: "Новая категория, скоро",
+          exact: true,
+        });
         await expect(added).toBeAttached({ timeout: 5_000 });
         sql(`delete from public.categories where slug = 'e2e-motion-new'`);
         await expect(added).toHaveCount(0, { timeout: 5_000 });

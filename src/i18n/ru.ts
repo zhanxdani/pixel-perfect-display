@@ -110,6 +110,11 @@ export const ru = {
       placeQuery: "Ала-Арча",
     },
     categoriesLabel: "Категории туров",
+    /** The phone's category «stories» under the hero (docs/living-home.md, «Mobile»). */
+    storyAll: "Все",
+    storyNew: "Новое",
+    storyNewSr: "есть новые туры",
+    storySoon: "скоро",
     categoriesMoreLabel: "Категории туров, второй ряд",
     rowsPause: "Пауза",
     rowsPlay: "Воспроизвести",
