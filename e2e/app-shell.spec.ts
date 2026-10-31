@@ -250,4 +250,46 @@ test.describe("App shell: the bottom tab bar", () => {
       await expect(tabBar(page)).toHaveCount(0);
     });
   });
+
+  test("phone header like an app: the menu on the left, the logo in the middle, the language on the right", async ({
+    page,
+  }) => {
+    const header = page.getByRole("banner");
+    const logo = header.getByRole("link", { name: "Tourricon", exact: true });
+    const language = header.getByRole("button", { name: /^Язык:/ });
+    // How far the logo's middle is from the screen's (375 px wide).
+    const offCentre = async () => {
+      const b = (await logo.boundingBox())!;
+      return Math.abs(b.x + b.width / 2 - 375 / 2);
+    };
+
+    // A guest: the burger at the left edge, the logo in the middle, the language at the right edge.
+    for (const path of ["/", "/tours"]) {
+      await open(page, path);
+      const menu = (await header.getByRole("button", { name: "Открыть меню" }).boundingBox())!;
+      expect(Math.round(menu.x)).toBe(20);
+      await expect(logo).toHaveCount(1);
+      expect(await offCentre()).toBeLessThanOrEqual(1);
+      const lang = (await language.boundingBox())!;
+      expect(Math.round(lang.x + lang.width)).toBe(375 - 20);
+      expect(menu.x + menu.width).toBeLessThan((await logo.boundingBox())!.x);
+    }
+    // The menu still opens under the header.
+    await header.getByRole("button", { name: "Открыть меню" }).click();
+    await expect(header.getByRole("link", { name: "Войти" })).toBeVisible();
+    await header.getByRole("button", { name: "Закрыть меню" }).click();
+
+    // Signed in: no burger (the tab bar replaces it), the logo stays in the middle.
+    await signIn(page, TOURIST.email);
+    await open(page, "/tours");
+    await expect(header.getByRole("button", { name: "Открыть меню" })).toHaveCount(0);
+    expect(await offCentre()).toBeLessThanOrEqual(1);
+    const lang = (await language.boundingBox())!;
+    expect(Math.round(lang.x + lang.width)).toBe(375 - 20);
+
+    // A nested page: «Назад» and the screen's title instead of the logo.
+    await open(page, "/tours/chon-kemin-horse");
+    await expect(header.getByRole("button", { name: "Назад" })).toBeVisible();
+    await expect(logo).toBeHidden();
+  });
 });
