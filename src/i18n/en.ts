@@ -119,6 +119,11 @@ export const en: Dict = {
       placeQuery: "Ala-Archa",
     },
     categoriesLabel: "Tour categories",
+    /** The phone's category «stories» under the hero (docs/living-home.md, «Mobile»). */
+    storyAll: "All",
+    storyNew: "New",
+    storyNewSr: "new tours",
+    storySoon: "soon",
     categoriesMoreLabel: "Tour categories, second row",
     rowsPause: "Pause",
     rowsPlay: "Play",

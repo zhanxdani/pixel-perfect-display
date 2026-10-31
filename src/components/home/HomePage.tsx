@@ -28,7 +28,7 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
   return (
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
-      <HeroCategoryStrip categories={heroData.categories} />
+      <HeroCategoryStrip categories={heroData.categories} toursTotal={heroData.tours_total} />
       <PartnersRow initial={data?.partners} />
 
       <HomeFeedSections initial={data?.feed} />

@@ -253,6 +253,7 @@ const PHONE_TEXTS = {
     hint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
     go: "Смотреть туры",
     categories: "Категории туров",
+    all: "Все",
     catalog: "/tours",
   },
   en: {
@@ -262,6 +263,7 @@ const PHONE_TEXTS = {
     hint: "Issyk-Kul, Son-Kul, Ala-Archa…",
     go: "Browse tours",
     categories: "Tour categories",
+    all: "All",
     catalog: "/en/tours",
   },
   ky: {
@@ -271,6 +273,7 @@ const PHONE_TEXTS = {
     hint: "Ысык-Көл, Соң-Көл, Ала-Арча…",
     go: "Турларды көрүү",
     categories: "Турлардын категориялары",
+    all: "Баары",
     catalog: "/ky/tours",
   },
 } as const;
@@ -318,24 +321,32 @@ for (const size of PHONES) {
       await expect(hero.getByRole("link")).toHaveCount(0);
       await expect(hero.getByRole("group")).toHaveCount(0);
 
-      // The categories right under it: white icons in solid teal round buttons, 44px+ to tap, 20px from the edge.
+      // The categories right under it as «stories»: «All» first (the whole catalog), then
+      // each category's photo in a 72px ring with its icon badge, name and tour count.
       const strip = page.getByRole("navigation", { name: x.categories, exact: true });
       const stripBox = (await strip.boundingBox())!;
       expect(Math.round(stripBox.y)).toBe(Math.round(box.y + box.height));
-      const icon = strip.locator("svg").first();
-      await expect(icon).toHaveCSS("width", "22px");
-      await expect(icon).toHaveCSS("stroke-width", "1.75px");
-      const dot = strip.locator(".neon-dot").first();
-      await expect(dot).toHaveCSS("width", "46px");
-      await expect(dot).toHaveCSS("border-radius", "9999px");
-      await expect(dot).not.toHaveCSS("box-shadow", "none");
-      // The logo's teal, no green: #168A91 → #0F6E74, white icon.
-      await expect(dot).toHaveCSS("background-image", /rgb\(22, 138, 145\)/);
-      await expect(dot).toHaveCSS("color", "rgb(255, 255, 255)");
-      const first = (await strip.getByRole("link").first().boundingBox())!;
-      expect(first.x).toBeGreaterThanOrEqual(20);
-      expect(first.width).toBeGreaterThanOrEqual(44);
-      expect(first.height).toBeGreaterThanOrEqual(44);
+      const links = strip.getByRole("link");
+      await expect(links.first()).toHaveAccessibleName(new RegExp(`^${x.all}(,|$)`));
+      await expect(links.first()).toHaveAttribute("href", x.catalog);
+      const ring = strip.locator(".story-ring").first();
+      await expect(ring).toHaveCSS("width", "72px");
+      await expect(ring).toHaveCSS("height", "72px");
+      // The seed's categories have tours, so a photo (their best tour's cover) and a badge.
+      const category = strip.getByRole("listitem").nth(1);
+      await expect(category.locator(".story-photo img")).toHaveCount(1);
+      await expect(category.locator(".story-badge svg")).toHaveCount(1);
+      await expect(category.getByText(/^\d+ (тур|тура|туров|tours?)$/)).toBeVisible();
+      const first = (await links.first().boundingBox())!;
+      expect(Math.round(first.x)).toBe(16);
+      for (const link of (await links.all()).slice(0, 3)) {
+        const b = (await link.boundingBox())!;
+        expect(b.width).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeGreaterThanOrEqual(44);
+      }
+      // Room for «Наши партнёры» on the first screen: its heading ends 72px under the strip
+      // (the seed has no partners, so the row itself is not here).
+      expect(stripBox.y + stripBox.height + 72).toBeLessThanOrEqual(size.height);
 
       // The search opens the catalog with the words typed.
       await field.fill("Ала-Арча");
@@ -346,6 +357,70 @@ for (const size of PHONES) {
     });
   }
 }
+
+test("phone: an opened category's ring turns grey and stays so; «Новое»; no photo — the icon", async ({
+  browser,
+}) => {
+  sql(`insert into public.categories (name_ru, name_en, slug, icon, sort_order)
+       values ('Без фото', 'No photo', 'e2e-live-story-empty', 'tent', 9999)`);
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    locale: "ru-RU",
+  });
+  const page = await context.newPage();
+  try {
+    const events = await setUp(page);
+    await open(page, "/");
+    const strip = page.getByRole("navigation", { name: TOP, exact: true });
+    const item = (name: string) =>
+      strip
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: new RegExp(`^${name},`) }) });
+
+    // No tours, no photo: the icon on solid teal, no badge, «скоро».
+    const empty = item("Без фото");
+    await expect(empty.locator("img")).toHaveCount(0);
+    await expect(empty.locator(".story-photo svg")).toHaveCount(1);
+    await expect(empty.locator(".story-badge")).toHaveCount(0);
+    await expect(empty.getByRole("link")).toHaveAccessibleName("Без фото, скоро");
+
+    // The seed's tours are a few days old: «Новое» on at most three categories, named for screen readers.
+    const tags = strip.locator(".story-new");
+    await expect(tags.first()).toHaveText("Новое");
+    expect(await tags.count()).toBeLessThanOrEqual(3);
+    const fresh = strip.getByRole("link", { name: /, есть новые туры$/ });
+    await expect(fresh).toHaveCount(await tags.count());
+
+    // Nothing is seen yet; open a category with «Новое», come back, reload.
+    await expect(strip.locator("[data-seen]")).toHaveCount(0);
+    const label = (await fresh.first().getAttribute("aria-label"))!;
+    const name = label.split(",")[0]!;
+    await fresh.first().tap();
+    await expect(page).toHaveURL(/\/tours\?category=/);
+    expect((await events()).at(-1)?.[0]).toBe("hero_category_click");
+    await page.goBack();
+    await expect(item(name).locator(".story-ring")).toHaveAttribute("data-seen", "");
+    await page.reload();
+    await expect(item(name).locator(".story-ring")).toHaveAttribute("data-seen", "");
+    // Seen: grey ring, no «Новое», not announced; the photo keeps its colours.
+    await expect(item(name).locator(".story-ring")).toHaveCSS("background-image", "none");
+    await expect(item(name).locator(".story-new")).toHaveCount(0);
+    await expect(item(name).getByRole("link")).toHaveAccessibleName(/^[^,]+, \d+ тур(а|ов)?$/);
+    await expect(strip.locator("[data-seen]")).toHaveCount(1);
+    const stored = await page.evaluate(() => localStorage.getItem("tourricon:stories-seen:v1"));
+    expect(Object.keys(JSON.parse(stored!) as object)).toHaveLength(1);
+
+    // «Все» never greys out; it opens the catalog.
+    await strip.getByRole("link").first().tap();
+    await expect(page).toHaveURL((u) => u.pathname === "/tours" && u.search === "");
+    expect((await events()).at(-1)).toEqual(["hero_category_click", { slug: "all" }]);
+  } finally {
+    await context.close();
+    sql(`delete from public.categories where slug = 'e2e-live-story-empty'`);
+  }
+});
 
 /* ---------------- video ---------------- */
 

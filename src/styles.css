@@ -336,32 +336,97 @@ html {
   color: #fff;
   box-shadow: 0 0 0 1px rgb(95 211 217 / 0.45);
 }
-/* On the light page: a solid teal round button, white icon, a soft light teal halo. */
-.neon-dot {
+/*
+ * The phone's category «stories» under the hero (HeroCategoryStrip,
+ * docs/living-home.md «Mobile»): a 72px ring — a teal gradient, grey once the
+ * category was opened — around the photo, with a page-coloured gap between
+ * them; the category's icon in a small teal badge; «Новое» on the ring's
+ * bottom edge. Static: only a press shrinks the ring a little.
+ */
+.story-ring {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  padding: 2.5px;
+  border-radius: 9999px;
+  background: conic-gradient(from 210deg, #5fd3d9, #0f6e74, #0b5156, #5fd3d9);
+  transition: transform 120ms ease-out;
+}
+.story-ring[data-seen] {
+  background: #d6d3cc;
+}
+.story-ring[data-all] {
+  background: var(--primary);
+}
+/* Pressed: a little smaller (transform only). */
+:active > .story-ring {
+  transform: scale(0.94);
+}
+/* The photo, or the category's icon on solid teal when there is none (white on #0F6E74: 6.0:1). */
+.story-photo {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 2.5px solid var(--background);
   border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.25);
   background: linear-gradient(160deg, #168a91, var(--neon-ink));
   color: #fff;
-  box-shadow:
-    0 0 0 3px rgb(95 211 217 / 0.22),
-    0 6px 16px rgb(15 110 116 / 0.35);
-  transition: transform 120ms ease-out;
 }
-/* Pressed: a little smaller (transform only). */
-:active > .neon-dot {
-  transform: scale(0.94);
+.story-ring[data-all] .story-photo {
+  background: var(--primary);
+}
+.story-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--background);
+  border-radius: 9999px;
+  background: var(--primary);
+  color: #fff;
+}
+/* With «Новое» on the bottom edge the badge moves to the top (72 − 24 + 2 × 2 px), so the two
+   never overlap. «Новое» appears after hydration: a transform, so nothing counts as a layout shift. */
+.story-badge[data-top] {
+  transform: translateY(-52px);
+}
+/* #16191C on #E0A526: 8.0:1. */
+.story-new {
+  position: absolute;
+  left: 50%;
+  /* About half over the ring; its lower edge stays clear of the name under it. */
+  bottom: 3px;
+  transform: translate(-50%, 50%);
+  padding: 1px 6px;
+  border: 2px solid var(--background);
+  border-radius: 9999px;
+  background: #e0a526;
+  color: #16191c;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .neon-dot {
+  .story-ring {
     transition: none;
   }
 }
-/* Forced colours drop the fill: the buttons keep a visible border. */
+/* Forced colours drop the fills: the rings and «Новое» keep a visible border (and its text). */
 @media (forced-colors: active) {
-  .neon-dot,
+  .story-ring,
+  .story-new,
   .neon-icon {
     border: 1px solid ButtonText;
   }
