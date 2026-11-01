@@ -31,6 +31,7 @@ export function TelegramSetupCard() {
     const { data, error } = await supabase.functions.invoke<{
       bot?: string;
       webhook?: boolean;
+      webhook_error?: string;
       commands?: boolean;
       error?: string;
     }>("telegram-webhook/setup", { body: {} });
@@ -42,7 +43,9 @@ export function TelegramSetupCard() {
     }
     setResult({
       tone: data.webhook ? "success" : "error",
-      text: data.webhook ? t.done.replace("{bot}", data.bot) : t.webhookFailed,
+      text: data.webhook
+        ? t.done.replace("{bot}", data.bot)
+        : `${t.webhookFailed}${data.webhook_error ? ` Telegram: ${data.webhook_error}` : ""}`,
     });
     void qc.invalidateQueries({ queryKey: ["admin", "telegram-bot"] });
   };
