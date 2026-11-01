@@ -1353,6 +1353,7 @@ export const ky: Dict = {
     ],
   },
   partners: {
+    badge: { brand: "Tourricon өнөктөшү", gold: "Жарнама" },
     title: "Биздин өнөктөштөр",
     all: "Бардык өнөктөштөр",
     rowLabel: "Өнөктөштөрдүн логотиптери",

@@ -25,6 +25,7 @@ import {
   useSavePartner,
   type Partner,
   type PartnerPayload,
+  type PartnerHighlight,
 } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,7 @@ const EMPTY: PartnerPayload = {
   telegram_url: "",
   slug: "",
   is_active: true,
+  highlight: "none",
 };
 
 /**
@@ -314,6 +316,19 @@ function PartnerForm({
             className={cn(dialogField, "h-10 flex-1")}
           />
         </span>
+      </Field>
+
+      <Field id="partner-highlight" label={f.highlight} hint={f.highlightHint}>
+        <select
+          id="partner-highlight"
+          value={form.highlight}
+          onChange={(e) => set("highlight", e.target.value as PartnerHighlight)}
+          className={cn(dialogField, "h-10")}
+        >
+          <option value="none">{f.highlightNone}</option>
+          <option value="brand">{f.highlightBrand}</option>
+          <option value="gold">{f.highlightGold}</option>
+        </select>
       </Field>
 
       <label className="flex items-center justify-between gap-4 rounded-[12px] border border-border px-4 py-3">

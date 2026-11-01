@@ -13,11 +13,15 @@ import { preparePhoto, untypedSupabase } from "@/lib/tours";
  * partners/.
  */
 
+/** How a partner is marked in the row: plain, the brand's teal frame, or the gold frame of a paid banner. */
+export type PartnerHighlight = "none" | "brand" | "gold";
+
 export type Partner = {
   id: string;
   slug: string;
   name: string;
   logo_url: string;
+  highlight: PartnerHighlight;
   description_ru: string | null;
   description_en: string | null;
   description_ky: string | null;
@@ -29,7 +33,7 @@ export type Partner = {
 };
 
 const COLUMNS =
-  "id, slug, name, logo_url, description_ru, description_en, description_ky, website_url, instagram_url, telegram_url, is_active, sort_order";
+  "id, slug, name, logo_url, highlight, description_ru, description_en, description_ky, website_url, instagram_url, telegram_url, is_active, sort_order";
 
 /* ---------------- Public reads ---------------- */
 
@@ -256,6 +260,7 @@ export type PartnerPayload = {
   /** Empty: built from the name. */
   slug: string;
   is_active: boolean;
+  highlight: PartnerHighlight;
 };
 
 export const partnerPayload = (p: Partner): PartnerPayload => ({
@@ -268,6 +273,7 @@ export const partnerPayload = (p: Partner): PartnerPayload => ({
   instagram_url: p.instagram_url ?? "",
   telegram_url: p.telegram_url ?? "",
   slug: p.slug,
+  highlight: p.highlight ?? "none",
   is_active: p.is_active,
 });
 

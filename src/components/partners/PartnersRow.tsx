@@ -2,7 +2,19 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Marquee } from "@/components/marquee/Marquee";
 import { routeTo, useLang, useT } from "@/i18n";
-import { usePartners, type Partner } from "@/lib/partners";
+import { cn } from "@/lib/utils";
+import { usePartners, type Partner, type PartnerHighlight } from "@/lib/partners";
+
+/** The frame and the tag of a marked partner (docs/partners.md, «Выделение»). */
+const HIGHLIGHT_FRAME: Record<PartnerHighlight, string> = {
+  none: "border-border",
+  brand: "border-primary ring-2 ring-primary/35",
+  gold: "border-[#C9A227] ring-2 ring-[#C9A227]/40",
+};
+const HIGHLIGHT_TAG: Record<Exclude<PartnerHighlight, "none">, string> = {
+  brand: "bg-primary text-primary-foreground",
+  gold: "bg-[#C9A227] text-[#1f1a05]",
+};
 
 /**
  * «Наши партнёры» right under the home hero (docs/partners.md): the shown
@@ -84,9 +96,23 @@ export function PartnersRow({ initial }: { initial?: Partner[] | null | undefine
             // Repeats are for the eye only: out of the tab order, no name to read twice.
             tabIndex={hidden ? -1 : undefined}
             draggable={false}
-            className="flex h-[140px] w-[280px] items-center justify-center overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-[border-color,box-shadow] duration-150 hover:border-primary/40 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-[180px] md:w-[360px]"
+            className={cn(
+              "relative flex h-[140px] w-[280px] items-center justify-center overflow-hidden rounded-[16px] border bg-card shadow-[0_12px_28px_-14px_rgba(16,24,40,0.45)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(16,24,40,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-[180px] md:w-[360px]",
+              HIGHLIGHT_FRAME[p.highlight ?? "none"],
+            )}
           >
             <PartnerPicture src={p.logo_url} alt={hidden ? "" : p.name} />
+            {p.highlight && p.highlight !== "none" ? (
+              <span
+                aria-hidden={hidden}
+                className={cn(
+                  "absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide shadow-sm",
+                  HIGHLIGHT_TAG[p.highlight],
+                )}
+              >
+                {t.badge[p.highlight]}
+              </span>
+            ) : null}
           </Link>
         )}
       />

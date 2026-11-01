@@ -1348,6 +1348,7 @@ export const en: Dict = {
     ],
   },
   partners: {
+    badge: { brand: "Tourricon partner", gold: "Ad" },
     title: "Our partners",
     all: "All partners",
     rowLabel: "Partner logos",
