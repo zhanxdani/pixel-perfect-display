@@ -654,6 +654,7 @@ const EXT: Record<string, string> = {
   "image/webp": "webp",
   "video/mp4": "mp4",
   "video/webm": "webm",
+  "application/pdf": "pdf",
 };
 
 /** PUT-like upload of one file through XMLHttpRequest, for its progress (0–1). */
@@ -692,7 +693,7 @@ const publicUrl = (path: string) =>
  */
 export async function uploadSiteMedia(
   file: Blob,
-  folder: "hero" | "categories" | "partners" | "esim",
+  folder: "hero" | "categories" | "partners" | "esim" | "about",
   onProgress: (percent: number) => void = () => {},
 ): Promise<string> {
   const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;

@@ -1,4 +1,5 @@
 import { dictionary, localePath, type SiteLang } from "@/i18n";
+import type { AboutPageData } from "@/lib/about";
 import { absolute } from "@/lib/seo";
 
 /*
@@ -62,6 +63,54 @@ export function organization(lang: SiteLang): JsonLdNode {
     logo: absolute(LOGO),
     description: dictionary(lang).brand.tagline,
   };
+}
+
+/**
+ * The organization as the «О нас» page describes it (docs/about.md): legal
+ * name, address and contacts from the dictionary, the founder when the page
+ * shows one. `data` null: the loader failed — the plain organization node.
+ */
+export function aboutNodes(lang: SiteLang, data: AboutPageData | null | undefined): JsonLdNode[] {
+  const d = dictionary(lang);
+  const c = d.about.contacts;
+  const founder = data?.founder?.member;
+  const org: JsonLdNode = {
+    ...organization(lang),
+    legalName: "Highland Haven LLC",
+    email: c.email,
+    telephone: c.phone,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: c.street,
+      addressLocality: c.cityName,
+      postalCode: c.postalCode,
+      addressCountry: "KG",
+    },
+    ...(founder
+      ? {
+          founder: {
+            "@type": "Person",
+            name: founder.name,
+            jobTitle: founder.role,
+            image: founder.photo ? absolute(founder.photo) : undefined,
+            sameAs: [founder.linkedin, founder.telegram, founder.instagram, founder.website].filter(
+              (l): l is string => !!l,
+            ),
+          },
+        }
+      : {}),
+  };
+  return [
+    org,
+    {
+      "@type": "AboutPage",
+      "@id": `${url(lang, "/about")}#about`,
+      url: url(lang, "/about"),
+      name: d.seo.pages.about.title,
+      inLanguage: IN_LANGUAGE[lang],
+      about: { "@id": organizationId() },
+    },
+  ];
 }
 
 /** The site with its search: /tours?q=… in the page's language. */
