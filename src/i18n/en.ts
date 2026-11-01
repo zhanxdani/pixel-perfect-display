@@ -1350,7 +1350,8 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Zhantai Daniiarov. All rights reserved. Tourricon is operated by Highland Haven LLC under licence from the author",
+    copyright:
+      "© 2026 Zhantai Daniiarov. All rights reserved. Tourricon is operated by Highland Haven LLC under licence from the author",
     links: {
       tours: "All tours",
       destinations: "Destinations",
