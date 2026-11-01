@@ -1214,10 +1214,14 @@ export const en: Dict = {
     contactsTitle: "Contacts",
     contactsText:
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
-    email: "hello@tourricon.kg",
+    email: "support@tourricon.app",
+    phoneLabel: "Phone",
+    phone: "+996 505 900 800",
+    companyLabel: "Company",
+    company: "Highland Haven LLC, TIN 02508202610112",
     emailLabel: "Email",
-    cityLabel: "City",
-    city: "Bishkek, Kyrgyzstan",
+    cityLabel: "Address",
+    city: "55 Logvinenko St., Bishkek, Kyrgyzstan",
     toursCta: "Browse tours",
     organizersCta: "List a tour",
   },
@@ -1297,7 +1301,7 @@ export const en: Dict = {
     terms: [
       {
         title: "1. General provisions",
-        text: "These terms govern how travellers and tour operators use the Tourricon platform.",
+        text: "These terms govern how travellers and tour operators use the Tourricon platform. The platform is operated by Highland Haven LLC (TIN 02508202610112, 55 Logvinenko St., Pervomaisky District, Bishkek, Kyrgyz Republic).",
       },
       {
         title: "2. Sign-up and account",
@@ -1343,7 +1347,7 @@ export const en: Dict = {
       },
       {
         title: "6. Contacts",
-        text: "For questions about data processing, write to hello@tourricon.kg.",
+        text: "Personal data is processed by Highland Haven LLC. For questions about data processing, write to support@tourricon.app or call +996 505 900 800.",
       },
     ],
   },
@@ -1372,7 +1376,7 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Tourricon",
+    copyright: "© 2026 Tourricon · Highland Haven LLC",
     links: {
       tours: "All tours",
       destinations: "Destinations",
