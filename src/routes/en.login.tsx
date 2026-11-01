@@ -5,9 +5,11 @@ import { safeRedirect } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/en/login")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; telegram?: boolean } => {
     const redirect = safeRedirect(search["redirect"]);
-    return redirect ? { redirect } : {};
+    // ?telegram=1 (the bot's «Войти на сайт» link): the Telegram sign-in starts at once.
+    const telegram = search["telegram"] === "1" || search["telegram"] === true;
+    return { ...(redirect ? { redirect } : {}), ...(telegram ? { telegram: true } : {}) };
   },
   head: () => ({
     meta: seo({

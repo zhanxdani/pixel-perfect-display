@@ -1,6 +1,6 @@
 /** Sign-in page (/login, /en/login). */
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AuthLayout,
   Field,
@@ -18,13 +18,17 @@ import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationBu
 import { supabase } from "@/integrations/supabase/client";
 import { routeTo, useLang, useT } from "@/i18n";
 import { cabinetPath, useAuth } from "@/lib/auth";
+import { startTelegramSignIn } from "@/lib/telegram";
 
 type Errors = Partial<Record<"email" | "password", string>>;
 
 export function LoginPage() {
   const dict = useT();
   const lang = useLang();
-  const { redirect } = useSearch({ strict: false }) as { redirect?: string };
+  const { redirect, telegram } = useSearch({ strict: false }) as {
+    redirect?: string;
+    telegram?: boolean;
+  };
   const navigate = useNavigate();
   const { user, profile, loading: authLoading } = useAuth();
 
@@ -40,6 +44,14 @@ export function LoginPage() {
   const [fromConfirm] = useState(
     () => typeof window !== "undefined" && /type=signup|[?&#]code=/.test(window.location.href),
   );
+
+  // Opened from the bot's link: straight to Telegram, no click needed.
+  const telegramStarted = useRef(false);
+  useEffect(() => {
+    if (!telegram || authLoading || user || telegramStarted.current) return;
+    telegramStarted.current = true;
+    void startTelegramSignIn({ redirect, lang });
+  }, [telegram, authLoading, user, redirect, lang]);
 
   // Signed in (right now, earlier, or via the email confirmation link) —
   // go back where the user came from, or to their cabinet.

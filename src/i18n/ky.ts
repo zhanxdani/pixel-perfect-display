@@ -427,6 +427,7 @@ export const ky: Dict = {
       returning: "Telegram аркылуу киребиз…",
       errorTitle: "Кирүү болбой калды",
       retry: "Кайра аракет кылуу",
+      errorCode: "Ката коду",
       errors: {
         expired: "Кирүү шилтемесинин мөөнөтү өттү. Кайра баштаңыз.",
         otherAccount: "Бул Telegram башка аккаунтка байланган.",

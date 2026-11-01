@@ -9,6 +9,8 @@
 //
 // Secrets: TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, SITE_URL. Optional:
 // TELEGRAM_ALLOWED_RETURN_ORIGINS (comma-separated; «*.lovable.app» allowed),
+// TELEGRAM_REDIRECT_URI (the redirect URI registered in BotFather; by default
+// <SITE_URL>/auth/telegram/callback, a route of the site that forwards here),
 // TELEGRAM_OAUTH_URL (tests: a stand-in for https://oauth.telegram.org).
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY come from Supabase.
 // The bot token is not needed here. Nothing from the person is logged.
@@ -177,7 +179,9 @@ function tooMany(ip: string) {
 
 /* ---------------- /start ---------------- */
 
-const callbackUrl = () => `${SUPABASE_URL}/functions/v1/telegram-auth/callback`;
+// Registered in BotFather exactly like this: on the site's domain, so the consent screen names it.
+const callbackUrl = () =>
+  env("TELEGRAM_REDIRECT_URI").trim() || `${SITE_URL}/auth/telegram/callback`;
 
 async function start(req: Request) {
   if (!CLIENT_ID || !CLIENT_SECRET) return json(503, { error: "not_configured" });
@@ -430,11 +434,14 @@ async function callback(req: Request) {
   } catch (e) {
     const code = e instanceof OidcError ? e.code : "failed";
     const detail =
-      e instanceof OidcError && e.message !== e.code ? `: ${e.message.slice(0, 200)}` : "";
+      e instanceof OidcError
+        ? e.message !== e.code
+          ? `: ${e.message.slice(0, 200)}`
+          : ""
+        : `: ${e instanceof Error ? e.message.slice(0, 200) : "error"}`;
     console.error(`[telegram-auth] ${code}${detail}`);
-    return fail(
-      code === "other_account" ? "other_account" : code.startsWith("token_") ? "token" : code,
-    );
+    // The page shows a friendly text and this code, so a failure can be named without the logs.
+    return fail(code);
   }
 }
 

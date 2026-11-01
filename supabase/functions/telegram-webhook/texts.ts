@@ -13,7 +13,8 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Здравствуйте, ${name}! Бот подключён к вашему аккаунту Tourricon. Уведомления о заявках: ${notify ? "включены" : "выключены"}.\n/stop — выключить, /help — помощь.`,
     unknown: (siteUrl: string) =>
-      `Это бот Tourricon: он присылает уведомления о заявках на туры и позволяет отвечать на них прямо здесь.\nЧтобы подключить его, войдите на сайт и нажмите «Подключить бота» в профиле: ${siteUrl}/account/profile`,
+      `Это бот Tourricon: он присылает уведомления о заявках на туры и позволяет отвечать на них прямо здесь.\nЧтобы подключить его, войдите на сайт через Telegram — кнопка ниже. Уже есть аккаунт? Тогда «Подключить бота» в профиле: ${siteUrl}/account/profile`,
+    signIn: "Войти на сайт через Telegram",
     stopped: "Уведомления о заявках выключены. Включить снова: /start",
     help: "/start — подключить или проверить подключение\n/stop — выключить уведомления\nЗаявки: кнопки «Подтвердить» и «Отклонить» под сообщением о новой заявке.",
     askReason: "Напишите причину отказа одним сообщением (до 500 символов):",
@@ -46,7 +47,8 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Hello, ${name}! The bot is connected to your Tourricon account. Booking updates: ${notify ? "on" : "off"}.\n/stop to turn them off, /help for help.`,
     unknown: (siteUrl: string) =>
-      `This is the Tourricon bot: it sends booking updates and lets you answer requests right here.\nTo connect it, sign in on the site and press “Connect the bot” in your profile: ${siteUrl}/en/account/profile`,
+      `This is the Tourricon bot: it sends booking updates and lets you answer requests right here.\nTo connect it, sign in on the site with Telegram — the button below. Already have an account? Then press “Connect the bot” in your profile: ${siteUrl}/en/account/profile`,
+    signIn: "Sign in on the site with Telegram",
     stopped: "Booking updates are off. To turn them on again: /start",
     help: "/start — connect or check the connection\n/stop — turn updates off\nRequests: the “Accept” and “Decline” buttons under a new request.",
     askReason: "Write the reason in one message (up to 500 characters):",
@@ -79,7 +81,8 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Саламатсызбы, ${name}! Бот Tourricon аккаунтуңузга туташтырылган. Өтүнмөлөр тууралуу билдирүүлөр: ${notify ? "күйүк" : "өчүк"}.\n/stop — өчүрүү, /help — жардам.`,
     unknown: (siteUrl: string) =>
-      `Бул Tourricon боту: ал турларга өтүнмөлөр тууралуу билдирет жана аларга ушул жерден жооп берүүгө мүмкүндүк берет.\nТуташтыруу үчүн сайтка кирип, профилде «Ботту туташтыруу» басыңыз: ${siteUrl}/ky/account/profile`,
+      `Бул Tourricon боту: ал турларга өтүнмөлөр тууралуу билдирет жана аларга ушул жерден жооп берүүгө мүмкүндүк берет.\nТуташтыруу үчүн сайтка Telegram аркылуу кириңиз — төмөнкү баскыч. Аккаунтуңуз барбы? Анда профилде «Ботту туташтыруу» басыңыз: ${siteUrl}/ky/account/profile`,
+    signIn: "Сайтка Telegram аркылуу кирүү",
     stopped: "Өтүнмөлөр тууралуу билдирүүлөр өчүрүлдү. Кайра күйгүзүү: /start",
     help: "/start — туташтыруу же туташууну текшерүү\n/stop — билдирүүлөрдү өчүрүү\nӨтүнмөлөр: жаңы өтүнмө билдирүүсүнүн астындагы «Ырастоо» жана «Четке кагуу» баскычтары.",
     askReason: "Четке кагуунун себебин бир билдирүү менен жазыңыз (500 белгиге чейин):",

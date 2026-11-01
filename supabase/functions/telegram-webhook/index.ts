@@ -110,6 +110,15 @@ function kickNotify() {
   }).catch(() => null);
 }
 
+/** «Войти на сайт через Telegram»: the login page in the person's language starts the sign-in itself. */
+const signInKeyboard = (lang: Lang, label: string) => ({
+  reply_markup: {
+    inline_keyboard: [
+      [{ text: label, url: `${SITE_URL}${lang === "ru" ? "" : `/${lang}`}/login?telegram=1` }],
+    ],
+  },
+});
+
 const langOf = (user: ChatUser, from: TgUser | undefined): Lang =>
   asLang(user?.lang ?? from?.language_code?.slice(0, 2));
 
@@ -156,13 +165,14 @@ async function onMessage(m: NonNullable<Update["message"]>) {
         t.known(escapeHtml(known.name || from.first_name || ""), known.notify_bookings),
       );
     } else {
-      await bot.sendMessage(m.chat.id, t.unknown(SITE_URL));
+      await bot.sendMessage(m.chat.id, t.unknown(SITE_URL), signInKeyboard(lang, t.signIn));
     }
     return;
   }
   if (/^\/stop(?:@\w+)?$/.test(text)) {
     if (known) await rpc("telegram_set_notify", { _telegram_id: from.id, _enabled: false });
-    await bot.sendMessage(m.chat.id, known ? t.stopped : t.unknown(SITE_URL));
+    if (known) await bot.sendMessage(m.chat.id, t.stopped);
+    else await bot.sendMessage(m.chat.id, t.unknown(SITE_URL), signInKeyboard(lang, t.signIn));
     return;
   }
   if (/^\/help(?:@\w+)?$/.test(text)) {
@@ -210,7 +220,7 @@ async function onMessage(m: NonNullable<Update["message"]>) {
     }
     return;
   }
-  if (!known) await bot.sendMessage(m.chat.id, t.unknown(SITE_URL));
+  if (!known) await bot.sendMessage(m.chat.id, t.unknown(SITE_URL), signInKeyboard(lang, t.signIn));
 }
 
 /* ---------------- buttons ---------------- */

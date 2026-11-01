@@ -331,6 +331,7 @@ export const ru = {
       returning: "Входим через Telegram…",
       errorTitle: "Не получилось войти",
       retry: "Попробовать ещё раз",
+      errorCode: "Код ошибки",
       errors: {
         expired: "Ссылка для входа устарела. Начните вход заново.",
         otherAccount: "Этот Telegram уже привязан к другому аккаунту.",

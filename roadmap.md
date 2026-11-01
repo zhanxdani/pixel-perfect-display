@@ -23,7 +23,7 @@
 
 # Telegram (docs/telegram.md)
 
-- [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/telegram-auth/callback`; copy the Client ID and Client Secret; RS256 stays.
+- [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://tourricon.app/auth/telegram/callback`; copy the Client ID and Client Secret; RS256 stays.
 - [x] All six Telegram secret names confirmed configured; values not accessed or displayed.
 - [x] Apply `supabase/migrations/20261101180000_cc_telegram.sql` verbatim as `0027_cc_telegram.sql`; copy verified byte-identical and types regenerated. Settings: bot_username null, site_url https://tourricon.app; telegram_accounts count 0.
 - [x] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` unchanged; deployment tool confirmed all three succeeded. No setup invocation or sign-in flow test requested.
