@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatNumberIn, useLang, useT } from "@/i18n";
 import { DATE_LOCALES, LONG_DATE_FORMAT } from "@/i18n/dateLocale";
-import { useAuth } from "@/lib/auth";
+import { isProfileComplete, useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
   bookingErrorMessage,
@@ -106,7 +106,25 @@ export function BookingSheet({
         side="right"
         className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-[480px]"
       >
-        {sent ? (
+        {user && profile && !isProfileComplete(profile) ? (
+          <div className="flex flex-1 flex-col items-start justify-center gap-5 p-6 md:p-8">
+            <SheetHeader className="space-y-2 text-left">
+              <SheetTitle className="h2-display text-foreground">
+                {t.completeProfile.title}
+              </SheetTitle>
+              <SheetDescription className="text-[17px] text-muted-foreground">
+                {t.completeProfile.text}
+              </SheetDescription>
+            </SheetHeader>
+            <Link
+              to={accountPath(lang, "complete")}
+              search={typeof window === "undefined" ? {} : { next: window.location.pathname }}
+              className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            >
+              {t.completeProfile.button}
+            </Link>
+          </div>
+        ) : sent ? (
           <div className="flex flex-1 flex-col items-start justify-center gap-5 p-6 md:p-8">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success/12 text-success">
               <CircleCheck className="h-7 w-7" />

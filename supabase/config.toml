@@ -19,3 +19,17 @@ verify_jwt = false
 # x-cron-secret header — no gateway JWT check.
 [functions.booking-emails]
 verify_jwt = false
+
+# Telegram (docs/telegram.md). telegram-auth: the OIDC callback is opened by
+# the browser straight from Telegram, without a session. telegram-webhook:
+# called by Telegram with the X-Telegram-Bot-Api-Secret-Token header.
+# telegram-notify: started by the site with the visitor's session
+# (telegram_notifications_ping) or by a scheduler with x-cron-secret.
+[functions.telegram-auth]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false
+
+[functions.telegram-notify]
+verify_jwt = false

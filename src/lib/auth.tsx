@@ -19,7 +19,16 @@ export type Profile = {
   avatar_url: string | null;
   phone: string | null;
   status: string;
+  username: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  profile_completed_at: string | null;
 };
+
+/** First name, last name, nickname and a photo (profile_is_complete() in the database). */
+export function isProfileComplete(profile: Profile | null): boolean {
+  return !!profile?.first_name && !!profile.last_name && !!profile.username && !!profile.avatar_url;
+}
 
 type AuthState = {
   /** true until the initial session (and profile) has been resolved on the client */
@@ -75,7 +84,9 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const [profileRes, orgRes] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, is_admin, active_mode, name, avatar_url, phone, status")
+      .select(
+        "id, is_admin, active_mode, name, avatar_url, phone, status, username, first_name, last_name, profile_completed_at",
+      )
       .eq("id", userId)
       .maybeSingle(),
     supabase.rpc("current_organizer_id"),

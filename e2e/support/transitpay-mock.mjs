@@ -9,12 +9,35 @@
 //                                  script (Accepted → Processing → Issued by default)
 //   /api/v1/account[/operations]   balance; Reserve, Capture, Release
 //   /resend/emails                 Resend: keeps the email
-//   /__mock/reset, /__mock/scenario, /__mock/state   control for the tests
+//   /telegram-oauth/*              Telegram Login (OIDC): /auth sends the browser back
+//                                  with a code, /token signs an ID token (RS256) for
+//                                  the user set through /__mock/telegram-user, JWKS
+//   /telegram-api/bot<token>/*     the Bot API: keeps every call, answers like Telegram
+//   /__mock/reset, /__mock/scenario, /__mock/state, /__mock/telegram-user   control for the tests
 // Every TransitPay request must carry X-Api-Key = E2E_TRANSITPAY_KEY (run.sh
 // makes a random one each run).
 // No dependencies: plain Node.
 import { createServer } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createSign, generateKeyPairSync, randomUUID } from "node:crypto";
+
+// Telegram's signing key for the tests: made once per run; the JWKS publishes it.
+const TG_KEYS = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const TG_JWK = {
+  ...TG_KEYS.publicKey.export({ format: "jwk" }),
+  kid: "e2e-1",
+  alg: "RS256",
+  use: "sig",
+};
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+function signIdToken(claims) {
+  const head = b64u(JSON.stringify({ alg: "RS256", kid: "e2e-1", typ: "JWT" }));
+  const body = b64u(JSON.stringify(claims));
+  const signature = createSign("RSA-SHA256")
+    .update(`${head}.${body}`)
+    .end()
+    .sign(TG_KEYS.privateKey);
+  return `${head}.${body}.${b64u(signature)}`;
+}
 
 const PORT = Number(process.env.E2E_TRANSITPAY_PORT ?? 54335);
 const API_KEY = process.env.E2E_TRANSITPAY_KEY;
@@ -116,6 +139,12 @@ function reset() {
     unauthorized: false,
     requests: [],
     emails: [],
+    // Telegram: who signs in next (claims of the ID token), the codes given out,
+    // every Bot API call, and the next message id.
+    telegramUser: null,
+    telegramCodes: new Map(),
+    telegramCalls: [],
+    telegramMessageId: 100,
     count: 0,
   };
 }
@@ -355,6 +384,100 @@ const readBody = (req) =>
     req.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
+/* ---------------- Telegram Login (OIDC) ---------------- */
+function telegramOauth(req, res, url, raw) {
+  const path = url.pathname.slice("/telegram-oauth".length);
+  if (path === "/.well-known/jwks.json") return send(res, 200, { keys: [TG_JWK] });
+  if (path === "/photo.jpg") {
+    // A tiny JPEG-like blob: telegram-auth copies it to the avatars bucket.
+    res.writeHead(200, { "content-type": "image/jpeg" });
+    return res.end(Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+  }
+  if (path === "/auth") {
+    // The consent screen: straight back with a code, or an error when no user is set.
+    const redirect = new URL(url.searchParams.get("redirect_uri"));
+    redirect.searchParams.set("state", url.searchParams.get("state") ?? "");
+    if (!state.telegramUser) {
+      redirect.searchParams.set("error", "access_denied");
+    } else {
+      const code = randomUUID();
+      state.telegramCodes.set(code, {
+        user: state.telegramUser,
+        nonce: url.searchParams.get("nonce"),
+        clientId: url.searchParams.get("client_id"),
+        challenge: url.searchParams.get("code_challenge"),
+      });
+      redirect.searchParams.set("code", code);
+    }
+    res.writeHead(302, { location: redirect.toString() });
+    return res.end();
+  }
+  if (path === "/token" && req.method === "POST") {
+    const params = new URLSearchParams(raw.toString());
+    const grant = state.telegramCodes.get(params.get("code") ?? "");
+    const auth = req.headers.authorization ?? "";
+    if (!grant || !auth.startsWith("Basic ")) return send(res, 400, { error: "invalid_grant" });
+    state.telegramCodes.delete(params.get("code"));
+    const now = Math.floor(Date.now() / 1000);
+    const u = grant.user;
+    const id_token = signIdToken({
+      iss: "https://oauth.telegram.org",
+      aud: grant.clientId,
+      sub: String(u.id),
+      iat: now,
+      exp: now + 3600,
+      nonce: grant.nonce,
+      id: u.id,
+      name: [u.given_name, u.family_name].filter(Boolean).join(" "),
+      given_name: u.given_name,
+      family_name: u.family_name,
+      preferred_username: u.username,
+      ...(u.picture ? { picture: u.picture } : {}),
+      ...(u.phone_number ? { phone_number: u.phone_number, phone_number_verified: true } : {}),
+    });
+    return send(res, 200, {
+      access_token: "e2e",
+      token_type: "Bearer",
+      expires_in: 3600,
+      id_token,
+    });
+  }
+  return send(res, 404, { message: "not found" });
+}
+
+/* ---------------- the Bot API ---------------- */
+function telegramApi(req, res, url, raw) {
+  const m = /^\/telegram-api\/bot([^/]+)\/(\w+)$/.exec(url.pathname);
+  if (!m) return send(res, 404, { ok: false, error_code: 404, description: "Not Found" });
+  const [, token, method] = m;
+  if (token !== (process.env.E2E_TELEGRAM_BOT_TOKEN ?? "e2e-bot-token"))
+    return send(res, 401, { ok: false, error_code: 401, description: "Unauthorized" });
+  const body = raw.length ? JSON.parse(raw.toString()) : {};
+  state.telegramCalls.push({ method, ...body });
+  if (method === "getMe")
+    return send(res, 200, {
+      ok: true,
+      result: { id: 1, is_bot: true, username: "TourriconE2EBot" },
+    });
+  if (method === "sendMessage") {
+    if (body.chat_id === 403403)
+      return send(res, 403, {
+        ok: false,
+        error_code: 403,
+        description: "Forbidden: bot was blocked by the user",
+      });
+    return send(res, 200, {
+      ok: true,
+      result: {
+        message_id: ++state.telegramMessageId,
+        chat: { id: body.chat_id },
+        text: body.text,
+      },
+    });
+  }
+  return send(res, 200, { ok: true, result: true });
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
@@ -372,6 +495,13 @@ createServer(async (req, res) => {
         idempotencyKey: req.headers["idempotency-key"] ?? null,
       });
       return send(res, 200, { id: `re_${state.emails.length}` });
+    }
+
+    if (url.pathname.startsWith("/telegram-oauth/")) return telegramOauth(req, res, url, raw);
+    if (url.pathname.startsWith("/telegram-api/")) return telegramApi(req, res, url, raw);
+    if (url.pathname === "/__mock/telegram-user" && req.method === "POST") {
+      state.telegramUser = raw.length ? JSON.parse(raw.toString()) : null;
+      return send(res, 200, { ok: true });
     }
 
     if (url.pathname === "/__mock/reset" && req.method === "POST") {
@@ -398,6 +528,7 @@ createServer(async (req, res) => {
         operations: state.operations,
         requests: state.requests,
         emails: state.emails,
+        telegram: state.telegramCalls,
       });
     }
     return send(res, 404, { message: "not found" });

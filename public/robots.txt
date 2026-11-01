@@ -28,5 +28,8 @@ Disallow: /unsubscribe
 Disallow: /en/unsubscribe
 Disallow: /ky/unsubscribe
 Disallow: /~oauth
+Disallow: /auth
+Disallow: /en/auth
+Disallow: /ky/auth
 
 Sitemap: https://tourricon.app/sitemap.xml

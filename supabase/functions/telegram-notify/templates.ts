@@ -1,0 +1,254 @@
+// Telegram messages about bookings (docs/telegram.md): short, in the
+// recipient's language, the same facts as the emails
+// (supabase/functions/booking-emails/templates.ts), a button to the right
+// page. The organizer's «new booking» has «Подтвердить» / «Отклонить».
+
+import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+
+export type Lang = "ru" | "en" | "ky";
+
+export type TelegramJob = {
+  id: string;
+  kind:
+    | "booking_new"
+    | "booking_accepted"
+    | "booking_rejected"
+    | "booking_cancelled_by_tourist"
+    | "booking_cancelled_by_organizer"
+    | "booking_completed"
+    | "test";
+  dedupe_key: string;
+  chat_id: number;
+  lang: Lang;
+  booking_id: string | null;
+  user_id: string | null;
+  site_url: string;
+  data: {
+    tour_title?: string;
+    organizer_name?: string;
+    tourist_name?: string;
+    desired_date?: string;
+    participants?: number;
+    comment?: string | null;
+    tourist_phone?: string | null;
+    tourist_email?: string | null;
+    tourist_lang?: string | null;
+    phone?: string | null;
+    whatsapp?: string | null;
+    telegram?: string | null;
+    reason?: string | null;
+  };
+};
+
+const LOCALE: Record<Lang, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG" };
+
+export function formatDate(value: string | undefined, lang: Lang) {
+  if (!value) return "—";
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return value;
+  try {
+    return new Intl.DateTimeFormat(LOCALE[lang], {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(y, m - 1, d)));
+  } catch {
+    return value;
+  }
+}
+
+export const T = {
+  ru: {
+    date: "Дата",
+    people: "Человек",
+    comment: "Комментарий",
+    reason: "Причина",
+    contacts: "Контакты организатора",
+    tourist_contacts: "Контакты туриста",
+    accept: "✅ Подтвердить",
+    reject: "❌ Отклонить",
+    open: "Открыть заявки",
+    myTrips: "Мои поездки",
+    tours: "Смотреть туры",
+    review: "Оставить отзыв",
+    booking_new: (name: string, tour: string) =>
+      `🆕 <b>Новая заявка</b>\n${name} хочет поехать с вами: «${tour}».`,
+    booking_accepted: (org: string, tour: string) =>
+      `✅ <b>Заявка подтверждена</b>\n${org} подтвердил вашу заявку на тур «${tour}». Свяжитесь с организатором, чтобы договориться о деталях.`,
+    booking_rejected: (org: string, tour: string) =>
+      `❌ <b>Заявка отклонена</b>\n${org} не смог принять вашу заявку на тур «${tour}».`,
+    booking_cancelled_by_tourist: (name: string, tour: string) =>
+      `↩️ <b>Турист отменил заявку</b>\n${name} отменил заявку на тур «${tour}».`,
+    booking_cancelled_by_organizer: (org: string, tour: string) =>
+      `↩️ <b>Поездка отменена</b>\n${org} отменил вашу поездку «${tour}».`,
+    booking_completed: (org: string, tour: string) =>
+      `🏁 <b>Как прошла поездка?</b>\nПоездка «${tour}» с ${org} отмечена как состоявшаяся. Оставьте отзыв: на это есть 60 дней.`,
+    test: "👋 Это тестовое сообщение от Tourricon. Уведомления о заявках будут приходить сюда.",
+    status: {
+      accepted: "✅ Подтверждена",
+      rejected: "❌ Отклонена",
+      cancelled: "↩️ Отменена",
+      completed: "🏁 Состоялась",
+      new: "🆕 Новая",
+    },
+  },
+  en: {
+    date: "Date",
+    people: "People",
+    comment: "Comment",
+    reason: "Reason",
+    contacts: "Operator's contacts",
+    tourist_contacts: "Traveller's contacts",
+    accept: "✅ Accept",
+    reject: "❌ Decline",
+    open: "Open requests",
+    myTrips: "My trips",
+    tours: "Browse tours",
+    review: "Write a review",
+    booking_new: (name: string, tour: string) =>
+      `🆕 <b>New request</b>\n${name} wants to go with you: “${tour}”.`,
+    booking_accepted: (org: string, tour: string) =>
+      `✅ <b>Request accepted</b>\n${org} accepted your request for “${tour}”. Get in touch with the operator to agree on the details.`,
+    booking_rejected: (org: string, tour: string) =>
+      `❌ <b>Request declined</b>\n${org} could not accept your request for “${tour}”.`,
+    booking_cancelled_by_tourist: (name: string, tour: string) =>
+      `↩️ <b>The traveller cancelled</b>\n${name} cancelled the request for “${tour}”.`,
+    booking_cancelled_by_organizer: (org: string, tour: string) =>
+      `↩️ <b>Trip cancelled</b>\n${org} cancelled your trip “${tour}”.`,
+    booking_completed: (org: string, tour: string) =>
+      `🏁 <b>How was the trip?</b>\nYour trip “${tour}” with ${org} is marked as done. Leave a review: you have 60 days.`,
+    test: "👋 This is a test message from Tourricon. Booking updates will arrive here.",
+    status: {
+      accepted: "✅ Accepted",
+      rejected: "❌ Declined",
+      cancelled: "↩️ Cancelled",
+      completed: "🏁 Done",
+      new: "🆕 New",
+    },
+  },
+  ky: {
+    date: "Күнү",
+    people: "Адам саны",
+    comment: "Комментарий",
+    reason: "Себеби",
+    contacts: "Уюштуруучунун байланыштары",
+    tourist_contacts: "Туристтин байланыштары",
+    accept: "✅ Ырастоо",
+    reject: "❌ Четке кагуу",
+    open: "Өтүнмөлөрдү ачуу",
+    myTrips: "Менин сапарларым",
+    tours: "Турларды көрүү",
+    review: "Пикир жазуу",
+    booking_new: (name: string, tour: string) =>
+      `🆕 <b>Жаңы өтүнмө</b>\n${name} сиз менен барууну каалайт: «${tour}».`,
+    booking_accepted: (org: string, tour: string) =>
+      `✅ <b>Өтүнмө ырасталды</b>\n${org} «${tour}» турга өтүнмөңүздү ырастады. Деталдарды макулдашуу үчүн уюштуруучу менен байланышыңыз.`,
+    booking_rejected: (org: string, tour: string) =>
+      `❌ <b>Өтүнмө четке кагылды</b>\n${org} «${tour}» турга өтүнмөңүздү кабыл ала алган жок.`,
+    booking_cancelled_by_tourist: (name: string, tour: string) =>
+      `↩️ <b>Турист өтүнмөнү жокко чыгарды</b>\n${name} «${tour}» турга өтүнмөнү жокко чыгарды.`,
+    booking_cancelled_by_organizer: (org: string, tour: string) =>
+      `↩️ <b>Сапар жокко чыгарылды</b>\n${org} «${tour}» сапарыңызды жокко чыгарды.`,
+    booking_completed: (org: string, tour: string) =>
+      `🏁 <b>Сапар кандай өттү?</b>\n${org} менен «${tour}» сапарыңыз өттү деп белгиленди. Пикир калтырыңыз: буга 60 күн бар.`,
+    test: "👋 Бул Tourricon'дон сыноо билдирүүсү. Өтүнмөлөр тууралуу билдирүүлөр ушул жерге келет.",
+    status: {
+      accepted: "✅ Ырасталды",
+      rejected: "❌ Четке кагылды",
+      cancelled: "↩️ Жокко чыгарылды",
+      completed: "🏁 Өттү",
+      new: "🆕 Жаңы",
+    },
+  },
+} as const;
+
+const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
+const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
+export const urls = {
+  myTrips: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/bookings`,
+  completed: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/completed`,
+  tours: (s: string, l: Lang) => `${base(s)}${prefix(l)}/tours`,
+  organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
+};
+
+/** callback_data of the organizer's buttons: «b:a:<uuid>» accept, «b:r:<uuid>» reject (≤ 64 bytes). */
+export const callbackData = (action: "a" | "r", bookingId: string) => `b:${action}:${bookingId}`;
+
+export function renderMessage(job: TelegramJob): { text: string; reply_markup?: InlineKeyboard } {
+  const lang: Lang = job.lang in T ? job.lang : "ru";
+  const t = T[lang];
+  const d = job.data;
+  const e = (v: string | number | null | undefined) => escapeHtml(String(v ?? "—"));
+  if (job.kind === "test") return { text: t.test };
+  const tour = e(d.tour_title);
+  const org = e(d.organizer_name);
+  const tourist = e(d.tourist_name);
+  const facts: string[] = [
+    `${t.date}: ${formatDate(d.desired_date, lang)}`,
+    `${t.people}: ${e(d.participants ?? 1)}`,
+  ];
+  let head: string;
+  let button: { text: string; url: string };
+  let keyboardRows: InlineKeyboard["inline_keyboard"] = [];
+  switch (job.kind) {
+    case "booking_new": {
+      head = t.booking_new(tourist, tour);
+      if (d.comment) facts.push(`${t.comment}: ${e(d.comment)}`);
+      const contacts = [d.tourist_phone, d.tourist_email]
+        .filter(Boolean)
+        .map((v) => e(v as string))
+        .join(", ");
+      if (contacts) facts.push(`${t.tourist_contacts}: ${contacts}`);
+      button = { text: t.open, url: urls.organizerBookings(job.site_url) };
+      if (job.booking_id) {
+        keyboardRows = [
+          [
+            { text: t.accept, callback_data: callbackData("a", job.booking_id) },
+            { text: t.reject, callback_data: callbackData("r", job.booking_id) },
+          ],
+        ];
+      }
+      break;
+    }
+    case "booking_accepted": {
+      head = t.booking_accepted(org, tour);
+      const contacts = [
+        d.phone,
+        d.whatsapp ? `WhatsApp ${d.whatsapp}` : null,
+        d.telegram ? `Telegram ${d.telegram}` : null,
+      ]
+        .filter(Boolean)
+        .map((v) => e(v as string))
+        .join(", ");
+      if (contacts) facts.push(`${t.contacts}: ${contacts}`);
+      button = { text: t.myTrips, url: urls.myTrips(job.site_url, lang) };
+      break;
+    }
+    case "booking_rejected":
+      head = t.booking_rejected(org, tour);
+      if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
+      button = { text: t.tours, url: urls.tours(job.site_url, lang) };
+      break;
+    case "booking_cancelled_by_tourist":
+      head = t.booking_cancelled_by_tourist(tourist, tour);
+      if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
+      button = { text: t.open, url: urls.organizerBookings(job.site_url) };
+      break;
+    case "booking_cancelled_by_organizer":
+      head = t.booking_cancelled_by_organizer(org, tour);
+      if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
+      button = { text: t.tours, url: urls.tours(job.site_url, lang) };
+      break;
+    case "booking_completed":
+    default:
+      head = t.booking_completed(org, tour);
+      button = { text: t.review, url: urls.completed(job.site_url, lang) };
+      break;
+  }
+  keyboardRows.push([button]);
+  return {
+    text: `${head}\n\n${facts.join("\n")}`,
+    reply_markup: { inline_keyboard: keyboardRows },
+  };
+}
