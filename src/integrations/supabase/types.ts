@@ -1653,12 +1653,6 @@ export type Database = {
           name: string | null
           phone: string | null
           preferred_language: string
-          username: string | null
-          first_name: string | null
-          last_name: string | null
-          bio: string | null
-          profile_completed_at: string | null
-          notify_email: boolean
           status: string
           updated_at: string
         }
@@ -1674,12 +1668,6 @@ export type Database = {
           name?: string | null
           phone?: string | null
           preferred_language?: string
-          username?: string | null
-          first_name?: string | null
-          last_name?: string | null
-          bio?: string | null
-          profile_completed_at?: string | null
-          notify_email?: boolean
           status?: string
           updated_at?: string
         }
@@ -1695,12 +1683,6 @@ export type Database = {
           name?: string | null
           phone?: string | null
           preferred_language?: string
-          username?: string | null
-          first_name?: string | null
-          last_name?: string | null
-          bio?: string | null
-          profile_completed_at?: string | null
-          notify_email?: boolean
           status?: string
           updated_at?: string
         }
@@ -2761,21 +2743,6 @@ export type Database = {
       }
       booking_emails_mark_run: { Args: never; Returns: undefined }
       booking_emails_ping: { Args: never; Returns: boolean }
-      create_telegram_link_token: { Args: never; Returns: string }
-      my_telegram_status: { Args: never; Returns: Json }
-      profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
-      queue_telegram_test_message: { Args: never; Returns: undefined }
-      save_my_profile: {
-        Args: { first_name: string; last_name: string; username: string; bio?: string; phone?: string }
-        Returns: Json
-      }
-      set_email_notifications: { Args: { enabled: boolean }; Returns: undefined }
-      set_telegram_notifications: { Args: { enabled: boolean }; Returns: undefined }
-      telegram_bot_username: { Args: never; Returns: string }
-      telegram_connected: { Args: { _uid?: string }; Returns: boolean }
-      telegram_notifications_ping: { Args: never; Returns: boolean }
-      unlink_telegram: { Args: never; Returns: undefined }
-      username_available: { Args: { _username: string }; Returns: boolean }
       category_photo: {
         Args: {
           _c: Database["public"]["Tables"]["categories"]["Row"]
