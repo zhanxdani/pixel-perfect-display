@@ -29,3 +29,10 @@
 - [x] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` unchanged; deployment tool confirmed all three succeeded. No setup invocation or sign-in flow test requested.
 - [ ] Once: `/admin` → «Telegram-бот» → «Настроить бота» (or `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"`) → `{"bot":…,"webhook":true,"commands":true}`.
 - [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.
+
+# About page (docs/about.md)
+
+- [ ] Apply `supabase/migrations/20261101220000_cc_about.sql` verbatim; regenerate the Supabase types; Publish. No function deploys. The migration seeds the page's texts, three values and the done roadmap items; the planned items are hidden drafts.
+- [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
+- [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
+- [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.
