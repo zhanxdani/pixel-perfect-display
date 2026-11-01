@@ -47,6 +47,92 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_email_settings: {
+        Row: {
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          last_run_at: string | null
+          site_url: string
+          updated_at: string
+        }
+        Insert: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          site_url?: string
+          updated_at?: string
+        }
+        Update: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          site_url?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      booking_emails: {
+        Row: {
+          attempts: number
+          booking_id: string
+          created_at: string
+          data: Json
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          provider_id: string | null
+          sent_at: string | null
+          status: string
+          to_email: string
+        }
+        Insert: {
+          attempts?: number
+          booking_id: string
+          created_at?: string
+          data?: Json
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email: string
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string
+          created_at?: string
+          data?: Json
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_emails_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -2644,6 +2730,19 @@ export type Database = {
         }
         Returns: string
       }
+      booking_email_of: { Args: { _user_id: string }; Returns: string }
+      booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      booking_emails_mark: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_ok: boolean
+          p_provider_id?: string
+        }
+        Returns: undefined
+      }
+      booking_emails_mark_run: { Args: never; Returns: undefined }
+      booking_emails_ping: { Args: never; Returns: boolean }
       category_photo: {
         Args: {
           _c: Database["public"]["Tables"]["categories"]["Row"]
