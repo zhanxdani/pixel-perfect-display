@@ -14,6 +14,344 @@ export type Database = {
   }
   public: {
     Tables: {
+      about_roadmap_items: {
+        Row: {
+          category: string
+          change_note_en: string | null
+          change_note_ky: string | null
+          change_note_ru: string | null
+          completed_on: string | null
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          first_published_at: string | null
+          id: string
+          is_active: boolean
+          progress: number | null
+          promised_on: string | null
+          sort_order: number
+          status: string
+          target_date: string | null
+          target_precision: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          change_note_en?: string | null
+          change_note_ky?: string | null
+          change_note_ru?: string | null
+          completed_on?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          first_published_at?: string | null
+          id?: string
+          is_active?: boolean
+          progress?: number | null
+          promised_on?: string | null
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          target_precision?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          change_note_en?: string | null
+          change_note_ky?: string | null
+          change_note_ru?: string | null
+          completed_on?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          first_published_at?: string | null
+          id?: string
+          is_active?: boolean
+          progress?: number | null
+          promised_on?: string | null
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          target_precision?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      about_settings: {
+        Row: {
+          founder_member_id: string | null
+          founder_quote_en: string | null
+          founder_quote_ky: string | null
+          founder_quote_ru: string | null
+          founder_story_en: string | null
+          founder_story_ky: string | null
+          founder_story_ru: string | null
+          hero_badge_en: string | null
+          hero_badge_ky: string | null
+          hero_badge_ru: string | null
+          hero_image_alt_en: string | null
+          hero_image_alt_ky: string | null
+          hero_image_alt_ru: string | null
+          hero_image_url: string | null
+          hero_lead_en: string | null
+          hero_lead_ky: string | null
+          hero_lead_ru: string | null
+          hero_title_en: string | null
+          hero_title_ky: string | null
+          hero_title_ru: string | null
+          hiring_enabled: boolean
+          hiring_text_en: string | null
+          hiring_text_ky: string | null
+          hiring_text_ru: string | null
+          hiring_url: string | null
+          id: boolean
+          investor_deck_public: boolean
+          investor_deck_url: string | null
+          investor_email: string | null
+          investor_enabled: boolean
+          investor_metrics: Json
+          investor_text_en: string | null
+          investor_text_ky: string | null
+          investor_text_ru: string | null
+          investor_title_en: string | null
+          investor_title_ky: string | null
+          investor_title_ru: string | null
+          mission_en: string | null
+          mission_ky: string | null
+          mission_ru: string | null
+          mission_title_en: string | null
+          mission_title_ky: string | null
+          mission_title_ru: string | null
+          roadmap_lead_en: string | null
+          roadmap_lead_ky: string | null
+          roadmap_lead_ru: string | null
+          roadmap_title_en: string | null
+          roadmap_title_ky: string | null
+          roadmap_title_ru: string | null
+          stats_enabled: boolean
+          stats_min: number
+          summit_en: string | null
+          summit_ky: string | null
+          summit_ru: string | null
+          updated_at: string
+          value_cards: Json
+        }
+        Insert: {
+          founder_member_id?: string | null
+          founder_quote_en?: string | null
+          founder_quote_ky?: string | null
+          founder_quote_ru?: string | null
+          founder_story_en?: string | null
+          founder_story_ky?: string | null
+          founder_story_ru?: string | null
+          hero_badge_en?: string | null
+          hero_badge_ky?: string | null
+          hero_badge_ru?: string | null
+          hero_image_alt_en?: string | null
+          hero_image_alt_ky?: string | null
+          hero_image_alt_ru?: string | null
+          hero_image_url?: string | null
+          hero_lead_en?: string | null
+          hero_lead_ky?: string | null
+          hero_lead_ru?: string | null
+          hero_title_en?: string | null
+          hero_title_ky?: string | null
+          hero_title_ru?: string | null
+          hiring_enabled?: boolean
+          hiring_text_en?: string | null
+          hiring_text_ky?: string | null
+          hiring_text_ru?: string | null
+          hiring_url?: string | null
+          id?: boolean
+          investor_deck_public?: boolean
+          investor_deck_url?: string | null
+          investor_email?: string | null
+          investor_enabled?: boolean
+          investor_metrics?: Json
+          investor_text_en?: string | null
+          investor_text_ky?: string | null
+          investor_text_ru?: string | null
+          investor_title_en?: string | null
+          investor_title_ky?: string | null
+          investor_title_ru?: string | null
+          mission_en?: string | null
+          mission_ky?: string | null
+          mission_ru?: string | null
+          mission_title_en?: string | null
+          mission_title_ky?: string | null
+          mission_title_ru?: string | null
+          roadmap_lead_en?: string | null
+          roadmap_lead_ky?: string | null
+          roadmap_lead_ru?: string | null
+          roadmap_title_en?: string | null
+          roadmap_title_ky?: string | null
+          roadmap_title_ru?: string | null
+          stats_enabled?: boolean
+          stats_min?: number
+          summit_en?: string | null
+          summit_ky?: string | null
+          summit_ru?: string | null
+          updated_at?: string
+          value_cards?: Json
+        }
+        Update: {
+          founder_member_id?: string | null
+          founder_quote_en?: string | null
+          founder_quote_ky?: string | null
+          founder_quote_ru?: string | null
+          founder_story_en?: string | null
+          founder_story_ky?: string | null
+          founder_story_ru?: string | null
+          hero_badge_en?: string | null
+          hero_badge_ky?: string | null
+          hero_badge_ru?: string | null
+          hero_image_alt_en?: string | null
+          hero_image_alt_ky?: string | null
+          hero_image_alt_ru?: string | null
+          hero_image_url?: string | null
+          hero_lead_en?: string | null
+          hero_lead_ky?: string | null
+          hero_lead_ru?: string | null
+          hero_title_en?: string | null
+          hero_title_ky?: string | null
+          hero_title_ru?: string | null
+          hiring_enabled?: boolean
+          hiring_text_en?: string | null
+          hiring_text_ky?: string | null
+          hiring_text_ru?: string | null
+          hiring_url?: string | null
+          id?: boolean
+          investor_deck_public?: boolean
+          investor_deck_url?: string | null
+          investor_email?: string | null
+          investor_enabled?: boolean
+          investor_metrics?: Json
+          investor_text_en?: string | null
+          investor_text_ky?: string | null
+          investor_text_ru?: string | null
+          investor_title_en?: string | null
+          investor_title_ky?: string | null
+          investor_title_ru?: string | null
+          mission_en?: string | null
+          mission_ky?: string | null
+          mission_ru?: string | null
+          mission_title_en?: string | null
+          mission_title_ky?: string | null
+          mission_title_ru?: string | null
+          roadmap_lead_en?: string | null
+          roadmap_lead_ky?: string | null
+          roadmap_lead_ru?: string | null
+          roadmap_title_en?: string | null
+          roadmap_title_ky?: string | null
+          roadmap_title_ru?: string | null
+          stats_enabled?: boolean
+          stats_min?: number
+          summit_en?: string | null
+          summit_ky?: string | null
+          summit_ru?: string | null
+          updated_at?: string
+          value_cards?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "about_settings_founder_member_id_fkey"
+            columns: ["founder_member_id"]
+            isOneToOne: false
+            referencedRelation: "about_team_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      about_team_members: {
+        Row: {
+          bio_en: string | null
+          bio_ky: string | null
+          bio_ru: string | null
+          created_at: string
+          fun_fact_en: string | null
+          fun_fact_ky: string | null
+          fun_fact_ru: string | null
+          id: string
+          instagram_url: string | null
+          is_active: boolean
+          linkedin_url: string | null
+          member_group: string
+          name_en: string | null
+          name_ky: string | null
+          name_ru: string
+          photo_url: string | null
+          role_en: string | null
+          role_ky: string | null
+          role_ru: string | null
+          sort_order: number
+          telegram_url: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          bio_en?: string | null
+          bio_ky?: string | null
+          bio_ru?: string | null
+          created_at?: string
+          fun_fact_en?: string | null
+          fun_fact_ky?: string | null
+          fun_fact_ru?: string | null
+          id?: string
+          instagram_url?: string | null
+          is_active?: boolean
+          linkedin_url?: string | null
+          member_group?: string
+          name_en?: string | null
+          name_ky?: string | null
+          name_ru: string
+          photo_url?: string | null
+          role_en?: string | null
+          role_ky?: string | null
+          role_ru?: string | null
+          sort_order?: number
+          telegram_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          bio_en?: string | null
+          bio_ky?: string | null
+          bio_ru?: string | null
+          created_at?: string
+          fun_fact_en?: string | null
+          fun_fact_ky?: string | null
+          fun_fact_ru?: string | null
+          id?: string
+          instagram_url?: string | null
+          is_active?: boolean
+          linkedin_url?: string | null
+          member_group?: string
+          name_en?: string | null
+          name_ky?: string | null
+          name_ru?: string
+          photo_url?: string | null
+          role_en?: string | null
+          role_ky?: string | null
+          role_ru?: string | null
+          sort_order?: number
+          telegram_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
       admin_audit_log: {
         Row: {
           action: string
@@ -2585,6 +2923,36 @@ export type Database = {
         }
         Returns: undefined
       }
+      about_bool: {
+        Args: { _data: Json; _default: boolean; _key: string }
+        Returns: boolean
+      }
+      about_deadline: {
+        Args: { _date: string; _precision: string }
+        Returns: string
+      }
+      about_hiring_url_ok: { Args: { _url: string }; Returns: boolean }
+      about_instagram_ok: { Args: { _url: string }; Returns: boolean }
+      about_linkedin_ok: { Args: { _url: string }; Returns: boolean }
+      about_promises: {
+        Args: never
+        Returns: {
+          kept: number
+          total: number
+        }[]
+      }
+      about_public_stats: {
+        Args: never
+        Returns: {
+          organizers: number
+          regions: number
+          tours: number
+        }[]
+      }
+      about_text: {
+        Args: { _data: Json; _key: string; _max: number }
+        Returns: string
+      }
       add_contest_comment: {
         Args: { p_entry_id: string; p_text: string }
         Returns: string
@@ -2653,6 +3021,11 @@ export type Database = {
           p_user_ids?: string[]
         }
         Returns: Json
+      }
+      admin_delete_about_member: { Args: { p_id: string }; Returns: string }
+      admin_delete_about_roadmap_item: {
+        Args: { p_id: string }
+        Returns: undefined
       }
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
@@ -2896,6 +3269,10 @@ export type Database = {
         Args: { _reason: string; _tour_id: string }
         Returns: undefined
       }
+      admin_reorder_about_members: {
+        Args: { p_ids: string[] }
+        Returns: undefined
+      }
       admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
       admin_resolve_report: {
         Args: { p_report_id: string }
@@ -2910,6 +3287,15 @@ export type Database = {
         }
         Returns: number
       }
+      admin_save_about_member: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
+      admin_save_about_roadmap_item: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
+      admin_save_about_settings: { Args: { p_data: Json }; Returns: undefined }
       admin_save_category: {
         Args: {
           _icon: string

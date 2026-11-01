@@ -32,7 +32,8 @@
 
 # About page (docs/about.md)
 
-- [ ] Apply `supabase/migrations/20261101220000_cc_about.sql` verbatim; regenerate the Supabase types; Publish. No function deploys. The migration seeds the page's texts, three values and the done roadmap items; the planned items are hidden drafts.
+- [x] Apply `supabase/migrations/20261101220000_cc_about.sql` verbatim as `0028_cc_about.sql`; SHA-256 matches the original, types regenerated automatically, build OK. Verified one settings row, seven done items, four hidden drafts and no team members; no function deploys.
+- [ ] Request Publish for the updated site.
 - [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
 - [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
 - [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.
