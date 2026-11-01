@@ -8,9 +8,9 @@
 //   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
-//   /functions/v1/esim-orders, esim-installation → the edge functions, run in
-//                   this process (Node strips their types) against the TransitPay
-//                   and Resend stand-in (support/transitpay-mock.mjs)
+//   /functions/v1/esim-orders, esim-installation, booking-emails → the edge
+//                   functions, run in this process (Node strips their types)
+//                   against the TransitPay and Resend stand-in (support/transitpay-mock.mjs)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
 import { createHash, createHmac, randomUUID } from "node:crypto";
@@ -551,7 +551,7 @@ setInterval(() => {
  * Deno.env reads the values below, Deno.serve hands over the handler. They
  * talk to this stand-in as Supabase and to the TransitPay / Resend mock.
  */
-const FUNCTIONS = ["esim-orders", "esim-installation"];
+const FUNCTIONS = ["esim-orders", "esim-installation", "booking-emails"];
 const functionHandlers = new Map();
 /** The secret the e2e functions encrypt the installation data with: a random string, like Lovable makes. */
 export const E2E_ESIM_DATA_KEY =
@@ -568,6 +568,7 @@ async function loadFunctions() {
     TRANSITPAY_TIMEOUT_MS: "1500",
     ESIM_DATA_KEY: E2E_ESIM_DATA_KEY,
     ESIM_TIME_BUDGET_MS: "2500",
+    BOOKING_EMAILS_TIME_BUDGET_MS: "2500",
     RESEND_API_KEY: "re_test",
     RESEND_API_URL: `${mock}/resend/emails`,
     RESEND_RPS: "100",

@@ -51,16 +51,13 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
 
   return (
     <nav aria-label={dict.appShell.menuLabel} className={cn("md:hidden", className)}>
-      {/* EXTRA: eSIM Travel and Buy Tickets in one row (docs/extra.md). */}
+      {/* EXTRA: eSIM Travel (docs/extra.md); Buy Tickets is hidden until it exists. */}
       <p className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
         {dict.extra.label}
       </p>
-      <div className="mb-4 grid grid-cols-2 gap-2">
+      <div className="mb-4 grid gap-2">
         <Link to={routeTo(lang, "/esim")} className={extraButton}>
           {dict.extra.esim}
-        </Link>
-        <Link to={routeTo(lang, "/tickets")} className={extraButton}>
-          {dict.extra.tickets}
         </Link>
       </div>
       <ul className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">

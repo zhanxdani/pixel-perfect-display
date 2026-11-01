@@ -1,0 +1,52 @@
+# Письма о заявках
+
+Турист оставляет заявку, организатор отвечает — и обе стороны узнают об этом письмом, а не только бейджем в открытом кабинете. Письма уходят из очереди `booking_emails` через Edge Function `booking-emails` и Resend, как письма eSIM (`docs/extra.md`, «Письма»).
+
+| Что            | Где                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------- |
+| Миграция       | `supabase/migrations/20261101160000_cc_booking_emails.sql`                              |
+| Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)       |
+| Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)           |
+| Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)   |
+| Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе            |
+| Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts` |
+
+## Кому и когда
+
+| Письмо                           | Кому         | Когда                                          | Что внутри                                                                                              |
+| -------------------------------- | ------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `booking_new`                    | организатору | новая заявка                                   | тур, дата, число человек, комментарий, имя и телефон туриста, его язык; ссылка на `/organizer/bookings` |
+| `booking_accepted`               | туристу      | организатор подтвердил                         | телефон, WhatsApp и Telegram организатора; ссылка на «Мои поездки»                                      |
+| `booking_rejected`               | туристу      | организатор отклонил                           | причина; ссылка на каталог                                                                              |
+| `booking_cancelled_by_tourist`   | организатору | турист отменил (новую или подтверждённую)      | причина                                                                                                 |
+| `booking_cancelled_by_organizer` | туристу      | организатор отменил подтверждённую             | причина; ссылка на каталог                                                                              |
+| `booking_completed`              | туристу      | поездка отмечена состоявшейся (любой стороной) | приглашение оставить отзыв, ссылка на «Завершённые»                                                     |
+
+- Отмена администратором (`admin_change_booking_status`) — письма обеим сторонам.
+- **Язык.** Туристу — на языке заявки (`bookings.language`, то есть язык сайта в момент заявки), организатору — на его `profiles.preferred_language`. Кабинет организатора только русский, поэтому ссылка в его письме всегда `/organizer/bookings`; ссылки туристу — с префиксом языка.
+- **Адрес.** Туристу — email из формы заявки, а если его нет, email аккаунта; организатору — email аккаунта. Адреса копируются в очередь при постановке: связи с `auth.users` в таблице нет (Lovable её не принимает).
+- **Демо** (`is_demo` у заявки, тура или организатора) писем не шлёт.
+- **Один раз.** `dedupe_key = <вид>:<id заявки>`, а у Resend — `Idempotency-Key` с тем же значением: повтор после сбоя не доставит дважды. Ошибка возвращает письмо в очередь; после 5 попыток оно `failed`, застрявшее в `sending` на 15 минут уходит на повтор.
+
+## Запуск
+
+Расписания нет (Lovable не принимает pg_cron и pg_net в миграциях), как у eSIM. Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
+
+Если понадобится отправка без действий на сайте (например, письмо застряло после ошибки Resend) — любой внешний планировщик:
+
+- `POST https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/booking-emails`;
+- заголовок `x-cron-secret` = `select cron_secret from public.booking_email_settings`
+  (или `Authorization: Bearer <service role key>`).
+
+Без `RESEND_API_KEY` функция ничего не шлёт и отвечает `skipped: "no RESEND_API_KEY"`; очередь ждёт.
+
+## Что сделать вручную
+
+1. Применить миграцию `20261101160000_cc_booking_emails.sql`. Новые таблицы `booking_emails` и `booking_email_settings` закрыты от клиента, в `src/integrations/supabase/types.ts` появится только `booking_emails_ping` (сайт вызывает функцию, не RPC, так что без обновления типов тоже работает).
+2. Задеплоить функцию `booking-emails` (`verify_jwt = false` в `supabase/config.toml`: её вызывает страница с сессией и планировщик с секретом). Секреты те же, что у `contest-emails` и `esim-orders`: `RESEND_API_KEY`, `EMAIL_FROM` с подтверждённым доменом.
+3. Проверить: оставить заявку на тестовый тур, принять её в кабинете — организатор и турист получают по письму; `select kind, to_email, status, last_error from public.booking_emails order by created_at desc` показывает `sent`.
+
+## Тесты
+
+- `supabase/tests/cc_booking_emails_test.sql`: ни одна функция не делает HTTP и не трогает pg_cron; нет связей с `auth.users`; каждому виду письма — свой получатель, язык и данные; отмена туристом, организатором и админом; демо ничего не шлёт; права; claim и mark с повторами и `failed` после пяти попыток; ping раз в 10 секунд, гостю отказ.
+- `e2e/booking-emails.spec.ts`: заявка и подтверждение через функцию с подменой Resend, второй запуск не шлёт ничего; ping с сайта.

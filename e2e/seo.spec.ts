@@ -376,6 +376,25 @@ test("redirects: other hosts and trailing slashes are 301; previews are noindex"
   expect(preview.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
+test("security headers: no frames on the site, the Lovable editor's frame on previews", async ({
+  request,
+}) => {
+  const site = await request.get("/tours", { headers: AS_SITE, maxRedirects: 0 });
+  expect(site.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(site.headers()["x-frame-options"]).toBe("DENY");
+  expect(site.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(site.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(site.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
+
+  const preview = await request.get("/tours", { maxRedirects: 0 });
+  expect(preview.headers()["content-security-policy"]).toContain(
+    "frame-ancestors 'self' https://lovable.dev",
+  );
+  expect(preview.headers()["x-frame-options"]).toBeUndefined();
+  expect(preview.headers()["strict-transport-security"]).toBeUndefined();
+  expect(preview.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
 /* ---------------- robots.txt and sitemaps ---------------- */
 
 test("robots.txt: public open, private closed, the sitemap", async ({ request }) => {

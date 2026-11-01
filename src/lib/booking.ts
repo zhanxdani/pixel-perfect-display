@@ -542,6 +542,16 @@ export function useBookingHistory(bookingId: string | null) {
 }
 
 /** The only way the UI changes a booking's status. */
+/**
+ * Asks the mailer booking-emails to send now (docs/booking-emails.md): there
+ * is no schedule, so the page that created or changed a booking starts it
+ * with the visitor's session. Fire and forget: the email goes anyway on the
+ * next start, and the booking itself never depends on it.
+ */
+export function kickBookingEmails() {
+  void supabase.functions.invoke("booking-emails", { body: {} }).catch(() => {});
+}
+
 export function useChangeBookingStatus() {
   const { user } = useAuth();
   const uid = user?.id ?? null;
@@ -555,6 +565,7 @@ export function useChangeBookingStatus() {
       });
       if (error) throw error;
     },
+    onSuccess: kickBookingEmails,
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
       void qc.invalidateQueries({ queryKey: ["organizer", uid] });
@@ -630,6 +641,7 @@ export function useCreateBooking(lang: SiteLang = "ru") {
       if (error) throw error;
       return data;
     },
+    onSuccess: kickBookingEmails,
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all(uid) }),
   });
 }

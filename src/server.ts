@@ -82,16 +82,39 @@ function indexNowKeyFile(request: Request): Response | null {
 }
 
 /**
+ * Who may put the site in a frame. The production site: nobody (the admin
+ * and the cabinets act in one click, so a page under a foreign overlay is
+ * clickjacking). Previews and localhost: the Lovable editor, which shows the
+ * preview in a frame; and the page itself (previewAuthStorage.ts knows the
+ * same editor hosts).
+ */
+const FRAME_ANCESTORS_PRODUCTION = "'none'";
+const FRAME_ANCESTORS_PREVIEW =
+  "'self' https://lovable.dev https://*.lovable.dev https://gptengineer.app https://*.gptengineer.app http://localhost:3000";
+
+/**
  * Response headers every page gets. Not on tourricon.app (previews,
  * localhost): X-Robots-Tag noindex, so a preview never competes with the
  * site. HTML is never cached by the edge: pages are rendered per request.
+ * Security headers (docs/seo.md, «Один адрес»): the frame rule above; the
+ * content type is final; the referrer stays on the site's own origin for
+ * other sites; the production site is HTTPS-only for a year, subdomains too.
  */
 function withSiteHeaders(response: Response, host: string): Response {
   const headers = new Headers(response.headers);
-  if (host !== PRODUCTION_HOST) headers.set("x-robots-tag", "noindex, nofollow");
+  const production = host === PRODUCTION_HOST;
+  if (!production) headers.set("x-robots-tag", "noindex, nofollow");
   if ((headers.get("content-type") ?? "").includes("text/html") && !headers.has("cache-control")) {
     headers.set("cache-control", "private, no-cache");
   }
+  headers.set(
+    "content-security-policy",
+    `frame-ancestors ${production ? FRAME_ANCESTORS_PRODUCTION : FRAME_ANCESTORS_PREVIEW}`,
+  );
+  if (production) headers.set("x-frame-options", "DENY");
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "strict-origin-when-cross-origin");
+  if (production) headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

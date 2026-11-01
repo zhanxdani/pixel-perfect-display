@@ -61,7 +61,9 @@ export function ResendConfirmationButton({
         )}
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        {cooldown > 0 ? dict.auth.checkEmail.resendIn.replace("{seconds}", String(cooldown)) : resendLabel}
+        {cooldown > 0
+          ? dict.auth.checkEmail.resendIn.replace("{seconds}", String(cooldown))
+          : resendLabel}
       </button>
       {message ? (
         <span role="status" className={message.tone === "ok" ? "text-success" : "text-destructive"}>

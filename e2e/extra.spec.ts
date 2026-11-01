@@ -1,15 +1,17 @@
 import { devices, expect, test } from "@playwright/test";
 import { open, signIn } from "./support/helpers";
 
-// eSIM Travel and Buy Tickets (docs/extra.md): «Сервисы» in the header on
-// wide screens; on phones the burger menu (guests) and «Профиль» (signed in)
-// have both buttons in one row. Their pages say the service is coming and stay
-// out of search.
+// eSIM Travel (docs/extra.md): «Сервисы» in the header on wide screens; on
+// phones the burger menu (guests) and «Профиль» (signed in) have the button.
+// Buy Tickets is not linked anywhere until the service exists: its page only
+// answers a typed address and stays out of search.
 
 test.describe("services, desktop", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("«Сервисы» opens eSIM Travel and Buy Tickets in the page's language", async ({ page }) => {
+  test("«Сервисы» opens eSIM Travel in the page's language; Buy Tickets is not linked", async ({
+    page,
+  }) => {
     await open(page, "/");
     const header = page.locator("header");
     await expect(header.getByRole("link", { name: "Направления" })).toHaveCount(0);
@@ -22,10 +24,14 @@ test.describe("services, desktop", () => {
 
     await open(page, "/en/tours");
     await header.getByRole("button", { name: "Services" }).click();
-    await page.getByRole("menuitem", { name: "Buy Tickets" }).click();
-    await expect(page).toHaveURL(/\/en\/tickets$/);
+    await expect(page.getByRole("menuitem", { name: "eSIM Travel" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Buy Tickets" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    // The page itself still answers a typed address, in the page's language.
+    await open(page, "/en/tickets");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Buy Tickets");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");
   });
 });
 
@@ -34,21 +40,16 @@ const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 13"];
 test.describe("services, phone", () => {
   test.use(IPHONE);
 
-  test("guests: both buttons in one row above «Войти» in the menu", async ({ page }) => {
+  test("guests: eSIM Travel above «Войти» in the menu, no Buy Tickets", async ({ page }) => {
     await open(page, "/ky");
     await page.getByRole("button", { name: "Менюну ачуу" }).click();
     const esim = page.getByRole("link", { name: "eSIM Travel" });
-    const tickets = page.getByRole("link", { name: "Buy Tickets" });
+    await expect(page.getByRole("link", { name: "Buy Tickets" })).toHaveCount(0);
     const login = page.locator("header").getByRole("link", { name: "Кирүү" });
-    const [e, t, l] = await Promise.all([
-      esim.boundingBox(),
-      tickets.boundingBox(),
-      login.boundingBox(),
-    ]);
-    expect(Math.round(e!.y)).toBe(Math.round(t!.y));
+    const [e, l] = await Promise.all([esim.boundingBox(), login.boundingBox()]);
     expect(e!.y + e!.height).toBeLessThanOrEqual(l!.y);
-    await tickets.click();
-    await expect(page).toHaveURL(/\/ky\/tickets$/);
+    await esim.click();
+    await expect(page).toHaveURL(/\/ky\/esim$/);
   });
 
   test("signed in: EXTRA in «Профиль»", async ({ page }) => {
@@ -59,6 +60,7 @@ test.describe("services, phone", () => {
     await signIn(page, "aigul@e2e.kg");
     await open(page, "/account");
     await expect(page.getByText("EXTRA", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Buy Tickets" })).toHaveCount(0);
     await page.getByRole("link", { name: "eSIM Travel" }).click();
     await expect(page).toHaveURL(/\/esim$/);
   });

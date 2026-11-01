@@ -31,6 +31,7 @@ import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
+import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 import { currentPathname, notFoundHead } from "@/lib/seo";
@@ -174,6 +175,8 @@ function RootComponent() {
   useEffect(() => startPageView(pathname), [pathname]);
   // Service worker, update checks, installed-mode analytics (src/lib/pwa.ts).
   useEffect(() => startPwa(), []);
+  // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).
+  useEffect(() => startPostHog(), []);
 
   return (
     <QueryClientProvider client={queryClient}>

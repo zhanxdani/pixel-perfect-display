@@ -278,6 +278,7 @@ export type DbErrorCode =
   | "translation_invalid_day"
   | "translation_day_text_too_long"
   | "admin_account_delete"
+  | "organizer_open_bookings"
   | "admin_invalid_status"
   | "admin_comment_required"
   | "admin_comment_too_long"

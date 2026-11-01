@@ -13,3 +13,9 @@ verify_jwt = false
 
 [functions.esim-installation]
 verify_jwt = false
+
+# Booking emails (docs/booking-emails.md): started by the site with the
+# visitor's session (booking_emails_ping) or by an outside scheduler with the
+# x-cron-secret header — no gateway JWT check.
+[functions.booking-emails]
+verify_jwt = false

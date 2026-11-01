@@ -791,6 +791,9 @@ export const en: Dict = {
           cancel: "Cancel",
           confirm: "Delete for good",
           done: "Account deleted",
+          openBookings:
+            "Close the open requests on your tours first: answer the new ones and complete or cancel the accepted ones.",
+          adminBlocked: "An admin account cannot be deleted here.",
         },
       },
     },
@@ -1281,7 +1284,7 @@ export const en: Dict = {
       lead: "Mobile internet for your trip: an eSIM for Kyrgyzstan and other countries — no SIM card, no roaming. Soon you will be able to pick a data plan here and get your eSIM right after buying it.",
       seoTitle: "eSIM Travel — mobile internet for your trip | Tourricon",
       seoDescription:
-        "eSIM for travelling in Kyrgyzstan and around the world: mobile data with no SIM card and no roaming. Coming soon to Tourricon.",
+        "eSIM for travelling in Kyrgyzstan and around the world: pick a country and a data plan, pay and install it by QR code in minutes — no SIM card, no roaming.",
     },
     ticketsPage: {
       title: "Buy Tickets",

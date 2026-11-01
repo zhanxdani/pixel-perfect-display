@@ -1,0 +1,344 @@
+// Booking emails: subject, HTML and plain text. Pure functions over one job
+// from booking_emails_claim() (docs/booking-emails.md). The tourist's emails
+// are in the booking's language and link to «Мои поездки»; the organizer's
+// are in the organizer's language and link to the cabinet (Russian only).
+
+export type Lang = "ru" | "en" | "ky";
+
+export type BookingEmailKind =
+  | "booking_new"
+  | "booking_accepted"
+  | "booking_rejected"
+  | "booking_cancelled_by_tourist"
+  | "booking_cancelled_by_organizer"
+  | "booking_completed";
+
+export type BookingEmailJob = {
+  id: string;
+  kind: BookingEmailKind;
+  dedupe_key: string;
+  to: string;
+  lang: Lang;
+  booking_id: string;
+  site_url: string;
+  data: {
+    tour_title?: string;
+    tour_slug?: string;
+    organizer_name?: string;
+    tourist_name?: string;
+    desired_date?: string;
+    participants?: number;
+    comment?: string | null;
+    tourist_phone?: string | null;
+    tourist_email?: string | null;
+    tourist_lang?: string | null;
+    phone?: string | null;
+    whatsapp?: string | null;
+    telegram?: string | null;
+    reason?: string | null;
+  };
+};
+
+export type RenderedEmail = { subject: string; html: string; text: string };
+
+export function escapeHtml(s: string) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const LOCALE: Record<Lang, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG" };
+
+/** «12 октября 2026» from yyyy-MM-dd, in the recipient's language. */
+export function formatDate(value: string | undefined, lang: Lang) {
+  if (!value) return "—";
+  const [y, m, d] = value.split("-").map(Number);
+  if (!y || !m || !d) return value;
+  try {
+    return new Intl.DateTimeFormat(LOCALE[lang], {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(y, m - 1, d)));
+  } catch {
+    return value;
+  }
+}
+
+const LANG_NAME: Record<Lang, Record<string, string>> = {
+  ru: { ru: "русский", en: "английский", ky: "кыргызский" },
+  en: { ru: "Russian", en: "English", ky: "Kyrgyz" },
+  ky: { ru: "орусча", en: "англисче", ky: "кыргызча" },
+};
+
+const T = {
+  ru: {
+    footer: "Tourricon — туры по Кыргызстану от местных гидов",
+    people: (n: number) => `${n} чел.`,
+    date: "Дата",
+    people_label: "Человек",
+    comment: "Комментарий",
+    reason: "Причина",
+    contacts: "Контакты организатора",
+    tourist_contacts: "Контакты туриста",
+    language: "Язык туриста",
+    booking_new: {
+      subject: (tour: string) => `Новая заявка: ${tour}`,
+      lead: (name: string, tour: string) => `${name} хочет поехать с вами: «${tour}».`,
+      hint: "Ответьте в кабинете: подтвердите заявку или отклоните её. После подтверждения турист увидит ваши контакты.",
+      button: "Открыть заявки",
+    },
+    booking_accepted: {
+      subject: (tour: string) => `Заявка подтверждена: ${tour}`,
+      lead: (org: string, tour: string) => `${org} подтвердил вашу заявку на тур «${tour}».`,
+      hint: "Свяжитесь с организатором, чтобы договориться о деталях.",
+      button: "Мои поездки",
+    },
+    booking_rejected: {
+      subject: (tour: string) => `Заявка отклонена: ${tour}`,
+      lead: (org: string, tour: string) => `${org} не смог принять вашу заявку на тур «${tour}».`,
+      hint: "Посмотрите другие туры: похожие маршруты есть у других организаторов.",
+      button: "Смотреть туры",
+    },
+    booking_cancelled_by_tourist: {
+      subject: (tour: string) => `Турист отменил заявку: ${tour}`,
+      lead: (name: string, tour: string) => `${name} отменил заявку на тур «${tour}».`,
+      hint: "Место снова свободно.",
+      button: "Открыть заявки",
+    },
+    booking_cancelled_by_organizer: {
+      subject: (tour: string) => `Поездка отменена: ${tour}`,
+      lead: (org: string, tour: string) => `${org} отменил вашу поездку «${tour}».`,
+      hint: "Посмотрите другие туры: похожие маршруты есть у других организаторов.",
+      button: "Смотреть туры",
+    },
+    booking_completed: {
+      subject: (tour: string) => `Как прошла поездка? ${tour}`,
+      lead: (org: string, tour: string) => `Поездка «${tour}» с ${org} отмечена как состоявшаяся.`,
+      hint: "Оставьте отзыв: он поможет другим путешественникам и организатору. На это есть 60 дней.",
+      button: "Оставить отзыв",
+    },
+  },
+  en: {
+    footer: "Tourricon — tours in Kyrgyzstan by local guides",
+    people: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+    date: "Date",
+    people_label: "People",
+    comment: "Comment",
+    reason: "Reason",
+    contacts: "Operator's contacts",
+    tourist_contacts: "Traveller's contacts",
+    language: "Traveller's language",
+    booking_new: {
+      subject: (tour: string) => `New request: ${tour}`,
+      lead: (name: string, tour: string) => `${name} wants to go with you: “${tour}”.`,
+      hint: "Answer in your cabinet: accept the request or decline it. Once accepted, the traveller sees your contacts.",
+      button: "Open requests",
+    },
+    booking_accepted: {
+      subject: (tour: string) => `Request accepted: ${tour}`,
+      lead: (org: string, tour: string) => `${org} accepted your request for “${tour}”.`,
+      hint: "Get in touch with the operator to agree on the details.",
+      button: "My trips",
+    },
+    booking_rejected: {
+      subject: (tour: string) => `Request declined: ${tour}`,
+      lead: (org: string, tour: string) => `${org} could not accept your request for “${tour}”.`,
+      hint: "Have a look at other tours: other operators run similar routes.",
+      button: "Browse tours",
+    },
+    booking_cancelled_by_tourist: {
+      subject: (tour: string) => `The traveller cancelled: ${tour}`,
+      lead: (name: string, tour: string) => `${name} cancelled the request for “${tour}”.`,
+      hint: "The place is free again.",
+      button: "Open requests",
+    },
+    booking_cancelled_by_organizer: {
+      subject: (tour: string) => `Trip cancelled: ${tour}`,
+      lead: (org: string, tour: string) => `${org} cancelled your trip “${tour}”.`,
+      hint: "Have a look at other tours: other operators run similar routes.",
+      button: "Browse tours",
+    },
+    booking_completed: {
+      subject: (tour: string) => `How was the trip? ${tour}`,
+      lead: (org: string, tour: string) => `Your trip “${tour}” with ${org} is marked as done.`,
+      hint: "Leave a review: it helps other travellers and the operator. You have 60 days.",
+      button: "Write a review",
+    },
+  },
+  ky: {
+    footer: "Tourricon — жергиликтүү гиддерден Кыргызстан боюнча турлар",
+    people: (n: number) => `${n} адам`,
+    date: "Күнү",
+    people_label: "Адам саны",
+    comment: "Комментарий",
+    reason: "Себеби",
+    contacts: "Уюштуруучунун байланыштары",
+    tourist_contacts: "Туристтин байланыштары",
+    language: "Туристтин тили",
+    booking_new: {
+      subject: (tour: string) => `Жаңы өтүнмө: ${tour}`,
+      lead: (name: string, tour: string) => `${name} сиз менен барууну каалайт: «${tour}».`,
+      hint: "Кабинетте жооп бериңиз: өтүнмөнү ырастаңыз же четке кагыңыз. Ырастагандан кийин турист байланыштарыңызды көрөт.",
+      button: "Өтүнмөлөрдү ачуу",
+    },
+    booking_accepted: {
+      subject: (tour: string) => `Өтүнмө ырасталды: ${tour}`,
+      lead: (org: string, tour: string) => `${org} «${tour}» турга өтүнмөңүздү ырастады.`,
+      hint: "Деталдарды макулдашуу үчүн уюштуруучу менен байланышыңыз.",
+      button: "Менин сапарларым",
+    },
+    booking_rejected: {
+      subject: (tour: string) => `Өтүнмө четке кагылды: ${tour}`,
+      lead: (org: string, tour: string) =>
+        `${org} «${tour}» турга өтүнмөңүздү кабыл ала алган жок.`,
+      hint: "Башка турларды караңыз: окшош маршруттар башка уюштуруучуларда бар.",
+      button: "Турларды көрүү",
+    },
+    booking_cancelled_by_tourist: {
+      subject: (tour: string) => `Турист өтүнмөнү жокко чыгарды: ${tour}`,
+      lead: (name: string, tour: string) => `${name} «${tour}» турга өтүнмөнү жокко чыгарды.`,
+      hint: "Орун кайра бош.",
+      button: "Өтүнмөлөрдү ачуу",
+    },
+    booking_cancelled_by_organizer: {
+      subject: (tour: string) => `Сапар жокко чыгарылды: ${tour}`,
+      lead: (org: string, tour: string) => `${org} «${tour}» сапарыңызды жокко чыгарды.`,
+      hint: "Башка турларды караңыз: окшош маршруттар башка уюштуруучуларда бар.",
+      button: "Турларды көрүү",
+    },
+    booking_completed: {
+      subject: (tour: string) => `Сапар кандай өттү? ${tour}`,
+      lead: (org: string, tour: string) => `${org} менен «${tour}» сапарыңыз өттү деп белгиленди.`,
+      hint: "Пикир калтырыңыз: ал башка саякатчыларга жана уюштуруучуга жардам берет. Буга 60 күн бар.",
+      button: "Пикир жазуу",
+    },
+  },
+} as const;
+
+function layout(
+  lang: Lang,
+  subject: string,
+  paragraphs: string[],
+  facts: [string, string][],
+  button: { label: string; url: string },
+  footer: string,
+) {
+  const p = (s: string) =>
+    `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f2328">${escapeHtml(s)}</p>`;
+  const rows = facts
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:4px 12px 4px 0;font-size:14px;color:#61666b;white-space:nowrap;vertical-align:top">${escapeHtml(k)}</td><td style="padding:4px 0;font-size:15px;color:#1f2328">${escapeHtml(v)}</td></tr>`,
+    )
+    .join("\n");
+  const html = `<!doctype html>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f7f6f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f6f3;padding:24px 12px">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e8e6e1;border-radius:16px">
+<tr><td style="padding:24px 28px 8px;font-size:20px;font-weight:700;color:#0f6e74">Tourricon</td></tr>
+<tr><td style="padding:8px 28px 8px">
+${paragraphs.map(p).join("\n")}
+${rows ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px">${rows}</table>` : ""}
+<p style="margin:8px 0 24px"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#0f6e74;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 22px;border-radius:12px">${escapeHtml(button.label)}</a></p>
+</td></tr>
+<tr><td style="padding:16px 28px 24px;border-top:1px solid #e8e6e1;font-size:13px;line-height:1.5;color:#61666b">${escapeHtml(footer)}</td></tr>
+</table>
+</td></tr>
+</table>
+</body></html>`;
+  const text = [
+    ...paragraphs,
+    facts.map(([k, v]) => `${k}: ${v}`).join("\n"),
+    `${button.label}: ${button.url}`,
+    "",
+    footer,
+  ]
+    .filter((s) => s !== "")
+    .join("\n\n");
+  return { html, text };
+}
+
+const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
+const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
+
+/** «Мои поездки», the catalog and the tour page in the tourist's language; the cabinet is Russian only. */
+export const urls = {
+  myTrips: (siteUrl: string, lang: Lang) => `${base(siteUrl)}${prefix(lang)}/account/bookings`,
+  completed: (siteUrl: string, lang: Lang) => `${base(siteUrl)}${prefix(lang)}/account/completed`,
+  tours: (siteUrl: string, lang: Lang) => `${base(siteUrl)}${prefix(lang)}/tours`,
+  organizerBookings: (siteUrl: string) => `${base(siteUrl)}/organizer/bookings`,
+};
+
+export function renderEmail(job: BookingEmailJob): RenderedEmail {
+  const lang: Lang = job.lang in T ? job.lang : "ru";
+  const t = T[lang];
+  const k = t[job.kind] ?? t.booking_new;
+  const d = job.data;
+  const tour = d.tour_title ?? "—";
+  const org = d.organizer_name ?? "—";
+  const tourist = d.tourist_name ?? "—";
+  const subject = k.subject(tour);
+  const facts: [string, string][] = [
+    [t.date, formatDate(d.desired_date, lang)],
+    [t.people_label, t.people(d.participants ?? 1)],
+  ];
+  let lead: string;
+  let url: string;
+
+  switch (job.kind) {
+    case "booking_new": {
+      lead = k.lead(tourist, tour);
+      url = urls.organizerBookings(job.site_url);
+      if (d.comment) facts.push([t.comment, d.comment]);
+      const contacts = [d.tourist_phone, d.tourist_email].filter(Boolean).join(", ");
+      if (contacts) facts.push([t.tourist_contacts, contacts]);
+      if (d.tourist_lang && d.tourist_lang !== lang) {
+        facts.push([t.language, LANG_NAME[lang][d.tourist_lang] ?? d.tourist_lang]);
+      }
+      break;
+    }
+    case "booking_accepted": {
+      lead = k.lead(org, tour);
+      url = urls.myTrips(job.site_url, lang);
+      const contacts = [
+        d.phone ? d.phone : null,
+        d.whatsapp ? `WhatsApp ${d.whatsapp}` : null,
+        d.telegram ? `Telegram ${d.telegram}` : null,
+      ].filter(Boolean);
+      if (contacts.length) facts.push([t.contacts, contacts.join(", ")]);
+      break;
+    }
+    case "booking_rejected":
+      lead = k.lead(org, tour);
+      url = urls.tours(job.site_url, lang);
+      if (d.reason) facts.push([t.reason, d.reason]);
+      break;
+    case "booking_cancelled_by_tourist":
+      lead = k.lead(tourist, tour);
+      url = urls.organizerBookings(job.site_url);
+      if (d.reason) facts.push([t.reason, d.reason]);
+      break;
+    case "booking_cancelled_by_organizer":
+      lead = k.lead(org, tour);
+      url = urls.tours(job.site_url, lang);
+      if (d.reason) facts.push([t.reason, d.reason]);
+      break;
+    case "booking_completed":
+    default:
+      lead = k.lead(org, tour);
+      url = urls.completed(job.site_url, lang);
+      break;
+  }
+
+  return {
+    subject,
+    ...layout(lang, subject, [lead, k.hint], facts, { label: k.button, url }, t.footer),
+  };
+}
