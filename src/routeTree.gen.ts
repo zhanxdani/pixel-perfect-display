@@ -38,6 +38,7 @@ import { Route as AccountEsimRouteImport } from './routes/account.esim'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAboutRouteImport } from './routes/admin.about'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
 import { Route as AdminEsimRouteImport } from './routes/admin.esim'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
@@ -283,6 +284,11 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAboutRoute = AdminAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminBookingsRoute = AdminBookingsRouteImport.update({
@@ -827,6 +833,7 @@ export interface FileRoutesByFullPath {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -956,6 +963,7 @@ export interface FileRoutesByTo {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -1085,6 +1093,7 @@ export interface FileRoutesById {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -1219,6 +1228,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1348,6 +1358,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1476,6 +1487,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1864,6 +1876,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/about': {
+      id: '/admin/about'
+      path: '/about'
+      fullPath: '/admin/about'
+      preLoaderRoute: typeof AdminAboutRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/bookings': {
@@ -2602,6 +2621,7 @@ const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
 interface AdminRouteChildren {
+  AdminAboutRoute: typeof AdminAboutRoute
   AdminBookingsRoute: typeof AdminBookingsRoute
   AdminEsimRoute: typeof AdminEsimRoute
   AdminHeroRoute: typeof AdminHeroRoute
@@ -2623,6 +2643,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAboutRoute: AdminAboutRoute,
   AdminBookingsRoute: AdminBookingsRoute,
   AdminEsimRoute: AdminEsimRoute,
   AdminHeroRoute: AdminHeroRoute,

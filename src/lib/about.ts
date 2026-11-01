@@ -59,6 +59,8 @@ export type AboutMemberRow = L<"name"> &
   L<"bio"> &
   L<"fun_fact"> & {
     id: string;
+    /** Required: the Russian name. */
+    name_ru: string;
     member_group: MemberGroup;
     photo_url: string | null;
     linkedin_url: string | null;
@@ -77,6 +79,8 @@ export type AboutRoadmapRow = L<"title"> &
   L<"description"> &
   L<"change_note"> & {
     id: string;
+    /** Required: the Russian title. */
+    title_ru: string;
     status: RoadmapStatus;
     category: RoadmapCategory;
     progress: number | null;
@@ -202,7 +206,7 @@ export function memberOf(m: AboutMemberRow, lang: SiteLang): AboutMember {
   return {
     id: m.id,
     group: m.member_group,
-    name: pick(m, "name", lang) ?? m.name_ru ?? "",
+    name: pick(m, "name", lang) ?? m.name_ru,
     role: pick(m, "role", lang),
     bio: pick(m, "bio", lang),
     funFact: pick(m, "fun_fact", lang),
@@ -217,7 +221,7 @@ export function memberOf(m: AboutMemberRow, lang: SiteLang): AboutMember {
 export function roadmapItemOf(r: AboutRoadmapRow, lang: SiteLang): AboutRoadmapItem {
   return {
     id: r.id,
-    title: pick(r, "title", lang) ?? r.title_ru ?? "",
+    title: pick(r, "title", lang) ?? r.title_ru,
     description: pick(r, "description", lang),
     status: r.status,
     changeNote: pick(r, "change_note", lang),
@@ -595,6 +599,7 @@ export type AboutMemberPayload = Omit<AboutMemberRow, "id" | "sort_order">;
 export const EMPTY_MEMBER: AboutMemberPayload = {
   member_group: "team",
   ...emptyL("name"),
+  name_ru: "",
   ...emptyL("role"),
   ...emptyL("bio"),
   ...emptyL("fun_fact"),
@@ -655,6 +660,7 @@ export type AboutRoadmapPayload = Omit<AboutRoadmapRow, "id" | "sort_order" | "f
 
 export const EMPTY_ROADMAP_ITEM: AboutRoadmapPayload = {
   ...emptyL("title"),
+  title_ru: "",
   ...emptyL("description"),
   ...emptyL("change_note"),
   status: "planned",
