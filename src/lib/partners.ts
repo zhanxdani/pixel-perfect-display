@@ -160,8 +160,8 @@ export const LOGO_LIMITS = {
   types: ["image/png", "image/webp", "image/jpeg"] as readonly string[],
   maxBytes: 5 * 1024 * 1024,
   minWidth: 200,
-  /** Uploaded logos are resized to this many px on the long side. */
-  maxSide: 800,
+  /** Uploaded pictures are resized to this many px on the long side: a 2:1 banner stays sharp on a retina screen. */
+  maxSide: 1600,
 };
 
 /** A friendly Russian message for a logo file that does not fit. */
