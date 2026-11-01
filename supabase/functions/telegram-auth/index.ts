@@ -295,6 +295,19 @@ async function exchangeCode(code: string, verifier: string): Promise<string> {
 
 const syntheticEmail = (telegramId: number) => `tg${telegramId}@${SYNTHETIC_DOMAIN}`;
 
+/**
+ * The Telegram user id from the claims: `id` (a number or a string). Never
+ * `sub`: that is Telegram's own 19-digit OIDC subject, too big for a bigint
+ * and not the id the Bot API sees.
+ */
+function telegramIdOf(claims: IdTokenClaims): number {
+  const raw = claims.id === undefined || claims.id === null ? "" : String(claims.id).trim();
+  if (!/^[1-9]\d{0,17}$/.test(raw)) {
+    throw new OidcError("token_subject", `id=${raw || "missing"} sub=${String(claims.sub)}`);
+  }
+  return Number(raw);
+}
+
 /** The account of this Telegram id, or a new one; the user's id either way. */
 async function resolveUser(
   telegramId: number,
@@ -399,8 +412,7 @@ async function callback(req: Request) {
       audience: CLIENT_ID,
       nonce: request.nonce,
     });
-    const telegramId = typeof claims.id === "number" ? claims.id : Number(claims.sub);
-    if (!Number.isFinite(telegramId) || telegramId <= 0) throw new OidcError("token_subject");
+    const telegramId = telegramIdOf(claims);
 
     const userId = await resolveUser(telegramId, claims, request);
     const signIn = (await rpc("telegram_sign_in", {

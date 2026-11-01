@@ -11,7 +11,8 @@ export type IdTokenClaims = {
   iat: number;
   exp: number;
   nonce?: string;
-  id?: number;
+  /** The Telegram user id (the `profile` scope); `sub` is a separate 19-digit OIDC subject. */
+  id?: number | string;
   name?: string;
   given_name?: string;
   family_name?: string;
