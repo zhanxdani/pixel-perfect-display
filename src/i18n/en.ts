@@ -1350,7 +1350,7 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Tourricon · Highland Haven LLC. Code and design: © Zhantai Daniiarov",
+    copyright: "© 2026 Tourricon · Highland Haven LLC. Built by Zhantai Dan",
     links: {
       tours: "All tours",
       destinations: "Destinations",

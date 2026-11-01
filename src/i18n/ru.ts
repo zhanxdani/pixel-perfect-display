@@ -2758,7 +2758,7 @@ export const ru = {
     about: "О проекте",
     terms: "Пользовательское соглашение",
     privacy: "Политика конфиденциальности",
-    copyright: "© 2026 Tourricon · ОсОО «Хайленд Хэйвен». Код и дизайн: © Жантай Данияров",
+    copyright: "© 2026 Tourricon · ОсОО «Хайленд Хэйвен». Built by Zhantai Dan",
     links: {
       tours: "Все туры",
       destinations: "Направления",

@@ -1358,7 +1358,7 @@ export const ky: Dict = {
     about: "Долбоор жөнүндө",
     terms: "Колдонуу шарттары",
     privacy: "Купуялык саясаты",
-    copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК. Код жана дизайн: © Жантай Данияров",
+    copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК. Built by Zhantai Dan",
     links: {
       tours: "Бардык турлар",
       destinations: "Багыттар",
