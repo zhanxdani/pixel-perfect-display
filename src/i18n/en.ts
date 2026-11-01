@@ -422,6 +422,7 @@ export const en: Dict = {
       returning: "Signing you in with Telegram…",
       errorTitle: "Sign-in did not work",
       retry: "Try again",
+      errorCode: "Error code",
       errors: {
         expired: "The sign-in link has expired. Start again.",
         otherAccount: "This Telegram is already linked to another account.",

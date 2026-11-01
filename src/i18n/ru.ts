@@ -331,6 +331,7 @@ export const ru = {
       returning: "Входим через Telegram…",
       errorTitle: "Не получилось войти",
       retry: "Попробовать ещё раз",
+      errorCode: "Код ошибки",
       errors: {
         expired: "Ссылка для входа устарела. Начните вход заново.",
         otherAccount: "Этот Telegram уже привязан к другому аккаунту.",
@@ -1444,7 +1445,7 @@ export const ru = {
         setupAgain: "Настроить заново",
         done: "Готово: бот @{bot}, вебхук и команды зарегистрированы.",
         webhookFailed:
-          "Имя бота записано, но Telegram не принял вебхук. Проверьте TELEGRAM_WEBHOOK_SECRET и попробуйте ещё раз.",
+          "Имя бота записано, но Telegram не принял вебхук. Секрет TELEGRAM_WEBHOOK_SECRET может состоять только из латинских букв, цифр, «_» и «-»; после смены секрета задеплойте функцию заново.",
         notConfigured: "Не заданы секреты TELEGRAM_BOT_TOKEN или TELEGRAM_WEBHOOK_SECRET.",
         failed: "Не удалось настроить бота. Проверьте, что функция telegram-webhook задеплоена.",
         hint: "Нажимайте после деплоя функции telegram-webhook и при смене токена или секрета вебхука. Повторное нажатие безопасно.",

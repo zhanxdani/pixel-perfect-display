@@ -124,12 +124,16 @@ export async function verifyIdToken(
   if (!ok) throw new OidcError("token_signature");
 
   const now = expect.now ?? Math.floor(Date.now() / 1000);
-  if (claims.iss !== expect.issuer) throw new OidcError("token_issuer");
-  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!aud.includes(expect.audience)) throw new OidcError("token_audience");
-  if (typeof claims.exp !== "number" || claims.exp < now - 60) throw new OidcError("token_expired");
-  if (!claims.nonce || !timingSafeEqual(String(claims.nonce), expect.nonce))
+  if (claims.iss !== expect.issuer)
+    throw new OidcError("token_issuer", `iss=${String(claims.iss)}`);
+  const aud = (Array.isArray(claims.aud) ? claims.aud : [claims.aud]).map((a) => String(a));
+  if (!aud.includes(expect.audience)) throw new OidcError("token_audience", `aud=${aud.join(",")}`);
+  if (typeof claims.exp !== "number" || claims.exp < now - 60) {
+    throw new OidcError("token_expired", `exp=${String(claims.exp)} now=${now}`);
+  }
+  if (!claims.nonce || !timingSafeEqual(String(claims.nonce), expect.nonce)) {
     throw new OidcError("token_nonce");
+  }
   if (!claims.sub) throw new OidcError("token_subject");
   return claims;
 }
