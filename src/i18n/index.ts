@@ -239,6 +239,14 @@ export const UNITS = {
   tour: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"], ky: "тур" },
   day: { ru: ["день", "дня", "дней"], en: ["day", "days"], ky: "күн" },
   hour: { ru: ["час", "часа", "часов"], en: ["hour", "hours"], ky: "саат" },
+  organizer: {
+    ru: ["организатор", "организатора", "организаторов"],
+    en: ["organizer", "organizers"],
+    ky: "уюштуруучу",
+  },
+  region: { ru: ["регион", "региона", "регионов"], en: ["region", "regions"], ky: "аймак" },
+  /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
+  promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },
 } as const satisfies Record<string, Unit>;
 
 /** 72 → «3 дня» / "3 days" / «3 күн», 9 → «9 часов» / "9 hours" / «9 саат». */
