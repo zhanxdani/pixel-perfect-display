@@ -28,6 +28,7 @@ import { useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
 import { isPhone } from "@/lib/phone";
 import { routeTo, useLang, useT } from "@/i18n";
+import { dbErrorMessage } from "@/i18n/errors";
 
 const AVATAR_BUCKET = "avatars";
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -474,7 +475,15 @@ function DangerSection() {
     const { error: rpcError } = await supabase.rpc("delete_own_account");
     if (rpcError) {
       setDeleting(false);
-      setError(dict.auth.errors.generic);
+      // An organizer with open requests, an admin: the reason, not a generic text.
+      setError(
+        dbErrorMessage(
+          rpcError,
+          lang,
+          { organizer_open_bookings: t.danger.openBookings, admin: t.danger.adminBlocked },
+          dict.auth.errors.generic,
+        ),
+      );
       return;
     }
     // Leave the guarded page first so the guard doesn't bounce to /login,

@@ -95,6 +95,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   translation_invalid_day: "Itinerary day not found.",
   translation_day_text_too_long: "The itinerary text is too long.",
   admin_account_delete: "An admin account cannot be deleted here.",
+  organizer_open_bookings:
+    "Close the open requests on your tours first: answer the new ones and complete or cancel the accepted ones.",
   admin_invalid_status: "Invalid status.",
   admin_comment_required: "Add a comment.",
   admin_comment_too_long: "The comment is too long.",
@@ -242,6 +244,8 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   report_duplicate: "Бул пикирге даттануу жөнөткөнсүз.",
   tour_not_found: "Тур табылган жок.",
   admin_account_delete: "Администратордун аккаунтун бул жерден өчүрүүгө болбойт.",
+  organizer_open_bookings:
+    "Адегенде турларыңызга келген ачык өтүнмөлөрдү жабыңыз: жаңыларына жооп бериңиз, ырасталгандарын аяктаңыз же жокко чыгарыңыз.",
   user_not_found: "Колдонуучу табылган жок.",
   contest_not_found: "Сынак табылган жок.",
   contest_entry_not_found: "Сынактык иш табылган жок.",

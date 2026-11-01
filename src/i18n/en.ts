@@ -791,6 +791,9 @@ export const en: Dict = {
           cancel: "Cancel",
           confirm: "Delete for good",
           done: "Account deleted",
+          openBookings:
+            "Close the open requests on your tours first: answer the new ones and complete or cancel the accepted ones.",
+          adminBlocked: "An admin account cannot be deleted here.",
         },
       },
     },
