@@ -27,5 +27,5 @@
 - [x] All six Telegram secret names confirmed configured; values not accessed or displayed.
 - [x] Apply `supabase/migrations/20261101180000_cc_telegram.sql` verbatim as `0027_cc_telegram.sql`; copy verified byte-identical and types regenerated. Settings: bot_username null, site_url https://tourricon.app; telegram_accounts count 0.
 - [x] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` unchanged; deployment tool confirmed all three succeeded. No setup invocation or sign-in flow test requested.
-- [ ] Once: `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"` → `{"bot":…,"webhook":true,"commands":true}`.
+- [ ] Once: `/admin` → «Telegram-бот» → «Настроить бота» (or `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"`) → `{"bot":…,"webhook":true,"commands":true}`.
 - [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.

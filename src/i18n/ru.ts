@@ -1436,6 +1436,19 @@ export const ru = {
       firstPage: "На первую страницу",
     },
     overview: {
+      telegram: {
+        title: "Telegram-бот",
+        bot: "Бот",
+        noBot: "Бот ещё не настроен: сайт не знает его имени, а Telegram не присылает сообщения.",
+        setup: "Настроить бота",
+        setupAgain: "Настроить заново",
+        done: "Готово: бот @{bot}, вебхук и команды зарегистрированы.",
+        webhookFailed:
+          "Имя бота записано, но Telegram не принял вебхук. Проверьте TELEGRAM_WEBHOOK_SECRET и попробуйте ещё раз.",
+        notConfigured: "Не заданы секреты TELEGRAM_BOT_TOKEN или TELEGRAM_WEBHOOK_SECRET.",
+        failed: "Не удалось настроить бота. Проверьте, что функция telegram-webhook задеплоена.",
+        hint: "Нажимайте после деплоя функции telegram-webhook и при смене токена или секрета вебхука. Повторное нажатие безопасно.",
+      },
       title: "Обзор",
       users: "Пользователи",
       tourists: "Туристы",
