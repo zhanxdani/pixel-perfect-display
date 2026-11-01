@@ -338,6 +338,8 @@ async function setup() {
   return json(200, {
     bot: me.result.username,
     webhook: hook.ok,
+    // Telegram's own words when the webhook is refused (e.g. a secret with characters it does not allow).
+    ...(hook.ok ? {} : { webhook_error: hook.description }),
     commands: commands.every((c) => c.ok),
   });
 }
