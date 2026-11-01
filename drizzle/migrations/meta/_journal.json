@@ -183,6 +183,13 @@
       "when": 1793494579122,
       "tag": "0025_cc_launch_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793494610125,
+      "tag": "0026_cc_booking_emails",
+      "breakpoints": true
     }
   ]
 }
