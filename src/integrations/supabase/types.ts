@@ -1644,47 +1644,65 @@ export type Database = {
         Row: {
           active_mode: string
           avatar_url: string | null
+          bio: string | null
           contest_news_opt_in: boolean
           contests_banned_until: string | null
           created_at: string
+          first_name: string | null
           id: string
           instagram_handle: string | null
           is_admin: boolean
+          last_name: string | null
           name: string | null
+          notify_email: boolean
           phone: string | null
           preferred_language: string
+          profile_completed_at: string | null
           status: string
           updated_at: string
+          username: string | null
         }
         Insert: {
           active_mode?: string
           avatar_url?: string | null
+          bio?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
           created_at?: string
+          first_name?: string | null
           id: string
           instagram_handle?: string | null
           is_admin?: boolean
+          last_name?: string | null
           name?: string | null
+          notify_email?: boolean
           phone?: string | null
           preferred_language?: string
+          profile_completed_at?: string | null
           status?: string
           updated_at?: string
+          username?: string | null
         }
         Update: {
           active_mode?: string
           avatar_url?: string | null
+          bio?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
           created_at?: string
+          first_name?: string | null
           id?: string
           instagram_handle?: string | null
           is_admin?: boolean
+          last_name?: string | null
           name?: string | null
+          notify_email?: boolean
           phone?: string | null
           preferred_language?: string
+          profile_completed_at?: string | null
           status?: string
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
@@ -1917,6 +1935,263 @@ export type Database = {
           changed_at?: string
           id?: number
           source?: string | null
+        }
+        Relationships: []
+      }
+      telegram_accounts: {
+        Row: {
+          bot_blocked_at: string | null
+          bot_can_message: boolean
+          chat_id: number | null
+          first_name: string | null
+          last_name: string | null
+          linked_at: string
+          notify_bookings: boolean
+          phone: string | null
+          photo_url: string | null
+          telegram_id: number
+          telegram_username: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bot_blocked_at?: string | null
+          bot_can_message?: boolean
+          chat_id?: number | null
+          first_name?: string | null
+          last_name?: string | null
+          linked_at?: string
+          notify_bookings?: boolean
+          phone?: string | null
+          photo_url?: string | null
+          telegram_id: number
+          telegram_username?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bot_blocked_at?: string | null
+          bot_can_message?: boolean
+          chat_id?: number | null
+          first_name?: string | null
+          last_name?: string | null
+          linked_at?: string
+          notify_bookings?: boolean
+          phone?: string | null
+          photo_url?: string | null
+          telegram_id?: number
+          telegram_username?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_auth_requests: {
+        Row: {
+          code_verifier: string
+          created_at: string
+          intent: Json
+          link_user_id: string | null
+          mode: string
+          nonce: string
+          state: string
+          used_at: string | null
+        }
+        Insert: {
+          code_verifier: string
+          created_at?: string
+          intent?: Json
+          link_user_id?: string | null
+          mode?: string
+          nonce: string
+          state: string
+          used_at?: string | null
+        }
+        Update: {
+          code_verifier?: string
+          created_at?: string
+          intent?: Json
+          link_user_id?: string | null
+          mode?: string
+          nonce?: string
+          state?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_auth_requests_link_user_id_fkey"
+            columns: ["link_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_link_tokens: {
+        Row: {
+          created_at: string
+          token: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          token: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          token?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_link_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_notifications: {
+        Row: {
+          attempts: number
+          booking_id: string | null
+          chat_id: number
+          created_at: string
+          data: Json
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          sent_at: string | null
+          status: string
+          telegram_message_id: number | null
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          booking_id?: string | null
+          chat_id: number
+          created_at?: string
+          data?: Json
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string | null
+          chat_id?: number
+          created_at?: string
+          data?: Json
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_pending_actions: {
+        Row: {
+          action: string
+          booking_id: string
+          chat_id: number
+          created_at: string
+          prompt_message_id: number | null
+          telegram_id: number
+        }
+        Insert: {
+          action: string
+          booking_id: string
+          chat_id: number
+          created_at?: string
+          prompt_message_id?: number | null
+          telegram_id: number
+        }
+        Update: {
+          action?: string
+          booking_id?: string
+          chat_id?: number
+          created_at?: string
+          prompt_message_id?: number | null
+          telegram_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_pending_actions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_settings: {
+        Row: {
+          bot_username: string | null
+          cron_secret: string
+          id: boolean
+          last_run_at: string | null
+          site_url: string
+          updated_at: string
+        }
+        Insert: {
+          bot_username?: string | null
+          cron_secret?: string
+          id?: boolean
+          last_run_at?: string | null
+          site_url?: string
+          updated_at?: string
+        }
+        Update: {
+          bot_username?: string | null
+          cron_secret?: string
+          id?: boolean
+          last_run_at?: string | null
+          site_url?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2301,6 +2576,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _change_booking_status: {
+        Args: {
+          _actor: string
+          booking_id: string
+          new_status: string
+          reason?: string
+        }
+        Returns: undefined
+      }
       add_contest_comment: {
         Args: { p_entry_id: string; p_text: string }
         Returns: string
@@ -2743,6 +3027,17 @@ export type Database = {
       }
       booking_emails_mark_run: { Args: never; Returns: undefined }
       booking_emails_ping: { Args: never; Returns: boolean }
+      booking_notify: {
+        Args: {
+          _booking_id: string
+          _data: Json
+          _email: string
+          _kind: string
+          _lang: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       category_photo: {
         Args: {
           _c: Database["public"]["Tables"]["categories"]["Row"]
@@ -2879,6 +3174,7 @@ export type Database = {
         Args: { booking_id: string; rating: number; text: string }
         Returns: string
       }
+      create_telegram_link_token: { Args: never; Returns: string }
       current_organizer_id: { Args: never; Returns: string }
       delete_contest_comment: {
         Args: { p_comment_id: string }
@@ -3109,6 +3405,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_organizer: { Args: never; Returns: boolean }
       is_own_tour: { Args: { _tour_id: string }; Returns: boolean }
+      is_synthetic_email: { Args: { _email: string }; Returns: boolean }
       jsonb_text_list: {
         Args: {
           _field: string
@@ -3158,6 +3455,7 @@ export type Database = {
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
       my_esim_orders: { Args: never; Returns: Json }
       my_organizer_id: { Args: never; Returns: string }
+      my_telegram_status: { Args: never; Returns: Json }
       organizer_dashboard_stats: {
         Args: never
         Returns: {
@@ -3186,7 +3484,9 @@ export type Database = {
       partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
       partner_telegram_ok: { Args: { _url: string }; Returns: boolean }
       partner_website_ok: { Args: { _url: string }; Returns: boolean }
+      profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
       purge_demo_data: { Args: never; Returns: Json }
+      queue_telegram_test_message: { Args: never; Returns: undefined }
       recalc_ratings: {
         Args: { _organizer_id: string; _tour_id: string }
         Returns: undefined
@@ -3207,6 +3507,16 @@ export type Database = {
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
         Returns: undefined
+      }
+      save_my_profile: {
+        Args: {
+          bio?: string
+          first_name: string
+          last_name: string
+          phone?: string
+          username: string
+        }
+        Returns: Json
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
       search_tours: {
@@ -3229,8 +3539,16 @@ export type Database = {
       }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
       set_contest_news_opt_in: { Args: { p_value: boolean }; Returns: boolean }
+      set_email_notifications: {
+        Args: { enabled: boolean }
+        Returns: undefined
+      }
       set_instagram_handle: { Args: { p_handle: string }; Returns: string }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
+      set_telegram_notifications: {
+        Args: { enabled: boolean }
+        Returns: undefined
+      }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
@@ -3270,6 +3588,67 @@ export type Database = {
         Returns: string
       }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
+      telegram_booking_brief: {
+        Args: { _booking_id: string; _telegram_id: number }
+        Returns: Json
+      }
+      telegram_bot_username: { Args: never; Returns: string }
+      telegram_change_booking_status: {
+        Args: {
+          _telegram_id: number
+          booking_id: string
+          new_status: string
+          reason?: string
+        }
+        Returns: Json
+      }
+      telegram_chat_state: {
+        Args: { _blocked: boolean; _chat_id: number; _telegram_id: number }
+        Returns: undefined
+      }
+      telegram_chat_user: { Args: { _telegram_id: number }; Returns: Json }
+      telegram_connected: { Args: { _uid?: string }; Returns: boolean }
+      telegram_link_chat: {
+        Args: {
+          _chat_id: number
+          _first_name?: string
+          _last_name?: string
+          _telegram_id: number
+          _token: string
+          _username?: string
+        }
+        Returns: Json
+      }
+      telegram_mark_run: { Args: never; Returns: undefined }
+      telegram_notifications_claim: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      telegram_notifications_mark: {
+        Args: {
+          p_error?: string
+          p_final?: boolean
+          p_id: string
+          p_message_id?: number
+          p_ok: boolean
+        }
+        Returns: undefined
+      }
+      telegram_notifications_ping: { Args: never; Returns: boolean }
+      telegram_required_for_organizers: { Args: never; Returns: boolean }
+      telegram_set_avatar: {
+        Args: { _avatar_url: string; _user_id: string }
+        Returns: boolean
+      }
+      telegram_set_bot: { Args: { _bot_username: string }; Returns: undefined }
+      telegram_set_notify: {
+        Args: { _enabled: boolean; _telegram_id: number }
+        Returns: undefined
+      }
+      telegram_sign_in: {
+        Args: { _claims: Json; _telegram_id: number; _user_id: string }
+        Returns: Json
+      }
       toggle_contest_like: { Args: { p_entry_id: string }; Returns: Json }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
       tour_reviews: {
@@ -3292,6 +3671,7 @@ export type Database = {
         Args: { _exclude?: string; _title: string }
         Returns: string
       }
+      unlink_telegram: { Args: never; Returns: undefined }
       update_contest_entry: {
         Args: {
           p_entry_id: string
@@ -3314,6 +3694,8 @@ export type Database = {
         Args: { p_data: Json; p_lang: string; p_tour_id: string }
         Returns: string
       }
+      username_available: { Args: { _username: string }; Returns: boolean }
+      username_normalize: { Args: { _username: string }; Returns: string }
       withdraw_contest_entry: {
         Args: { p_entry_id: string }
         Returns: undefined
