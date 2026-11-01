@@ -20,3 +20,12 @@
 - [x] Deploy the existing function `booking-emails` without source changes; `RESEND_API_KEY` and `EMAIL_FROM` confirmed configured. Authenticated cron invocation remains unverified: no secret-safe database-to-request handoff is available.
 - [ ] Check with a test tour: a request → the organizer's email; accept it → the tourist's email with the contacts. `select kind, to_email, status, last_error from public.booking_emails order by created_at desc`.
 - [ ] Analytics: create a PostHog project (EU), set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` if not `https://eu.i.posthog.com`) in the Lovable environment, redeploy; events from `src/lib/analytics.ts` and page views start arriving. Add a line about analytics to the privacy policy.
+
+# Telegram (docs/telegram.md)
+
+- [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/telegram-auth/callback`; copy the Client ID and Client Secret; RS256 stays.
+- [ ] Secrets in Lovable Cloud: `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (random, 32+), `SITE_URL=https://tourricon.app`, `TELEGRAM_ALLOWED_RETURN_ORIGINS=https://tourricon.app,*.lovable.app`.
+- [ ] Apply `supabase/migrations/20261101180000_cc_telegram.sql`; regenerate Supabase types (new profiles columns and functions; a draft of them is already in `src/integrations/supabase/types.ts`).
+- [ ] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` (`verify_jwt = false` in `supabase/config.toml`).
+- [ ] Once: `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"` → `{"bot":…,"webhook":true,"commands":true}`.
+- [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.

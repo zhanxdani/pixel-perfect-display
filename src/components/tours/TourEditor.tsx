@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
+import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
+import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import { useRegions } from "@/lib/organizer";
@@ -67,6 +69,9 @@ export function TourEditor({
 
   const status = tour?.status ?? "draft";
   const canSubmit = status === "draft" || status === "rejected";
+  // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the review.
+  const telegram = useMyTelegramStatus();
+  const telegramReady = telegramConnected(telegram.data);
   const set = <K extends keyof TourDraft>(key: K, value: TourDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => {
@@ -153,6 +158,11 @@ export function TourEditor({
   return (
     <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
       {header ? <TourEditorHeader title={tour ? t.editTitle : t.newTitle} /> : null}
+      {canSubmit ? (
+        <TelegramConnectCard
+          returnTo={tour ? `/organizer/tours/${tour.id}/edit` : "/organizer/tours/new"}
+        />
+      ) : null}
 
       {status === "hidden" && tour?.admin_hidden_reason ? (
         <FormAlert tone="error">
@@ -339,7 +349,8 @@ export function TourEditor({
             <button
               type="button"
               onClick={onSubmitForReview}
-              disabled={busy}
+              disabled={busy || !telegramReady}
+              title={telegramReady ? undefined : t.errors.telegram_not_connected}
               className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-primary bg-card px-6 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
             >
               {submit.isPending ? (

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
+import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
 import { noindex } from "@/lib/seo";
@@ -34,6 +35,9 @@ function OnboardingPage() {
         </p>
         <p className="mt-4 text-[17px] text-muted-foreground">{t.subtitle}</p>
         <div className="mt-8">
+          <TelegramConnectCard returnTo="/organizer/onboarding" />
+        </div>
+        <div className="mt-6">
           {organizer.isPending ? (
             <LoadingBlock />
           ) : organizer.isError ? (

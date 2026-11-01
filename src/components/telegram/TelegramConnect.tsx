@@ -94,9 +94,20 @@ export function TelegramConnect({
       ) : (
         <>
           {s?.linked ? (
-            <p className="text-[15px] text-muted-foreground">
-              {s.bot_blocked ? t.botBlocked : t.botNotConnected}
-            </p>
+            <div className="flex flex-col gap-1">
+              <p className="text-[15px] font-semibold text-foreground">
+                {t.linked}
+                {s.telegram_username ? (
+                  <span className="font-normal text-muted-foreground">
+                    {" "}
+                    · @{s.telegram_username}
+                  </span>
+                ) : null}
+              </p>
+              <p className="text-[15px] text-muted-foreground">
+                {s.bot_blocked ? t.botBlocked : t.botNotConnected}
+              </p>
+            </div>
           ) : (
             <p className="text-[15px] text-muted-foreground">{t.notLinked}</p>
           )}

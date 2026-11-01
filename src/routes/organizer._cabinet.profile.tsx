@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
+import { TelegramSection } from "@/components/account/TelegramSection";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
 import { translationTargets } from "@/lib/translations";
@@ -37,6 +38,7 @@ function OrganizerProfilePage() {
           <ExternalLink className="h-4 w-4" />
         </Link>
       </div>
+      <TelegramSection />
       <OrganizerProfileForm
         key={organizer.id}
         initial={organizer}

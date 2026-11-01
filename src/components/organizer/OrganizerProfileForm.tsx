@@ -1,5 +1,12 @@
 import { Building2, Camera, ChevronDown, UserRound, X } from "lucide-react";
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { AvatarCropDialog } from "@/components/account/AvatarCropDialog";
 import { errorText } from "@/lib/errors";
 import {
@@ -13,6 +20,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { useMyTelegramStatus } from "@/lib/telegram";
 import {
   LOGO_BUCKET,
   logoPathFromUrl,
@@ -90,6 +98,12 @@ export function OrganizerProfileForm({
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [whatsapp, setWhatsapp] = useState(initial?.whatsapp ?? "");
   const [telegram, setTelegram] = useState(initial?.telegram ?? "");
+  // The public Telegram contact: the linked account's @username, until the person types their own.
+  const telegramStatus = useMyTelegramStatus();
+  useEffect(() => {
+    const username = telegramStatus.data?.telegram_username;
+    if (username && !initial?.telegram) setTelegram((v) => v || `@${username}`);
+  }, [telegramStatus.data?.telegram_username, initial?.telegram]);
 
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);

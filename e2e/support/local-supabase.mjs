@@ -8,9 +8,12 @@
 //   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
-//   /functions/v1/esim-orders, esim-installation, booking-emails → the edge
-//                   functions, run in this process (Node strips their types)
-//                   against the TransitPay and Resend stand-in (support/transitpay-mock.mjs)
+//   /auth/v1/admin/users, generate_link, /auth/v1/verify → what telegram-auth
+//                   needs to make an account and a session without an email
+//   /functions/v1/esim-orders, esim-installation, booking-emails, telegram-auth,
+//                   telegram-webhook, telegram-notify → the edge functions, run in
+//                   this process (Node strips their types) against the TransitPay,
+//                   Resend and Telegram stand-in (support/transitpay-mock.mjs)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
 import { createHash, createHmac, randomUUID } from "node:crypto";
@@ -128,6 +131,9 @@ const readBody = (req) =>
   });
 const bearer = (req) => (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
 
+// Magic-link token hashes handed out by generate_link, until verified.
+const magicLinks = new Map();
+
 async function handleAuth(req, res, url, raw) {
   const path = url.pathname.replace(/^\/auth\/v1/, "");
   const body = raw.length ? JSON.parse(raw.toString()) : {};
@@ -189,6 +195,49 @@ async function handleAuth(req, res, url, raw) {
       }
     }
     return send(req, res, 200, userJson(findUser(`id = ${lit(u.id)}`)));
+  }
+
+  // The Admin API, as telegram-auth uses it (the bearer is the service role key).
+  if (path === "/admin/users" && req.method === "POST") {
+    const email = String(body.email ?? "").toLowerCase();
+    if (findUser(`email = ${lit(email)}`)) {
+      return send(req, res, 422, {
+        code: "email_exists",
+        msg: "A user with this email address has already been registered",
+      });
+    }
+    const id = randomUUID();
+    sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+         values (${lit(id)}, ${lit(email)}, ${lit(JSON.stringify(body.user_metadata ?? {}))}::jsonb,
+           ${body.email_confirm ? "now()" : "null"})`);
+    return send(req, res, 200, userJson(findUser(`id = ${lit(id)}`)));
+  }
+  if (path.startsWith("/admin/users/") && req.method === "GET") {
+    const u = findUser(`id::text = ${lit(path.slice("/admin/users/".length))}`);
+    return u ? send(req, res, 200, userJson(u)) : send(req, res, 404, { code: "user_not_found" });
+  }
+  if (path === "/admin/generate_link" && req.method === "POST") {
+    const u = findUser(`email = ${lit(String(body.email ?? "").toLowerCase())}`);
+    if (!u) return send(req, res, 404, { code: "user_not_found", msg: "User not found" });
+    const hashed = `e2e-hash-${randomUUID()}`;
+    magicLinks.set(hashed, u.id);
+    return send(req, res, 200, {
+      ...userJson(u),
+      hashed_token: hashed,
+      verification_type: body.type,
+      user: userJson(u),
+    });
+  }
+  // supabase.auth.verifyOtp({ type: "magiclink", token_hash }).
+  if (path === "/verify" && req.method === "POST") {
+    const id = magicLinks.get(String(body.token_hash ?? ""));
+    if (!id)
+      return send(req, res, 403, { code: "otp_expired", msg: "Token has expired or is invalid" });
+    magicLinks.delete(String(body.token_hash));
+    const u = findUser(`id = ${lit(id)}`);
+    if (!u) return send(req, res, 404, { code: "user_not_found" });
+    sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
+    return send(req, res, 200, session(u));
   }
 
   if (path === "/logout") return send(req, res, 204);
@@ -551,7 +600,14 @@ setInterval(() => {
  * Deno.env reads the values below, Deno.serve hands over the handler. They
  * talk to this stand-in as Supabase and to the TransitPay / Resend mock.
  */
-const FUNCTIONS = ["esim-orders", "esim-installation", "booking-emails"];
+const FUNCTIONS = [
+  "esim-orders",
+  "esim-installation",
+  "booking-emails",
+  "telegram-auth",
+  "telegram-webhook",
+  "telegram-notify",
+];
 const functionHandlers = new Map();
 /** The secret the e2e functions encrypt the installation data with: a random string, like Lovable makes. */
 export const E2E_ESIM_DATA_KEY =
@@ -569,6 +625,16 @@ async function loadFunctions() {
     ESIM_DATA_KEY: E2E_ESIM_DATA_KEY,
     ESIM_TIME_BUDGET_MS: "2500",
     BOOKING_EMAILS_TIME_BUDGET_MS: "2500",
+    // Telegram (docs/telegram.md): the stand-in's OAuth and Bot API, the site at the test app.
+    SITE_URL: process.env.E2E_APP_URL ?? "http://127.0.0.1:5188",
+    TELEGRAM_CLIENT_ID: "424242",
+    TELEGRAM_CLIENT_SECRET: "e2e-client-secret",
+    TELEGRAM_OAUTH_URL: `${mock}/telegram-oauth`,
+    TELEGRAM_API_URL: `${mock}/telegram-api`,
+    TELEGRAM_BOT_TOKEN: process.env.E2E_TELEGRAM_BOT_TOKEN ?? "e2e-bot-token",
+    TELEGRAM_WEBHOOK_SECRET: "e2e-webhook-secret",
+    TELEGRAM_ALLOWED_RETURN_ORIGINS: process.env.E2E_APP_URL ?? "http://127.0.0.1:5188",
+    TELEGRAM_NOTIFY_TIME_BUDGET_MS: "2500",
     RESEND_API_KEY: "re_test",
     RESEND_API_URL: `${mock}/resend/emails`,
     RESEND_RPS: "100",
@@ -590,7 +656,8 @@ async function loadFunctions() {
 await loadFunctions();
 
 async function handleFunction(req, res, url, raw) {
-  const handler = functionHandlers.get(url.pathname.slice("/functions/v1/".length));
+  // «telegram-auth/start»: the function is the first segment, the rest is its own path.
+  const handler = functionHandlers.get(url.pathname.slice("/functions/v1/".length).split("/")[0]);
   if (!handler) return send(req, res, 404, { message: "no such function" });
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === "string") headers.set(k, v);
