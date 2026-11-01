@@ -527,15 +527,27 @@ async function mp4Codec(file: File): Promise<"h264" | "hevc" | "unknown"> {
   return "unknown";
 }
 
+/** How long the browser gets to open a video or show one of its frames. */
+const VIDEO_WAIT_MS = 10_000;
+
 function loadVideo(src: Blob): Promise<HTMLVideoElement> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");
     video.preload = "auto";
     video.muted = true;
     video.playsInline = true;
-    video.onloadedmetadata = () => resolve(video);
-    video.onerror = () =>
+    const fail = () => {
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(video.src);
       reject(new MediaFileError("Не получилось открыть видео. Попробуйте другой файл."));
+    };
+    // Never «Проверяем файл…» for ever: a browser that cannot open it gets an error.
+    const timer = window.setTimeout(fail, VIDEO_WAIT_MS);
+    video.onloadedmetadata = () => {
+      window.clearTimeout(timer);
+      resolve(video);
+    };
+    video.onerror = fail;
     video.src = URL.createObjectURL(src);
   });
 }
@@ -569,29 +581,71 @@ function knownDuration(video: HTMLVideoElement): Promise<number> {
   });
 }
 
+const FRAME_FAILED =
+  "Не получилось взять кадр из видео на этом устройстве. Загрузите обложку сами: JPG, PNG или WebP от 1920 px в ширину.";
+
+/** Resolves on the element's event, or rejects with `message` after VIDEO_WAIT_MS. */
+function once(video: HTMLVideoElement, event: string, message: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener(event, done);
+      resolve();
+    };
+    const timer = window.setTimeout(() => {
+      video.removeEventListener(event, done);
+      reject(new MediaFileError(message));
+    }, VIDEO_WAIT_MS);
+    video.addEventListener(event, done);
+  });
+}
+
 /**
  * «Взять кадр из видео»: a frame (at `at` seconds, by default a second in) as
  * a JPEG the size of the video — the poster.
+ *
+ * Safari on iPhone and iPad loads no frames into a video that nobody plays
+ * (it ignores preload): there the seek never ends. So the video goes into the
+ * page, invisible, and plays muted for a moment first; every wait has a limit,
+ * and when it runs out the admin is asked to upload the cover.
  */
 export async function captureVideoFrame(file: File, at?: number): Promise<File> {
   const video = await loadVideo(file);
-  const time = Math.min(at ?? 1, Math.max(video.duration - 0.1, 0));
-  await new Promise<void>((resolve, reject) => {
-    video.onseeked = () => resolve();
-    video.onerror = () =>
-      reject(new MediaFileError("Не получилось взять кадр. Загрузите обложку сами."));
+  video.setAttribute("aria-hidden", "true");
+  video.style.cssText =
+    "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+  document.body.appendChild(video);
+  try {
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      const loaded = once(video, "loadeddata", FRAME_FAILED);
+      // Not awaited: play() may never settle where it is not allowed; the data may come anyway.
+      void video.play().then(
+        () => video.pause(),
+        () => undefined,
+      );
+      await loaded;
+      video.pause();
+    }
+    const time = Math.min(at ?? 1, Math.max(video.duration - 0.1, 0));
+    const seeked = once(video, "seeked", FRAME_FAILED);
     video.currentTime = time;
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-  URL.revokeObjectURL(video.src);
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.9),
-  );
-  if (!blob) throw new MediaFileError("Не получилось взять кадр. Загрузите обложку сами.");
-  return new File([blob], "poster.jpg", { type: "image/jpeg" });
+    await seeked;
+    // The frame is painted on the next one (Safari draws an empty canvas before that).
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.9),
+    );
+    if (!blob) throw new MediaFileError(FRAME_FAILED);
+    return new File([blob], "poster.jpg", { type: "image/jpeg" });
+  } finally {
+    video.pause();
+    video.remove();
+    URL.revokeObjectURL(video.src);
+  }
 }
 
 const EXT: Record<string, string> = {

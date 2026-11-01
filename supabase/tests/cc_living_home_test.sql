@@ -1,7 +1,7 @@
 -- Tests for drizzle/migrations/0012_cc_living_home.sql
 -- (docs/living-home.md): hero media, category photos, get_hero_data,
 -- get_live_feed and the admin functions; section 8 — the «stories» fields of
--- supabase/migrations/20261101120000_cc_hero_stories.sql.
+-- drizzle/migrations/0024_cc_hero_stories.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_living_home_test.sql
 --
