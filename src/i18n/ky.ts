@@ -1382,7 +1382,7 @@ export const ky: Dict = {
     about: "Долбоор жөнүндө",
     terms: "Колдонуу шарттары",
     privacy: "Купуялык саясаты",
-    copyright: "© 2026 Tourricon",
+    copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК. Бардык укуктар корголгон",
     links: {
       tours: "Бардык турлар",
       destinations: "Багыттар",

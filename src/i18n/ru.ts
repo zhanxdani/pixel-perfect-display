@@ -2758,7 +2758,7 @@ export const ru = {
     about: "О проекте",
     terms: "Пользовательское соглашение",
     privacy: "Политика конфиденциальности",
-    copyright: "© 2026 Tourricon",
+    copyright: "© 2026 Tourricon · ОсОО «Хайленд Хэйвен». Все права защищены",
     links: {
       tours: "Все туры",
       destinations: "Направления",

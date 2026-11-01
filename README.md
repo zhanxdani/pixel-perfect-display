@@ -1,6 +1,9 @@
-# Pixel Perfect Display
+# Tourricon
 
-Implement exactly the screenshot and nothing else
+Source code of [tourricon.app](https://tourricon.app) — a marketplace of tours in Kyrgyzstan.
+
+**Copyright © 2026 Highland Haven LLC (ОсОО «Хайленд Хэйвен»). All rights reserved.**
+This repository is proprietary and is not open source: see [LICENSE](LICENSE). Keeping the code on GitHub does not grant anyone a licence to copy, fork, modify or run it.
 
 This project was built with [Lovable](https://lovable.dev).
 

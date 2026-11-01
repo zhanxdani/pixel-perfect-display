@@ -37,6 +37,8 @@ The Content and Marks are provided "as is" for your personal, non-commercial use
 
 Without our prior written permission you may not copy, reproduce, aggregate, republish, upload, post, publicly display, encode, translate, transmit, distribute, sell, license or otherwise exploit the Content or Marks for any commercial purpose. This does not apply to content you posted yourself: your rights in it are described in "User content" and "Licence to user content".
 
+Source code and database. The exclusive rights to the software of the Services, including the source and object code of the Site, the App and the Telegram bot, the structure and schema of the database, migrations, server functions, the API, interface texts, design and graphics, belong to the Company. Keeping the code in repositories (including GitHub) and its technical accessibility do not transfer any rights and do not constitute publication under any open-source licence. Without our written permission you may not copy, clone, fork, modify or distribute the code or the database schema, create derivative products from them, or use them to run your own service. Third-party libraries and components included in the Services are used under their own licences, which do not extend to our code.
+
 If you believe that material in the Services infringes your copyright, write to support@tourricon.app with a description of the material, a link to it and proof of your rights.
 
 If you send us ideas, suggestions or feedback about the Services, we may use them without restriction and without compensation.`,
