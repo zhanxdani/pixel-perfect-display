@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, BadgePercent, Inbox, Smartphone, Star } from "lucide-react";
+import { ArrowRight, BadgePercent, Inbox, Send, Smartphone, Star } from "lucide-react";
 import heroImage from "@/assets/organizers-hero.jpg";
 import {
   Accordion,
@@ -11,7 +11,7 @@ import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-const benefitIcons = [Inbox, Star, Smartphone, BadgePercent];
+const benefitIcons = [Inbox, Star, Send, BadgePercent];
 
 function Cta({ inverted = false, className }: { inverted?: boolean; className?: string }) {
   const lang = useLang();
