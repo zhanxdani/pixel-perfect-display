@@ -428,6 +428,44 @@ export const en: Dict = {
         otherAccount: "This Telegram is already linked to another account.",
         generic: "Could not sign in with Telegram. Try again.",
       },
+      guide: {
+        button: "How it works",
+        title: "Telegram on Tourricon",
+        subtitle:
+          "One bot: signs you in without a password, delivers requests and takes your answers.",
+        benefits: {
+          instant: {
+            title: "Requests arrive at once",
+            text: "A new request, an acceptance, a decline, a review reminder: all in the chat, not only by email.",
+          },
+          answer: {
+            title: "Answer in one tap",
+            text: "The operator accepts or declines a request with the buttons under the message, without opening the site.",
+          },
+          signIn: {
+            title: "Sign in with one tap",
+            text: "No password, no email confirmation: Telegram vouches for who you are.",
+          },
+        },
+        stepsTitle: "Three steps",
+        steps: {
+          link: {
+            title: "Link Telegram",
+            text: "Sign in with Telegram or press “Link Telegram” in your profile.",
+          },
+          start: {
+            title: "Open the bot and press Start",
+            text: "“Connect the bot” opens the chat; after Start the bot can message you.",
+          },
+          done: {
+            title: "Done",
+            text: "Updates arrive in Telegram. Turn them off in your profile or with /stop.",
+          },
+        },
+        youAreHere: "you are here",
+        privacy:
+          "The bot sees only your Telegram id, name and username. Your phone only if you allowed it at sign-in.",
+      },
       profile: {
         title: "Telegram",
         linked: "Telegram is linked",
@@ -1201,8 +1239,8 @@ export const en: Dict = {
         text: "Only travellers who went on a tour with you can leave a review. Good ratings build trust in your tours.",
       },
       {
-        title: "A handy dashboard on your phone",
-        text: "Accept requests, reply to reviews and edit your tours right from your smartphone, wherever you are.",
+        title: "Requests arrive in Telegram",
+        text: "A new request lands in the chat with the bot: accept or decline it with a button, without opening the site. The dashboard works on your phone too.",
       },
       {
         title: "No commission on your tours",
