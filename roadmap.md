@@ -25,7 +25,7 @@
 
 - [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/telegram-auth/callback`; copy the Client ID and Client Secret; RS256 stays.
 - [ ] Secrets in Lovable Cloud: `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (random, 32+), `SITE_URL=https://tourricon.app`, `TELEGRAM_ALLOWED_RETURN_ORIGINS=https://tourricon.app,*.lovable.app`.
-- [ ] Apply `supabase/migrations/20261101180000_cc_telegram.sql`; regenerate Supabase types (new profiles columns and functions; a draft of them is already in `src/integrations/supabase/types.ts`).
+- [ ] Apply `supabase/migrations/20261101180000_cc_telegram.sql` verbatim; regenerate types, deploy the three existing Telegram functions unchanged, check six secret names and report settings and account count.
 - [ ] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` (`verify_jwt = false` in `supabase/config.toml`).
 - [ ] Once: `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"` → `{"bot":…,"webhook":true,"commands":true}`.
 - [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.
