@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Compass, Mail, MapPin, MessageSquareText, Mountain, Send } from "lucide-react";
+import {
+  Building2,
+  Compass,
+  Mail,
+  MapPin,
+  MessageSquareText,
+  Mountain,
+  Phone,
+  Send,
+} from "lucide-react";
 import { MountainsImage } from "@/components/MountainsImage";
 import { routeTo, useLang, useT } from "@/i18n";
 
@@ -90,10 +99,31 @@ export function AboutPage() {
             </div>
             <div className="rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
               <dt className="flex items-center gap-2 text-[14px] font-semibold text-muted-foreground">
+                <Phone className="h-4 w-4" />
+                {t.phoneLabel}
+              </dt>
+              <dd className="mt-2">
+                <a
+                  href={`tel:${t.phone.replace(/\s+/g, "")}`}
+                  className="inline-flex min-h-10 items-center text-[18px] font-bold text-primary hover:underline"
+                >
+                  {t.phone}
+                </a>
+              </dd>
+            </div>
+            <div className="rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
+              <dt className="flex items-center gap-2 text-[14px] font-semibold text-muted-foreground">
                 <MapPin className="h-4 w-4" />
                 {t.cityLabel}
               </dt>
               <dd className="mt-2 text-[18px] font-bold text-foreground">{t.city}</dd>
+            </div>
+            <div className="rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
+              <dt className="flex items-center gap-2 text-[14px] font-semibold text-muted-foreground">
+                <Building2 className="h-4 w-4" />
+                {t.companyLabel}
+              </dt>
+              <dd className="mt-2 text-[16px] font-bold text-foreground">{t.company}</dd>
             </div>
           </dl>
         </div>

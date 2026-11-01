@@ -58,8 +58,11 @@ export function organization(lang: SiteLang): JsonLdNode {
     "@type": "Organization",
     "@id": organizationId(),
     name: "Tourricon",
+    legalName: "Highland Haven LLC",
     url: url(lang, "/"),
     logo: absolute(LOGO),
+    email: "support@tourricon.app",
+    telephone: "+996505900800",
     description: dictionary(lang).brand.tagline,
   };
 }
