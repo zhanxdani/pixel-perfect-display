@@ -1,3 +1,4 @@
+import termsEn from "./legal/terms.en";
 /**
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
@@ -1214,7 +1215,7 @@ export const en: Dict = {
     contactsTitle: "Contacts",
     contactsText:
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
-    email: "hello@tourricon.kg",
+    email: "support@tourricon.app",
     emailLabel: "Email",
     cityLabel: "City",
     city: "Bishkek, Kyrgyzstan",
@@ -1292,34 +1293,10 @@ export const en: Dict = {
     draft: "The text is being prepared",
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
-    updated: "Version of 1 October 2026",
+    isDraft: { terms: false, privacy: true },
+    updated: { terms: "Version of 1 November 2026", privacy: "Version of 1 October 2026" },
     contents: "Contents",
-    terms: [
-      {
-        title: "1. General provisions",
-        text: "These terms govern how travellers and tour operators use the Tourricon platform.",
-      },
-      {
-        title: "2. Sign-up and account",
-        text: "Users provide accurate information and are responsible for keeping their password safe.",
-      },
-      {
-        title: "3. Listing tours",
-        text: "Tour operators are responsible for the accuracy of their tour descriptions; tours are moderated before they are published.",
-      },
-      {
-        title: "4. Requests and payment",
-        text: "The platform passes your request to the tour operator; the terms of the tour and the payment are agreed directly between the traveller and the tour operator.",
-      },
-      {
-        title: "5. Reviews",
-        text: "Reviews are left by people who went on the tour; a moderator may hide reviews that break the rules.",
-      },
-      {
-        title: "6. Liability",
-        text: "Tourricon is an information platform and does not organise tours itself.",
-      },
-    ],
+    terms: termsEn,
     privacy: [
       {
         title: "1. What data we collect",
@@ -1343,7 +1320,7 @@ export const en: Dict = {
       },
       {
         title: "6. Contacts",
-        text: "For questions about data processing, write to hello@tourricon.kg.",
+        text: "For questions about data processing, write to support@tourricon.app.",
       },
     ],
   },
@@ -1373,7 +1350,8 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Tourricon",
+    copyright:
+      "© 2026 Zhantai Daniiarov. All rights reserved. Tourricon is operated by Highland Haven LLC under licence from the author",
     links: {
       tours: "All tours",
       destinations: "Destinations",

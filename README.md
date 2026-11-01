@@ -1,6 +1,9 @@
-# Pixel Perfect Display
+# Tourricon
 
-Implement exactly the screenshot and nothing else
+Source code of [tourricon.app](https://tourricon.app) — a marketplace of tours in Kyrgyzstan.
+
+**Copyright © 2026 Zhantai Daniiarov (Жантай Данияров). All rights reserved.**
+The code, database schema, migrations, functions, texts and design in this repository were created by Zhantai Daniiarov, founder of Tourricon, who holds the exclusive rights to them as the author. Highland Haven LLC (ОсОО «Хайленд Хэйвен») operates tourricon.app under a licence from the author; no rights have been assigned to it. The repository is proprietary and not open source: see [LICENSE](LICENSE). Keeping the code on GitHub does not grant anyone a licence to copy, fork, modify or run it.
 
 This project was built with [Lovable](https://lovable.dev).
 
