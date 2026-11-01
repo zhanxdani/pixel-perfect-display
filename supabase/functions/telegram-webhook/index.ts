@@ -4,8 +4,9 @@
 //   /start, /help, /stop
 //   buttons under «Новая заявка»: accept, or ask for a reason and reject
 //   my_chat_member: the person blocked or unblocked the bot
-//   POST /telegram-webhook/setup (service role key): getMe → the bot's name
-//   in the database, setWebhook with the secret, the command lists.
+//   POST /telegram-webhook/setup (the service role key, or an admin's session
+//   from the «Настроить бота» button of /admin): getMe → the bot's name in the
+//   database, setWebhook with the secret, the command lists.
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SITE_URL. Optional:
 // TELEGRAM_API_URL (tests).
 
@@ -25,15 +26,22 @@ const deno = (
 const env = (name: string) => deno.env.get(name) ?? "";
 const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+const ANON_KEY = env("SUPABASE_ANON_KEY");
 const BOT_TOKEN = env("TELEGRAM_BOT_TOKEN");
 const WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET");
 const SITE_URL = (env("SITE_URL") || "https://tourricon.app").replace(/\/+$/, "");
 const bot = telegramApi(BOT_TOKEN, env("TELEGRAM_API_URL") || undefined);
 
+// The site calls /setup from the browser (the admin's button).
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: { ...CORS, "content-type": "application/json; charset=utf-8" },
   });
 
 async function db(path: string, init: RequestInit = {}) {
@@ -295,6 +303,24 @@ async function onChatMember(u: NonNullable<Update["my_chat_member"]>) {
 
 /* ---------------- setup ---------------- */
 
+/** The service role key, or the session of an admin of the site. */
+async function maySetUp(req: Request): Promise<boolean> {
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!bearer) return false;
+  if (SERVICE_KEY && timingSafeEqual(bearer, SERVICE_KEY)) return true;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: req.headers.get("apikey") || ANON_KEY, authorization: `Bearer ${bearer}` },
+  });
+  if (!res.ok) return false;
+  const user = (await res.json()) as { id?: string };
+  if (typeof user.id !== "string") return false;
+  const rows = (await db(`profiles?select=is_admin,status&id=eq.${user.id}`).catch(() => [])) as {
+    is_admin: boolean;
+    status: string;
+  }[];
+  return rows[0]?.is_admin === true && rows[0]?.status === "active";
+}
+
 async function setup() {
   if (!BOT_TOKEN || !WEBHOOK_SECRET) return json(503, { error: "not_configured" });
   const me = await bot.getMe();
@@ -318,11 +344,10 @@ async function setup() {
 
 deno.serve(async (req) => {
   const path = new URL(req.url).pathname.replace(/^.*\/telegram-webhook/, "");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
   if (path === "/setup") {
-    const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (!SERVICE_KEY || !timingSafeEqual(bearer, SERVICE_KEY))
-      return json(401, { error: "unauthorized" });
+    if (!(await maySetUp(req))) return json(401, { error: "unauthorized" });
     return setup();
   }
   const secret = req.headers.get("x-telegram-bot-api-secret-token") ?? "";

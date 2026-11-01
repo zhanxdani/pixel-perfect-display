@@ -77,14 +77,7 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 2. **Секреты Lovable Cloud:** `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (случайная строка 32+ символа), `SITE_URL` = `https://tourricon.app`, `TELEGRAM_ALLOWED_RETURN_ORIGINS` = `https://tourricon.app,*.lovable.app` (через запятую). Ни один не попадает в клиентский код.
 3. **Миграция** `20261101180000_cc_telegram.sql` (после `…cc_launch_hardening` и `…cc_booking_emails`). Типы Supabase перегенерировать: в `src/integrations/supabase/types.ts` появятся новые колонки `profiles` и функции (черновик этих типов уже в репозитории).
 4. **Функции** задеплоить: `telegram-auth`, `telegram-webhook`, `telegram-notify` (все с `verify_jwt = false`, `supabase/config.toml`).
-5. **Вебхук и имя бота** — один раз:
-
-   ```bash
-   curl -sS -X POST https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/telegram-webhook/setup \
-     -H "Authorization: Bearer <service role key>"
-   ```
-
-   Ответ `{"bot":"TourriconBot","webhook":true,"commands":true}`. Это записывает `telegram_settings.bot_username` (сайт строит из него ссылку `t.me/…`), регистрирует вебхук с `secret_token` и `allowed_updates: message, callback_query, my_chat_member`, ставит список команд на трёх языках.
+5. **Вебхук и имя бота** — один раз: в админке `/admin`, карточка «Telegram-бот», кнопка «Настроить бота» (под сессией администратора; service role key не нужен). То же делает `POST …/functions/v1/telegram-webhook/setup` с `Authorization: Bearer <service role key>`. Ответ `{"bot":"TourriconBot","webhook":true,"commands":true}`: записан `telegram_settings.bot_username` (сайт строит из него ссылку `t.me/…`), зарегистрирован вебхук с `secret_token` и `allowed_updates: message, callback_query, my_chat_member`, поставлен список команд на трёх языках. Повторное нажатие безопасно, например после смены токена.
 
 6. **Проверка на tourricon.app** (вход через Telegram на незарегистрированном адресе не работает): «Войти через Telegram» на `/login` → согласие → `/auth/telegram` → экран «Расскажите о себе» → кабинет. В профиле «Подключить бота» → Start в Telegram → карточка зелёная. Заявка на тестовый тур → организатору сообщение с кнопками → «Подтвердить» → туристу сообщение с контактами.
 7. **Очередь:** `select kind, status, last_error, created_at from public.telegram_notifications order by created_at desc limit 20;` и `select telegram_username, bot_can_message, bot_blocked_at, notify_bookings from public.telegram_accounts;`.

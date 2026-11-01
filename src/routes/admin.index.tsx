@@ -2,6 +2,7 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { Flag, Inbox, Map, MessageSquareText, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAdminStats } from "@/lib/admin";
@@ -103,6 +104,8 @@ function OverviewPage() {
             <p className="text-[13px] text-muted-foreground">{t.reportsHint}</p>
           </div>
         </Card>
+
+        <TelegramSetupCard />
       </div>
     </div>
   );
