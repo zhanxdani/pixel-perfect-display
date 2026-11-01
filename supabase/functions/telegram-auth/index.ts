@@ -247,23 +247,45 @@ async function jwks(): Promise<Jwk[]> {
   return jwksCache.keys;
 }
 
+/** The code for the tokens: Basic auth as the docs show; the secret in the body if Telegram wants it that way. */
 async function exchangeCode(code: string, verifier: string): Promise<string> {
-  const res = await fetch(`${OAUTH_URL}/token`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}`,
-    },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: callbackUrl(),
-      client_id: CLIENT_ID,
-      code_verifier: verifier,
-    }),
-  });
-  const data = (await res.json().catch(() => ({}))) as { id_token?: string };
-  if (!res.ok || typeof data.id_token !== "string") throw new OidcError("token_exchange");
+  const params = {
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: callbackUrl(),
+    client_id: CLIENT_ID,
+    code_verifier: verifier,
+  };
+  const request = (auth: "basic" | "post") =>
+    fetch(`${OAUTH_URL}/token`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        ...(auth === "basic"
+          ? { authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}` }
+          : {}),
+      },
+      body: new URLSearchParams(
+        auth === "basic" ? params : { ...params, client_secret: CLIENT_SECRET },
+      ),
+    });
+  let res = await request("basic");
+  let data = (await res.json().catch(() => ({}))) as {
+    id_token?: string;
+    error?: string;
+    error_description?: string;
+  };
+  if ((!res.ok || !data.id_token) && data.error === "invalid_client") {
+    res = await request("post");
+    data = (await res.json().catch(() => ({}))) as typeof data;
+  }
+  if (!res.ok || typeof data.id_token !== "string") {
+    // Telegram's answer, never the secret: the log tells why the exchange failed.
+    throw new OidcError(
+      "token_exchange",
+      `${res.status} ${data.error ?? "no id_token"}${data.error_description ? ` ${data.error_description}` : ""}`,
+    );
+  }
   return data.id_token;
 }
 
