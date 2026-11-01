@@ -42,7 +42,8 @@ export function FileSlot({
           {slot.url ? (
             video ? (
               <video
-                src={slot.url}
+                // «#t=0.1»: Safari on iPhone shows that frame instead of an empty box.
+                src={`${slot.url}#t=0.1`}
                 muted
                 playsInline
                 preload="metadata"

@@ -207,6 +207,62 @@ test.describe("Living home in the admin panel", () => {
     await expect(page.getByRole("cell", { name: "Фон главной сменён" }).first()).toBeVisible();
   });
 
+  test("a browser that cannot take a frame (like Safari on iPhone): a message, the cover by hand", async ({
+    page,
+  }) => {
+    // Seeks to a moment of the video never end, as in Safari on iPhone, where the
+    // frame was waited for for ever and the cover stayed on «Проверяем файл…».
+    // Seeks to the very end still work: the check reads the clip's length that way.
+    await page.addInitScript(() => {
+      const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime")!;
+      Object.defineProperty(HTMLMediaElement.prototype, "currentTime", {
+        configurable: true,
+        get: d.get,
+        set(v: number) {
+          if (v > 1e6) d.set!.call(this, v);
+        },
+      });
+    });
+    await unsplash(page);
+    await signIn(page, "admin@e2e.kg");
+    await open(page, "/admin/home");
+    const files = Number(heroFiles());
+    await page.locator("input[name=hero-video]").setInputFiles({
+      name: "clip.mp4",
+      mimeType: "video/mp4",
+      buffer: await clip(page),
+    });
+    const form = page.getByRole("form", { name: "Новый фон: видео" });
+    // The video uploads; the cover gives up after its time limit and says what to do.
+    await expect(
+      form.getByText("Не получилось взять кадр из видео на этом устройстве", { exact: false }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(form.getByText("Проверяем файл…")).toHaveCount(0);
+    expect(await page.evaluate(() => document.querySelectorAll("body > video").length)).toBe(0);
+    expect(Number(heroFiles())).toBe(files + 1);
+
+    // «Выбрать файл» works again: a cover of its own, then the background saves.
+    await form.locator("input[name=hero-poster]").setInputFiles({
+      name: "cover.jpg",
+      mimeType: "image/jpeg",
+      buffer: await jpeg(page, 2400, 1350),
+    });
+    await expect(form.locator("img[src*='/site-media/hero/']").first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await form.getByLabel(/Описание фона \(RU\)/).fill("Видео без кадра");
+    await form.getByLabel("Сделать активным").uncheck();
+    await form.getByRole("button", { name: "Сохранить" }).click();
+    await expect(page.getByText("Фон сохранён", { exact: false })).toBeVisible();
+    expect(
+      sql(
+        `select kind || '|' || (poster_url like '%/site-media/hero/%-2400w.webp')
+         from public.site_hero_media where alt_ru = 'Видео без кадра'`,
+      ),
+    ).toBe("video|true");
+    sql(`delete from public.site_hero_media where alt_ru = 'Видео без кадра'`);
+  });
+
   test("an admin gives a category its own photo, then removes it", async ({ page }) => {
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin/references");

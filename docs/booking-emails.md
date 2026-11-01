@@ -4,7 +4,7 @@
 
 | Что            | Где                                                                                     |
 | -------------- | --------------------------------------------------------------------------------------- |
-| Миграция       | `supabase/migrations/20261101160000_cc_booking_emails.sql`                              |
+| Миграция       | `drizzle/migrations/0026_cc_booking_emails.sql` (копия Lovable, применена)              |
 | Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)       |
 | Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)           |
 | Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)   |
@@ -42,7 +42,7 @@
 
 ## Что сделать вручную
 
-1. Применить миграцию `20261101160000_cc_booking_emails.sql`. Новые таблицы `booking_emails` и `booking_email_settings` закрыты от клиента, в `src/integrations/supabase/types.ts` появится только `booking_emails_ping` (сайт вызывает функцию, не RPC, так что без обновления типов тоже работает).
+1. Миграция применена (копия Lovable — `drizzle/migrations/0026_cc_booking_emails.sql`). Новые таблицы `booking_emails` и `booking_email_settings` закрыты от клиента, в `src/integrations/supabase/types.ts` появится только `booking_emails_ping` (сайт вызывает функцию, не RPC, так что без обновления типов тоже работает).
 2. Задеплоить функцию `booking-emails` (`verify_jwt = false` в `supabase/config.toml`: её вызывает страница с сессией и планировщик с секретом). Секреты те же, что у `contest-emails` и `esim-orders`: `RESEND_API_KEY`, `EMAIL_FROM` с подтверждённым доменом.
 3. Проверить: оставить заявку на тестовый тур, принять её в кабинете — организатор и турист получают по письму; `select kind, to_email, status, last_error from public.booking_emails order by created_at desc` показывает `sent`.
 

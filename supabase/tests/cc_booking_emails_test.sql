@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261101160000_cc_booking_emails.sql:
+-- Tests for drizzle/migrations/0026_cc_booking_emails.sql:
 -- the booking outbox, who gets which email, the worker's functions, the ping.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_booking_emails_test.sql
