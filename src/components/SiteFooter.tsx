@@ -9,7 +9,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
       title: t.footer.forTourists,
       links: [
         { to: routeTo(lang, "/tours"), label: t.footer.links.tours },
-        { to: routeTo(lang, "/tours"), label: t.footer.links.destinations },
+        { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
       ],
@@ -24,6 +24,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
         {
           to: routeTo(lang, "/for-organizers"),
           label: t.footer.links.pricing,
+          hash: "faq",
         },
         {
           to: routeTo(lang, "/register"),

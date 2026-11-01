@@ -153,8 +153,9 @@ export function DestinationsBlock({ destinations }: { destinations: Destination[
   return (
     <section
       ref={setSection}
+      id="destinations"
       aria-labelledby="home-destinations-title"
-      className="container-page py-6 md:py-10"
+      className="container-page scroll-mt-24 py-6 md:py-10"
     >
       <h2
         id="home-destinations-title"

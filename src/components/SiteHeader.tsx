@@ -8,7 +8,6 @@ import {
   Menu,
   Shield,
   Smartphone,
-  Ticket,
   UserPlus,
   X,
 } from "lucide-react";
@@ -38,7 +37,7 @@ import { cn, nameInitials } from "@/lib/utils";
 const navLinks = (t: Dict, lang: SiteLang) =>
   [
     { to: routeTo(lang, "/tours"), label: t.nav.tours },
-    // «Сервисы» opens eSIM Travel and Buy Tickets (docs/extra.md); on phones they are in the menu.
+    // «Сервисы» opens eSIM Travel (docs/extra.md); on phones it is in the menu.
     { to: routeTo(lang, "/esim"), label: t.nav.services, services: true },
     { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
     { to: routeTo(lang, "/for-organizers"), label: t.nav.forOrganizers },
@@ -294,15 +293,10 @@ export function SiteHeader() {
                   {"contests" in link && contestLive ? <LiveDot /> : null}
                 </Link>
               ))}
-            {/* eSIM Travel and Buy Tickets in one row above «Войти» (docs/extra.md). */}
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link to={routeTo(lang, "/esim")} className={serviceButtonClass}>
-                {t.extra.esim}
-              </Link>
-              <Link to={routeTo(lang, "/tickets")} className={serviceButtonClass}>
-                {t.extra.tickets}
-              </Link>
-            </div>
+            {/* eSIM Travel above «Войти» (docs/extra.md); Buy Tickets is hidden until it exists. */}
+            <Link to={routeTo(lang, "/esim")} className={cn(serviceButtonClass, "mt-3")}>
+              {t.extra.esim}
+            </Link>
             <Link
               to={routeTo(lang, "/login")}
               className="mt-2 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
@@ -430,11 +424,11 @@ function UserMenu({
   );
 }
 
-/** eSIM Travel and Buy Tickets in the phone menu: the look of «Войти». */
+/** eSIM Travel in the phone menu: the look of «Войти». */
 const serviceButtonClass =
   "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[12px] bg-primary px-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
 
-/** «Сервисы» in the header (docs/extra.md): opens eSIM Travel and Buy Tickets. */
+/** «Сервисы» in the header (docs/extra.md): opens eSIM Travel. */
 function ServicesMenu({ transparent }: { transparent: boolean }) {
   const lang = useLang();
   const t = useT();
@@ -459,15 +453,6 @@ function ServicesMenu({ transparent }: { transparent: boolean }) {
           >
             <Smartphone className="h-4 w-4 text-primary" />
             {t.extra.esim}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link
-            to={routeTo(lang, "/tickets")}
-            className="flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[15px]"
-          >
-            <Ticket className="h-4 w-4 text-primary" />
-            {t.extra.tickets}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

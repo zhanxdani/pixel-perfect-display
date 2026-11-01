@@ -109,7 +109,7 @@ export function ForOrganizersPage() {
         </div>
       </section>
 
-      <section className="container-page section-y">
+      <section id="faq" className="container-page section-y scroll-mt-24">
         <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-16">
           <h2 className="h2-display text-foreground">{t.faqTitle}</h2>
           <Accordion type="single" collapsible className="w-full">

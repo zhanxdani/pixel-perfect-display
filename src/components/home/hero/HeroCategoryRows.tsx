@@ -112,6 +112,7 @@ function CategoryChip({
   onPreload: (c: HeroCategory) => void;
 }) {
   const lang = useLang();
+  const t = useT();
   const onPointerEnter = (e: PointerEvent) => e.pointerType === "mouse" && onPreload(c);
   const onPointerDown = (e: PointerEvent) => e.pointerType !== "mouse" && onPreload(c);
   return (
@@ -153,7 +154,17 @@ function CategoryChip({
           </span>
           <span className="sr-only">, {count(lang, c.tours_count, UNITS.tour)}</span>
         </>
-      ) : null}
+      ) : (
+        // No tours yet: say so, as the phone strip does, instead of looking like a full category.
+        <span
+          className={cn(
+            "text-[12px] font-medium",
+            selected ? "text-primary-foreground/80" : "text-card/70",
+          )}
+        >
+          {t.home.storySoon}
+        </span>
+      )}
     </button>
   );
 }
