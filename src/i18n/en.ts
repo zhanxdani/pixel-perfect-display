@@ -1220,8 +1220,8 @@ export const en: Dict = {
     companyLabel: "Company",
     company: "Highland Haven LLC, TIN 02508202610112",
     emailLabel: "Email",
-    cityLabel: "City",
-    city: "Bishkek, Kyrgyzstan",
+    cityLabel: "Address",
+    city: "55 Logvinenko St., Bishkek, Kyrgyzstan",
     toursCta: "Browse tours",
     organizersCta: "List a tour",
   },
@@ -1301,7 +1301,7 @@ export const en: Dict = {
     terms: [
       {
         title: "1. General provisions",
-        text: "These terms govern how travellers and tour operators use the Tourricon platform. The platform is operated by Highland Haven LLC (TIN 02508202610112, Bishkek, Kyrgyz Republic).",
+        text: "These terms govern how travellers and tour operators use the Tourricon platform. The platform is operated by Highland Haven LLC (TIN 02508202610112, 55 Logvinenko St., Pervomaisky District, Bishkek, Kyrgyz Republic).",
       },
       {
         title: "2. Sign-up and account",
