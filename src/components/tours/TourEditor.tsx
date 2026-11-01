@@ -16,6 +16,7 @@ import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type React
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
+import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import { useRegions } from "@/lib/organizer";
@@ -72,6 +73,8 @@ export function TourEditor({
   // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the review.
   const telegram = useMyTelegramStatus();
   const telegramReady = telegramConnected(telegram.data);
+  // The action bar steps aside while the keyboard is up (phones): the form stays readable.
+  const keyboardOpen = useKeyboardOpen();
   const set = <K extends keyof TourDraft>(key: K, value: TourDraft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
     setErrors((e) => {
@@ -335,13 +338,20 @@ export function TourEditor({
         </div>
       </Section>
 
-      <div className="sticky bottom-[var(--tabbar-offset)] z-10 -mx-5 flex flex-col gap-3 border-t border-border bg-background/95 px-5 py-4 backdrop-blur md:mx-0 md:rounded-[16px] md:border md:bg-card md:px-6">
+      {/* The action bar: glass, pinned above the tab bar, one row on phones; out of the way while typing. */}
+      <div
+        className={cn(
+          "glass sticky bottom-[calc(var(--tabbar-offset)+8px)] z-10 flex flex-col gap-2 rounded-[20px] border border-border/60 p-2.5 shadow-[var(--shadow-card)] transition-[transform,opacity] duration-200 md:bottom-4 md:gap-3 md:p-4",
+          keyboardOpen &&
+            "pointer-events-none translate-y-[calc(100%+var(--tabbar-offset)+16px)] opacity-0",
+        )}
+      >
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2 md:gap-3">
           <SubmitButton
             loading={save.isPending && !submit.isPending}
             disabled={busy}
-            className="sm:w-auto sm:px-6"
+            className="min-w-0 flex-1 md:flex-none md:px-6"
           >
             {tour ? t.saveChanges : t.save}
           </SubmitButton>
@@ -350,15 +360,16 @@ export function TourEditor({
               type="button"
               onClick={onSubmitForReview}
               disabled={busy || !telegramReady}
-              title={telegramReady ? undefined : t.errors.telegram_not_connected}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-primary bg-card px-6 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+              title={telegramReady ? t.submitHint : t.errors.telegram_not_connected}
+              aria-label={t.submit}
+              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:flex-none md:px-6"
             >
               {submit.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
               ) : (
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4 shrink-0" />
               )}
-              {t.submit}
+              <span className="truncate">{t.submit}</span>
             </button>
           ) : null}
           {tour ? (
@@ -366,14 +377,18 @@ export function TourEditor({
               to="/tours/$slug"
               params={{ slug: tour.slug }}
               target="_blank"
-              className="inline-flex min-h-10 items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline sm:ml-auto"
+              aria-label={t.preview}
+              title={t.preview}
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-primary transition-colors duration-150 hover:bg-secondary md:ml-auto md:w-auto md:gap-1.5 md:px-3"
             >
-              {t.preview}
+              <span className="hidden md:inline">{t.preview}</span>
               <ExternalLink className="h-4 w-4" />
             </Link>
           ) : null}
         </div>
-        {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
+        {canSubmit ? (
+          <p className="hidden text-[13px] text-muted-foreground md:block">{t.submitHint}</p>
+        ) : null}
       </div>
     </form>
   );
