@@ -14,6 +14,7 @@ import {
   isEmail,
 } from "@/components/auth/AuthForm";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { TelegramButton } from "@/components/auth/TelegramButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
@@ -159,6 +160,11 @@ export function RegisterPage() {
         </fieldset>
 
         <FormCard className="flex flex-col gap-5">
+          <TelegramButton
+            label={dict.auth.telegram.register}
+            mode={role}
+            redirect={search.redirect}
+          />
           <GoogleButton
             label={dict.auth.google.register}
             mode={role}

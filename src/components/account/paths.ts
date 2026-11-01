@@ -15,6 +15,7 @@ const PATHS = {
     contests: "/account/contests",
     esim: "/account/esim",
     profile: "/account/profile",
+    complete: "/account/complete",
   },
   en: {
     home: "/en/account",
@@ -24,6 +25,7 @@ const PATHS = {
     contests: "/en/account/contests",
     esim: "/en/account/esim",
     profile: "/en/account/profile",
+    complete: "/en/account/complete",
   },
   ky: {
     home: "/ky/account",
@@ -33,6 +35,7 @@ const PATHS = {
     contests: "/ky/account/contests",
     esim: "/ky/account/esim",
     profile: "/ky/account/profile",
+    complete: "/ky/account/complete",
   },
 } as const;
 

@@ -250,6 +250,7 @@ export function SiteHeader() {
               ) : null}
               <UserMenu
                 name={profile?.name ?? user.email ?? ""}
+                username={profile?.username ?? null}
                 email={user.email ?? ""}
                 avatarUrl={profile?.avatar_url ?? null}
                 cabinet={cabinet}
@@ -312,6 +313,7 @@ export function SiteHeader() {
 
 function UserMenu({
   name,
+  username,
   email,
   avatarUrl,
   cabinet,
@@ -324,6 +326,7 @@ function UserMenu({
   onSignOut,
 }: {
   name: string;
+  username: string | null;
   email: string;
   avatarUrl: string | null;
   cabinet: ReturnType<typeof cabinetPath> | null;
@@ -353,6 +356,11 @@ function UserMenu({
       <DropdownMenuContent align="end" className="w-60 rounded-[12px] p-1.5">
         <DropdownMenuLabel className="px-2.5 py-2">
           <span className="block truncate text-[15px] font-semibold text-foreground">{name}</span>
+          {username ? (
+            <span className="block truncate text-[13px] font-normal text-muted-foreground">
+              @{username}
+            </span>
+          ) : null}
           {email && email !== name ? (
             <span className="block truncate text-[13px] font-normal text-muted-foreground">
               {email}

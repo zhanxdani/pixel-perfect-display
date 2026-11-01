@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
-import { fetchPublicTour, fetchTourPage, kickBookingEmails, type PublicTour } from "@/lib/booking";
+import { fetchPublicTour, fetchTourPage, kickNotifications, type PublicTour } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 
@@ -354,7 +354,7 @@ export const useChangeBookingStatus = () =>
         _comment: comment,
       });
       // The tourist and the organizer are told (docs/booking-emails.md).
-      if (!result.error) kickBookingEmails();
+      if (!result.error) kickNotifications();
       return result;
     },
   );

@@ -13,6 +13,7 @@ import {
   isEmail,
 } from "@/components/auth/AuthForm";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { TelegramButton } from "@/components/auth/TelegramButton";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { supabase } from "@/integrations/supabase/client";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -84,6 +85,7 @@ export function LoginPage() {
   return (
     <AuthLayout title={dict.auth.login.title} subtitle={dict.auth.login.subtitle}>
       <FormCard>
+        <TelegramButton label={dict.auth.telegram.login} redirect={redirect} className="mb-3" />
         <GoogleButton label={dict.auth.google.login} redirect={redirect} className="mb-5" />
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {formError ? (

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { kickTelegramNotifications } from "@/lib/telegram";
 import { dictionary, formatDate, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
@@ -552,6 +553,12 @@ export function kickBookingEmails() {
   void supabase.functions.invoke("booking-emails", { body: {} }).catch(() => {});
 }
 
+/** Both channels of a booking event: the emails and the Telegram messages. */
+export function kickNotifications() {
+  kickBookingEmails();
+  kickTelegramNotifications();
+}
+
 export function useChangeBookingStatus() {
   const { user } = useAuth();
   const uid = user?.id ?? null;
@@ -565,7 +572,7 @@ export function useChangeBookingStatus() {
       });
       if (error) throw error;
     },
-    onSuccess: kickBookingEmails,
+    onSuccess: kickNotifications,
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
       void qc.invalidateQueries({ queryKey: ["organizer", uid] });
@@ -641,7 +648,7 @@ export function useCreateBooking(lang: SiteLang = "ru") {
       if (error) throw error;
       return data;
     },
-    onSuccess: kickBookingEmails,
+    onSuccess: kickNotifications,
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all(uid) }),
   });
 }

@@ -1,7 +1,8 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AvatarCropDialog } from "@/components/account/AvatarCropDialog";
+import { accountPath } from "@/components/account/paths";
 import { SectionTitle } from "@/components/account/EmptyState";
 import {
   Field,
@@ -13,6 +14,7 @@ import {
   authErrorMessage,
 } from "@/components/auth/AuthForm";
 import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
+import { TelegramSection } from "@/components/account/TelegramSection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -44,6 +46,7 @@ export function ProfilePage() {
       <SectionTitle>{t.title}</SectionTitle>
       <PhotoSection />
       <InfoSection />
+      <TelegramSection />
       <ContestsSection />
       <PasswordSection />
       <DangerSection />
@@ -265,6 +268,7 @@ function PhotoSection() {
 
 function InfoSection() {
   const dict = useT();
+  const lang = useLang();
   const t = dict.cabinet.account.profile;
   const { user, profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.name ?? "");
@@ -310,6 +314,21 @@ function InfoSection() {
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         <SectionHeading>{t.info.title}</SectionHeading>
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted-foreground">
+          {profile?.username ? (
+            <span>
+              {t.info.username}:{" "}
+              <span className="font-semibold text-foreground">@{profile.username}</span>
+            </span>
+          ) : null}
+          <Link
+            to={accountPath(lang, "complete")}
+            search={{ next: accountPath(lang, "profile") }}
+            className="font-semibold text-primary hover:underline"
+          >
+            {t.info.editNames}
+          </Link>
+        </p>
         <Field id="profile-name" label={dict.auth.fields.name} error={errors.name}>
           <TextInput
             id="profile-name"

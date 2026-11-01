@@ -1,0 +1,196 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { safeRedirect, useAuth } from "@/lib/auth";
+import { isSiteLang, type SiteLang } from "@/i18n";
+
+/*
+ * Telegram on the site (docs/telegram.md): signing in through the Edge
+ * Function telegram-auth, the return page's fragment, the bot link, the
+ * notification channels of the cabinet, and the kick of the mailer.
+ */
+
+export type TelegramIntentMode = "tourist" | "organizer";
+
+export type TelegramStartResult =
+  | { status: "redirected" }
+  | { status: "not_configured" }
+  | { status: "unauthorized" }
+  | { status: "failed" };
+
+/**
+ * Asks telegram-auth for the authorize URL and sends the browser there: a
+ * full-page redirect, not a popup, so phones and the Lovable preview work
+ * alike. For «link» the visitor's session goes along (supabase.functions
+ * adds it) and the function attaches the Telegram to that account.
+ */
+export async function startTelegramSignIn({
+  mode = "tourist",
+  redirect,
+  lang = "ru",
+  link = false,
+}: {
+  mode?: TelegramIntentMode;
+  redirect?: string | undefined;
+  lang?: SiteLang;
+  link?: boolean;
+} = {}): Promise<TelegramStartResult> {
+  const back = safeRedirect(redirect);
+  const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>(
+    "telegram-auth/start",
+    {
+      body: {
+        mode: link ? "link" : "login",
+        intent: { mode, ...(back ? { redirect: back } : {}), lang, origin: window.location.origin },
+      },
+    },
+  );
+  if (error || !data?.url) {
+    const code = await functionErrorCode(error);
+    if (code === "not_configured") return { status: "not_configured" };
+    if (code === "unauthorized") return { status: "unauthorized" };
+    return { status: "failed" };
+  }
+  window.location.assign(data.url);
+  return { status: "redirected" };
+}
+
+/** The {error} of a failed function call, when its body has one. */
+async function functionErrorCode(error: unknown): Promise<string | null> {
+  const ctx = (error as { context?: Response } | null)?.context;
+  if (!ctx || typeof ctx.json !== "function") return null;
+  try {
+    const body = (await ctx.clone().json()) as { error?: string };
+    return typeof body.error === "string" ? body.error : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What telegram-auth put in the fragment of /auth/telegram. */
+export type TelegramReturn = {
+  tokenHash: string | null;
+  error: string | null;
+  linked: boolean;
+  mode: "login" | "link";
+  role: TelegramIntentMode;
+  next: string | undefined;
+  first: boolean;
+};
+
+export function readTelegramReturn(hash: string): TelegramReturn {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  return {
+    tokenHash: p.get("token_hash"),
+    error: p.get("error"),
+    linked: p.get("linked") === "1",
+    mode: p.get("mode") === "link" ? "link" : "login",
+    role: p.get("role") === "organizer" ? "organizer" : "tourist",
+    next: safeRedirect(p.get("next")),
+    first: p.get("first") === "1",
+  };
+}
+
+/** The token hash becomes a session; the fragment never reaches a server log. */
+export async function finishTelegramSignIn(tokenHash: string) {
+  const { error } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
+  return !error;
+}
+
+/* ---------------- the cabinet ---------------- */
+
+export type TelegramStatus = {
+  linked: boolean;
+  telegram_username: string | null;
+  bot_can_message: boolean;
+  bot_blocked: boolean;
+  notify_bookings: boolean;
+  notify_email: boolean;
+  telegram_only_login: boolean;
+  bot_username: string | null;
+};
+
+export const telegramKeys = {
+  status: (uid: string | null) => ["telegram", "status", uid] as const,
+};
+
+/** my_telegram_status(): the link, the bot and both channels; polled while `poll` is on. */
+export function useMyTelegramStatus(poll = false) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: telegramKeys.status(uid),
+    enabled: !!uid,
+    refetchInterval: poll ? 4_000 : false,
+    queryFn: async (): Promise<TelegramStatus> => {
+      const { data, error } = await supabase.rpc("my_telegram_status");
+      if (error) throw error;
+      return data as unknown as TelegramStatus;
+    },
+  });
+}
+
+/** Whether the bot can write to the person: the organizer's requirement. */
+export const telegramConnected = (s: TelegramStatus | undefined) =>
+  !!s && s.linked && s.bot_can_message && !s.bot_blocked;
+
+/** https://t.me/<bot>?start=<token> — the person opens it, the bot links the chat. */
+export function telegramStartLink(botUsername: string, token: string) {
+  return `https://t.me/${botUsername.replace(/^@/, "")}?start=${token}`;
+}
+
+export function useCreateTelegramLinkToken() {
+  return useMutation({
+    mutationFn: async (): Promise<string> => {
+      const { data, error } = await supabase.rpc("create_telegram_link_token");
+      if (error) throw error;
+      return data as string;
+    },
+  });
+}
+
+function useTelegramMutation<V>(run: (v: V) => PromiseLike<{ error: unknown }>) {
+  const { user, refreshProfile } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: V) => {
+      const { error } = await run(v);
+      if (error) throw error;
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: telegramKeys.status(user?.id ?? null) });
+      void refreshProfile();
+    },
+  });
+}
+
+export const useUnlinkTelegram = () => useTelegramMutation(() => supabase.rpc("unlink_telegram"));
+
+export const useSetTelegramNotifications = () =>
+  useTelegramMutation((enabled: boolean) =>
+    supabase.rpc("set_telegram_notifications", { enabled }),
+  );
+
+export const useSetEmailNotifications = () =>
+  useTelegramMutation((enabled: boolean) => supabase.rpc("set_email_notifications", { enabled }));
+
+/** «Отправить тестовое сообщение»: queued, then the mailer is kicked. */
+export const useSendTelegramTest = () =>
+  useTelegramMutation(async () => {
+    const result = await supabase.rpc("queue_telegram_test_message");
+    if (!result.error) kickTelegramNotifications();
+    return result;
+  });
+
+/* ---------------- the mailer ---------------- */
+
+/**
+ * Asks telegram-notify to send now (docs/telegram.md): no schedule, so the
+ * page that caused a notification starts the worker with the visitor's
+ * session. Fire and forget.
+ */
+export function kickTelegramNotifications() {
+  void supabase.functions.invoke("telegram-notify", { body: {} }).catch(() => {});
+}
+
+/** The intent kept while the browser is away at Telegram, like the Google one. */
+export const telegramLang = (value: unknown): SiteLang => (isSiteLang(value) ? value : "ru");
