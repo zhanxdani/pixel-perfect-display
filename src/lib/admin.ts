@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
-import { fetchPublicTour, fetchTourPage, type PublicTour } from "@/lib/booking";
+import { fetchPublicTour, fetchTourPage, kickBookingEmails, type PublicTour } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 
@@ -347,12 +347,16 @@ export function useAdminTourOptions() {
 
 export const useChangeBookingStatus = () =>
   useAdminAction(
-    ({ id, status, comment }: { id: string; status: BookingStatus; comment: string }) =>
-      supabase.rpc("admin_change_booking_status", {
+    async ({ id, status, comment }: { id: string; status: BookingStatus; comment: string }) => {
+      const result = await supabase.rpc("admin_change_booking_status", {
         _booking_id: id,
         _new_status: status,
         _comment: comment,
-      }),
+      });
+      // The tourist and the organizer are told (docs/booking-emails.md).
+      if (!result.error) kickBookingEmails();
+      return result;
+    },
   );
 
 /* ---------------- Reviews and reports ---------------- */
