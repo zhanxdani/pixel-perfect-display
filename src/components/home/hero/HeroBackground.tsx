@@ -252,28 +252,24 @@ const SLOW_NETWORKS = ["slow-2g", "2g", "3g"];
 
 /**
  * Whether this browser should get the video at all: not with reduced motion,
- * Save-Data or a 3G-or-slower connection, nor on a phone that has its own photo.
+ * Save-Data or a 3G-or-slower connection. Phones get it too; a phone photo
+ * is its poster there (the <picture> picks it), not a replacement.
  */
-function useVideoAllowed(reduced: boolean, hasPhonePhoto: boolean) {
+function useVideoAllowed(reduced: boolean) {
   const [allowed, setAllowed] = useState(false);
   // Not before the page has loaded and is idle: the poster carries the first paint.
   const idle = usePageIdle();
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
-    const phone = window.matchMedia(PHONE_QUERY);
     const update = () => {
       const slow =
         !!connection?.saveData || SLOW_NETWORKS.includes(connection?.effectiveType ?? "");
-      setAllowed(!reduced && !slow && !(hasPhonePhoto && phone.matches));
+      setAllowed(!reduced && !slow);
     };
     update();
-    phone.addEventListener("change", update);
     connection?.addEventListener("change", update);
-    return () => {
-      phone.removeEventListener("change", update);
-      connection?.removeEventListener("change", update);
-    };
-  }, [reduced, hasPhonePhoto]);
+    return () => connection?.removeEventListener("change", update);
+  }, [reduced]);
   return allowed && idle;
 }
 
@@ -296,7 +292,7 @@ function HeroVideo({
   reduced: boolean;
   onVideoChange: ((hasVideo: boolean) => void) | undefined;
 }) {
-  const allowed = useVideoAllowed(reduced, !!media.mobile_image_url);
+  const allowed = useVideoAllowed(reduced);
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 

@@ -66,9 +66,10 @@ export function HeroFrames({
 
         <figure className="mx-auto flex w-[160px] flex-col gap-2 sm:w-full">
           <div className="rounded-[26px] border-[5px] border-foreground/85 bg-foreground/85 shadow-[var(--shadow-card)]">
+            {/* The video plays on phones too; the phone photo is its cover there. */}
             <FocalFrame
               image={media.mobileImage ?? media.image}
-              video={media.kind === "video" && !media.mobileImage ? media.video : null}
+              video={media.kind === "video" ? media.video : null}
               alt={media.alt}
               focalX={media.focalX}
               focalY={media.focalY}
