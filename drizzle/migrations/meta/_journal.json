@@ -197,6 +197,13 @@
       "when": 1793502156228,
       "tag": "0027_cc_telegram",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793576440527,
+      "tag": "0028_cc_about",
+      "breakpoints": true
     }
   ]
 }
