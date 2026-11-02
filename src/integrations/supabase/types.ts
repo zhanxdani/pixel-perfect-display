@@ -1933,6 +1933,7 @@ export type Database = {
           description_en: string | null
           description_ky: string | null
           description_ru: string | null
+          highlight: string
           id: string
           instagram_url: string | null
           is_active: boolean
@@ -1949,6 +1950,7 @@ export type Database = {
           description_en?: string | null
           description_ky?: string | null
           description_ru?: string | null
+          highlight?: string
           id?: string
           instagram_url?: string | null
           is_active?: boolean
@@ -1965,6 +1967,7 @@ export type Database = {
           description_en?: string | null
           description_ky?: string | null
           description_ru?: string | null
+          highlight?: string
           id?: string
           instagram_url?: string | null
           is_active?: boolean
