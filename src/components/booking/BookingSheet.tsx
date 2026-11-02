@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatNumberIn, useLang, useT } from "@/i18n";
 import { DATE_LOCALES, LONG_DATE_FORMAT } from "@/i18n/dateLocale";
-import { isProfileComplete, useAuth } from "@/lib/auth";
+import { isProfileComplete, isServiceEmail, useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
   bookingErrorMessage,
@@ -65,7 +65,8 @@ export function BookingSheet({
     if (!open || sent) return;
     setName((v) => v || profile?.name || "");
     setPhone((v) => v || profile?.phone || "");
-    setEmail((v) => v || user?.email || "");
+    // Not the service address of a Telegram account: the booking's emails would go there.
+    setEmail((v) => v || (isServiceEmail(user?.email) ? "" : (user?.email ?? "")));
   }, [open, sent, profile?.name, profile?.phone, user?.email]);
 
   const total = count * tour.price_kgs;

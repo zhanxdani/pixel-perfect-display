@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   PASSWORD,
+  completeProfile,
   confirmEmail,
   open,
   rpcAs,
@@ -62,6 +63,12 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
   let tourId = "";
   await test.step("create a tour", async () => {
     await open(page, "/organizer/tours/new");
+    // A new tour needs a complete profile: «Расскажите о себе», then back to the new tour.
+    await completeProfile(page, {
+      lastName: "Осмонов",
+      username: `dual_${Date.now().toString(36)}`,
+    });
+    await expect(page).toHaveURL(/\/organizer\/tours\/new$/);
     await page.locator("#tr-title").fill("Конная прогулка по Суусамыру");
     await page.locator("#tr-price").fill("4500");
     await page.getByRole("button", { name: "Черновик" }).click();

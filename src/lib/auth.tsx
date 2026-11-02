@@ -28,6 +28,15 @@ export type Profile = {
 };
 
 /** First name, last name, nickname and a photo (profile_is_complete() in the database). */
+/**
+ * An account made by Telegram without an email gets tg<id>@users.tourricon.app: a service
+ * address nobody reads, never mailed (docs/telegram.md, the privacy policy). Not offered as
+ * a contact anywhere.
+ */
+export function isServiceEmail(email: string | null | undefined): boolean {
+  return !!email && /@users\.tourricon\.app$/i.test(email.trim());
+}
+
 export function isProfileComplete(profile: Profile | null): boolean {
   return !!profile?.first_name && !!profile.last_name && !!profile.username && !!profile.avatar_url;
 }

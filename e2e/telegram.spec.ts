@@ -70,20 +70,19 @@ test.beforeAll(async () => {
     update public.telegram_settings set bot_username = 'TourriconE2EBot', last_run_at = null where id;`);
 });
 
-test("a first sign-in with Telegram makes the account and asks to complete the profile", async ({
+test("a first sign-in with Telegram makes the account with the names, nickname and photo from Telegram", async ({
   page,
 }) => {
   await setTelegramUser(TOURIST_TG);
   await open(page, "/login");
   await page.getByRole("button", { name: "Войти через Telegram" }).click();
-  // Through the stand-in's consent, the function's callback and /auth/telegram to the completion screen.
-  await expect(page).toHaveURL(/\/account\/complete/, { timeout: 20_000 });
-  await expect(page.getByLabel("Имя")).toHaveValue("Айгуль");
-  await expect(page.getByLabel("Фамилия")).toHaveValue("Телеграмова");
-  await expect(page.getByLabel("Никнейм")).toHaveValue("aigul_tg");
-  // The photo came from Telegram: the profile is complete once the names are saved.
-  await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  // Through the stand-in's consent, the function's callback and /auth/telegram. Telegram gave
+  // the names, the nickname and the photo, so the profile is complete: no «Расскажите о себе»
+  // (docs/telegram.md; mvp.spec.ts and dual-mode.spec.ts go through that screen).
+  await expect(page).toHaveURL(/\/account$/, { timeout: 20_000 });
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Здравствуйте, Айгуль Телеграмова!" }),
+  ).toBeVisible();
   expect(sql(`select count(*) from auth.users where email = '${SYNTHETIC}'`)).toBe("1");
   expect(
     sql(`select username || '|' || coalesce(first_name, '') || '|' || (avatar_url is not null)::text
@@ -225,8 +224,13 @@ test("a booking: the organizer's message with buttons, «Подтвердить�
       c.text?.includes("Заявка подтверждена"),
   );
   expect(toTourist?.text).toContain("+996 555 100 200");
-  // No email to the synthetic address: the tourist has Telegram only.
-  expect(sql(`select count(*) from public.booking_emails where booking_id = '${bookingId}'`)).toBe(
-    "0",
+  // No email to the synthetic address: the tourist has Telegram only (the booking form does
+  // not offer that address). The organizer has an email too and gets the letter as well.
+  expect(sql(`select contact_email is null from public.bookings where id = '${bookingId}'`)).toBe(
+    "t",
   );
+  expect(
+    sql(`select string_agg(kind || ' ' || to_email, ', ' order by kind)
+         from public.booking_emails where booking_id = '${bookingId}'`),
+  ).toBe("booking_new altyn@e2e.kg");
 });

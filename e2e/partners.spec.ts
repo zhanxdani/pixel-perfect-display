@@ -79,18 +79,31 @@ async function trackShift(marquee: Locator, ms: number) {
   return d;
 }
 
-/** The middle of a logo well inside the row (away from the faded edges) and where it leads. */
+/**
+ * The card most in view (away from the faded edges), the middle of its visible part and
+ * where it leads. A banner card (280 px) is about as wide as a phone screen, so the
+ * whole card is rarely inside the row.
+ */
 async function logoPoint(row: Locator) {
   await row.scrollIntoViewIfNeeded();
   const point = await row.evaluate((el) => {
     const r = el.getBoundingClientRect();
+    let best: { href: string; x: number; y: number; seen: number } | null = null;
     for (const a of el.querySelectorAll("a")) {
       const b = a.getBoundingClientRect();
-      if (b.left >= r.left + 60 && b.right <= r.right - 60) {
-        return { href: a.getAttribute("href")!, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      const left = Math.max(b.left, r.left + 40);
+      const right = Math.min(b.right, r.right - 40);
+      const seen = right - left;
+      if (seen >= 120 && (!best || seen > best.seen)) {
+        best = {
+          href: a.getAttribute("href")!,
+          x: (left + right) / 2,
+          y: b.top + b.height / 2,
+          seen,
+        };
       }
     }
-    return null;
+    return best;
   });
   if (!point) throw new Error("no logo on screen");
   const partner = PARTNERS.find((p) => point.href.endsWith(`/partners/${p.slug}`));
