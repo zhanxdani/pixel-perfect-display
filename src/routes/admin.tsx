@@ -1,6 +1,7 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  Clapperboard,
   ClipboardCheck,
   Handshake,
   History,
@@ -15,11 +16,21 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import { RequireRole } from "@/components/auth/RequireRole";
 import ru from "@/i18n/ru";
-import { useAdminStats } from "@/lib/admin";
+import { useAdminStats, useModeratorQueue } from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
 import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
+import {
+  canOpen,
+  isAdminProfile,
+  MODERATOR_HOME,
+  visibleSections,
+  type AdminSection,
+} from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { noindex } from "@/lib/seo";
 
@@ -28,7 +39,7 @@ export const Route = createFileRoute("/admin")({
     meta: [{ title: `${ru.cabinet.admin.title} — Tourricon` }, noindex()],
   }),
   component: () => (
-    <RequireRole need="admin">
+    <RequireRole need="moderator">
       <AdminLayout />
     </RequireRole>
   ),
@@ -36,36 +47,66 @@ export const Route = createFileRoute("/admin")({
 
 const t = ru.admin.nav;
 
-const items = [
-  { to: "/admin", label: t.overview, icon: LayoutDashboard, exact: true },
-  { to: "/admin/moderation", label: t.moderation, icon: ClipboardCheck, exact: false },
-  { to: "/admin/users", label: t.users, icon: Users, exact: false },
-  { to: "/admin/tours", label: t.tours, icon: Map, exact: false },
-  { to: "/admin/bookings", label: t.bookings, icon: Inbox, exact: false },
-  { to: "/admin/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
-  { to: "/admin/references", label: t.references, icon: BookOpen, exact: false },
-  { to: "/admin/contests", label: t.contests, icon: Trophy, exact: false },
-  { to: "/admin/home", label: t.home, icon: House, exact: false },
-  { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
-  { to: "/admin/partners", label: t.partners, icon: Handshake, exact: false },
-  { to: "/admin/about", label: t.about, icon: Info, exact: false },
-  { to: "/admin/esim", label: t.esim, icon: Smartphone, exact: false },
-  { to: "/admin/log", label: t.log, icon: History, exact: false },
-] as const;
+const icons: Record<AdminSection["key"], typeof Users> = {
+  overview: LayoutDashboard,
+  moderation: ClipboardCheck,
+  users: Users,
+  tours: Map,
+  bookings: Inbox,
+  reviews: MessageSquareText,
+  references: BookOpen,
+  contests: Trophy,
+  home: House,
+  hero: PanelsTopLeft,
+  partners: Handshake,
+  about: Info,
+  tutorials: Clapperboard,
+  esim: Smartphone,
+  log: History,
+};
 
+/**
+ * The panel (docs/moderators.md): admins see every section, moderators the
+ * ones of their level (src/lib/staff.ts). A moderator on an admin-only page
+ * is sent to the moderation queue with a toast before anything renders.
+ */
 function AdminLayout() {
-  const stats = useAdminStats().data;
+  const { profile } = useAuth();
+  const admin = isAdminProfile(profile);
+  const items = visibleSections(profile);
+  // The committed location: `location` already points at the next page while
+  // the Outlet still shows the previous matches, so a redirect away from an
+  // admin-only page must not let that page render (and call admin RPCs).
+  const pathname = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
+  const allowed = canOpen(profile, pathname);
+  const navigate = useNavigate();
+  const warned = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (allowed || warned.current === pathname) return;
+    warned.current = pathname;
+    toast(ru.admin.moderatorOnly);
+    void navigate({ to: MODERATOR_HOME, replace: true });
+  }, [allowed, pathname, navigate]);
+
+  // The mobile shell shows document.title as the screen's name: «Модерация» for moderators.
+  useEffect(() => {
+    if (!admin) document.title = `${ru.admin.panel.moderator} — Tourricon`;
+  }, [admin, pathname]);
+
+  // Badges: what waits for the signed-in person. Admin-only RPCs are never
+  // called by a moderator, so their console stays clean.
+  const stats = useAdminStats(admin).data;
+  const queue = useModeratorQueue(!admin).data;
   const contestsWaiting = useAdminContestsWaiting().data;
-  const esimWaiting = useAdminEsimWaiting().data;
-  // Items that wait for an admin: tours in moderation, new review reports,
-  // contest entries in moderation and contest reports, eSIM orders to pay,
-  // decide on or refund.
-  const counts: Partial<Record<(typeof items)[number]["to"], number>> = {
-    "/admin/moderation": stats?.pending_tours ?? 0,
-    "/admin/reviews": stats?.reports_new ?? 0,
+  const esimWaiting = useAdminEsimWaiting(admin).data;
+  const counts: Partial<Record<string, number>> = {
+    "/admin/moderation": (admin ? stats?.pending_tours : queue?.pending_tours) ?? 0,
+    "/admin/reviews": (admin ? stats?.reports_new : queue?.reports_new) ?? 0,
     "/admin/contests": contestsWaiting ?? 0,
     "/admin/esim": esimWaiting ?? 0,
   };
+  const title = admin ? ru.admin.panel.admin : ru.admin.panel.moderator;
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-5rem)] lg:grid-cols-[224px_minmax(0,1fr)]">
@@ -74,46 +115,53 @@ function AdminLayout() {
           aria-label={t.label}
           className="sticky top-[calc(5rem+var(--banner-h,0px))] flex flex-col gap-0.5 p-3"
         >
-          <p className="px-3 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {ru.cabinet.admin.title}
+          <p
+            className="px-3 pb-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground"
+            data-testid="admin-panel-title"
+          >
+            {title}
           </p>
-          {items.map(({ to, label, icon: Icon, exact }) => (
-            <Link
-              key={to}
-              to={to}
-              activeOptions={{ exact }}
-              className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-              {counts[to] ? <Count value={counts[to]} className="ml-auto" /> : null}
-            </Link>
-          ))}
+          {items.map(({ to, key, exact }) => {
+            const Icon = icons[key];
+            return (
+              <Link
+                key={to}
+                to={to}
+                activeOptions={{ exact }}
+                className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {t[key]}
+                {counts[to] ? <Count value={counts[to]} className="ml-auto" /> : null}
+              </Link>
+            );
+          })}
         </nav>
       </aside>
 
       <nav aria-label={t.label} className="border-b border-border bg-card lg:hidden">
         <ul className="flex gap-1 overflow-x-auto px-4 py-2">
-          {items.map(({ to, label, icon: Icon, exact }) => (
-            <li key={to} className="shrink-0">
-              <Link
-                to={to}
-                activeOptions={{ exact }}
-                className="flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-                {counts[to] ? <Count value={counts[to]} /> : null}
-              </Link>
-            </li>
-          ))}
+          {items.map(({ to, key, exact }) => {
+            const Icon = icons[key];
+            return (
+              <li key={to} className="shrink-0">
+                <Link
+                  to={to}
+                  activeOptions={{ exact }}
+                  className="flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+                >
+                  <Icon className="h-4 w-4" />
+                  {t[key]}
+                  {counts[to] ? <Count value={counts[to]} /> : null}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 
       <div className="min-w-0 px-4 py-6 md:px-6 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-[1360px]">
-          <Outlet />
-        </div>
+        <div className="mx-auto max-w-[1360px]">{allowed ? <Outlet /> : null}</div>
       </div>
     </div>
   );

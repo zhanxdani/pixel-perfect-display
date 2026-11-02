@@ -191,6 +191,20 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   partner_invalid_slug: "The page address: Latin letters, digits and dashes, up to 60 characters.",
   partner_slug_taken: "This page address is already taken.",
   partner_invalid_order: "The list of partners has changed. Refresh the page.",
+  moderator_only: "Moderators and admins only.",
+  moderator_target_forbidden:
+    "A moderator cannot change the status of an admin or another moderator.",
+  tutorial_invalid_data: "Nothing to save.",
+  tutorial_not_found: "Video guide not found.",
+  tutorial_invalid_title: "Enter a title of 1 to 120 characters.",
+  tutorial_text_too_long: "The text is too long.",
+  tutorial_invalid_audience: "Choose the section: travellers or organizers.",
+  tutorial_invalid_youtube: "Enter a YouTube link such as https://youtu.be/…",
+  tutorial_invalid_duration: "Duration is a whole number of seconds from 1 to 3600.",
+  tutorial_invalid_slug:
+    "The address may contain lowercase Latin letters, digits and hyphens, up to 60 characters.",
+  tutorial_slug_taken: "This address is already used by another video guide.",
+  tutorial_invalid_order: "The list of video guides has changed. Refresh the page.",
   about_invalid_data: "Nothing to save.",
   about_text_too_long: "A text is too long.",
   about_invalid_founder: "The founder must be a shown team member.",
@@ -231,6 +245,9 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
  * admin panel are Russian only; a code missing here shows the Russian text.
  */
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
+  moderator_only: "Модераторлор жана администраторлор үчүн гана.",
+  moderator_target_forbidden:
+    "Модератор администратордун же башка модератордун абалын өзгөртө албайт.",
   auth_required: "Сайтка кириңиз.",
   account_blocked: "Аккаунтуңуз бөгөттөлгөн.",
   invalid_language: "Белгисиз тил.",

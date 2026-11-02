@@ -18,6 +18,7 @@ const STATIC_PAGES = [
   "/",
   "/tours",
   "/about",
+  "/tutorials",
   "/for-organizers",
   "/partners",
   "/contests",

@@ -208,7 +208,8 @@ select pg_temp.check_error($$select * from public.admin_overview_stats()$$, 'adm
   '6) a regular user cannot call admin_overview_stats');
 select pg_temp.check_error($$select public.admin_set_admin('d0000000-0000-0000-0000-000000000001', true)$$,
   'admin_only', '6) a regular user cannot grant themselves admin');
-select pg_temp.check_error($$select * from public.admin_list_users()$$, 'admin_only',
+-- admin_list_users is open to moderators too (docs/moderators.md): a regular user gets moderator_only.
+select pg_temp.check_error($$select * from public.admin_list_users()$$, 'moderator_only',
   '6) a regular user cannot list users');
 select pg_temp.check_error($$update public.profiles set is_admin = true where id = auth.uid()$$,
   'permission denied', '6) is_admin is not writable directly');
@@ -318,7 +319,7 @@ select pg_temp.check(
   (select count(*) = 1 from storage.objects where bucket_id = 'tour-media'),
   'audit: an organizer lists their own tour photos');
 
--- ---------- audit: admin_* only with is_admin() ----------
+-- ---------- audit: admin_* only with is_admin() (or is_moderator(), docs/moderators.md) ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000006');
 do $$
 declare
@@ -335,13 +336,14 @@ begin
         (select coalesce(string_agg('null', ', '), '') from generate_series(1, _f.pronargs)));
       raise exception 'FAIL: % ran for a regular user', _f.sig;
     exception when others then
-      if sqlerrm <> 'admin_only: Только для администратора' then
+      if sqlerrm not in ('admin_only: Только для администратора',
+                         'moderator_only: Только для модератора или администратора') then
         raise exception 'FAIL: % — unexpected error for a regular user: %', _f.sig, sqlerrm;
       end if;
     end;
     _n := _n + 1;
   end loop;
-  raise notice 'PASS audit: all % admin_* functions refuse a regular user (admin only)', _n;
+  raise notice 'PASS audit: all % admin_* functions refuse a regular user (admin or moderator only)', _n;
 end $$;
 select pg_temp.act_as_system();
 select pg_temp.check(

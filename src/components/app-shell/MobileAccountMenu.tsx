@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { accountPath } from "@/components/account/paths";
 import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth, type ActiveMode } from "@/lib/auth";
+import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useSwitchMode } from "@/lib/mode";
 import { firstTabPath, tabTo } from "@/components/app-shell/tabs";
 import { cn } from "@/lib/utils";
@@ -108,9 +109,9 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
             </Item>
           </>
         )}
-        {profile?.is_admin ? (
+        {isStaff(profile) ? (
           <Item to="/admin" icon={Shield}>
-            {dict.nav.adminPanel}
+            {isAdminProfile(profile) ? dict.nav.adminPanel : dict.nav.moderatorPanel}
           </Item>
         ) : null}
         <li>

@@ -1,5 +1,7 @@
 import { dictionary, localePath, type SiteLang } from "@/i18n";
 import type { AboutPageData } from "@/lib/about";
+import { youtubeId } from "@/lib/esim";
+import { tutorialText, type TutorialVideo } from "@/lib/tutorials";
 import { absolute } from "@/lib/seo";
 
 /*
@@ -109,6 +111,51 @@ export function aboutNodes(lang: SiteLang, data: AboutPageData | null | undefine
       name: d.seo.pages.about.title,
       inLanguage: IN_LANGUAGE[lang],
       about: { "@id": organizationId() },
+    },
+  ];
+}
+
+/**
+ * The video guides (docs/tutorials.md): a VideoObject per tutorial that has
+ * a video, inside an ItemList. `data` null or empty: no node.
+ */
+export function tutorialNodes(
+  lang: SiteLang,
+  data: TutorialVideo[] | null | undefined,
+): JsonLdNode[] {
+  const d = dictionary(lang);
+  const videos = (data ?? []).filter(
+    (v) => v.video_url || (v.youtube_url && youtubeId(v.youtube_url)),
+  );
+  if (videos.length === 0) return [];
+  const page = url(lang, "/tutorials");
+  return [
+    {
+      "@type": "ItemList",
+      "@id": `${page}#videos`,
+      name: d.seo.pages.tutorials.title,
+      numberOfItems: videos.length,
+      itemListElement: videos.map((v, i) => {
+        const yt = !v.video_url && v.youtube_url ? youtubeId(v.youtube_url) : null;
+        return {
+          "@type": "ListItem",
+          position: i + 1,
+          item: {
+            "@type": "VideoObject",
+            "@id": `${page}#${v.slug}`,
+            url: `${page}#${v.slug}`,
+            name: tutorialText(v, "title", lang),
+            description: tutorialText(v, "description", lang) ?? undefined,
+            thumbnailUrl: v.poster_url ?? undefined,
+            uploadDate: v.updated_at,
+            duration: v.duration_seconds ? `PT${v.duration_seconds}S` : undefined,
+            contentUrl: v.video_url ?? undefined,
+            embedUrl: yt ? `https://www.youtube-nocookie.com/embed/${yt}` : undefined,
+            inLanguage: IN_LANGUAGE[lang],
+            publisher: { "@id": organizationId() },
+          },
+        };
+      }),
     },
   ];
 }

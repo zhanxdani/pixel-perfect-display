@@ -34,6 +34,7 @@ export const en: Dict = {
     logout: "Sign out",
     userMenu: "User menu",
     adminPanel: "Admin panel",
+    moderatorPanel: "Moderation",
     becomeOrganizer: "Become a tour operator",
     toOrganizerMode: "Tour operator mode",
     toTouristMode: "Traveller mode",
@@ -345,6 +346,11 @@ export const en: Dict = {
         title: "Kyrgyzstan Travel Photo Contests — Tourricon",
         description:
           "Tourricon photo contests: send photos from your trips around Kyrgyzstan, vote for the best entries and win prizes.",
+      },
+      tutorials: {
+        title: "How to use Tourricon: video guides",
+        description:
+          "Short videos about Tourricon: how to sign up, find a tour, send a request to the organizer, add your own tour and handle requests.",
       },
     },
   },
@@ -1427,6 +1433,20 @@ export const en: Dict = {
     empty: "Our partners will appear here soon.",
     logoAlt: "{name} logo",
   },
+  tutorials: {
+    title: "How to use Tourricon",
+    lead: "Short videos on how everything works: from signing up to sending a request and publishing your own tour.",
+    sections: { tourist: "For travellers", organizer: "For organizers" },
+    play: "Watch",
+    playTitle: "Watch the video: {title}",
+    soon: "Coming soon",
+    soonText: "The video will appear here.",
+    duration: "Duration {time}",
+    empty: "Video guides will appear here soon.",
+    stepOf: "Guide {n}",
+    help: "Still have questions? Write to us and we will answer and add more guides.",
+    helpLink: "Contacts",
+  },
   footer: {
     forTourists: "For travellers",
     forOrganizers: "For tour operators",
@@ -1439,6 +1459,7 @@ export const en: Dict = {
       destinations: "Destinations",
       contests: "Contests",
       how: "How it works",
+      tutorials: "Video guides",
       publish: "List a tour",
       pricing: "Terms for operators",
       aboutUs: "About us",

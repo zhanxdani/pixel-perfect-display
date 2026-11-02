@@ -28,6 +28,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { isHomePath, routeTo, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
+import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
@@ -138,7 +139,8 @@ export function SiteHeader() {
   const mode = shownMode(profile);
   // Phones, signed in: the tab bar replaces the burger; nested pages get a back arrow.
   const nested = !!user && !isTabRoot(stripLang(pathname));
-  const isAdmin = !!profile?.is_admin;
+  const isAdmin = isAdminProfile(profile);
+  const staff = isStaff(profile);
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const { switchTo, pending } = useSwitchMode();
 
@@ -256,6 +258,7 @@ export function SiteHeader() {
                 cabinet={cabinet}
                 isOrganizer={isOrganizer}
                 isAdmin={isAdmin}
+                staff={staff}
                 mode={mode}
                 newCount={newCount}
                 switching={pending}
@@ -319,6 +322,7 @@ function UserMenu({
   cabinet,
   isOrganizer,
   isAdmin,
+  staff,
   mode,
   newCount,
   switching,
@@ -332,6 +336,8 @@ function UserMenu({
   cabinet: ReturnType<typeof cabinetPath> | null;
   isOrganizer: boolean;
   isAdmin: boolean;
+  /** An admin or a moderator: the panel link (docs/moderators.md). */
+  staff: boolean;
   mode: ActiveMode;
   newCount: number;
   switching: boolean;
@@ -412,11 +418,11 @@ function UserMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {isAdmin ? (
+        {staff ? (
           <DropdownMenuItem asChild className={item}>
             <Link to="/admin">
               <Shield className="h-4 w-4" />
-              {t.nav.adminPanel}
+              {isAdmin ? t.nav.adminPanel : t.nav.moderatorPanel}
             </Link>
           </DropdownMenuItem>
         ) : null}

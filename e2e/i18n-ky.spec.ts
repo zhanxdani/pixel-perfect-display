@@ -125,6 +125,7 @@ test.describe("Kyrgyz site", () => {
       ["/privacy", "Купуялык саясаты"],
       ["/terms", "Колдонуу шарттары"],
       ["/contests", "Tourricon сынактары"],
+      ["/tutorials", "Tourricon кантип колдонулат"],
     ] as const) {
       await open(page, path);
       await pickLanguage(page, KG);

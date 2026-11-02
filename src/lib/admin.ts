@@ -4,13 +4,19 @@ import type { Database } from "@/integrations/supabase/types";
 import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
+import { errorCode } from "@/lib/errors";
+import { isAdminProfile } from "@/lib/staff";
+import { untypedSupabase } from "@/lib/tours";
 import { fetchPublicTour, fetchTourPage, kickNotifications, type PublicTour } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 
 type Functions = Database["public"]["Functions"];
 export type AdminStats = Functions["admin_overview_stats"]["Returns"][number];
-export type AdminUser = Functions["admin_list_users"]["Returns"][number];
+/** is_moderator comes with the moderators migration (docs/moderators.md); the generated types lag behind it. */
+export type AdminUser = Functions["admin_list_users"]["Returns"][number] & {
+  is_moderator?: boolean | null;
+};
 export type AdminTourRow = Functions["admin_list_tours"]["Returns"][number];
 export type UserStatus = "active" | "blocked";
 export type AdminBooking = Functions["admin_list_bookings"]["Returns"][number];
@@ -23,6 +29,9 @@ export type ReviewStatus = "published" | "hidden";
 export type AdminTourStatus = TourStatus | "deleted";
 
 export const USER_ROLES: UserRole[] = ["tourist", "organizer", "admin"];
+/** The «Тип» filter of /admin/users: the derived roles plus the moderator flag. */
+export type UserFilterRole = UserRole | "moderator";
+export const USER_FILTER_ROLES: UserFilterRole[] = [...USER_ROLES, "moderator"];
 export const USER_STATUSES: UserStatus[] = ["active", "blocked"];
 export const ADMIN_TOUR_STATUSES: AdminTourStatus[] = [
   "pending_review",
@@ -34,7 +43,7 @@ export const ADMIN_TOUR_STATUSES: AdminTourStatus[] = [
 ];
 export const PAGE_SIZE = 50;
 
-export type UserFilters = { q?: string; role?: UserRole; status?: UserStatus; page?: number };
+export type UserFilters = { q?: string; role?: UserFilterRole; status?: UserStatus; page?: number };
 export type TourFilters = {
   q?: string;
   status?: AdminTourStatus;
@@ -90,6 +99,9 @@ export function canShowTour(tour: {
 
 /** admin_* functions raise errors with a machine-readable `hint`. */
 export function adminErrorMessage(error: unknown): string {
+  const code = errorCode(error);
+  const byCode: Record<string, string> = ru.admin.errorsByCode;
+  if (code && byCode[code]) return byCode[code];
   const hint = (error as { hint?: string } | null)?.hint ?? "";
   const messages: Record<string, string> = ru.admin.errors;
   return messages[hint] ?? ru.auth.errors.generic;
@@ -103,17 +115,72 @@ function useAdminKey() {
   return { uid, key: ["admin", uid] as const };
 }
 
-export function useAdminStats() {
+/** admin_overview_stats: admins only — a moderator never calls it (`enabled`). */
+export function useAdminStats(enabled = true) {
   const { uid, key } = useAdminKey();
   return useQuery({
     queryKey: [...key, "stats"],
-    enabled: !!uid,
+    enabled: !!uid && enabled,
     queryFn: async (): Promise<AdminStats | null> => {
       const { data, error } = await supabase.rpc("admin_overview_stats");
       if (error) throw error;
       return data?.[0] ?? null;
     },
   });
+}
+
+/** moderator_queue_counts(): what waits for a moderator (docs/moderators.md). */
+export type ModeratorQueue = {
+  pending_tours: number;
+  edited_tours: number;
+  reports_new: number;
+  contest_entries_pending: number;
+  contest_comments_pending: number;
+  contest_reports_new: number;
+};
+
+export function useModeratorQueue(enabled = true) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "moderator-queue"],
+    enabled: !!uid && enabled,
+    queryFn: async (): Promise<ModeratorQueue | null> => {
+      const { data, error } = await untypedSupabase.rpc("moderator_queue_counts");
+      if (error) throw error;
+      const row = (data as ModeratorQueue[] | null)?.[0];
+      return row
+        ? {
+            pending_tours: Number(row.pending_tours),
+            edited_tours: Number(row.edited_tours),
+            reports_new: Number(row.reports_new),
+            contest_entries_pending: Number(row.contest_entries_pending),
+            contest_comments_pending: Number(row.contest_comments_pending),
+            contest_reports_new: Number(row.contest_reports_new),
+          }
+        : null;
+    },
+  });
+}
+
+/**
+ * The moderation queues for whoever is signed in: admins read them from
+ * admin_overview_stats (one request they make anyway), moderators from
+ * moderator_queue_counts — so no admin-only RPC fails in a moderator's console.
+ */
+export function useStaffQueue() {
+  const { profile } = useAuth();
+  const admin = isAdminProfile(profile);
+  const stats = useAdminStats(admin);
+  const queue = useModeratorQueue(!admin);
+  const source = admin ? stats : queue;
+  const data = source.data
+    ? {
+        pending_tours: Number(source.data.pending_tours),
+        edited_tours: Number(source.data.edited_tours),
+        reports_new: Number(source.data.reports_new),
+      }
+    : null;
+  return { data, isPending: source.isPending, isError: source.isError, refetch: source.refetch };
 }
 
 export function useAdminUsers(filters: UserFilters) {
@@ -295,6 +362,12 @@ export const useSetUserStatus = () =>
 export const useSetAdmin = () =>
   useAdminAction(({ id, value }: { id: string; value: boolean }) =>
     supabase.rpc("admin_set_admin", { user_id: id, value }),
+  );
+
+/** admin_set_moderator (docs/moderators.md): admins grant or revoke the role. */
+export const useSetModerator = () =>
+  useAdminAction(({ id, value }: { id: string; value: boolean }) =>
+    untypedSupabase.rpc("admin_set_moderator", { user_id: id, value }),
   );
 
 /* ---------------- Bookings ---------------- */
@@ -517,15 +590,24 @@ export function useAuditLog(filters: LogFilters) {
   });
 }
 
+/** Everyone who acted in the log, plus the current admins and moderators, with their flags. */
+export type AuditActor = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  is_admin?: boolean | null;
+  is_moderator?: boolean | null;
+};
+
 export function useAuditAdmins() {
   const { uid, key } = useAdminKey();
   return useQuery({
     queryKey: [...key, "log-admins"],
     enabled: !!uid,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_audit_admins");
+    queryFn: async (): Promise<AuditActor[]> => {
+      const { data, error } = await untypedSupabase.rpc("admin_audit_admins");
       if (error) throw error;
-      return data ?? [];
+      return (data as AuditActor[] | null) ?? [];
     },
   });
 }

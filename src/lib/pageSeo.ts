@@ -68,7 +68,8 @@ export function trail(lang: SiteLang, last?: { name: string; path: string }) {
 
 /* ---------------- Pages without a slug ---------------- */
 
-export type StaticPage = "home" | "tours" | "about" | "forOrganizers" | "partners" | "contests";
+export type StaticPage =
+  "home" | "tours" | "about" | "forOrganizers" | "partners" | "contests" | "tutorials";
 
 /**
  * head() of the home page, the catalog, «О проекте», «Организаторам» and

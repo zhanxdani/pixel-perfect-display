@@ -26,6 +26,8 @@ import {
   type AdminContest,
 } from "@/lib/contestsAdmin";
 import type { ContestAdminTab } from "@/lib/contestSearch";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.contests;
@@ -33,10 +35,16 @@ const t = ru.admin.contests;
 type ContestTab = ContestAdminTab;
 
 /** /admin/contests/:id — the contest's state, stage actions and six tabs. */
-export function ContestAdminScreen({ id, tab }: { id: string; tab: ContestTab }) {
+/** The tabs a moderator gets (docs/moderators.md): moderation, comments and reports. */
+const MODERATOR_TABS: readonly ContestTab[] = ["moderation", "comments"];
+
+export function ContestAdminScreen({ id, tab: wanted }: { id: string; tab: ContestTab }) {
   const navigate = useNavigate();
   const contest = useAdminContest(id);
   const list = useAdminContests();
+  const admin = isAdminProfile(useAuth().profile);
+  // A moderator asking for an admin tab (an old link) lands on the moderation tab.
+  const tab: ContestTab = admin || MODERATOR_TABS.includes(wanted) ? wanted : "moderation";
 
   if (contest.isPending) return <LoadingBlock />;
   if (contest.isError) return <ErrorBlock onRetry={() => void contest.refetch()} />;
@@ -44,7 +52,7 @@ export function ContestAdminScreen({ id, tab }: { id: string; tab: ContestTab })
   if (!c) return <p className="text-[15px] text-muted-foreground">{t.notFound}</p>;
   const counts = list.data?.find((x) => x.id === id);
 
-  const tabs: { id: ContestTab; count?: number | undefined }[] = [
+  const allTabs: { id: ContestTab; count?: number | undefined }[] = [
     { id: "moderation", count: counts?.pending_count },
     { id: "entries", count: counts?.entries_total },
     { id: "votes" },
@@ -52,6 +60,7 @@ export function ContestAdminScreen({ id, tab }: { id: string; tab: ContestTab })
     { id: "results" },
     { id: "export" },
   ];
+  const tabs = admin ? allTabs : allTabs.filter((x) => MODERATOR_TABS.includes(x.id));
 
   return (
     <div className="flex flex-col gap-5">
@@ -84,19 +93,21 @@ export function ContestAdminScreen({ id, tab }: { id: string; tab: ContestTab })
               <ExternalLink className="h-4 w-4" />
               {t.detail.openSite}
             </a>
-            <Link
-              to="/admin/contests/$contestId/edit"
-              params={{ contestId: c.id }}
-              className={button.outline}
-            >
-              <Settings className="h-4 w-4" />
-              {t.detail.edit}
-            </Link>
+            {admin ? (
+              <Link
+                to="/admin/contests/$contestId/edit"
+                params={{ contestId: c.id }}
+                className={button.outline}
+              >
+                <Settings className="h-4 w-4" />
+                {t.detail.edit}
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
 
-      <StageActions contest={c} />
+      {admin ? <StageActions contest={c} /> : null}
 
       {counts ? (
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
