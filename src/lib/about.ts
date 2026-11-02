@@ -339,13 +339,22 @@ const MEMBER_COLUMNS =
 const ROADMAP_COLUMNS =
   "id, title_ru, title_en, title_ky, description_ru, description_en, description_ky, status, change_note_ru, change_note_en, change_note_ky, category, progress, target_date, target_precision, promised_on, completed_on, first_published_at, is_active, sort_order";
 
-async function fetchSettings(): Promise<AboutSettingsRow | null> {
-  const { data, error } = await untypedSupabase
-    .from("about_settings")
-    .select(SETTINGS_COLUMNS)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as AboutSettingsRow | null) ?? null;
+/**
+ * The settings row. The site reads it through about_public_settings(): the
+ * investor email, the deck and the hiring link come back empty until their
+ * blocks are switched on. Only an admin reads the table itself (/admin/about).
+ */
+async function fetchSettings(asAdmin = false): Promise<AboutSettingsRow | null> {
+  if (asAdmin) {
+    const { data, error } = await untypedSupabase
+      .from("about_settings")
+      .select(SETTINGS_COLUMNS)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as AboutSettingsRow | null) ?? null;
+  }
+  const rows = await rpc<AboutSettingsRow[] | null>("about_public_settings");
+  return rows?.[0] ?? null;
 }
 
 async function fetchMembers(onlyShown: boolean): Promise<AboutMemberRow[]> {
@@ -507,7 +516,7 @@ export function useAdminAbout() {
     queryKey: adminAboutKey,
     queryFn: async (): Promise<AdminAbout> => {
       const [settings, members, roadmap, promises, stats] = await Promise.all([
-        fetchSettings(),
+        fetchSettings(true),
         fetchMembers(false),
         fetchRoadmap(false),
         fetchPromises(),

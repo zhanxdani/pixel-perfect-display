@@ -41,6 +41,11 @@ const sql = postgres(DB_URI, {
       serialize: (x) => (x === true || x === "true" || x === "t" ? "t" : "f"),
       parse: (x) => x === "t",
     },
+    // Like PostgREST's JSON: dates as «2026-03-01», not Date objects shifted
+    // into UTC; bigint and numeric as numbers.
+    date: { to: 1082, from: [1082], serialize: (x) => x, parse: (x) => x },
+    bigint: { to: 20, from: [20], serialize: (x) => String(x), parse: (x) => Number(x) },
+    numeric: { to: 1700, from: [1700], serialize: (x) => String(x), parse: (x) => Number(x) },
   },
 });
 
