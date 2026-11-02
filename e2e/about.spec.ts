@@ -39,7 +39,13 @@ test.describe("About page", () => {
     page,
   }) => {
     await open(page, "/about");
-    await expect(page.getByRole("heading", { level: 1, name: "О Tourricon" })).toBeVisible();
+    // The hero's title is a setting, seeded with the mockup's line (drizzle/migrations/0029).
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Открываем Кыргызстан руками тех, кто здесь живёт",
+      }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     // Only the sections the page has: the story and the contacts.
     await expect(nav(page).getByRole("link")).toHaveText(["История", "Контакты"]);
@@ -65,10 +71,20 @@ test.describe("About page", () => {
     await expect(page.locator("#how")).toHaveCount(1);
 
     await open(page, "/en/about");
-    await expect(page.getByRole("heading", { level: 1, name: "About Tourricon" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Discovering Kyrgyzstan with the people who live here",
+      }),
+    ).toBeVisible();
     await expect(page.getByText("Highland Haven LLC (ОсОО «Хайленд Хэйвен»)")).toBeVisible();
     await open(page, "/ky/about");
-    await expect(page.getByRole("heading", { level: 1, name: "Tourricon жөнүндө" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Кыргызстанды ушул жерде жашагандар менен ачабыз",
+      }),
+    ).toBeVisible();
     await expect(page.getByText("Биздин миссия")).toBeVisible();
   });
 
@@ -125,7 +141,9 @@ test.describe("About page", () => {
     await dialog.getByLabel("Группа").selectOption("advisor");
     await dialog.getByLabel("Имя * (RU)").fill("Советник Асан");
     await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
-    await expect(page.getByText("Участник добавлен")).toBeVisible();
+    // The first member's toast may still be on screen: the newest is the last one.
+    await expect(page.getByText("Участник добавлен").last()).toBeVisible();
+    await expect(dialog).toBeHidden();
     await expect(page.getByRole("row").filter({ hasText: "Советник Асан" })).toBeVisible();
 
     // A team member needs a photo.
@@ -162,7 +180,7 @@ test.describe("About page", () => {
     await dialog.getByLabel("Название * (RU)").fill("Календарь дат у организатора");
     await dialog.getByLabel("Название * (EN)").fill("Organizer calendar");
     await dialog.getByLabel("Направление").selectOption("organizers");
-    await dialog.getByLabel("Срок").fill("2027-02-15");
+    await dialog.getByLabel("Срок", { exact: true }).fill("2027-02-15");
     await dialog.getByLabel("Точность срока").selectOption("quarter");
     await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
     await expect(page.getByText("Пункт добавлен")).toBeVisible();
@@ -219,14 +237,17 @@ test.describe("About page", () => {
     await expect(stats.getByText(/туров|тура|тур/)).toBeVisible();
     // The founder with the story folded.
     await expect(page.getByText("От основателя")).toBeVisible();
-    await expect(page.getByText("«Горы ближе, чем кажется»")).toBeVisible();
+    // The quote is a blockquote with a quote icon, no «» around it.
+    const quote = page.locator("blockquote");
+    await expect(quote).toHaveText("Горы ближе, чем кажется");
     await expect(page.getByText("Второй абзац истории.")).toBeHidden();
     await page.getByRole("button", { name: "Вся история" }).click();
     await expect(page.getByText("Второй абзац истории.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Telegram: Жантай Данияров" })).toHaveAttribute(
-      "href",
-      "https://t.me/zhantai_dan",
-    );
+    // The founder card has the member's links too (the team row below has them as well).
+    const founderCard = page.locator("section").filter({ hasText: "От основателя" });
+    await expect(
+      founderCard.getByRole("link", { name: "Telegram: Жантай Данияров" }),
+    ).toHaveAttribute("href", "https://t.me/zhantai_dan");
     // The team and the advisors.
     const team = page.locator("#team");
     await expect(team.getByRole("img", { name: "Жантай Данияров" })).toBeVisible();
@@ -244,7 +265,7 @@ test.describe("About page", () => {
     await expect(roadmap.getByText("Вершина")).toBeVisible();
     await roadmap.getByRole("radio", { name: "Сделано · 2" }).click();
     await expect(roadmap.getByText("Календарь дат у организатора")).toBeHidden();
-    await expect(roadmap.getByText("Вовремя")).toBeVisible();
+    await expect(roadmap.getByText("Вовремя", { exact: true })).toBeVisible();
     await roadmap.getByRole("radio", { name: "Впереди · 2" }).click();
     await expect(roadmap.getByText("Вовремя", { exact: true })).toBeHidden();
     await expect(roadmap.getByText("Календарь дат у организатора")).toBeVisible();
@@ -264,14 +285,14 @@ test.describe("About page", () => {
 
     // ---- English and Kyrgyz: translated where given, Russian otherwise.
     await open(page, "/en/about");
-    await expect(page.getByText("«The mountains are closer than they seem»")).toBeVisible();
+    await expect(quote).toHaveText("The mountains are closer than they seem");
     await expect(page.locator("#team").getByText("Zhantai Daniiarov")).toBeVisible();
     await expect(page.locator("#team").getByText("Советник Асан")).toBeVisible();
     await expect(page.locator("#roadmap").getByText("Organizer calendar")).toBeVisible();
     await expect(page.locator("#roadmap").getByText("1 of 3 promises kept on time")).toBeVisible();
     await expect(page.locator("#investors").getByText("tours", { exact: true })).toBeVisible();
     await open(page, "/ky/about");
-    await expect(page.getByText("«Горы ближе, чем кажется»")).toBeVisible();
+    await expect(quote).toHaveText("Горы ближе, чем кажется");
     await expect(page.locator("#roadmap").getByText("Календарь дат у организатора")).toBeVisible();
 
     // ---- The admin log names the actions.
