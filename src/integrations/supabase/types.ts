@@ -1993,6 +1993,7 @@ export type Database = {
           id: string
           instagram_handle: string | null
           is_admin: boolean
+          is_moderator: boolean
           last_name: string | null
           name: string | null
           notify_email: boolean
@@ -2014,6 +2015,7 @@ export type Database = {
           id: string
           instagram_handle?: string | null
           is_admin?: boolean
+          is_moderator?: boolean
           last_name?: string | null
           name?: string | null
           notify_email?: boolean
@@ -2035,6 +2037,7 @@ export type Database = {
           id?: string
           instagram_handle?: string | null
           is_admin?: boolean
+          is_moderator?: boolean
           last_name?: string | null
           name?: string | null
           notify_email?: boolean
@@ -2912,6 +2915,66 @@ export type Database = {
           },
         ]
       }
+      tutorial_videos: {
+        Row: {
+          audience: string
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          poster_url: string | null
+          slug: string
+          sort_order: number
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+          video_url: string | null
+          youtube_url: string | null
+        }
+        Insert: {
+          audience?: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          poster_url?: string | null
+          slug: string
+          sort_order?: number
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+          video_url?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          poster_url?: string | null
+          slug?: string
+          sort_order?: number
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+          video_url?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2974,6 +3037,8 @@ export type Database = {
         Returns: {
           email: string
           id: string
+          is_admin: boolean
+          is_moderator: boolean
           name: string
         }[]
       }
@@ -3033,6 +3098,7 @@ export type Database = {
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_delete_tutorial: { Args: { p_id: string }; Returns: string[] }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
       admin_esim_cancel: {
         Args: { p_id: string; p_note?: string }
@@ -3216,6 +3282,7 @@ export type Database = {
           email: string
           email_confirmed: boolean
           id: string
+          is_moderator: boolean
           last_sign_in_at: string
           name: string
           organizer_id: string
@@ -3277,6 +3344,7 @@ export type Database = {
         Returns: undefined
       }
       admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
+      admin_reorder_tutorials: { Args: { p_ids: string[] }; Returns: undefined }
       admin_resolve_report: {
         Args: { p_report_id: string }
         Returns: undefined
@@ -3329,6 +3397,10 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_save_tutorial: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
       admin_set_active_hero_media: {
         Args: { p_id: string }
         Returns: undefined
@@ -3343,6 +3415,10 @@ export type Database = {
       }
       admin_set_jury_score: {
         Args: { p_entry_id: string; p_score: number }
+        Returns: undefined
+      }
+      admin_set_moderator: {
+        Args: { user_id: string; value: boolean }
         Returns: undefined
       }
       admin_set_places: {
@@ -3389,6 +3465,7 @@ export type Database = {
       }
       assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
+      assert_moderator: { Args: never; Returns: string }
       become_organizer: {
         Args: {
           city?: string
@@ -3792,6 +3869,7 @@ export type Database = {
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_moderator: { Args: never; Returns: boolean }
       is_organizer: { Args: never; Returns: boolean }
       is_own_tour: { Args: { _tour_id: string }; Returns: boolean }
       is_synthetic_email: { Args: { _email: string }; Returns: boolean }
@@ -3830,6 +3908,17 @@ export type Database = {
           _old: Json
         }
         Returns: undefined
+      }
+      moderator_queue_counts: {
+        Args: never
+        Returns: {
+          contest_comments_pending: number
+          contest_entries_pending: number
+          contest_reports_new: number
+          edited_tours: number
+          pending_tours: number
+          reports_new: number
+        }[]
       }
       my_booking_organizer_contacts: {
         Args: never
@@ -4052,6 +4141,11 @@ export type Database = {
           text: string
         }[]
       }
+      tutorial_text: {
+        Args: { _data: Json; _key: string; _max: number }
+        Returns: string
+      }
+      tutorial_youtube_ok: { Args: { _url: string }; Returns: boolean }
       unique_reference_slug: {
         Args: { _table: string; _value: string }
         Returns: string

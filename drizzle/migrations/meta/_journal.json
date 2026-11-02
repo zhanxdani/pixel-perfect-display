@@ -218,6 +218,27 @@
       "when": 1793588714085,
       "tag": "0030_cc_partner_highlight",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793636298253,
+      "tag": "0031_cc_categories_main_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1793636385109,
+      "tag": "0032_cc_tutorials",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793636543691,
+      "tag": "0033_cc_moderators",
+      "breakpoints": true
     }
   ]
 }
