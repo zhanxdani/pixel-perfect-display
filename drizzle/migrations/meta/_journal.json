@@ -218,6 +218,13 @@
       "when": 1793588714085,
       "tag": "0030_cc_partner_highlight",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1793636298253,
+      "tag": "0031_cc_categories_main_only",
+      "breakpoints": true
     }
   ]
 }
