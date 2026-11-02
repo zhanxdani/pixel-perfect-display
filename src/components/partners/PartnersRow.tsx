@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { Marquee } from "@/components/marquee/Marquee";
+import { PartnerPicture } from "@/components/partners/PartnerPicture";
 import { routeTo, useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { usePartners, type Partner, type PartnerHighlight } from "@/lib/partners";
@@ -25,43 +25,6 @@ const HIGHLIGHT_TAG: Record<Exclude<PartnerHighlight, "none">, string> = {
  * Every card opens the partner's page. Nothing at all while there are no partners.
  */
 
-/**
- * A banner fills the card: a raster picture at least 900 px wide with a
- * width-to-height ratio between 1.5 and 3 (uploads are resized to 1600 px).
- * Anything else is a logo — an SVG, a small file, a square mark, a wide
- * wordmark — and sits in the middle with room around it.
- */
-const BANNER_MIN_WIDTH = 900;
-const BANNER_RATIO_MIN = 1.5;
-const BANNER_RATIO_MAX = 3;
-
-function isBanner(src: string, width: number, height: number) {
-  if (/\.svg(\?|#|$)/i.test(src) || !width || !height) return false;
-  const ratio = width / height;
-  return width >= BANNER_MIN_WIDTH && ratio >= BANNER_RATIO_MIN && ratio <= BANNER_RATIO_MAX;
-}
-
-function PartnerPicture({ src, alt }: { src: string; alt: string }) {
-  const [fit, setFit] = useState<"cover" | "contain" | null>(null);
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      draggable={false}
-      onLoad={(e) => {
-        const img = e.currentTarget;
-        setFit(isBanner(src, img.naturalWidth, img.naturalHeight) ? "cover" : "contain");
-      }}
-      className={
-        fit === "cover"
-          ? "h-full w-full object-cover"
-          : "max-h-full max-w-full object-contain p-5 md:p-6"
-      }
-    />
-  );
-}
 export function PartnersRow({ initial }: { initial?: Partner[] | null | undefined }) {
   const lang = useLang();
   const t = useT().partners;
@@ -101,7 +64,7 @@ export function PartnersRow({ initial }: { initial?: Partner[] | null | undefine
               HIGHLIGHT_FRAME[p.highlight ?? "none"],
             )}
           >
-            <PartnerPicture src={p.logo_url} alt={hidden ? "" : p.name} />
+            <PartnerPicture src={p.logo_url} alt={hidden ? "" : p.name} draggable={false} />
             {p.highlight && p.highlight !== "none" ? (
               <span
                 aria-hidden={hidden}
