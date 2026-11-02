@@ -1201,6 +1201,7 @@ export const en: Dict = {
       contacts: "Contacts",
     },
     statsLabel: "On the platform now",
+    missionEyebrow: "Why we do this",
     founder: {
       title: "From the founder",
       readMore: "Read the whole story",
@@ -1209,7 +1210,8 @@ export const en: Dict = {
     missionTitle: "Our mission",
     mission:
       "We want as many people as possible to discover the mountains, lakes and hospitality of Kyrgyzstan, and we want local guides and small tour companies to get travellers directly — without middlemen or extra fees. By growing tourism, we help the regions grow.",
-    valuesTitle: "What we stand for",
+    valuesEyebrow: "What we believe in",
+    valuesTitle: "Rules we never break",
     values: [
       {
         icon: "handshake",
@@ -1228,8 +1230,9 @@ export const en: Dict = {
       },
     ],
     team: {
-      title: "Team",
-      lead: "The people who make Tourricon.",
+      eyebrow: "Team",
+      title: "The people behind Tourricon",
+      lead: "A small team from Bishkek.",
       advisorsTitle: "Advisors",
       hiringTitle: "Want to join?",
       hiringText: "We need people who love the mountains and the product.",
@@ -1262,13 +1265,15 @@ export const en: Dict = {
       },
     ],
     roadmap: {
-      title: "Roadmap",
-      lead: "What is done and what is ahead. An item with a date is a promise: we never delete it, even when the plans change.",
-      meterTitle: "Promises",
+      eyebrow: "Our route",
+      title: "From base camp to the summit",
+      lead: "What we have done, what we are doing now and where we go next. An item with a date is a promise: we never delete it, even when the plans change.",
+      meterTitle: "Promises kept on time",
       meter: "{kept} of {total} {word} kept on time",
       meterHint:
         "Only items that had a public deadline count: done by the deadline is a plus, late and changed ones are not.",
       filter: { label: "Show", done: "Done", all: "All", ahead: "Ahead" },
+      inProgressWith: "{status} · {n}%",
       status: {
         done: "Done",
         in_progress: "In progress",
@@ -1292,7 +1297,8 @@ export const en: Dict = {
       empty: "Nothing to show in this list yet.",
     },
     investors: {
-      title: "For investors",
+      eyebrow: "Investors and partners",
+      title: "Tourism in Kyrgyzstan is growing. We are building its digital storefront.",
       text: "Tourricon is building the tour market of Central Asia without middlemen. We are open to talking with early-stage investors.",
       requestDeck: "Request the deck",
       writeFounder: "Write to the founder",
@@ -1300,6 +1306,7 @@ export const en: Dict = {
       subject: "Tourricon: investor deck request",
     },
     contactsTitle: "Contacts",
+    contactsHeading: "We reply within a working day",
     contactsText:
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
     contacts: {
@@ -1315,7 +1322,7 @@ export const en: Dict = {
     email: "support@tourricon.app",
     emailLabel: "Email",
     phoneLabel: "Phone",
-    addressLabel: "Address",
+    addressLabel: "Office",
     companyLabel: "Legal entity",
     cityLabel: "City",
     city: "Bishkek, Kyrgyzstan",

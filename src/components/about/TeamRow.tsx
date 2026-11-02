@@ -1,5 +1,6 @@
 import { Globe, Instagram, Linkedin, Send, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Eyebrow } from "@/components/about/Eyebrow";
 import { useT } from "@/i18n";
 import type { AboutMember, AboutPageData } from "@/lib/about";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,8 @@ export function TeamRow({ data }: { data: AboutPageData }) {
   return (
     <section id="team" className="scroll-mt-32 border-y border-border bg-card">
       <div className="container-page section-y">
-        <h2 className="h2-display text-foreground">{t.title}</h2>
+        <Eyebrow>{t.eyebrow}</Eyebrow>
+        <h2 className="h2-display mt-2 text-foreground">{t.title}</h2>
         <p className="mt-2 max-w-xl text-[16px] text-muted-foreground">{t.lead}</p>
 
         {team.length > 0 ? (
@@ -78,9 +80,9 @@ export function TeamRow({ data }: { data: AboutPageData }) {
               {team.map((m) => (
                 <li
                   key={m.id}
-                  className="w-[72%] shrink-0 snap-center rounded-[20px] border border-border bg-background p-4 shadow-[var(--shadow-card)] sm:w-[48%] md:w-auto"
+                  className="w-[72%] shrink-0 snap-center overflow-hidden rounded-[20px] border border-border bg-background shadow-[var(--shadow-card)] sm:w-[48%] md:w-auto"
                 >
-                  <div className="aspect-square overflow-hidden rounded-[16px] bg-muted">
+                  <div className="aspect-square overflow-hidden bg-secondary">
                     {m.photo ? (
                       <img
                         src={m.photo}
@@ -109,7 +111,7 @@ export function TeamRow({ data }: { data: AboutPageData }) {
                 </li>
               ))}
               {hiring ? (
-                <li className="w-[72%] shrink-0 snap-center rounded-[20px] border-2 border-dashed border-primary/40 bg-secondary/40 p-5 sm:w-[48%] md:w-auto">
+                <li className="flex w-[72%] shrink-0 snap-center flex-col justify-center rounded-[20px] border-2 border-dashed border-primary/40 bg-secondary/40 p-5 sm:w-[48%] md:w-auto">
                   <p className="text-[20px] font-bold text-foreground">{t.hiringTitle}</p>
                   <p className="mt-2 text-[15px] text-muted-foreground">
                     {hiring.text ?? t.hiringText}
