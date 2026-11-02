@@ -2912,6 +2912,66 @@ export type Database = {
           },
         ]
       }
+      tutorial_videos: {
+        Row: {
+          audience: string
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          poster_url: string | null
+          slug: string
+          sort_order: number
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+          video_url: string | null
+          youtube_url: string | null
+        }
+        Insert: {
+          audience?: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          poster_url?: string | null
+          slug: string
+          sort_order?: number
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+          video_url?: string | null
+          youtube_url?: string | null
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          poster_url?: string | null
+          slug?: string
+          sort_order?: number
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+          video_url?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -3033,6 +3093,7 @@ export type Database = {
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_delete_tutorial: { Args: { p_id: string }; Returns: string[] }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
       admin_esim_cancel: {
         Args: { p_id: string; p_note?: string }
@@ -3277,6 +3338,7 @@ export type Database = {
         Returns: undefined
       }
       admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
+      admin_reorder_tutorials: { Args: { p_ids: string[] }; Returns: undefined }
       admin_resolve_report: {
         Args: { p_report_id: string }
         Returns: undefined
@@ -3327,6 +3389,10 @@ export type Database = {
       }
       admin_save_region: {
         Args: { _id: string; _name_en: string; _name_ru: string }
+        Returns: string
+      }
+      admin_save_tutorial: {
+        Args: { p_data: Json; p_id: string }
         Returns: string
       }
       admin_set_active_hero_media: {
@@ -4052,6 +4118,11 @@ export type Database = {
           text: string
         }[]
       }
+      tutorial_text: {
+        Args: { _data: Json; _key: string; _max: number }
+        Returns: string
+      }
+      tutorial_youtube_ok: { Args: { _url: string }; Returns: boolean }
       unique_reference_slug: {
         Args: { _table: string; _value: string }
         Returns: string
