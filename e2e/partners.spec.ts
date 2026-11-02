@@ -80,21 +80,30 @@ async function trackShift(marquee: Locator, ms: number) {
 }
 
 /**
- * The middle of a card whose middle is well inside the row (away from the faded edges) and
- * where it leads. A banner card (280 px) is wider than that middle part of a phone screen.
+ * The card most in view (away from the faded edges), the middle of its visible part and
+ * where it leads. A banner card (280 px) is about as wide as a phone screen, so the
+ * whole card is rarely inside the row.
  */
 async function logoPoint(row: Locator) {
   await row.scrollIntoViewIfNeeded();
   const point = await row.evaluate((el) => {
     const r = el.getBoundingClientRect();
+    let best: { href: string; x: number; y: number; seen: number } | null = null;
     for (const a of el.querySelectorAll("a")) {
       const b = a.getBoundingClientRect();
-      const x = b.left + b.width / 2;
-      if (x >= r.left + 80 && x <= r.right - 80) {
-        return { href: a.getAttribute("href")!, x, y: b.top + b.height / 2 };
+      const left = Math.max(b.left, r.left + 40);
+      const right = Math.min(b.right, r.right - 40);
+      const seen = right - left;
+      if (seen >= 120 && (!best || seen > best.seen)) {
+        best = {
+          href: a.getAttribute("href")!,
+          x: (left + right) / 2,
+          y: b.top + b.height / 2,
+          seen,
+        };
       }
     }
-    return null;
+    return best;
   });
   if (!point) throw new Error("no logo on screen");
   const partner = PARTNERS.find((p) => point.href.endsWith(`/partners/${p.slug}`));

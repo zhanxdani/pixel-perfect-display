@@ -224,8 +224,13 @@ test("a booking: the organizer's message with buttons, «Подтвердить�
       c.text?.includes("Заявка подтверждена"),
   );
   expect(toTourist?.text).toContain("+996 555 100 200");
-  // No email to the synthetic address: the tourist has Telegram only.
-  expect(sql(`select count(*) from public.booking_emails where booking_id = '${bookingId}'`)).toBe(
-    "0",
+  // No email to the synthetic address: the tourist has Telegram only (the booking form does
+  // not offer that address). The organizer has an email too and gets the letter as well.
+  expect(sql(`select contact_email is null from public.bookings where id = '${bookingId}'`)).toBe(
+    "t",
   );
+  expect(
+    sql(`select string_agg(kind || ' ' || to_email, ', ' order by kind)
+         from public.booking_emails where booking_id = '${bookingId}'`),
+  ).toBe("booking_new altyn@e2e.kg");
 });
