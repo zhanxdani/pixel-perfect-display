@@ -204,6 +204,13 @@
       "when": 1793576440527,
       "tag": "0028_cc_about",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793578976829,
+      "tag": "0029_cc_about_texts",
+      "breakpoints": true
     }
   ]
 }
