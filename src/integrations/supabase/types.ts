@@ -3007,6 +3007,73 @@ export type Database = {
           total: number
         }[]
       }
+      about_public_settings: {
+        Args: never
+        Returns: {
+          founder_member_id: string | null
+          founder_quote_en: string | null
+          founder_quote_ky: string | null
+          founder_quote_ru: string | null
+          founder_story_en: string | null
+          founder_story_ky: string | null
+          founder_story_ru: string | null
+          hero_badge_en: string | null
+          hero_badge_ky: string | null
+          hero_badge_ru: string | null
+          hero_image_alt_en: string | null
+          hero_image_alt_ky: string | null
+          hero_image_alt_ru: string | null
+          hero_image_url: string | null
+          hero_lead_en: string | null
+          hero_lead_ky: string | null
+          hero_lead_ru: string | null
+          hero_title_en: string | null
+          hero_title_ky: string | null
+          hero_title_ru: string | null
+          hiring_enabled: boolean
+          hiring_text_en: string | null
+          hiring_text_ky: string | null
+          hiring_text_ru: string | null
+          hiring_url: string | null
+          id: boolean
+          investor_deck_public: boolean
+          investor_deck_url: string | null
+          investor_email: string | null
+          investor_enabled: boolean
+          investor_metrics: Json
+          investor_text_en: string | null
+          investor_text_ky: string | null
+          investor_text_ru: string | null
+          investor_title_en: string | null
+          investor_title_ky: string | null
+          investor_title_ru: string | null
+          mission_en: string | null
+          mission_ky: string | null
+          mission_ru: string | null
+          mission_title_en: string | null
+          mission_title_ky: string | null
+          mission_title_ru: string | null
+          roadmap_lead_en: string | null
+          roadmap_lead_ky: string | null
+          roadmap_lead_ru: string | null
+          roadmap_title_en: string | null
+          roadmap_title_ky: string | null
+          roadmap_title_ru: string | null
+          stats_enabled: boolean
+          stats_min: number
+          summit_en: string | null
+          summit_ky: string | null
+          summit_ru: string | null
+          updated_at: string
+          value_cards: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "about_settings"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       about_public_stats: {
         Args: never
         Returns: {
