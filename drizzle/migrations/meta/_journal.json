@@ -239,6 +239,13 @@
       "when": 1793636543691,
       "tag": "0033_cc_moderators",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1793639206609,
+      "tag": "0034_cc_about_settings_private",
+      "breakpoints": true
     }
   ]
 }
