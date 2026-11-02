@@ -74,7 +74,10 @@ function AdminLayout() {
   const { profile } = useAuth();
   const admin = isAdminProfile(profile);
   const items = visibleSections(profile);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The committed location: `location` already points at the next page while
+  // the Outlet still shows the previous matches, so a redirect away from an
+  // admin-only page must not let that page render (and call admin RPCs).
+  const pathname = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
   const allowed = canOpen(profile, pathname);
   const navigate = useNavigate();
   const warned = useRef<string | null>(null);

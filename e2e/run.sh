@@ -28,7 +28,13 @@ export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-54335}"
 export E2E_TRANSITPAY_URL="http://127.0.0.1:${E2E_TRANSITPAY_PORT}"
 # A new random key each run: the stand-in accepts only it.
 export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write(require("node:crypto").randomBytes(16).toString("hex"))')}"
+# Without PostgREST on this machine the Node stand-in (support/postgrest-lite.mjs)
+# serves the part of its API the app uses; see README.md, «Если нет PostgREST».
 POSTGREST_BIN="${E2E_POSTGREST_BIN:-postgrest}"
+if ! command -v "$POSTGREST_BIN" > /dev/null 2>&1; then
+  echo "  postgrest not found: using support/postgrest-lite.mjs"
+  POSTGREST_BIN="node support/postgrest-lite.mjs"
+fi
 LOGS="${E2E_LOGS:-$(mktemp -d)}"
 export E2E_LOGS="$LOGS"
 export PGOPTIONS="-c client_min_messages=warning"
@@ -62,7 +68,7 @@ echo "→ PostgREST, local Supabase, app (logs in $LOGS)"
 PGRST_DB_URI="postgresql://authenticator:authenticator@${E2E_DATABASE_URL#*@}" \
 PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$E2E_JWT_SECRET" \
 PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POOL=5 \
-  "$POSTGREST_BIN" > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
+  $POSTGREST_BIN > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
 node support/transitpay-mock.mjs > "$LOGS/transitpay.log" 2>&1 & pids+=($!)
 node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 (cd "$ROOT" && \

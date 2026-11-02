@@ -167,7 +167,10 @@ test.describe("Moderators", () => {
     const { failures } = watch(page);
     await signIn(page, MOD.email);
     await open(page, `/admin/moderation/${PENDING_TOUR}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Скитур в Караколе" })).toBeVisible();
+    // The admin screen and the tour view each have an h1 with the title.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Скитур в Караколе" }).first(),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: "Удалить" })).toHaveCount(0);
     await page.getByRole("button", { name: "Опубликовать" }).first().click();
     await expect(page.getByText("Тур опубликован и появился в каталоге.")).toBeVisible();

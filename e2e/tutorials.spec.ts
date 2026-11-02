@@ -73,8 +73,10 @@ test.describe("Video guides", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Как пользоваться Tourricon" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Туристам" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Организаторам" })).toBeVisible();
+    // The footer has «Туристам» / «Организаторам» headings too: look in the page body.
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 2, name: "Туристам" })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 2, name: "Организаторам" })).toBeVisible();
     await expect(page.getByTestId("tutorial-soon")).toHaveCount(6);
     await expect(page.getByTestId("tutorial-play")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([

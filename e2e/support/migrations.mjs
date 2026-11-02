@@ -24,4 +24,15 @@ if (existsSync(journal)) {
 }
 
 list.sort((a, b) => a.time - b.time || a.path.localeCompare(b.path));
-for (const m of list) console.log(m.path);
+
+// Lovable's copy is the same file under another name; the database got the
+// text once. When a copy sorts before or after its original (the journal time
+// and the name's timestamp disagree), the second one is skipped: applying the
+// same migration twice fails on «already exists».
+const seen = new Set();
+for (const m of list) {
+  const text = readFileSync(m.path, "utf8").replace(/\s+/g, " ").trim();
+  if (seen.has(text)) continue;
+  seen.add(text);
+  console.log(m.path);
+}
