@@ -32,8 +32,34 @@ export type Partner = {
   sort_order: number;
 };
 
-const COLUMNS =
-  "id, slug, name, logo_url, highlight, description_ru, description_en, description_ky, website_url, instagram_url, telegram_url, is_active, sort_order";
+const BASE_COLUMNS =
+  "id, slug, name, logo_url, description_ru, description_en, description_ky, website_url, instagram_url, telegram_url, is_active, sort_order";
+const COLUMNS = `${BASE_COLUMNS.replace("logo_url,", "logo_url, highlight,")}`;
+
+/** Postgres «column does not exist»: the highlight migration is not applied yet. */
+const MISSING_COLUMN = "42703";
+
+/**
+ * Reads partners with the highlight column; while the migration that adds
+ * it (docs/partners.md, «highlight») is not applied, reads them without it,
+ * so the row, the pages and the admin list keep working. `query` builds the
+ * request from the columns to select.
+ */
+async function selectPartners<T>(
+  query: (columns: string) => PromiseLike<{ data: unknown; error: { code?: string } | null }>,
+): Promise<T | null> {
+  const first = await query(COLUMNS);
+  if (!first.error) return first.data as T | null;
+  if (first.error.code !== MISSING_COLUMN) throw first.error;
+  const second = await query(BASE_COLUMNS);
+  if (second.error) throw second.error;
+  if (Array.isArray(second.data)) {
+    for (const row of second.data as Partial<Partner>[]) row.highlight ??= "none";
+  } else if (second.data && typeof second.data === "object") {
+    (second.data as Partial<Partner>).highlight ??= "none";
+  }
+  return second.data as T | null;
+}
 
 /* ---------------- Public reads ---------------- */
 
@@ -42,26 +68,27 @@ export const partnerKey = (slug: string) => ["partner", slug] as const;
 
 /** The shown partners in their order. */
 export async function fetchPartners(): Promise<Partner[]> {
-  const { data, error } = await untypedSupabase
-    .from("partners")
-    .select(COLUMNS)
-    .eq("is_active", true)
-    .order("sort_order")
-    .order("name");
-  if (error) throw error;
-  return (data ?? []) as Partner[];
+  const data = await selectPartners<Partner[]>((columns) =>
+    untypedSupabase
+      .from("partners")
+      .select(columns)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("name"),
+  );
+  return data ?? [];
 }
 
 /** A shown partner by its page address, or null. */
 export async function fetchPartner(slug: string): Promise<Partner | null> {
-  const { data, error } = await untypedSupabase
-    .from("partners")
-    .select(COLUMNS)
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .maybeSingle();
-  if (error) throw error;
-  return (data as Partner | null) ?? null;
+  return selectPartners<Partner>((columns) =>
+    untypedSupabase
+      .from("partners")
+      .select(columns)
+      .eq("slug", slug)
+      .eq("is_active", true)
+      .maybeSingle(),
+  );
 }
 
 const HOME_TIMEOUT_MS = 2500;
@@ -236,13 +263,10 @@ export function useAdminPartners() {
   return useQuery({
     queryKey: adminPartnersKey,
     queryFn: async () => {
-      const { data, error } = await untypedSupabase
-        .from("partners")
-        .select(COLUMNS)
-        .order("sort_order")
-        .order("name");
-      if (error) throw error;
-      return (data ?? []) as Partner[];
+      const data = await selectPartners<Partner[]>((columns) =>
+        untypedSupabase.from("partners").select(columns).order("sort_order").order("name"),
+      );
+      return data ?? [];
     },
   });
 }
