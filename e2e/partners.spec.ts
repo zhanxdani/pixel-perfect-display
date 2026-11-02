@@ -79,15 +79,19 @@ async function trackShift(marquee: Locator, ms: number) {
   return d;
 }
 
-/** The middle of a logo well inside the row (away from the faded edges) and where it leads. */
+/**
+ * The middle of a card whose middle is well inside the row (away from the faded edges) and
+ * where it leads. A banner card (280 px) is wider than that middle part of a phone screen.
+ */
 async function logoPoint(row: Locator) {
   await row.scrollIntoViewIfNeeded();
   const point = await row.evaluate((el) => {
     const r = el.getBoundingClientRect();
     for (const a of el.querySelectorAll("a")) {
       const b = a.getBoundingClientRect();
-      if (b.left >= r.left + 60 && b.right <= r.right - 60) {
-        return { href: a.getAttribute("href")!, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      const x = b.left + b.width / 2;
+      if (x >= r.left + 80 && x <= r.right - 80) {
+        return { href: a.getAttribute("href")!, x, y: b.top + b.height / 2 };
       }
     }
     return null;

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
@@ -191,4 +192,40 @@ export async function pickLanguage(page: Page, name: "Русский" | "English
     await expect(item).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await item.click();
+}
+
+const PROFILE_PHOTO = readFileSync(new URL("../../public/demo/kyrgyzstan.jpg", import.meta.url));
+
+/**
+ * «Расскажите о себе» (/account/complete), shown before a booking or a new tour while the
+ * profile is incomplete: a photo through the crop window, the last name and a nickname
+ * (the first name comes from the sign-up), then «Сохранить и продолжить».
+ */
+export async function completeProfile(
+  page: Page,
+  { lastName, username }: { lastName: string; username: string },
+) {
+  await expect(page).toHaveURL(/\/account\/complete/);
+  await expect(page.getByRole("heading", { level: 1, name: "Расскажите о себе" })).toBeVisible();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "me.jpg",
+    mimeType: "image/jpeg",
+    buffer: PROFILE_PHOTO,
+  });
+  const crop = page.getByRole("dialog", { name: "Обрежьте фото" });
+  await crop.getByRole("button", { name: "Сохранить" }).click();
+  await expect(crop).toBeHidden();
+  await expect(page.getByRole("button", { name: "Сменить фото" })).toBeVisible();
+  await page.getByLabel("Фамилия").fill(lastName);
+  await page.getByLabel("Никнейм").fill(username);
+  await expect(page.getByText("Свободен")).toBeVisible();
+  await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
+}
+
+/** A complete profile straight in the database, for tests about something else. */
+export function completeProfileSql(email: string, username: string) {
+  sql(`update public.profiles set first_name = coalesce(first_name, 'Тест'),
+         last_name = coalesce(last_name, 'Тестов'), username = '${username}',
+         avatar_url = coalesce(avatar_url, '/demo/kyrgyzstan.jpg')
+       where id = (select id from auth.users where email = '${email}')`);
 }

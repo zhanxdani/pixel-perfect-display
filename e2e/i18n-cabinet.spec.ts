@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn, signOut, sql } from "./support/helpers";
+import { completeProfileSql, open, signIn, signOut, sql } from "./support/helpers";
 
 // The English site, third step (docs/i18n.md): translations in the organizer
 // cabinet (English and Kyrgyz), the tourist's language in bookings, "Mark
@@ -15,6 +15,8 @@ test.describe("Translations in the cabinet", () => {
       values ('${KARAKOL}', 1, 'Каракол', 'Дунганская мечеть и пристань')
       on conflict (tour_id, day_number) do nothing;
     `);
+    // The traveller's requests below: a request needs a complete profile.
+    completeProfileSql("nurbek@e2e.kg", "nurbek_e2e");
   });
 
   // Other specs see Karakol and the organizer as they were.
@@ -26,7 +28,7 @@ test.describe("Translations in the cabinet", () => {
         (select id from public.tour_days where tour_id = '${KARAKOL}');
       delete from public.organizer_translations where organizer_id = '${ORGANIZER}';
       update public.tours set edited_after_review = false where id = '${KARAKOL}';
-      update public.profiles set preferred_language = 'ru'
+      update public.profiles set preferred_language = 'ru', username = null, avatar_url = null
       where id = (select id from auth.users where email = 'nurbek@e2e.kg');
     `);
   });

@@ -1,5 +1,13 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { APP_URL, PASSWORD, open, signIn, signOut, sql } from "./support/helpers";
+import {
+  APP_URL,
+  PASSWORD,
+  completeProfileSql,
+  open,
+  signIn,
+  signOut,
+  sql,
+} from "./support/helpers";
 
 // Chromium: let Playwright see (and take offline) the service worker's own requests.
 process.env["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1";
@@ -207,8 +215,10 @@ PHONES.forEach((phone, i) => {
       await expect(page).not.toHaveURL(/\/login/);
       await expect(page.locator(".app-tabbar")).toHaveCount(1);
 
+      // A new tour needs a complete profile (else «Расскажите о себе», which has the bar).
+      completeProfileSql(DUAL.email, `app_dual_${i}`);
       await open(page, "/organizer/tours/new");
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Новый тур" })).toBeVisible();
       await expect(page.locator(".app-tabbar")).toHaveCount(0);
       expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe("0px");
 

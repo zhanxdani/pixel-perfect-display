@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, completeProfileSql, open, signIn, sql } from "./support/helpers";
 
 // The bottom tab bar on a phone (docs/app-shell.md): both modes, the active
 // tab, badges, the compact header, layers that hide the bar, the mode sheet.
@@ -246,7 +246,10 @@ test.describe("App shell: the bottom tab bar", () => {
     });
 
     await test.step("the tour wizard has no bar", async () => {
+      // A new tour needs a complete profile (else «Расскажите о себе», which has the bar).
+      completeProfileSql(ORGANIZER.email, "tabbar_organizer");
       await open(page, "/organizer/tours/new");
+      await expect(page.getByRole("heading", { level: 1, name: "Новый тур" })).toBeVisible();
       await expect(tabBar(page)).toHaveCount(0);
     });
   });

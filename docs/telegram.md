@@ -82,7 +82,7 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 4. **Функции** задеплоить: `telegram-auth`, `telegram-webhook`, `telegram-notify` (все с `verify_jwt = false`, `supabase/config.toml`).
 5. **Вебхук и имя бота** — один раз: в админке `/admin`, карточка «Telegram-бот», кнопка «Настроить бота» (под сессией администратора; service role key не нужен). То же делает `POST …/functions/v1/telegram-webhook/setup` с `Authorization: Bearer <service role key>`. Ответ `{"bot":"TourriconBot","webhook":true,"commands":true}`: записан `telegram_settings.bot_username` (сайт строит из него ссылку `t.me/…`), зарегистрирован вебхук с `secret_token` и `allowed_updates: message, callback_query, my_chat_member`, поставлен список команд на трёх языках. Повторное нажатие безопасно, например после смены токена.
 
-6. **Проверка на tourricon.app** (вход через Telegram на незарегистрированном адресе не работает): «Войти через Telegram» на `/login` → согласие → `/auth/telegram` → экран «Расскажите о себе» → кабинет. В профиле «Подключить бота» → Start в Telegram → карточка зелёная. Заявка на тестовый тур → организатору сообщение с кнопками → «Подтвердить» → туристу сообщение с контактами.
+6. **Проверка на tourricon.app** (вход через Telegram на незарегистрированном адресе не работает): «Войти через Telegram» на `/login` → согласие → `/auth/telegram` → кабинет (экран «Расскажите о себе» — только если Telegram не дал ника или фото). В профиле «Подключить бота» → Start в Telegram → карточка зелёная. Заявка на тестовый тур → организатору сообщение с кнопками → «Подтвердить» → туристу сообщение с контактами.
 7. **Очередь:** `select kind, status, last_error, created_at from public.telegram_notifications order by created_at desc limit 20;` и `select telegram_username, bot_can_message, bot_blocked_at, notify_bookings from public.telegram_accounts;`.
 
 ## Ограничения и решения
@@ -97,5 +97,6 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 ## Тесты
 
 - `supabase/tests/cc_telegram_test.sql`: правила никнейма и `save_my_profile`, закрытые таблицы, привязка по токену (одноразовость, чужой Telegram), первый вход и повторный, синтетический адрес без писем, оба канала для каждого события, выключенные письма и заблокированный бот, действия из бота с правилами сайта и историей, `claim`/`mark`/ping, отправка на модерацию без Telegram.
-- `e2e/telegram.spec.ts` (заглушки Telegram в `e2e/support/transitpay-mock.mjs`): вход через Telegram с локально подписанным ID token, второй вход в тот же аккаунт, экран заполнения профиля, привязка `/start <token>`, заявка → сообщение организатору с кнопками → «Подтвердить» через callback → сообщение туристу.
+- `e2e/telegram.spec.ts` (заглушки Telegram в `e2e/support/transitpay-mock.mjs`): вход через Telegram с локально подписанным ID token (имя, ник и фото из Telegram — профиль сразу полный, без «Расскажите о себе»), второй вход в тот же аккаунт, привязка `/start <token>`, заявка → сообщение организатору с кнопками → «Подтвердить» через callback → сообщение туристу.
+- Экран «Расскажите о себе» на пути: перед заявкой — `e2e/mvp.spec.ts`, перед первым туром нового аккаунта — `e2e/dual-mode.spec.ts` (фото через окно обрезки, фамилия, ник).
 - Функции прогоняются в Node (стенд e2e исполняет их без Deno), без `npm:`-зависимостей.

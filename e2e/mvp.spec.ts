@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn, signOut, sql } from "./support/helpers";
+import { completeProfile, open, signIn, signOut, sql } from "./support/helpers";
 
 // The main MVP path: a guest finds a tour, a traveller books it, the organizer
 // accepts, the traveller gets the organizer's contacts, and the admin publishes
@@ -24,6 +24,12 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
     await open(page, tourUrl);
     await page.getByRole("button", { name: "Оставить заявку" }).first().click();
     const dialog = page.getByRole("dialog");
+    // An incomplete profile: «Расскажите о себе» first, then back to the tour.
+    await expect(dialog.getByText("Сначала расскажите о себе")).toBeVisible();
+    await dialog.getByRole("link", { name: "Заполнить профиль" }).click();
+    await completeProfile(page, { lastName: "Асанова", username: "aigul_e2e" });
+    await expect(page).toHaveURL(new RegExp(`${tourUrl}$`));
+    await page.getByRole("button", { name: "Оставить заявку" }).first().click();
     await dialog.getByLabel("Имя").fill("Айгуль");
     await dialog.getByLabel("Телефон").fill("+996 555 700 800");
     await dialog.locator("#bk-date").click();
