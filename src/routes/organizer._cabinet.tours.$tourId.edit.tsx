@@ -9,14 +9,18 @@ import { cn } from "@/lib/utils";
 import { LANGS, type Lang } from "@/types/i18n";
 import { noindex } from "@/lib/seo";
 
-/** tab=translation&lang=ky: the Kyrgyz version; without lang — the first translation. */
-type Search = { submitError?: string; tab?: "translation"; lang?: Lang };
+/**
+ * tab=translation&lang=ky: the Kyrgyz version; without lang — the first translation.
+ * telegram=connect: «Подключите Telegram» opens (the tour was saved on its way to moderation).
+ */
+type Search = { submitError?: string; tab?: "translation"; lang?: Lang; telegram?: "connect" };
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
   validateSearch: (search: Record<string, unknown>): Search => ({
     ...(typeof search["submitError"] === "string" ? { submitError: search["submitError"] } : {}),
     ...(search["tab"] === "translation" ? { tab: "translation" as const } : {}),
     ...(LANGS.includes(search["lang"] as Lang) ? { lang: search["lang"] as Lang } : {}),
+    ...(search["telegram"] === "connect" ? { telegram: "connect" as const } : {}),
   }),
   head: () => ({
     meta: [{ title: `${ru.tourEditor.editTitle} — Tourricon` }, noindex()],
@@ -28,7 +32,7 @@ const t = ru.tourEditor;
 
 function EditTourPage() {
   const { tourId } = Route.useParams();
-  const { submitError, tab, lang } = Route.useSearch();
+  const { submitError, tab, lang, telegram } = Route.useSearch();
   const navigate = Route.useNavigate();
   const tour = useEditableTour(tourId);
 
@@ -60,7 +64,7 @@ function EditTourPage() {
   const select = (id: "original" | Lang) =>
     void navigate({
       search: (prev) => {
-        const { tab: _tab, lang: _lang, submitError: _err, ...rest } = prev;
+        const { tab: _tab, lang: _lang, submitError: _err, telegram: _tg, ...rest } = prev;
         return id === "original" ? rest : { ...rest, tab: "translation" as const, lang: id };
       },
       replace: true,
@@ -108,6 +112,18 @@ function EditTourPage() {
           tour={tour.data}
           header={false}
           initialError={submitError ? tourErrorMessage({ hint: submitError }) : undefined}
+          openTelegram={telegram === "connect"}
+          // The address forgets it, so a reload does not open the window again.
+          onTelegramClose={
+            telegram
+              ? () =>
+                  void navigate({
+                    search: ({ telegram: _tg, ...rest }) => rest,
+                    replace: true,
+                    resetScroll: false,
+                  })
+              : undefined
+          }
         />
       </div>
       {targets.map((l) => (

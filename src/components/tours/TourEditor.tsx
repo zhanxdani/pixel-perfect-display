@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
-import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
+import { DurationField } from "@/components/tours/DurationField";
+import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import ru from "@/i18n/ru";
@@ -51,12 +52,17 @@ export function TourEditor({
   tour,
   initialError,
   header = true,
+  openTelegram = false,
+  onTelegramClose,
 }: {
   tour: EditableTour | null;
   /** Error to show on mount (a failed submit right after the first save of a new tour). */
   initialError?: string | undefined;
   /** false: the page shows the back link and the title itself (the edit page, with tabs). */
   header?: boolean;
+  /** Open «Подключите Telegram» on mount: a new tour was saved on its way to moderation. */
+  openTelegram?: boolean;
+  onTelegramClose?: (() => void) | undefined;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -70,9 +76,12 @@ export function TourEditor({
 
   const status = tour?.status ?? "draft";
   const canSubmit = status === "draft" || status === "rejected";
-  // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the review.
+  // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the
+  // review. Nothing about it while the tour is being filled in: «Опубликовать» saves the draft
+  // and asks for the bot then, in a window that continues the submit once it is connected.
   const telegram = useMyTelegramStatus();
   const telegramReady = telegramConnected(telegram.data);
+  const [telegramOpen, setTelegramOpen] = useState(openTelegram && canSubmit);
   // The action bar steps aside while the keyboard is up (phones): the form stays readable.
   const keyboardOpen = useKeyboardOpen();
   const set = <K extends keyof TourDraft>(key: K, value: TourDraft[K]) => {
@@ -155,15 +164,42 @@ export function TourEditor({
     }
   };
 
+  const onPublish = async () => {
+    // Unknown status (still loading, or the request failed): let the database decide.
+    if (telegramReady || !telegram.data) return onSubmitForReview();
+    const id = await persist();
+    if (!id) return;
+    if (!tour) {
+      // The new tour exists now: its edit page opens the window (and Telegram's sign-in returns there).
+      void navigate({
+        to: "/organizer/tours/$tourId/edit",
+        params: { tourId: id },
+        search: { telegram: "connect" },
+        replace: true,
+      });
+      return;
+    }
+    setTelegramOpen(true);
+  };
+
+  const closeTelegram = (open: boolean) => {
+    setTelegramOpen(open);
+    if (!open) onTelegramClose?.();
+  };
+
   if (!user) return null;
   const busy = save.isPending || submit.isPending;
 
   return (
     <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
       {header ? <TourEditorHeader title={tour ? t.editTitle : t.newTitle} /> : null}
-      {canSubmit ? (
-        <TelegramConnectCard
-          returnTo={tour ? `/organizer/tours/${tour.id}/edit` : "/organizer/tours/new"}
+      {tour && canSubmit ? (
+        <TelegramConnectDialog
+          open={telegramOpen}
+          onOpenChange={closeTelegram}
+          returnTo={`/organizer/tours/${tour.id}/edit?telegram=connect`}
+          reason={t.telegram.savedReason}
+          onReady={() => void onSubmitForReview()}
         />
       ) : null}
 
@@ -252,10 +288,8 @@ export function TourEditor({
             error={errors.price_kgs}
             onChange={(v) => set("price_kgs", v)}
           />
-          <NumberField
+          <DurationField
             id="tr-duration"
-            label={t.duration}
-            hint={t.durationHint}
             value={draft.duration_hours}
             error={errors.duration_hours}
             onChange={(v) => set("duration_hours", v)}
@@ -338,31 +372,31 @@ export function TourEditor({
         </div>
       </Section>
 
-      {/* The action bar: glass, pinned above the tab bar, one row on phones; out of the way while typing. */}
+      {/* The action bar. Phones: at the end of the form, the buttons one under another, never
+          over the fields. From 768 px: glass, pinned to the bottom, out of the way while typing. */}
       <div
         className={cn(
-          "glass sticky bottom-[calc(var(--tabbar-offset)+8px)] z-10 flex flex-col gap-2 rounded-[20px] border border-border/60 p-2.5 shadow-[var(--shadow-card)] transition-[transform,opacity] duration-200 md:bottom-4 md:gap-3 md:p-4",
-          keyboardOpen &&
-            "pointer-events-none translate-y-[calc(100%+var(--tabbar-offset)+16px)] opacity-0",
+          "glass z-10 flex flex-col gap-2 rounded-[20px] border border-border/60 p-3 shadow-[var(--shadow-card)] transition-[transform,opacity] duration-200 md:sticky md:bottom-4 md:gap-3 md:p-4",
+          keyboardOpen && "md:pointer-events-none md:translate-y-[calc(100%+16px)] md:opacity-0",
         )}
       >
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-        <div className="flex items-center gap-2 md:gap-3">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
           <SubmitButton
             loading={save.isPending && !submit.isPending}
             disabled={busy}
-            className="min-w-0 flex-1 md:flex-none md:px-6"
+            className="w-full md:w-auto md:px-6"
           >
             {tour ? t.saveChanges : t.save}
           </SubmitButton>
           {canSubmit ? (
             <button
               type="button"
-              onClick={onSubmitForReview}
-              disabled={busy || !telegramReady}
-              title={telegramReady ? t.submitHint : t.errors.telegram_not_connected}
+              onClick={() => void onPublish()}
+              disabled={busy}
+              title={t.submitHint}
               aria-label={t.submit}
-              className="inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:flex-none md:px-6"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:w-auto md:px-6"
             >
               {submit.isPending ? (
                 <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
@@ -379,16 +413,14 @@ export function TourEditor({
               target="_blank"
               aria-label={t.preview}
               title={t.preview}
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] text-primary transition-colors duration-150 hover:bg-secondary md:ml-auto md:w-auto md:gap-1.5 md:px-3"
+              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary md:ml-auto md:h-12 md:w-auto"
             >
-              <span className="hidden md:inline">{t.preview}</span>
+              {t.preview}
               <ExternalLink className="h-4 w-4" />
             </Link>
           ) : null}
         </div>
-        {canSubmit ? (
-          <p className="hidden text-[13px] text-muted-foreground md:block">{t.submitHint}</p>
-        ) : null}
+        {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
       </div>
     </form>
   );

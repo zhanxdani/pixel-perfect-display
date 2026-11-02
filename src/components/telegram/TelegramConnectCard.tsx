@@ -5,8 +5,9 @@ import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 
 /**
  * «Подключите Telegram, чтобы получать заявки» (docs/telegram.md): the
- * organizer's onboarding and the tour editor. Gone once the bot can write;
- * nothing while the status is loading.
+ * organizer's onboarding. (The cabinet has a quiet line instead, and the tour
+ * editor asks only on «Опубликовать» — TelegramConnectDialog.) Gone once the
+ * bot can write; nothing while the status is loading.
  */
 export function TelegramConnectCard({ returnTo }: { returnTo: string }) {
   const t = useT().auth.telegram.profile;

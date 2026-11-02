@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
+import { TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
 import { plural } from "@/lib/tours";
@@ -30,6 +31,7 @@ function OrganizerHome() {
       <h1 className="h2-display text-foreground">{t.title}</h1>
 
       {!s || s.total_tours === 0 ? <FirstTourBlock /> : null}
+      <TelegramNudge returnTo="/organizer" />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={Map} label={t.stats.published} value={s?.published_tours ?? 0} />

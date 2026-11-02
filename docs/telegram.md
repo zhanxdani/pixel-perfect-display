@@ -2,19 +2,19 @@
 
 Вход и регистрация через Telegram рядом с Google и email; один бот (тот же, что в окне входа), привязанный к аккаунту, присылает уведомления о заявках и даёт организатору подтвердить или отклонить заявку прямо в чате. Email остаётся вторым каналом (`docs/booking-emails.md`): Telegram добавлен, а не заменяет его.
 
-| Что                | Где                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Миграция           | `supabase/migrations/20261101180000_cc_telegram.sql`                                                                   |
-| SQL-тест           | `supabase/tests/cc_telegram_test.sql` (72 проверки)                                                                    |
-| Вход               | `supabase/functions/telegram-auth/` (OIDC), `supabase/functions/_shared/oidc.ts` (PKCE, проверка ID token)             |
-| Бот                | `supabase/functions/telegram-webhook/` (`index.ts`, `texts.ts`), `supabase/functions/_shared/telegram-api.ts`          |
-| Уведомления        | `supabase/functions/telegram-notify/` (`index.ts`, `templates.ts`)                                                     |
-| Сайт               | `src/lib/telegram.ts`, `src/components/auth/TelegramButton.tsx`, `src/components/auth/pages/TelegramReturnPage.tsx`    |
-| Профиль            | `src/components/account/TelegramSection.tsx`, `src/components/telegram/TelegramConnect.tsx`, `TelegramConnectCard.tsx` |
-| Заполнение профиля | `src/components/account/pages/ProfileCompletePage.tsx`, маршруты `account.complete.tsx` (+ `en.`, `ky.`)               |
-| Маршруты возврата  | `src/routes/auth.telegram.tsx`, `en.auth.telegram.tsx`, `ky.auth.telegram.tsx`                                         |
-| Тексты             | `auth.telegram`, `cabinet.account.profile.complete`, `booking.completeProfile` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`    |
-| E2E                | `e2e/telegram.spec.ts`, заглушка Telegram в `e2e/support/transitpay-mock.mjs`                                          |
+| Что                | Где                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграция           | `drizzle/migrations/0027_cc_telegram.sql` (копия Lovable, применена)                                                                                |
+| SQL-тест           | `supabase/tests/cc_telegram_test.sql` (72 проверки)                                                                                                 |
+| Вход               | `supabase/functions/telegram-auth/` (OIDC), `supabase/functions/_shared/oidc.ts` (PKCE, проверка ID token)                                          |
+| Бот                | `supabase/functions/telegram-webhook/` (`index.ts`, `texts.ts`), `supabase/functions/_shared/telegram-api.ts`                                       |
+| Уведомления        | `supabase/functions/telegram-notify/` (`index.ts`, `templates.ts`)                                                                                  |
+| Сайт               | `src/lib/telegram.ts`, `src/components/auth/TelegramButton.tsx`, `src/components/auth/pages/TelegramReturnPage.tsx`                                 |
+| Профиль            | `src/components/account/TelegramSection.tsx`, `src/components/telegram/TelegramConnect.tsx`, `TelegramConnectCard.tsx`, `TelegramConnectDialog.tsx` |
+| Заполнение профиля | `src/components/account/pages/ProfileCompletePage.tsx`, маршруты `account.complete.tsx` (+ `en.`, `ky.`)                                            |
+| Маршруты возврата  | `src/routes/auth.telegram.tsx`, `en.auth.telegram.tsx`, `ky.auth.telegram.tsx`                                                                      |
+| Тексты             | `auth.telegram`, `cabinet.account.profile.complete`, `booking.completeProfile` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`                                 |
+| E2E                | `e2e/telegram.spec.ts`, заглушка Telegram в `e2e/support/transitpay-mock.mjs`                                                                       |
 
 ## Что проверили до начала (фаза 0)
 
@@ -67,7 +67,9 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 ### Организатор
 
 - Без работающего чата с ботом тур нельзя отправить на модерацию: `submit_tour_for_review()` отказывает с `telegram_not_connected` (константа `telegram_required_for_organizers()` возвращает `true`), черновики сохраняются. Публикация админом не затронута.
-- Карточка «Подключите Telegram, чтобы получать заявки» (`TelegramConnectCard`) — в онбординге и сверху редактора тура, пока бот не подключён; кнопка «Отправить на модерацию» выключена с подсказкой. Если человек вошёл через Telegram и открыл чат, карточки нет.
+- Карточка «Подключите Telegram, чтобы получать заявки» (`TelegramConnectCard`) — только в онбординге.
+- В кабинете (главная `/organizer` и «Мои туры») — тихая строка «Заявки — сразу в Telegram · Подключить» (`TelegramNudge` в `TelegramConnectDialog.tsx`): открывает окно с теми же шагами. Пока статус грузится или бот уже подключён, строки нет.
+- В редакторе тура про Telegram ничего нет, пока тур заполняется. «Опубликовать» без бота сохраняет черновик и открывает окно «Подключите Telegram» (`TelegramConnectDialog`); когда бот подключён, в окне появляется «Опубликовать тур» — отправка продолжается. Новый тур сначала сохраняется и открывается на своей странице редактирования с `?telegram=connect`; туда же возвращает привязка аккаунта через Telegram, и окно открывается снова на следующем шаге. Кнопка «На модерацию» в списке «Мои туры» без бота открывает то же окно. Если человек вошёл через Telegram и открыл чат, окна нет: тур сразу уходит на модерацию.
 - Публичный контакт `organizer_profiles.telegram` подставляется из `@telegram_username`, если пуст.
 - Блок «Уведомления» (`TelegramSection`) есть в профиле туриста и в профиле организатора: Telegram вкл/выкл, email вкл/выкл, «Отправить тестовое сообщение», «Отвязать».
 - «Как это работает» (`TelegramGuideDialog`) под кнопками подключения: три преимущества и три шага, текущий шаг подсвечен по статусу человека (не привязан → привязан, бот молчит → готово). На странице «Организаторам» третье преимущество — заявки в Telegram.
@@ -76,7 +78,7 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 
 1. **BotFather.** Создать бота (например `@TourriconBot`), название «Tourricon», аватар с логотипом, `/setdescription`, `/setabouttext`. В мини-приложении BotFather: бот → **Bot Settings → Login Widget**: добавить в **Allowed URLs** `https://tourricon.app` и `https://tourricon.app/auth/telegram/callback`; там же взять **Client ID** и **Client Secret**. Алгоритм подписи оставить RS256 (Advanced). Для превью Lovable добавить и его origin, иначе вход там не заработает.
 2. **Секреты Lovable Cloud:** `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (случайная строка 32+ символа), `SITE_URL` = `https://tourricon.app`, `TELEGRAM_ALLOWED_RETURN_ORIGINS` = `https://tourricon.app,*.lovable.app` (через запятую). Ни один не попадает в клиентский код.
-3. **Миграция** `20261101180000_cc_telegram.sql` (после `…cc_launch_hardening` и `…cc_booking_emails`). Типы Supabase перегенерировать: в `src/integrations/supabase/types.ts` появятся новые колонки `profiles` и функции (черновик этих типов уже в репозитории).
+3. **Миграция** применена: `drizzle/migrations/0027_cc_telegram.sql` (после `…cc_launch_hardening` и `…cc_booking_emails`). Типы Supabase перегенерировать: в `src/integrations/supabase/types.ts` появятся новые колонки `profiles` и функции (черновик этих типов уже в репозитории).
 4. **Функции** задеплоить: `telegram-auth`, `telegram-webhook`, `telegram-notify` (все с `verify_jwt = false`, `supabase/config.toml`).
 5. **Вебхук и имя бота** — один раз: в админке `/admin`, карточка «Telegram-бот», кнопка «Настроить бота» (под сессией администратора; service role key не нужен). То же делает `POST …/functions/v1/telegram-webhook/setup` с `Authorization: Bearer <service role key>`. Ответ `{"bot":"TourriconBot","webhook":true,"commands":true}`: записан `telegram_settings.bot_username` (сайт строит из него ссылку `t.me/…`), зарегистрирован вебхук с `secret_token` и `allowed_updates: message, callback_query, my_chat_member`, поставлен список команд на трёх языках. Повторное нажатие безопасно, например после смены токена.
 

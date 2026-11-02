@@ -593,8 +593,13 @@ export const ru = {
     formatGroup: "Групповой",
     formatIndividual: "Индивидуальный",
     difficulty: "Сложность",
-    duration: "Длительность, часов",
-    durationHint: "1 день = 24 часа. Например, 3 дня — 72",
+    duration: "Длительность",
+    durationDays: "Дни",
+    durationHours: "Часы",
+    durationHint: "Многодневный тур — дни, прогулка — часы. Можно и то и другое: 1 день 6 часов.",
+    durationTotal: "Итого: {value}",
+    durationLess: "Меньше, {unit}",
+    durationMore: "Больше, {unit}",
     minParticipants: "Минимум участников",
     maxParticipants: "Максимум участников",
     price: "Цена за человека, сом",
@@ -632,6 +637,17 @@ export const ru = {
     hiddenByAdminNote:
       "Тур скрыт администратором: {reason}. После сохранения изменений он уйдёт на повторную модерацию.",
     preview: "Предпросмотр",
+    telegram: {
+      dialogTitle: "Подключите Telegram",
+      dialogText:
+        "Заявки туристов приходят в Telegram — отвечайте прямо там. Без бота тур нельзя отправить на модерацию.",
+      savedReason:
+        "Черновик сохранён. Осталось подключить Telegram — без него тур не отправить на модерацию.",
+      continueSubmit: "Опубликовать тур",
+      nudgeTitle: "Заявки — сразу в Telegram",
+      nudgeText: "Подключите бота: он нужен для публикации туров.",
+      nudgeButton: "Подключить",
+    },
     notFound: "Тур не найден",
     required: "Обязательное поле",
     titleShort: "Не короче 3 символов",

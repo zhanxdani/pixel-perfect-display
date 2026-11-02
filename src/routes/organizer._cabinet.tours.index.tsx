@@ -3,6 +3,7 @@ import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Send, Trash2 } from 
 import { useState } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { StatusBadge } from "@/components/organizer/StatusBadge";
+import { TelegramConnectDialog, TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,6 +21,7 @@ import {
   useTourActions,
   type OrganizerTour,
 } from "@/lib/organizer";
+import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { tourErrorMessage, useSubmitTour } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -43,6 +45,9 @@ function ToursPage() {
   const submit = useSubmitTour();
   const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // «На модерацию» without the bot: the Telegram window, which sends the tour once it is connected.
+  const telegram = useMyTelegramStatus();
+  const [telegramFor, setTelegramFor] = useState<OrganizerTour | null>(null);
 
   const toggle = (tour: OrganizerTour) => {
     setActionError(null);
@@ -52,9 +57,12 @@ function ToursPage() {
     );
   };
 
+  const submitTour = (tour: OrganizerTour) =>
+    submit.mutate(tour.id, { onError: (e) => setActionError(tourErrorMessage(e)) });
   const sendToReview = (tour: OrganizerTour) => {
     setActionError(null);
-    submit.mutate(tour.id, { onError: (e) => setActionError(tourErrorMessage(e)) });
+    if (telegram.data && !telegramConnected(telegram.data)) setTelegramFor(tour);
+    else submitTour(tour);
   };
 
   const confirmDelete = () => {
@@ -80,6 +88,17 @@ function ToursPage() {
           </Link>
         ) : null}
       </div>
+      <TelegramNudge returnTo="/organizer/tours" />
+      <TelegramConnectDialog
+        open={!!telegramFor}
+        onOpenChange={(open) => {
+          if (!open) setTelegramFor(null);
+        }}
+        returnTo="/organizer/tours"
+        onReady={() => {
+          if (telegramFor) submitTour(telegramFor);
+        }}
+      />
 
       {actionError ? (
         <p role="alert" className="text-[15px] text-destructive">
