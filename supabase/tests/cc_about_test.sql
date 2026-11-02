@@ -105,7 +105,8 @@ update public.about_roadmap_items set is_active = false where true;
 
 -- ---------- 1. rights ----------
 select pg_temp.act_as_anon();
-select pg_temp.check((select count(*) from public.about_settings) = 1, '1) a guest reads the settings row');
+select pg_temp.check((select count(*) from public.about_settings) = 0, '1) a guest does not read the settings table (20261102190000_cc_about_settings_private.sql)');
+select pg_temp.check((select count(*) from public.about_public_settings()) = 1, '1) a guest reads the settings through about_public_settings()');
 select pg_temp.check((select count(*) from public.about_roadmap_items) = 0, '1) a guest sees no hidden roadmap items');
 select pg_temp.check((select kept = 0 and total = 0 from public.about_promises()), '1) a guest reads the promise meter');
 select pg_temp.check((select tours = 0 from public.about_public_stats()), '1) a guest reads the public stats');
@@ -237,6 +238,22 @@ select pg_temp.check(
      and mission_ru is null
    from public.about_settings),
   '3) the settings row is saved: texts trimmed, values and metrics normalised, defaults kept');
+-- What the site sees: the email with the investor block on, the deck only when public, the hiring link.
+select pg_temp.check(
+  (select investor_email = 'invest@tourricon.app' and investor_deck_url is null and hiring_url = 'mailto:jobs@tourricon.app'
+   from public.about_public_settings()),
+  '3) about_public_settings: the email, no private deck, the hiring link');
+select public.admin_save_about_settings(jsonb_build_object('investor_deck_public', true, 'investor_enabled', false, 'hiring_enabled', false,
+  'investor_email', 'invest@tourricon.app', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.app'));
+select pg_temp.check(
+  (select investor_email is null and investor_deck_url is null and hiring_url is null from public.about_public_settings())
+  and (select investor_email = 'invest@tourricon.app' from public.about_settings),
+  '3) about_public_settings: nothing of the switched-off blocks, while the admin still reads the table');
+select public.admin_save_about_settings(jsonb_build_object('investor_enabled', true, 'hiring_enabled', true, 'investor_deck_public', true,
+  'investor_email', 'invest@tourricon.app', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.app'));
+select pg_temp.check(
+  (select investor_deck_url = pg_temp.media('about/deck.pdf') from public.about_public_settings()),
+  '3) about_public_settings: a public deck is shown');
 
 -- A later save without `values` keeps the saved ones; booleans default to the saved ones.
 select public.admin_save_about_settings(jsonb_build_object('mission_ru', 'Миссия'));
