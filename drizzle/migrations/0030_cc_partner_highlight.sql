@@ -77,7 +77,7 @@ begin
     -- Room for «-NN» within 60 characters.
     _base := rtrim(left(public.slugify(_name), 56), '-');
     if _base = '' then
-      _base = 'partner';
+      _base := 'partner';
     end if;
     _slug := _base;
     while exists (select 1 from public.partners p where p.slug = _slug and p.id is distinct from p_id) loop
