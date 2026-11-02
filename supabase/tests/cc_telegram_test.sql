@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261101180000_cc_telegram.sql (docs/telegram.md):
+-- Tests for drizzle/migrations/0027_cc_telegram.sql (docs/telegram.md):
 -- the nickname and the profile, the Telegram tables and their rights, both
 -- notification channels, acting from the bot, the organizer requirement.
 --

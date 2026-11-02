@@ -2,16 +2,16 @@
 
 `/about`, `/en/about`, `/ky/about` — страница доверия для туристов, организаторов и инвесторов: фото и история основателя, команда, принципы, публичный roadmap со счётчиком выполненных обещаний, короткий блок для инвесторов и контакты с реквизитами. Всё, кроме блока «Как работает платформа» и контактов, редактирует админ в `/admin/about` на трёх языках. Пока в базе ничего нет (или миграция ещё не применена), страница показывает тексты словаря, а блоки, которые живут только в базе, скрыты.
 
-| Что       | Где                                                                                                                                                   |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Миграция  | `supabase/migrations/20261101220000_cc_about.sql` (копия `drizzle/migrations/0028_cc_about.sql`), тексты макета — `20261102100000_cc_about_texts.sql` |
-| SQL-тесты | `supabase/tests/cc_about_test.sql`                                                                                                                    |
-| Данные    | `src/lib/about.ts`                                                                                                                                    |
-| Страница  | `src/components/pages/AboutPage.tsx`, `src/components/about/*`; маршруты `about.tsx`, `en.about.tsx`, `ky.about.tsx`                                  |
-| JSON-LD   | `aboutNodes()` в `src/lib/jsonld.ts`                                                                                                                  |
-| Админка   | `src/routes/admin.about.tsx`, `src/components/admin/about/*`                                                                                          |
-| Тексты    | `about` и `admin.about` в `src/i18n/ru.ts` (`en.ts`, `ky.ts` — `about`)                                                                               |
-| E2E       | `e2e/about.spec.ts`                                                                                                                                   |
+| Что       | Где                                                                                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Миграция  | `drizzle/migrations/0028_cc_about.sql` (копия Lovable, применена), тексты макета — `drizzle/migrations/0029_cc_about_texts.sql` |
+| SQL-тесты | `supabase/tests/cc_about_test.sql`                                                                                              |
+| Данные    | `src/lib/about.ts`                                                                                                              |
+| Страница  | `src/components/pages/AboutPage.tsx`, `src/components/about/*`; маршруты `about.tsx`, `en.about.tsx`, `ky.about.tsx`            |
+| JSON-LD   | `aboutNodes()` в `src/lib/jsonld.ts`                                                                                            |
+| Админка   | `src/routes/admin.about.tsx`, `src/components/admin/about/*`                                                                    |
+| Тексты    | `about` и `admin.about` в `src/i18n/ru.ts` (`en.ts`, `ky.ts` — `about`)                                                         |
+| E2E       | `e2e/about.spec.ts`                                                                                                             |
 
 ## База
 
@@ -92,7 +92,7 @@
 
 ## После деплоя
 
-1. Применить миграцию `20261101220000_cc_about.sql` в Lovable, обновить типы, опубликовать сайт.
+1. Миграция применена (`drizzle/migrations/0028_cc_about.sql`); обновить типы, опубликовать сайт.
 2. В `/admin/about` → «Команда» добавить основателя с фото, затем в «Тексты и фото» выбрать его, написать цитату и историю.
 3. Добавить остальных участников и советников.
 4. В «Roadmap» проверить сроки четырёх скрытых запланированных пунктов и включить их — с этого момента они обещания.

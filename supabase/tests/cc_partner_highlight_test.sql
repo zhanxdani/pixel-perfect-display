@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261101200000_cc_partner_highlight.sql: the
+-- Tests for drizzle/migrations/0030_cc_partner_highlight.sql: the
 -- highlight of a partner in the row (docs/partners.md, «Выделение»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_partner_highlight_test.sql
