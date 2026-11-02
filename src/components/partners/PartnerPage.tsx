@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PartnerPicture } from "@/components/partners/PartnerPicture";
 import { ArrowLeft } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { PartnerLinks } from "@/components/partners/PartnerLinks";
@@ -54,12 +55,12 @@ export function PartnerPage({
     <section className="container-page section-y">
       {back}
       <div className="mt-6 grid gap-8 md:grid-cols-[280px_minmax(0,1fr)] md:gap-12">
-        <div className="flex h-44 items-center justify-center rounded-[20px] border border-border bg-card p-8 shadow-[var(--shadow-card)] md:h-56">
-          <img
+        <div className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)]">
+          <PartnerPicture
             src={p.logo_url}
             alt={t.logoAlt.replace("{name}", p.name)}
-            decoding="async"
-            className="max-h-full max-w-full object-contain"
+            lazy={false}
+            logoClassName="p-8"
           />
         </div>
         <div className="min-w-0">

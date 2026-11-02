@@ -1,7 +1,8 @@
-import { CheckCircle2, ExternalLink, Loader2 } from "lucide-react";
+import { CheckCircle2, CircleHelp, ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { FormAlert } from "@/components/auth/AuthForm";
+import { TelegramGuideDialog } from "@/components/telegram/TelegramGuideDialog";
 import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -35,6 +36,8 @@ export function TelegramConnect({
   const t = dict.auth.telegram.profile;
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const guide = dict.auth.telegram.guide;
   const status = useMyTelegramStatus(waiting);
   const token = useCreateTelegramLinkToken();
   const s = status.data;
@@ -147,6 +150,15 @@ export function TelegramConnect({
           ) : null}
         </>
       )}
+      <button
+        type="button"
+        onClick={() => setGuideOpen(true)}
+        className="inline-flex items-center gap-1.5 self-start text-[14px] font-semibold text-primary hover:underline"
+      >
+        <CircleHelp className="h-4 w-4" />
+        {guide.button}
+      </button>
+      <TelegramGuideDialog open={guideOpen} onOpenChange={setGuideOpen} status={s} />
     </div>
   );
 }

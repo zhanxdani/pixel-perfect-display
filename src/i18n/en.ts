@@ -1,3 +1,5 @@
+import privacyEn from "./legal/privacy.en";
+import termsEn from "./legal/terms.en";
 /**
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
@@ -422,10 +424,49 @@ export const en: Dict = {
       returning: "Signing you in with Telegram…",
       errorTitle: "Sign-in did not work",
       retry: "Try again",
+      errorCode: "Error code",
       errors: {
         expired: "The sign-in link has expired. Start again.",
         otherAccount: "This Telegram is already linked to another account.",
         generic: "Could not sign in with Telegram. Try again.",
+      },
+      guide: {
+        button: "How it works",
+        title: "Telegram on Tourricon",
+        subtitle:
+          "One bot: signs you in without a password, delivers requests and takes your answers.",
+        benefits: {
+          instant: {
+            title: "Requests arrive at once",
+            text: "A new request, an acceptance, a decline, a review reminder: all in the chat, not only by email.",
+          },
+          answer: {
+            title: "Answer in one tap",
+            text: "The operator accepts or declines a request with the buttons under the message, without opening the site.",
+          },
+          signIn: {
+            title: "Sign in with one tap",
+            text: "No password, no email confirmation: Telegram vouches for who you are.",
+          },
+        },
+        stepsTitle: "Three steps",
+        steps: {
+          link: {
+            title: "Link Telegram",
+            text: "Sign in with Telegram or press “Link Telegram” in your profile.",
+          },
+          start: {
+            title: "Open the bot and press Start",
+            text: "“Connect the bot” opens the chat; after Start the bot can message you.",
+          },
+          done: {
+            title: "Done",
+            text: "Updates arrive in Telegram. Turn them off in your profile or with /stop.",
+          },
+        },
+        youAreHere: "you are here",
+        privacy:
+          "The bot sees only your Telegram id, name and username. Your phone only if you allowed it at sign-in.",
       },
       profile: {
         title: "Telegram",
@@ -1150,9 +1191,61 @@ export const en: Dict = {
   about: {
     title: "About Tourricon",
     lead: "Tourricon is a platform where travellers find tours in Kyrgyzstan from local guides and tour companies.",
+    heroBadge: "Bishkek · since 2026",
+    heroImageAlt: "Mountains and a lake in Kyrgyzstan",
+    nav: {
+      label: "Page sections",
+      story: "Story",
+      team: "Team",
+      roadmap: "Roadmap",
+      investors: "Investors",
+      contacts: "Contacts",
+    },
+    statsLabel: "On the platform now",
+    missionEyebrow: "Why we do this",
+    founder: {
+      title: "From the founder",
+      readMore: "Read the whole story",
+      readLess: "Show less",
+    },
     missionTitle: "Our mission",
     mission:
       "We want as many people as possible to discover the mountains, lakes and hospitality of Kyrgyzstan, and we want local guides and small tour companies to get travellers directly — without middlemen or extra fees. By growing tourism, we help the regions grow.",
+    valuesEyebrow: "What we believe in",
+    valuesTitle: "Rules we never break",
+    values: [
+      {
+        icon: "handshake",
+        title: "Direct",
+        text: "The traveller and the organizer agree between themselves. The platform takes no commission on requests.",
+      },
+      {
+        icon: "shield-check",
+        title: "Checked",
+        text: "Every tour is moderated, and only people who went on the trip can review it.",
+      },
+      {
+        icon: "mountain",
+        title: "For the regions",
+        text: "Guides from villages and small towns get travellers without middlemen, so the money stays local.",
+      },
+    ],
+    team: {
+      eyebrow: "Team",
+      title: "The people behind Tourricon",
+      lead: "A small team from Bishkek.",
+      advisorsTitle: "Advisors",
+      hiringTitle: "Want to join?",
+      hiringText: "We need people who love the mountains and the product.",
+      hiringCta: "Write to us",
+      card: "Card {n} of {total}",
+      link: {
+        linkedin: "LinkedIn: {name}",
+        telegram: "Telegram: {name}",
+        instagram: "Instagram: {name}",
+        website: "Website: {name}",
+      },
+    },
     howTitle: "How the platform works",
     how: [
       {
@@ -1172,11 +1265,66 @@ export const en: Dict = {
         text: "After the trip, travellers leave reviews and ratings, which makes the choice easier for the next ones.",
       },
     ],
+    roadmap: {
+      eyebrow: "Our route",
+      title: "From base camp to the summit",
+      lead: "What we have done, what we are doing now and where we go next. An item with a date is a promise: we never delete it, even when the plans change.",
+      meterTitle: "Promises kept on time",
+      meter: "{kept} of {total} {word} kept on time",
+      meterHint:
+        "Only items that had a public deadline count: done by the deadline is a plus, late and changed ones are not.",
+      filter: { label: "Show", done: "Done", all: "All", ahead: "Ahead" },
+      inProgressWith: "{status} · {n}%",
+      status: {
+        done: "Done",
+        in_progress: "In progress",
+        planned: "Planned",
+        changed: "Plans changed",
+      },
+      category: {
+        travellers: "Travellers",
+        organizers: "Organizers",
+        expansion: "Expansion",
+        company: "Company",
+      },
+      doneOn: "done {date}",
+      due: "due: {period}",
+      progress: "{n}% done",
+      changedTitle: "Plans changed ({n})",
+      changedWas: "was: {period}",
+      period: { quarter: "Q{n} {year}", half: "H{n} {year}" },
+      summitLabel: "Summit",
+      summit: "Tours across Central Asia, straight from locals",
+      empty: "Nothing to show in this list yet.",
+    },
+    investors: {
+      eyebrow: "Investors and partners",
+      title: "Tourism in Kyrgyzstan is growing. We are building its digital storefront.",
+      text: "Tourricon is building the tour market of Central Asia without middlemen. We are open to talking with early-stage investors.",
+      requestDeck: "Request the deck",
+      writeFounder: "Write to the founder",
+      downloadDeck: "Download the deck",
+      subject: "Tourricon: investor deck request",
+    },
     contactsTitle: "Contacts",
+    contactsHeading: "We reply within a working day",
     contactsText:
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
-    email: "hello@tourricon.kg",
+    contacts: {
+      email: "support@tourricon.app",
+      phone: "+996 505 900 800",
+      street: "Logvinenko Street 55, office 239",
+      cityName: "Bishkek",
+      postalCode: "720040",
+      address: "Logvinenko Street 55, office 239, Bishkek 720040",
+      company: "Highland Haven LLC (ОсОО «Хайленд Хэйвен»)",
+      inn: "INN 02508202610112",
+    },
+    email: "support@tourricon.app",
     emailLabel: "Email",
+    phoneLabel: "Phone",
+    addressLabel: "Office",
+    companyLabel: "Legal entity",
     cityLabel: "City",
     city: "Bishkek, Kyrgyzstan",
     toursCta: "Browse tours",
@@ -1200,8 +1348,8 @@ export const en: Dict = {
         text: "Only travellers who went on a tour with you can leave a review. Good ratings build trust in your tours.",
       },
       {
-        title: "A handy dashboard on your phone",
-        text: "Accept requests, reply to reviews and edit your tours right from your smartphone, wherever you are.",
+        title: "Requests arrive in Telegram",
+        text: "A new request lands in the chat with the bot: accept or decline it with a button, without opening the site. The dashboard works on your phone too.",
       },
       {
         title: "No commission on your tours",
@@ -1253,62 +1401,14 @@ export const en: Dict = {
     draft: "The text is being prepared",
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
-    updated: "Version of 1 October 2026",
+    isDraft: { terms: false, privacy: false },
+    updated: { terms: "Version of 1 November 2026", privacy: "Version of 2 November 2026" },
     contents: "Contents",
-    terms: [
-      {
-        title: "1. General provisions",
-        text: "These terms govern how travellers and tour operators use the Tourricon platform.",
-      },
-      {
-        title: "2. Sign-up and account",
-        text: "Users provide accurate information and are responsible for keeping their password safe.",
-      },
-      {
-        title: "3. Listing tours",
-        text: "Tour operators are responsible for the accuracy of their tour descriptions; tours are moderated before they are published.",
-      },
-      {
-        title: "4. Requests and payment",
-        text: "The platform passes your request to the tour operator; the terms of the tour and the payment are agreed directly between the traveller and the tour operator.",
-      },
-      {
-        title: "5. Reviews",
-        text: "Reviews are left by people who went on the tour; a moderator may hide reviews that break the rules.",
-      },
-      {
-        title: "6. Liability",
-        text: "Tourricon is an information platform and does not organise tours itself.",
-      },
-    ],
-    privacy: [
-      {
-        title: "1. What data we collect",
-        text: "Your name, email, phone number and the details of your requests, which you provide yourself.",
-      },
-      {
-        title: "2. Why we need it",
-        text: "To pass your requests to tour operators, show reviews and keep your account working.",
-      },
-      {
-        title: "3. Who we share it with",
-        text: "Only the tour operator of the tour you sent a request for receives your contacts.",
-      },
-      {
-        title: "4. Storage and protection",
-        text: "Data is stored on secure servers, and access to it is restricted.",
-      },
-      {
-        title: "5. Your rights",
-        text: "You can change your data in your profile or delete your account.",
-      },
-      {
-        title: "6. Contacts",
-        text: "For questions about data processing, write to hello@tourricon.kg.",
-      },
-    ],
+    terms: termsEn,
+    privacy: privacyEn,
   },
   partners: {
+    badge: { brand: "Tourricon partner", gold: "Ad" },
     title: "Our partners",
     all: "All partners",
     rowLabel: "Partner logos",
@@ -1333,7 +1433,7 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Tourricon",
+    copyright: "© 2026 Tourricon · Highland Haven LLC. Built by Zhantai Dan",
     links: {
       tours: "All tours",
       destinations: "Destinations",

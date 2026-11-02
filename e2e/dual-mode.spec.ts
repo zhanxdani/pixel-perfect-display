@@ -64,7 +64,7 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
     await open(page, "/organizer/tours/new");
     await page.locator("#tr-title").fill("Конная прогулка по Суусамыру");
     await page.locator("#tr-price").fill("4500");
-    await page.getByRole("button", { name: "Сохранить черновик" }).click();
+    await page.getByRole("button", { name: "Черновик" }).click();
     await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit$/);
     tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
     // Moderation is the admin's part (covered by the MVP scenario): publish it here.

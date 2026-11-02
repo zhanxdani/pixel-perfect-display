@@ -23,9 +23,18 @@
 
 # Telegram (docs/telegram.md)
 
-- [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/telegram-auth/callback`; copy the Client ID and Client Secret; RS256 stays.
-- [ ] Secrets in Lovable Cloud: `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (random, 32+), `SITE_URL=https://tourricon.app`, `TELEGRAM_ALLOWED_RETURN_ORIGINS=https://tourricon.app,*.lovable.app`.
-- [ ] Apply `supabase/migrations/20261101180000_cc_telegram.sql`; regenerate Supabase types (new profiles columns and functions; a draft of them is already in `src/integrations/supabase/types.ts`).
-- [ ] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` (`verify_jwt = false` in `supabase/config.toml`).
-- [ ] Once: `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"` → `{"bot":…,"webhook":true,"commands":true}`.
+- [ ] BotFather: the bot, its name and avatar; Bot Settings → Login Widget: Allowed URLs `https://tourricon.app` and `https://tourricon.app/auth/telegram/callback`; copy the Client ID and Client Secret; RS256 stays.
+- [x] All six Telegram secret names confirmed configured; values not accessed or displayed.
+- [x] Apply `supabase/migrations/20261101180000_cc_telegram.sql` verbatim as `0027_cc_telegram.sql`; copy verified byte-identical and types regenerated. Settings: bot_username null, site_url https://tourricon.app; telegram_accounts count 0.
+- [x] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` unchanged; deployment tool confirmed all three succeeded. No setup invocation or sign-in flow test requested.
+- [ ] Once: `/admin` → «Telegram-бот» → «Настроить бота» (or `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"`) → `{"bot":…,"webhook":true,"commands":true}`.
 - [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.
+
+# About page (docs/about.md)
+
+- [x] Apply `supabase/migrations/20261101220000_cc_about.sql` verbatim as `0028_cc_about.sql`; SHA-256 matches the original, types regenerated automatically, build OK. Verified one settings row, seven done items, four hidden drafts and no team members; no function deploys.
+- [x] Publish requested for https://tourricon.app; deployment completion is not yet verified.
+- [ ] Apply `supabase/migrations/20261102100000_cc_about_texts.sql` verbatim (the mockup's hero and roadmap texts for the untouched seed rows); Publish.
+- [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
+- [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
+- [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.

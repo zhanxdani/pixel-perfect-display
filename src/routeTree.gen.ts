@@ -38,6 +38,7 @@ import { Route as AccountEsimRouteImport } from './routes/account.esim'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAboutRouteImport } from './routes/admin.about'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
 import { Route as AdminEsimRouteImport } from './routes/admin.esim'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
@@ -88,6 +89,7 @@ import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderat
 import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
+import { Route as AuthTelegramCallbackRouteImport } from './routes/auth.telegram.callback'
 import { Route as ContestsSlugSubmitRouteImport } from './routes/contests.$slug_.submit'
 import { Route as EnAccountIndexRouteImport } from './routes/en.account.index'
 import { Route as EnAccountBookingsRouteImport } from './routes/en.account.bookings'
@@ -282,6 +284,11 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAboutRoute = AdminAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminBookingsRoute = AdminBookingsRouteImport.update({
@@ -532,6 +539,11 @@ const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
   id: '/tours/$tourId',
   path: '/tours/$tourId',
   getParentRoute: () => AdminRoute,
+} as any)
+const AuthTelegramCallbackRoute = AuthTelegramCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthTelegramRoute,
 } as any)
 const ContestsSlugSubmitRoute = ContestsSlugSubmitRouteImport.update({
   id: '/contests/$slug_/submit',
@@ -821,6 +833,7 @@ export interface FileRoutesByFullPath {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -830,7 +843,7 @@ export interface FileRoutesByFullPath {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/auth/telegram': typeof AuthTelegramRoute
+  '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
@@ -869,6 +882,7 @@ export interface FileRoutesByFullPath {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/complete': typeof EnAccountCompleteRoute
@@ -949,6 +963,7 @@ export interface FileRoutesByTo {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -958,7 +973,7 @@ export interface FileRoutesByTo {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/auth/telegram': typeof AuthTelegramRoute
+  '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/esim': typeof EnEsimRoute
@@ -995,6 +1010,7 @@ export interface FileRoutesByTo {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/complete': typeof EnAccountCompleteRoute
@@ -1077,6 +1093,7 @@ export interface FileRoutesById {
   '/account/esim': typeof AccountEsimRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
+  '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/hero': typeof AdminHeroRoute
@@ -1086,7 +1103,7 @@ export interface FileRoutesById {
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/auth/telegram': typeof AuthTelegramRoute
+  '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
@@ -1126,6 +1143,7 @@ export interface FileRoutesById {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug_/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
   '/en/account/complete': typeof EnAccountCompleteRoute
@@ -1210,6 +1228,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1258,6 +1277,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/auth/telegram/callback'
     | '/contests/$slug/submit'
     | '/en/account/bookings'
     | '/en/account/complete'
@@ -1338,6 +1358,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1384,6 +1405,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/auth/telegram/callback'
     | '/contests/$slug/submit'
     | '/en/account/bookings'
     | '/en/account/complete'
@@ -1465,6 +1487,7 @@ export interface FileRouteTypes {
     | '/account/esim'
     | '/account/profile'
     | '/account/reviews'
+    | '/admin/about'
     | '/admin/bookings'
     | '/admin/esim'
     | '/admin/hero'
@@ -1514,6 +1537,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/auth/telegram/callback'
     | '/contests/$slug_/submit'
     | '/en/account/bookings'
     | '/en/account/complete'
@@ -1590,7 +1614,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TicketsRoute: typeof TicketsRoute
-  AuthTelegramRoute: typeof AuthTelegramRoute
+  AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
@@ -1852,6 +1876,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/about': {
+      id: '/admin/about'
+      path: '/about'
+      fullPath: '/admin/about'
+      preLoaderRoute: typeof AdminAboutRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/bookings': {
@@ -2203,6 +2234,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/tours/$tourId'
       preLoaderRoute: typeof AdminToursTourIdRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/auth/telegram/callback': {
+      id: '/auth/telegram/callback'
+      path: '/callback'
+      fullPath: '/auth/telegram/callback'
+      preLoaderRoute: typeof AuthTelegramCallbackRouteImport
+      parentRoute: typeof AuthTelegramRoute
     }
     '/contests/$slug_/submit': {
       id: '/contests/$slug_/submit'
@@ -2583,6 +2621,7 @@ const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
 interface AdminRouteChildren {
+  AdminAboutRoute: typeof AdminAboutRoute
   AdminBookingsRoute: typeof AdminBookingsRoute
   AdminEsimRoute: typeof AdminEsimRoute
   AdminHeroRoute: typeof AdminHeroRoute
@@ -2604,6 +2643,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAboutRoute: AdminAboutRoute,
   AdminBookingsRoute: AdminBookingsRoute,
   AdminEsimRoute: AdminEsimRoute,
   AdminHeroRoute: AdminHeroRoute,
@@ -2663,6 +2703,18 @@ const OrganizerRouteChildren: OrganizerRouteChildren = {
 
 const OrganizerRouteWithChildren = OrganizerRoute._addFileChildren(
   OrganizerRouteChildren,
+)
+
+interface AuthTelegramRouteChildren {
+  AuthTelegramCallbackRoute: typeof AuthTelegramCallbackRoute
+}
+
+const AuthTelegramRouteChildren: AuthTelegramRouteChildren = {
+  AuthTelegramCallbackRoute: AuthTelegramCallbackRoute,
+}
+
+const AuthTelegramRouteWithChildren = AuthTelegramRoute._addFileChildren(
+  AuthTelegramRouteChildren,
 )
 
 interface EnAccountRouteChildren {
@@ -2738,7 +2790,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TicketsRoute: TicketsRoute,
-  AuthTelegramRoute: AuthTelegramRoute,
+  AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,

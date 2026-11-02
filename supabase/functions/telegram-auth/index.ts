@@ -9,6 +9,8 @@
 //
 // Secrets: TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, SITE_URL. Optional:
 // TELEGRAM_ALLOWED_RETURN_ORIGINS (comma-separated; «*.lovable.app» allowed),
+// TELEGRAM_REDIRECT_URI (the redirect URI registered in BotFather; by default
+// <SITE_URL>/auth/telegram/callback, a route of the site that forwards here),
 // TELEGRAM_OAUTH_URL (tests: a stand-in for https://oauth.telegram.org).
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY come from Supabase.
 // The bot token is not needed here. Nothing from the person is logged.
@@ -177,7 +179,9 @@ function tooMany(ip: string) {
 
 /* ---------------- /start ---------------- */
 
-const callbackUrl = () => `${SUPABASE_URL}/functions/v1/telegram-auth/callback`;
+// Registered in BotFather exactly like this: on the site's domain, so the consent screen names it.
+const callbackUrl = () =>
+  env("TELEGRAM_REDIRECT_URI").trim() || `${SITE_URL}/auth/telegram/callback`;
 
 async function start(req: Request) {
   if (!CLIENT_ID || !CLIENT_SECRET) return json(503, { error: "not_configured" });
@@ -247,27 +251,62 @@ async function jwks(): Promise<Jwk[]> {
   return jwksCache.keys;
 }
 
+/** The code for the tokens: Basic auth as the docs show; the secret in the body if Telegram wants it that way. */
 async function exchangeCode(code: string, verifier: string): Promise<string> {
-  const res = await fetch(`${OAUTH_URL}/token`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-      authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}`,
-    },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: callbackUrl(),
-      client_id: CLIENT_ID,
-      code_verifier: verifier,
-    }),
-  });
-  const data = (await res.json().catch(() => ({}))) as { id_token?: string };
-  if (!res.ok || typeof data.id_token !== "string") throw new OidcError("token_exchange");
+  const params = {
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: callbackUrl(),
+    client_id: CLIENT_ID,
+    code_verifier: verifier,
+  };
+  const request = (auth: "basic" | "post") =>
+    fetch(`${OAUTH_URL}/token`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        ...(auth === "basic"
+          ? { authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}` }
+          : {}),
+      },
+      body: new URLSearchParams(
+        auth === "basic" ? params : { ...params, client_secret: CLIENT_SECRET },
+      ),
+    });
+  let res = await request("basic");
+  let data = (await res.json().catch(() => ({}))) as {
+    id_token?: string;
+    error?: string;
+    error_description?: string;
+  };
+  if ((!res.ok || !data.id_token) && data.error === "invalid_client") {
+    res = await request("post");
+    data = (await res.json().catch(() => ({}))) as typeof data;
+  }
+  if (!res.ok || typeof data.id_token !== "string") {
+    // Telegram's answer, never the secret: the log tells why the exchange failed.
+    throw new OidcError(
+      "token_exchange",
+      `${res.status} ${data.error ?? "no id_token"}${data.error_description ? ` ${data.error_description}` : ""}`,
+    );
+  }
   return data.id_token;
 }
 
 const syntheticEmail = (telegramId: number) => `tg${telegramId}@${SYNTHETIC_DOMAIN}`;
+
+/**
+ * The Telegram user id from the claims: `id` (a number or a string). Never
+ * `sub`: that is Telegram's own 19-digit OIDC subject, too big for a bigint
+ * and not the id the Bot API sees.
+ */
+function telegramIdOf(claims: IdTokenClaims): number {
+  const raw = claims.id === undefined || claims.id === null ? "" : String(claims.id).trim();
+  if (!/^[1-9]\d{0,17}$/.test(raw)) {
+    throw new OidcError("token_subject", `id=${raw || "missing"} sub=${String(claims.sub)}`);
+  }
+  return Number(raw);
+}
 
 /** The account of this Telegram id, or a new one; the user's id either way. */
 async function resolveUser(
@@ -373,8 +412,7 @@ async function callback(req: Request) {
       audience: CLIENT_ID,
       nonce: request.nonce,
     });
-    const telegramId = typeof claims.id === "number" ? claims.id : Number(claims.sub);
-    if (!Number.isFinite(telegramId) || telegramId <= 0) throw new OidcError("token_subject");
+    const telegramId = telegramIdOf(claims);
 
     const userId = await resolveUser(telegramId, claims, request);
     const signIn = (await rpc("telegram_sign_in", {
@@ -408,11 +446,14 @@ async function callback(req: Request) {
   } catch (e) {
     const code = e instanceof OidcError ? e.code : "failed";
     const detail =
-      e instanceof OidcError && e.message !== e.code ? `: ${e.message.slice(0, 200)}` : "";
+      e instanceof OidcError
+        ? e.message !== e.code
+          ? `: ${e.message.slice(0, 200)}`
+          : ""
+        : `: ${e instanceof Error ? e.message.slice(0, 200) : "error"}`;
     console.error(`[telegram-auth] ${code}${detail}`);
-    return fail(
-      code === "other_account" ? "other_account" : code.startsWith("token_") ? "token" : code,
-    );
+    // The page shows a friendly text and this code, so a failure can be named without the logs.
+    return fail(code);
   }
 }
 

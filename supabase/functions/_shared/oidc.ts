@@ -11,7 +11,8 @@ export type IdTokenClaims = {
   iat: number;
   exp: number;
   nonce?: string;
-  id?: number;
+  /** The Telegram user id (the `profile` scope); `sub` is a separate 19-digit OIDC subject. */
+  id?: number | string;
   name?: string;
   given_name?: string;
   family_name?: string;
@@ -29,7 +30,7 @@ export const base64url = (bytes: Uint8Array) => {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
-export const fromBase64url = (s: string): Uint8Array => {
+export const fromBase64url = (s: string) => {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4);
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 };
@@ -124,12 +125,16 @@ export async function verifyIdToken(
   if (!ok) throw new OidcError("token_signature");
 
   const now = expect.now ?? Math.floor(Date.now() / 1000);
-  if (claims.iss !== expect.issuer) throw new OidcError("token_issuer");
-  const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!aud.includes(expect.audience)) throw new OidcError("token_audience");
-  if (typeof claims.exp !== "number" || claims.exp < now - 60) throw new OidcError("token_expired");
-  if (!claims.nonce || !timingSafeEqual(String(claims.nonce), expect.nonce))
+  if (claims.iss !== expect.issuer)
+    throw new OidcError("token_issuer", `iss=${String(claims.iss)}`);
+  const aud = (Array.isArray(claims.aud) ? claims.aud : [claims.aud]).map((a) => String(a));
+  if (!aud.includes(expect.audience)) throw new OidcError("token_audience", `aud=${aud.join(",")}`);
+  if (typeof claims.exp !== "number" || claims.exp < now - 60) {
+    throw new OidcError("token_expired", `exp=${String(claims.exp)} now=${now}`);
+  }
+  if (!claims.nonce || !timingSafeEqual(String(claims.nonce), expect.nonce)) {
     throw new OidcError("token_nonce");
+  }
   if (!claims.sub) throw new OidcError("token_subject");
   return claims;
 }

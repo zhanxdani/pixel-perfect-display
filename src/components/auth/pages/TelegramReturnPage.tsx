@@ -23,6 +23,7 @@ export function TelegramReturnPage() {
   );
   const [stage, setStage] = useState<Stage>("working");
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const verified = useRef(false);
   const sent = useRef(false);
 
@@ -35,6 +36,7 @@ export function TelegramReturnPage() {
     }
     if (ret.error) {
       setError(errorText(ret.error, t));
+      setCode(ret.error);
       setStage("error");
       return;
     }
@@ -51,6 +53,7 @@ export function TelegramReturnPage() {
     void finishTelegramSignIn(ret.tokenHash).then((ok) => {
       if (!ok) {
         setError(t.errors.expired);
+        setCode("verify");
         setStage("error");
       }
     });
@@ -86,6 +89,11 @@ export function TelegramReturnPage() {
           <p role="alert" className="text-[17px] text-foreground">
             {error}
           </p>
+          {code ? (
+            <p className="text-[13px] text-muted-foreground">
+              {t.errorCode}: <code>{code}</code>
+            </p>
+          ) : null}
           <Link
             to={routeTo(lang, "/login")}
             className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
@@ -114,6 +122,7 @@ function errorText(code: string, t: ReturnType<typeof useT>["auth"]["telegram"])
     case "cancelled":
       return t.cancelled;
     case "expired":
+    case "verify":
       return t.errors.expired;
     case "other_account":
       return t.errors.otherAccount;

@@ -1,0 +1,35 @@
+Copyright © 2026 Zhantai Daniiarov (Жантай Данияров). All rights reserved.
+Все права защищены.
+
+This repository contains the source code, database schema, migrations,
+server functions, interface texts, design and other materials of the
+Tourricon service (https://tourricon.app) (the "Software"). The Software
+was created by Zhantai Daniiarov, founder and principal developer of
+Tourricon, who holds the exclusive rights to it as its author.
+
+Highland Haven LLC (ОсОО «Хайленд Хэйвен», Bishkek, Kyrgyz Republic)
+operates the Tourricon service using the Software under a licence
+agreement with the author. The terms of that agreement, including the
+scope of the licence and any future assignment, are set out in the
+agreement itself, not in this notice.
+
+The Software is NOT open source. Its presence in a public or shared
+repository, including GitHub, serves the development, hosting and
+deployment of Tourricon only and does not grant any licence, express or
+implied, to anyone else.
+
+Without the prior written permission of the author you may not: copy,
+clone, fork, download for reuse, modify, translate, merge, publish,
+distribute, sublicense, sell or otherwise use the Software or any part of
+it, create derivative works from it, or use it to build or operate
+another product or service.
+
+Third-party libraries and components included in or used by the Software
+remain subject to their own licences, which do not extend to the Software
+itself.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. The author
+reserves the right to pursue any infringement under the law of the Kyrgyz
+Republic and applicable international treaties.
+
+Contact: support@tourricon.app
