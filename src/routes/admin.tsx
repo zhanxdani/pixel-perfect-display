@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import {
   BookOpen,
+  Clapperboard,
   ClipboardCheck,
   Handshake,
   History,
@@ -49,6 +50,7 @@ const items = [
   { to: "/admin/hero", label: t.hero, icon: PanelsTopLeft, exact: false },
   { to: "/admin/partners", label: t.partners, icon: Handshake, exact: false },
   { to: "/admin/about", label: t.about, icon: Info, exact: false },
+  { to: "/admin/tutorials", label: t.tutorials, icon: Clapperboard, exact: false },
   { to: "/admin/esim", label: t.esim, icon: Smartphone, exact: false },
   { to: "/admin/log", label: t.log, icon: History, exact: false },
 ] as const;

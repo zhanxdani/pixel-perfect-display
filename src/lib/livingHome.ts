@@ -512,7 +512,7 @@ export async function checkVideoFile(file: File, format: "mp4" | "webm"): Promis
 }
 
 /** The MP4's video codec by its sample entry: 'avc1' (H.264) or 'hvc1'/'hev1' (HEVC). */
-async function mp4Codec(file: File): Promise<"h264" | "hevc" | "unknown"> {
+export async function mp4Codec(file: File): Promise<"h264" | "hevc" | "unknown"> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const find = (tag: string) => {
     const [a, b, c, d] = [...tag].map((ch) => ch.charCodeAt(0));
@@ -693,7 +693,7 @@ const publicUrl = (path: string) =>
  */
 export async function uploadSiteMedia(
   file: Blob,
-  folder: "hero" | "categories" | "partners" | "esim" | "about",
+  folder: "hero" | "categories" | "partners" | "esim" | "about" | "tutorials",
   onProgress: (percent: number) => void = () => {},
 ): Promise<string> {
   const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;

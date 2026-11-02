@@ -87,7 +87,7 @@ const TRANSLATED_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
-  /^\/(about|for-organizers|terms|privacy)\/?$/,
+  /^\/(about|for-organizers|terms|privacy|tutorials)\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
   /^\/(esim|tickets)\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile))?\/?$/,

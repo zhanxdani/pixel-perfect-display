@@ -1,9 +1,0 @@
-node_modules/
-out/
-recordings/*
-!recordings/*.events.json
-public/fonts/
-public/music/*
-!public/music/.gitkeep
-public/recordings/
-public/sfx/
