@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PartnerPicture } from "@/components/partners/PartnerPicture";
 import { ArrowRight } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { PartnerLinks } from "@/components/partners/PartnerLinks";
@@ -46,15 +47,9 @@ function PartnerCard({ partner: p }: { partner: Partner }) {
         params={{ slug: p.slug }}
         tabIndex={-1}
         aria-hidden
-        className="flex h-28 items-center justify-center rounded-[12px] bg-background px-6 py-4"
+        className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[12px] border border-border bg-background"
       >
-        <img
-          src={p.logo_url}
-          alt={p.name}
-          loading="lazy"
-          decoding="async"
-          className="max-h-full max-w-full object-contain"
-        />
+        <PartnerPicture src={p.logo_url} alt={p.name} logoClassName="p-5" />
       </Link>
       <h2 className="mt-5 text-[19px] font-bold leading-snug text-foreground">
         <Link
