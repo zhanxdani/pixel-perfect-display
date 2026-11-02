@@ -427,7 +427,7 @@ test("phone: an opened category's ring turns grey and stays so; «Новое»; 
 test.describe("home hero video", () => {
   test.afterAll(resetHero);
 
-  test("the poster first, then the video; its button pauses it; Save-Data gets the poster only", async ({
+  test("the poster first, then the video; its button pauses it; Save-Data gets the poster only; phones play it too", async ({
     page,
     browser,
   }) => {
@@ -518,5 +518,27 @@ test.describe("home hero video", () => {
     await still.waitForTimeout(1000);
     await expect(still.locator("section video")).toHaveCount(0);
     await calm.close();
+
+    // A phone, with a photo for phones: the same video plays there; the phone photo is
+    // its poster (shown while it loads), not a replacement.
+    sql(
+      `update public.site_hero_media set mobile_image_url = '/demo/kyrgyzstan.jpg?phone' where is_active`,
+    );
+    const phoneContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      locale: "ru-RU",
+    });
+    const phone = await phoneContext.newPage();
+    await setUp(phone);
+    await open(phone, "/");
+    const phoneVideo = phone.locator("section video");
+    await expect(phoneVideo).toHaveAttribute("poster", /kyrgyzstan\.jpg\?phone/);
+    await expect
+      .poll(() => phoneVideo.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0))
+      .toBe(true);
+    await expect(phone.getByRole("button", { name: "Остановить видео" })).toBeVisible();
+    await phoneContext.close();
   });
 });

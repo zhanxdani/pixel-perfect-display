@@ -1,4 +1,4 @@
--- Tests for the «О нас» page: supabase/migrations/20261101220000_cc_about.sql
+-- Tests for the «О нас» page: drizzle/migrations/0028_cc_about.sql
 -- (docs/about.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_about_test.sql

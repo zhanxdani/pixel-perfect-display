@@ -17,8 +17,8 @@ import {
  * «Подключите Telegram» (docs/telegram.md): the link of the account (sign in
  * through Telegram once) and the bot's chat (open t.me/<bot>?start=<token>
  * and press Start). Polls the status while the person is away at Telegram
- * and turns green when the bot can write. Used by the profile page and by
- * the organizer's onboarding and tour editor.
+ * and turns green when the bot can write. Used by the profile page, the
+ * organizer's onboarding and the «Подключите Telegram» window.
  */
 export function TelegramConnect({
   returnTo,
