@@ -12,6 +12,8 @@ export type ActiveMode = "tourist" | "organizer";
 export type Profile = {
   id: string;
   is_admin: boolean;
+  /** Moderator (docs/moderators.md); false until the migration adds the column. */
+  is_moderator: boolean;
   active_mode: ActiveMode;
   /** Id of the user's organizer profile, or null — the user is an organizer iff set. */
   organizer_id: string | null;
@@ -80,15 +82,43 @@ export function safeRedirect(value: unknown): string | undefined {
   return value;
 }
 
+const PROFILE_COLUMNS =
+  "id, is_admin, active_mode, name, avatar_url, phone, status, username, first_name, last_name, profile_completed_at";
+
+type ProfileRow = Omit<Profile, "organizer_id" | "is_moderator" | "active_mode"> & {
+  active_mode: string;
+  is_moderator?: boolean | null;
+};
+
+/**
+ * The profile row with is_moderator. Before the moderators migration the
+ * column does not exist (42703): the row is read again without it and the
+ * user is not a moderator — sign-in keeps working.
+ */
+async function selectProfile(userId: string) {
+  const from = () =>
+    supabase.from("profiles") as unknown as {
+      select: (columns: string) => {
+        eq: (
+          column: string,
+          value: string,
+        ) => {
+          maybeSingle: () => Promise<{ data: ProfileRow | null; error: { code?: string } | null }>;
+        };
+      };
+    };
+  const full = await from()
+    .select(`${PROFILE_COLUMNS}, is_moderator`)
+    .eq("id", userId)
+    .maybeSingle();
+  if (full.error?.code !== "42703") return full;
+  const res = await from().select(PROFILE_COLUMNS).eq("id", userId).maybeSingle();
+  return { ...res, data: res.data ? { ...res.data, is_moderator: false } : res.data };
+}
+
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   const [profileRes, orgRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(
-        "id, is_admin, active_mode, name, avatar_url, phone, status, username, first_name, last_name, profile_completed_at",
-      )
-      .eq("id", userId)
-      .maybeSingle(),
+    selectProfile(userId),
     supabase.rpc("current_organizer_id"),
   ]);
   if (profileRes.error || !profileRes.data) {
@@ -98,6 +128,7 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const d = profileRes.data;
   return {
     ...d,
+    is_moderator: d.is_moderator === true,
     active_mode: d.active_mode === "organizer" ? "organizer" : "tourist",
     organizer_id: (orgRes.data as string | null) ?? null,
   };

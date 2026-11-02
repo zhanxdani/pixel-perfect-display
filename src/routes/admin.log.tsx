@@ -56,6 +56,10 @@ function LogPage() {
   const page = search.page ?? 1;
   const log = useAuditLog(search);
   const admins = useAuditAdmins();
+  // Actors who are moderators (and not admins): a mark next to their name.
+  const moderators = new Set(
+    (admins.data ?? []).filter((a) => a.is_moderator && !a.is_admin).map((a) => a.id),
+  );
 
   const set = (patch: Partial<Record<keyof Search, string | number | undefined>>) =>
     void navigate({
@@ -85,7 +89,7 @@ function LogPage() {
           allLabel={t.allAdmins}
           options={(admins.data ?? []).map((a) => ({
             value: a.id,
-            label: a.name || a.email || a.id.slice(0, 8),
+            label: `${a.name || a.email || a.id.slice(0, 8)}${a.is_moderator && !a.is_admin ? ` (${t.moderatorMark})` : ""}`,
           }))}
           className="w-[calc(50%-4px)] sm:w-56"
         />
@@ -139,6 +143,11 @@ function LogPage() {
                       <td className={table.td}>
                         <p className="whitespace-nowrap font-semibold text-foreground">
                           {e.admin_name || e.admin_email || "—"}
+                          {moderators.has(e.admin_id ?? "") ? (
+                            <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                              {t.moderatorMark}
+                            </span>
+                          ) : null}
                         </p>
                         {e.admin_name && e.admin_email ? (
                           <p className="text-[13px] text-muted-foreground">{e.admin_email}</p>
@@ -231,6 +240,7 @@ const fieldLabels: Record<string, string> = {
   comment: "комментарий",
   role: "роль",
   is_admin: "администратор",
+  is_moderator: "модератор",
   deleted: "удалён",
   edited_after_review: "изменён после модерации",
   name_ru: "название",

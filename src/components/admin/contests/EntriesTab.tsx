@@ -35,6 +35,8 @@ import {
   useSetJuryScore,
   type AdminContest,
 } from "@/lib/contestsAdmin";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import type { AdminContestEntry, ContestEntryStatus } from "@/types/contests";
 
@@ -55,6 +57,8 @@ const value = (e: AdminContestEntry, k: SortKey) =>
 
 /** Every entry: counters, the jury score inline, pin, disqualify, restore, annul likes. */
 export function EntriesTab({ contest }: { contest: AdminContest }) {
+  // Pinning is curation: admins only (docs/moderators.md).
+  const canPin = isAdminProfile(useAuth().profile);
   const entries = useAdminContestEntries(contest.id);
   const moderate = useModerateEntry();
   const annul = useAnnulVotes();
@@ -210,7 +214,7 @@ export function EntriesTab({ contest }: { contest: AdminContest }) {
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-[220px]">
-                          {e.status === "approved" ? (
+                          {e.status === "approved" && canPin ? (
                             <DropdownMenuItem
                               onSelect={() => act(e, e.is_pinned ? "unpin" : "pin")}
                             >

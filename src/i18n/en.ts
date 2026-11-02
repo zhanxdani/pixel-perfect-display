@@ -34,6 +34,7 @@ export const en: Dict = {
     logout: "Sign out",
     userMenu: "User menu",
     adminPanel: "Admin panel",
+    moderatorPanel: "Moderation",
     becomeOrganizer: "Become a tour operator",
     toOrganizerMode: "Tour operator mode",
     toTouristMode: "Traveller mode",

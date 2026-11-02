@@ -398,9 +398,10 @@ export function useAdminEsimOrders(filter: AdminEsimFilter, search: string) {
 }
 
 /** Orders that wait for an admin: the admin menu's counter. */
-export function useAdminEsimWaiting() {
+export function useAdminEsimWaiting(enabled = true) {
   return useQuery({
     queryKey: [...adminEsimKey, "waiting"],
+    enabled,
     queryFn: () => rpc<number>("admin_esim_waiting"),
     refetchInterval: 60_000,
   });

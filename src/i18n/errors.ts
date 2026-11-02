@@ -191,6 +191,9 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   partner_invalid_slug: "The page address: Latin letters, digits and dashes, up to 60 characters.",
   partner_slug_taken: "This page address is already taken.",
   partner_invalid_order: "The list of partners has changed. Refresh the page.",
+  moderator_only: "Moderators and admins only.",
+  moderator_target_forbidden:
+    "A moderator cannot change the status of an admin or another moderator.",
   tutorial_invalid_data: "Nothing to save.",
   tutorial_not_found: "Video guide not found.",
   tutorial_invalid_title: "Enter a title of 1 to 120 characters.",
@@ -242,6 +245,9 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
  * admin panel are Russian only; a code missing here shows the Russian text.
  */
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
+  moderator_only: "Модераторлор жана администраторлор үчүн гана.",
+  moderator_target_forbidden:
+    "Модератор администратордун же башка модератордун абалын өзгөртө албайт.",
   auth_required: "Сайтка кириңиз.",
   account_blocked: "Аккаунтуңуз бөгөттөлгөн.",
   invalid_language: "Белгисиз тил.",

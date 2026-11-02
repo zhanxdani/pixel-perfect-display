@@ -35,6 +35,7 @@ export const ky: Dict = {
     logout: "Чыгуу",
     userMenu: "Колдонуучунун менюсу",
     adminPanel: "Админ-панель",
+    moderatorPanel: "Модерация",
     becomeOrganizer: "Уюштуруучу болуу",
     toOrganizerMode: "Уюштуруучу режими",
     toTouristMode: "Саякатчы режими",

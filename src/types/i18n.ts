@@ -373,6 +373,8 @@ export type DbErrorCode =
   | "partner_invalid_slug"
   | "partner_slug_taken"
   | "partner_invalid_order"
+  | "moderator_only"
+  | "moderator_target_forbidden"
   | "tutorial_invalid_data"
   | "tutorial_not_found"
   | "tutorial_invalid_title"

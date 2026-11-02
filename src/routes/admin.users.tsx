@@ -1,5 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, Loader2, MoreHorizontal, ShieldCheck, ShieldOff, UserCog } from "lucide-react";
+import {
+  Ban,
+  Loader2,
+  MoreHorizontal,
+  ShieldCheck,
+  ShieldOff,
+  UserCheck,
+  UserCog,
+  UserMinus,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   AdminPageHeader,
@@ -34,26 +43,31 @@ import {
   formatDate,
   formatDateTime,
   PAGE_SIZE,
-  USER_ROLES,
+  USER_FILTER_ROLES,
   USER_STATUSES,
   useAdminUsers,
   useSetAdmin,
+  useSetModerator,
   useSetUserStatus,
   type AdminUser,
+  type UserFilterRole,
   type UserStatus,
 } from "@/lib/admin";
-import { useAuth, type UserRole } from "@/lib/auth";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 
-type Search = { q?: string; role?: UserRole; status?: UserStatus; page?: number };
+type Search = { q?: string; role?: UserFilterRole; status?: UserStatus; page?: number };
 
 export const Route = createFileRoute("/admin/users")({
   head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
-    ...(USER_ROLES.includes(s["role"] as UserRole) ? { role: s["role"] as UserRole } : {}),
+    ...(USER_FILTER_ROLES.includes(s["role"] as UserFilterRole)
+      ? { role: s["role"] as UserFilterRole }
+      : {}),
     ...(USER_STATUSES.includes(s["status"] as UserStatus)
       ? { status: s["status"] as UserStatus }
       : {}),
@@ -68,11 +82,15 @@ const cols = t.columns;
 function UsersPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { user: me } = useAuth();
+  const { user: me, profile } = useAuth();
+  // Admins manage roles and anyone's status; moderators only block ordinary
+  // users, with a reason (docs/moderators.md).
+  const viewerAdmin = isAdminProfile(profile);
   const page = search.page ?? 1;
   const users = useAdminUsers(search);
   const [statusFor, setStatusFor] = useState<AdminUser | null>(null);
   const [roleFor, setRoleFor] = useState<AdminUser | null>(null);
+  const [moderatorFor, setModeratorFor] = useState<AdminUser | null>(null);
 
   /** Change filters (back to the first page) or the page. */
   const set = (patch: Partial<Record<keyof Search, string | number | undefined>>) =>
@@ -81,7 +99,7 @@ function UsersPage() {
         const merged = { ...prev, page: undefined, ...patch };
         const next: Search = {};
         if (merged.q) next.q = String(merged.q);
-        if (merged.role) next.role = merged.role as UserRole;
+        if (merged.role) next.role = merged.role as UserFilterRole;
         if (merged.status) next.status = merged.status as UserStatus;
         if (typeof merged.page === "number" && merged.page > 1) next.page = merged.page;
         return next;
@@ -107,7 +125,7 @@ function UsersPage() {
           value={search.role}
           onChange={(role) => set({ role })}
           allLabel={t.allTypes}
-          options={USER_ROLES.map((r) => ({ value: r, label: t.typesPlural[r] }))}
+          options={USER_FILTER_ROLES.map((r) => ({ value: r, label: t.typesPlural[r] }))}
           className="w-[calc(50%-4px)] sm:w-48"
         />
         <SelectField
@@ -169,8 +187,10 @@ function UsersPage() {
                       key={u.id}
                       user={u}
                       isMe={u.id === me?.id}
+                      viewerAdmin={viewerAdmin}
                       onStatus={() => setStatusFor(u)}
                       onRole={() => setRoleFor(u)}
+                      onModerator={() => setModeratorFor(u)}
                     />
                   ))
                 )}
@@ -187,8 +207,13 @@ function UsersPage() {
         </>
       )}
 
-      <StatusDialog user={statusFor} onClose={() => setStatusFor(null)} />
+      <StatusDialog
+        user={statusFor}
+        requireReason={!viewerAdmin}
+        onClose={() => setStatusFor(null)}
+      />
       <AdminDialog user={roleFor} onClose={() => setRoleFor(null)} />
+      <ModeratorDialog user={moderatorFor} onClose={() => setModeratorFor(null)} />
     </div>
   );
 }
@@ -198,15 +223,27 @@ const displayName = (u: AdminUser) => u.name?.trim() || u.email || t.noName;
 function UserRow({
   user: u,
   isMe,
+  viewerAdmin,
   onStatus,
   onRole,
+  onModerator,
 }: {
   user: AdminUser;
   isMe: boolean;
+  viewerAdmin: boolean;
   onStatus: () => void;
   onRole: () => void;
+  onModerator: () => void;
 }) {
   const blocked = u.status === "blocked";
+  const isAdmin = u.role === "admin";
+  const isModerator = !!u.is_moderator;
+  // What the viewer may do with this row: roles are the admin's; a moderator
+  // blocks only people who are neither admins nor moderators.
+  const canRoles = viewerAdmin;
+  const canModeratorRole = viewerAdmin && !isAdmin;
+  const canStatus = viewerAdmin || (!isAdmin && !isModerator);
+  const hasActions = !isMe && (canRoles || canModeratorRole || canStatus);
   return (
     <tr className={table.row}>
       <td className={table.td}>
@@ -231,9 +268,17 @@ function UserRow({
           <span className="whitespace-nowrap text-[14px] text-foreground">
             {u.organizer_id ? t.types.both : t.types.tourist}
           </span>
-          {u.role === "admin" ? (
+          {isAdmin ? (
             <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-primary">
               {t.adminBadge}
+            </span>
+          ) : null}
+          {isModerator ? (
+            <span
+              className="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-primary"
+              data-testid="moderator-badge"
+            >
+              {t.moderatorBadge}
             </span>
           ) : null}
         </div>
@@ -250,32 +295,42 @@ function UserRow({
       <td className={cn(table.td, "text-right")}>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
-            disabled={isMe}
+            disabled={!hasActions}
             aria-label={t.actions}
-            title={isMe ? t.you : t.actions}
+            title={isMe ? t.you : hasActions ? t.actions : t.noActions}
             className="inline-flex h-10 w-10 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:opacity-40"
           >
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[200px]">
-            <DropdownMenuItem onSelect={onRole} className="gap-2 text-[14px]">
-              {u.role === "admin" ? (
-                <ShieldOff className="h-4 w-4" />
-              ) : (
-                <UserCog className="h-4 w-4" />
-              )}
-              {u.role === "admin" ? t.revokeAdmin : t.makeAdmin}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={onStatus}
-              className={cn(
-                "gap-2 text-[14px]",
-                !blocked && "text-destructive focus:text-destructive",
-              )}
-            >
-              {blocked ? <ShieldCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
-              {blocked ? t.unblock : t.block}
-            </DropdownMenuItem>
+          <DropdownMenuContent align="end" className="min-w-[220px]">
+            {canRoles ? (
+              <DropdownMenuItem onSelect={onRole} className="gap-2 text-[14px]">
+                {isAdmin ? <ShieldOff className="h-4 w-4" /> : <UserCog className="h-4 w-4" />}
+                {isAdmin ? t.revokeAdmin : t.makeAdmin}
+              </DropdownMenuItem>
+            ) : null}
+            {canModeratorRole ? (
+              <DropdownMenuItem onSelect={onModerator} className="gap-2 text-[14px]">
+                {isModerator ? (
+                  <UserMinus className="h-4 w-4" />
+                ) : (
+                  <UserCheck className="h-4 w-4" />
+                )}
+                {isModerator ? t.revokeModerator : t.makeModerator}
+              </DropdownMenuItem>
+            ) : null}
+            {canStatus ? (
+              <DropdownMenuItem
+                onSelect={onStatus}
+                className={cn(
+                  "gap-2 text-[14px]",
+                  !blocked && "text-destructive focus:text-destructive",
+                )}
+              >
+                {blocked ? <ShieldCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                {blocked ? t.unblock : t.block}
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </td>
@@ -295,12 +350,22 @@ function useLastUser(user: AdminUser | null) {
   return user ?? last;
 }
 
-function StatusDialog({ user: open, onClose }: { user: AdminUser | null; onClose: () => void }) {
+function StatusDialog({
+  user: open,
+  requireReason,
+  onClose,
+}: {
+  user: AdminUser | null;
+  /** A moderator always gives a reason (the database insists too). */
+  requireReason: boolean;
+  onClose: () => void;
+}) {
   const user = useLastUser(open);
   const setStatus = useSetUserStatus();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const blocking = user?.status !== "blocked";
+  const askReason = blocking || requireReason;
 
   useEffect(() => {
     if (open) {
@@ -312,17 +377,22 @@ function StatusDialog({ user: open, onClose }: { user: AdminUser | null; onClose
   const confirm = () => {
     if (!user) return;
     setError(null);
+    if (requireReason && !reason.trim()) {
+      setError(t.blockReasonRequired);
+      return;
+    }
     setStatus.mutate(
       {
         id: user.id,
         status: blocking ? "blocked" : "active",
-        ...(blocking && reason.trim() ? { reason: reason.trim() } : {}),
+        ...(askReason && reason.trim() ? { reason: reason.trim() } : {}),
       },
       { onSuccess: onClose, onError: (e) => setError(adminErrorMessage(e)) },
     );
   };
 
   const name = user ? displayName(user) : "";
+  const blockText = user?.organizer_id ? t.blockTextOrganizer : t.blockText;
   return (
     <AlertDialog open={!!open} onOpenChange={(v) => !v && !setStatus.isPending && onClose()}>
       <AlertDialogContent className="max-w-[460px] rounded-[16px]">
@@ -331,21 +401,27 @@ function StatusDialog({ user: open, onClose }: { user: AdminUser | null; onClose
             {blocking ? t.blockTitle : t.unblockTitle}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-[15px]">
-            {(blocking ? t.blockText : t.unblockText).replace("{name}", name)}
+            {(blocking ? blockText : t.unblockText).replace("{name}", name)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? <FormAlert>{error}</FormAlert> : null}
-        {blocking ? (
+        {askReason ? (
           <label className="flex flex-col gap-1.5">
-            <span className="text-[14px] font-semibold text-foreground">{t.blockReason}</span>
+            <span className="text-[14px] font-semibold text-foreground">
+              {t.blockReason}
+              {requireReason ? " *" : ""}
+            </span>
             <textarea
               rows={2}
               maxLength={500}
+              required={requireReason}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               className="w-full resize-y rounded-[10px] border border-input bg-card px-3 py-2 text-[15px] text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
             />
-            <span className="text-[13px] text-muted-foreground">{t.blockReasonHint}</span>
+            <span className="text-[13px] text-muted-foreground">
+              {requireReason ? t.blockReasonRequiredHint : t.blockReasonHint}
+            </span>
           </label>
         ) : null}
         <AlertDialogFooter className="gap-2 sm:gap-2">
@@ -427,6 +503,66 @@ function AdminDialog({ user: open, onClose }: { user: AdminUser | null; onClose:
           >
             {setAdmin.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {granting ? t.makeAdmin : t.revokeAdmin}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** «Сделать модератором» / «Снять модератора» (docs/moderators.md), built like AdminDialog. */
+function ModeratorDialog({ user: open, onClose }: { user: AdminUser | null; onClose: () => void }) {
+  const user = useLastUser(open);
+  const setModerator = useSetModerator();
+  const [error, setError] = useState<string | null>(null);
+  const granting = !user?.is_moderator;
+
+  useEffect(() => {
+    if (open) setError(null);
+  }, [open]);
+
+  const confirm = () => {
+    if (!user) return;
+    setError(null);
+    setModerator.mutate(
+      { id: user.id, value: granting },
+      { onSuccess: onClose, onError: (e) => setError(adminErrorMessage(e)) },
+    );
+  };
+
+  const name = user ? displayName(user) : "";
+  return (
+    <AlertDialog open={!!open} onOpenChange={(v) => !v && !setModerator.isPending && onClose()}>
+      <AlertDialogContent className="max-w-[500px] rounded-[16px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[20px]">
+            {granting ? t.makeModeratorTitle : t.revokeModeratorTitle}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[15px]">
+            {(granting ? t.makeModeratorText : t.revokeModeratorText).replace("{name}", name)}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error ? <FormAlert>{error}</FormAlert> : null}
+        <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogCancel
+            disabled={setModerator.isPending}
+            className="h-10 rounded-[10px] px-4 text-[14px] font-semibold"
+          >
+            {t.cancel}
+          </AlertDialogCancel>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={setModerator.isPending}
+            className={cn(
+              buttonBase,
+              granting
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+            )}
+          >
+            {setModerator.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {granting ? t.makeModerator : t.revokeModerator}
           </button>
         </AlertDialogFooter>
       </AlertDialogContent>

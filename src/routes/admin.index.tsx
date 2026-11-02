@@ -1,11 +1,13 @@
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
-import { Flag, Inbox, Map, MessageSquareText, Users } from "lucide-react";
+import { Flag, Inbox, Map, MessageSquareText, Trophy, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { useAdminStats } from "@/lib/admin";
+import { useAdminStats, useModeratorQueue } from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { StatsSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -18,6 +20,82 @@ export const Route = createFileRoute("/admin/")({
 const t = ru.admin.overview;
 
 function OverviewPage() {
+  const { profile } = useAuth();
+  return isAdminProfile(profile) ? <AdminOverview /> : <ModeratorOverview />;
+}
+
+/**
+ * The moderator's overview (docs/moderators.md): the queues only — no
+ * bookings, no user totals, no Telegram setup; each card opens its screen.
+ */
+function ModeratorOverview() {
+  const m = ru.admin.moderatorOverview;
+  const queue = useModeratorQueue();
+  if (queue.isPending) return <StatsSkeleton />;
+  if (queue.isError || !queue.data) return <ErrorBlock onRetry={() => void queue.refetch()} />;
+  const q = queue.data;
+  const total =
+    q.pending_tours +
+    q.edited_tours +
+    q.reports_new +
+    q.contest_entries_pending +
+    q.contest_comments_pending +
+    q.contest_reports_new;
+  return (
+    <div>
+      <AdminPageHeader title={m.title} />
+      <p className="mb-4 text-[14px] text-muted-foreground">{total === 0 ? m.empty : m.hint}</p>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="moderator-overview">
+        <Card title={ru.admin.nav.moderation} icon={Map}>
+          <div className="grid grid-cols-2 gap-1">
+            <Stat
+              label={m.pendingTours}
+              value={q.pending_tours}
+              tone={q.pending_tours > 0 ? "warning" : undefined}
+              link={{ to: "/admin/moderation", search: {} }}
+            />
+            <Stat
+              label={m.editedTours}
+              value={q.edited_tours}
+              link={{ to: "/admin/moderation", search: { edited: true } }}
+            />
+          </div>
+        </Card>
+        <Card title={ru.admin.nav.reviews} icon={Flag}>
+          <Stat
+            label={m.reportsNew}
+            value={q.reports_new}
+            tone={q.reports_new > 0 ? "destructive" : undefined}
+            link={{ to: "/admin/reviews", search: {} }}
+          />
+        </Card>
+        <Card title={ru.admin.nav.contests} icon={Trophy}>
+          <div className="grid grid-cols-3 gap-1">
+            <Stat
+              label={m.contestEntries}
+              value={q.contest_entries_pending}
+              tone={q.contest_entries_pending > 0 ? "warning" : undefined}
+              link={{ to: "/admin/contests", search: {} }}
+            />
+            <Stat
+              label={m.contestComments}
+              value={q.contest_comments_pending}
+              link={{ to: "/admin/contests", search: {} }}
+            />
+            <Stat
+              label={m.contestReports}
+              value={q.contest_reports_new}
+              tone={q.contest_reports_new > 0 ? "destructive" : undefined}
+              link={{ to: "/admin/contests", search: {} }}
+            />
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function AdminOverview() {
   const stats = useAdminStats();
 
   if (stats.isPending) return <StatsSkeleton />;

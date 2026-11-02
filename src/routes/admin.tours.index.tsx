@@ -29,7 +29,9 @@ import {
   type AdminTourRow,
   type AdminTourStatus,
 } from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
 import { formatPrice, useRegions } from "@/lib/organizer";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -73,6 +75,7 @@ function ToursPage() {
   const show = useSetTourHidden();
   const [toHide, setToHide] = useState<TourRef | null>(null);
   const [toDelete, setToDelete] = useState<TourRef | null>(null);
+  const canDelete = isAdminProfile(useAuth().profile);
   const [error, setError] = useState<string | null>(null);
 
   const set = (patch: Partial<Record<keyof Search, string | number | boolean | undefined>>) =>
@@ -207,7 +210,7 @@ function ToursPage() {
                       busy={show.isPending && show.variables?.id === tour.id}
                       onHide={() => setToHide(tour)}
                       onShow={() => showAgain(tour)}
-                      onDelete={() => setToDelete(tour)}
+                      onDelete={canDelete ? () => setToDelete(tour) : undefined}
                     />
                   ))
                 )}
@@ -244,7 +247,8 @@ function TourRow({
   busy: boolean;
   onHide: () => void;
   onShow: () => void;
-  onDelete: () => void;
+  /** Absent for moderators: deleting stays with the admin (docs/moderators.md). */
+  onDelete: (() => void) | undefined;
 }) {
   const status: AdminTourStatus = tour.deleted_at ? "deleted" : (tour.status as AdminTourStatus);
   return (
@@ -331,7 +335,7 @@ function TourRow({
               {t.show}
             </button>
           ) : null}
-          {status !== "deleted" ? (
+          {status !== "deleted" && onDelete ? (
             <button
               type="button"
               onClick={onDelete}

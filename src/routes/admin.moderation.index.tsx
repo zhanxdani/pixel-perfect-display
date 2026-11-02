@@ -10,7 +10,7 @@ import {
 } from "@/components/admin/AdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { formatDateTime, PAGE_SIZE, timeAgo, useAdminStats, useAdminTours } from "@/lib/admin";
+import { formatDateTime, PAGE_SIZE, timeAgo, useAdminTours, useStaffQueue } from "@/lib/admin";
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
@@ -34,7 +34,7 @@ function ModerationPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const page = search.page ?? 1;
-  const stats = useAdminStats().data;
+  const stats = useStaffQueue().data;
   const tours = useAdminTours({
     status: "pending_review",
     ...(search.edited ? { edited: true } : {}),

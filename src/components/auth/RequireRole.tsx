@@ -3,15 +3,17 @@ import { Ban, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { cabinetPath, useAuth } from "@/lib/auth";
+import { isStaff } from "@/lib/staff";
 import { routeTo, useLang, useT } from "@/i18n";
 
 /**
  * Client-side route guard. The session lives in browser storage, so the check
  * runs after hydration: guests go to the sign-in page in the page's language
  * (and come back afterwards), users with another role go to their own
- * cabinet, blocked users see a notice.
+ * cabinet, blocked users see a notice. "moderator" passes admins and
+ * moderators (docs/moderators.md).
  */
-type Need = "user" | "organizer" | "admin";
+type Need = "user" | "organizer" | "admin" | "moderator";
 
 export function RequireRole({ need, children }: { need: Need; children: ReactNode }) {
   const lang = useLang();
@@ -30,6 +32,7 @@ export function RequireRole({ need, children }: { need: Need; children: ReactNod
     !!profile &&
     (need === "user" ||
       (need === "admin" && profile.is_admin) ||
+      (need === "moderator" && isStaff(profile)) ||
       (need === "organizer" && !!profile.organizer_id));
 
   useEffect(() => {

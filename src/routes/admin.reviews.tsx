@@ -34,7 +34,7 @@ import {
   PAGE_SIZE,
   useAdminReports,
   useAdminReviews,
-  useAdminStats,
+  useStaffQueue,
   useDismissReport,
   useSetReviewHidden,
   type ReportStatus,
@@ -79,7 +79,7 @@ const reasons: Record<string, string> = ru.reviews.reportReasons;
 function ReviewsPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const stats = useAdminStats().data;
+  const stats = useStaffQueue().data;
   const tab: Tab = search.tab ?? "reports";
   const [toHide, setToHide] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);

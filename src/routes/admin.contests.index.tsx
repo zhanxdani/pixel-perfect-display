@@ -13,7 +13,9 @@ import { button, ContestStatusTag } from "@/components/admin/contests/ContestAdm
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
+import { useAuth } from "@/lib/auth";
 import { formatBishkekDay, useAdminContests } from "@/lib/contestsAdmin";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import type { AdminContestListItem, ContestStatus } from "@/types/contests";
 import { noindex } from "@/lib/seo";
@@ -44,14 +46,18 @@ function ContestsPage() {
   const navigate = useNavigate();
   const contests = useAdminContests();
   const rows = (contests.data ?? []).filter((c) => !search.status || c.status === search.status);
+  // Creating contests stays with the admin (docs/moderators.md).
+  const admin = isAdminProfile(useAuth().profile);
 
   return (
     <div>
       <AdminPageHeader title={t.title} count={contests.data?.length}>
-        <Link to="/admin/contests/new" className={button.primary}>
-          <Plus className="h-4 w-4" />
-          {t.create}
-        </Link>
+        {admin ? (
+          <Link to="/admin/contests/new" className={button.primary}>
+            <Plus className="h-4 w-4" />
+            {t.create}
+          </Link>
+        ) : null}
       </AdminPageHeader>
 
       <FilterBar>

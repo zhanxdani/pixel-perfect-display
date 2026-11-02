@@ -33,6 +33,8 @@ import {
   useSetTourHidden,
   type AdminTour,
 } from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TourPageSkeleton } from "@/components/Skeletons";
 
@@ -46,6 +48,8 @@ type Done = keyof typeof t.done;
  */
 export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQueue: boolean }) {
   const tour = useAdminTour(tourId);
+  // Deleting a tour stays with the admin (docs/moderators.md).
+  const canDelete = isAdminProfile(useAuth().profile);
   const queue = useAdminTours({ status: "pending_review", page: 1 });
   const publish = usePublishTour();
   const show = useSetTourHidden();
@@ -138,7 +142,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 {t.openOnSite}
               </Link>
             ) : null}
-            {a.status !== "deleted" ? (
+            {a.status !== "deleted" && canDelete ? (
               <button
                 type="button"
                 onClick={() => openDialog("delete")}

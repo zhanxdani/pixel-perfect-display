@@ -1,0 +1,89 @@
+import type { Profile } from "@/lib/auth";
+
+/*
+ * Who is staff (docs/moderators.md): admins (profiles.is_admin) and
+ * moderators (profiles.is_moderator). The admin panel's sections and their
+ * access level live here once; the nav, the route guard and the header all
+ * read this list. The database enforces the same matrix — the frontend only
+ * hides what it would refuse anyway.
+ */
+
+export type StaffLevel = "moderator" | "admin";
+
+export const isAdminProfile = (profile: Profile | null | undefined): boolean => !!profile?.is_admin;
+
+/** An admin or a moderator: may open the panel. */
+export const isStaff = (profile: Profile | null | undefined): boolean =>
+  !!profile && (profile.is_admin || profile.is_moderator);
+
+/** The level a profile has: admins pass every check, moderators the «moderator» ones. */
+export const staffLevel = (profile: Profile | null | undefined): StaffLevel | null =>
+  profile?.is_admin ? "admin" : profile?.is_moderator ? "moderator" : null;
+
+export const hasLevel = (profile: Profile | null | undefined, need: StaffLevel): boolean =>
+  need === "admin" ? isAdminProfile(profile) : isStaff(profile);
+
+export type AdminSection = {
+  to: string;
+  /** The key of the label in ru.admin.nav. */
+  key:
+    | "overview"
+    | "moderation"
+    | "users"
+    | "tours"
+    | "bookings"
+    | "reviews"
+    | "references"
+    | "contests"
+    | "home"
+    | "hero"
+    | "partners"
+    | "about"
+    | "tutorials"
+    | "esim"
+    | "log";
+  access: StaffLevel;
+  exact: boolean;
+};
+
+/** The panel's sections in nav order with who may open them. */
+export const ADMIN_SECTIONS: readonly AdminSection[] = [
+  { to: "/admin", key: "overview", access: "moderator", exact: true },
+  { to: "/admin/moderation", key: "moderation", access: "moderator", exact: false },
+  { to: "/admin/users", key: "users", access: "moderator", exact: false },
+  { to: "/admin/tours", key: "tours", access: "moderator", exact: false },
+  { to: "/admin/bookings", key: "bookings", access: "admin", exact: false },
+  { to: "/admin/reviews", key: "reviews", access: "moderator", exact: false },
+  { to: "/admin/references", key: "references", access: "admin", exact: false },
+  { to: "/admin/contests", key: "contests", access: "moderator", exact: false },
+  { to: "/admin/home", key: "home", access: "admin", exact: false },
+  { to: "/admin/hero", key: "hero", access: "admin", exact: false },
+  { to: "/admin/partners", key: "partners", access: "admin", exact: false },
+  { to: "/admin/about", key: "about", access: "admin", exact: false },
+  { to: "/admin/tutorials", key: "tutorials", access: "admin", exact: false },
+  { to: "/admin/esim", key: "esim", access: "admin", exact: false },
+  { to: "/admin/log", key: "log", access: "admin", exact: false },
+];
+
+/** Pages inside a «moderator» section that stay with the admin: contest settings. */
+const ADMIN_ONLY_PAGES = [/^\/admin\/contests\/new\/?$/, /^\/admin\/contests\/[^/]+\/edit\/?$/];
+
+/** The level a path under /admin needs; unknown paths need the admin. */
+export function sectionAccess(pathname: string): StaffLevel {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (ADMIN_ONLY_PAGES.some((re) => re.test(path))) return "admin";
+  const section = ADMIN_SECTIONS.filter(
+    (s) => path === s.to || (!s.exact && path.startsWith(`${s.to}/`)),
+  ).sort((a, b) => b.to.length - a.to.length)[0];
+  return section?.access ?? "admin";
+}
+
+export const canOpen = (profile: Profile | null | undefined, pathname: string): boolean =>
+  hasLevel(profile, sectionAccess(pathname));
+
+/** The sections a profile sees in the nav. */
+export const visibleSections = (profile: Profile | null | undefined): AdminSection[] =>
+  ADMIN_SECTIONS.filter((s) => hasLevel(profile, s.access));
+
+/** Where a moderator lands when a page is not theirs. */
+export const MODERATOR_HOME = "/admin/moderation" as const;
