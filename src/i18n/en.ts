@@ -1,3 +1,4 @@
+import privacyEn from "./legal/privacy.en";
 import termsEn from "./legal/terms.en";
 /**
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
@@ -1400,36 +1401,11 @@ export const en: Dict = {
     draft: "The text is being prepared",
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
-    isDraft: { terms: false, privacy: true },
-    updated: { terms: "Version of 1 November 2026", privacy: "Version of 1 October 2026" },
+    isDraft: { terms: false, privacy: false },
+    updated: { terms: "Version of 1 November 2026", privacy: "Version of 2 November 2026" },
     contents: "Contents",
     terms: termsEn,
-    privacy: [
-      {
-        title: "1. What data we collect",
-        text: "Your name, email, phone number and the details of your requests, which you provide yourself.",
-      },
-      {
-        title: "2. Why we need it",
-        text: "To pass your requests to tour operators, show reviews and keep your account working.",
-      },
-      {
-        title: "3. Who we share it with",
-        text: "Only the tour operator of the tour you sent a request for receives your contacts.",
-      },
-      {
-        title: "4. Storage and protection",
-        text: "Data is stored on secure servers, and access to it is restricted.",
-      },
-      {
-        title: "5. Your rights",
-        text: "You can change your data in your profile or delete your account.",
-      },
-      {
-        title: "6. Contacts",
-        text: "For questions about data processing, write to support@tourricon.app.",
-      },
-    ],
+    privacy: privacyEn,
   },
   partners: {
     badge: { brand: "Tourricon partner", gold: "Ad" },
