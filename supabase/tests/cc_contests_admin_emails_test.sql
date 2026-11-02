@@ -94,7 +94,7 @@ select pg_temp.check_error($$select public.set_contest_news_opt_in(true)$$, 'per
 select pg_temp.check_error($$select public.contest_emails_claim(10)$$, 'permission denied', '1) guests cannot read the outbox batch');
 select pg_temp.act_as(pg_temp.u(4));
 select pg_temp.check_error($$select public.contest_emails_claim(10)$$, 'permission denied', '1) users cannot read the outbox batch');
-select pg_temp.check_error($$select public.admin_list_contests()$$, 'admin', '1) admin_list_contests is for admins');
+select pg_temp.check_error($$select public.admin_list_contests()$$, 'moderator_only', '1) admin_list_contests is for admins and moderators (docs/moderators.md)');
 select pg_temp.check((select count(*) from public.contest_emails) = 0, '1) users do not see the outbox');
 
 -- ---------- 2. a contest: draft → «Открыть приём сейчас» ----------
