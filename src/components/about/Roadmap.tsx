@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Flag } from "lucide-react";
 import { useState } from "react";
+import { Eyebrow } from "@/components/about/Eyebrow";
 import { pluralWord, UNITS, useLang, useT } from "@/i18n";
 import { monthLabel, periodLabel, type AboutPageData, type AboutRoadmapItem } from "@/lib/about";
 import { cn } from "@/lib/utils";
@@ -10,12 +11,13 @@ const fill = (template: string, values: Record<string, string | number>) =>
 type Filter = "done" | "all" | "ahead";
 
 /**
- * «Маршрут»: the title and lead, the promise meter (from three counted
- * promises on), a Done · All · Ahead filter and the path up the mountain:
- * done items with a check and a date, the one in progress with a pulsing
- * node and a bar, planned items hollow with their period; the summit line at
- * the top. Items whose plans changed sit folded under the path with their
- * notes. A semantic ordered list; the pulse stops under reduced motion.
+ * «Маршрут»: the eyebrow, title and lead, the promise meter as a dark teal
+ * card (from three counted promises on), a Done · All · Ahead filter with
+ * counts, and the path up the mountain: cards with the date and a status
+ * pill, done ones with a check on a solid line, the one in progress with a
+ * pulsing node and a bar, planned ones hollow on a dashed line; the summit
+ * closes the path. Items whose plans changed sit folded under the path with
+ * their notes. A semantic ordered list; the pulse stops under reduced motion.
  */
 export function Roadmap({ data }: { data: AboutPageData }) {
   const lang = useLang();
@@ -24,6 +26,11 @@ export function Roadmap({ data }: { data: AboutPageData }) {
   const [filter, setFilter] = useState<Filter>("all");
   const path = r.items.filter((i) => i.status !== "changed");
   const changed = r.items.filter((i) => i.status === "changed");
+  const counts = {
+    done: path.filter((i) => i.status === "done").length,
+    all: 0,
+    ahead: path.filter((i) => i.status !== "done").length,
+  };
   const shown = path.filter((i) =>
     filter === "all" ? true : filter === "done" ? i.status === "done" : i.status !== "done",
   );
@@ -32,7 +39,8 @@ export function Roadmap({ data }: { data: AboutPageData }) {
   return (
     <section id="roadmap" className="scroll-mt-32">
       <div className="container-page section-y">
-        <h2 className="h2-display text-foreground">{r.title ?? t.title}</h2>
+        <Eyebrow>{t.eyebrow}</Eyebrow>
+        <h2 className="h2-display mt-2 text-foreground">{r.title ?? t.title}</h2>
         <p className="mt-3 max-w-2xl text-[16px] text-muted-foreground">{r.lead ?? t.lead}</p>
 
         {meter ? <PromiseMeter kept={meter.kept} total={meter.total} /> : null}
@@ -42,7 +50,7 @@ export function Roadmap({ data }: { data: AboutPageData }) {
             <div
               role="radiogroup"
               aria-label={t.filter.label}
-              className="mt-8 inline-flex rounded-full border border-border bg-card p-1"
+              className="mt-6 grid grid-cols-3 rounded-[14px] bg-secondary p-1"
             >
               {(["done", "all", "ahead"] as const).map((f) => (
                 <button
@@ -52,13 +60,16 @@ export function Roadmap({ data }: { data: AboutPageData }) {
                   aria-checked={filter === f}
                   onClick={() => setFilter(f)}
                   className={cn(
-                    "h-10 rounded-full px-4 text-[14px] font-semibold transition-colors duration-150",
+                    "h-11 rounded-[11px] px-3 text-[14px] font-semibold transition-colors duration-150",
                     filter === f
-                      ? "bg-primary text-primary-foreground"
-                      : "text-foreground hover:bg-secondary",
+                      ? "bg-card text-foreground shadow-[var(--shadow-card)]"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {t.filter[f]}
+                  {f !== "all" ? (
+                    <span className="text-muted-foreground"> · {counts[f]}</span>
+                  ) : null}
                 </button>
               ))}
             </div>
@@ -66,16 +77,16 @@ export function Roadmap({ data }: { data: AboutPageData }) {
             {shown.length === 0 ? (
               <p className="mt-6 text-[15px] text-muted-foreground">{t.empty}</p>
             ) : (
-              <ol className="relative mt-8 flex flex-col">
+              <ol className="relative mt-6 flex flex-col">
                 {shown.map((item, i) => (
                   <PathItem key={item.id} item={item} next={shown[i + 1]} />
                 ))}
-                <li className="relative flex gap-4 pt-2">
+                <li className="relative flex gap-3 md:gap-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
                     <Flag className="h-4 w-4" />
                   </span>
-                  <div className="pt-1.5">
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="pt-1">
+                    <p className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
                       {t.summitLabel}
                     </p>
                     <p className="text-[17px] font-bold text-foreground">{r.summit ?? t.summit}</p>
@@ -124,43 +135,40 @@ function PromiseMeter({ kept, total }: { kept: number; total: number }) {
   const c = 2 * Math.PI * r;
   const sentence = fill(t.meter, { kept, total, word: pluralWord(lang, total, UNITS.promise) });
   return (
-    <div className="mt-8 flex items-center gap-4 rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] md:p-5">
-      <svg
-        viewBox="0 0 64 64"
-        width="72"
-        height="72"
-        role="img"
-        aria-label={sentence}
-        className="shrink-0 -rotate-90"
-      >
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          className="text-border"
-        />
-        <circle
-          cx="32"
-          cy="32"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - share)}
-          className="text-primary"
-        />
-      </svg>
+    <div className="mt-6 flex items-center gap-4 rounded-[20px] bg-primary p-4 text-primary-foreground md:p-5">
+      <span className="relative shrink-0" aria-hidden>
+        <svg viewBox="0 0 64 64" width="76" height="76" className="-rotate-90">
+          <circle
+            cx="32"
+            cy="32"
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="6"
+            className="opacity-25"
+          />
+          <circle
+            cx="32"
+            cy="32"
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - share)}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-[15px] font-bold tabular-nums">
+          {kept}/{total}
+        </span>
+      </span>
       <div className="min-w-0">
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t.meterTitle}
+        <p className="text-[17px] font-bold leading-tight">
+          <span className="sr-only">{sentence}</span>
+          <span aria-hidden>{t.meterTitle}</span>
         </p>
-        <p className="text-[17px] font-bold leading-tight text-foreground">{sentence}</p>
-        <p className="mt-1 text-[13px] text-muted-foreground">{t.meterHint}</p>
+        <p className="mt-1 text-[13px] text-primary-foreground/80">{t.meterHint}</p>
       </div>
     </div>
   );
@@ -177,8 +185,13 @@ function PathItem({ item, next }: { item: AboutRoadmapItem; next: AboutRoadmapIt
     item.targetDate && item.targetPrecision
       ? periodLabel(lang, item.targetDate, item.targetPrecision)
       : null;
+  const date = done && item.completedOn ? monthLabel(lang, item.completedOn) : period;
+  const status =
+    active && item.progress !== null
+      ? fill(t.inProgressWith, { status: t.status.in_progress, n: item.progress })
+      : t.status[item.status];
   return (
-    <li className="relative flex gap-4 pb-8">
+    <li className="relative flex gap-3 pb-4 md:gap-4">
       {/* The line down to the next node; after the last item it leads to the summit. */}
       <span
         aria-hidden
@@ -189,7 +202,7 @@ function PathItem({ item, next }: { item: AboutRoadmapItem; next: AboutRoadmapIt
       />
       <span
         className={cn(
-          "relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2",
+          "relative z-10 mt-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2",
           done && "border-primary bg-primary text-primary-foreground",
           active && "border-primary bg-card text-primary",
           !done && !active && "border-border bg-card",
@@ -206,53 +219,46 @@ function PathItem({ item, next }: { item: AboutRoadmapItem; next: AboutRoadmapIt
           </>
         ) : null}
       </span>
-      <div className="min-w-0 flex-1 pt-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold">
+      <div className="min-w-0 flex-1 rounded-[18px] border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+        <div className="flex items-start justify-between gap-3">
+          <span className="text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
+            {date}
+          </span>
           <span
             className={cn(
-              "rounded-full px-2 py-0.5",
-              done && "bg-primary/10 text-primary",
-              active && "bg-warning/15 text-foreground",
+              "shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold",
+              done && "bg-success/10 text-success",
+              active && "bg-primary/10 text-primary",
               !done && !active && "bg-muted text-muted-foreground",
             )}
           >
-            {t.status[item.status]}
-          </span>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-foreground">
-            {t.category[item.category]}
-          </span>
-          <span className="text-muted-foreground">
-            {done && item.completedOn
-              ? fill(t.doneOn, { date: monthLabel(lang, item.completedOn) })
-              : period
-                ? fill(t.due, { period })
-                : null}
+            {status}
           </span>
         </div>
         <p className="mt-1.5 text-[17px] font-bold leading-snug text-foreground">{item.title}</p>
         {item.description ? (
-          <p className="mt-1 text-[15px] text-muted-foreground">{item.description}</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">
+            {item.description}
+          </p>
         ) : null}
         {active && item.progress !== null ? (
-          <div className="mt-3 max-w-xs">
+          <div
+            role="progressbar"
+            aria-valuenow={item.progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={fill(t.progress, { n: item.progress })}
+            className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+          >
             <div
-              role="progressbar"
-              aria-valuenow={item.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={fill(t.progress, { n: item.progress })}
-              className="h-2 overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${item.progress}%` }}
-              />
-            </div>
-            <p className="mt-1 text-[12px] font-semibold text-muted-foreground">
-              {fill(t.progress, { n: item.progress })}
-            </p>
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${item.progress}%` }}
+            />
           </div>
         ) : null}
+        <span className="mt-3 inline-flex rounded-full bg-secondary px-2.5 py-1 text-[12px] font-semibold text-foreground">
+          {t.category[item.category]}
+        </span>
       </div>
     </li>
   );

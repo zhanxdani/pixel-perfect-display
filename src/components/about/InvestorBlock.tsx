@@ -1,4 +1,5 @@
 import { Download, Mail, Send } from "lucide-react";
+import { Eyebrow } from "@/components/about/Eyebrow";
 import { useT } from "@/i18n";
 import type { AboutPageData } from "@/lib/about";
 
@@ -19,7 +20,8 @@ export function InvestorBlock({
   return (
     <section id="investors" className="container-page section-y scroll-mt-32">
       <div className="rounded-[24px] bg-foreground p-6 text-background md:p-10">
-        <h2 className="h2-display text-background">{investor.title ?? t.title}</h2>
+        <Eyebrow>{t.eyebrow}</Eyebrow>
+        <h2 className="h2-display mt-2 text-background">{investor.title ?? t.title}</h2>
         <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-background/80">
           {investor.text ?? t.text}
         </p>

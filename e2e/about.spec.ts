@@ -237,13 +237,15 @@ test.describe("About page", () => {
     await expect(roadmap.getByText("1 из 3 обещаний выполнены вовремя")).toBeVisible();
     await expect(
       roadmap.getByRole("listitem").filter({ hasText: "Календарь дат у организатора" }),
-    ).toContainText("срок: Q1 2027");
+    ).toContainText("Q1 2027");
     await expect(roadmap.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+    await expect(roadmap.getByText("В работе · 60%")).toBeVisible();
+    await expect(roadmap.getByRole("radio", { name: "Сделано · 2" })).toBeVisible();
     await expect(roadmap.getByText("Вершина")).toBeVisible();
-    await roadmap.getByRole("radio", { name: "Сделано" }).click();
+    await roadmap.getByRole("radio", { name: "Сделано · 2" }).click();
     await expect(roadmap.getByText("Календарь дат у организатора")).toBeHidden();
     await expect(roadmap.getByText("Вовремя")).toBeVisible();
-    await roadmap.getByRole("radio", { name: "Впереди" }).click();
+    await roadmap.getByRole("radio", { name: "Впереди · 2" }).click();
     await expect(roadmap.getByText("Вовремя", { exact: true })).toBeHidden();
     await expect(roadmap.getByText("Календарь дат у организатора")).toBeVisible();
     // The investor block.
