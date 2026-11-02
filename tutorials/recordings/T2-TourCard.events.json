@@ -1,0 +1,171 @@
+{
+  "id": "T2-TourCard",
+  "durationMs": 57592,
+  "viewport": {
+    "width": 393,
+    "height": 852
+  },
+  "events": [
+    {
+      "t": 15808,
+      "type": "step",
+      "step": 1,
+      "key": "card"
+    },
+    {
+      "t": 15869,
+      "type": "scroll",
+      "y": 216
+    },
+    {
+      "t": 18297,
+      "type": "tap",
+      "x": 92.2,
+      "y": 305.1953125,
+      "w": 44,
+      "h": 44,
+      "label": "card photos"
+    },
+    {
+      "t": 20063,
+      "type": "tap",
+      "x": 92.2,
+      "y": 305.1953125,
+      "w": 44,
+      "h": 44,
+      "label": "card photos"
+    },
+    {
+      "t": 22352,
+      "type": "tap",
+      "x": 147,
+      "y": 292.24481201171875,
+      "w": 215,
+      "h": 37.5,
+      "label": "card"
+    },
+    {
+      "t": 24732,
+      "type": "step",
+      "step": 2,
+      "key": "gallery"
+    },
+    {
+      "t": 24753,
+      "type": "tap",
+      "x": 280.40000000000003,
+      "y": 258.375,
+      "w": 44,
+      "h": 44,
+      "label": "gallery"
+    },
+    {
+      "t": 28250,
+      "type": "tap",
+      "x": 20,
+      "y": 148,
+      "w": 353,
+      "h": 264.75,
+      "label": "open lightbox"
+    },
+    {
+      "t": 29824,
+      "type": "tap",
+      "x": 333,
+      "y": 404,
+      "w": 44,
+      "h": 44,
+      "label": "next photo"
+    },
+    {
+      "t": 31253,
+      "type": "tap",
+      "x": 333,
+      "y": 404,
+      "w": 44,
+      "h": 44,
+      "label": "next photo"
+    },
+    {
+      "t": 32359,
+      "type": "scroll",
+      "y": -240
+    },
+    {
+      "t": 33631,
+      "type": "tap",
+      "x": 333,
+      "y": 16,
+      "w": 44,
+      "h": 44,
+      "label": "close lightbox"
+    },
+    {
+      "t": 34626,
+      "type": "step",
+      "step": 3,
+      "key": "facts"
+    },
+    {
+      "t": 34637,
+      "type": "scroll",
+      "y": 391
+    },
+    {
+      "t": 36591,
+      "type": "focus",
+      "key": "facts",
+      "x": 20,
+      "y": 255.34375,
+      "w": 353,
+      "h": 214.390625
+    },
+    {
+      "t": 39192,
+      "type": "step",
+      "step": 4,
+      "key": "program"
+    },
+    {
+      "t": 39205,
+      "type": "scroll",
+      "y": 945
+    },
+    {
+      "t": 42141,
+      "type": "scroll",
+      "y": 420
+    },
+    {
+      "t": 44731,
+      "type": "scroll",
+      "y": 420
+    },
+    {
+      "t": 47218,
+      "type": "scroll",
+      "y": -295
+    },
+    {
+      "t": 50480,
+      "type": "step",
+      "step": 5,
+      "key": "reviews"
+    },
+    {
+      "t": 50494,
+      "type": "scroll",
+      "y": 575
+    },
+    {
+      "t": 54270,
+      "type": "scroll",
+      "y": 380
+    },
+    {
+      "t": 57138,
+      "type": "scroll",
+      "y": 149
+    }
+  ]
+}
