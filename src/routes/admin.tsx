@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  Flame,
   Clapperboard,
   ClipboardCheck,
   Handshake,
@@ -55,6 +56,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   bookings: Inbox,
   reviews: MessageSquareText,
   references: BookOpen,
+  featured: Flame,
   contests: Trophy,
   home: House,
   hero: PanelsTopLeft,

@@ -257,11 +257,14 @@ export function DateField({
   value,
   onChange,
   className,
+  min,
 }: {
   label: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   className?: string;
+  /** The earliest date that can be picked (YYYY-MM-DD). */
+  min?: string | undefined;
 }) {
   return (
     <label className={cn("flex items-center gap-2 text-[14px] text-muted-foreground", className)}>
@@ -269,6 +272,7 @@ export function DateField({
       <input
         type="date"
         value={value ?? ""}
+        min={min}
         onChange={(e) => onChange(e.target.value || undefined)}
         className={cn(fieldClass, "w-[150px] px-3", value ? "font-semibold" : "")}
       />

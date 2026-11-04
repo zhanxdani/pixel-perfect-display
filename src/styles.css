@@ -330,30 +330,55 @@ html {
     0 4px 16px rgb(0 0 0 / 0.18);
 }
 /*
- * A featured tour type (src/lib/featuredCategories.ts, «Вокруг света»): gold
- * instead of teal around its button — the ring of a story, the rim of a chip.
- * The gold of «Новое» (#E0A526) and of the «Реклама» frame.
+ * Marks set in /admin/featured (src/lib/featured.ts, docs/top-picks.md), around
+ * a tour type's button instead of teal — the ring of a story, the rim of a chip:
+ * gold for a golden category (the gold of «Новое» #E0A526 and of the «Реклама»
+ * frame), orange for one with a «Топ-выбор» tour (#F97316). Gold wins.
  */
 .glass.glass-dark.neon-chip[data-gold] {
-  border-color: rgb(247 220 122 / 0.9);
+  border-color: rgb(240 196 80 / 0.95);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 16px rgb(224 165 38 / 0.55),
+    0 0 0 1px rgb(240 196 80 / 0.6),
+    0 0 16px rgb(224 165 38 / 0.6),
     0 4px 16px rgb(0 0 0 / 0.18);
 }
 .glass.glass-dark.neon-chip[data-gold]:hover {
   border-color: #f7dc7a;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 22px rgb(224 165 38 / 0.65),
+    0 0 0 1px #f7dc7a,
+    0 0 22px rgb(224 165 38 / 0.7),
     0 4px 16px rgb(0 0 0 / 0.18);
 }
-/* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px gold rim and a soft glow. */
+.glass.glass-dark.neon-chip[data-top] {
+  border-color: rgb(251 146 60 / 0.95);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(251 146 60 / 0.6),
+    0 0 16px rgb(249 115 22 / 0.6),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+.glass.glass-dark.neon-chip[data-top]:hover {
+  border-color: #fb923c;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px #fb923c,
+    0 0 22px rgb(249 115 22 / 0.7),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+/* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px rim and a soft glow. */
 .gold-rim {
   border-color: #e0a526;
   box-shadow:
     0 0 0 1px #e0a526,
     0 0 12px rgb(224 165 38 / 0.45);
+}
+.top-rim {
+  border-color: #f97316;
+  box-shadow:
+    0 0 0 1px #f97316,
+    0 0 12px rgb(249 115 22 / 0.4);
 }
 /* White on #168A91 is 4.1:1, on #0F6E74 6.0:1 (icons need 3:1). */
 .neon-icon {
@@ -386,7 +411,11 @@ html {
 .story-ring[data-seen] {
   background: #d6d3cc;
 }
-/* A featured type: always gold, opened or not (after [data-seen], so it wins). */
+/* With a «Топ-выбор» tour: orange, opened or not; golden: gold (later rules win). */
+.story-ring[data-top] {
+  background: conic-gradient(from 210deg, #fdba74, #f97316, #c2410c, #fdba74);
+  box-shadow: 0 0 10px rgb(249 115 22 / 0.4);
+}
 .story-ring[data-gold] {
   background: conic-gradient(from 210deg, #f7dc7a, #e0a526, #a27c0e, #f7dc7a);
   box-shadow: 0 0 10px rgb(224 165 38 / 0.45);
@@ -451,6 +480,12 @@ html {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+/* «ТОП-ВЫБОР» instead of «Новое»: #16191C on #F97316 is 6.4:1; a little tighter to fit the ring. */
+.story-new[data-top] {
+  padding: 1px 4px;
+  background: #f97316;
+  letter-spacing: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .story-ring {

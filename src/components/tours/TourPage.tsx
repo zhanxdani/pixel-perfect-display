@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { CarouselSection, CarouselSkeleton } from "@/components/CarouselSection";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourPageSkeleton } from "@/components/Skeletons";
@@ -11,6 +12,7 @@ import { trackTourCardClick } from "@/lib/analytics";
 import type { PublicTour } from "@/lib/booking";
 import type { PublicReview } from "@/lib/reviews";
 import { useSimilarTours } from "@/lib/carousels";
+import { countTour } from "@/lib/featured";
 
 /**
  * The tour page (/tours/:slug, /en/tours/:slug): skeleton, error, not found,
@@ -26,6 +28,11 @@ export function TourPageView({
 }) {
   const lang = useLang();
   const t = useT();
+  // A published tour's page was opened: its counter for «Топ-выбор» (docs/top-picks.md).
+  const shown = tour.data?.status === "published" ? tour.data.id : null;
+  useEffect(() => {
+    if (shown) countTour(shown, "view");
+  }, [shown]);
 
   if (tour.isPending) {
     return (

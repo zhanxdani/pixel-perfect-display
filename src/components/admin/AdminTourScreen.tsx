@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Tag, TourStatusBadge } from "@/components/admin/AdminUi";
+import { TopPickButton } from "@/components/admin/TopPickButton";
 import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components/admin/TourDialogs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -141,6 +142,14 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 <ExternalLink className="h-4 w-4" />
                 {t.openOnSite}
               </Link>
+            ) : null}
+            {a.status !== "deleted" ? (
+              // «Топ-выбор» (docs/top-picks.md): admins and moderators.
+              <TopPickButton
+                tourId={a.page.id}
+                published={a.status === "published"}
+                className={button}
+              />
             ) : null}
             {a.status !== "deleted" && canDelete ? (
               <button
