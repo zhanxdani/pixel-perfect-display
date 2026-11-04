@@ -20,6 +20,7 @@ import {
   type SetSearch,
 } from "@/components/tours/catalog/CatalogFilters";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
+import { WorldWhere } from "@/components/tours/catalog/WorldFilters";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { count, refName, UNITS, useLang, useT } from "@/i18n";
 import { trackCatalogFilter, trackCatalogView, trackTourCardClick } from "@/lib/analytics";
@@ -32,9 +33,11 @@ import {
   regionIds,
   toggleRegion,
   withoutFilters,
+  worldNames,
   type CatalogSearch,
   type CatalogSearchPatch,
   type CatalogSort,
+  listParam,
 } from "@/lib/catalog";
 import type { CatalogLoaderData } from "@/lib/catalogPage";
 import { useRegions, type RegionRow } from "@/lib/organizer";
@@ -46,6 +49,7 @@ import {
   type CatalogTour,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { isWorldCategory } from "@/lib/world";
 
 /** A phone's view of the catalog (docs/catalog.md): the list, two in a row, or the region schematic. */
 type PhoneView = "list" | "grid" | "regions";
@@ -104,7 +108,8 @@ export function CatalogPage({
   initial: CatalogLoaderData;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const tours = useCatalogTours(initial.tours, lang);
   const regions = useRegions(initial.regions).data ?? [];
   const categories = useCatalogCategories(initial.categories).data ?? [];
@@ -138,22 +143,26 @@ export function CatalogPage({
   const prices = useMemo(() => priceRange(tours.data ?? []), [tours.data]);
   const searching = serverSearch && !!query && matches.isPending;
   const filterCount = activeFilters(search).filter((f) => f !== "q").length;
+  // «Вокруг света» chosen (docs/world-tours.md): countries instead of the regions.
+  const worldId = categories.find(isWorldCategory)?.id;
+  const names = useMemo(() => worldNames(tours.data ?? []), [tours.data]);
+  const world = !!worldId && search.category === worldId ? names : null;
 
   const set: SetSearch = (patch, track) => {
     onSearch(patch);
     if (track) trackCatalogFilter(track[0], track[1]);
   };
-  const filterProps = { search, set, regions, categories } as const;
+  const filterProps = { search, set, regions, categories, names } as const;
   const regionsView = view === "regions";
   const loading = tours.isPending || searching;
 
   return (
     <div className="container-page pb-28 pt-6 md:pt-10 lg:pb-14">
       <h1 className="text-[26px] font-bold leading-tight text-foreground md:text-[40px]">
-        {t.title}
+        {world ? dict.world.catalog.title : t.title}
       </h1>
       <p className="mt-2 max-w-2xl text-[16px] text-muted-foreground max-sm:hidden md:text-[17px]">
-        {t.subtitle}
+        {world ? dict.world.catalog.subtitle : t.subtitle}
       </p>
 
       <div className="mt-4 flex gap-2 md:mt-6">
@@ -198,7 +207,7 @@ export function CatalogPage({
               </button>
             ) : null}
           </div>
-          <FilterPanel {...filterProps} facets={facets} prices={prices} />
+          <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
         </aside>
 
         <div className="min-w-0">
@@ -208,6 +217,7 @@ export function CatalogPage({
               facets={facets}
               visible={visible}
               loading={loading}
+              world={world}
               onList={() => setView("list")}
             />
           ) : null}
@@ -253,6 +263,7 @@ export function CatalogPage({
 
       <PhoneBar
         view={view}
+        world={!!world}
         filterCount={filterCount}
         total={visible.length}
         onFilters={() => setSheetOpen(true)}
@@ -282,7 +293,7 @@ export function CatalogPage({
           </div>
           <DrawerDescription className="sr-only">{t.whereHint}</DrawerDescription>
           <div className="overflow-y-auto overscroll-contain px-5 pb-4 pt-4">
-            <FilterPanel {...filterProps} facets={facets} prices={prices} />
+            <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
           </div>
           <div className="border-t border-border px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">
             <button
@@ -534,46 +545,68 @@ function RegionsView({
   set,
   regions,
   categories,
+  names,
   facets,
   visible,
   loading,
+  world,
   onList,
 }: {
   search: CatalogSearch;
   set: SetSearch;
   regions: readonly RegionRow[];
   categories: readonly CatalogCategory[];
+  names: ReturnType<typeof worldNames>;
   facets: ReturnType<typeof catalogFacets>;
   visible: CatalogTour[];
   loading: boolean;
+  /** «Вокруг света» chosen: parts of the world and countries instead (docs/world-tours.md). */
+  world: ReturnType<typeof worldNames> | null;
   onList: () => void;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
-  const chosen = regionIds(search)
-    .map((id) => regions.find((r) => r.id === id))
-    .filter((r): r is NonNullable<typeof r> => !!r);
+  const dict = useT();
+  const t = dict.catalog;
+  const chosenNames = world
+    ? [
+        ...listParam(search.continent).map(
+          (c) => (dict.world.continents as Record<string, string>)[c] ?? c,
+        ),
+        ...listParam(search.country).map((c) => world.countries.get(c)?.name ?? c),
+      ]
+    : regionIds(search)
+        .map((id) => regions.find((r) => r.id === id))
+        .filter((r): r is NonNullable<typeof r> => !!r)
+        .map((r) => refName(lang, r));
   return (
     <section aria-labelledby="catalog-regions" className="lg:hidden">
       <h2 id="catalog-regions" className="text-[17px] font-extrabold text-foreground">
-        {t.regionMap}
+        {world ? dict.world.catalog.continents : t.regionMap}
       </h2>
-      <p className="mt-1 text-[13px] text-muted-foreground">{t.regionMapHint}</p>
-      <RegionMap
-        size="lg"
-        className="mx-auto mt-3 max-w-[560px]"
-        regions={regions}
-        counts={facets.byRegion}
-        selected={regionIds(search)}
-        onToggle={(id) => {
-          const r = regions.find((x) => x.id === id);
-          set({ region: toggleRegion(search, id) }, ["region", r?.slug ?? id]);
-        }}
-      />
-      {chosen.length > 0 && !loading ? (
+      <p className="mt-1 text-[13px] text-muted-foreground">
+        {world ? dict.world.catalog.whereHint : t.regionMapHint}
+      </p>
+      {world ? (
+        <div className="mx-auto mt-3 max-w-[560px]">
+          <WorldWhere search={search} set={set} facets={facets} names={world} size="lg" />
+        </div>
+      ) : (
+        <RegionMap
+          size="lg"
+          className="mx-auto mt-3 max-w-[560px]"
+          regions={regions}
+          counts={facets.byRegion}
+          selected={regionIds(search)}
+          onToggle={(id) => {
+            const r = regions.find((x) => x.id === id);
+            set({ region: toggleRegion(search, id) }, ["region", r?.slug ?? id]);
+          }}
+        />
+      )}
+      {chosenNames.length > 0 && !loading ? (
         <div className="mx-auto mt-5 max-w-[560px]">
           <p className="text-[15px] font-extrabold text-foreground">
-            {chosen.map((r) => refName(lang, r)).join(", ")}
+            {chosenNames.join(", ")}
             <span className="font-semibold text-muted-foreground">
               {" · "}
               {count(lang, visible.length, UNITS.tour)}
@@ -619,6 +652,7 @@ function RegionsView({
               regions={regions}
               categories={categories}
               facets={facets}
+              names={names}
             />
           </div>
         </div>
@@ -633,19 +667,23 @@ function RegionsView({
  */
 function PhoneBar({
   view,
+  world,
   filterCount,
   total,
   onFilters,
   onView,
 }: {
   view: PhoneView;
+  /** «Вокруг света» chosen: the schematic is of the parts of the world. */
+  world: boolean;
   filterCount: number;
   total: number;
   onFilters: () => void;
   onView: (v: PhoneView) => void;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
@@ -685,7 +723,7 @@ function PhoneBar({
         ) : (
           <>
             <MapIcon className="h-[18px] w-[18px]" />
-            {t.showMap}
+            {world ? dict.world.catalog.showMap : t.showMap}
           </>
         )}
       </button>

@@ -1,4 +1,5 @@
 import type { Lang } from "@/types/i18n";
+import type { TourWorld } from "@/lib/world";
 
 /**
  * Data shapes of the carousels data layer (docs/carousels.md):
@@ -13,7 +14,10 @@ export type TourCardData = {
   id: string;
   slug: string;
   title: string;
-  /** The region most of the tour's locations are in; null when it has none. */
+  /**
+   * The region most of the tour's locations are in; a trip abroad: its
+   * countries («Турция, Грузия»). null when it has neither.
+   */
   region_name: string | null;
   duration_hours: number | null;
   max_participants: number | null;
@@ -47,6 +51,8 @@ export type TourCardRow = TourCardData & {
   region_ids: string[];
   location_names: string[];
   category_ids: string[];
+  /** A trip abroad: route, activities, package (docs/world-tours.md); null otherwise. */
+  world: TourWorld | null;
 };
 
 export type HomeSectionKey =

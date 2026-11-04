@@ -1,5 +1,6 @@
 import type { Robots } from "@/lib/seo";
 import type { CatalogTour } from "@/lib/tours";
+import { fold, isAllInclusive, isWorldContinent, type WorldContinent } from "@/lib/world";
 import type { TourCardFormat } from "@/types/carousels";
 
 /**
@@ -11,7 +12,8 @@ import type { TourCardFormat } from "@/types/carousels";
  * reads all of them through parseCatalogSearch + filterCatalogTours, so a
  * «see all» link shows the same tours as its carousel (docs/carousels.md).
  * The catalog's own filters add min_hours, price_min / price_max, format and
- * min_rating (docs/catalog.md).
+ * min_rating (docs/catalog.md); trips abroad («Вокруг света») — continent,
+ * country, city, activity, flight and meals (docs/world-tours.md).
  */
 
 export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating";
@@ -37,6 +39,18 @@ export type CatalogSearch = {
   min_reviews?: number;
   /** Active promotions only. */
   promoted?: boolean;
+  /** Trips abroad: parts of the world, comma-separated (asia,europe). */
+  continent?: string;
+  /** Country codes, comma-separated: country=TR,GE. */
+  country?: string;
+  /** Reference city slugs, comma-separated: city=istanbul,antalya. */
+  city?: string;
+  /** Activity slugs, comma-separated: activity=beach,shopping. */
+  activity?: string;
+  /** With the flight included. */
+  flight?: boolean;
+  /** "ai": all inclusive (ultra too). */
+  meals?: "ai";
   sort?: CatalogSort;
 };
 
@@ -103,6 +117,30 @@ export function toggleRegion(s: CatalogSearch, id: string): string | undefined {
   return next.length ? next.join(",") : undefined;
 }
 
+/** The values of a comma-separated parameter. */
+export const listParam = (v: string | undefined) =>
+  (v ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** A comma-separated parameter with a value added or taken away; undefined when none is left. */
+export function toggleListParam(v: string | undefined, value: string): string | undefined {
+  const list = listParam(v);
+  const next = list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+  return next.length ? next.join(",") : undefined;
+}
+
+/** The filters of trips abroad off (leaving «Вокруг света»). */
+export const clearWorld = (): CatalogSearchPatch => ({
+  continent: undefined,
+  country: undefined,
+  city: undefined,
+  activity: undefined,
+  flight: undefined,
+  meals: undefined,
+});
+
 /** For the /tours route's validateSearch: unknown or invalid values are dropped. */
 export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch {
   const out: CatalogSearch = {};
@@ -133,6 +171,19 @@ export function parseCatalogSearch(raw: Record<string, unknown>): CatalogSearch 
   if (minReviews) out.min_reviews = minReviews;
   if (raw["promoted"] === "1" || raw["promoted"] === 1 || raw["promoted"] === true)
     out.promoted = true;
+  const continents = listParam(str("continent")).filter(isWorldContinent);
+  if (continents.length) out.continent = [...new Set(continents)].join(",");
+  const countries = listParam(str("country")?.toUpperCase()).filter((c) => /^[A-Z]{2}$/.test(c));
+  if (countries.length) out.country = [...new Set(countries)].join(",");
+  const slugs = (k: string) => [
+    ...new Set(listParam(str(k)?.toLowerCase()).filter((c) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(c))),
+  ];
+  const cities = slugs("city");
+  if (cities.length) out.city = cities.join(",");
+  const activities = slugs("activity");
+  if (activities.length) out.activity = activities.join(",");
+  if (raw["flight"] === "1" || raw["flight"] === 1 || raw["flight"] === true) out.flight = true;
+  if (raw["meals"] === "ai") out.meals = "ai";
   const sort = raw["sort"];
   if (typeof sort === "string" && (SORTS as readonly string[]).includes(sort))
     out.sort = sort as CatalogSort;
@@ -167,13 +218,33 @@ const byRating = (a: CatalogTour, b: CatalogTour) =>
 
 /** The catalog's filters, each of them one or a few search parameters. */
 export type CatalogFilter =
-  "q" | "region" | "category" | "duration" | "price" | "format" | "rating" | "reviews" | "promoted";
+  | "q"
+  | "region"
+  | "category"
+  | "continent"
+  | "country"
+  | "city"
+  | "activity"
+  | "flight"
+  | "meals"
+  | "duration"
+  | "price"
+  | "format"
+  | "rating"
+  | "reviews"
+  | "promoted";
 
 /** What each filter keeps in the URL (to remove one: set these to undefined). */
 export const FILTER_PARAMS: Record<CatalogFilter, (keyof CatalogSearch)[]> = {
   q: ["q"],
   region: ["region"],
   category: ["category"],
+  continent: ["continent"],
+  country: ["country"],
+  city: ["city"],
+  activity: ["activity"],
+  flight: ["flight"],
+  meals: ["meals"],
   duration: ["min_hours", "max_hours"],
   price: ["price_min", "price_max"],
   format: ["format"],
@@ -209,6 +280,7 @@ export function clearAll(): CatalogSearchPatch {
     min_rating: undefined,
     min_reviews: undefined,
     promoted: undefined,
+    ...clearWorld(),
   };
 }
 
@@ -217,8 +289,20 @@ export function tourMatches(t: CatalogTour, s: CatalogSearch, except?: CatalogFi
   const on = (f: CatalogFilter) => f !== except;
   const q = on("q") ? (s.q ?? "").trim().toLowerCase() : "";
   const regions = on("region") ? regionIds(s) : [];
+  const continents = on("continent") ? listParam(s.continent) : [];
+  const countries = on("country") ? listParam(s.country) : [];
+  const cities = on("city") ? listParam(s.city) : [];
+  const activities = on("activity") ? listParam(s.activity) : [];
+  const stops = t.world?.stops ?? [];
   return (
     (regions.length === 0 || t.region_ids.some((id) => regions.includes(id))) &&
+    (continents.length === 0 || stops.some((x) => continents.includes(x.continent))) &&
+    (countries.length === 0 || stops.some((x) => countries.includes(x.country))) &&
+    (cities.length === 0 || stops.some((x) => !!x.city && cities.includes(x.city))) &&
+    (activities.length === 0 ||
+      (t.world?.activities ?? []).some((a) => !!a.slug && activities.includes(a.slug))) &&
+    (!on("flight") || !s.flight || !!t.world?.flight) &&
+    (!on("meals") || !s.meals || isAllInclusive(t.world?.meals)) &&
     (!on("category") || !s.category || t.category_ids.includes(s.category)) &&
     (!on("duration") ||
       ((!s.min_hours || (t.duration_hours !== null && t.duration_hours >= s.min_hours)) &&
@@ -233,8 +317,43 @@ export function tourMatches(t: CatalogTour, s: CatalogSearch, except?: CatalogFi
     (!q ||
       t.title.toLowerCase().includes(q) ||
       (t.short_description ?? "").toLowerCase().includes(q) ||
-      t.location_names.some((n) => n.toLowerCase().includes(q)))
+      t.location_names.some((n) => n.toLowerCase().includes(q)) ||
+      worldMatches(t, q))
   );
+}
+
+/** A trip abroad's countries, cities and activities match the search text. */
+function worldMatches(t: CatalogTour, q: string) {
+  if (!t.world) return false;
+  const f = fold(q);
+  return (
+    t.world.stops.some(
+      (x) => fold(x.country_name).includes(f) || (!!x.city_name && fold(x.city_name).includes(f)),
+    ) || t.world.activities.some((a) => fold(a.name).includes(f))
+  );
+}
+
+/** Names of the catalog's countries, cities and activities, for chips (in the page's language). */
+export type WorldNames = {
+  countries: Map<string, { name: string; continent: WorldContinent }>;
+  cities: Map<string, { name: string; country: string }>;
+  activities: Map<string, { name: string; icon: string | null }>;
+};
+
+export function worldNames(tours: readonly CatalogTour[]): WorldNames {
+  const out: WorldNames = { countries: new Map(), cities: new Map(), activities: new Map() };
+  for (const t of tours) {
+    for (const x of t.world?.stops ?? []) {
+      if (!out.countries.has(x.country))
+        out.countries.set(x.country, { name: x.country_name, continent: x.continent });
+      if (x.city && x.city_name && !out.cities.has(x.city))
+        out.cities.set(x.city, { name: x.city_name, country: x.country });
+    }
+    for (const a of t.world?.activities ?? [])
+      if (a.slug && !out.activities.has(a.slug))
+        out.activities.set(a.slug, { name: a.name, icon: a.icon });
+  }
+  return out;
 }
 
 /**
@@ -254,6 +373,23 @@ export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
     if (!tourMatches(t, s, "region")) continue;
     for (const id of new Set(t.region_ids)) byRegion.set(id, (byRegion.get(id) ?? 0) + 1);
   }
+  // Trips abroad: each count with the other filters as they are.
+  const tally = (f: CatalogFilter, keys: (t: CatalogTour) => (string | null)[]) => {
+    const m = new Map<string, number>();
+    for (const t of tours) {
+      if (!tourMatches(t, s, f)) continue;
+      for (const k of new Set(keys(t))) if (k) m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return m;
+  };
+  const byContinent = tally("continent", (t) => (t.world?.stops ?? []).map((x) => x.continent));
+  const byCountry = tally("country", (t) => (t.world?.stops ?? []).map((x) => x.country));
+  const byCity = tally("city", (t) => (t.world?.stops ?? []).map((x) => x.city));
+  const byActivity = tally("activity", (t) => (t.world?.activities ?? []).map((a) => a.slug));
+  const withFlight = tours.filter((t) => tourMatches(t, s, "flight") && t.world?.flight).length;
+  const allInclusive = tours.filter(
+    (t) => tourMatches(t, s, "meals") && isAllInclusive(t.world?.meals),
+  ).length;
   const total = tours.filter((t) => tourMatches(t, s)).length;
   const hidden = new Map<CatalogFilter, number>();
   for (const f of activeFilters(s)) {
@@ -269,6 +405,12 @@ export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
     }, new Map<string, number>()),
     byCategory,
     byRegion,
+    byContinent,
+    byCountry,
+    byCity,
+    byActivity,
+    withFlight,
+    allInclusive,
     hidden,
   };
 }

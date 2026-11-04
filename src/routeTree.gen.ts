@@ -51,6 +51,7 @@ import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminTutorialsRouteImport } from './routes/admin.tutorials'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminWorldRouteImport } from './routes/admin.world'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
@@ -354,6 +355,11 @@ const AdminTutorialsRoute = AdminTutorialsRouteImport.update({
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWorldRoute = AdminWorldRouteImport.update({
+  id: '/world',
+  path: '/world',
   getParentRoute: () => AdminRoute,
 } as any)
 const AuthTelegramRoute = AuthTelegramRouteImport.update({
@@ -876,6 +882,7 @@ export interface FileRoutesByFullPath {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
@@ -1011,6 +1018,7 @@ export interface FileRoutesByTo {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
@@ -1146,6 +1154,7 @@ export interface FileRoutesById {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/admin/world': typeof AdminWorldRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
@@ -1286,6 +1295,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/tutorials'
     | '/admin/users'
+    | '/admin/world'
     | '/auth/telegram'
     | '/contests/$slug'
     | '/en/about'
@@ -1421,6 +1431,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/tutorials'
     | '/admin/users'
+    | '/admin/world'
     | '/auth/telegram'
     | '/contests/$slug'
     | '/en/about'
@@ -1555,6 +1566,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/tutorials'
     | '/admin/users'
+    | '/admin/world'
     | '/auth/telegram'
     | '/contests/$slug'
     | '/en/about'
@@ -2030,6 +2042,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/admin/users'
       preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/world': {
+      id: '/admin/world'
+      path: '/world'
+      fullPath: '/admin/world'
+      preLoaderRoute: typeof AdminWorldRouteImport
       parentRoute: typeof AdminRoute
     }
     '/auth/telegram': {
@@ -2731,6 +2750,7 @@ interface AdminRouteChildren {
   AdminReviewsRoute: typeof AdminReviewsRoute
   AdminTutorialsRoute: typeof AdminTutorialsRoute
   AdminUsersRoute: typeof AdminUsersRoute
+  AdminWorldRoute: typeof AdminWorldRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminContestsNewRoute: typeof AdminContestsNewRoute
   AdminModerationTourIdRoute: typeof AdminModerationTourIdRoute
@@ -2755,6 +2775,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminReviewsRoute: AdminReviewsRoute,
   AdminTutorialsRoute: AdminTutorialsRoute,
   AdminUsersRoute: AdminUsersRoute,
+  AdminWorldRoute: AdminWorldRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminContestsNewRoute: AdminContestsNewRoute,
   AdminModerationTourIdRoute: AdminModerationTourIdRoute,

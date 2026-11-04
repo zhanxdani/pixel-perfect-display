@@ -15,6 +15,7 @@ import {
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { DurationField } from "@/components/tours/DurationField";
+import { WorldFields } from "@/components/tours/WorldFields";
 import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
@@ -34,6 +35,7 @@ import {
   type TourDraft,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { isWorldCategory } from "@/lib/world";
 
 const t = ru.tourEditor;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -68,7 +70,11 @@ export function TourEditor({
   const navigate = useNavigate();
   const save = useSaveTour();
   const submit = useSubmitTour();
+  const categories = useCategories();
   const [draft, setDraft] = useState<TourDraft>(tour ?? emptyDraft);
+  // «Вокруг света» (docs/world-tours.md): its «Куда едем» shows and is saved.
+  const worldId = categories.data?.find(isWorldCategory)?.id;
+  const isWorld = !!worldId && draft.category_ids.includes(worldId);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(
     initialError ? { tone: "error", text: initialError } : null,
@@ -123,7 +129,9 @@ export function TourEditor({
       return null;
     }
     try {
-      const id = await save.mutateAsync({ id: tour?.id ?? null, draft });
+      // Until the tour types load, «Куда едем» is left as it was saved.
+      const world = categories.data ? isWorld : null;
+      const id = await save.mutateAsync({ id: tour?.id ?? null, draft, world });
       return id;
     } catch (err) {
       setNotice({ tone: "error", text: tourErrorMessage(err) });
@@ -142,7 +150,22 @@ export function TourEditor({
     setNotice({ tone: "success", text: t.saved });
   };
 
+  /** A trip abroad needs a country, unless it has a place in Kyrgyzstan too. */
+  const readyForReview = () => {
+    if (
+      isWorld &&
+      draft.world &&
+      draft.world.countries.length === 0 &&
+      draft.location_ids.length === 0
+    ) {
+      setNotice({ tone: "error", text: t.world.needCountry });
+      return false;
+    }
+    return true;
+  };
+
   const onSubmitForReview = async () => {
+    if (!readyForReview()) return;
     const id = await persist();
     if (!id) return;
     try {
@@ -165,6 +188,7 @@ export function TourEditor({
   };
 
   const onPublish = async () => {
+    if (!readyForReview()) return;
     // Unknown status (still loading, or the request failed): let the database decide.
     if (telegramReady || !telegram.data) return onSubmitForReview();
     const id = await persist();
@@ -251,8 +275,22 @@ export function TourEditor({
           />
         </Field>
         <CategoriesPicker value={draft.category_ids} onChange={(v) => set("category_ids", v)} />
-        <LocationsPicker value={draft.location_ids} onChange={(v) => set("location_ids", v)} />
+        <LocationsPicker
+          value={draft.location_ids}
+          onChange={(v) => set("location_ids", v)}
+          abroad={isWorld}
+        />
       </Section>
+
+      {isWorld ? (
+        <Section title={t.sections.world}>
+          {draft.world ? (
+            <WorldFields value={draft.world} onChange={(v) => set("world", v)} />
+          ) : (
+            <FormAlert tone="error">{t.world.routeLoadError}</FormAlert>
+          )}
+        </Section>
+      ) : null}
 
       <Section title={t.sections.photos}>
         <PhotosEditor userId={user.id} value={draft.photos} onChange={(v) => set("photos", v)} />
@@ -572,9 +610,12 @@ function CategoriesPicker({
 function LocationsPicker({
   value,
   onChange,
+  abroad = false,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
+  /** A «Вокруг света» tour: places in Kyrgyzstan only if the trip has some. */
+  abroad?: boolean;
 }) {
   const regions = useRegions();
   const locations = useLocations();
@@ -588,8 +629,12 @@ function LocationsPicker({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <span className="text-[15px] font-semibold text-foreground">{t.locations}</span>
-        <p className="text-[14px] text-muted-foreground">{t.locationsHint}</p>
+        <span className="text-[15px] font-semibold text-foreground">
+          {abroad ? t.world.locationsAbroad : t.locations}
+        </span>
+        <p className="text-[14px] text-muted-foreground">
+          {abroad ? t.world.locationsAbroadHint : t.locationsHint}
+        </p>
       </div>
       {value.length > 0 ? (
         <div className="flex flex-wrap gap-2">

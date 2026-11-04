@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
+import { WorldMore, WorldWhere } from "@/components/tours/catalog/WorldFilters";
 import {
   NEIGHBOURS,
   regionTile,
@@ -11,7 +12,10 @@ import { count, formatNumberIn, refName, UNITS, useLang, useT } from "@/i18n";
 import {
   activeFilters,
   catalogFacets,
+  clearWorld,
   durationOf,
+  listParam,
+  toggleListParam,
   durationPatch,
   regionIds,
   toggleRegion,
@@ -22,8 +26,10 @@ import {
   type CatalogSearch,
   type CatalogSearchPatch,
   type DurationId,
+  type WorldNames,
 } from "@/lib/catalog";
 import { useFeatured } from "@/lib/featured";
+import { countryFlag, isWorldCategory } from "@/lib/world";
 import type { RegionRow } from "@/lib/organizer";
 import type { CatalogCategory } from "@/lib/tours";
 import { cn } from "@/lib/utils";
@@ -80,7 +86,7 @@ export function TypeChips({
       <button
         type="button"
         aria-pressed={!selected}
-        onClick={() => set({ category: undefined }, ["category", "all"])}
+        onClick={() => set({ category: undefined, ...leaveWorld(selected) }, ["category", "all"])}
         className={cn(chip, !selected ? chipOn : chipOff)}
       >
         {t.allTypes}
@@ -94,7 +100,15 @@ export function TypeChips({
             type="button"
             aria-pressed={on}
             onClick={() =>
-              set({ category: on ? undefined : c.id }, ["category", on ? "all" : c.slug])
+              set(
+                {
+                  category: on ? undefined : c.id,
+                  // Into «Вокруг света»: the regions of Kyrgyzstan give way to its
+                  // countries; out of it: its filters go (docs/world-tours.md).
+                  ...(!on && isWorldCategory(c) ? { region: undefined } : leaveWorld(selected)),
+                },
+                ["category", on ? "all" : c.slug],
+              )
             }
             className={cn(
               chip,
@@ -116,6 +130,11 @@ export function TypeChips({
   );
 }
 
+/** Leaving «Вокруг света» (the chosen type was it): its filters go. */
+function leaveWorld(selected: string | undefined): CatalogSearchPatch {
+  return selected ? clearWorld() : {};
+}
+
 /** The filter panel: the same in the desktop sidebar and the phone's sheet. */
 export function FilterPanel({
   search,
@@ -123,31 +142,48 @@ export function FilterPanel({
   regions,
   facets,
   prices,
+  world = null,
 }: {
   search: CatalogSearch;
   set: SetSearch;
   regions: readonly RegionRow[];
   facets: Facets;
   prices: { min: number; max: number } | null;
+  /** «Вокруг света» is chosen: its countries instead of the regions (docs/world-tours.md). */
+  world?: WorldNames | null;
 }) {
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const duration = durationOf(search);
   const legend = "mb-2.5 p-0 text-[15px] font-extrabold text-foreground";
   return (
     <div className="flex flex-col gap-6">
-      <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className={legend}>{t.where}</legend>
-        <p className="mb-2.5 text-[12.5px] leading-snug text-muted-foreground">{t.whereHint}</p>
-        <RegionMap
-          regions={regions}
-          counts={facets.byRegion}
-          selected={regionIds(search)}
-          onToggle={(id) => {
-            const r = regions.find((x) => x.id === id);
-            set({ region: toggleRegion(search, id) }, ["region", r?.slug ?? id]);
-          }}
-        />
-      </fieldset>
+      {world ? (
+        <>
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className={legend}>{dict.world.catalog.where}</legend>
+            <p className="mb-2.5 text-[12.5px] leading-snug text-muted-foreground">
+              {dict.world.catalog.whereHint}
+            </p>
+            <WorldWhere search={search} set={set} facets={facets} names={world} />
+          </fieldset>
+          <WorldMore search={search} set={set} facets={facets} names={world} legend={legend} />
+        </>
+      ) : (
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className={legend}>{t.where}</legend>
+          <p className="mb-2.5 text-[12.5px] leading-snug text-muted-foreground">{t.whereHint}</p>
+          <RegionMap
+            regions={regions}
+            counts={facets.byRegion}
+            selected={regionIds(search)}
+            onToggle={(id) => {
+              const r = regions.find((x) => x.id === id);
+              set({ region: toggleRegion(search, id) }, ["region", r?.slug ?? id]);
+            }}
+          />
+        </fieldset>
+      )}
 
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className={legend}>{t.duration}</legend>
@@ -288,13 +324,16 @@ export function ActiveChips({
   set,
   regions,
   categories,
+  names,
 }: {
   search: CatalogSearch;
   set: SetSearch;
   regions: readonly RegionRow[];
   categories: readonly CatalogCategory[];
+  /** Names of the catalog's countries, cities and activities. */
+  names?: WorldNames | undefined;
 }) {
-  const items = useFilterLabels(search, set, regions, categories);
+  const items = useFilterLabels(search, set, regions, categories, names);
   const t = useT().catalog;
   if (items.length === 0) return null;
   return (
@@ -330,9 +369,11 @@ function useFilterLabels(
   set: SetSearch,
   regions: readonly RegionRow[],
   categories: readonly CatalogCategory[],
+  names: WorldNames | undefined,
 ): ChipItem[] {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const items: ChipItem[] = [];
   for (const id of regionIds(s)) {
     const r = regions.find((x) => x.id === id);
@@ -349,9 +390,57 @@ function useFilterLabels(
       items.push({
         key: "category",
         label: refName(lang, c),
-        remove: () => set({ category: undefined }, ["category", "all"]),
+        remove: () => set({ category: undefined, ...clearWorld() }, ["category", "all"]),
       });
   }
+  // Trips abroad (docs/world-tours.md): a chip per part of the world, country, city, activity.
+  for (const c of listParam(s.continent)) {
+    const name = (dict.world.continents as Record<string, string>)[c];
+    if (name)
+      items.push({
+        key: `continent:${c}`,
+        label: name,
+        remove: () => set({ continent: toggleListParam(s.continent, c) }, ["continent", c]),
+      });
+  }
+  for (const code of listParam(s.country)) {
+    const c = names?.countries.get(code);
+    items.push({
+      key: `country:${code}`,
+      label: `${countryFlag(code)} ${c?.name ?? code}`,
+      remove: () => set({ country: toggleListParam(s.country, code) }, ["country", code]),
+    });
+  }
+  for (const slug of listParam(s.city)) {
+    const c = names?.cities.get(slug);
+    if (c)
+      items.push({
+        key: `city:${slug}`,
+        label: c.name,
+        remove: () => set({ city: toggleListParam(s.city, slug) }, ["city", slug]),
+      });
+  }
+  for (const slug of listParam(s.activity)) {
+    const a = names?.activities.get(slug);
+    if (a)
+      items.push({
+        key: `activity:${slug}`,
+        label: a.name,
+        remove: () => set({ activity: toggleListParam(s.activity, slug) }, ["activity", slug]),
+      });
+  }
+  if (s.flight)
+    items.push({
+      key: "flight",
+      label: dict.world.withFlight,
+      remove: () => set({ flight: undefined }, ["flight", "any"]),
+    });
+  if (s.meals)
+    items.push({
+      key: "meals",
+      label: dict.world.allInclusive,
+      remove: () => set({ meals: undefined }, ["meals", "any"]),
+    });
   const d = filterLabel("duration", s, t, lang);
   if (d)
     items.push({
@@ -434,6 +523,35 @@ function filterLabel(
   return null;
 }
 
+/** A filter of trips abroad, named for a hint: «Турция, Грузия», «С перелётом». */
+function worldFilterName(
+  f: CatalogFilter,
+  s: CatalogSearch,
+  dict: ReturnType<typeof useT>,
+  names: WorldNames | undefined,
+): string | null {
+  const continents = dict.world.continents as Record<string, string>;
+  if (f === "continent")
+    return listParam(s.continent)
+      .map((c) => continents[c] ?? c)
+      .join(", ");
+  if (f === "country")
+    return listParam(s.country)
+      .map((c) => names?.countries.get(c)?.name ?? c)
+      .join(", ");
+  if (f === "city")
+    return listParam(s.city)
+      .map((c) => names?.cities.get(c)?.name ?? c)
+      .join(", ");
+  if (f === "activity")
+    return listParam(s.activity)
+      .map((c) => names?.activities.get(c)?.name ?? c)
+      .join(", ");
+  if (f === "flight") return dict.world.withFlight;
+  if (f === "meals") return dict.world.allInclusive;
+  return null;
+}
+
 type Hint = { key: string; text: string; apply: () => void; gain: number };
 
 /**
@@ -447,15 +565,18 @@ export function FewResultsHints({
   regions,
   categories,
   facets,
+  names,
 }: {
   search: CatalogSearch;
   set: SetSearch;
   regions: readonly RegionRow[];
   categories: readonly CatalogCategory[];
   facets: Facets;
+  names?: WorldNames | undefined;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const active = activeFilters(search).filter((f) => f !== "q");
   if (active.length === 0 || facets.total > 3) return null;
 
@@ -481,7 +602,7 @@ export function FewResultsHints({
               : t.individual
             : f === "promoted"
               ? t.promoted
-              : (filterLabel(f, search, t, lang) ?? "");
+              : (worldFilterName(f, search, dict, names) ?? filterLabel(f, search, t, lang) ?? "");
     if (!name) continue;
     hints.push({
       key: `drop:${f}`,

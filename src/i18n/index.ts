@@ -245,6 +245,7 @@ export const UNITS = {
     ky: "уюштуруучу",
   },
   region: { ru: ["регион", "региона", "регионов"], en: ["region", "regions"], ky: "аймак" },
+  night: { ru: ["ночь", "ночи", "ночей"], en: ["night", "nights"], ky: "түн" },
   /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
   promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },
 } as const satisfies Record<string, Unit>;

@@ -1,11 +1,32 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, Flame, MapPin, Sparkles, Star, Users } from "lucide-react";
+import { Clock, Flame, MapPin, Plane, Sparkles, Star, Users } from "lucide-react";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { useFeatured } from "@/lib/featured";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 import { keepWords } from "@/lib/typography";
+import { countryFlag, routeByCountry, type TourWorld } from "@/lib/world";
+
+/**
+ * Where a trip abroad goes, for the card (docs/world-tours.md): its flags,
+ * the countries (two, then «+N») and the first cities — «Турция · Стамбул,
+ * Каппадокия». null for a tour without a route.
+ */
+function worldPlace(w: TourWorld | null | undefined, more: string) {
+  const route = routeByCountry(w?.stops ?? []);
+  if (route.length === 0) return null;
+  const names = route.slice(0, 2).map((c) => c.country_name);
+  if (route.length > 2) names.push(more.replace("{n}", String(route.length - 2)));
+  const cities = route.flatMap((c) => c.cities.map((x) => x.name)).slice(0, 3);
+  return {
+    flags: route
+      .slice(0, 3)
+      .map((c) => countryFlag(c.country))
+      .join(""),
+    text: [names.join(", "), cities.join(", ")].filter(Boolean).join(" · "),
+  };
+}
 
 /**
  * How the card looks on a phone (below 640 px; from 640 px it is always the
@@ -33,8 +54,11 @@ export function TourCatalogCard({
   phone?: PhoneCardLayout;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const topPick = useFeatured().topTours.has(tour.id);
+  const abroad = worldPlace(tour.world, dict.world.moreCountries);
+  const place = abroad?.text ?? tour.location_names.join(", ");
   const row = phone === "row";
   const small = phone !== "card";
   return (
@@ -57,7 +81,7 @@ export function TourCatalogCard({
         <CardPhotos
           tourId={tour.id}
           photos={tour.photos.length ? tour.photos : tour.cover_url ? [tour.cover_url] : []}
-          alt={[tour.title, tour.location_names[0]].filter(Boolean).join(", ")}
+          alt={[tour.title, abroad?.text ?? tour.location_names[0]].filter(Boolean).join(", ")}
           sizes={sizes}
           inCarousel={inCarousel}
           priority={imagePriority}
@@ -78,6 +102,17 @@ export function TourCatalogCard({
             >
               <Flame className="h-3.5 w-3.5" aria-hidden />
               <span className={cn(small && "max-sm:sr-only")}>{t.topPick}</span>
+            </span>
+          ) : null}
+          {tour.world?.flight ? (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full bg-card/90 px-2.5 py-1 text-[12px] font-semibold text-foreground backdrop-blur",
+                small && "max-sm:px-1.5",
+              )}
+            >
+              <Plane className="h-3.5 w-3.5" aria-hidden />
+              <span className={cn(small && "max-sm:sr-only")}>{dict.world.withFlight}</span>
             </span>
           ) : null}
           {tour.promoted ? (
@@ -108,15 +143,21 @@ export function TourCatalogCard({
           phone === "tile" && "max-sm:gap-1 max-sm:p-3",
         )}
       >
-        {tour.location_names.length > 0 ? (
+        {place ? (
           <p
             className={cn(
               "flex items-center gap-1.5 truncate text-[13px] text-muted-foreground",
               small && "max-sm:gap-1 max-sm:text-[12px]",
             )}
           >
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{tour.location_names.join(", ")}</span>
+            {abroad ? (
+              <span aria-hidden className="shrink-0 text-[14px] leading-none">
+                {abroad.flags}
+              </span>
+            ) : (
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="truncate">{place}</span>
           </p>
         ) : null}
         <h3

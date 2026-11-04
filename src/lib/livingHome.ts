@@ -8,6 +8,7 @@ import { featuredKey, loadFeatured, type FeaturedRow } from "@/lib/featured";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
 import { fetchPartnersForHome, type Partner } from "@/lib/partners";
+import { loadWorldCollections, type WorldCollection } from "@/lib/world";
 import { untypedSupabase } from "@/lib/tours";
 import type { HomeFeed } from "@/types/carousels";
 import type {
@@ -96,6 +97,8 @@ export type HomeLoaderData = {
   feed?: HomeFeed | null;
   /** Golden categories and top picks (docs/top-picks.md); null — the page reads them. */
   featured?: FeaturedRow | null;
+  /** «Подборки за границей» (docs/world-tours.md); null — the page reads them. */
+  collections?: WorldCollection[] | null;
 };
 
 const HOME_FEED_TIMEOUT_MS = 2500;
@@ -131,14 +134,15 @@ export async function loadHomePage(
   lang: SiteLang,
   queryClient?: QueryClient,
 ): Promise<HomeLoaderData> {
-  const [hero, heroData, partners, feed, featured] = await Promise.all([
+  const [hero, heroData, partners, feed, featured, collections] = await Promise.all([
     fetchHomeHero(),
     fetchHeroData(lang),
     fetchPartnersForHome(),
     loadHomeFeed(lang, queryClient),
     loadFeatured(queryClient),
+    loadWorldCollections(lang, queryClient),
   ]);
-  return { hero, heroData, partners, feed, featured };
+  return { hero, heroData, partners, feed, featured, collections };
 }
 
 /**

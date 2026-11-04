@@ -134,6 +134,8 @@ export type TourPage = {
   photos: string[];
   categories: { id: string; slug: string; icon: string | null; name: string }[];
   locations: { id: string; slug: string; name: string; region_id: string; region_name: string }[];
+  /** A trip abroad (docs/world-tours.md): see TourWorld in src/lib/world.ts; null otherwise. */
+  world?: unknown;
   organizer: {
     id: string;
     slug: string;
@@ -260,6 +262,7 @@ export type DbErrorCode =
   | "tour_incomplete"
   | "tour_no_photos"
   | "tour_no_locations"
+  | "tour_invalid_world"
   | "tour_hide_not_allowed"
   | "tour_show_not_allowed"
   | "tour_not_pending"

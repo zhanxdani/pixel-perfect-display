@@ -6,6 +6,14 @@ import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import type { TourCardRow } from "@/types/carousels";
 import type { Lang } from "@/types/i18n";
+import {
+  emptyWorldDraft,
+  fetchWorldDraft,
+  noWorldPayload,
+  toTourWorld,
+  worldPayload,
+  type WorldDraft,
+} from "@/lib/world";
 
 /**
  * The client without the generated types, for the carousel functions
@@ -81,6 +89,7 @@ export function toTourCardRow(row: Record<string, unknown>): TourCardRow {
     region_ids: r.region_ids ?? [],
     location_names: r.location_names ?? [],
     category_ids: r.category_ids ?? [],
+    world: toTourWorld(r.world),
   };
 }
 
@@ -152,7 +161,7 @@ export function useCategories() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("categories")
-        .select("id, name_ru")
+        .select("id, name_ru, slug")
         .eq("is_active", true)
         .order("sort_order");
       if (error) throw error;
@@ -225,6 +234,11 @@ export type TourDraft = {
   photos: string[];
   category_ids: string[];
   location_ids: string[];
+  /**
+   * «Куда едем» of a «Вокруг света» tour (docs/world-tours.md); null — it
+   * could not be read, so a save leaves the saved one as it is.
+   */
+  world: WorldDraft | null;
 };
 
 export type EditableTour = TourDraft & {
@@ -258,6 +272,7 @@ export const emptyDraft: TourDraft = {
   photos: [],
   category_ids: [],
   location_ids: [],
+  world: emptyWorldDraft,
 };
 
 const lines = (v: string) =>
@@ -284,6 +299,9 @@ export function useEditableTour(tourId: string | undefined) {
         .maybeSingle();
       if (error) throw error;
       if (!t) return null;
+      const world = await fetchWorldDraft(t.id, t as unknown as Record<string, unknown>).catch(
+        () => null,
+      );
       const days = [...(t.tour_days ?? [])]
         .sort((a, b) => a.day_number - b.day_number)
         .map((d) => ({ title: d.title ?? "", description: d.description ?? "" }));
@@ -316,12 +334,18 @@ export function useEditableTour(tourId: string | undefined) {
         photos: sortMedia(t.tour_media).map((m) => m.url),
         category_ids: (t.tour_categories ?? []).map((c) => c.category_id),
         location_ids: (t.tour_locations ?? []).map((l) => l.location_id),
+        world,
       };
     },
   });
 }
 
-export function draftToPayload(d: TourDraft) {
+/**
+ * world: true — the tour is «Вокруг света», its «Куда едем» is saved; false —
+ * it is not, «Куда едем» is cleared; null — not known yet (the tour types are
+ * still loading) or not read: the key is left out and nothing of it changes.
+ */
+export function draftToPayload(d: TourDraft, world: boolean | null = null) {
   return {
     title: d.title.trim(),
     short_description: d.short_description.trim(),
@@ -343,6 +367,9 @@ export function draftToPayload(d: TourDraft) {
     photos: d.photos,
     category_ids: d.category_ids,
     location_ids: d.location_ids,
+    ...(world === null || !d.world
+      ? {}
+      : { world: world ? worldPayload(d.world) : noWorldPayload() }),
   };
 }
 
@@ -350,11 +377,20 @@ export function useSaveTour() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, draft }: { id: string | null; draft: TourDraft }) => {
+    mutationFn: async ({
+      id,
+      draft,
+      world = null,
+    }: {
+      id: string | null;
+      draft: TourDraft;
+      /** The tour is «Вокруг света»; null — not known yet (see draftToPayload). */
+      world?: boolean | null;
+    }) => {
       const { data, error } = await supabase.rpc("save_tour", {
         // null creates a new tour; the generated type says string.
         _tour_id: id as string,
-        _data: draftToPayload(draft),
+        _data: draftToPayload(draft, world),
       });
       if (error) throw error;
       return data;
@@ -363,6 +399,23 @@ export function useSaveTour() {
       void qc.invalidateQueries({ queryKey: ["organizer", user?.id ?? null] });
       void qc.invalidateQueries({ queryKey: ["catalog"] });
     },
+  });
+}
+
+/**
+ * «Копировать тур» (docs/world-tours.md): a draft with everything the tour
+ * has — texts, program, photos, route, package, translations; returns its id.
+ */
+export function useDuplicateTour() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string): Promise<string> => {
+      const { data, error } = await untypedSupabase.rpc("duplicate_tour", { _tour_id: id });
+      if (error) throw error;
+      return data as string;
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["organizer", user?.id ?? null] }),
   });
 }
 
