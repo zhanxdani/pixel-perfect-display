@@ -11,7 +11,10 @@ import { cn } from "@/lib/utils";
  * rendered the page, or the browser had it cached) is measured right away.
  *
  * While it loads, its place shimmers (image-placeholder, styles.css) instead
- * of standing empty; then the picture fades in. One that does not load
+ * of standing empty; the picture fades in only once it is measured, so a
+ * banner never shows first as a small logo in the middle (a page rendered on
+ * the server, its scripts still loading) and then jumps to fill the frame.
+ * Without scripts a <noscript> copy shows it as a logo. One that does not load
  * leaves the partner's name. The frame needs `relative` and `overflow-hidden`.
  */
 const BANNER_MIN_WIDTH = 900;
@@ -24,12 +27,8 @@ function isBanner(src: string, width: number, height: number) {
   return width >= BANNER_MIN_WIDTH && ratio >= BANNER_RATIO_MIN && ratio <= BANNER_RATIO_MAX;
 }
 
-/**
- * «server»: as the server rendered it — visible, so a picture that arrives
- * before the scripts shows at once; «loading»: hidden over the shimmer until
- * it has loaded; «shown»; «failed».
- */
-type State = "server" | "loading" | "shown" | "failed";
+/** «loading»: hidden over the shimmer until loaded and measured; «shown»; «failed». */
+type State = "loading" | "shown" | "failed";
 
 export function PartnerPicture({
   src,
@@ -56,7 +55,7 @@ export function PartnerPicture({
 }) {
   const ref = useRef<HTMLImageElement>(null);
   const [fit, setFit] = useState<"cover" | "contain" | null>(null);
-  const [state, setState] = useState<State>("server");
+  const [state, setState] = useState<State>("loading");
   const loaded = (img: HTMLImageElement) => {
     setFit(isBanner(src, img.naturalWidth, img.naturalHeight) ? "cover" : "contain");
     setState("shown");
@@ -70,16 +69,15 @@ export function PartnerPicture({
   // Loaded (or broken) before the component mounted: onLoad / onError will not fire.
   useEffect(() => {
     const img = ref.current;
-    if (!img) return;
-    if (!img.complete) setState("loading");
-    else if (img.naturalWidth) loaded(img);
+    if (!img?.complete) return;
+    if (img.naturalWidth) loaded(img);
     else failed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   return (
     <>
-      {state === "server" || state === "loading" ? (
+      {state === "loading" ? (
         <span aria-hidden className="image-placeholder absolute inset-0 overflow-hidden" />
       ) : null}
       {state === "failed" && name ? (
@@ -110,6 +108,17 @@ export function PartnerPicture({
             : cn("max-h-full max-w-full object-contain", logoClassName),
         )}
       />
+      {/* Without scripts nothing measures the picture (the one above stays hidden): a logo. */}
+      <noscript>
+        <img
+          src={src}
+          alt={alt}
+          className={cn(
+            "absolute inset-0 m-auto max-h-full max-w-full object-contain",
+            logoClassName,
+          )}
+        />
+      </noscript>
     </>
   );
 }
