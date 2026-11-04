@@ -23,6 +23,7 @@ import {
   type CatalogSearchPatch,
   type DurationId,
 } from "@/lib/catalog";
+import { isGoldCategory } from "@/lib/featuredCategories";
 import type { RegionRow } from "@/lib/organizer";
 import type { CatalogCategory } from "@/lib/tours";
 import { cn } from "@/lib/utils";
@@ -94,7 +95,13 @@ export function TypeChips({
             onClick={() =>
               set({ category: on ? undefined : c.id }, ["category", on ? "all" : c.slug])
             }
-            className={cn(chip, on ? chipOn : chipOff, !on && n === 0 && "opacity-60")}
+            className={cn(
+              chip,
+              on ? chipOn : chipOff,
+              !on && n === 0 && "opacity-60",
+              // A featured type (src/lib/featuredCategories.ts): a gold rim, chosen or not.
+              isGoldCategory(c.slug) && "gold-rim",
+            )}
           >
             {refName(lang, c)}
             <span className={on ? "opacity-80" : "text-muted-foreground"}>{n}</span>

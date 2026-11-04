@@ -329,6 +329,32 @@ html {
     0 0 20px rgb(95 211 217 / 0.4),
     0 4px 16px rgb(0 0 0 / 0.18);
 }
+/*
+ * A featured tour type (src/lib/featuredCategories.ts, «Вокруг света»): gold
+ * instead of teal around its button — the ring of a story, the rim of a chip.
+ * The gold of «Новое» (#E0A526) and of the «Реклама» frame.
+ */
+.glass.glass-dark.neon-chip[data-gold] {
+  border-color: rgb(247 220 122 / 0.9);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 16px rgb(224 165 38 / 0.55),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+.glass.glass-dark.neon-chip[data-gold]:hover {
+  border-color: #f7dc7a;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 22px rgb(224 165 38 / 0.65),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+/* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px gold rim and a soft glow. */
+.gold-rim {
+  border-color: #e0a526;
+  box-shadow:
+    0 0 0 1px #e0a526,
+    0 0 12px rgb(224 165 38 / 0.45);
+}
 /* White on #168A91 is 4.1:1, on #0F6E74 6.0:1 (icons need 3:1). */
 .neon-icon {
   display: flex;
@@ -359,6 +385,11 @@ html {
 }
 .story-ring[data-seen] {
   background: #d6d3cc;
+}
+/* A featured type: always gold, opened or not (after [data-seen], so it wins). */
+.story-ring[data-gold] {
+  background: conic-gradient(from 210deg, #f7dc7a, #e0a526, #a27c0e, #f7dc7a);
+  box-shadow: 0 0 10px rgb(224 165 38 / 0.45);
 }
 .story-ring[data-all] {
   background: var(--primary);
