@@ -1,3 +1,4 @@
+import { countTour } from "@/lib/featured";
 import type { HomeSectionKey } from "@/types/carousels";
 
 /**
@@ -112,6 +113,8 @@ export function trackTourCardClick({
   position?: number;
 }) {
   track("tour_card_click", { tour_id: tourId, source, position: position ?? null });
+  // The tour's own counter for «Топ-выбор» (docs/top-picks.md), apart from PostHog.
+  countTour(tourId, "click");
 }
 
 /* ---------------- Home hero (docs/living-home.md) ---------------- */

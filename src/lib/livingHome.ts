@@ -4,6 +4,7 @@ import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/l
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
 import { carouselKeys, fetchHomeFeed, HOME_FEED_STALE_MS } from "@/lib/carousels";
+import { featuredKey, loadFeatured, type FeaturedRow } from "@/lib/featured";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
 import { fetchPartnersForHome, type Partner } from "@/lib/partners";
@@ -93,6 +94,8 @@ export type HomeLoaderData = {
   partners: Partner[] | null;
   /** get_home_feed: every tour of the feed in the server's HTML; null — the page reads it. */
   feed?: HomeFeed | null;
+  /** Golden categories and top picks (docs/top-picks.md); null — the page reads them. */
+  featured?: FeaturedRow | null;
 };
 
 const HOME_FEED_TIMEOUT_MS = 2500;
@@ -128,13 +131,14 @@ export async function loadHomePage(
   lang: SiteLang,
   queryClient?: QueryClient,
 ): Promise<HomeLoaderData> {
-  const [hero, heroData, partners, feed] = await Promise.all([
+  const [hero, heroData, partners, feed, featured] = await Promise.all([
     fetchHomeHero(),
     fetchHeroData(lang),
     fetchPartnersForHome(),
     loadHomeFeed(lang, queryClient),
+    loadFeatured(queryClient),
   ]);
-  return { hero, heroData, partners, feed };
+  return { hero, heroData, partners, feed, featured };
 }
 
 /**
@@ -171,7 +175,11 @@ export function useLiveHeroUpdates(lang: SiteLang, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let timer: number | undefined;
-    const refetch = () => void qc.invalidateQueries({ queryKey: heroDataKey(lang) });
+    const refetch = () => {
+      void qc.invalidateQueries({ queryKey: heroDataKey(lang) });
+      // A category turned gold (or not) is a change of categories too.
+      void qc.invalidateQueries({ queryKey: featuredKey });
+    };
     const soon = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(refetch, LIVE_REFETCH_DEBOUNCE_MS);

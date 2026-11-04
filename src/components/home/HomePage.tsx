@@ -13,6 +13,7 @@ import { useHomeHero } from "@/lib/hero";
 import { useHeroData, type HomeLoaderData } from "@/lib/livingHome";
 import type { HomeFeed } from "@/types/carousels";
 import type { HeroData } from "@/types/living";
+import { useFeatured } from "@/lib/featured";
 
 const NO_HERO_DATA: HeroData = { media: null, categories: [] };
 
@@ -25,6 +26,8 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
   const lang = useLang();
   const titles = useHomeHero(data?.hero).data;
   const heroData = useHeroData(lang, { initial: data?.heroData }).data ?? NO_HERO_DATA;
+  // First, so the strip, the hero and every card under it read the loader's marks.
+  useFeatured(data?.featured);
   return (
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />

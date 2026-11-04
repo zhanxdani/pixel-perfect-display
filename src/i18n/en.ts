@@ -126,6 +126,9 @@ export const en: Dict = {
     storyAll: "All",
     storyNew: "New",
     storyNewSr: "new tours",
+    /** «Топ-выбор» in the story strip (docs/top-picks.md), instead of «Новое». */
+    storyTop: "Top pick",
+    storyTopSr: "has a top pick",
     storySoon: "soon",
     categoriesMoreLabel: "Tour categories, second row",
     rowsPause: "Pause",
@@ -246,6 +249,8 @@ export const en: Dict = {
     homeTitle: "New tours",
     homeAll: "All tours",
     promoted: "Recommended",
+    /** A tour marked in /admin/featured (docs/top-picks.md). */
+    topPick: "Top pick",
     filters: "Filters",
     resetAll: "Clear all",
     showTours: "Show {tours}",

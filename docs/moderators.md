@@ -2,15 +2,15 @@
 
 Роль, которую администратор выдаёт в `/admin/users`. Модератор получает урезанную админ-панель («Модерация») и разбирает очереди: туры, отзывы и жалобы на них, работы, комментарии и жалобы конкурсов, блокировки обычных пользователей. Всё остальное — только администратору. Права проверяет база: интерфейс лишь прячет то, что база всё равно не пропустит.
 
-| Что       | Где                                                                                                  |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| Миграция  | `supabase/migrations/20261102160000_cc_moderators.sql` (защищённая cc-миграция, не менять)            |
-| SQL-тесты | `supabase/tests/cc_moderators_test.sql` (111 проверок)                                               |
-| Кто есть кто | `src/lib/staff.ts` — `isStaff`, `isAdminProfile`, список разделов админки с уровнем доступа         |
-| Охрана    | `RequireRole need="moderator"` (`src/components/auth/RequireRole.tsx`), раскладка `src/routes/admin.tsx` |
-| Пользователи | `src/routes/admin.users.tsx` — «Сделать модератором», бейдж, фильтр, блокировка с причиной          |
-| Очереди   | `moderator_queue_counts()`, `useModeratorQueue` / `useStaffQueue` в `src/lib/admin.ts`               |
-| E2E       | `e2e/moderators.spec.ts`                                                                             |
+| Что          | Где                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| Миграция     | `supabase/migrations/20261102160000_cc_moderators.sql` (защищённая cc-миграция, не менять)               |
+| SQL-тесты    | `supabase/tests/cc_moderators_test.sql` (111 проверок)                                                   |
+| Кто есть кто | `src/lib/staff.ts` — `isStaff`, `isAdminProfile`, список разделов админки с уровнем доступа              |
+| Охрана       | `RequireRole need="moderator"` (`src/components/auth/RequireRole.tsx`), раскладка `src/routes/admin.tsx` |
+| Пользователи | `src/routes/admin.users.tsx` — «Сделать модератором», бейдж, фильтр, блокировка с причиной               |
+| Очереди      | `moderator_queue_counts()`, `useModeratorQueue` / `useStaffQueue` в `src/lib/admin.ts`                   |
+| E2E          | `e2e/moderators.spec.ts`                                                                                 |
 
 ![Обзор модератора](images/moderator-overview-1280.png)
 
@@ -18,21 +18,22 @@
 
 «Да» — модератор может (администратор может всегда). Всё, чего нет в таблице, остаётся администратору.
 
-| Область      | Функция / данные                                                                                                              | Модератор |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Туры         | `admin_list_tours`, карточка тура в `/admin/moderation/<id>` и `/admin/tours/<id>` (таблицы туров, организатора, переводов, `get_tour_page`) | да, чтение |
-|              | `admin_publish_tour`, `admin_reject_tour` (причина обязательна), `admin_mark_tour_reviewed`, `admin_set_tour_hidden` (скрыть и показать) | да        |
-|              | `admin_delete_tour`                                                                                                           | нет       |
-| Отзывы       | `admin_list_reviews`, `admin_list_review_reports`, `admin_set_review_hidden`, `admin_dismiss_report`                          | да        |
-| Конкурсы     | `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments` и чтение таблиц конкурсов                            | да, чтение |
-|              | `admin_moderate_entry`: approve, reject, disqualify, restore                                                                  | да        |
-|              | `admin_moderate_entry`: pin / unpin (кураторство)                                                                             | нет       |
-|              | `admin_moderate_comment` (все действия), `admin_resolve_report`, `admin_ban_from_contests`, `delete_contest_comment` чужого комментария | да |
-|              | настройки конкурса, статус, жюри, места, итоги, голоса, экспорт, подозрительные, пересчёт                                     | нет       |
-| Пользователи | `admin_list_users`                                                                                                            | да, чтение |
-|              | `admin_set_user_status` — только аккаунты, которые не администраторы и не модераторы, не себя, **всегда с причиной** (и блокировка, и разблокировка) | да |
-|              | `admin_set_admin`, `admin_set_moderator`                                                                                      | нет       |
-| Прочее       | заявки, справочники, главная, hero, партнёры, «О нас», видеоуроки, eSIM, Telegram-бот, журнал, фото категорий, медиа сайта    | нет       |
+| Область      | Функция / данные                                                                                                                                     | Модератор  |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Туры         | `admin_list_tours`, карточка тура в `/admin/moderation/<id>` и `/admin/tours/<id>` (таблицы туров, организатора, переводов, `get_tour_page`)         | да, чтение |
+|              | `admin_publish_tour`, `admin_reject_tour` (причина обязательна), `admin_mark_tour_reviewed`, `admin_set_tour_hidden` (скрыть и показать)             | да         |
+|              | `admin_delete_tour`                                                                                                                                  | нет        |
+| Отзывы       | `admin_list_reviews`, `admin_list_review_reports`, `admin_set_review_hidden`, `admin_dismiss_report`                                                 | да         |
+| Конкурсы     | `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments` и чтение таблиц конкурсов                                                   | да, чтение |
+|              | `admin_moderate_entry`: approve, reject, disqualify, restore                                                                                         | да         |
+|              | `admin_moderate_entry`: pin / unpin (кураторство)                                                                                                    | нет        |
+|              | `admin_moderate_comment` (все действия), `admin_resolve_report`, `admin_ban_from_contests`, `delete_contest_comment` чужого комментария              | да         |
+|              | настройки конкурса, статус, жюри, места, итоги, голоса, экспорт, подозрительные, пересчёт                                                            | нет        |
+| Выделение    | `/admin/featured`: `staff_featured`, `staff_set_category_gold`, `staff_set_tour_top_pick`; кнопка «Топ-выбор» на странице тура (docs/top-picks.md)   | да         |
+| Пользователи | `admin_list_users`                                                                                                                                   | да, чтение |
+|              | `admin_set_user_status` — только аккаунты, которые не администраторы и не модераторы, не себя, **всегда с причиной** (и блокировка, и разблокировка) | да         |
+|              | `admin_set_admin`, `admin_set_moderator`                                                                                                             | нет        |
+| Прочее       | заявки, справочники, главная, hero, партнёры, «О нас», видеоуроки, eSIM, Telegram-бот, журнал, фото категорий, медиа сайта                           | нет        |
 
 Заблокированный модератор — не модератор (`is_moderator()` требует активный аккаунт). Снятие роли действует сразу: следующий запрос уже отвечает `moderator_only`.
 
@@ -57,16 +58,16 @@
 
 **Пересозданные функции.** Каждая взята из своего последнего определения и изменена только в проверке прав (`assert_admin()` → `assert_moderator()`), права исполнения те же:
 
-| Функция | Откуда взято тело | Что ещё изменено |
-| --- | --- | --- |
-| `admin_list_tours` | `supabase/migrations/20260929131814_….sql` | — |
-| `admin_publish_tour`, `admin_reject_tour`, `admin_set_tour_hidden`, `admin_set_review_hidden`, `admin_dismiss_report`, `admin_set_user_status` | `drizzle/migrations/0004_cc_i18n_error_codes.sql` | `admin_set_user_status`: не администратор получает `moderator_target_forbidden` для админов и модераторов и `admin_reason_required` без причины |
-| `admin_mark_tour_reviewed`, `get_tour_page` | `drizzle/migrations/0001_cc_i18n.sql` | `get_tour_page`: предпросмотр неопубликованного тура по `is_moderator()` |
-| `admin_list_users` | `supabase/migrations/20260929215259_….sql` | новая колонка `is_moderator`, фильтр `_role = 'moderator'`; `role` по-прежнему `admin` / `organizer` / `tourist`. Тип результата изменился — `drop function` + `create` |
-| `admin_list_reviews` | `supabase/migrations/20260929200205_….sql` | — |
-| `admin_list_review_reports`, `admin_audit_admins` | `supabase/migrations/20260929195723_….sql` | `admin_audit_admins` (только админ): все, у кого есть записи в журнале, плюс нынешние админы и модераторы, с флагами `is_admin`, `is_moderator`; через `drop function` |
-| `admin_moderate_entry`, `admin_moderate_comment`, `admin_resolve_report`, `admin_ban_from_contests`, `get_entry_comments`, `delete_contest_comment` | `drizzle/migrations/0007_cc_contests.sql` | `admin_moderate_entry`: для `pin` / `unpin` дополнительно `assert_admin()`; `get_entry_comments` и `delete_contest_comment`: `is_admin()` → `is_moderator()` |
-| `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments` | `drizzle/migrations/0008_cc_contests_admin_emails.sql` | — |
+| Функция                                                                                                                                             | Откуда взято тело                                      | Что ещё изменено                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin_list_tours`                                                                                                                                  | `supabase/migrations/20260929131814_….sql`             | —                                                                                                                                                                       |
+| `admin_publish_tour`, `admin_reject_tour`, `admin_set_tour_hidden`, `admin_set_review_hidden`, `admin_dismiss_report`, `admin_set_user_status`      | `drizzle/migrations/0004_cc_i18n_error_codes.sql`      | `admin_set_user_status`: не администратор получает `moderator_target_forbidden` для админов и модераторов и `admin_reason_required` без причины                         |
+| `admin_mark_tour_reviewed`, `get_tour_page`                                                                                                         | `drizzle/migrations/0001_cc_i18n.sql`                  | `get_tour_page`: предпросмотр неопубликованного тура по `is_moderator()`                                                                                                |
+| `admin_list_users`                                                                                                                                  | `supabase/migrations/20260929215259_….sql`             | новая колонка `is_moderator`, фильтр `_role = 'moderator'`; `role` по-прежнему `admin` / `organizer` / `tourist`. Тип результата изменился — `drop function` + `create` |
+| `admin_list_reviews`                                                                                                                                | `supabase/migrations/20260929200205_….sql`             | —                                                                                                                                                                       |
+| `admin_list_review_reports`, `admin_audit_admins`                                                                                                   | `supabase/migrations/20260929195723_….sql`             | `admin_audit_admins` (только админ): все, у кого есть записи в журнале, плюс нынешние админы и модераторы, с флагами `is_admin`, `is_moderator`; через `drop function`  |
+| `admin_moderate_entry`, `admin_moderate_comment`, `admin_resolve_report`, `admin_ban_from_contests`, `get_entry_comments`, `delete_contest_comment` | `drizzle/migrations/0007_cc_contests.sql`              | `admin_moderate_entry`: для `pin` / `unpin` дополнительно `assert_admin()`; `get_entry_comments` и `delete_contest_comment`: `is_admin()` → `is_moderator()`            |
+| `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments`                                                                            | `drizzle/migrations/0008_cc_contests_admin_emails.sql` | —                                                                                                                                                                       |
 
 `is_admin()`, `assert_admin()` и `contest_is_admin()` не переопределены.
 
@@ -74,11 +75,11 @@
 
 **Ошибки** (`код: русский текст`, английские и кыргызские тексты — в `src/i18n/errors.ts`):
 
-| Код                          | Текст                                                                | Функции                                            | `hint`            |
-| ---------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- | ----------------- |
-| `moderator_only`             | Только для модератора или администратора                             | `assert_moderator` и все функции из таблицы прав   | `forbidden`       |
-| `moderator_target_forbidden` | Модератор не может менять статус администратора или модератора       | `admin_set_user_status`                            | `forbidden`       |
-| `admin_reason_required`      | Укажите причину (существующий код)                                   | `admin_set_user_status` для модератора             | `reason_required` |
+| Код                          | Текст                                                          | Функции                                          | `hint`            |
+| ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ----------------- |
+| `moderator_only`             | Только для модератора или администратора                       | `assert_moderator` и все функции из таблицы прав | `forbidden`       |
+| `moderator_target_forbidden` | Модератор не может менять статус администратора или модератора | `admin_set_user_status`                          | `forbidden`       |
+| `admin_reason_required`      | Укажите причину (существующий код)                             | `admin_set_user_status` для модератора           | `reason_required` |
 
 Функции, оставшиеся за администратором, отвечают модератору прежним `admin_only`.
 

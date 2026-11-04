@@ -23,7 +23,7 @@ import {
   type CatalogSearchPatch,
   type DurationId,
 } from "@/lib/catalog";
-import { isGoldCategory } from "@/lib/featuredCategories";
+import { useFeatured } from "@/lib/featured";
 import type { RegionRow } from "@/lib/organizer";
 import type { CatalogCategory } from "@/lib/tours";
 import { cn } from "@/lib/utils";
@@ -66,6 +66,7 @@ export function TypeChips({
 }) {
   const lang = useLang();
   const t = useT().catalog;
+  const featured = useFeatured();
   const shown = categories.filter(
     (c) => (facets.allByCategory.get(c.id) ?? 0) > 0 || c.id === selected,
   );
@@ -99,8 +100,11 @@ export function TypeChips({
               chip,
               on ? chipOn : chipOff,
               !on && n === 0 && "opacity-60",
-              // A featured type (src/lib/featuredCategories.ts): a gold rim, chosen or not.
-              isGoldCategory(c.slug) && "gold-rim",
+              // Marked by an admin or a moderator (docs/top-picks.md): gold; with a
+              // «Топ-выбор» tour: orange. Chosen or not.
+              featured.goldCategories.has(c.id)
+                ? "gold-rim"
+                : featured.topCategories.has(c.id) && "top-rim",
             )}
           >
             {refName(lang, c)}

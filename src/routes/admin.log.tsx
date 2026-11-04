@@ -248,6 +248,11 @@ const fieldLabels: Record<string, string> = {
   icon: "иконка",
   sort_order: "порядок",
   is_active: "активна",
+  // «Топ-выбор» and golden categories (docs/top-picks.md).
+  is_gold: "золото",
+  gold_until: "золото до",
+  is_top_pick: "Топ-выбор",
+  top_pick_until: "Топ-выбор до",
   synonyms: "синонимы",
   region_id: "регион",
   review_id: "отзыв",

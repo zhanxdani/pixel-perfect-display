@@ -29,7 +29,7 @@ The Services are intended for people over 18. We do not knowingly collect childr
 • Contests: uploaded photos and their description, the place, a link to the post and your Instagram handle, your consent to the rules and the licence, your age confirmation, likes and comments, reports.
 • eSIM: the chosen plan, the order number, the amount and currency, the payment mark, the provider's order ID, the ICCID and installation details (QR code, SM-DP+ address and activation code), the validity period, the email address for order messages.
 • Support correspondence: the emails, messages and attachments you send us.
-• Technical data: IP address and browser type in the logs of our hosting and content delivery network, request times, errors. We keep no visit logs of our own per user.
+• Technical data: IP address and browser type in the logs of our hosting and content delivery network, request times, errors. We keep no visit logs of our own per user; the anonymous tour view counter is described in section 7.
 • Administrator actions: a log of the changes our staff make (moderating tours and reviews, changing request statuses, blocking accounts), with who made them and when.
 
 We do not collect data about race, religion, health or other special categories. If you tell an organizer about medical conditions relevant to a tour, that happens in your conversation with them.`,
@@ -80,6 +80,8 @@ Marketing emails and messages are sent only with your separate consent. You can 
     text: `We use no advertising or tracking cookies. For the site to work, the browser keeps data locally (localStorage): your sign-in session, the chosen language, catalogue display settings, marks of viewed collections and shown hints, service data of the installed web app. This data stays on your device, except for the sign-in session, which the browser sends to our server with every request.
 
 PostHog analytics starts only once we configure a key and works without cookies: the identifier is kept locally, automatic capture of clicks and form contents is off, screen recording is off, and the browser's Do Not Track setting is respected. We see page views and events such as "opened a tour" or "sent a request" without form contents. You can block the analytics with Do Not Track or a blocker.
+
+Tour view counter. To mark popular tours ("Top pick"), the site counts how many times a day a tour's page was opened and its card clicked. So that one person is not counted several times, the server keeps, for no longer than two days, an irreversible hash (SHA-256) of the IP address and browser type with a salt that changes every day and is deleted together with the hashes; the IP address itself is not stored. After that only the totals per tour per day remain, with no link to a person. An organizer's visits to their own tours are not counted. If Do Not Track or Global Privacy Control is on in the browser, the site sends nothing.
 
 Third-party services embedded in pages (for example maps or videos) may set their own cookies under their own rules; we try to load them only after your action.`,
   },

@@ -127,6 +127,9 @@ export const ky: Dict = {
     storyAll: "Баары",
     storyNew: "Жаңы",
     storyNewSr: "жаңы турлар бар",
+    /** «Топ-выбор» in the story strip (docs/top-picks.md), instead of «Новое». */
+    storyTop: "Топ тандоо",
+    storyTopSr: "Топ тандоо бар",
     storySoon: "жакында",
     categoriesMoreLabel: "Турлардын категориялары, экинчи катар",
     rowsPause: "Тындыруу",
@@ -248,6 +251,8 @@ export const ky: Dict = {
     homeTitle: "Жаңы турлар",
     homeAll: "Бардык турлар",
     promoted: "Сунушталат",
+    /** A tour marked in /admin/featured (docs/top-picks.md). */
+    topPick: "Топ тандоо",
     filters: "Чыпкалар",
     resetAll: "Баарын тазалоо",
     showTours: "{tours} көрсөтүү",

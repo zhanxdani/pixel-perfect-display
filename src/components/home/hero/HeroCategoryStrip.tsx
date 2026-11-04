@@ -5,7 +5,7 @@ import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
-import { isGoldCategory } from "@/lib/featuredCategories";
+import { useFeatured } from "@/lib/featured";
 import { getImageUrl } from "@/lib/images";
 import { isSeen, markSeen, newStories, readSeen, type SeenStories } from "@/lib/storySeen";
 import type { HeroCategory } from "@/types/living";
@@ -20,7 +20,8 @@ const EAGER_ITEMS = 5;
  * (.story-ring in styles.css) with the category's icon in a small badge, its
  * name and how many tours it has. A category the visitor opened gets a grey
  * ring for 30 days, until a tour is published in it (src/lib/storySeen.ts);
- * a featured one («Вокруг света», src/lib/featuredCategories.ts) a gold ring always;
+ * a golden one (src/lib/featured.ts, docs/top-picks.md) a gold ring always; one
+ * with a «Топ-выбор» tour an orange ring and «ТОП-ВЫБОР» (gold wins the ring);
  * up to three with a tour from the last 14 days get «Новое». It swipes
  * sideways and stands still; every item opens the catalog filtered by it.
  * Nothing while there are no categories.
@@ -39,6 +40,7 @@ export function HeroCategoryStrip({
   // render draw every ring unseen and no «Новое» (it depends on the clock too).
   const [seen, setSeen] = useState<{ map: SeenStories; now: number } | null>(null);
   useEffect(() => setSeen({ map: readSeen(), now: Date.now() }), []);
+  const featured = useFeatured();
   if (categories.length === 0) return null;
 
   const fresh = seen ? newStories(categories, seen.map, seen.now) : new Set<string>();
@@ -82,6 +84,8 @@ export function HeroCategoryStrip({
             eager={i + 1 < EAGER_ITEMS}
             seen={seen ? isSeen(seen.map, c.id, c.latest_published_at, seen.now) : false}
             fresh={fresh.has(c.id)}
+            gold={featured.goldCategories.has(c.id)}
+            top={featured.topCategories.has(c.id)}
             onOpen={() => open(c.id)}
           />
         ))}
@@ -100,12 +104,18 @@ function StoryItem({
   eager,
   seen,
   fresh,
+  gold,
+  top,
   onOpen,
 }: {
   category: HeroCategory;
   eager: boolean;
   seen: boolean;
   fresh: boolean;
+  /** Marked gold by an admin or a moderator: a gold ring, opened or not. */
+  gold: boolean;
+  /** Has a «Топ-выбор» tour: an orange ring (unless gold) and «ТОП-ВЫБОР» instead of «Новое». */
+  top: boolean;
   onOpen: () => void;
 }) {
   const lang = useLang();
@@ -128,15 +138,17 @@ function StoryItem({
           onOpen();
           trackHeroCategoryClick(c.slug);
         }}
-        // «Горы, 17 туров», «…, есть новые туры»; the seen state is not read out.
-        aria-label={[c.name, tours, fresh ? t.storyNewSr : null].filter(Boolean).join(", ")}
+        // «Горы, 17 туров», «…, есть Топ-выбор», «…, есть новые туры»; the seen state is not read out.
+        aria-label={[c.name, tours, top ? t.storyTopSr : fresh ? t.storyNewSr : null]
+          .filter(Boolean)
+          .join(", ")}
         className={ITEM}
       >
         <span
           className="story-ring"
           data-seen={seen ? "" : undefined}
-          // A featured type (src/lib/featuredCategories.ts): a gold ring, opened or not.
-          data-gold={isGoldCategory(c.slug) ? "" : undefined}
+          data-top={top ? "" : undefined}
+          data-gold={gold ? "" : undefined}
         >
           <span className="story-photo">
             {photo ? (
@@ -162,11 +174,17 @@ function StoryItem({
             )}
           </span>
           {photo ? (
-            <span className="story-badge" data-top={fresh ? "" : undefined}>
+            <span className="story-badge" data-top={fresh || top ? "" : undefined}>
               <CategoryIcon name={c.icon} className="h-[13px] w-[13px] [stroke-width:2]" />
             </span>
           ) : null}
-          {fresh ? <span className="story-new">{t.storyNew}</span> : null}
+          {top ? (
+            <span className="story-new" data-top="">
+              {t.storyTop}
+            </span>
+          ) : fresh ? (
+            <span className="story-new">{t.storyNew}</span>
+          ) : null}
         </span>
         <span aria-hidden className={NAME}>
           {c.name}

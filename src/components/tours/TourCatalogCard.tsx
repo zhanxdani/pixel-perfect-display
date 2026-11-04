@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, MapPin, Sparkles, Star, Users } from "lucide-react";
+import { Clock, Flame, MapPin, Sparkles, Star, Users } from "lucide-react";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
+import { useFeatured } from "@/lib/featured";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 import { keepWords } from "@/lib/typography";
@@ -33,6 +34,7 @@ export function TourCatalogCard({
 }) {
   const lang = useLang();
   const t = useT().catalog;
+  const topPick = useFeatured().topTours.has(tour.id);
   const row = phone === "row";
   const small = phone !== "card";
   return (
@@ -66,6 +68,18 @@ export function TourCatalogCard({
             small && "max-sm:left-1.5 max-sm:top-1.5",
           )}
         >
+          {topPick ? (
+            // «Топ-выбор» from /admin/featured (docs/top-picks.md): #16191C on #F97316, 6.4:1.
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full bg-[#F97316] px-2.5 py-1 text-[12px] font-bold text-[#16191C] shadow-sm",
+                small && "max-sm:px-1.5",
+              )}
+            >
+              <Flame className="h-3.5 w-3.5" aria-hidden />
+              <span className={cn(small && "max-sm:sr-only")}>{t.topPick}</span>
+            </span>
+          ) : null}
           {tour.promoted ? (
             <span
               className={cn(
