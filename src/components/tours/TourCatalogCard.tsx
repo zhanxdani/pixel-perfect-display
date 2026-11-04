@@ -4,6 +4,7 @@ import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { keepWords } from "@/lib/typography";
 
 /**
  * How the card looks on a phone (below 640 px; from 640 px it is always the
@@ -111,7 +112,7 @@ export function TourCatalogCard({
             phone === "tile" && "max-sm:text-[14px]",
           )}
         >
-          {tour.title}
+          {keepWords(tour.title)}
         </h3>
         {tour.short_description ? (
           <p

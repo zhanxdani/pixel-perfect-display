@@ -7,13 +7,13 @@ import type { LegalSection } from "./types";
 const termsEn: LegalSection[] = [
   {
     title: "1. Who we are and what this document covers",
-    text: `We are Highland Haven Limited Liability Company (ОсОО «Хайленд Хэйвен», the "Company", "we", "us"), a company registered in the Kyrgyz Republic at Logvinenko Street 55, office 239, Pervomaisky District, Bishkek 720040. Our taxpayer identification number (INN) is 02508202610112.
+    text: `We are Highland Haven Limited Liability Company (ОсОО «Хайленд Хэйвен», the "Company", "we", "us"), a company registered in the Kyrgyz Republic at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040. Our taxpayer identification number (INN) is 02508202610112.
 
 We operate the website https://tourricon.app (the "Site"), the Tourricon mobile application (the "App"), the Telegram bot @TourriconBot, and any other products and services that refer or link to these terms (together, the "Services").
 
 Tourricon is an online marketplace for tours in Kyrgyzstan. Independent tour organizers publish their tours, and travellers browse the catalogue, send booking requests and leave reviews. Tourricon also sells eSIM data plans for travellers. Tours are provided by the organizers, not by Tourricon.
 
-You can contact us by phone at +996 505 900800, by email at support@tourricon.app, or by mail at Logvinenko Street 55, office 239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
+You can contact us by phone at +996 505 900800, by email at support@tourricon.app, or by mail at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
 
 These terms are a legally binding agreement between you, personally or on behalf of an entity ("you", the "User"), and the Company concerning your access to and use of the Services. By using the Services you confirm that you have read, understood and agree to be bound by all of these terms. If you do not agree with any of them, you may not use the Services and must stop using them immediately.
 
@@ -37,7 +37,13 @@ The Content and Marks are provided "as is" for your personal, non-commercial use
 
 Without our prior written permission you may not copy, reproduce, aggregate, republish, upload, post, publicly display, encode, translate, transmit, distribute, sell, license or otherwise exploit the Content or Marks for any commercial purpose. This does not apply to content you posted yourself: your rights in it are described in "User content" and "Licence to user content".
 
-Source code and database. The software of the Services, including the source and object code of the Site, the App and the Telegram bot, the structure and schema of the database, migrations, server functions, the API, interface texts, design and graphics (the "Software"), was created by the founder of the Services, Zhantai Daniiarov, who holds the exclusive rights to it as its author. The Company uses the Software and operates the Services under a licence agreement with the author and may protect it against infringement. Keeping the code in repositories (including GitHub) and its technical accessibility do not transfer any rights and do not constitute publication under any open-source licence. Without the written permission of the author or the Company you may not copy, clone, fork, modify or distribute the code or the database schema, create derivative products from them, or use them to run your own service. Third-party libraries and components included in the Services are used under their own licences, which do not extend to our code.
+Source code and database. The software of the Services, including the source and object code of the Site, the App and the Telegram bot, the structure and schema of the database, migrations, server functions, the API, interface texts, design and graphics (the "Software"), was created by the founders of the Services:
+
+• Batyr Abdykhalilovich Abdyldabekov, passport IK0175709 — co-author of the project;
+• Zhantai Daniiarovich Daniiarov, passport ID0686851 — co-author of the project, co-founder and Chief Technology Officer (CTO), who leads the development of the Services;
+• Maksatbek Alymbaev, passport N14972566 — co-author of the project.
+
+They jointly hold the exclusive rights to the Services and the Software as the authors and developers of the project (together, the "Authors"). The Company uses the Software and operates the Services under a licence agreement with the Authors and may protect it against infringement. Keeping the code in repositories (including GitHub) and its technical accessibility do not transfer any rights and do not constitute publication under any open-source licence. Without the written permission of the Authors or the Company you may not copy, clone, fork, modify or distribute the code or the database schema, create derivative products from them, or use them to run your own service. Third-party libraries and components included in the Services are used under their own licences, which do not extend to our code.
 
 If you believe that material in the Services infringes your copyright, write to support@tourricon.app with a description of the material, a link to it and proof of your rights.
 
@@ -343,7 +349,7 @@ The rules of each contest (dates, eligibility, prizes, how winners are chosen) a
     text: `To file a complaint or claim, or to get more information about using the Services, contact us at:
 
 Highland Haven LLC (ОсОО «Хайленд Хэйвен»)
-Logvinenko Street 55, office 239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
+Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
 INN 02508202610112
 Phone: +996 505 900800
 Email: support@tourricon.app`,

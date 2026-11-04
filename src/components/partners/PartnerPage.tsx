@@ -5,6 +5,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { PartnerLinks } from "@/components/partners/PartnerLinks";
 import { routeTo, useLang, useT } from "@/i18n";
 import { partnerDescription, usePartner, type Partner } from "@/lib/partners";
+import { keepWords } from "@/lib/typography";
 
 /**
  * /partners/$slug in every language: the logo, the description in the page's
@@ -64,7 +65,7 @@ export function PartnerPage({
           />
         </div>
         <div className="min-w-0">
-          <h1 className="h1-display text-foreground">{p.name}</h1>
+          <h1 className="h1-display text-foreground">{keepWords(p.name)}</h1>
           {description ? (
             <p
               lang={description === p.description_ru && lang !== "ru" ? "ru" : undefined}

@@ -6,6 +6,7 @@ import { contestPhotoUrl } from "@/lib/contests";
 import { CARD_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
 import type { TourCardData } from "@/types/carousels";
 import type { LiveComment, LivePost } from "@/types/living";
+import { keepWords } from "@/lib/typography";
 
 /*
  * The cards of «Что происходит на Tourricon» (docs/living-home.md, «Живая
@@ -153,7 +154,7 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
       </span>
       <span className="flex flex-col gap-2 p-4">
         <span className="line-clamp-2 min-h-[44px] text-[16px] font-bold leading-snug text-foreground group-hover:text-primary">
-          {tour.title}
+          {keepWords(tour.title)}
         </span>
         <span className="flex items-center justify-between gap-3">
           <span className="text-[16px] font-bold text-foreground">

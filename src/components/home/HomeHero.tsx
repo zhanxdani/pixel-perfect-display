@@ -17,6 +17,7 @@ import { DEFAULT_HERO, type HomeHeroData } from "@/lib/hero";
 import { defaultHeroMedia } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 import type { HeroCategory, HeroData, HeroMedia } from "@/types/living";
+import { keepWords } from "@/lib/typography";
 
 /** A category's photo stays this long without any interaction, then the hero's own comes back. */
 const CATEGORY_IDLE_MS = 15_000;
@@ -182,7 +183,9 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
       <div className="hero-overlay absolute inset-0 -z-10" />
 
       <div className="hero-exit-content container-page flex flex-1 flex-col items-start justify-end pb-6 pt-20 text-left lg:items-center lg:justify-center lg:pb-0 lg:text-center">
-        <h1 className="h1-display max-w-3xl text-card">{hero.title[lang] || t.home.title}</h1>
+        <h1 className="h1-display max-w-3xl text-card">
+          {keepWords(hero.title[lang] || t.home.title)}
+        </h1>
         <p className="mt-3 max-w-xl text-[15px] text-card/90 lg:mt-4 lg:text-[17px] lg:text-card">
           {cut < 0 ? (
             subtitle

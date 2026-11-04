@@ -202,9 +202,10 @@
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
-    /* Long Russian words («конфиденциальности») must not push past narrow screens. */
+    /* Words are never hyphenated («рабо-чего»): headings wrap between words. A word wider
+       than the whole line («конфиденциальности» at 320 px) still wraps rather than overflow. */
     overflow-wrap: break-word;
-    hyphens: auto;
+    hyphens: manual;
   }
 
   /* Visible keyboard focus everywhere; fields keep their own ring (utilities win). */
@@ -226,7 +227,9 @@
 }
 
 @utility h1-display {
-  font-size: 32px;
+  /* 32 px from 390 px wide; narrower phones a little smaller, so a long word
+     («конфиденциальности») still fits a line whole (no hyphenation, styles above). */
+  font-size: clamp(24px, 8.2vw, 32px);
   font-weight: 700;
   line-height: 1.15;
   @media (width >= 768px) {
