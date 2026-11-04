@@ -216,8 +216,9 @@ function imageWidth(file: Blob): Promise<number> {
 
 /**
  * Checks the logo (PNG, WebP or JPEG, up to 5 MB, at least 200 px wide),
- * resizes it to 800 px (WebP; PNG where the browser cannot encode WebP, so
- * transparency stays) and uploads it to site-media/partners/{uuid}.{ext}.
+ * resizes it to 1600 px on the long side (WebP; where the browser cannot
+ * encode WebP — iPhone — PNG for a transparent logo, JPEG for anything else)
+ * and uploads it to site-media/partners/{uuid}.{ext}.
  * Returns its URL.
  */
 export async function uploadPartnerLogo(file: File): Promise<string> {

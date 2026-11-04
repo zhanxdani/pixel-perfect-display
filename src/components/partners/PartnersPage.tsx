@@ -47,9 +47,9 @@ function PartnerCard({ partner: p }: { partner: Partner }) {
         params={{ slug: p.slug }}
         tabIndex={-1}
         aria-hidden
-        className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[12px] border border-border bg-background"
+        className="relative flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[12px] border border-border bg-background"
       >
-        <PartnerPicture src={p.logo_url} alt={p.name} logoClassName="p-5" />
+        <PartnerPicture src={p.logo_url} alt={p.name} name={p.name} logoClassName="p-5" />
       </Link>
       <h2 className="mt-5 text-[19px] font-bold leading-snug text-foreground">
         <Link

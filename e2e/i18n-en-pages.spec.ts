@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn, sql, pickLanguage } from "./support/helpers";
+import { completeProfileSql, open, signIn, sql, pickLanguage } from "./support/helpers";
 
 // The English site, second step (docs/i18n.md): tour and organizer pages,
 // booking and sign-in in English.
@@ -78,6 +78,8 @@ test.describe("English pages", () => {
     await page.locator("form button[type=submit]").click();
     await expect(page).toHaveURL(/\/en\/tours\/chon-kemin-horse$/);
 
+    // A request needs a complete profile (the gate is tested in mvp.spec.ts).
+    completeProfileSql("aigul@e2e.kg", "aigul_e2e");
     // aigul may already have a request for this tour from another spec.
     sql(`delete from public.bookings where tourist_id = (select id from auth.users where email = 'aigul@e2e.kg')
          and tour_id = 'e5000000-0000-0000-0000-000000000003' and status = 'new'`);

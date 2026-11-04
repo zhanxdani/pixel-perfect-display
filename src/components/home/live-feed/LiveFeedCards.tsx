@@ -25,7 +25,7 @@ export function FeedPostCard({ post, hidden }: { post: LivePost; hidden: boolean
       to={localePath(lang, post.href) as "/"}
       tabIndex={hidden ? -1 : undefined}
       onClick={() => trackLiveFeedClick("post")}
-      className="group relative block aspect-[4/5] w-[240px] overflow-hidden rounded-[16px] bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="image-placeholder group relative block aspect-[4/5] w-[240px] overflow-hidden rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       {url ? (
         <img
@@ -134,7 +134,7 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
       onClick={() => trackLiveFeedClick("tour")}
       className="group flex w-[280px] flex-col overflow-hidden rounded-[16px] border border-border bg-card text-left shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
-      <span className="block aspect-[4/3] overflow-hidden bg-muted">
+      <span className="image-placeholder relative block aspect-[4/3] overflow-hidden">
         {photo ? (
           <img
             src={getImageUrl(photo, { width: 400 })}

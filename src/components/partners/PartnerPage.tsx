@@ -56,10 +56,11 @@ export function PartnerPage({
     <section className="container-page section-y">
       {back}
       <div className="mt-6 grid gap-8 md:grid-cols-[280px_minmax(0,1fr)] md:gap-12">
-        <div className="flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="relative flex aspect-[2/1] items-center justify-center overflow-hidden rounded-[20px] border border-border bg-card shadow-[var(--shadow-card)]">
           <PartnerPicture
             src={p.logo_url}
             alt={t.logoAlt.replace("{name}", p.name)}
+            name={p.name}
             lazy={false}
             logoClassName="p-8"
           />

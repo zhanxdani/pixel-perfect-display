@@ -29,7 +29,8 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
       <HeroCategoryStrip categories={heroData.categories} toursTotal={heroData.tours_total} />
-      <PartnersRow initial={data?.partners} />
+      {/* Right under the hero: the banners load with the page. */}
+      <PartnersRow initial={data?.partners} eager />
 
       <HomeFeedSections initial={data?.feed} />
     </>

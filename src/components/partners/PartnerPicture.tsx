@@ -9,6 +9,10 @@ import { cn } from "@/lib/utils";
  * wordmark — and sits in the middle with room around it. The picture is
  * measured once it has loaded; one that loaded before hydration (the server
  * rendered the page, or the browser had it cached) is measured right away.
+ *
+ * While it loads, its place shimmers (image-placeholder, styles.css) instead
+ * of standing empty; then the picture fades in. One that does not load
+ * leaves the partner's name. The frame needs `relative` and `overflow-hidden`.
  */
 const BANNER_MIN_WIDTH = 900;
 const BANNER_RATIO_MIN = 1.5;
@@ -20,46 +24,92 @@ function isBanner(src: string, width: number, height: number) {
   return width >= BANNER_MIN_WIDTH && ratio >= BANNER_RATIO_MIN && ratio <= BANNER_RATIO_MAX;
 }
 
+/**
+ * «server»: as the server rendered it — visible, so a picture that arrives
+ * before the scripts shows at once; «loading»: hidden over the shimmer until
+ * it has loaded; «shown»; «failed».
+ */
+type State = "server" | "loading" | "shown" | "failed";
+
 export function PartnerPicture({
   src,
   alt,
+  name,
   lazy = true,
+  lowPriority = false,
   draggable = true,
   logoClassName = "p-5 md:p-6",
+  onSettled,
 }: {
   src: string;
   alt: string;
+  /** Shown in the frame when the picture does not load (alt is empty on the row's repeats). */
+  name?: string;
   lazy?: boolean;
+  /** Loads after the page's other pictures (the home's first screen comes first). */
+  lowPriority?: boolean;
   draggable?: boolean;
   /** Room around a logo. */
   logoClassName?: string;
+  /** The picture has loaded or failed (PartnersRow waits for its pictures before moving). */
+  onSettled?: (src: string) => void;
 }) {
   const ref = useRef<HTMLImageElement>(null);
   const [fit, setFit] = useState<"cover" | "contain" | null>(null);
-  const measure = (img: HTMLImageElement) =>
+  const [state, setState] = useState<State>("server");
+  const loaded = (img: HTMLImageElement) => {
     setFit(isBanner(src, img.naturalWidth, img.naturalHeight) ? "cover" : "contain");
+    setState("shown");
+    onSettled?.(src);
+  };
+  const failed = () => {
+    setState("failed");
+    onSettled?.(src);
+  };
 
-  // Already loaded when the component mounts: onLoad will not fire.
+  // Loaded (or broken) before the component mounted: onLoad / onError will not fire.
   useEffect(() => {
     const img = ref.current;
-    if (img?.complete && img.naturalWidth) measure(img);
+    if (!img) return;
+    if (!img.complete) setState("loading");
+    else if (img.naturalWidth) loaded(img);
+    else failed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   return (
-    <img
-      ref={ref}
-      src={src}
-      alt={alt}
-      loading={lazy ? "lazy" : "eager"}
-      decoding="async"
-      draggable={draggable}
-      onLoad={(e) => measure(e.currentTarget)}
-      className={cn(
-        fit === "cover"
-          ? "h-full w-full object-cover"
-          : cn("max-h-full max-w-full object-contain", logoClassName),
-      )}
-    />
+    <>
+      {state === "server" || state === "loading" ? (
+        <span aria-hidden className="image-placeholder absolute inset-0 overflow-hidden" />
+      ) : null}
+      {state === "failed" && name ? (
+        <span
+          aria-hidden={!alt}
+          className="relative px-4 text-center text-[16px] font-bold leading-snug text-foreground"
+        >
+          {name}
+        </span>
+      ) : null}
+      <img
+        ref={ref}
+        src={src}
+        alt={alt}
+        loading={lazy ? "lazy" : "eager"}
+        {...(lowPriority ? { fetchPriority: "low" as const } : {})}
+        decoding="async"
+        draggable={draggable}
+        onLoad={(e) => loaded(e.currentTarget)}
+        onError={failed}
+        className={cn(
+          // relative: above the shimmer, which is positioned too.
+          "relative transition-opacity duration-300 motion-reduce:transition-none",
+          state === "loading" && "opacity-0",
+          state === "failed" && "hidden",
+          fit === "cover"
+            ? "h-full w-full object-cover"
+            : cn("max-h-full max-w-full object-contain", logoClassName),
+        )}
+      />
+    </>
   );
 }

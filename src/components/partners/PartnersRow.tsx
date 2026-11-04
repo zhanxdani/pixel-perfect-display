@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Marquee } from "@/components/marquee/Marquee";
 import { PartnerPicture } from "@/components/partners/PartnerPicture";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -16,6 +17,11 @@ const HIGHLIGHT_TAG: Record<Exclude<PartnerHighlight, "none">, string> = {
   gold: "bg-[#C9A227] text-[#1f1a05]",
 };
 
+/** The row moves once its pictures have loaded, or after this long whatever has not. */
+const READY_CAP_MS = 4000;
+/** Further down a page, the pictures start loading this far before the row comes into view. */
+const NEAR_MARGIN = "800px 0px";
+
 /**
  * «Наши партнёры» right under the home hero (docs/partners.md): the shown
  * partners' pictures moving in a row from one edge of the screen to the other
@@ -23,16 +29,65 @@ const HIGHLIGHT_TAG: Record<Exclude<PartnerHighlight, "none">, string> = {
  * after a touch, stands still with reduced motion). A card is a 2:1 banner:
  * a wide picture fills it, a logo sits in the middle with room around it.
  * Every card opens the partner's page. Nothing at all while there are no partners.
+ *
+ * The pictures load all at once — with the page when the row is `eager` (the
+ * home, right under the hero), else once the row is near the screen — not
+ * card by card as each comes into view (the browser waited for a card off to
+ * the right, and on 4G it stood white for a second or two). The row stands
+ * still until they have loaded: a card that is still loading shimmers, then
+ * its picture fades in, and only then does the row start moving (READY_CAP_MS
+ * at most).
  */
 
-export function PartnersRow({ initial }: { initial?: Partner[] | null | undefined }) {
+export function PartnersRow({
+  initial,
+  eager = false,
+}: {
+  initial?: Partner[] | null | undefined;
+  /** Load the pictures with the page (the row is on the first screen). */
+  eager?: boolean;
+}) {
   const lang = useLang();
   const t = useT().partners;
   const partners = usePartners(initial).data ?? [];
+  const sectionRef = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(eager);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (near || !el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: NEAR_MARGIN },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near, partners.length]);
+  const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
+  const onSettled = useCallback(
+    (src: string) => setSettled((prev) => (prev.has(src) ? prev : new Set(prev).add(src))),
+    [],
+  );
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!near) return;
+    const timer = window.setTimeout(() => setWaited(true), READY_CAP_MS);
+    return () => window.clearTimeout(timer);
+  }, [near]);
+  const ready = waited || partners.every((p) => settled.has(p.logo_url));
   if (partners.length === 0) return null;
 
   return (
-    <section aria-labelledby="partners-title" className="container-page pt-8 md:pt-12">
+    <section
+      ref={sectionRef}
+      aria-labelledby="partners-title"
+      className="container-page pt-8 md:pt-12"
+    >
       <div className="flex items-end justify-between gap-4">
         <h2 id="partners-title" className="h2-display text-foreground">
           {t.title}
@@ -52,6 +107,7 @@ export function PartnersRow({ initial }: { initial?: Partner[] | null | undefine
         ariaLabel={t.rowLabel}
         speed={32}
         gap={20}
+        paused={!ready}
         renderItem={(p, { hidden }) => (
           <Link
             to={routeTo(lang, "/partners/$slug")}
@@ -64,7 +120,15 @@ export function PartnersRow({ initial }: { initial?: Partner[] | null | undefine
               HIGHLIGHT_FRAME[p.highlight ?? "none"],
             )}
           >
-            <PartnerPicture src={p.logo_url} alt={hidden ? "" : p.name} draggable={false} />
+            <PartnerPicture
+              src={p.logo_url}
+              alt={hidden ? "" : p.name}
+              name={p.name}
+              lazy={!near}
+              lowPriority
+              draggable={false}
+              onSettled={onSettled}
+            />
             {p.highlight && p.highlight !== "none" ? (
               <span
                 aria-hidden={hidden}

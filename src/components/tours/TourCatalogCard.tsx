@@ -48,7 +48,7 @@ export function TourCatalogCard({
     >
       <div
         className={cn(
-          "relative aspect-[4/3] overflow-hidden bg-muted",
+          "image-placeholder relative aspect-[4/3] overflow-hidden",
           row && "max-sm:aspect-square max-sm:w-[104px] max-sm:shrink-0 max-sm:rounded-[10px]",
         )}
       >
