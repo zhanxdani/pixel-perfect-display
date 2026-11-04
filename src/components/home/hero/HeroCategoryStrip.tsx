@@ -5,6 +5,7 @@ import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
+import { isGoldCategory } from "@/lib/featuredCategories";
 import { getImageUrl } from "@/lib/images";
 import { isSeen, markSeen, newStories, readSeen, type SeenStories } from "@/lib/storySeen";
 import type { HeroCategory } from "@/types/living";
@@ -19,6 +20,7 @@ const EAGER_ITEMS = 5;
  * (.story-ring in styles.css) with the category's icon in a small badge, its
  * name and how many tours it has. A category the visitor opened gets a grey
  * ring for 30 days, until a tour is published in it (src/lib/storySeen.ts);
+ * a featured one («Вокруг света», src/lib/featuredCategories.ts) a gold ring always;
  * up to three with a tour from the last 14 days get «Новое». It swipes
  * sideways and stands still; every item opens the catalog filtered by it.
  * Nothing while there are no categories.
@@ -130,7 +132,12 @@ function StoryItem({
         aria-label={[c.name, tours, fresh ? t.storyNewSr : null].filter(Boolean).join(", ")}
         className={ITEM}
       >
-        <span className="story-ring" data-seen={seen ? "" : undefined}>
+        <span
+          className="story-ring"
+          data-seen={seen ? "" : undefined}
+          // A featured type (src/lib/featuredCategories.ts): a gold ring, opened or not.
+          data-gold={isGoldCategory(c.slug) ? "" : undefined}
+        >
           <span className="story-photo">
             {photo ? (
               <img

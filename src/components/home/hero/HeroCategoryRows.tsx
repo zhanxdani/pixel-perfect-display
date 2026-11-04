@@ -4,6 +4,7 @@ import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { splitRows } from "@/components/home/hero/rows";
 import { Marquee } from "@/components/marquee/Marquee";
 import { count, UNITS, useLang, useT } from "@/i18n";
+import { isGoldCategory } from "@/lib/featuredCategories";
 import { cn } from "@/lib/utils";
 import type { HeroCategory } from "@/types/living";
 
@@ -113,12 +114,15 @@ function CategoryChip({
 }) {
   const lang = useLang();
   const t = useT();
+  const gold = isGoldCategory(c.slug);
   const onPointerEnter = (e: PointerEvent) => e.pointerType === "mouse" && onPreload(c);
   const onPointerDown = (e: PointerEvent) => e.pointerType !== "mouse" && onPreload(c);
   return (
     <button
       type="button"
       data-chip={c.id}
+      // A featured type (src/lib/featuredCategories.ts): a gold rim instead of the teal one.
+      data-gold={gold ? "" : undefined}
       tabIndex={hidden ? -1 : undefined}
       aria-pressed={selected}
       onClick={() => onPick(c)}
@@ -129,6 +133,7 @@ function CategoryChip({
         selected
           ? "border border-primary bg-primary text-primary-foreground"
           : "glass glass-dark neon-chip text-card",
+        selected && gold && "gold-rim",
       )}
     >
       {/* The icon in a small solid teal circle (on the solid teal chosen chip: a lighter one). */}
