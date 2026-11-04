@@ -1,14 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Building2,
-  Compass,
-  Mail,
-  MapPin,
-  MessageSquareText,
-  Mountain,
-  Phone,
-  Send,
-} from "lucide-react";
+import { Building2, Compass, Mail, MessageSquareText, Mountain, Phone, Send } from "lucide-react";
 import { AboutHero } from "@/components/about/AboutHero";
 import { Eyebrow } from "@/components/about/Eyebrow";
 import { AboutNav, type AboutSection } from "@/components/about/AboutNav";
@@ -113,9 +104,6 @@ export function AboutPage({ lang, initial }: { lang: SiteLang; initial: AboutPag
               >
                 {c.phone}
               </a>
-            </ContactCard>
-            <ContactCard icon={MapPin} label={t.addressLabel}>
-              <span className="font-bold text-foreground">{c.address}</span>
             </ContactCard>
             <ContactCard icon={Building2} label={t.companyLabel}>
               <span className="font-bold text-foreground">{c.company}</span>

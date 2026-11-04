@@ -117,7 +117,8 @@ test.describe("Kyrgyz site", () => {
     await expect(page).toHaveURL(/:\/\/[^/]+\/tours\?sort=rating$/);
 
     for (const [path, heading] of [
-      ["/about", "Tourricon жөнүндө"],
+      // The About h1 is the hero title the admin set (migration 0029).
+      ["/about", "Кыргызстанды ушул жерде жашагандар менен ачабыз"],
       [
         "/for-organizers",
         "Саякатчылар сиздин турларыңызды издеп жатышат. Аларга сизди табууга жардам бериңиз",

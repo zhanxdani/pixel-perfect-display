@@ -48,6 +48,7 @@ import type {
   ContestPage,
   ContestSort,
 } from "@/types/contests";
+import { keepWords } from "@/lib/typography";
 
 /** The contest page (/contests/:slug, /en/contests/:slug). */
 export function ContestPageView({ slug, initial }: { slug: string; initial?: ContestPage | null }) {
@@ -138,7 +139,7 @@ function ContestHeader({ contest: c }: { contest: ContestDetails }) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-5 md:p-8">
         <ContestStatusBadge status={c.status} />
-        <h1 className="h1-display max-w-3xl text-card">{c.title}</h1>
+        <h1 className="h1-display max-w-3xl text-card">{keepWords(c.title)}</h1>
         <ContestCountdown contest={c} className="text-[16px] font-semibold text-card/90" />
       </div>
     </header>

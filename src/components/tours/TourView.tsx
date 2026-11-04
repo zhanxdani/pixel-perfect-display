@@ -8,6 +8,7 @@ import { formatDurationIn, routeTo, useLang, useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
 import type { PublicReview } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
+import { keepWords } from "@/lib/typography";
 
 /**
  * The tour page body (gallery, facts, program, lists, reviews and the booking
@@ -84,7 +85,7 @@ export function TourView({
           <h1
             className={cn("h1-display text-foreground", t.locations.length > 0 ? "mt-2" : "mt-8")}
           >
-            {t.title}
+            {keepWords(t.title)}
           </h1>
           <TranslationNote tour={t} />
           {t.organizer ? (

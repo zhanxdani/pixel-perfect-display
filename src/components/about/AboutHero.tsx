@@ -3,6 +3,7 @@ import { MountainsImage } from "@/components/MountainsImage";
 import { pluralWord, UNITS, useLang, useT } from "@/i18n";
 import type { AboutPageData, PublicStats } from "@/lib/about";
 import { getImageUrl } from "@/lib/images";
+import { keepWords } from "@/lib/typography";
 
 /**
  * The first screen: a rounded photo card (the admin's, or the site's
@@ -49,7 +50,7 @@ export function AboutHero({ data }: { data: AboutPageData }) {
             <MapPin className="h-3.5 w-3.5" />
             {badge}
           </span>
-          <h1 className="h1-display mt-4 max-w-3xl text-white">{title}</h1>
+          <h1 className="h1-display mt-4 max-w-3xl text-white">{keepWords(title)}</h1>
           <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-white/85 md:text-[19px]">
             {lead}
           </p>

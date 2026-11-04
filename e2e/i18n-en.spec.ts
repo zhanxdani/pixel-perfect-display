@@ -106,7 +106,8 @@ test.describe("English site", () => {
 
     // Every public page has both languages: the switch stays on it, both ways.
     for (const [path, heading] of [
-      ["/about", "About Tourricon"],
+      // The About h1 is the hero title the admin set (migration 0029).
+      ["/about", "Discovering Kyrgyzstan with the people who live here"],
       ["/for-organizers", "Travellers are looking for your tours. Help them find you"],
       ["/privacy", "Privacy policy"],
       ["/terms", "Terms of use"],

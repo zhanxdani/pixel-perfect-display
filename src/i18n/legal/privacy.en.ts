@@ -9,7 +9,7 @@ const privacyEn: LegalSection[] = [
     title: "1. What this document covers",
     text: `This Policy explains what personal data Tourricon collects, why, who it is shared with, how long it is kept and what rights you have. It applies to the website https://tourricon.app, the installable web app, the Tourricon mobile app and the Telegram bot @TourriconBot (together, the "Services") and forms part of the Terms of Use: https://tourricon.app/terms.
 
-The data controller is Highland Haven LLC (ОсОО «Хайленд Хэйвен»), Kyrgyz Republic, 720040, Bishkek, Pervomaisky District, Logvinenko Street 55, office 239, INN 02508202610112 ("we", "us"). For any question about your data write to support@tourricon.app or call +996 505 900800.
+The data controller is Highland Haven LLC (ОсОО «Хайленд Хэйвен»), Kyrgyz Republic, 720040, Bishkek, Pervomaisky District, Logvinenko Street 55/239, INN 02508202610112 ("we", "us"). For any question about your data write to support@tourricon.app or call +996 505 900800.
 
 We process data under the Law of the Kyrgyz Republic "On Personal Information". If you use the Services from another country, we also take its requirements into account where we can, for example the EU General Data Protection Regulation (GDPR).
 
@@ -128,7 +128,7 @@ This Policy is published in Russian, English and Kyrgyz. In case of discrepancie
   {
     title: "13. Contact us",
     text: `Highland Haven LLC (ОсОО «Хайленд Хэйвен»)
-Logvinenko Street 55, office 239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
+Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
 INN 02508202610112
 Phone: +996 505 900800
 Email: support@tourricon.app`,

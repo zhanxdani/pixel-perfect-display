@@ -4,6 +4,7 @@ import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { keepWords } from "@/lib/typography";
 
 /**
  * How the card looks on a phone (below 640 px; from 640 px it is always the
@@ -47,7 +48,7 @@ export function TourCatalogCard({
     >
       <div
         className={cn(
-          "relative aspect-[4/3] overflow-hidden bg-muted",
+          "image-placeholder relative aspect-[4/3] overflow-hidden",
           row && "max-sm:aspect-square max-sm:w-[104px] max-sm:shrink-0 max-sm:rounded-[10px]",
         )}
       >
@@ -111,7 +112,7 @@ export function TourCatalogCard({
             phone === "tile" && "max-sm:text-[14px]",
           )}
         >
-          {tour.title}
+          {keepWords(tour.title)}
         </h3>
         {tour.short_description ? (
           <p

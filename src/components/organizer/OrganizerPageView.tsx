@@ -9,6 +9,7 @@ import { count, formatDateIn, formatRatingIn, routeTo, useLang, useT } from "@/i
 import { trackTourCardClick } from "@/lib/analytics";
 import type { OrganizerPage } from "@/types/i18n";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
+import { keepWords } from "@/lib/typography";
 
 const REVIEW_UNIT = {
   ru: ["отзыв", "отзыва", "отзывов"],
@@ -85,7 +86,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
           <p className="text-[14px] font-semibold text-primary">
             {o.type === "company" ? op.company : op.individual}
           </p>
-          <h1 className="h1-display mt-1 text-foreground">{o.display_name}</h1>
+          <h1 className="h1-display mt-1 text-foreground">{keepWords(o.display_name)}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-muted-foreground">
             {place ? (
               <span className="inline-flex items-center gap-1.5">

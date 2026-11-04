@@ -55,7 +55,7 @@ export function DestinationTile({ d }: { d: Destination }) {
     <Link
       to={routeTo(lang, "/tours")}
       search={{ q: d.name }}
-      className="group relative block aspect-[4/5] overflow-hidden rounded-[16px] bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-primary"
+      className="image-placeholder group relative block aspect-[4/5] overflow-hidden rounded-[16px] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-primary"
     >
       {d.cover_url ? (
         <img

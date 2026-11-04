@@ -202,9 +202,10 @@
     font-weight: 700;
     line-height: 1.15;
     letter-spacing: -0.02em;
-    /* Long Russian words («конфиденциальности») must not push past narrow screens. */
+    /* Words are never hyphenated («рабо-чего»): headings wrap between words. A word wider
+       than the whole line («конфиденциальности» at 320 px) still wraps rather than overflow. */
     overflow-wrap: break-word;
-    hyphens: auto;
+    hyphens: manual;
   }
 
   /* Visible keyboard focus everywhere; fields keep their own ring (utilities win). */
@@ -226,7 +227,9 @@
 }
 
 @utility h1-display {
-  font-size: 32px;
+  /* 32 px from 390 px wide; narrower phones a little smaller, so a long word
+     («конфиденциальности») still fits a line whole (no hyphenation, styles above). */
+  font-size: clamp(24px, 8.2vw, 32px);
   font-weight: 700;
   line-height: 1.15;
   @media (width >= 768px) {
@@ -479,6 +482,42 @@ html {
   }
   .ram-horns {
     animation: ram-horns 2.2s ease-in-out infinite alternate;
+  }
+}
+
+/*
+ * The place of a picture that is still loading: the muted fill with a soft light
+ * passing over it, so it reads as «loading», not as an empty white box. The
+ * light is a transform (the compositor moves it, nothing repaints) on a layer
+ * under the picture — z-index -1 inside the element's own stacking context —
+ * so a loaded photo simply covers it; it stops after 8 passes. The element
+ * needs a position (relative / absolute) and overflow: hidden.
+ */
+@keyframes image-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@utility image-placeholder {
+  isolation: isolate;
+  background-color: var(--color-muted);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent 25%, oklch(1 0 0 / 0.65) 50%, transparent 75%);
+    transform: translateX(-100%);
+    animation: image-shimmer 1.5s ease-in-out 8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .image-placeholder::before {
+    animation: none;
+    opacity: 0;
   }
 }
 

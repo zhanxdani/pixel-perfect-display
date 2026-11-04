@@ -391,10 +391,23 @@ export const TOUR_MEDIA_BUCKET = "tour-media";
 export const MAX_PHOTOS = 10;
 const MAX_SIDE = 1600;
 
+/** Whether any pixel on the canvas is not fully opaque (a logo on a transparent background). */
+function hasTransparency(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  try {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    for (let i = 3; i < data.length; i += 4) if (data[i]! < 255) return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Downscale to at most `maxSide` px (1600) on the long side and re-encode as
- * WebP. Where the browser cannot encode WebP: JPEG, or PNG for images that
- * may be transparent (logos).
+ * WebP. Where the browser cannot encode WebP (Safari, so every iPhone): JPEG,
+ * or with `fallback` "image/png" PNG for a picture that is transparent (a
+ * logo) — an opaque one (a partner's banner) is JPEG all the same: as PNG it
+ * weighed about 1 MB instead of 100–200 KB.
  */
 export async function preparePhoto(
   file: File,
@@ -422,7 +435,13 @@ export async function preparePhoto(
         (webp) =>
           webp && webp.type === "image/webp"
             ? resolve(webp)
-            : canvas.toBlob(resolve, fallback, 0.85),
+            : canvas.toBlob(
+                resolve,
+                fallback === "image/png" && !hasTransparency(ctx, canvas.width, canvas.height)
+                  ? "image/jpeg"
+                  : fallback,
+                0.85,
+              ),
         "image/webp",
         0.85,
       ),
