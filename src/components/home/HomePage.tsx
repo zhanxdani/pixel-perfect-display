@@ -5,6 +5,7 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { HeroCategoryStrip } from "@/components/home/hero/HeroCategoryStrip";
 import { DestinationsBlock, HomeFeedSkeleton, ToursBlock } from "@/components/home/HomeBlocks";
 import { LiveFeedSection } from "@/components/home/LiveFeedSection";
+import { WorldCollectionsBlock } from "@/components/home/WorldCollectionsBlock";
 import { PartnersRow } from "@/components/partners/PartnersRow";
 import { useReveal } from "@/hooks/use-reveal";
 import { useLang } from "@/i18n";
@@ -13,6 +14,7 @@ import { useHomeHero } from "@/lib/hero";
 import { useHeroData, type HomeLoaderData } from "@/lib/livingHome";
 import type { HomeFeed } from "@/types/carousels";
 import type { HeroData } from "@/types/living";
+import type { WorldCollection } from "@/lib/world";
 import { useFeatured } from "@/lib/featured";
 
 const NO_HERO_DATA: HeroData = { media: null, categories: [] };
@@ -35,12 +37,18 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
       {/* Right under the hero: the banners load with the page. */}
       <PartnersRow initial={data?.partners} eager />
 
-      <HomeFeedSections initial={data?.feed} />
+      <HomeFeedSections initial={data?.feed} collections={data?.collections} />
     </>
   );
 }
 
-function HomeFeedSections({ initial }: { initial?: HomeFeed | null | undefined }) {
+function HomeFeedSections({
+  initial,
+  collections,
+}: {
+  initial?: HomeFeed | null | undefined;
+  collections?: WorldCollection[] | null | undefined;
+}) {
   const lang = useLang();
   const feed = useHomeFeed(lang, initial);
 
@@ -54,7 +62,8 @@ function HomeFeedSections({ initial }: { initial?: HomeFeed | null | undefined }
   }
 
   const { sections, destinations, reviews } = feed.data;
-  // Tours, the contest banner while a contest runs, destinations, the life of Tourricon.
+  // Tours, the contest banner while a contest runs, destinations, collections abroad
+  // (docs/world-tours.md), the life of Tourricon.
   return (
     <div className="pb-2 md:pb-4">
       <ToursBlock sections={sections} />
@@ -62,6 +71,7 @@ function HomeFeedSections({ initial }: { initial?: HomeFeed | null | undefined }
         <ContestHomeBanner />
       </Reveal>
       <DestinationsBlock destinations={destinations} />
+      <WorldCollectionsBlock initial={collections} />
       <LiveFeedSection reviews={reviews} />
     </div>
   );

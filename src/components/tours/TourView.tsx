@@ -3,12 +3,14 @@ import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
+import { EsimSuggestion, WorldDetails, WorldPlaceLine } from "@/components/world/WorldDetails";
 import { TourReviews } from "@/components/reviews/TourReviews";
 import { formatDurationIn, routeTo, useLang, useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
 import type { PublicReview } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 import { keepWords } from "@/lib/typography";
+import { routeByCountry, WORLD_CATEGORY_SLUG } from "@/lib/world";
 
 /**
  * The tour page body (gallery, facts, program, lists, reviews and the booking
@@ -76,14 +78,25 @@ export function TourView({
             title={t.title}
           />
 
+          {t.world && t.world.stops.length > 0 ? (
+            <WorldPlaceLine world={t.world} className="mt-8" />
+          ) : null}
           {t.locations.length > 0 ? (
-            <p className="mt-8 flex items-center gap-1.5 text-[15px] text-muted-foreground">
+            <p
+              className={cn(
+                "flex items-center gap-1.5 text-[15px] text-muted-foreground",
+                t.world?.stops.length ? "mt-1" : "mt-8",
+              )}
+            >
               <MapPin className="h-4 w-4 shrink-0" />
               {t.locations.join(", ")}
             </p>
           ) : null}
           <h1
-            className={cn("h1-display text-foreground", t.locations.length > 0 ? "mt-2" : "mt-8")}
+            className={cn(
+              "h1-display text-foreground",
+              t.locations.length > 0 || t.world?.stops.length ? "mt-2" : "mt-8",
+            )}
           >
             {keepWords(t.title)}
           </h1>
@@ -115,6 +128,17 @@ export function TourView({
             <p className="mt-4 whitespace-pre-line text-[16px] text-muted-foreground">
               {t.description}
             </p>
+          ) : null}
+
+          {t.world ? (
+            <div className="mt-10">
+              <WorldDetails world={t.world} />
+            </div>
+          ) : null}
+          {t.world && t.status === "published" ? (
+            <div className="mt-6 empty:hidden">
+              <EsimSuggestion world={t.world} />
+            </div>
           ) : null}
 
           {t.days.length > 0 ? (
@@ -214,11 +238,24 @@ function TranslationNote({ tour }: { tour: PublicTour }) {
   );
 }
 
-/** «Ещё туры: Чуйская область · Конные туры» — the catalog filtered by the tour's region or category. */
+/**
+ * «Ещё туры: Чуйская область · Конные туры» — the catalog filtered by the
+ * tour's region or category; a trip abroad: by each of its countries too.
+ */
 function MoreTours({ tour: t }: { tour: PublicTour }) {
   const lang = useLang();
   const tp = useT().tourPage;
+  const world = (t.categories ?? []).find((c) => c.slug === WORLD_CATEGORY_SLUG);
   const links = [
+    ...(world
+      ? routeByCountry(t.world?.stops ?? [])
+          .filter((c, i, all) => all.findIndex((x) => x.country === c.country) === i)
+          .map((c) => ({
+            key: `w:${c.country}`,
+            name: c.country_name,
+            search: { category: world.id, country: c.country },
+          }))
+      : []),
     ...(t.regions ?? []).map((r) => ({ key: `r:${r.id}`, name: r.name, search: { region: r.id } })),
     ...(t.categories ?? []).map((c) => ({
       key: `c:${c.id}`,

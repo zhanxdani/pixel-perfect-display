@@ -15,6 +15,7 @@ import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
 import { accountPath } from "@/components/account/paths";
+import { EsimSuggestion } from "@/components/world/WorldDetails";
 
 const primaryButton =
   "inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
@@ -111,6 +112,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         >
           {t.alreadySentLink}
         </Link>
+        {/* A trip abroad: the internet for it (docs/world-tours.md). */}
+        <EsimSuggestion world={tour.world} compact />
       </div>
     );
   } else {

@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import {
   BookOpen,
   Flame,
+  Globe2,
   Clapperboard,
   ClipboardCheck,
   Handshake,
@@ -57,6 +58,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   reviews: MessageSquareText,
   references: BookOpen,
   featured: Flame,
+  world: Globe2,
   contests: Trophy,
   home: House,
   hero: PanelsTopLeft,

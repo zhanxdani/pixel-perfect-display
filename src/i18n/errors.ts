@@ -75,7 +75,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   tour_submit_not_allowed: "This tour cannot be sent for review now.",
   tour_incomplete: "Fill in the required fields of the tour.",
   tour_no_photos: "Add at least one photo.",
-  tour_no_locations: "Add at least one place.",
+  tour_no_locations: "Add at least one place or country.",
+  tour_invalid_world: "Check «Where to»: countries, cities, nights and the package.",
   tour_hide_not_allowed: "Only a published tour can be hidden.",
   tour_show_not_allowed: "This tour cannot be shown without review.",
   tour_not_pending: "This tour is not waiting for review.",
@@ -246,6 +247,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
  */
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   moderator_only: "Модераторлор жана администраторлор үчүн гана.",
+  tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   moderator_target_forbidden:
     "Модератор администратордун же башка модератордун абалын өзгөртө албайт.",
   auth_required: "Сайтка кириңиз.",

@@ -1,6 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, EyeOff, ImageOff, Loader2, Map, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  Copy,
+  Eye,
+  EyeOff,
+  ImageOff,
+  Loader2,
+  Map,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { StatusBadge } from "@/components/organizer/StatusBadge";
 import { TelegramConnectDialog, TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
@@ -22,7 +34,7 @@ import {
   type OrganizerTour,
 } from "@/lib/organizer";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
-import { tourErrorMessage, useSubmitTour } from "@/lib/tours";
+import { tourErrorMessage, useDuplicateTour, useSubmitTour } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 
@@ -43,6 +55,8 @@ function ToursPage() {
   const tours = useOrganizerTours(organizer.data?.id);
   const { setHidden, remove } = useTourActions();
   const submit = useSubmitTour();
+  const duplicate = useDuplicateTour();
+  const navigate = useNavigate();
   const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // «На модерацию» without the bot: the Telegram window, which sends the tour once it is connected.
@@ -63,6 +77,18 @@ function ToursPage() {
     setActionError(null);
     if (telegram.data && !telegramConnected(telegram.data)) setTelegramFor(tour);
     else submitTour(tour);
+  };
+
+  // «Копировать» (docs/world-tours.md): the copy is a draft; its form opens.
+  const copyTour = (tour: OrganizerTour) => {
+    setActionError(null);
+    duplicate.mutate(tour.id, {
+      onSuccess: (id) => {
+        toast.success(t.copied);
+        void navigate({ to: "/organizer/tours/$tourId/edit", params: { tourId: id } });
+      },
+      onError: (e) => setActionError(tourErrorMessage(e)),
+    });
   };
 
   const confirmDelete = () => {
@@ -133,8 +159,11 @@ function ToursPage() {
                 busy={
                   (setHidden.isPending && setHidden.variables?.id === tour.id) ||
                   (remove.isPending && remove.variables === tour.id) ||
-                  (submit.isPending && submit.variables === tour.id)
+                  (submit.isPending && submit.variables === tour.id) ||
+                  (duplicate.isPending && duplicate.variables === tour.id)
                 }
+                copying={duplicate.isPending && duplicate.variables === tour.id}
+                onCopy={() => copyTour(tour)}
                 onToggle={() => toggle(tour)}
                 onSubmit={() => sendToReview(tour)}
                 onDelete={() => setToDelete(tour)}
@@ -184,12 +213,16 @@ const actionClass =
 function TourCard({
   tour,
   busy,
+  copying,
+  onCopy,
   onToggle,
   onSubmit,
   onDelete,
 }: {
   tour: OrganizerTour;
   busy: boolean;
+  copying: boolean;
+  onCopy: () => void;
   onToggle: () => void;
   onSubmit: () => void;
   onDelete: () => void;
@@ -275,6 +308,16 @@ function TourCard({
               {tour.status === "published" ? t.hide : t.show}
             </button>
           ) : null}
+          <button
+            type="button"
+            onClick={onCopy}
+            disabled={busy}
+            title={t.copyHint}
+            className={`${actionClass} text-foreground hover:bg-secondary`}
+          >
+            {copying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
+            {t.copy}
+          </button>
           <button
             type="button"
             onClick={onDelete}

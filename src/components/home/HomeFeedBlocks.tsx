@@ -16,6 +16,7 @@ function toCatalogTour(c: TourCardData): CatalogTour {
     organizer_id: "",
     region_ids: [],
     category_ids: [],
+    world: null,
     location_names: c.region_name ? [c.region_name] : [],
     cover_url: c.photos[0] ?? null,
     organizer: { display_name: c.organizer_display_name, slug: c.organizer_slug },

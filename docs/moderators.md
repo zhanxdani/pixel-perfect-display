@@ -30,6 +30,7 @@
 |              | `admin_moderate_comment` (все действия), `admin_resolve_report`, `admin_ban_from_contests`, `delete_contest_comment` чужого комментария              | да         |
 |              | настройки конкурса, статус, жюри, места, итоги, голоса, экспорт, подозрительные, пересчёт                                                            | нет        |
 | Выделение    | `/admin/featured`: `staff_featured`, `staff_set_category_gold`, `staff_set_tour_top_pick`; кнопка «Топ-выбор» на странице тура (docs/top-picks.md)   | да         |
+| Направления  | `/admin/world`: подборки на главной, активности, города, свои города и активности операторов (`staff_world` и др., docs/world-tours.md)              | да         |
 | Пользователи | `admin_list_users`                                                                                                                                   | да, чтение |
 |              | `admin_set_user_status` — только аккаунты, которые не администраторы и не модераторы, не себя, **всегда с причиной** (и блокировка, и разблокировка) | да         |
 |              | `admin_set_admin`, `admin_set_moderator`                                                                                                             | нет        |

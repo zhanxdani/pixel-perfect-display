@@ -35,6 +35,7 @@ export type AdminSection = {
     | "reviews"
     | "references"
     | "featured"
+    | "world"
     | "contests"
     | "home"
     | "hero"
@@ -54,6 +55,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/users", key: "users", access: "moderator", exact: false },
   { to: "/admin/tours", key: "tours", access: "moderator", exact: false },
   { to: "/admin/featured", key: "featured", access: "moderator", exact: false },
+  { to: "/admin/world", key: "world", access: "moderator", exact: false },
   { to: "/admin/bookings", key: "bookings", access: "admin", exact: false },
   { to: "/admin/reviews", key: "reviews", access: "moderator", exact: false },
   { to: "/admin/references", key: "references", access: "admin", exact: false },

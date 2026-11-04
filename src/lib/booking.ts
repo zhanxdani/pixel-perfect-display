@@ -7,6 +7,7 @@ import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { untypedSupabase } from "@/lib/tours";
+import { fetchTourWorld, isWorldCategory, toTourWorld, type TourWorld } from "@/lib/world";
 import type { Lang, TourPage } from "@/types/i18n";
 
 export type BookingStatus = "new" | "accepted" | "rejected" | "completed" | "cancelled";
@@ -38,7 +39,9 @@ export type PublicTour = {
   locations: string[];
   /** Regions of its places and its categories: links to the catalog filtered by them. */
   regions?: { id: string; name: string }[];
-  categories?: { id: string; name: string }[];
+  categories?: { id: string; name: string; slug?: string }[];
+  /** A trip abroad: route, activities, package (docs/world-tours.md); null otherwise. */
+  world?: TourWorld | null;
   /** Set by get_tour_page (other languages): where the texts come from. */
   i18n?: {
     is_translated: boolean;
@@ -126,13 +129,18 @@ export async function fetchPublicTour(
   let query = supabase
     .from("tours")
     .select(
-      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru, regions(id, name_ru))), tour_categories(categories(id, name_ru))",
+      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru, regions(id, name_ru))), tour_categories(categories(id, name_ru, slug))",
     );
   query = "slug" in match ? query.eq("slug", match.slug) : query.eq("id", match.id);
   if (!includeDeleted) query = query.is("deleted_at", null);
   const { data, error } = await query.maybeSingle();
   if (error) throw error;
   if (!data) return null;
+  // A «Вокруг света» tour: its route, activities and package (docs/world-tours.md).
+  // Not read (the tables are not there yet): the page shows the tour without it.
+  const world = (data.tour_categories ?? []).some((c) => isWorldCategory(c.categories))
+    ? await fetchTourWorld(data.id).catch(() => null)
+    : null;
   const media = [...(data.tour_media ?? [])].sort(
     (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order,
   );
@@ -171,8 +179,11 @@ export async function fetchPublicTour(
       ),
     ),
     categories: (data.tour_categories ?? []).flatMap((c) =>
-      c.categories ? [{ id: c.categories.id, name: c.categories.name_ru }] : [],
+      c.categories
+        ? [{ id: c.categories.id, name: c.categories.name_ru, slug: c.categories.slug }]
+        : [],
     ),
+    world,
   };
 }
 
@@ -230,7 +241,8 @@ export async function fetchTourPage(slug: string, lang: SiteLang): Promise<Publi
     })),
     locations: page.locations.map((l) => l.name),
     regions: uniqueById(page.locations.map((l) => ({ id: l.region_id, name: l.region_name }))),
-    categories: page.categories.map((c) => ({ id: c.id, name: c.name })),
+    categories: page.categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+    world: toTourWorld(page.world),
     i18n: {
       is_translated: t.is_translated,
       translation_source: t.translation_source,
