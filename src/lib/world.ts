@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { continentOf, type Continent } from "@/lib/esimContinents";
+import { loaderRead } from "@/lib/loaderRead";
+import { serverCached } from "@/lib/serverCache";
 
 /*
  * Trips abroad — the «Вокруг света» tour type (docs/world-tours.md): the
@@ -477,21 +479,13 @@ export async function loadWorldCollections(
   lang: SiteLang,
   queryClient?: QueryClient,
 ): Promise<WorldCollection[] | null> {
-  try {
-    const read = queryClient
-      ? queryClient.ensureQueryData({
-          queryKey: worldCollectionsKey(lang),
-          queryFn: () => fetchWorldCollections(lang),
-          staleTime: COLLECTIONS_STALE_MS,
-        })
-      : fetchWorldCollections(lang);
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("collections: timeout")), COLLECTIONS_TIMEOUT_MS),
-    );
-    return await Promise.race([read, timeout]);
-  } catch {
-    return null;
-  }
+  return loaderRead({
+    queryClient,
+    queryKey: worldCollectionsKey(lang),
+    read: () => serverCached(`world-collections:${lang}`, () => fetchWorldCollections(lang)),
+    timeoutMs: COLLECTIONS_TIMEOUT_MS,
+    label: "collections",
+  });
 }
 
 export function useWorldCollections(

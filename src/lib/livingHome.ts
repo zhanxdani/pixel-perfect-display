@@ -3,11 +3,13 @@ import { useEffect } from "react";
 import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/live";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
-import { carouselKeys, fetchHomeFeed, HOME_FEED_STALE_MS } from "@/lib/carousels";
+import { carouselKeys, fetchHomeFeed } from "@/lib/carousels";
 import { featuredKey, loadFeatured, type FeaturedRow } from "@/lib/featured";
 import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
+import { loaderRead } from "@/lib/loaderRead";
 import { fetchPartnersForHome, type Partner } from "@/lib/partners";
+import { serverCached } from "@/lib/serverCache";
 import { loadWorldCollections, type WorldCollection } from "@/lib/world";
 import { untypedSupabase } from "@/lib/tours";
 import type { HomeFeed } from "@/types/carousels";
@@ -82,7 +84,10 @@ export async function fetchHeroData(lang: SiteLang): Promise<HeroData> {
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("hero data: timeout")), HERO_DATA_TIMEOUT_MS),
     );
-    return await Promise.race([rpc<HeroData>("get_hero_data", { p_lang: lang }), timeout]);
+    return await Promise.race([
+      serverCached(`hero-data:${lang}`, () => rpc<HeroData>("get_hero_data", { p_lang: lang })),
+      timeout,
+    ]);
   } catch {
     return { media: null, categories: [], fallback: true };
   }
@@ -109,21 +114,13 @@ const HOME_FEED_TIMEOUT_MS = 2500;
  * on an error, null — the page shows its skeleton and reads it itself.
  */
 async function loadHomeFeed(lang: SiteLang, queryClient?: QueryClient): Promise<HomeFeed | null> {
-  try {
-    const read = queryClient
-      ? queryClient.ensureQueryData({
-          queryKey: carouselKeys.homeFeedIn(lang),
-          queryFn: () => fetchHomeFeed(lang),
-          staleTime: HOME_FEED_STALE_MS,
-        })
-      : fetchHomeFeed(lang);
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("home feed: timeout")), HOME_FEED_TIMEOUT_MS),
-    );
-    return await Promise.race([read, timeout]);
-  } catch {
-    return null;
-  }
+  return loaderRead({
+    queryClient,
+    queryKey: carouselKeys.homeFeedIn(lang),
+    read: () => serverCached(`home-feed:${lang}`, () => fetchHomeFeed(lang)),
+    timeoutMs: HOME_FEED_TIMEOUT_MS,
+    label: "home feed",
+  });
 }
 
 /**

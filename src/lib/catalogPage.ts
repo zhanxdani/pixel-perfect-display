@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { fetchRegions, regionsKey, type RegionRow } from "@/lib/organizer";
+import { serverCached } from "@/lib/serverCache";
 import {
   catalogCategoriesKey,
   catalogKey,
@@ -28,11 +29,22 @@ export async function loadCatalogPage(
 ): Promise<CatalogLoaderData> {
   const [tours, regions, categories] = await Promise.all([
     queryClient
-      .ensureQueryData({ queryKey: catalogKey(lang), queryFn: () => fetchCatalogTours(lang) })
+      .ensureQueryData({
+        queryKey: catalogKey(lang),
+        queryFn: () => serverCached(`catalog-tours:${lang}`, () => fetchCatalogTours(lang)),
+      })
       .catch(() => null),
-    queryClient.ensureQueryData({ queryKey: regionsKey, queryFn: fetchRegions }).catch(() => null),
     queryClient
-      .ensureQueryData({ queryKey: catalogCategoriesKey, queryFn: fetchCatalogCategories })
+      .ensureQueryData({
+        queryKey: regionsKey,
+        queryFn: () => serverCached("catalog-regions", fetchRegions),
+      })
+      .catch(() => null),
+    queryClient
+      .ensureQueryData({
+        queryKey: catalogCategoriesKey,
+        queryFn: () => serverCached("catalog-categories", fetchCatalogCategories),
+      })
       .catch(() => null),
   ]);
   return { tours, regions, categories };

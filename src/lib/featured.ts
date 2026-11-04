@@ -1,5 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { loaderRead } from "@/lib/loaderRead";
 import { untypedSupabase } from "@/lib/tours";
+import { serverCached } from "@/lib/serverCache";
 
 /*
  * «Топ-выбор» and golden categories (docs/top-picks.md), step 1: set by hand
@@ -51,21 +53,13 @@ export async function fetchFeatured(): Promise<FeaturedRow> {
 
 /** For a page's loader: the marks in the server's HTML; null — the page reads them itself. */
 export async function loadFeatured(queryClient?: QueryClient): Promise<FeaturedRow | null> {
-  try {
-    const read = queryClient
-      ? queryClient.ensureQueryData({
-          queryKey: featuredKey,
-          queryFn: fetchFeatured,
-          staleTime: FEATURED_STALE_MS,
-        })
-      : fetchFeatured();
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("featured: timeout")), FEATURED_TIMEOUT_MS),
-    );
-    return await Promise.race([read, timeout]);
-  } catch {
-    return null;
-  }
+  return loaderRead({
+    queryClient,
+    queryKey: featuredKey,
+    read: () => serverCached("featured", fetchFeatured),
+    timeoutMs: FEATURED_TIMEOUT_MS,
+    label: "featured",
+  });
 }
 
 const toSets = (row: FeaturedRow): Featured => ({
