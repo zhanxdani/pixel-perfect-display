@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { youtubeId } from "@/lib/esim";
+import { loaderRead } from "@/lib/loaderRead";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { captureVideoFrame, MediaFileError, mp4Codec, uploadSiteMedia } from "@/lib/livingHome";
 import { untypedSupabase } from "@/lib/tours";
@@ -89,21 +90,13 @@ export async function fetchTutorials(): Promise<TutorialVideo[]> {
  * itself (and shows the empty state while the table does not exist yet).
  */
 export async function loadTutorials(queryClient?: QueryClient): Promise<TutorialVideo[] | null> {
-  try {
-    const read = queryClient
-      ? queryClient.ensureQueryData({
-          queryKey: tutorialsKey,
-          queryFn: fetchTutorials,
-          staleTime: TUTORIALS_STALE_MS,
-        })
-      : fetchTutorials();
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("tutorials: timeout")), TUTORIALS_TIMEOUT_MS),
-    );
-    return await Promise.race([read, timeout]);
-  } catch {
-    return null;
-  }
+  return loaderRead({
+    queryClient,
+    queryKey: tutorialsKey,
+    read: fetchTutorials,
+    timeoutMs: TUTORIALS_TIMEOUT_MS,
+    label: "tutorials",
+  });
 }
 
 export function useTutorials(initial: TutorialVideo[] | null | undefined) {

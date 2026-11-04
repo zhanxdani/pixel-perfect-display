@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
+import { serverCached } from "@/lib/serverCache";
 import { untypedSupabase } from "@/lib/tours";
 
 /**
@@ -79,7 +80,7 @@ export async function fetchHomeHero(): Promise<HomeHeroData> {
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("home hero: timeout")), HERO_TIMEOUT_MS),
     );
-    const settings = await Promise.race([fetchSettings(), timeout]);
+    const settings = await Promise.race([serverCached("home-hero", fetchSettings), timeout]);
     return {
       title: { ru: settings?.title_ru ?? null, en: settings?.title_en ?? null, ky: null },
       subtitle: { ru: settings?.subtitle_ru ?? null, en: settings?.subtitle_en ?? null, ky: null },

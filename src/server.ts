@@ -82,6 +82,16 @@ function indexNowKeyFile(request: Request): Response | null {
 }
 
 /**
+ * How long the server took (docs/seo.md, «Ответ сервера»), in the browser's
+ * Network → Timing: `boot` — loading the app's server code, only on the first
+ * request of a fresh server process; `app` — the whole page until its first
+ * byte (the loaders' reads included).
+ */
+function serverTiming(bootMs: number | null, appMs: number): string {
+  return [...(bootMs === null ? [] : [`boot;dur=${bootMs}`]), `app;dur=${appMs}`].join(", ");
+}
+
+/**
  * Who may put the site in a frame. The production site: nobody (the admin
  * and the cabinets act in one click, so a page under a foreign overlay is
  * clickjacking). Previews and localhost: the Lovable editor, which shows the
@@ -100,9 +110,10 @@ const FRAME_ANCESTORS_PREVIEW =
  * content type is final; the referrer stays on the site's own origin for
  * other sites; the production site is HTTPS-only for a year, subdomains too.
  */
-function withSiteHeaders(response: Response, host: string): Response {
+function withSiteHeaders(response: Response, host: string, timing?: string): Response {
   const headers = new Headers(response.headers);
   const production = host === PRODUCTION_HOST;
+  if (timing) headers.append("server-timing", timing);
   if (!production) headers.set("x-robots-tag", "noindex, nofollow");
   if ((headers.get("content-type") ?? "").includes("text/html") && !headers.has("cache-control")) {
     headers.set("cache-control", "private, no-cache");
@@ -130,9 +141,13 @@ export default {
     const keyFile = indexNowKeyFile(request);
     if (keyFile) return keyFile;
     try {
+      const started = Date.now();
+      const cold = !serverEntryPromise;
       const handler = await getServerEntry();
+      const booted = Date.now();
       const response = await handler.fetch(request, env, ctx);
-      return withSiteHeaders(await normalizeCatastrophicSsrResponse(response), host);
+      const timing = serverTiming(cold ? booted - started : null, Date.now() - started);
+      return withSiteHeaders(await normalizeCatastrophicSsrResponse(response), host, timing);
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

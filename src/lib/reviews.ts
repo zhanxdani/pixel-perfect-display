@@ -5,7 +5,7 @@ import { dictionary, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import type { MyBooking } from "@/lib/booking";
-import { sortMedia } from "@/lib/tours";
+import { sortMedia, untypedSupabase } from "@/lib/tours";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Mirrors create_review(): a review may be left up to 60 days after completion. */
@@ -91,6 +91,33 @@ export async function fetchTourReviews(tourId: string): Promise<PublicReview[]> 
   const { data, error } = await supabase.rpc("tour_reviews", { _tour_id: tourId, _limit: 100 });
   if (error) throw error;
   return (data ?? []) as PublicReview[];
+}
+
+/**
+ * The same reviews by the tour's slug (tour_reviews_by_slug): the tour page's
+ * loader reads them together with the tour instead of after it (docs/seo.md,
+ * «Ответ сервера»). Throws before the migration — then the loader reads them by id.
+ */
+export async function fetchTourReviewsBySlug(slug: string): Promise<PublicReview[]> {
+  const { data, error } = await untypedSupabase.rpc("tour_reviews_by_slug", {
+    _slug: slug,
+    _limit: 100,
+  });
+  if (error) throw error;
+  return (data ?? []) as PublicReview[];
+}
+
+/**
+ * For the tour pages' loaders: the reviews read by slug together with the tour
+ * (`bySlug`); when that failed, by the tour's id now. undefined — the page reads them.
+ */
+export async function tourPageReviews(
+  bySlug: PublicReview[] | undefined,
+  tourId: string | undefined,
+): Promise<PublicReview[] | undefined> {
+  if (bySlug) return bySlug;
+  if (!tourId) return undefined;
+  return fetchTourReviews(tourId).catch(() => undefined);
 }
 
 /** initial: the route loader's copy (read on the server), so reviews are in the page's HTML. */

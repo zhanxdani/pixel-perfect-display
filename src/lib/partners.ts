@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { uploadSiteMedia } from "@/lib/livingHome";
+import { serverCached } from "@/lib/serverCache";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
 
 /*
@@ -102,7 +103,7 @@ export async function fetchPartnersForHome(): Promise<Partner[] | null> {
     const timeout = new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("partners: timeout")), HOME_TIMEOUT_MS),
     );
-    return await Promise.race([fetchPartners(), timeout]);
+    return await Promise.race([serverCached("partners", fetchPartners), timeout]);
   } catch {
     return null;
   }

@@ -3,7 +3,7 @@ import { NotFoundPage } from "@/components/NotFoundPage";
 import { TourPageView } from "@/components/tours/TourPage";
 import { fetchPublicTour, usePublicTour } from "@/lib/booking";
 import { fetchPageFactsOrNull } from "@/lib/pageLangs";
-import { fetchTourReviews } from "@/lib/reviews";
+import { fetchTourReviewsBySlug, tourPageReviews } from "@/lib/reviews";
 import { tourHead } from "@/lib/pageSeo";
 
 // The tour page (docs/seo.md). Loaded on the server too, so search engines
@@ -12,14 +12,16 @@ import { tourHead } from "@/lib/pageSeo";
 // the browser with their session.
 export const Route = createFileRoute("/tours/$slug")({
   loader: async ({ params }) => {
-    const [tour, facts] = await Promise.all([
+    // The tour, its languages and its reviews at once (docs/seo.md, «Ответ сервера»).
+    const [tour, facts, reviewsBySlug] = await Promise.all([
       fetchPublicTour({ slug: params.slug }).catch(() => undefined),
       fetchPageFactsOrNull("tour", params.slug),
+      fetchTourReviewsBySlug(params.slug).catch(() => undefined),
     ]);
     if (tour === null || (tour && tour.status !== "published" && typeof window === "undefined"))
       throw notFound();
     // Reviews for the HTML and the structured data (rating, up to 5 reviews).
-    const reviews = tour ? await fetchTourReviews(tour.id).catch(() => undefined) : undefined;
+    const reviews = tour ? await tourPageReviews(reviewsBySlug, tour.id) : undefined;
     // tour undefined: the read failed — the page renders and reads again in the browser.
     return { tour: tour ?? null, facts, reviews };
   },

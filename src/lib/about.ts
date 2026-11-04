@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { dictionary, formatDate, type SiteLang } from "@/i18n";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { MediaFileError, uploadSiteMedia } from "@/lib/livingHome";
+import { loaderRead } from "@/lib/loaderRead";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -437,21 +438,13 @@ export async function loadAboutPage(
   lang: SiteLang,
   queryClient?: QueryClient,
 ): Promise<AboutPageData | null> {
-  try {
-    const read = queryClient
-      ? queryClient.ensureQueryData({
-          queryKey: aboutPageKey(lang),
-          queryFn: () => fetchAboutPage(lang),
-          staleTime: ABOUT_STALE_MS,
-        })
-      : fetchAboutPage(lang);
-    const timeout = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("about: timeout")), ABOUT_TIMEOUT_MS),
-    );
-    return await Promise.race([read, timeout]);
-  } catch {
-    return null;
-  }
+  return loaderRead({
+    queryClient,
+    queryKey: aboutPageKey(lang),
+    read: () => fetchAboutPage(lang),
+    timeoutMs: ABOUT_TIMEOUT_MS,
+    label: "about",
+  });
 }
 
 /** The page's content; `initial` from the loader (null: it failed, read now). */

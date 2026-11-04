@@ -99,6 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
         { rel: "manifest", href: "/manifest.webmanifest" },
         { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
+        ...PRECONNECT,
         ...fonts.map((href) => ({
           rel: "preload",
           href,
@@ -114,6 +115,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: () => <NotFoundPage />,
   errorComponent: ErrorComponent,
 });
+
+/**
+ * The hosts the first screen's photos and data come from (docs/seo.md,
+ * «Ответ сервера»): the browser opens the connections while it reads the
+ * page, not when it meets the first <img>. Supabase twice: photos (no CORS)
+ * and the API (CORS) use separate connections.
+ */
+const SUPABASE_ORIGIN = (() => {
+  try {
+    return new URL(String(import.meta.env["VITE_SUPABASE_URL"] ?? "")).origin;
+  } catch {
+    return null;
+  }
+})();
+const PRECONNECT = [
+  ...(SUPABASE_ORIGIN
+    ? [
+        { rel: "preconnect", href: SUPABASE_ORIGIN },
+        { rel: "preconnect", href: SUPABASE_ORIGIN, crossOrigin: "anonymous" as const },
+      ]
+    : []),
+  { rel: "preconnect", href: "https://images.unsplash.com" },
+];
 
 const OG_LOCALES: Record<SiteLang, string> = { ru: "ru_RU", en: "en_US", ky: "ky_KG" };
 
