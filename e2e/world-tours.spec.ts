@@ -96,9 +96,13 @@ test("an operator fills «Куда едем» and copies the tour", async ({ pag
   await page.locator("#tr-title").fill("Анталья и Стамбул");
   await page.locator("#tr-price").fill("70000");
   await expect(page.getByTestId("world-fields")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Вокруг света" }).click();
+  const region = page.getByRole("combobox", { name: "Регион", exact: true });
+  await expect(region).toBeVisible();
+  await page.getByRole("radio", { name: "Вокруг света" }).click();
   const world = page.getByTestId("world-fields");
   await expect(world).toBeVisible();
+  // Countries and cities only: no regions and places of Kyrgyzstan (docs/world-tours.md).
+  await expect(region).toHaveCount(0);
 
   // A city typed in «Добавить страну или город» brings its country.
   await world.getByRole("combobox", { name: "Добавить страну или город" }).fill("Стамб");

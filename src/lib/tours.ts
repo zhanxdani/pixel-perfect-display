@@ -366,7 +366,9 @@ export function draftToPayload(d: TourDraft, world: boolean | null = null) {
     days: d.days,
     photos: d.photos,
     category_ids: d.category_ids,
-    location_ids: d.location_ids,
+    // «Вокруг света» has no places in Kyrgyzstan (docs/world-tours.md); the
+    // database drops them too.
+    location_ids: world === true ? [] : d.location_ids,
     ...(world === null || !d.world
       ? {}
       : { world: world ? worldPayload(d.world) : noWorldPayload() }),
