@@ -196,3 +196,64 @@ test("with the bot connected the window continues to moderation, and the line is
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(nudge(page)).toHaveCount(0);
 });
+
+test("one kind per tour, and a chosen place is not shown twice", async ({ page }) => {
+  // A draft saved with two kinds before the rule (docs/catalog.md, «Один вид»).
+  const LEGACY = id(4);
+  sql(`
+    insert into public.tours (id, organizer_id, slug, title, price_kgs, status)
+    values ('${LEGACY}', '${ORG}', 'tour-editor-two-kinds', 'Два вида', 3000, 'draft');
+    insert into public.tour_categories (tour_id, category_id) values
+      ('${LEGACY}', 'e3000000-0000-0000-0000-000000000001'),
+      ('${LEGACY}', '998c3112-6685-4a03-b5ca-c1c606977e6b');
+  `);
+  await signIn(page, USER.email);
+
+  await open(page, "/organizer/tours/new");
+  const kinds = page.getByRole("radiogroup", { name: "Вид тура" });
+  await expect(page.getByText("Один тур — один вид.", { exact: false })).toBeVisible();
+  await kinds.getByRole("radio", { name: "Походы" }).click();
+  await expect(kinds.getByRole("radio", { name: "Походы" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  // Another kind replaces it; a tap on the chosen one clears it.
+  await kinds.getByRole("radio", { name: "Горные туры" }).click();
+  await expect(kinds.getByRole("radio", { name: "Походы" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await expect(kinds.getByRole("radio", { name: "Горные туры" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(kinds.getByRole("radio", { checked: true })).toHaveCount(1);
+
+  // A place of the open region is shown once, in its region; another region's on top.
+  await page.getByRole("combobox", { name: "Регион", exact: true }).selectOption({
+    label: "Чуйская область",
+  });
+  await page.getByRole("checkbox", { name: "Ала-Арча", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: /Ала-Арча/ })).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Регион", exact: true }).selectOption({
+    label: "Иссык-Кульская область",
+  });
+  await expect(page.getByRole("checkbox", { name: "Ала-Арча ×" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Ала-Арча/ })).toHaveCount(1);
+
+  // The old draft: both kinds shown, a request to keep one; one tap leaves one.
+  await open(page, `/organizer/tours/${LEGACY}/edit`);
+  const legacyKinds = page.getByRole("radiogroup", { name: "Вид тура" });
+  await expect(legacyKinds.getByRole("radio", { checked: true })).toHaveCount(2);
+  await expect(page.getByText("Выберите один вид тура", { exact: false })).toBeVisible();
+  await legacyKinds.getByRole("radio", { name: "Походы" }).click();
+  await expect(legacyKinds.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(page.getByText("Выберите один вид тура", { exact: false })).toHaveCount(0);
+  await page.getByRole("button", { name: "Сохранить изменения" }).click();
+  await expect
+    .poll(() =>
+      sql(`select string_agg(c.slug, ',') from public.tour_categories tc
+           join public.categories c on c.id = tc.category_id where tc.tour_id = '${LEGACY}'`),
+    )
+    .toBe("hiking");
+});

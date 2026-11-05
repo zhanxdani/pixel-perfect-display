@@ -116,6 +116,7 @@ export function TourEditor({
     const max = Number(draft.max_participants || 0);
     if (draft.min_participants && draft.max_participants && max < min)
       e.max_participants = t.participantsRange;
+    if (draft.category_ids.length > 1) e.category_ids = t.oneCategory;
     return e;
   };
 
@@ -150,14 +151,9 @@ export function TourEditor({
     setNotice({ tone: "success", text: t.saved });
   };
 
-  /** A trip abroad needs a country, unless it has a place in Kyrgyzstan too. */
+  /** A trip abroad needs a country (it has no places in Kyrgyzstan). */
   const readyForReview = () => {
-    if (
-      isWorld &&
-      draft.world &&
-      draft.world.countries.length === 0 &&
-      draft.location_ids.length === 0
-    ) {
+    if (isWorld && draft.world && draft.world.countries.length === 0) {
       setNotice({ tone: "error", text: t.world.needCountry });
       return false;
     }
@@ -274,12 +270,15 @@ export function TourEditor({
             className={textareaClass}
           />
         </Field>
-        <CategoriesPicker value={draft.category_ids} onChange={(v) => set("category_ids", v)} />
-        <LocationsPicker
-          value={draft.location_ids}
-          onChange={(v) => set("location_ids", v)}
-          abroad={isWorld}
+        <CategoriesPicker
+          value={draft.category_ids}
+          onChange={(v) => set("category_ids", v)}
+          error={errors.category_ids}
         />
+        {/* «Вокруг света»: the route is countries and cities in «Куда едем», no places here. */}
+        {isWorld ? null : (
+          <LocationsPicker value={draft.location_ids} onChange={(v) => set("location_ids", v)} />
+        )}
       </Section>
 
       {isWorld ? (
@@ -554,15 +553,18 @@ function Chip({
   selected,
   onClick,
   children,
+  kind = "checkbox",
 }: {
   selected: boolean;
   onClick: () => void;
   children: ReactNode;
+  /** «radio»: one of a group (the tour's kind). */
+  kind?: "checkbox" | "radio";
 }) {
   return (
     <button
       type="button"
-      role="checkbox"
+      role={kind}
       aria-checked={selected}
       onClick={onClick}
       className={cn(
@@ -580,29 +582,48 @@ function Chip({
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
+/**
+ * The tour's kind (docs/catalog.md, «Один вид»): one per tour. A tap chooses
+ * it instead of the one before; a tap on the chosen one clears it. A tour
+ * saved with several before this rule shows them all and asks to keep one.
+ */
 function CategoriesPicker({
   value,
   onChange,
+  error,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
+  error?: string | undefined;
 }) {
   const categories = useCategories();
   if (!categories.data?.length) return null;
+  const several = value.length > 1;
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[15px] font-semibold text-foreground">{t.categories}</span>
-      <div className="flex flex-wrap gap-2">
+      <div>
+        <span id="tr-kind" className="text-[15px] font-semibold text-foreground">
+          {t.categories}
+        </span>
+        <p className="text-[14px] text-muted-foreground">{t.categoriesHint}</p>
+      </div>
+      <div role="radiogroup" aria-labelledby="tr-kind" className="flex flex-wrap gap-2">
         {categories.data.map((c) => (
           <Chip
             key={c.id}
+            kind="radio"
             selected={value.includes(c.id)}
-            onClick={() => onChange(toggle(value, c.id))}
+            onClick={() => onChange(value.length === 1 && value[0] === c.id ? [] : [c.id])}
           >
             {c.name_ru}
           </Chip>
         ))}
       </div>
+      {several || error ? (
+        <p role="alert" className="text-[14px] font-medium text-destructive">
+          {error ?? t.oneCategory}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -610,12 +631,9 @@ function CategoriesPicker({
 function LocationsPicker({
   value,
   onChange,
-  abroad = false,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
-  /** A «Вокруг света» tour: places in Kyrgyzstan only if the trip has some. */
-  abroad?: boolean;
 }) {
   const regions = useRegions();
   const locations = useLocations();
@@ -625,20 +643,18 @@ function LocationsPicker({
     [locations.data],
   );
   const inRegion = (locations.data ?? []).filter((l) => l.region_id === region);
+  const elsewhere = value.filter((id) => !region || byId.get(id)?.region_id !== region);
 
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <span className="text-[15px] font-semibold text-foreground">
-          {abroad ? t.world.locationsAbroad : t.locations}
-        </span>
-        <p className="text-[14px] text-muted-foreground">
-          {abroad ? t.world.locationsAbroadHint : t.locationsHint}
-        </p>
+        <span className="text-[15px] font-semibold text-foreground">{t.locations}</span>
+        <p className="text-[14px] text-muted-foreground">{t.locationsHint}</p>
       </div>
-      {value.length > 0 ? (
+      {/* The chosen places of the other regions: the open region shows its own below. */}
+      {elsewhere.length > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {value.map((id) => (
+          {elsewhere.map((id) => (
             <Chip key={id} selected onClick={() => onChange(toggle(value, id))}>
               {byId.get(id)?.name_ru ?? "…"} ×
             </Chip>
