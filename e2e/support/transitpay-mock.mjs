@@ -13,6 +13,8 @@
 //                                  with a code, /token signs an ID token (RS256) for
 //                                  the user set through /__mock/telegram-user, JWKS
 //   /telegram-api/bot<token>/*     the Bot API: keeps every call, answers like Telegram
+//   /whatsapp-api/<v>/<id>/messages  the WhatsApp Cloud API: keeps every message (the
+//                                  code is in it); +996555403403 is refused (undeliverable)
 //   /__mock/reset, /__mock/scenario, /__mock/state, /__mock/telegram-user   control for the tests
 // Every TransitPay request must carry X-Api-Key = E2E_TRANSITPAY_KEY (run.sh
 // makes a random one each run).
@@ -145,6 +147,8 @@ function reset() {
     telegramCodes: new Map(),
     telegramCalls: [],
     telegramMessageId: 100,
+    // WhatsApp Cloud API: every message sent.
+    whatsapp: [],
     count: 0,
   };
 }
@@ -445,6 +449,33 @@ function telegramOauth(req, res, url, raw) {
   return send(res, 404, { message: "not found" });
 }
 
+/* ---------------- the WhatsApp Cloud API ---------------- */
+function whatsappApi(req, res, url, raw) {
+  const m = /^\/whatsapp-api\/(v[\d.]+)\/([^/]+)\/messages$/.exec(url.pathname);
+  if (!m || req.method !== "POST")
+    return send(res, 404, { error: { message: "Unknown path", code: 100 } });
+  if (req.headers.authorization !== `Bearer ${process.env.E2E_WHATSAPP_TOKEN ?? "e2e-wa-token"}`)
+    return send(res, 401, { error: { message: "Invalid OAuth access token", code: 190 } });
+  const body = raw.length ? JSON.parse(raw.toString()) : {};
+  const bodyParam = body.template?.components?.find((c) => c.type === "body")?.parameters?.[0];
+  state.whatsapp.push({
+    phoneNumberId: m[2],
+    to: body.to,
+    template: body.template?.name,
+    language: body.template?.language?.code,
+    code: bodyParam?.text ?? null,
+    button:
+      body.template?.components?.find((c) => c.type === "button")?.parameters?.[0]?.text ?? null,
+  });
+  if (body.to === "996555403403")
+    return send(res, 400, { error: { message: "(#131026) Message undeliverable", code: 131026 } });
+  return send(res, 200, {
+    messaging_product: "whatsapp",
+    contacts: [{ input: body.to, wa_id: body.to }],
+    messages: [{ id: `wamid.e2e${state.whatsapp.length}` }],
+  });
+}
+
 /* ---------------- the Bot API ---------------- */
 function telegramApi(req, res, url, raw) {
   const m = /^\/telegram-api\/bot([^/]+)\/(\w+)$/.exec(url.pathname);
@@ -499,6 +530,7 @@ createServer(async (req, res) => {
 
     if (url.pathname.startsWith("/telegram-oauth/")) return telegramOauth(req, res, url, raw);
     if (url.pathname.startsWith("/telegram-api/")) return telegramApi(req, res, url, raw);
+    if (url.pathname.startsWith("/whatsapp-api/")) return whatsappApi(req, res, url, raw);
     if (url.pathname === "/__mock/telegram-user" && req.method === "POST") {
       state.telegramUser = raw.length ? JSON.parse(raw.toString()) : null;
       return send(res, 200, { ok: true });
@@ -529,6 +561,7 @@ createServer(async (req, res) => {
         requests: state.requests,
         emails: state.emails,
         telegram: state.telegramCalls,
+        whatsapp: state.whatsapp,
       });
     }
     return send(res, 404, { message: "not found" });

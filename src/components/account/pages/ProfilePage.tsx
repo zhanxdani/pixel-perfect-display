@@ -15,6 +15,7 @@ import {
 } from "@/components/auth/AuthForm";
 import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
 import { TelegramSection } from "@/components/account/TelegramSection";
+import { WhatsAppSection } from "@/components/account/WhatsAppSection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -47,6 +48,7 @@ export function ProfilePage() {
       <PhotoSection />
       <InfoSection />
       <TelegramSection />
+      <WhatsAppSection />
       <ContestsSection />
       <PasswordSection />
       <DangerSection />

@@ -23,10 +23,14 @@ create table auth.users (
   created_at timestamptz not null default now()
 );
 -- Same as Supabase: the subject of the JWT that PostgREST puts in request.jwt.claims.
+-- An empty request.jwt.claim.sub falls through to the claims, as in Supabase: a
+-- function that set it with set_config(…, true) (telegram_change_booking_status)
+-- leaves '' on that pooled connection after its transaction, and the next
+-- request on it must still be its own user.
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(coalesce(
-    current_setting('request.jwt.claim.sub', true),
-    current_setting('request.jwt.claims', true)::jsonb ->> 'sub'), '')::uuid
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
 $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;

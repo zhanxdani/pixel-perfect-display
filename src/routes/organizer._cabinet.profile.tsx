@@ -4,6 +4,7 @@ import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
 import { TelegramSection } from "@/components/account/TelegramSection";
+import { WhatsAppSection } from "@/components/account/WhatsAppSection";
 import ru from "@/i18n/ru";
 import { useMyOrganizer } from "@/lib/organizer";
 import { translationTargets } from "@/lib/translations";
@@ -39,6 +40,7 @@ function OrganizerProfilePage() {
         </Link>
       </div>
       <TelegramSection />
+      <WhatsAppSection />
       <OrganizerProfileForm
         key={organizer.id}
         initial={organizer}
