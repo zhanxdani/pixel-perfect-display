@@ -4,6 +4,10 @@
 
 Код отправляет наша Edge Function напрямую через WhatsApp Cloud API (Meta), шаблоном категории «Authentication». Посредников (Twilio и т. п.) нет: оплата за сообщения идёт Meta, секреты только в Lovable Cloud.
 
+**Сейчас на сайте заглушка.** Вход открыт только в сборке с `VITE_WHATSAPP_LOGIN=on` (`WHATSAPP_LOGIN_ENABLED` в `src/lib/whatsapp.ts`). Без этого кнопки «Войти через WhatsApp» и «Продолжить с WhatsApp» выглядят как обычно, с плашкой «Скоро». По нажатию они только говорят «Вход через WhatsApp — в разработке. Он появится в мобильном приложении Tourricon…», ничего не отправляя. В профиле вместо «Привязать WhatsApp» — «Привязка номера WhatsApp — в разработке». Включить — добавить `VITE_WHATSAPP_LOGIN=on` в `.env` (после шагов ниже и проверки на своём номере).
+
+**Админка → WhatsApp** (`/admin/whatsapp`, только администратор) — эти же шаги настройки для владельца: ссылки на нужные страницы Meta, имена секретов и шаблона с кнопкой «Скопировать», отметки «Сделано» (только в этом браузере, `localStorage`). Там же живое состояние: отвечает ли функция и заданы ли секреты (`/health`, ничего не отправляет), включён ли вход на сайте.
+
 | Что      | Где                                                                                                                     |
 | -------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Миграция | `supabase/migrations/20261105230000_cc_whatsapp_login.sql`                                                              |
@@ -11,6 +15,7 @@
 | Функция  | `supabase/functions/whatsapp-auth/index.ts` (`/start`, `/verify`, `/health`; `verify_jwt = false` в `config.toml`)      |
 | Сайт     | `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx` (кнопка и шаги), `LoginPage.tsx`, `RegisterPage.tsx`    |
 | Профиль  | `src/components/account/WhatsAppSection.tsx` — в профиле туриста и организатора, под блоком Telegram                    |
+| Админка  | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/ru.ts`   |
 | Тексты   | `auth.whatsapp` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; политика конфиденциальности (`src/i18n/legal/privacy.*.ts`)       |
 | E2E      | `e2e/whatsapp.spec.ts`, заглушка Cloud API в `e2e/support/transitpay-mock.mjs` (`/whatsapp-api/<версия>/<id>/messages`) |
 
@@ -59,8 +64,8 @@
    - `WHATSAPP_TEMPLATE` — `tourricon_code`;
    - по желанию: `WHATSAPP_TEMPLATE_LANGS` (см. шаг 4), `WHATSAPP_CODE_SECRET` (случайная строка 32+ символа — ключ HMAC кодов; без него используется service role key), `WHATSAPP_API_VERSION` (по умолчанию `v21.0`).
 7. **Миграция** `20261105230000_cc_whatsapp_login.sql` и **функция** `whatsapp-auth` (деплой вместе с остальными; `verify_jwt = false`).
-8. **Проверка без отправки:** `GET https://<проект>.supabase.co/functions/v1/whatsapp-auth/health` → `{"ok":true,"configured":true}`. Пока секретов нет, кнопка на сайте отвечает «Вход через WhatsApp пока не настроен».
-9. **Проверка с отправкой** (одно платное сообщение): на `/login` → «Войти через WhatsApp» → свой номер → код в WhatsApp → вход → «Расскажите о себе». В профиле блок «WhatsApp» показывает номер. Очередь кодов: `select phone, mode, sent, attempts, created_at, used_at from public.whatsapp_auth_codes order by created_at desc limit 20;`.
+8. **Проверка без отправки:** «Проверить» на `/admin/whatsapp` или `GET https://<проект>.supabase.co/functions/v1/whatsapp-auth/health` → `{"ok":true,"configured":true}`. Функция задеплоена 5 ноября 2026; до секретов ответ `configured: false`.
+9. **Проверка с отправкой** (одно платное сообщение; кнопку сначала включить — `VITE_WHATSAPP_LOGIN=on`): на `/login` → «Войти через WhatsApp» → свой номер → код в WhatsApp → вход → «Расскажите о себе». В профиле блок «WhatsApp» показывает номер. Очередь кодов: `select phone, mode, sent, attempts, created_at, used_at from public.whatsapp_auth_codes order by created_at desc limit 20;`.
 
 ## Ограничения и решения
 
@@ -74,4 +79,5 @@
 
 - `supabase/tests/cc_whatsapp_test.sql`: лимиты выдачи (минута, час, сутки, IP, весь сайт), состояния проверки (неверный, сгоревший, просроченный, неотправленный, использованный), вход и привязка (чужой номер, телефон в профиле только если пуст), статус и отвязка (единственный вход, вместе с Telegram), права ролей.
 - `e2e/whatsapp.spec.ts` (заглушка Cloud API хранит каждое сообщение с кодом): новый номер → код в WhatsApp, кнопка с тем же кодом → неверный код считается → вход → «Расскажите о себе», в базе синтетический адрес и телефон; тот же номер → тот же аккаунт; недоставляемый номер → «Не удалось отправить код»; в профиле чужой номер отклонён, свой привязан и отвязан.
+- В e2e вход по умолчанию включён (`run.sh`: `E2E_WHATSAPP_LOGIN=on`), чтобы проверялся весь поток. `E2E_WHATSAPP_LOGIN=off ./run.sh whatsapp.spec.ts` запускает сайт как сейчас в продакшне: тест заглушки (кнопки входа и регистрации, профиль, ни одного сообщения). Тест страницы `/admin/whatsapp` (шаги, состояние, отметки после перезагрузки) идёт в обоих режимах.
 - Функция прогоняется в Node (стенд e2e исполняет её без Deno), без `npm:`-зависимостей.

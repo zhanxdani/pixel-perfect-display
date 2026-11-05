@@ -443,6 +443,8 @@ export const en: Dict = {
     whatsapp: {
       login: "Sign in with WhatsApp",
       register: "Continue with WhatsApp",
+      soonBadge: "Soon",
+      soon: "Signing in with WhatsApp is in development. It is coming in the Tourricon mobile app; for now, use Telegram, Google or email.",
       phone: "WhatsApp number",
       phoneHint: "With the country code, e.g. +996\u00A0555\u00A0123\u00A0456",
       phonePlaceholder: "+996 555 123 456",
@@ -481,6 +483,7 @@ export const en: Dict = {
         linked: "Linked number: {phone}.",
         link: "Link WhatsApp",
         linkedToast: "WhatsApp linked",
+        soon: "Linking a WhatsApp number is in development. It is coming in the Tourricon mobile app.",
         unlink: "Unlink",
         unlinked: "WhatsApp unlinked",
         unlinkOnly: "WhatsApp is the only way into this account. Link Telegram first.",

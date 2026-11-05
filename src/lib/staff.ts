@@ -43,6 +43,7 @@ export type AdminSection = {
     | "about"
     | "tutorials"
     | "esim"
+    | "whatsapp"
     | "log";
   access: StaffLevel;
   exact: boolean;
@@ -66,6 +67,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/about", key: "about", access: "admin", exact: false },
   { to: "/admin/tutorials", key: "tutorials", access: "admin", exact: false },
   { to: "/admin/esim", key: "esim", access: "admin", exact: false },
+  { to: "/admin/whatsapp", key: "whatsapp", access: "admin", exact: false },
   { to: "/admin/log", key: "log", access: "admin", exact: false },
 ];
 

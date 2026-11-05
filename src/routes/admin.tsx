@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Smartphone,
   Map,
+  MessageCircle,
   MessageSquareText,
   Trophy,
   Users,
@@ -66,6 +67,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   about: Info,
   tutorials: Clapperboard,
   esim: Smartphone,
+  whatsapp: MessageCircle,
   log: History,
 };
 

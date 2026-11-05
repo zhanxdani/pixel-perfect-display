@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
 import { PASSWORD, open, signIn, sql } from "./support/helpers";
 
@@ -8,6 +8,12 @@ import { PASSWORD, open, signIn, sql } from "./support/helpers";
 // tries; the same number comes back to the same account; WhatsApp refusing
 // the message is said; a signed-in person links and unlinks a number; a
 // number of another account is refused.
+//
+// The login is on only in a build with VITE_WHATSAPP_LOGIN=on (run.sh: on by
+// default). E2E_WHATSAPP_LOGIN=off runs the site as it is in production now:
+// the buttons say «in development», nothing is sent. The admin's setup page
+// (/admin/whatsapp) is checked in both.
+const LOGIN_ON = (process.env["E2E_WHATSAPP_LOGIN"] ?? "on") === "on";
 
 const NEW = { typed: "0555 777 001", e164: "+996555777001" };
 const LINKED = "+996555777002";
@@ -41,10 +47,22 @@ const cleanup = () =>
       or id in ('${EMAIL_USER.id}', '${OTHER.id}');
   `);
 
+/**
+ * Taps a WhatsApp button until `shown` appears: on a cold dev server the first
+ * tap can land before the page is hydrated (or vite reloads it once).
+ */
+async function tapUntil(button: Locator, shown: Locator) {
+  await expect(async () => {
+    if (!(await shown.isVisible())) await button.click();
+    await expect(shown).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 async function openWhatsApp(page: Page) {
   await open(page, "/login");
-  await page.getByRole("button", { name: "Войти через WhatsApp" }).click();
-  return page.getByTestId("whatsapp-phone");
+  const form = page.getByTestId("whatsapp-phone");
+  await tapUntil(page.getByRole("button", { name: "Войти через WhatsApp" }), form);
+  return form;
 }
 
 test.describe.configure({ mode: "serial" });
@@ -73,6 +91,7 @@ test.afterAll(cleanup);
 test("a new number: the code in WhatsApp, a wrong one counted, then an account and the profile form", async ({
   page,
 }) => {
+  test.skip(!LOGIN_ON, "the WhatsApp login is off in this run");
   const form = await openWhatsApp(page);
   await form.getByLabel("Номер WhatsApp").fill(NEW.typed);
   await form.getByRole("button", { name: "Получить код" }).click();
@@ -104,6 +123,7 @@ test("a new number: the code in WhatsApp, a wrong one counted, then an account a
 });
 
 test("the same number again: the same account", async ({ page }) => {
+  test.skip(!LOGIN_ON, "the WhatsApp login is off in this run");
   forgetLastCode(NEW.e164);
   const form = await openWhatsApp(page);
   await form.getByLabel("Номер WhatsApp").fill("+996 555 777 001");
@@ -120,6 +140,7 @@ test("the same number again: the same account", async ({ page }) => {
 });
 
 test("WhatsApp refuses the message: the person is told", async ({ page }) => {
+  test.skip(!LOGIN_ON, "the WhatsApp login is off in this run");
   const form = await openWhatsApp(page);
   await form.getByLabel("Номер WhatsApp").fill(UNDELIVERABLE);
   await form.getByRole("button", { name: "Получить код" }).click();
@@ -130,10 +151,14 @@ test("WhatsApp refuses the message: the person is told", async ({ page }) => {
 test("a signed-in person links a number from the profile and unlinks it; another account's number is refused", async ({
   page,
 }) => {
+  test.skip(!LOGIN_ON, "the WhatsApp login is off in this run");
   await signIn(page, EMAIL_USER.email);
   await open(page, "/account/profile");
   const section = page.getByTestId("whatsapp-section").locator("..");
-  await section.getByRole("button", { name: "Привязать WhatsApp" }).click();
+  await tapUntil(
+    section.getByRole("button", { name: "Привязать WhatsApp" }),
+    section.getByLabel("Номер WhatsApp"),
+  );
 
   // Another account's number: refused before any message.
   await section.getByLabel("Номер WhatsApp").fill(OTHER_PHONE);
@@ -158,4 +183,60 @@ test("a signed-in person links a number from the profile and unlinks it; another
   await section.getByRole("button", { name: "Отвязать" }).click();
   await expect(section.getByRole("button", { name: "Привязать WhatsApp" })).toBeVisible();
   expect(sql(`select count(*) from public.whatsapp_accounts where phone = '${LINKED}'`)).toBe("0");
+});
+
+test("the login is off: the buttons say it is coming in the mobile app, nothing is sent", async ({
+  page,
+}) => {
+  test.skip(LOGIN_ON, "the WhatsApp login is on in this run");
+  await open(page, "/login");
+  const button = page.getByRole("button", { name: /Войти через WhatsApp/ });
+  await expect(button).toContainText("Скоро");
+  await tapUntil(button, page.getByTestId("whatsapp-soon"));
+  await expect(page.getByTestId("whatsapp-soon")).toContainText(
+    "Вход через WhatsApp — в разработке. Он появится в мобильном приложении Tourricon",
+  );
+  await expect(page.getByTestId("whatsapp-phone")).toHaveCount(0);
+
+  await open(page, "/register");
+  await tapUntil(
+    page.getByRole("button", { name: /Продолжить с WhatsApp/ }),
+    page.getByTestId("whatsapp-soon"),
+  );
+
+  await signIn(page, EMAIL_USER.email);
+  await open(page, "/account/profile");
+  const section = page.getByTestId("whatsapp-section").locator("..");
+  await expect(section).toContainText("Привязка номера WhatsApp — в разработке");
+  await expect(section.getByRole("button", { name: "Привязать WhatsApp" })).toHaveCount(0);
+  expect(((await mock("/__mock/state")) as unknown as { whatsapp: Sent[] }).whatsapp).toHaveLength(
+    0,
+  );
+});
+
+test("the admin's setup page: the steps, the live status, ticks kept in the browser", async ({
+  page,
+}) => {
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin/whatsapp");
+  await expect(page.getByRole("heading", { level: 1, name: "Подключение WhatsApp" })).toBeVisible();
+
+  const status = page.getByTestId("whatsapp-status");
+  // The stand-in has the three secrets: the function answers and is set up.
+  await expect(status).toContainText("Работает");
+  await expect(status).toContainText("Заданы");
+  await expect(status).toContainText(LOGIN_ON ? "Вход включён" : "Заглушка «В разработке»");
+
+  const steps = page.getByTestId("whatsapp-step");
+  await expect(steps).toHaveCount(8);
+  await expect(steps.nth(6)).toContainText("WHATSAPP_PHONE_NUMBER_ID");
+  await expect(
+    steps.nth(4).getByRole("button", { name: "Скопировать: tourricon_code" }),
+  ).toBeVisible();
+
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 0 из 8");
+  await steps.nth(0).getByLabel("Сделано").check();
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 8");
+  await page.reload();
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 8");
 });
