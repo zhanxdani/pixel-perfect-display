@@ -461,6 +461,10 @@ function whatsappApi(req, res, url, raw) {
   state.whatsapp.push({
     phoneNumberId: m[2],
     to: body.to,
+    // A status update («read», the sign-in by a message) or a message type.
+    status: body.status ?? null,
+    messageId: body.message_id ?? null,
+    type: body.type ?? null,
     template: body.template?.name,
     language: body.template?.language?.code,
     code: bodyParam?.text ?? null,

@@ -41,9 +41,11 @@ const cleanup = () =>
       or id in ('${EMAIL_USER.id}', '${OTHER.id}');
   `);
 
+/** The code flow is behind the message step (docs/whatsapp.md): «Не получается? Получить код по номеру». */
 async function openWhatsApp(page: Page) {
   await open(page, "/login");
   await page.getByRole("button", { name: "Войти через WhatsApp" }).click();
+  await page.getByRole("button", { name: "Не получается? Получить код по номеру" }).click();
   return page.getByTestId("whatsapp-phone");
 }
 
@@ -134,6 +136,7 @@ test("a signed-in person links a number from the profile and unlinks it; another
   await open(page, "/account/profile");
   const section = page.getByTestId("whatsapp-section").locator("..");
   await section.getByRole("button", { name: "Привязать WhatsApp" }).click();
+  await section.getByRole("button", { name: "Не получается? Получить код по номеру" }).click();
 
   // Another account's number: refused before any message.
   await section.getByLabel("Номер WhatsApp").fill(OTHER_PHONE);

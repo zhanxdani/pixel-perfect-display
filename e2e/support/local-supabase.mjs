@@ -641,6 +641,10 @@ async function loadFunctions() {
     WHATSAPP_PHONE_NUMBER_ID: "109876543210",
     WHATSAPP_TEMPLATE: "tourricon_code",
     WHATSAPP_API_URL: `${mock}/whatsapp-api`,
+    // …and the sign-in by a message: the webhook's signature and handshake, the wa.me number.
+    WHATSAPP_APP_SECRET: "e2e-wa-app-secret",
+    WHATSAPP_VERIFY_TOKEN: "e2e-wa-verify-token-0123456789abcdef",
+    WHATSAPP_BUSINESS_NUMBER: "996505900800",
     RESEND_API_KEY: "re_test",
     RESEND_API_URL: `${mock}/resend/emails`,
     RESEND_RPS: "100",

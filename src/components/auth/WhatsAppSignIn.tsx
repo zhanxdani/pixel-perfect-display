@@ -526,19 +526,17 @@ function MessageStep({
       ) : null}
 
       {request && (waiting === "waiting" || waiting === "expired") ? (
-        <div className={cn("flex gap-4", desktop ? "flex-row items-start" : "flex-col")}>
+        <div className="flex flex-col gap-3">
           {desktop ? (
-            <Suspense
-              fallback={
-                <div className="h-[184px] w-[184px] shrink-0 rounded-[12px] bg-secondary" />
-              }
-            >
-              <WhatsAppQr value={request.waLink} label={m.qrLabel} />
-            </Suspense>
-          ) : null}
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            {desktop ? (
-              <>
+            <div className="flex items-start gap-4">
+              <Suspense
+                fallback={
+                  <div className="h-[152px] w-[152px] shrink-0 rounded-[12px] bg-secondary" />
+                }
+              >
+                <WhatsAppQr value={request.waLink} label={m.qrLabel} size={152} />
+              </Suspense>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <p className="text-[15px] text-foreground">{m.scan}</p>
                 <a
                   href={request.waLink}
@@ -549,59 +547,54 @@ function MessageStep({
                   {m.openWeb}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                 </a>
-              </>
-            ) : (
-              <>
-                <a
-                  href={request.waLink}
-                  onClick={(e) => {
-                    // The same tab: the app takes over, this page keeps waiting.
-                    e.preventDefault();
-                    window.location.href = request.waLink;
-                  }}
-                  className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] px-5 text-[16px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
-                  style={{ backgroundColor: WA_GREEN }}
-                  data-testid="whatsapp-open"
-                >
-                  <MessageCircle className="h-5 w-5" strokeWidth={2.5} aria-hidden />
-                  {m.openApp}
-                </a>
-                <p className="text-[14px] text-muted-foreground">{m.sendThis}</p>
-              </>
-            )}
-            <div className="flex items-center gap-2">
-              <span className="text-[14px] text-muted-foreground">{m.codeLabel}</span>
-              <code
-                className="select-all rounded-[8px] bg-secondary px-2.5 py-1 font-mono text-[18px] font-semibold tracking-[0.08em] text-foreground"
-                data-testid="whatsapp-message-code"
-              >
-                {request.code}
-              </code>
-              <button
-                type="button"
-                onClick={() => void copy()}
-                aria-label={copied ? m.copied : m.copy}
-                title={copied ? m.copied : m.copy}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </button>
-              {copied ? (
-                <span className="text-[13px] text-muted-foreground">{m.copied}</span>
-              ) : null}
+              </div>
             </div>
-            {waiting === "waiting" ? (
-              <p
-                className="flex items-center gap-2 text-[14px] text-muted-foreground"
-                role="status"
+          ) : (
+            <>
+              <a
+                href={request.waLink}
+                onClick={(e) => {
+                  // The same tab: the app takes over, this page keeps waiting.
+                  e.preventDefault();
+                  window.location.href = request.waLink;
+                }}
+                className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] px-5 text-[16px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
+                style={{ backgroundColor: WA_GREEN }}
+                data-testid="whatsapp-open"
               >
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                <span>
-                  {m.waiting} · {m.expiresIn.replace("{t}", formatLeft(left))}
-                </span>
-              </p>
-            ) : null}
+                <MessageCircle className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+                {m.openApp}
+              </a>
+              <p className="text-[14px] text-muted-foreground">{m.sendThis}</p>
+            </>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[14px] text-muted-foreground">{m.codeLabel}</span>
+            <code
+              className="select-all whitespace-nowrap rounded-[8px] bg-secondary px-2.5 py-1 font-mono text-[18px] font-semibold tracking-[0.08em] text-foreground"
+              data-testid="whatsapp-message-code"
+            >
+              {request.code}
+            </code>
+            <button
+              type="button"
+              onClick={() => void copy()}
+              aria-label={copied ? m.copied : m.copy}
+              title={copied ? m.copied : m.copy}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            </button>
+            {copied ? <span className="text-[13px] text-muted-foreground">{m.copied}</span> : null}
           </div>
+          {waiting === "waiting" ? (
+            <p className="flex items-center gap-2 text-[14px] text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              <span>
+                {m.waiting} · {m.expiresIn.replace("{t}", formatLeft(left))}
+              </span>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
