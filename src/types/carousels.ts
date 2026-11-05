@@ -56,7 +56,7 @@ export type TourCardRow = TourCardData & {
 };
 
 export type HomeSectionKey =
-  "recommended" | "top_rated" | "one_day" | "near_bishkek" | "horse" | "new";
+  "recommended" | "popular" | "top_rated" | "one_day" | "near_bishkek" | "horse" | "new";
 
 export type HomeSection = {
   key: HomeSectionKey;

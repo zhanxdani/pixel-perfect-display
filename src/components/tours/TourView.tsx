@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { LikeButton } from "@/components/tours/LikeButton";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { EsimSuggestion, WorldDetails, WorldPlaceLine } from "@/components/world/WorldDetails";
@@ -101,15 +102,21 @@ export function TourView({
             {keepWords(t.title)}
           </h1>
           <TranslationNote tour={t} />
-          {t.organizer ? (
-            <Link
-              to={routeTo(lang, "/organizers/$slug")}
-              params={{ slug: t.organizer.slug }}
-              className="mt-2 inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
-            >
-              {t.organizer.display_name}
-            </Link>
-          ) : null}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {t.organizer ? (
+              <Link
+                to={routeTo(lang, "/organizers/$slug")}
+                params={{ slug: t.organizer.slug }}
+                className="inline-flex min-h-10 items-center text-[15px] font-semibold text-primary hover:underline"
+              >
+                {t.organizer.display_name}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {/* 👍 (docs/top-picks.md, «👍 и Популярное»): only a tour on the site. */}
+            {t.status === "published" ? <LikeButton tourId={t.id} /> : null}
+          </div>
 
           <dl className="mt-6 grid grid-cols-2 gap-4 rounded-[16px] border border-border bg-card p-5 sm:grid-cols-3">
             {facts.map((f) => (

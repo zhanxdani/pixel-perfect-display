@@ -26,6 +26,7 @@ The Services are intended for people over 18. We do not knowingly collect childr
 • Organizer profile: company or personal name, type (private guide or company), region and city, description, logo, phone, WhatsApp, Telegram, website and social links, tours with their descriptions, photos, prices and dates.
 • Booking requests: contact name and phone, optionally an email, the desired date, the number of participants, a comment, the request status and the cancellation reason.
 • Reviews: the rating, the review text, the organizer's reply, reports about reviews.
+• Likes (👍): which tours you liked and when. Other people and organizers see only a tour's total, not who gave the likes.
 • Contests: uploaded photos and their description, the place, a link to the post and your Instagram handle, your consent to the rules and the licence, your age confirmation, likes and comments, reports.
 • eSIM: the chosen plan, the order number, the amount and currency, the payment mark, the provider's order ID, the ICCID and installation details (QR code, SM-DP+ address and activation code), the validity period, the email address for order messages.
 • Support correspondence: the emails, messages and attachments you send us.
@@ -81,7 +82,7 @@ Marketing emails and messages are sent only with your separate consent. You can 
 
 PostHog analytics starts only once we configure a key and works without cookies: the identifier is kept locally, automatic capture of clicks and form contents is off, screen recording is off, and the browser's Do Not Track setting is respected. We see page views and events such as "opened a tour" or "sent a request" without form contents. You can block the analytics with Do Not Track or a blocker.
 
-Tour view counter. To mark popular tours ("Top pick"), the site counts how many times a day a tour's page was opened and its card clicked. So that one person is not counted several times, the server keeps, for no longer than two days, an irreversible hash (SHA-256) of the IP address and browser type with a salt that changes every day and is deleted together with the hashes; the IP address itself is not stored. After that only the totals per tour per day remain, with no link to a person. An organizer's visits to their own tours are not counted. If Do Not Track or Global Privacy Control is on in the browser, the site sends nothing.
+Tour view counter. To show popular tours ("Popular"), the site counts how many times a day a tour's page was opened and its card clicked. So that one person is not counted several times, the server keeps, for no longer than two days, an irreversible hash (SHA-256) of the IP address and browser type with a salt that changes every day and is deleted together with the hashes; the IP address itself is not stored. After that only the totals per tour per day remain, with no link to a person. An organizer's visits to their own tours are not counted. If Do Not Track or Global Privacy Control is on in the browser, the site sends nothing. Together with these numbers, requests and likes over the last 14 days, the site works out a tour's score and picks "Popular" by it; the score is not linked to any person.
 
 Third-party services embedded in pages (for example maps or videos) may set their own cookies under their own rules; we try to load them only after your action.`,
   },

@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Send,
+  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -33,6 +34,7 @@ import {
   useTourActions,
   type OrganizerTour,
 } from "@/lib/organizer";
+import { useFeatured } from "@/lib/featured";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import {
   tourErrorMessage,
@@ -247,6 +249,7 @@ function TourCard({
     !tour.edited_after_review &&
     !tour.admin_hidden_reason;
   const canToggle = tour.status === "published" || canShow;
+  const likes = useFeatured().likes.get(tour.id) ?? 0;
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
@@ -274,6 +277,13 @@ function TourCard({
         <p className="text-[16px] font-semibold text-foreground">
           {formatPrice(tour.price_kgs)} {t.perPerson}
         </p>
+        {likes > 0 ? (
+          // 👍 of travellers (docs/top-picks.md, «👍 и Популярное»).
+          <p className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
+            <ThumbsUp className="h-4 w-4" aria-hidden />
+            {ru.likes.count.replace("{n}", String(likes))}
+          </p>
+        ) : null}
         {tour.status === "rejected" && tour.rejection_reason ? (
           <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
             {t.rejectionReason.replace("{reason}", tour.rejection_reason)}

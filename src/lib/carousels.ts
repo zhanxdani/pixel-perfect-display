@@ -111,6 +111,8 @@ export function useSimilarTours(
 /** The order of the tour tabs; sections the feed adds later follow in its order. */
 export const TOUR_TAB_ORDER: HomeSectionKey[] = [
   "recommended",
+  // By 👍, views and requests (docs/top-picks.md, «👍 и Популярное»).
+  "popular",
   "top_rated",
   "new",
   "one_day",

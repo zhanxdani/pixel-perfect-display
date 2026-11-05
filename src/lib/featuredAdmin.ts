@@ -41,6 +41,12 @@ export type StaffPopularTour = {
   views: number;
   clicks: number;
   requests: number;
+  /** 👍 of all time. */
+  likes: number;
+  /** The score over 14 days (docs/top-picks.md, «👍 и Популярное»). */
+  score: number;
+  /** In «Популярное» now. */
+  is_popular: boolean;
 };
 
 export type StaffFeatured = {

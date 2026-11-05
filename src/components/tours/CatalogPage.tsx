@@ -49,6 +49,7 @@ import {
   type CatalogTour,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { useFeatured } from "@/lib/featured";
 import { isWorldCategory } from "@/lib/world";
 
 /** A phone's view of the catalog (docs/catalog.md): the list, two in a row, or the region schematic. */
@@ -116,6 +117,8 @@ export function CatalogPage({
   const serverSearch = lang !== "ru";
   const query = search.q?.trim() ?? "";
   const matches = useTourSearch(serverSearch ? search.q : undefined, lang);
+  // «Популярные»: «Популярное» and the 👍 counts (get_featured).
+  const featured = useFeatured();
   const [view, setView] = usePhoneView();
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -134,12 +137,12 @@ export function CatalogPage({
   }, [tours.data, search, serverSearch, query, matches.data]);
   const facets = useMemo(() => catalogFacets(pool, filters), [pool, filters]);
   const visible = useMemo(() => {
-    const found = filterCatalogTours(pool, filters);
+    const found = filterCatalogTours(pool, filters, featured);
     // Best matches first, unless another order is chosen.
     return rank && !search.sort
       ? [...found].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
       : found;
-  }, [pool, filters, rank, search.sort]);
+  }, [pool, filters, rank, search.sort, featured]);
   const prices = useMemo(() => priceRange(tours.data ?? []), [tours.data]);
   const searching = serverSearch && !!query && matches.isPending;
   const filterCount = activeFilters(search).filter((f) => f !== "q").length;
@@ -377,6 +380,7 @@ function SortSelect({
         className="min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 outline-none"
       >
         <option value="new">{t.sortNew}</option>
+        <option value="popular">{t.sortPopular}</option>
         <option value="rating">{t.sortRating}</option>
         <option value="price_asc">{t.sortPriceAsc}</option>
         <option value="price_desc">{t.sortPriceDesc}</option>

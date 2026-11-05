@@ -99,6 +99,7 @@ export const ky: Dict = {
       near_bishkek: "Бишкекке жакын",
       horse: "Атчан турлар",
       new: "Tourricon'догу жаңы турлар",
+      popular: "Популярдуу турлар",
     },
     toursTitle: "Tourricon'догу турлар",
     sectionTabs: {
@@ -108,6 +109,7 @@ export const ky: Dict = {
       near_bishkek: "Бишкекке жакын",
       horse: "Атчан",
       new: "Жаңылар",
+      popular: "Популярдуу",
     },
     destinationsAll: "Бардык багыттарды көрсөтүү ({n})",
     destinationsLess: "Жыйноо",
@@ -226,6 +228,17 @@ export const ky: Dict = {
       description: "Шилтеме эскирген же бет башка жерге көчүрүлгөн болушу мүмкүн.",
     },
   },
+  likes: {
+    label: "Жакты",
+    like: "«Жакты» белгисин коюу",
+    unlike: "«Жакты» белгисин алып салуу",
+    count: "Жакты: {n}",
+    signInTitle: "👍 коюу үчүн кириңиз",
+    signInText: "«Жакты» белгилери башкаларга мыкты турларды табууга жардам берет.",
+    signIn: "Кирүү",
+    own: "Бул сиздин тур: өз турун белгилөөгө болбойт.",
+    notFound: "Тур азыр сайтта жок.",
+  },
   catalog: {
     title: "Кыргызстан боюнча турлар",
     subtitle:
@@ -238,6 +251,7 @@ export const ky: Dict = {
     sortPriceAsc: "Арзандан кымбатка",
     sortPriceDesc: "Кымбаттан арзанга",
     sortRating: "Рейтинги жогорулар",
+    sortPopular: "Адегенде популярдуулар",
     found: "Табылган турлар: {count}",
     allTours: "Бардык турлар",
     emptyTitle: "Азырынча турлар жок",

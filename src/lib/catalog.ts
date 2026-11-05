@@ -16,7 +16,7 @@ import type { TourCardFormat } from "@/types/carousels";
  * country, city, activity, flight and meals (docs/world-tours.md).
  */
 
-export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating";
+export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating" | "popular";
 
 export type CatalogSearch = {
   /** Text search in the title, short description and location names. */
@@ -54,7 +54,7 @@ export type CatalogSearch = {
   sort?: CatalogSort;
 };
 
-const SORTS: readonly CatalogSort[] = ["new", "price_asc", "price_desc", "rating"];
+const SORTS: readonly CatalogSort[] = ["new", "price_asc", "price_desc", "rating", "popular"];
 
 const positiveInt = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
@@ -422,9 +422,34 @@ export function priceRange(tours: readonly CatalogTour[]): { min: number; max: n
   return { min: Math.min(...prices), max: Math.max(...prices) };
 }
 
-/** The tours matching the search, in its order (default: newest first, as loaded). */
-export function filterCatalogTours(tours: readonly CatalogTour[], s: CatalogSearch): CatalogTour[] {
+/** What «Популярные» orders by (get_featured, docs/top-picks.md «👍 и Популярное»). */
+export type CatalogPopularity = {
+  popular: readonly string[];
+  likes: ReadonlyMap<string, number>;
+};
+
+/**
+ * The tours matching the search, in its order (default: newest first, as
+ * loaded). «Популярные»: «Популярное» first in its order, then the most 👍,
+ * then by rating.
+ */
+export function filterCatalogTours(
+  tours: readonly CatalogTour[],
+  s: CatalogSearch,
+  popularity?: CatalogPopularity,
+): CatalogTour[] {
   const list = tours.filter((t) => tourMatches(t, s));
+  if (s.sort === "popular") {
+    const rank = new Map((popularity?.popular ?? []).map((id, i) => [id, i]));
+    const likes = (id: string) => popularity?.likes.get(id) ?? 0;
+    const last = Number.MAX_SAFE_INTEGER;
+    return [...list].sort(
+      (a, b) =>
+        (rank.get(a.id) ?? last) - (rank.get(b.id) ?? last) ||
+        likes(b.id) - likes(a.id) ||
+        byRating(a, b),
+    );
+  }
   if (s.sort === "price_asc") return [...list].sort((a, b) => a.price_kgs - b.price_kgs);
   if (s.sort === "price_desc") return [...list].sort((a, b) => b.price_kgs - a.price_kgs);
   if (s.sort === "rating") return [...list].sort(byRating);

@@ -5,7 +5,8 @@ import { serverCached } from "@/lib/serverCache";
 
 /*
  * «Топ-выбор» and golden categories (docs/top-picks.md), step 1: set by hand
- * by an admin or a moderator in /admin/featured.
+ * by an admin or a moderator in /admin/featured. And the 👍 counts and
+ * «Популярное» — by the score (docs/top-picks.md, «👍 и Популярное»).
  *
  * - A golden category: a gold ring in the home's story strip, a gold rim on
  *   its hero chip and catalog chip («Вокруг света» since 4 November 2026).
@@ -20,12 +21,18 @@ type FeaturedRow = {
   gold_categories: string[];
   top_categories: string[];
   top_tours: string[];
+  /** 👍 of every tour on the site that has any. */
+  likes: Record<string, number>;
+  /** «Популярное», best first. */
+  popular: string[];
 };
 
 export type Featured = {
   goldCategories: ReadonlySet<string>;
   topCategories: ReadonlySet<string>;
   topTours: ReadonlySet<string>;
+  likes: ReadonlyMap<string, number>;
+  popular: readonly string[];
 };
 
 export const featuredKey = ["featured"] as const;
@@ -37,6 +44,8 @@ const EMPTY: Featured = {
   goldCategories: new Set(),
   topCategories: new Set(),
   topTours: new Set(),
+  likes: new Map(),
+  popular: [],
 };
 
 /** get_featured(); throws when it fails (before the migration: no such function). */
@@ -53,6 +62,8 @@ export function toFeaturedRow(data: unknown): FeaturedRow {
     gold_categories: row.gold_categories ?? [],
     top_categories: row.top_categories ?? [],
     top_tours: row.top_tours ?? [],
+    likes: row.likes ?? {},
+    popular: row.popular ?? [],
   };
 }
 
@@ -71,6 +82,8 @@ const toSets = (row: FeaturedRow): Featured => ({
   goldCategories: new Set(row.gold_categories),
   topCategories: new Set(row.top_categories),
   topTours: new Set(row.top_tours),
+  likes: new Map(Object.entries(row.likes)),
+  popular: row.popular,
 });
 
 /**
