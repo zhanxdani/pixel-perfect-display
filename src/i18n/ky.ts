@@ -447,6 +447,8 @@ export const ky: Dict = {
     whatsapp: {
       login: "WhatsApp аркылуу кирүү",
       register: "WhatsApp менен улантуу",
+      soonBadge: "Жакында",
+      soon: "WhatsApp аркылуу кирүү иштелип жатат. Ал Tourricon мобилдик тиркемесинде пайда болот, азырынча Telegram, Google же email колдонуңуз.",
       phone: "WhatsApp номери",
       phoneHint: "Өлкө коду менен, мисалы +996\u00A0555\u00A0123\u00A0456",
       phonePlaceholder: "+996 555 123 456",
@@ -485,6 +487,7 @@ export const ky: Dict = {
         linked: "Байланган номер: {phone}.",
         link: "WhatsApp'ты байлоо",
         linkedToast: "WhatsApp байланды",
+        soon: "WhatsApp номерин байлоо иштелип жатат. Ал Tourricon мобилдик тиркемесинде пайда болот.",
         unlink: "Ажыратуу",
         unlinked: "WhatsApp ажыратылды",
         unlinkOnly: "WhatsApp — бул аккаунтка кирүүнүн жалгыз жолу. Адегенде Telegram'ды байлаңыз.",

@@ -12,6 +12,13 @@ import { untypedSupabase } from "@/lib/tours";
 
 export type WhatsAppIntentMode = "tourist" | "organizer";
 
+/**
+ * Signing in with WhatsApp is open on the site only in a build with
+ * VITE_WHATSAPP_LOGIN=on. Until then its buttons say «in development, coming
+ * in the mobile app»; what to set up first is on /admin/whatsapp.
+ */
+export const WHATSAPP_LOGIN_ENABLED = import.meta.env["VITE_WHATSAPP_LOGIN"] === "on";
+
 export type WhatsAppStart =
   | { status: "sent"; id: string; resendIn: number; phone: string }
   | { status: "error"; code: string; retryIn?: number };
@@ -156,6 +163,31 @@ export function useUnlinkWhatsApp() {
       void qc.invalidateQueries({ queryKey: whatsappKeys.status(uid) });
       // «Telegram is the only way in» may have changed too.
       void qc.invalidateQueries({ queryKey: ["telegram", "status", uid] });
+    },
+  });
+}
+
+/* ---------------- the admin's setup page ---------------- */
+
+export type WhatsAppHealth = {
+  /** The function answers (deployed). */
+  deployed: boolean;
+  /** WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_TEMPLATE are set. */
+  configured: boolean;
+};
+
+/** whatsapp-auth/health: sends nothing, only says whether the function is there and set up. */
+export function useWhatsAppHealth() {
+  return useQuery({
+    queryKey: ["admin", "whatsapp-health"],
+    retry: false,
+    queryFn: async (): Promise<WhatsAppHealth> => {
+      const { data, error } = await supabase.functions.invoke<{
+        ok?: boolean;
+        configured?: boolean;
+      }>("whatsapp-auth/health", { method: "GET" });
+      if (error || !data?.ok) return { deployed: false, configured: false };
+      return { deployed: true, configured: !!data.configured };
     },
   });
 }

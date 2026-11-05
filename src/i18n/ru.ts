@@ -339,6 +339,9 @@ export const ru = {
     whatsapp: {
       login: "Войти через WhatsApp",
       register: "Продолжить с WhatsApp",
+      /** Until the login is on (WHATSAPP_LOGIN_ENABLED): the button says it is coming. */
+      soonBadge: "Скоро",
+      soon: "Вход через WhatsApp — в разработке. Он появится в мобильном приложении Tourricon, а пока используйте Telegram, Google или email.",
       phone: "Номер WhatsApp",
       phoneHint: "С кодом страны, например +996\u00A0555\u00A0123\u00A0456",
       phonePlaceholder: "+996 555 123 456",
@@ -378,6 +381,7 @@ export const ru = {
         linked: "Привязан номер {phone}.",
         link: "Привязать WhatsApp",
         linkedToast: "WhatsApp привязан",
+        soon: "Привязка номера WhatsApp — в разработке. Она появится в мобильном приложении Tourricon.",
         unlink: "Отвязать",
         unlinked: "WhatsApp отвязан",
         unlinkOnly:
@@ -1436,7 +1440,140 @@ export const ru = {
       about: "О нас",
       tutorials: "Видеоуроки",
       esim: "eSIM",
+      whatsapp: "WhatsApp",
       log: "Журнал",
+    },
+    /** «Подключение WhatsApp» (docs/whatsapp.md): what to set up by hand, and the live status. */
+    whatsapp: {
+      title: "Подключение WhatsApp",
+      hint: "Вход по номеру WhatsApp уже готов на сайте и в базе. Чтобы коды начали приходить, нужно один раз подключить WhatsApp Business у Meta и добавить три секрета в Lovable. Пока этого нет, кнопки «Войти через WhatsApp» показывают заглушку «В разработке, скоро в мобильном приложении».",
+      status: {
+        title: "Состояние",
+        check: "Проверить",
+        checking: "Проверяем…",
+        function: "Функция whatsapp-auth",
+        functionOk: "Работает",
+        functionMissing: "Не отвечает — нужно задеплоить",
+        secrets: "Секреты WhatsApp",
+        secretsOk: "Заданы",
+        secretsMissing: "Не заданы — шаг 7",
+        button: "Кнопка на сайте",
+        buttonOn: "Вход включён",
+        buttonSoon: "Заглушка «В разработке»",
+        note: "Проверка ничего не отправляет и бесплатна.",
+      },
+      progress: "Сделано {done} из {total}",
+      progressNote: "Отметки сохраняются только в этом браузере.",
+      done: "Сделано",
+      copy: "Скопировать",
+      copied: "Скопировано",
+      open: "Открыть",
+      steps: [
+        {
+          title: "Бизнес-аккаунт Meta",
+          items: [
+            "Откройте Meta Business Suite и создайте бизнес-аккаунт Tourricon или выберите существующий.",
+            "Подтвердите компанию (Business Verification): Meta попросит документы ОсОО или ИП. Без подтверждения число людей, которым можно писать в сутки, ограничено.",
+          ],
+          links: [{ label: "Meta Business Suite", href: "https://business.facebook.com/" }],
+          copy: [],
+        },
+        {
+          title: "Приложение с WhatsApp",
+          items: [
+            "На developers.facebook.com: My Apps → Create App → тип Business.",
+            "Добавьте в приложение продукт WhatsApp и выберите бизнес-аккаунт из шага 1.",
+            "В разделе WhatsApp → API Setup есть тестовый номер Meta: с него можно писать на 5 номеров, которые вы подтвердите сами. Удобно для первой проверки.",
+          ],
+          links: [{ label: "Meta for Developers", href: "https://developers.facebook.com/apps/" }],
+          copy: [],
+        },
+        {
+          title: "Номер отправителя",
+          items: [
+            "WhatsApp → API Setup → Add phone number. Нужен номер, который не зарегистрирован в обычном WhatsApp или WhatsApp Business (иначе сначала удалите его из приложения).",
+            "Отображаемое имя — Tourricon (Meta проверяет имя).",
+            "Скопируйте Phone number ID: это число вида 1098…, а не сам номер. Оно понадобится в шаге 7.",
+          ],
+          links: [],
+          copy: [],
+        },
+        {
+          title: "Оплата",
+          items: [
+            "WhatsApp Manager → Payment settings → привяжите карту.",
+            "Сообщения с кодом (категория Authentication) платные, цена зависит от страны получателя. Сайт отправляет не больше 500 кодов в сутки, одному номеру — не больше 10.",
+          ],
+          links: [
+            {
+              label: "Цены WhatsApp",
+              href: "https://developers.facebook.com/docs/whatsapp/pricing",
+            },
+          ],
+          copy: [],
+        },
+        {
+          title: "Шаблон сообщения с кодом",
+          items: [
+            "WhatsApp Manager → Message templates → Create template.",
+            "Категория Authentication → One-time passcode → способ доставки кода Copy code.",
+            "Имя шаблона — tourricon_code. Языки — Russian и English.",
+            "По желанию включите Add security recommendation и срок действия кода 10 минут.",
+            "Дождитесь статуса Active: шаблон одобрен.",
+          ],
+          links: [
+            {
+              label: "Шаблоны сообщений",
+              href: "https://business.facebook.com/wa/manage/message-templates/",
+            },
+          ],
+          copy: ["tourricon_code"],
+        },
+        {
+          title: "Постоянный токен",
+          items: [
+            "Business Settings → Users → System users → Add, роль Admin.",
+            "Assign assets: приложение и WhatsApp-аккаунт, полный доступ.",
+            "Generate new token: срок Never, разрешения whatsapp_business_messaging и whatsapp_business_management.",
+            "Временный токен со страницы API Setup живёт 24 часа — для сайта он не подходит.",
+          ],
+          links: [
+            {
+              label: "System users",
+              href: "https://business.facebook.com/settings/system-users",
+            },
+          ],
+          copy: [],
+        },
+        {
+          title: "Секреты в Lovable",
+          items: [
+            "Lovable → проект Tourricon → Project Settings → Secrets.",
+            "WHATSAPP_TOKEN — токен из шага 6.",
+            "WHATSAPP_PHONE_NUMBER_ID — Phone number ID из шага 3.",
+            "WHATSAPP_TEMPLATE — tourricon_code.",
+            "Значения никому не пересылайте, в том числе в чат. Деплоить функцию заново не нужно.",
+          ],
+          links: [],
+          copy: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_TEMPLATE"],
+        },
+        {
+          title: "Проверка и включение",
+          items: [
+            "Нажмите «Проверить» вверху: функция — «Работает», секреты — «Заданы».",
+            "Первую отправку кода на свой номер сделайте вместе с разработчиком: каждое сообщение платное.",
+            "Когда код пришёл и вход работает, попросите включить кнопку на сайте (VITE_WHATSAPP_LOGIN=on): заглушка «В разработке» уйдёт.",
+          ],
+          links: [],
+          copy: [],
+        },
+      ],
+      limitsTitle: "Защита от расходов",
+      limits: [
+        "Новый код на номер — не чаще раза в минуту, 5 в час, 10 в сутки.",
+        "С одного адреса — 10 кодов в час; на весь сайт — 500 в сутки.",
+        "Код живёт 10 минут, на него 5 попыток. В базе хранится только его отпечаток.",
+      ],
     },
     /** «Вокруг света» (docs/world-tours.md): collections, activities, cities. */
     world: {

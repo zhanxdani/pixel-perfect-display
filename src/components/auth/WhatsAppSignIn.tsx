@@ -10,6 +10,7 @@ import {
   finishWhatsApp,
   startWhatsApp,
   verifyWhatsApp,
+  WHATSAPP_LOGIN_ENABLED,
   type WhatsAppIntentMode,
 } from "@/lib/whatsapp";
 
@@ -21,9 +22,73 @@ const WA_GREEN = "#128C7E";
  * Google and Telegram buttons; a tap opens the number and the code right here.
  * `onSigningIn` is called just before the session appears: the page stops its
  * own «signed in → go» redirect, this component decides where to go (the
- * profile form first for a new account).
+ * profile form first for a new account). While the login is off
+ * (WHATSAPP_LOGIN_ENABLED), the same button says it is coming.
  */
-export function WhatsAppButton({
+export function WhatsAppButton(props: {
+  label: string;
+  mode?: WhatsAppIntentMode;
+  redirect?: string | undefined;
+  className?: string;
+  onSigningIn?: (on: boolean) => void;
+}) {
+  return WHATSAPP_LOGIN_ENABLED ? (
+    <WhatsAppLoginButton {...props} />
+  ) : (
+    <WhatsAppSoonButton label={props.label} className={props.className} />
+  );
+}
+
+/** «В разработке»: a tap shows that WhatsApp is coming in the mobile app; nothing is sent. */
+function WhatsAppSoonButton({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string | undefined;
+}) {
+  const t = useT().auth.whatsapp;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="whatsapp-soon"
+        className="relative inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+      >
+        <WhatsAppLogo />
+        {label}
+        {/* On the top border: the label stays as wide as on the other buttons. */}
+        <span className="absolute -top-2.5 right-3 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold leading-none text-muted-foreground">
+          {t.soonBadge}
+        </span>
+      </button>
+      {open ? (
+        <p
+          id="whatsapp-soon"
+          role="status"
+          data-testid="whatsapp-soon"
+          className="rounded-[12px] bg-secondary px-4 py-3 text-[14px] leading-snug text-foreground"
+        >
+          {t.soon}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A small «Скоро» pill next to a WhatsApp label. */
+export function SoonBadge({ children }: { children: string }) {
+  return (
+    <span className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+function WhatsAppLoginButton({
   label,
   mode,
   redirect,
