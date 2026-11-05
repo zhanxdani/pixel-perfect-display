@@ -138,6 +138,7 @@ import { Route as OrganizerCabinetProfileRouteImport } from './routes/organizer.
 import { Route as OrganizerCabinetReviewsRouteImport } from './routes/organizer._cabinet.reviews'
 import { Route as AdminContestsContestIdIndexRouteImport } from './routes/admin.contests.$contestId.index'
 import { Route as AdminContestsContestIdEditRouteImport } from './routes/admin.contests.$contestId.edit'
+import { Route as AdminToursTourIdEditRouteImport } from './routes/admin.tours.$tourId_.edit'
 import { Route as ContestsSlugEntriesEntryIdRouteImport } from './routes/contests.$slug_.entries.$entryId'
 import { Route as EnContestsSlugSubmitRouteImport } from './routes/en.contests.$slug_.submit'
 import { Route as KyContestsSlugSubmitRouteImport } from './routes/ky.contests.$slug_.submit'
@@ -794,6 +795,11 @@ const AdminContestsContestIdEditRoute =
     path: '/contests/$contestId/edit',
     getParentRoute: () => AdminRoute,
   } as any)
+const AdminToursTourIdEditRoute = AdminToursTourIdEditRouteImport.update({
+  id: '/tours/$tourId_/edit',
+  path: '/tours/$tourId/edit',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ContestsSlugEntriesEntryIdRoute =
   ContestsSlugEntriesEntryIdRouteImport.update({
     id: '/contests/$slug_/entries/$entryId',
@@ -969,6 +975,7 @@ export interface FileRoutesByFullPath {
   '/ky/tours/': typeof KyToursIndexRoute
   '/organizer/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
+  '/admin/tours/$tourId/edit': typeof AdminToursTourIdEditRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
@@ -1102,6 +1109,7 @@ export interface FileRoutesByTo {
   '/ky/partners': typeof KyPartnersIndexRoute
   '/ky/tours': typeof KyToursIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
+  '/admin/tours/$tourId/edit': typeof AdminToursTourIdEditRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
@@ -1242,6 +1250,7 @@ export interface FileRoutesById {
   '/ky/tours/': typeof KyToursIndexRoute
   '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
+  '/admin/tours/$tourId_/edit': typeof AdminToursTourIdEditRoute
   '/contests/$slug_/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug_/submit': typeof EnContestsSlugSubmitRoute
   '/ky/contests/$slug_/submit': typeof KyContestsSlugSubmitRoute
@@ -1382,6 +1391,7 @@ export interface FileRouteTypes {
     | '/ky/tours/'
     | '/organizer/'
     | '/admin/contests/$contestId/edit'
+    | '/admin/tours/$tourId/edit'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
     | '/ky/contests/$slug/submit'
@@ -1515,6 +1525,7 @@ export interface FileRouteTypes {
     | '/ky/partners'
     | '/ky/tours'
     | '/admin/contests/$contestId/edit'
+    | '/admin/tours/$tourId/edit'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
     | '/ky/contests/$slug/submit'
@@ -1654,6 +1665,7 @@ export interface FileRouteTypes {
     | '/ky/tours/'
     | '/organizer/_cabinet/'
     | '/admin/contests/$contestId/edit'
+    | '/admin/tours/$tourId_/edit'
     | '/contests/$slug_/entries/$entryId'
     | '/en/contests/$slug_/submit'
     | '/ky/contests/$slug_/submit'
@@ -2653,6 +2665,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminContestsContestIdEditRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/tours/$tourId_/edit': {
+      id: '/admin/tours/$tourId_/edit'
+      path: '/tours/$tourId/edit'
+      fullPath: '/admin/tours/$tourId/edit'
+      preLoaderRoute: typeof AdminToursTourIdEditRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/contests/$slug_/entries/$entryId': {
       id: '/contests/$slug_/entries/$entryId'
       path: '/contests/$slug/entries/$entryId'
@@ -2759,6 +2778,7 @@ interface AdminRouteChildren {
   AdminModerationIndexRoute: typeof AdminModerationIndexRoute
   AdminToursIndexRoute: typeof AdminToursIndexRoute
   AdminContestsContestIdEditRoute: typeof AdminContestsContestIdEditRoute
+  AdminToursTourIdEditRoute: typeof AdminToursTourIdEditRoute
   AdminContestsContestIdIndexRoute: typeof AdminContestsContestIdIndexRoute
 }
 
@@ -2784,6 +2804,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminModerationIndexRoute: AdminModerationIndexRoute,
   AdminToursIndexRoute: AdminToursIndexRoute,
   AdminContestsContestIdEditRoute: AdminContestsContestIdEditRoute,
+  AdminToursTourIdEditRoute: AdminToursTourIdEditRoute,
   AdminContestsContestIdIndexRoute: AdminContestsContestIdIndexRoute,
 }
 

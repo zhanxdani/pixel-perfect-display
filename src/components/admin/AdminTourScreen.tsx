@@ -9,6 +9,7 @@ import {
   Languages,
   ListChecks,
   Loader2,
+  Pencil,
   Trash2,
   X,
 } from "lucide-react";
@@ -38,6 +39,7 @@ import { useAuth } from "@/lib/auth";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TourPageSkeleton } from "@/components/Skeletons";
+import { editFieldNames, useTourModerationEdits } from "@/lib/tours";
 
 const t = ru.admin.tour;
 
@@ -58,6 +60,8 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const [version, setVersion] = useState<SiteLang>("ru");
   // The tour as visitors of the English or Kyrgyz site see it (get_tour_page).
   const translated = useAdminTourIn(tour.data?.page.slug, version, version !== "ru");
+  // The latest edit by moderation and whether the organizer saw it (docs/moderators.md).
+  const edits = useTourModerationEdits(tourId);
   const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,6 +145,22 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
               >
                 <ExternalLink className="h-4 w-4" />
                 {t.openOnSite}
+              </Link>
+            ) : null}
+            {a.status !== "deleted" && a.status !== "draft" ? (
+              // Everything but the price (docs/moderators.md, «Правка тура модератором»).
+              <Link
+                to="/admin/tours/$tourId/edit"
+                params={{ tourId: a.page.id }}
+                search={fromQueue ? { from: "queue" as const } : {}}
+                title={t.editHint}
+                className={cn(
+                  button,
+                  "border border-border bg-card text-foreground hover:bg-secondary",
+                )}
+              >
+                <Pencil className="h-4 w-4" />
+                {t.edit}
               </Link>
             ) : null}
             {a.status !== "deleted" ? (
@@ -270,6 +290,16 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
           <Note tone="warning">{t.editedNote}</Note>
         ) : null}
         {translationEdited ? <Note tone="warning">{t.translationEditedNote}</Note> : null}
+        {edits.data?.[0] ? (
+          <p className="rounded-[10px] border border-border bg-card px-3 py-2 text-[14px] text-foreground">
+            {t.lastEdit
+              .replace("{date}", formatDateTime(edits.data[0].created_at))
+              .replace("{fields}", editFieldNames(edits.data[0].fields))}{" "}
+            <span className="text-muted-foreground">
+              {edits.data[0].seen_at ? t.lastEditSeen : t.lastEditUnseen}
+            </span>
+          </p>
+        ) : null}
         {a.admin_hidden_reason ? (
           <Note tone="destructive">
             {(a.status === "hidden" ? t.hiddenNote : t.previouslyHidden).replace(
@@ -299,7 +329,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 aria-pressed={version === l}
                 onClick={() => setVersion(l)}
                 className={cn(
-                  "h-9 rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150",
+                  "min-h-9 rounded-[10px] px-3 py-1.5 text-[14px] font-semibold leading-tight transition-colors duration-150",
                   version === l
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-secondary hover:text-foreground",

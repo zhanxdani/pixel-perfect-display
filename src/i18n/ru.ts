@@ -652,6 +652,51 @@ export const ru = {
     hiddenByAdminNote:
       "Тур скрыт администратором: {reason}. После сохранения изменений он уйдёт на повторную модерацию.",
     preview: "Предпросмотр",
+    /** The parts of the form a moderator's edit names (admin_save_tour, docs/moderators.md). */
+    editFields: {
+      title: "название",
+      short_description: "краткое описание",
+      description: "подробное описание",
+      kind: "вид тура",
+      places: "места",
+      world: "«Куда едем»",
+      photos: "фото",
+      details: "формат и логистика",
+      program: "программа по дням",
+      lists: "«Что включено»",
+    },
+    /** A moderator or an admin edits the tour (docs/moderators.md, «Правка тура модератором»). */
+    moderator: {
+      title: "Правка тура",
+      backToTour: "К туру",
+      intro:
+        "Вы правите тур организатора. Статус тура не меняется, цену меняет только организатор. Организатор увидит, что изменено, в кабинете и получит сообщение в Telegram.",
+      priceLocked: "Цену меняет только организатор.",
+      note: "Комментарий для организатора",
+      noteHint:
+        "Необязательно: что и почему вы поправили. Организатор увидит это в кабинете и в Telegram.",
+      save: "Сохранить правки",
+      saved: "Правки сохранены: {fields}. Организатор увидит их в кабинете.",
+      savedNotified:
+        "Правки сохранены: {fields}. Организатор увидит их в кабинете и получит сообщение в Telegram.",
+      nothingChanged: "Изменений нет — сохранять нечего.",
+      draftNote: "Это черновик: его правит только организатор.",
+      errors: {
+        price_locked: "Цену меняет только организатор. Верните прежнюю цену.",
+        note_too_long: "Комментарий — не больше 500 символов.",
+        transition_not_allowed: "Это черновик: его правит только организатор.",
+        forbidden: "Править туры могут модераторы и администраторы.",
+        not_found: "Тур не найден. Обновите страницу.",
+      },
+    },
+    /** The organizer sees a moderator's edit of their tour. */
+    moderatorEdits: {
+      title: "Модератор поправил тур",
+      line: "{date}: {fields}.",
+      note: "Комментарий: «{note}»",
+      hint: "Не согласны — измените тур и сохраните: он уйдёт на проверку.",
+      ok: "Понятно",
+    },
     telegram: {
       dialogTitle: "Подключите Telegram",
       dialogText:
@@ -1226,6 +1271,7 @@ export const ru = {
         rejectionReason: "Причина: {reason}",
         hiddenByAdmin:
           "Скрыт администратором: {reason}. Исправьте тур — после сохранения он уйдёт на модерацию.",
+        moderatorEdited: "Модератор поправил тур — посмотрите, что изменено",
         submit: "На модерацию",
         edit: "Редактировать",
         hide: "Скрыть",
@@ -2237,6 +2283,11 @@ export const ru = {
       queueEmpty: "В очереди больше нет туров.",
       previewAside: "Так тур выглядит на сайте. Карточка заявки появится после публикации.",
       openOnSite: "Открыть на сайте",
+      edit: "Править",
+      editHint: "Поправить тур, кроме цены. Организатор увидит, что изменено.",
+      lastEdit: "Правка модерации {date}: {fields}.",
+      lastEditSeen: "Организатор видел.",
+      lastEditUnseen: "Организатор ещё не видел.",
       notFound: "Тур не найден",
       notFoundText: "Возможно, ссылка устарела.",
     },
@@ -2864,6 +2915,7 @@ export const ru = {
         "tour.hide": "Тур скрыт",
         "tour.show": "Тур показан",
         "tour.delete": "Тур удалён",
+        "tour.edit": "Тур поправлен модерацией",
         "user.block": "Пользователь заблокирован",
         "user.unblock": "Пользователь разблокирован",
         "user.role": "Роль изменена",

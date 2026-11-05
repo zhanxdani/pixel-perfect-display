@@ -56,6 +56,28 @@ async function db(path: string, init: RequestInit = {}) {
 }
 const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> =>
   db(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }) as Promise<T>;
+
+/**
+ * The next messages. p_tour_edits: this version renders «Модератор поправил
+ * тур» (tour_edited, docs/moderators.md). A database without that argument
+ * yet (the migration not applied) answers 404 — then the messages it has,
+ * as before.
+ */
+let claimWithTourEdits = true;
+async function claim(): Promise<TelegramJob[]> {
+  if (claimWithTourEdits) {
+    try {
+      return await rpc<TelegramJob[]>("telegram_notifications_claim", {
+        p_limit: 20,
+        p_tour_edits: true,
+      });
+    } catch (e) {
+      if (!/: 404 /.test(String((e as Error).message))) throw e;
+      claimWithTourEdits = false;
+    }
+  }
+  return rpc<TelegramJob[]>("telegram_notifications_claim", { p_limit: 20 });
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function run() {
@@ -67,7 +89,7 @@ async function run() {
   }
   const lastPerChat = new Map<number, number>();
   while (Date.now() < deadline) {
-    const jobs = await rpc<TelegramJob[]>("telegram_notifications_claim", { p_limit: 20 });
+    const jobs = await claim();
     if (!jobs.length) break;
     for (const job of jobs) {
       const waitChat = 1000 - (Date.now() - (lastPerChat.get(job.chat_id) ?? 0));
