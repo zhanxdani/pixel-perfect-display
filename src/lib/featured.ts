@@ -43,6 +43,11 @@ const EMPTY: Featured = {
 export async function fetchFeatured(): Promise<FeaturedRow> {
   const { data, error } = await untypedSupabase.rpc("get_featured");
   if (error) throw error;
+  return toFeaturedRow(data);
+}
+
+/** get_featured's JSON with every list present (also from get_home_page). */
+export function toFeaturedRow(data: unknown): FeaturedRow {
   const row = (data ?? {}) as Partial<FeaturedRow>;
   return {
     gold_categories: row.gold_categories ?? [],

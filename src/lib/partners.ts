@@ -80,6 +80,13 @@ export async function fetchPartners(): Promise<Partner[]> {
   return data ?? [];
 }
 
+/** The shown partners from get_home_page's JSON (no highlight yet: «none»). */
+export function toPartners(data: unknown): Partner[] {
+  return ((data ?? []) as Partial<Partner>[]).map(
+    (p) => ({ ...p, highlight: p.highlight ?? "none" }) as Partner,
+  );
+}
+
 /** A shown partner by its page address, or null. */
 export async function fetchPartner(slug: string): Promise<Partner | null> {
   return selectPartners<Partner>((columns) =>

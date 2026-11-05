@@ -81,14 +81,21 @@ export async function fetchHomeHero(): Promise<HomeHeroData> {
       setTimeout(() => reject(new Error("home hero: timeout")), HERO_TIMEOUT_MS),
     );
     const settings = await Promise.race([serverCached("home-hero", fetchSettings), timeout]);
-    return {
-      title: { ru: settings?.title_ru ?? null, en: settings?.title_en ?? null, ky: null },
-      subtitle: { ru: settings?.subtitle_ru ?? null, en: settings?.subtitle_en ?? null, ky: null },
-      loaded: true,
-    };
+    return heroFromSettings(settings);
   } catch {
     return DEFAULT_HERO;
   }
+}
+
+/** The titles from the saved settings (none saved: the site's own texts). */
+export function heroFromSettings(
+  settings: Pick<HeroSettingsRow, "title_ru" | "title_en" | "subtitle_ru" | "subtitle_en"> | null,
+): HomeHeroData {
+  return {
+    title: { ru: settings?.title_ru ?? null, en: settings?.title_en ?? null, ky: null },
+    subtitle: { ru: settings?.subtitle_ru ?? null, en: settings?.subtitle_en ?? null, ky: null },
+    loaded: true,
+  };
 }
 
 export const homeHeroKey = ["home-hero"] as const;
