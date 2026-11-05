@@ -1,147 +1,67 @@
-// Edge Function whatsapp-auth: sign in / sign up with a code sent to WhatsApp,
-// and link a WhatsApp number to an account (docs/whatsapp.md). The code goes
-// out as an authentication template through the WhatsApp Cloud API (Meta);
-// the person comes back signed in through a magic-link token hash the site
-// exchanges for a session, as with Telegram. No email is sent.
+// Edge Function whatsapp-auth: sign in / sign up with WhatsApp, and link a
+// WhatsApp identity to an account (docs/whatsapp.md). Two ways in:
+//   - by a message (message.ts): the person sends us a one-time code from
+//     their own WhatsApp; free, the default on the site;
+//   - by a code (here): a six-digit code sent to the number as an
+//     authentication template through the WhatsApp Cloud API (Meta), paid —
+//     the fallback behind «Не получается? Получить код по номеру».
+// Either way the person comes back signed in through a magic-link token hash
+// the site exchanges for a session, as with Telegram. No email is sent.
 //
 //   POST /whatsapp-auth/start   { phone, mode: "login" | "link", intent } → { id, expires_in, resend_in, phone }
 //   POST /whatsapp-auth/verify  { id, code } → { token_hash, role, next?, first? } | { linked: true }
+//   POST /whatsapp-auth/msg-start, /msg-poll; GET and POST /webhook — message.ts
+//   GET  /whatsapp-auth/health  → { ok, configured, message_login, code_login }
 //
-// Secrets: WHATSAPP_TOKEN (a permanent system-user token), WHATSAPP_PHONE_NUMBER_ID,
-// WHATSAPP_TEMPLATE (the approved authentication template's name). Optional:
-// WHATSAPP_TEMPLATE_LANGS («ru:ru,en:en,ky:ru» — the site's language → the
-// template's), WHATSAPP_CODE_SECRET (the key of the codes' HMAC; by default the
-// service role key), WHATSAPP_API_URL (tests), WHATSAPP_API_VERSION.
-// SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY come from Supabase.
+// Secrets of the code flow: WHATSAPP_TOKEN (a permanent system-user token),
+// WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TEMPLATE (the approved authentication
+// template's name). Optional: WHATSAPP_TEMPLATE_LANGS («ru:ru,en:en,ky:ru» —
+// the site's language → the template's), WHATSAPP_CODE_SECRET (the key of
+// the codes' HMAC; by default the service role key), WHATSAPP_API_URL
+// (tests), WHATSAPP_API_VERSION. SUPABASE_URL, SUPABASE_ANON_KEY,
+// SUPABASE_SERVICE_ROLE_KEY come from Supabase.
 // No phone number and no code is ever logged.
 
-const deno = (
-  globalThis as unknown as {
-    Deno: {
-      env: { get(name: string): string | undefined };
-      serve(handler: (req: Request) => Response | Promise<Response>): void;
-    };
-  }
-).Deno;
+import {
+  API_URL,
+  API_VERSION,
+  AuthError,
+  cleanIntent,
+  clientIp,
+  codeLoginConfigured,
+  CORS,
+  env,
+  failed,
+  hmac,
+  json,
+  makeSession,
+  maskPhone,
+  normalizePhone,
+  PHONE_NUMBER_ID,
+  rpc,
+  serve,
+  sessionUserId,
+  TEMPLATE,
+  TOKEN,
+  tooMany,
+  type Intent,
+} from "./common.ts";
+import {
+  messageLoginConfigured,
+  msgPoll,
+  msgStart,
+  webhookEvent,
+  webhookVerify,
+} from "./message.ts";
 
-const env = (name: string) => deno.env.get(name) ?? "";
-const SUPABASE_URL = env("SUPABASE_URL");
-const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
-const ANON_KEY = env("SUPABASE_ANON_KEY");
-const TOKEN = env("WHATSAPP_TOKEN");
-const PHONE_NUMBER_ID = env("WHATSAPP_PHONE_NUMBER_ID");
-const TEMPLATE = env("WHATSAPP_TEMPLATE");
-const API_URL = (env("WHATSAPP_API_URL") || "https://graph.facebook.com").replace(/\/+$/, "");
-const API_VERSION = env("WHATSAPP_API_VERSION") || "v21.0";
-const CODE_SECRET = env("WHATSAPP_CODE_SECRET") || SERVICE_KEY;
 const TEMPLATE_LANGS = Object.fromEntries(
   (env("WHATSAPP_TEMPLATE_LANGS") || "ru:ru,en:en,ky:ru")
     .split(",")
     .map((p) => p.split(":").map((s) => s.trim()))
     .filter((p) => p.length === 2 && p[0] && p[1]),
 ) as Record<string, string>;
-const SYNTHETIC_DOMAIN = "users.tourricon.app";
 
-const configured = () => !!(TOKEN && PHONE_NUMBER_ID && TEMPLATE);
-
-const CORS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
-  "access-control-allow-methods": "POST, GET, OPTIONS",
-};
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, "content-type": "application/json; charset=utf-8" },
-  });
-
-class AuthError extends Error {
-  readonly code: string;
-  constructor(code: string, detail?: string) {
-    super(detail ?? code);
-    this.code = code;
-  }
-}
-
-async function db(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: SERVICE_KEY,
-      authorization: `Bearer ${SERVICE_KEY}`,
-      "content-type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
-  if (!res.ok) throw new Error(`${path.split("?")[0]}: ${res.status} ${await res.text()}`);
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
-
-const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> =>
-  db(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }) as Promise<T>;
-
-async function adminAuth(method: "GET" | "POST", path: string, body?: unknown) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/admin/${path}`, {
-    method,
-    headers: {
-      apikey: SERVICE_KEY,
-      authorization: `Bearer ${SERVICE_KEY}`,
-      "content-type": "application/json",
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const text = await res.text();
-  let data: Record<string, unknown> = {};
-  try {
-    data = text ? JSON.parse(text) : {};
-  } catch {
-    // not JSON
-  }
-  return { status: res.status, data };
-}
-
-async function sessionUserId(req: Request): Promise<string | null> {
-  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!bearer || bearer === ANON_KEY) return null;
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: req.headers.get("apikey") || ANON_KEY, authorization: `Bearer ${bearer}` },
-  });
-  if (!res.ok) return null;
-  const user = (await res.json()) as { id?: string };
-  return typeof user.id === "string" ? user.id : null;
-}
-
-/* ---------------- the number, the code ---------------- */
-
-/**
- * +<country><number>. A Kyrgyz number may be typed the local way:
- * «0555 123 456» or «555 123 456» → +996555123456.
- */
-export function normalizePhone(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  let s = raw.trim().replace(/[\s\-().]/g, "");
-  if (s.startsWith("00")) s = `+${s.slice(2)}`;
-  if (!s.startsWith("+")) {
-    if (/^0\d{9}$/.test(s)) s = `+996${s.slice(1)}`;
-    else if (/^[2-9]\d{8}$/.test(s)) s = `+996${s}`;
-    else return null;
-  }
-  return /^\+[1-9]\d{7,14}$/.test(s) ? s : null;
-}
-
-/** «+996 555 ••• 456»: what the page shows back. */
-export function maskPhone(phone: string): string {
-  const digits = phone.slice(1);
-  const country = digits.startsWith("996")
-    ? "996"
-    : digits.startsWith("7")
-      ? "7"
-      : digits.slice(0, 3);
-  const rest = digits.slice(country.length);
-  return `+${country} ${rest.slice(0, 3)} ••• ${rest.slice(-3)}`;
-}
+export { maskPhone, normalizePhone };
 
 /** Six digits, every value equally likely. */
 function newCode(): string {
@@ -151,37 +71,6 @@ function newCode(): string {
     crypto.getRandomValues(buf);
     if (buf[0]! < limit) return String(buf[0]! % 1_000_000).padStart(6, "0");
   }
-}
-
-let hmacKey: Promise<CryptoKey> | null = null;
-async function hmac(text: string): Promise<string> {
-  hmacKey ??= crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(CODE_SECRET),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const sig = await crypto.subtle.sign("HMAC", await hmacKey, new TextEncoder().encode(text));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/* ---------------- what the person is doing ---------------- */
-
-type Intent = { mode: "tourist" | "organizer"; redirect?: string; lang: "ru" | "en" | "ky" };
-
-function cleanIntent(raw: unknown): Intent {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const redirect = typeof r["redirect"] === "string" ? r["redirect"] : "";
-  const safe =
-    redirect.startsWith("/") && !redirect.startsWith("//") && !redirect.startsWith("/\\")
-      ? redirect
-      : undefined;
-  return {
-    mode: r["mode"] === "organizer" ? "organizer" : "tourist",
-    ...(safe ? { redirect: safe } : {}),
-    lang: r["lang"] === "en" || r["lang"] === "ky" ? r["lang"] : "ru",
-  };
 }
 
 /* ---------------- the WhatsApp Cloud API ---------------- */
@@ -221,24 +110,6 @@ async function sendCode(phone: string, code: string, lang: Intent["lang"]): Prom
   throw new AuthError("send_failed", `${res.status} ${data.error?.code ?? ""} ${reason}`);
 }
 
-/* ---------------- limits in this isolate (the database keeps the real ones) ---------------- */
-
-const hits = new Map<string, number[]>();
-function tooMany(key: string, max: number) {
-  const now = Date.now();
-  const list = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-  list.push(now);
-  hits.set(key, list);
-  if (hits.size > 10_000) hits.clear();
-  return list.length > max;
-}
-
-const clientIp = (req: Request) =>
-  req.headers.get("cf-connecting-ip") ||
-  req.headers.get("x-real-ip") ||
-  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-  "unknown";
-
 /* ---------------- /start ---------------- */
 
 type Issued = {
@@ -250,7 +121,7 @@ type Issued = {
 };
 
 async function start(req: Request) {
-  if (!configured()) return json(503, { error: "not_configured" });
+  if (!codeLoginConfigured()) return json(503, { error: "not_configured" });
   const ip = clientIp(req);
   if (tooMany(`start:${ip}`, 10)) return json(429, { error: "too_many_requests" });
   const body = (await req.json().catch(() => ({}))) as {
@@ -313,35 +184,8 @@ type Checked = {
   intent?: Intent;
 };
 
-const syntheticEmail = (phone: string) => `wa${phone.slice(1)}@${SYNTHETIC_DOMAIN}`;
-
-/** The account of this number, or a new one. */
-async function resolveUser(phone: string, intent: Intent): Promise<string> {
-  const existing = await rpc<string | null>("whatsapp_user_by_phone", { p_phone: phone });
-  if (existing) return existing;
-  const email = syntheticEmail(phone);
-  const created = await adminAuth("POST", "users", {
-    email,
-    email_confirm: true,
-    user_metadata: { provider: "whatsapp", name: "", initial_mode: intent.mode },
-  });
-  if (created.status < 300 && typeof created.data["id"] === "string")
-    return created.data["id"] as string;
-  // Already there (an earlier attempt failed half-way): the magic link names the user.
-  const link = await adminAuth("POST", "generate_link", { type: "magiclink", email });
-  const id = (link.data["user"] as { id?: string } | undefined)?.id ?? link.data["id"];
-  if (typeof id === "string") return id;
-  throw new AuthError("account_create", `admin/users ${created.status}`);
-}
-
-async function loginEmail(userId: string, phone: string): Promise<string> {
-  const user = await adminAuth("GET", `users/${userId}`);
-  const email = user.data["email"];
-  return typeof email === "string" && email ? email : syntheticEmail(phone);
-}
-
 async function verify(req: Request) {
-  if (!configured()) return json(503, { error: "not_configured" });
+  if (!codeLoginConfigured()) return json(503, { error: "not_configured" });
   if (tooMany(`verify:${clientIp(req)}`, 30)) return json(429, { error: "too_many_requests" });
   const body = (await req.json().catch(() => ({}))) as { id?: unknown; code?: unknown };
   const id = typeof body.id === "string" ? body.id : "";
@@ -359,60 +203,43 @@ async function verify(req: Request) {
   if (checked.status === "locked") return json(400, { error: "too_many_attempts" });
   if (checked.status !== "ok" || !checked.phone) return json(400, { error: "expired" });
 
-  const phone = checked.phone;
-  const intent = cleanIntent(checked.intent);
+  const identity = { phone: checked.phone, bsuid: null };
   try {
     if (checked.mode === "link") {
       if (!checked.link_user_id) throw new AuthError("unauthorized");
-      await rpc("whatsapp_sign_in", { p_user_id: checked.link_user_id, p_phone: phone });
+      await rpc("whatsapp_sign_in", { p_user_id: checked.link_user_id, p_phone: checked.phone });
       return json(200, { linked: true });
     }
-    const userId = await resolveUser(phone, intent);
-    const blocked = (await db(`profiles?select=status&id=eq.${userId}`)) as { status: string }[];
-    if (blocked[0]?.status === "blocked") throw new AuthError("blocked");
-    const signIn = await rpc<{ first_login: boolean }>("whatsapp_sign_in", {
-      p_user_id: userId,
-      p_phone: phone,
-    });
-    const link = await adminAuth("POST", "generate_link", {
-      type: "magiclink",
-      email: await loginEmail(userId, phone),
-    });
-    const hashedToken = link.data["hashed_token"];
-    if (typeof hashedToken !== "string" || !hashedToken) {
-      throw new AuthError("session", `generate_link ${link.status}`);
-    }
-    return json(200, {
-      token_hash: hashedToken,
-      role: intent.mode,
-      ...(intent.redirect ? { next: intent.redirect } : {}),
-      ...(signIn.first_login ? { first: true } : {}),
-    });
+    return json(200, await makeSession(null, identity, cleanIntent(checked.intent)));
   } catch (e) {
-    const message = e instanceof Error ? e.message : "";
-    const known =
-      e instanceof AuthError ? e.code : /other_account/.test(message) ? "other_account" : "failed";
-    console.error(
-      `[whatsapp-auth] ${known}${e instanceof AuthError && e.message !== e.code ? `: ${e.message}` : ""}`,
-    );
-    return json(known === "other_account" ? 409 : known === "blocked" ? 403 : 500, {
-      error: known,
-    });
+    return failed(e);
   }
 }
 
-deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const path = new URL(req.url).pathname.replace(/^.*\/whatsapp-auth/, "");
   try {
     if (path === "/start" && req.method === "POST") return await start(req);
     if (path === "/verify" && req.method === "POST") return await verify(req);
+    if (path === "/msg-start" && req.method === "POST") return await msgStart(req);
+    if (path === "/msg-poll" && req.method === "POST") return await msgPoll(req);
+    if (path === "/webhook" && req.method === "GET") return webhookVerify(req);
+    if (path === "/webhook" && req.method === "POST") return await webhookEvent(req);
   } catch (e) {
     console.error(
       `[whatsapp-auth] failed: ${e instanceof Error ? e.message.slice(0, 200) : "error"}`,
     );
     return json(500, { error: "failed" });
   }
-  if (path === "/health") return json(200, { ok: true, configured: configured() });
+  if (path === "/health") {
+    return json(200, {
+      ok: true,
+      // `configured` is the code flow, as before.
+      configured: codeLoginConfigured(),
+      message_login: messageLoginConfigured(),
+      code_login: codeLoginConfigured(),
+    });
+  }
   return json(404, { error: "not found" });
 });

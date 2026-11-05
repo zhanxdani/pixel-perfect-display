@@ -34,7 +34,9 @@ verify_jwt = false
 [functions.telegram-notify]
 verify_jwt = false
 
-# WhatsApp sign-in (docs/whatsapp.md): /start and /verify are called before
-# there is a session; linking passes the session and the function checks it.
+# WhatsApp sign-in (docs/whatsapp.md): /start, /verify, /msg-start and
+# /msg-poll are called before there is a session; linking passes the session
+# and the function checks it. /webhook is called by Meta without a JWT: the
+# X-Hub-Signature-256 signature (the app secret) is the check.
 [functions.whatsapp-auth]
 verify_jwt = false

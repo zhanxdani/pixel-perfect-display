@@ -59,24 +59,25 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
 
 /**
  * The next messages. p_tour_edits: this version renders «Модератор поправил
- * тур» (tour_edited, docs/moderators.md). A database without that argument
- * yet (the migration not applied) answers 404 — then the messages it has,
- * as before.
+ * тур» (tour_edited, docs/moderators.md); p_whatsapp_login: «Новый вход
+ * через WhatsApp» (docs/whatsapp.md). A database without an argument yet (the
+ * migration not applied) answers 404 — then the messages it has, as before.
  */
-let claimWithTourEdits = true;
+const CLAIMS: Record<string, unknown>[] = [
+  { p_limit: 20, p_tour_edits: true, p_whatsapp_login: true },
+  { p_limit: 20, p_tour_edits: true },
+  { p_limit: 20 },
+];
+let claimArgs = 0;
 async function claim(): Promise<TelegramJob[]> {
-  if (claimWithTourEdits) {
+  for (;;) {
     try {
-      return await rpc<TelegramJob[]>("telegram_notifications_claim", {
-        p_limit: 20,
-        p_tour_edits: true,
-      });
+      return await rpc<TelegramJob[]>("telegram_notifications_claim", CLAIMS[claimArgs]);
     } catch (e) {
-      if (!/: 404 /.test(String((e as Error).message))) throw e;
-      claimWithTourEdits = false;
+      if (claimArgs >= CLAIMS.length - 1 || !/: 404 /.test(String((e as Error).message))) throw e;
+      claimArgs++;
     }
   }
-  return rpc<TelegramJob[]>("telegram_notifications_claim", { p_limit: 20 });
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
