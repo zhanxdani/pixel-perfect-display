@@ -592,9 +592,11 @@ export type Database = {
           cover_focal_y: number
           cover_url: string | null
           created_at: string
+          gold_until: string | null
           icon: string | null
           id: string
           is_active: boolean
+          is_gold: boolean
           name_en: string
           name_ru: string
           names: Json
@@ -609,9 +611,11 @@ export type Database = {
           cover_focal_y?: number
           cover_url?: string | null
           created_at?: string
+          gold_until?: string | null
           icon?: string | null
           id?: string
           is_active?: boolean
+          is_gold?: boolean
           name_en: string
           name_ru: string
           names?: Json
@@ -626,9 +630,11 @@ export type Database = {
           cover_focal_y?: number
           cover_url?: string | null
           created_at?: string
+          gold_until?: string | null
           icon?: string | null
           id?: string
           is_active?: boolean
+          is_gold?: boolean
           name_en?: string
           name_ru?: string
           names?: Json
@@ -2539,6 +2545,36 @@ export type Database = {
         }
         Relationships: []
       }
+      tour_activities: {
+        Row: {
+          activity_id: string
+          tour_id: string
+        }
+        Insert: {
+          activity_id: string
+          tour_id: string
+        }
+        Update: {
+          activity_id?: string
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_activities_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "travel_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_activities_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_categories: {
         Row: {
           category_id: string
@@ -2565,6 +2601,86 @@ export type Database = {
           },
           {
             foreignKeyName: "tour_categories_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_collections: {
+        Row: {
+          activities: string[]
+          all_inclusive: boolean
+          continents: string[]
+          countries: string[]
+          created_at: string
+          emoji: string | null
+          flight: boolean
+          id: string
+          is_active: boolean
+          name_en: string
+          name_ru: string
+          names: Json
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          activities?: string[]
+          all_inclusive?: boolean
+          continents?: string[]
+          countries?: string[]
+          created_at?: string
+          emoji?: string | null
+          flight?: boolean
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_ru: string
+          names?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          activities?: string[]
+          all_inclusive?: boolean
+          continents?: string[]
+          countries?: string[]
+          created_at?: string
+          emoji?: string | null
+          flight?: boolean
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_ru?: string
+          names?: Json
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tour_daily_stats: {
+        Row: {
+          clicks: number
+          day: string
+          tour_id: string
+          views: number
+        }
+        Insert: {
+          clicks?: number
+          day: string
+          tour_id: string
+          views?: number
+        }
+        Update: {
+          clicks?: number
+          day?: string
+          tour_id?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_daily_stats_tour_id_fkey"
             columns: ["tour_id"]
             isOneToOne: false
             referencedRelation: "tours"
@@ -2651,6 +2767,39 @@ export type Database = {
           },
         ]
       }
+      tour_likes: {
+        Row: {
+          created_at: string
+          tour_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          tour_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          tour_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_likes_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_locations: {
         Row: {
           created_at: string
@@ -2722,6 +2871,139 @@ export type Database = {
           },
         ]
       }
+      tour_moderation_edits: {
+        Row: {
+          created_at: string
+          editor_id: string | null
+          fields: string[]
+          id: string
+          note: string | null
+          seen_at: string | null
+          tour_id: string
+        }
+        Insert: {
+          created_at?: string
+          editor_id?: string | null
+          fields: string[]
+          id?: string
+          note?: string | null
+          seen_at?: string | null
+          tour_id: string
+        }
+        Update: {
+          created_at?: string
+          editor_id?: string | null
+          fields?: string[]
+          id?: string
+          note?: string | null
+          seen_at?: string | null
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_moderation_edits_editor_id_fkey"
+            columns: ["editor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_moderation_edits_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tour_stat_hits: {
+        Row: {
+          day: string
+          kind: string
+          tour_id: string
+          visitor: string
+        }
+        Insert: {
+          day: string
+          kind: string
+          tour_id: string
+          visitor: string
+        }
+        Update: {
+          day?: string
+          kind?: string
+          tour_id?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
+      tour_stat_salts: {
+        Row: {
+          day: string
+          salt: string
+        }
+        Insert: {
+          day: string
+          salt: string
+        }
+        Update: {
+          day?: string
+          salt?: string
+        }
+        Relationships: []
+      }
+      tour_stops: {
+        Row: {
+          city_id: string | null
+          country_code: string
+          custom_city: string | null
+          id: string
+          nights: number | null
+          position: number
+          tour_id: string
+        }
+        Insert: {
+          city_id?: string | null
+          country_code: string
+          custom_city?: string | null
+          id?: string
+          nights?: number | null
+          position: number
+          tour_id: string
+        }
+        Update: {
+          city_id?: string | null
+          country_code?: string
+          custom_city?: string | null
+          id?: string
+          nights?: number | null
+          position?: number
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_stops_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "world_cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tour_stops_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "world_countries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "tour_stops_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_translations: {
         Row: {
           created_at: string
@@ -2786,6 +3068,7 @@ export type Database = {
           admin_hidden_reason: string | null
           average_rating: number
           created_at: string
+          custom_activities: string[]
           deleted_at: string | null
           description: string | null
           difficulty: string
@@ -2793,11 +3076,17 @@ export type Database = {
           edited_after_review: boolean
           end_point: string | null
           format: string
+          hotel_stars: number | null
           id: string
           included: string[]
+          includes_flight: boolean
+          includes_insurance: boolean
+          includes_transfer: boolean
           is_demo: boolean
           is_promoted: boolean
+          is_top_pick: boolean
           max_participants: number | null
+          meal_plan: string | null
           min_age: number | null
           min_participants: number | null
           not_included: string[]
@@ -2819,6 +3108,7 @@ export type Database = {
           status: string
           submitted_at: string | null
           title: string
+          top_pick_until: string | null
           total_reviews: number
           updated_at: string
           what_to_bring: string[]
@@ -2827,6 +3117,7 @@ export type Database = {
           admin_hidden_reason?: string | null
           average_rating?: number
           created_at?: string
+          custom_activities?: string[]
           deleted_at?: string | null
           description?: string | null
           difficulty?: string
@@ -2834,11 +3125,17 @@ export type Database = {
           edited_after_review?: boolean
           end_point?: string | null
           format?: string
+          hotel_stars?: number | null
           id?: string
           included?: string[]
+          includes_flight?: boolean
+          includes_insurance?: boolean
+          includes_transfer?: boolean
           is_demo?: boolean
           is_promoted?: boolean
+          is_top_pick?: boolean
           max_participants?: number | null
+          meal_plan?: string | null
           min_age?: number | null
           min_participants?: number | null
           not_included?: string[]
@@ -2860,6 +3157,7 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           title: string
+          top_pick_until?: string | null
           total_reviews?: number
           updated_at?: string
           what_to_bring?: string[]
@@ -2868,6 +3166,7 @@ export type Database = {
           admin_hidden_reason?: string | null
           average_rating?: number
           created_at?: string
+          custom_activities?: string[]
           deleted_at?: string | null
           description?: string | null
           difficulty?: string
@@ -2875,11 +3174,17 @@ export type Database = {
           edited_after_review?: boolean
           end_point?: string | null
           format?: string
+          hotel_stars?: number | null
           id?: string
           included?: string[]
+          includes_flight?: boolean
+          includes_insurance?: boolean
+          includes_transfer?: boolean
           is_demo?: boolean
           is_promoted?: boolean
+          is_top_pick?: boolean
           max_participants?: number | null
+          meal_plan?: string | null
           min_age?: number | null
           min_participants?: number | null
           not_included?: string[]
@@ -2901,6 +3206,7 @@ export type Database = {
           status?: string
           submitted_at?: string | null
           title?: string
+          top_pick_until?: string | null
           total_reviews?: number
           updated_at?: string
           what_to_bring?: string[]
@@ -2914,6 +3220,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      travel_activities: {
+        Row: {
+          created_at: string
+          icon: string
+          id: string
+          is_active: boolean
+          name_en: string
+          name_ru: string
+          names: Json
+          slug: string
+          sort_order: number
+          synonyms: string[]
+        }
+        Insert: {
+          created_at?: string
+          icon: string
+          id?: string
+          is_active?: boolean
+          name_en: string
+          name_ru: string
+          names?: Json
+          slug: string
+          sort_order?: number
+          synonyms?: string[]
+        }
+        Update: {
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_ru?: string
+          names?: Json
+          slug?: string
+          sort_order?: number
+          synonyms?: string[]
+        }
+        Relationships: []
       }
       tutorial_videos: {
         Row: {
@@ -2975,6 +3320,165 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_accounts: {
+        Row: {
+          created_at: string
+          last_login_at: string | null
+          phone: string
+          user_id: string
+          verified_at: string
+        }
+        Insert: {
+          created_at?: string
+          last_login_at?: string | null
+          phone: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          created_at?: string
+          last_login_at?: string | null
+          phone?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_auth_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          intent: Json
+          ip_hash: string | null
+          link_user_id: string | null
+          mode: string
+          phone: string
+          sent: boolean | null
+          used_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id: string
+          intent?: Json
+          ip_hash?: string | null
+          link_user_id?: string | null
+          mode: string
+          phone: string
+          sent?: boolean | null
+          used_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          intent?: Json
+          ip_hash?: string | null
+          link_user_id?: string | null
+          mode?: string
+          phone?: string
+          sent?: boolean | null
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_auth_codes_link_user_id_fkey"
+            columns: ["link_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      world_cities: {
+        Row: {
+          country_code: string
+          created_at: string
+          id: string
+          name_en: string
+          name_ru: string
+          names: Json
+          popular: number | null
+          slug: string
+          synonyms: string[]
+        }
+        Insert: {
+          country_code: string
+          created_at?: string
+          id?: string
+          name_en: string
+          name_ru: string
+          names?: Json
+          popular?: number | null
+          slug: string
+          synonyms?: string[]
+        }
+        Update: {
+          country_code?: string
+          created_at?: string
+          id?: string
+          name_en?: string
+          name_ru?: string
+          names?: Json
+          popular?: number | null
+          slug?: string
+          synonyms?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "world_cities_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "world_countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      world_countries: {
+        Row: {
+          code: string
+          continent: string
+          name_en: string
+          name_ru: string
+          names: Json
+          popular: number | null
+          synonyms: string[]
+        }
+        Insert: {
+          code: string
+          continent: string
+          name_en: string
+          name_ru: string
+          names?: Json
+          popular?: number | null
+          synonyms?: string[]
+        }
+        Update: {
+          code?: string
+          continent?: string
+          name_en?: string
+          name_ru?: string
+          names?: Json
+          popular?: number | null
+          synonyms?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2989,6 +3493,29 @@ export type Database = {
         }
         Returns: undefined
       }
+      _tour_data_check: {
+        Args: { _data: Json; _keep_price?: boolean; _photo_owners: string[] }
+        Returns: undefined
+      }
+      _tour_data_write: {
+        Args: { _data: Json; _id: string; _keep_price?: boolean }
+        Returns: undefined
+      }
+      _tour_popularity: {
+        Args: never
+        Returns: {
+          clicks: number
+          is_popular: boolean
+          likes: number
+          likes_recent: number
+          popular_rank: number
+          requests: number
+          score: number
+          tour_id: string
+          views: number
+        }[]
+      }
+      _tour_snapshot: { Args: { _id: string }; Returns: Json }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -3464,6 +3991,10 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_save_tour: {
+        Args: { _data: Json; _note?: string; _tour_id: string }
+        Returns: Json
+      }
       admin_save_tutorial: {
         Args: { p_data: Json; p_id: string }
         Returns: string
@@ -3585,6 +4116,16 @@ export type Database = {
       check_reference_names: {
         Args: { _name_en: string; _name_ru: string }
         Returns: undefined
+      }
+      collection_tour_ids: {
+        Args: {
+          _activities: string[]
+          _all_inclusive: boolean
+          _continents: string[]
+          _countries: string[]
+          _flight: boolean
+        }
+        Returns: string[]
       }
       contest_advance_stages: { Args: never; Returns: number }
       contest_card: {
@@ -3718,6 +4259,7 @@ export type Database = {
         Args: { p_lang: string; p_tour_id: string }
         Returns: boolean
       }
+      duplicate_tour: { Args: { _tour_id: string }; Returns: string }
       edit_contest_comment: {
         Args: { p_comment_id: string; p_text: string }
         Returns: undefined
@@ -3838,8 +4380,10 @@ export type Database = {
         Args: { p_entry_id: string; p_limit?: number; p_offset?: number }
         Returns: Json
       }
+      get_featured: { Args: never; Returns: Json }
       get_hero_data: { Args: { p_lang?: string }; Returns: Json }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
+      get_home_page: { Args: { p_lang?: string }; Returns: Json }
       get_live_feed: {
         Args: { p_lang?: string; p_limit?: number }
         Returns: Json
@@ -3909,6 +4453,8 @@ export type Database = {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
       }
+      get_world_collections: { Args: { p_lang?: string }; Returns: Json }
+      get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: { Args: never; Returns: Json }
       i18n_apply_reference_dictionary_ky: { Args: never; Returns: Json }
       i18n_detect_language: {
@@ -3976,6 +4522,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      mark_tour_moderation_edits_seen: {
+        Args: { _tour_id: string }
+        Returns: undefined
+      }
       moderator_queue_counts: {
         Args: never
         Returns: {
@@ -4001,6 +4551,17 @@ export type Database = {
       my_esim_orders: { Args: never; Returns: Json }
       my_organizer_id: { Args: never; Returns: string }
       my_telegram_status: { Args: never; Returns: Json }
+      my_tour_moderation_edits: {
+        Args: never
+        Returns: {
+          created_at: string
+          fields: string[]
+          id: string
+          note: string
+          tour_id: string
+        }[]
+      }
+      my_whatsapp_status: { Args: never; Returns: Json }
       organizer_dashboard_stats: {
         Args: never
         Returns: {
@@ -4064,6 +4625,10 @@ export type Database = {
         Returns: Json
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
+      save_tour_world: {
+        Args: { _data: Json; _tour_id: string }
+        Returns: undefined
+      }
       search_tours: {
         Args: { p_lang?: string; p_limit?: number; p_query?: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
@@ -4098,6 +4663,10 @@ export type Database = {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
       }
+      set_tour_like: {
+        Args: { p_on?: boolean; p_tour_id: string }
+        Returns: Json
+      }
       site_media_check: {
         Args: { _folder: string; _kind: string; _url: string }
         Returns: undefined
@@ -4116,6 +4685,28 @@ export type Database = {
       }
       slugify: { Args: { _value: string }; Returns: string }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      staff_delete_collection: { Args: { p_id: string }; Returns: undefined }
+      staff_featured: { Args: never; Returns: Json }
+      staff_merge_custom_activity: {
+        Args: { p_activity_id: string; p_name: string }
+        Returns: number
+      }
+      staff_merge_custom_city: {
+        Args: { p_city_id: string; p_country: string; p_name: string }
+        Returns: number
+      }
+      staff_save_activity: { Args: { p_data: Json }; Returns: string }
+      staff_save_city: { Args: { p_data: Json }; Returns: string }
+      staff_save_collection: { Args: { p_data: Json }; Returns: string }
+      staff_set_category_gold: {
+        Args: { p_category_id: string; p_gold: boolean; p_until?: string }
+        Returns: undefined
+      }
+      staff_set_tour_top_pick: {
+        Args: { p_on: boolean; p_tour_id: string; p_until?: string }
+        Returns: undefined
+      }
+      staff_world: { Args: never; Returns: Json }
       submit_contest_entry: {
         Args: {
           p_accept_license?: boolean
@@ -4166,7 +4757,7 @@ export type Database = {
       }
       telegram_mark_run: { Args: never; Returns: undefined }
       telegram_notifications_claim: {
-        Args: { p_limit?: number }
+        Args: { p_limit?: number; p_tour_edits?: boolean }
         Returns: Json
       }
       telegram_notifications_mark: {
@@ -4195,6 +4786,8 @@ export type Database = {
         Returns: Json
       }
       toggle_contest_like: { Args: { p_entry_id: string }; Returns: Json }
+      tour_is_visible: { Args: { _tour_id: string }; Returns: boolean }
+      tour_like_state: { Args: { p_tour_id: string }; Returns: Json }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
       tour_reviews: {
         Args: { _limit?: number; _tour_id: string }
@@ -4207,6 +4800,22 @@ export type Database = {
           rating: number
           text: string
         }[]
+      }
+      tour_reviews_by_slug: {
+        Args: { _limit?: number; _slug: string }
+        Returns: {
+          author_name: string
+          created_at: string
+          id: string
+          language: string
+          organizer_reply: string
+          rating: number
+          text: string
+        }[]
+      }
+      track_tour: {
+        Args: { p_kind: string; p_tour_id: string }
+        Returns: undefined
       }
       tutorial_text: {
         Args: { _data: Json; _key: string; _max: number }
@@ -4222,6 +4831,7 @@ export type Database = {
         Returns: string
       }
       unlink_telegram: { Args: never; Returns: undefined }
+      unlink_whatsapp: { Args: never; Returns: undefined }
       update_contest_entry: {
         Args: {
           p_entry_id: string
@@ -4246,9 +4856,42 @@ export type Database = {
       }
       username_available: { Args: { _username: string }; Returns: boolean }
       username_normalize: { Args: { _username: string }; Returns: string }
+      whatsapp_code_check: {
+        Args: { p_code_hash: string; p_id: string }
+        Returns: Json
+      }
+      whatsapp_code_issue: {
+        Args: {
+          p_code_hash: string
+          p_id: string
+          p_intent: Json
+          p_ip_hash: string
+          p_link_user_id: string
+          p_mode: string
+          p_phone: string
+        }
+        Returns: Json
+      }
+      whatsapp_code_sent: {
+        Args: { p_id: string; p_ok: boolean }
+        Returns: undefined
+      }
+      whatsapp_sign_in: {
+        Args: { p_phone: string; p_user_id: string }
+        Returns: Json
+      }
+      whatsapp_user_by_phone: { Args: { p_phone: string }; Returns: string }
       withdraw_contest_entry: {
         Args: { p_entry_id: string }
         Returns: undefined
+      }
+      world_names_check: {
+        Args: { _data: Json; _max: number; _min: number }
+        Returns: undefined
+      }
+      world_tour_json: {
+        Args: { _lang: string; _tour_id: string }
+        Returns: Json
       }
     }
     Enums: {
@@ -4280,6 +4923,7 @@ export type Database = {
         category_ids: string[] | null
         is_translated: boolean | null
         original_language: string | null
+        world: Json | null
       }
     }
   }
