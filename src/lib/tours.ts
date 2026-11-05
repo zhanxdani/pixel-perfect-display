@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { kickTelegramNotifications } from "@/lib/telegram";
 import type { TourCardRow } from "@/types/carousels";
 import type { Lang } from "@/types/i18n";
 import {
@@ -438,6 +439,134 @@ export function tourErrorMessage(error: unknown): string {
   const hint = (error as { hint?: string } | null)?.hint ?? "";
   const messages: Record<string, string> = ru.tourEditor.errors;
   return messages[hint] ?? ru.auth.errors.generic;
+}
+
+/* ---------------- A moderator's edit (docs/moderators.md) ---------------- */
+
+/** The parts of the form an edit names, in the form's order (admin_save_tour). */
+export const TOUR_EDIT_FIELDS = [
+  "title",
+  "short_description",
+  "description",
+  "kind",
+  "places",
+  "world",
+  "photos",
+  "details",
+  "program",
+  "lists",
+] as const;
+export type TourEditField = (typeof TOUR_EDIT_FIELDS)[number];
+
+/** «название, вид тура, фото» */
+export function editFieldNames(fields: readonly string[]): string {
+  const names: Record<string, string> = ru.tourEditor.editFields;
+  return fields
+    .map((f) => names[f])
+    .filter(Boolean)
+    .join(", ");
+}
+
+export type AdminSaveResult = { fields: TourEditField[]; notified: boolean };
+
+/**
+ * A moderator or an admin saves an organizer's tour (admin_save_tour): the
+ * same checks as the organizer's save, the price and the status stay. The
+ * organizer's Telegram message is sent right away.
+ */
+export function useAdminSaveTour() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      draft,
+      world = null,
+      note,
+    }: {
+      id: string;
+      draft: TourDraft;
+      world?: boolean | null;
+      note: string;
+    }): Promise<AdminSaveResult> => {
+      const { data, error } = await untypedSupabase.rpc("admin_save_tour", {
+        _tour_id: id,
+        _data: draftToPayload(draft, world),
+        _note: note.trim() || null,
+      });
+      if (error) throw error;
+      const r = (data ?? {}) as Partial<AdminSaveResult>;
+      return { fields: r.fields ?? [], notified: !!r.notified };
+    },
+    onSuccess: (r) => {
+      if (r.notified) kickTelegramNotifications();
+    },
+    // The tour shows in the admin panel, the catalog and the home page: everything is refetched.
+    onSettled: () => void qc.invalidateQueries(),
+  });
+}
+
+/** admin_save_tour's own errors first, then the form's (they are the same checks). */
+export function moderatorEditErrorMessage(error: unknown): string {
+  const hint = (error as { hint?: string } | null)?.hint ?? "";
+  const own: Record<string, string> = ru.tourEditor.moderator.errors;
+  return own[hint] ?? tourErrorMessage(error);
+}
+
+export type TourModerationEdit = {
+  id: string;
+  tour_id: string;
+  fields: TourEditField[];
+  note: string | null;
+  created_at: string;
+};
+
+/** The organizer's edits by moderation not seen yet (my_tour_moderation_edits), newest first. */
+export function useMyTourModerationEdits() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["organizer", user?.id ?? null, "moderation-edits"],
+    enabled: !!user,
+    queryFn: async (): Promise<TourModerationEdit[]> => {
+      const { data, error } = await untypedSupabase.rpc("my_tour_moderation_edits");
+      if (error) throw error;
+      return (data ?? []) as TourModerationEdit[];
+    },
+  });
+}
+
+/** «Понятно»: the edits of this tour are seen. */
+export function useMarkModerationEditsSeen() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (tourId: string) => {
+      const { error } = await untypedSupabase.rpc("mark_tour_moderation_edits_seen", {
+        _tour_id: tourId,
+      });
+      if (error) throw error;
+    },
+    onSettled: () =>
+      void qc.invalidateQueries({ queryKey: ["organizer", user?.id ?? null, "moderation-edits"] }),
+  });
+}
+
+/** Staff: the edits of a tour by moderation, newest first (the table's own read rule). */
+export function useTourModerationEdits(tourId: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["admin", user?.id ?? null, "tour-edits", tourId],
+    enabled: !!user,
+    queryFn: async (): Promise<(TourModerationEdit & { seen_at: string | null })[]> => {
+      const { data, error } = await untypedSupabase
+        .from("tour_moderation_edits")
+        .select("id, tour_id, fields, note, created_at, seen_at")
+        .eq("tour_id", tourId)
+        .order("created_at", { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return (data ?? []) as (TourModerationEdit & { seen_at: string | null })[];
+    },
+  });
 }
 
 /* ---------------- Photos ---------------- */

@@ -377,7 +377,9 @@ declare
     'admin_set_tour_hidden', 'admin_list_reviews', 'admin_list_review_reports', 'admin_set_review_hidden',
     'admin_dismiss_report', 'admin_list_contests', 'admin_contest_entries', 'admin_contest_comments',
     'admin_moderate_entry', 'admin_moderate_comment', 'admin_resolve_report', 'admin_ban_from_contests',
-    'admin_list_users', 'admin_set_user_status'];
+    'admin_list_users', 'admin_set_user_status',
+    -- Edits an organizer's tour but the price (20261105180000_cc_moderator_edits.sql).
+    'admin_save_tour'];
   -- Answers 0 instead of an error to anyone who is not an admin (the eSIM badge, 0022_cc_esim_functions.sql).
   _silent text[] := array['admin_esim_waiting'];
   _msg text;

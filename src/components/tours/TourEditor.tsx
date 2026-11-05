@@ -24,11 +24,16 @@ import { useAuth } from "@/lib/auth";
 import { useRegions } from "@/lib/organizer";
 import {
   MAX_PHOTOS,
+  editFieldNames,
   emptyDraft,
+  moderatorEditErrorMessage,
   tourErrorMessage,
   uploadTourPhoto,
+  useAdminSaveTour,
   useCategories,
   useLocations,
+  useMarkModerationEditsSeen,
+  useMyTourModerationEdits,
   useSaveTour,
   useSubmitTour,
   type EditableTour,
@@ -56,6 +61,7 @@ export function TourEditor({
   header = true,
   openTelegram = false,
   onTelegramClose,
+  moderator = false,
 }: {
   tour: EditableTour | null;
   /** Error to show on mount (a failed submit right after the first save of a new tour). */
@@ -65,11 +71,19 @@ export function TourEditor({
   /** Open «Подключите Telegram» on mount: a new tour was saved on its way to moderation. */
   openTelegram?: boolean;
   onTelegramClose?: (() => void) | undefined;
+  /**
+   * A moderator or an admin edits the organizer's tour (docs/moderators.md):
+   * admin_save_tour, the price locked, a comment for the organizer, no
+   * moderation buttons.
+   */
+  moderator?: boolean;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const save = useSaveTour();
   const submit = useSubmitTour();
+  const adminSave = useAdminSaveTour();
+  const [note, setNote] = useState("");
   const categories = useCategories();
   const [draft, setDraft] = useState<TourDraft>(tour ?? emptyDraft);
   // «Вокруг света» (docs/world-tours.md): its «Куда едем» shows and is saved.
@@ -81,7 +95,7 @@ export function TourEditor({
   );
 
   const status = tour?.status ?? "draft";
-  const canSubmit = status === "draft" || status === "rejected";
+  const canSubmit = !moderator && (status === "draft" || status === "rejected");
   // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the
   // review. Nothing about it while the tour is being filled in: «Опубликовать» saves the draft
   // and asks for the bot then, in a window that continues the submit once it is connected.
@@ -140,8 +154,39 @@ export function TourEditor({
     }
   };
 
+  /** The moderator's save: what changed is told to the organizer. */
+  const saveAsModerator = async () => {
+    setNotice(null);
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length > 0) {
+      setNotice({ tone: "error", text: Object.values(e)[0]! });
+      return;
+    }
+    if (!tour) return;
+    try {
+      const world = categories.data ? isWorld : null;
+      const r = await adminSave.mutateAsync({ id: tour.id, draft, world, note });
+      if (r.fields.length === 0) {
+        setNotice({ tone: "success", text: t.moderator.nothingChanged });
+        return;
+      }
+      setNote("");
+      setNotice({
+        tone: "success",
+        text: (r.notified ? t.moderator.savedNotified : t.moderator.saved).replace(
+          "{fields}",
+          editFieldNames(r.fields),
+        ),
+      });
+    } catch (err) {
+      setNotice({ tone: "error", text: moderatorEditErrorMessage(err) });
+    }
+  };
+
   const onSave = async (ev: FormEvent) => {
     ev.preventDefault();
+    if (moderator) return saveAsModerator();
     const id = await persist();
     if (!id) return;
     if (!tour) {
@@ -208,7 +253,7 @@ export function TourEditor({
   };
 
   if (!user) return null;
-  const busy = save.isPending || submit.isPending;
+  const busy = save.isPending || submit.isPending || adminSave.isPending;
 
   return (
     <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
@@ -223,7 +268,15 @@ export function TourEditor({
         />
       ) : null}
 
-      {status === "hidden" && tour?.admin_hidden_reason ? (
+      {moderator ? (
+        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
+          {t.moderator.intro}
+        </p>
+      ) : tour ? (
+        <ModerationEditsNotice tourId={tour.id} />
+      ) : null}
+
+      {moderator ? null : status === "hidden" && tour?.admin_hidden_reason ? (
         <FormAlert tone="error">
           {t.hiddenByAdminNote.replace("{reason}", tour.admin_hidden_reason)}
         </FormAlert>
@@ -324,6 +377,8 @@ export function TourEditor({
             value={draft.price_kgs}
             error={errors.price_kgs}
             onChange={(v) => set("price_kgs", v)}
+            // The price is agreed with the organizer: only they change it.
+            {...(moderator ? { disabled: true, hint: t.moderator.priceLocked } : {})}
           />
           <DurationField
             id="tr-duration"
@@ -418,13 +473,25 @@ export function TourEditor({
         )}
       >
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+        {moderator ? (
+          <Field id="tr-moderator-note" label={t.moderator.note} hint={t.moderator.noteHint}>
+            <textarea
+              id="tr-moderator-note"
+              rows={2}
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className={textareaClass}
+            />
+          </Field>
+        ) : null}
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
           <SubmitButton
-            loading={save.isPending && !submit.isPending}
+            loading={(save.isPending && !submit.isPending) || adminSave.isPending}
             disabled={busy}
             className="w-full md:w-auto md:px-6"
           >
-            {tour ? t.saveChanges : t.save}
+            {moderator ? t.moderator.save : tour ? t.saveChanges : t.save}
           </SubmitButton>
           {canSubmit ? (
             <button
@@ -494,6 +561,7 @@ function NumberField({
   value,
   error,
   onChange,
+  disabled = false,
 }: {
   id: string;
   label: string;
@@ -501,6 +569,7 @@ function NumberField({
   value: string;
   error?: string | undefined;
   onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <Field id={id} label={label} hint={hint} error={error}>
@@ -508,12 +577,60 @@ function NumberField({
         id={id}
         inputMode="numeric"
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ""))}
         aria-invalid={!!error}
       />
     </Field>
   );
 }
+
+/**
+ * What moderation changed in the organizer's tour (docs/moderators.md), until
+ * they press «Понятно». Their own next save sends a published tour to review
+ * as always, so they can undo an edit they do not agree with.
+ */
+function ModerationEditsNotice({ tourId }: { tourId: string }) {
+  const edits = useMyTourModerationEdits();
+  const seen = useMarkModerationEditsSeen();
+  const mine = (edits.data ?? []).filter((e) => e.tour_id === tourId);
+  if (mine.length === 0) return null;
+  return (
+    <div
+      role="status"
+      data-testid="moderation-edits"
+      className="flex flex-col gap-2 rounded-[12px] border border-primary/30 bg-primary/5 px-4 py-3 text-[15px] text-foreground"
+    >
+      <p className="font-semibold">{t.moderatorEdits.title}</p>
+      <ul className="flex flex-col gap-1">
+        {mine.slice(0, 3).map((e) => (
+          <li key={e.id}>
+            {t.moderatorEdits.line
+              .replace("{date}", editDate.format(new Date(e.created_at)))
+              .replace("{fields}", editFieldNames(e.fields))}
+            {e.note ? <> {t.moderatorEdits.note.replace("{note}", e.note)}</> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[14px] text-muted-foreground">{t.moderatorEdits.hint}</p>
+      <button
+        type="button"
+        onClick={() => seen.mutate(tourId)}
+        disabled={seen.isPending}
+        className="inline-flex h-10 w-fit items-center rounded-[10px] border border-primary bg-card px-4 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+      >
+        {t.moderatorEdits.ok}
+      </button>
+    </div>
+  );
+}
+
+const editDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 function SelectField({
   id,

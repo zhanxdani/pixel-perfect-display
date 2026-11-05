@@ -2,6 +2,8 @@
 // recipient's language, the same facts as the emails
 // (supabase/functions/booking-emails/templates.ts), a button to the right
 // page. The organizer's «new booking» has «Подтвердить» / «Отклонить».
+// «Модератор поправил тур» (tour_edited, docs/moderators.md): what changed,
+// the moderator's comment, a button to the tour's form.
 
 import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
 
@@ -16,6 +18,7 @@ export type TelegramJob = {
     | "booking_cancelled_by_tourist"
     | "booking_cancelled_by_organizer"
     | "booking_completed"
+    | "tour_edited"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -37,8 +40,25 @@ export type TelegramJob = {
     whatsapp?: string | null;
     telegram?: string | null;
     reason?: string | null;
+    /** tour_edited: the tour, the parts of the form that changed, the comment. */
+    tour_id?: string;
+    fields?: string[];
+    note?: string | null;
   };
 };
+
+/** The parts of the tour's form a moderator's edit names (admin_save_tour). */
+export type TourEditField =
+  | "title"
+  | "short_description"
+  | "description"
+  | "kind"
+  | "places"
+  | "world"
+  | "photos"
+  | "details"
+  | "program"
+  | "lists";
 
 const LOCALE: Record<Lang, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG" };
 
@@ -85,6 +105,22 @@ export const T = {
     booking_completed: (org: string, tour: string) =>
       `🏁 <b>Как прошла поездка?</b>\nПоездка «${tour}» с ${org} отмечена как состоявшаяся. Оставьте отзыв: на это есть 60 дней.`,
     test: "👋 Это тестовое сообщение от Tourricon. Уведомления о заявках будут приходить сюда.",
+    tour_edited: (tour: string, fields: string) =>
+      `✏️ <b>Модератор поправил тур</b>\nВ туре «${tour}» изменено: ${fields}. Цена не менялась.`,
+    note: "Комментарий модератора",
+    openTour: "Открыть тур",
+    fields: {
+      title: "название",
+      short_description: "краткое описание",
+      description: "описание",
+      kind: "вид тура",
+      places: "места",
+      world: "маршрут",
+      photos: "фото",
+      details: "условия",
+      program: "программа по дням",
+      lists: "что входит и что взять",
+    },
     status: {
       accepted: "✅ Подтверждена",
       rejected: "❌ Отклонена",
@@ -119,6 +155,22 @@ export const T = {
     booking_completed: (org: string, tour: string) =>
       `🏁 <b>How was the trip?</b>\nYour trip “${tour}” with ${org} is marked as done. Leave a review: you have 60 days.`,
     test: "👋 This is a test message from Tourricon. Booking updates will arrive here.",
+    tour_edited: (tour: string, fields: string) =>
+      `✏️ <b>A moderator edited your tour</b>\nChanged in “${tour}”: ${fields}. The price is the same.`,
+    note: "The moderator's comment",
+    openTour: "Open the tour",
+    fields: {
+      title: "title",
+      short_description: "short description",
+      description: "description",
+      kind: "tour type",
+      places: "places",
+      world: "route",
+      photos: "photos",
+      details: "details",
+      program: "day-by-day program",
+      lists: "what's included and what to bring",
+    },
     status: {
       accepted: "✅ Accepted",
       rejected: "❌ Declined",
@@ -153,6 +205,22 @@ export const T = {
     booking_completed: (org: string, tour: string) =>
       `🏁 <b>Сапар кандай өттү?</b>\n${org} менен «${tour}» сапарыңыз өттү деп белгиленди. Пикир калтырыңыз: буга 60 күн бар.`,
     test: "👋 Бул Tourricon'дон сыноо билдирүүсү. Өтүнмөлөр тууралуу билдирүүлөр ушул жерге келет.",
+    tour_edited: (tour: string, fields: string) =>
+      `✏️ <b>Модератор туруңузду оңдоду</b>\n«${tour}» турунда өзгөртүлдү: ${fields}. Баасы өзгөргөн жок.`,
+    note: "Модератордун комментарийи",
+    openTour: "Турду ачуу",
+    fields: {
+      title: "аталышы",
+      short_description: "кыскача сүрөттөмөсү",
+      description: "сүрөттөмөсү",
+      kind: "тур түрү",
+      places: "жерлер",
+      world: "маршрут",
+      photos: "сүрөттөр",
+      details: "шарттар",
+      program: "күн боюнча программа",
+      lists: "эмне кирет жана эмне алуу керек",
+    },
     status: {
       accepted: "✅ Ырасталды",
       rejected: "❌ Четке кагылды",
@@ -170,6 +238,9 @@ export const urls = {
   completed: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/completed`,
   tours: (s: string, l: Lang) => `${base(s)}${prefix(l)}/tours`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
+  // The organizer's cabinet is in Russian only.
+  organizerTour: (s: string, id: string) =>
+    `${base(s)}/organizer/tours/${encodeURIComponent(id)}/edit`,
 };
 
 /** callback_data of the organizer's buttons: «b:a:<uuid>» accept, «b:r:<uuid>» reject (≤ 64 bytes). */
@@ -181,6 +252,26 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
   const d = job.data;
   const e = (v: string | number | null | undefined) => escapeHtml(String(v ?? "—"));
   if (job.kind === "test") return { text: t.test };
+  if (job.kind === "tour_edited") {
+    const names = (d.fields ?? [])
+      .map((f) => t.fields[f as TourEditField])
+      .filter(Boolean)
+      .join(", ");
+    const lines = [t.tour_edited(e(d.tour_title), names || "—")];
+    if (d.note) lines.push("", `${t.note}: ${e(d.note)}`);
+    return {
+      text: lines.join("\n"),
+      ...(d.tour_id
+        ? {
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: t.openTour, url: urls.organizerTour(job.site_url, d.tour_id) }],
+              ],
+            },
+          }
+        : {}),
+    };
+  }
   const tour = e(d.tour_title);
   const org = e(d.organizer_name);
   const tourist = e(d.tourist_name);

@@ -34,7 +34,12 @@ import {
   type OrganizerTour,
 } from "@/lib/organizer";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
-import { tourErrorMessage, useDuplicateTour, useSubmitTour } from "@/lib/tours";
+import {
+  tourErrorMessage,
+  useDuplicateTour,
+  useMyTourModerationEdits,
+  useSubmitTour,
+} from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 
@@ -56,6 +61,9 @@ function ToursPage() {
   const { setHidden, remove } = useTourActions();
   const submit = useSubmitTour();
   const duplicate = useDuplicateTour();
+  // Tours moderation edited since the organizer last looked (docs/moderators.md).
+  const edits = useMyTourModerationEdits();
+  const edited = new Set((edits.data ?? []).map((e) => e.tour_id));
   const navigate = useNavigate();
   const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -163,6 +171,7 @@ function ToursPage() {
                   (duplicate.isPending && duplicate.variables === tour.id)
                 }
                 copying={duplicate.isPending && duplicate.variables === tour.id}
+                edited={edited.has(tour.id)}
                 onCopy={() => copyTour(tour)}
                 onToggle={() => toggle(tour)}
                 onSubmit={() => sendToReview(tour)}
@@ -214,6 +223,7 @@ function TourCard({
   tour,
   busy,
   copying,
+  edited,
   onCopy,
   onToggle,
   onSubmit,
@@ -222,6 +232,8 @@ function TourCard({
   tour: OrganizerTour;
   busy: boolean;
   copying: boolean;
+  /** Moderation edited the tour and the organizer has not seen it yet. */
+  edited: boolean;
   onCopy: () => void;
   onToggle: () => void;
   onSubmit: () => void;
@@ -271,6 +283,15 @@ function TourCard({
           <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
             {t.hiddenByAdmin.replace("{reason}", tour.admin_hidden_reason)}
           </p>
+        ) : null}
+        {edited ? (
+          <Link
+            to="/organizer/tours/$tourId/edit"
+            params={{ tourId: tour.id }}
+            className="rounded-[10px] bg-primary/5 px-3 py-2 text-[14px] font-medium text-primary hover:underline"
+          >
+            {t.moderatorEdited}
+          </Link>
         ) : null}
 
         <div className="mt-auto flex flex-wrap gap-1 border-t border-border pt-3">
