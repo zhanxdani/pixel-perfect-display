@@ -1,13 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FormAlert, FormCard } from "@/components/auth/AuthForm";
 import { WhatsAppFlow, WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { useLang, useT } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
-import { formatPhone, useMyWhatsAppStatus, useUnlinkWhatsApp, whatsappKeys } from "@/lib/whatsapp";
+import {
+  formatPhone,
+  storedWhatsAppRequest,
+  useMyWhatsAppStatus,
+  useUnlinkWhatsApp,
+  whatsappKeys,
+} from "@/lib/whatsapp";
 
 /** «WhatsApp» on the profile page: the linked number, link one, unlink (docs/whatsapp.md). */
 export function WhatsAppSection() {
@@ -20,6 +26,11 @@ export function WhatsAppSection() {
   const unlink = useUnlinkWhatsApp();
   const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Still waiting on a message (the way back from WhatsApp): the step stays open.
+  useEffect(() => {
+    if (storedWhatsAppRequest()?.link) setLinking(true);
+  }, []);
 
   // Not there yet (before the migration): nothing to show.
   if (status.isError) return null;
@@ -35,7 +46,7 @@ export function WhatsAppSection() {
       {s?.linked ? (
         <div className="flex flex-col gap-3">
           <p className="text-[15px] text-foreground">
-            {t.linked.replace("{phone}", formatPhone(s.phone ?? ""))}
+            {s.phone ? t.linked.replace("{phone}", formatPhone(s.phone)) : t.linkedHidden}
           </p>
           {s.whatsapp_only_login ? (
             <p className="text-[14px] text-muted-foreground">{t.unlinkOnly}</p>

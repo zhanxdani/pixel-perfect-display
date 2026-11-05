@@ -353,6 +353,26 @@ export const ru = {
       changePhone: "Изменить номер",
       cancel: "Отмена",
       signingIn: "Входим…",
+      /** The free way in: the person sends us a message with a one-time code. */
+      message: {
+        title: "Отправьте нам сообщение в WhatsApp — и вы войдёте.",
+        titleLink: "Отправьте нам сообщение в WhatsApp — и номер привяжется.",
+        preparing: "Готовим код…",
+        openApp: "Открыть WhatsApp",
+        openWeb: "Открыть WhatsApp Web",
+        scan: "Отсканируйте камерой телефона и отправьте сообщение.",
+        qrLabel: "QR-код: открыть WhatsApp с сообщением для входа",
+        sendThis: "Отправьте сообщение с этим кодом — и вернитесь сюда.",
+        codeLabel: "Код",
+        copy: "Скопировать сообщение",
+        copied: "Скопировано",
+        waiting: "Ждём ваше сообщение…",
+        expiresIn: "код действует ещё {t}",
+        expired: "Код устарел.",
+        newCode: "Получить новый",
+        fallback: "Не получается? Получить код по номеру",
+        back: "← Войти сообщением",
+      },
       errors: {
         invalid_phone:
           "Проверьте номер: нужен код страны, например +996\u00A0555\u00A0123\u00A0456.",
@@ -368,6 +388,8 @@ export const ru = {
         expired: "Код устарел. Запросите новый.",
         other_account: "Этот номер уже привязан к другому аккаунту.",
         blocked: "Аккаунт заблокирован.",
+        privileged_account:
+          "Для этого аккаунта вход через сообщение недоступен — войдите по email, Google или Telegram.",
         unauthorized: "Войдите в аккаунт, чтобы привязать номер.",
         too_many_requests: "Слишком много попыток. Подождите минуту.",
         generic: "Не удалось войти через WhatsApp. Попробуйте ещё раз.",
@@ -376,6 +398,7 @@ export const ru = {
         title: "WhatsApp",
         text: "Входите по коду из WhatsApp, без пароля.",
         linked: "Привязан номер {phone}.",
+        linkedHidden: "WhatsApp подключён (номер скрыт настройками WhatsApp).",
         link: "Привязать WhatsApp",
         linkedToast: "WhatsApp привязан",
         unlink: "Отвязать",

@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2, MessageCircle } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
 import { accountPath } from "@/components/account/paths";
 import { useLang, useT, type Dict } from "@/i18n";
@@ -8,20 +8,32 @@ import { cabinetPath, isProfileComplete, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
   finishWhatsApp,
+  forgetWhatsAppRequest,
+  pollWhatsAppMessage,
   startWhatsApp,
+  startWhatsAppMessage,
+  storedWhatsAppRequest,
   verifyWhatsApp,
   type WhatsAppIntentMode,
+  type WhatsAppMessageRequest,
+  type WhatsAppVerify,
 } from "@/lib/whatsapp";
 
 /** WhatsApp's green, darkened for white text (4.6:1). */
 const WA_GREEN = "#128C7E";
 
+// The QR code (uqr) is loaded only for the desktop view.
+const WhatsAppQr = lazy(() =>
+  import("@/components/auth/WhatsAppQr").then((m) => ({ default: m.WhatsAppQr })),
+);
+
 /**
  * «Войти через WhatsApp» (docs/whatsapp.md): the same size and look as the
- * Google and Telegram buttons; a tap opens the number and the code right here.
- * `onSigningIn` is called just before the session appears: the page stops its
- * own «signed in → go» redirect, this component decides where to go (the
- * profile form first for a new account).
+ * Google and Telegram buttons; a tap opens the steps right here. Opens by
+ * itself when this tab is still waiting on a message (the way back from the
+ * WhatsApp app, a reload). `onSigningIn` is called just before the session
+ * appears: the page stops its own «signed in → go» redirect, this component
+ * decides where to go (the profile form first for a new account).
  */
 export function WhatsAppButton({
   label,
@@ -37,6 +49,10 @@ export function WhatsAppButton({
   onSigningIn?: (on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const stored = storedWhatsAppRequest();
+    if (stored && !stored.link) setOpen(true);
+  }, []);
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       {open ? (
@@ -75,12 +91,19 @@ export function WhatsAppLogo({ className = "h-5 w-5" }: { className?: string }) 
   );
 }
 
-type Step = { kind: "phone" } | { kind: "code"; id: string; phone: string; resendAt: number };
+type Step =
+  | { kind: "message"; request: WhatsAppMessageRequest | null; codeLogin: boolean }
+  | { kind: "phone" }
+  | { kind: "code"; id: string; phone: string; resendAt: number };
+
+/** The message step: waiting for the message, the code is too old, or something went wrong. */
+type Waiting = "starting" | "waiting" | "expired" | "failed";
 
 /**
- * The number, then the code. `link`: the signed-in person adds the number to
- * their account (`onLinked`); otherwise it signs in, and a new number makes an
- * account.
+ * The message first (the person sends us a one-time code from their own
+ * WhatsApp), the number and a code as the fallback. `link`: the signed-in
+ * person adds WhatsApp to their account (`onLinked`); otherwise it signs in,
+ * and a new WhatsApp makes an account.
  */
 export function WhatsAppFlow({
   link = false,
@@ -102,7 +125,8 @@ export function WhatsAppFlow({
   const t = dict.auth.whatsapp;
   const navigate = useNavigate();
   const { user, profile, loading } = useAuth();
-  const [step, setStep] = useState<Step>({ kind: "phone" });
+  const [step, setStep] = useState<Step>({ kind: "message", request: null, codeLogin: false });
+  const [waiting, setWaiting] = useState<Waiting>("starting");
   const [phone, setPhone] = useState("+996 ");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -114,9 +138,9 @@ export function WhatsAppFlow({
   const went = useRef(false);
   const codeInput = useRef<HTMLInputElement>(null);
 
-  // The resend countdown.
+  // The clock for the countdowns.
   useEffect(() => {
-    if (step.kind !== "code") return;
+    if (step.kind === "phone") return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [step.kind]);
@@ -138,6 +162,119 @@ export function WhatsAppFlow({
     }
     void navigate({ href: after, replace: true });
   }, [signedIn, loading, user, profile, navigate, lang]);
+
+  /** The outcome of a code or a message: the session, the link, or an error. */
+  const finish = useCallback(
+    async (r: WhatsAppVerify) => {
+      if (r.status === "error") {
+        setBusy(false);
+        setError(errorText(r.code, t, { attemptsLeft: r.attemptsLeft }));
+        return false;
+      }
+      if (r.status === "linked") {
+        setBusy(false);
+        onLinked?.();
+        return true;
+      }
+      // The page holds its own redirect while the session appears.
+      onSigningIn?.(true);
+      const ok = await finishWhatsApp(r.tokenHash);
+      if (!ok) {
+        onSigningIn?.(false);
+        setBusy(false);
+        setError(t.errors.expired);
+        return false;
+      }
+      setSignedIn({ role: r.role, ...(r.next ? { next: r.next } : {}) });
+      return true;
+    },
+    [onLinked, onSigningIn, t],
+  );
+
+  /* ---------------- the message ---------------- */
+
+  const startMessage = useCallback(async () => {
+    setError(null);
+    setWaiting("starting");
+    const r = await startWhatsAppMessage({ link, ...(mode ? { mode } : {}), redirect, lang });
+    if (r.status === "error") {
+      if (r.code === "not_configured" && r.codeLogin) {
+        // No message login yet: straight to the number and the code.
+        setStep({ kind: "phone" });
+        return;
+      }
+      setStep({ kind: "message", request: null, codeLogin: r.codeLogin });
+      setWaiting("failed");
+      setError(errorText(r.code, t, {}));
+      return;
+    }
+    setStep({ kind: "message", request: r.request, codeLogin: r.codeLogin });
+    setWaiting("waiting");
+    setNow(Date.now());
+  }, [link, mode, redirect, lang, t]);
+
+  // On open: the request this tab already waits on, or a new one.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const stored = storedWhatsAppRequest();
+    if (stored && stored.link === link) {
+      setStep({ kind: "message", request: stored, codeLogin: true });
+      setWaiting("waiting");
+      return;
+    }
+    void startMessage();
+  }, [link, startMessage]);
+
+  // Polling: every 2 s while the tab is visible, at once when the person
+  // comes back from WhatsApp (the tab shown again, the window focused).
+  const request = step.kind === "message" ? step.request : null;
+  useEffect(() => {
+    if (!request || waiting !== "waiting") return;
+    let stopped = false;
+    let inFlight = false;
+    const tick = async () => {
+      if (stopped || inFlight || document.hidden) return;
+      if (Date.now() > request.expiresAt) {
+        stopped = true;
+        forgetWhatsAppRequest();
+        setWaiting("expired");
+        return;
+      }
+      inFlight = true;
+      const r = await pollWhatsAppMessage(request);
+      inFlight = false;
+      if (stopped || r.status === "pending") return;
+      stopped = true;
+      forgetWhatsAppRequest();
+      if (r.status === "error") {
+        setWaiting(r.code === "expired" ? "expired" : "failed");
+        if (r.code !== "expired") setError(errorText(r.code, t, {}));
+        return;
+      }
+      setBusy(true);
+      if (!(await finish(r))) setWaiting("failed");
+    };
+    const timer = window.setInterval(() => void tick(), 2000);
+    const wake = () => void tick();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    void tick();
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+    };
+  }, [request, waiting, finish, t]);
+
+  const cancel = () => {
+    forgetWhatsAppRequest();
+    onCancel?.();
+  };
+
+  /* ---------------- the number and the code ---------------- */
 
   const send = async () => {
     setError(null);
@@ -175,35 +312,41 @@ export function WhatsAppFlow({
     setError(null);
     setBusy(true);
     const r = await verifyWhatsApp(step.id, digits);
-    if (r.status === "error") {
-      setBusy(false);
-      setError(errorText(r.code, t, { attemptsLeft: r.attemptsLeft }));
-      if (r.code === "expired" || r.code === "too_many_attempts") setCode("");
-      return;
-    }
-    if (r.status === "linked") {
-      setBusy(false);
-      onLinked?.();
-      return;
-    }
-    // The page holds its own redirect while the session appears.
-    onSigningIn?.(true);
-    const ok = await finishWhatsApp(r.tokenHash);
-    if (!ok) {
-      onSigningIn?.(false);
-      setBusy(false);
-      setError(t.errors.expired);
-      return;
-    }
-    setSignedIn({ role: r.role, ...(r.next ? { next: r.next } : {}) });
+    const ok = await finish(r);
+    if (!ok && r.status === "error" && (r.code === "expired" || r.code === "too_many_attempts"))
+      setCode("");
   };
 
-  if (signedIn) {
+  if (signedIn || (busy && step.kind === "message")) {
     return (
       <p className="flex items-center gap-2 text-[15px] text-muted-foreground" role="status">
         <Loader2 className="h-4 w-4 animate-spin" />
         {t.signingIn}
       </p>
+    );
+  }
+
+  if (step.kind === "message") {
+    return (
+      <MessageStep
+        link={link}
+        request={step.request}
+        waiting={waiting}
+        error={error}
+        now={now}
+        t={t}
+        onRestart={() => void startMessage()}
+        onFallback={
+          step.codeLogin
+            ? () => {
+                forgetWhatsAppRequest();
+                setError(null);
+                setStep({ kind: "phone" });
+              }
+            : undefined
+        }
+        onCancel={onCancel ? cancel : undefined}
+      />
     );
   }
 
@@ -240,13 +383,23 @@ export function WhatsAppFlow({
           {onCancel ? (
             <button
               type="button"
-              onClick={onCancel}
+              onClick={cancel}
               className="inline-flex h-11 items-center rounded-[12px] px-4 text-[15px] font-semibold text-muted-foreground hover:bg-secondary"
             >
               {t.cancel}
             </button>
           ) : null}
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            void startMessage();
+          }}
+          className="w-fit text-[14px] font-semibold text-muted-foreground hover:text-foreground"
+        >
+          {t.message.back}
+        </button>
       </form>
     );
   }
@@ -308,6 +461,203 @@ export function WhatsAppFlow({
       </div>
     </form>
   );
+}
+
+/** A phone or a tablet: a coarse pointer, or a narrow screen. The desktop gets the QR code. */
+function useDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    setDesktop(!coarse && window.innerWidth >= 768);
+  }, []);
+  return desktop;
+}
+
+/**
+ * «Откройте WhatsApp и отправьте сообщение»: the button (a phone) or the QR
+ * code (a desktop), the code to copy, the countdown, the way to the fallback.
+ */
+function MessageStep({
+  link,
+  request,
+  waiting,
+  error,
+  now,
+  t,
+  onRestart,
+  onFallback,
+  onCancel,
+}: {
+  link: boolean;
+  request: WhatsAppMessageRequest | null;
+  waiting: Waiting;
+  error: string | null;
+  now: number;
+  t: Dict["auth"]["whatsapp"];
+  onRestart: () => void;
+  onFallback: (() => void) | undefined;
+  onCancel: (() => void) | undefined;
+}) {
+  const desktop = useDesktop();
+  const m = t.message;
+  const [copied, setCopied] = useState(false);
+  const left = request ? Math.max(0, Math.ceil((request.expiresAt - now) / 1000)) : 0;
+  const copy = async () => {
+    if (!request) return;
+    try {
+      await navigator.clipboard.writeText(request.text || request.code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard (an old browser): the code is selectable anyway.
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="whatsapp-message">
+      <p className="text-[15px] font-semibold text-foreground">{link ? m.titleLink : m.title}</p>
+      {error ? <FormAlert>{error}</FormAlert> : null}
+
+      {waiting === "starting" ? (
+        <p className="flex items-center gap-2 text-[15px] text-muted-foreground" role="status">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {m.preparing}
+        </p>
+      ) : null}
+
+      {request && (waiting === "waiting" || waiting === "expired") ? (
+        <div className={cn("flex gap-4", desktop ? "flex-row items-start" : "flex-col")}>
+          {desktop ? (
+            <Suspense
+              fallback={
+                <div className="h-[184px] w-[184px] shrink-0 rounded-[12px] bg-secondary" />
+              }
+            >
+              <WhatsAppQr value={request.waLink} label={m.qrLabel} />
+            </Suspense>
+          ) : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            {desktop ? (
+              <>
+                <p className="text-[15px] text-foreground">{m.scan}</p>
+                <a
+                  href={request.waLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
+                >
+                  {m.openWeb}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  href={request.waLink}
+                  onClick={(e) => {
+                    // The same tab: the app takes over, this page keeps waiting.
+                    e.preventDefault();
+                    window.location.href = request.waLink;
+                  }}
+                  className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] px-5 text-[16px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
+                  style={{ backgroundColor: WA_GREEN }}
+                  data-testid="whatsapp-open"
+                >
+                  <MessageCircle className="h-5 w-5" strokeWidth={2.5} aria-hidden />
+                  {m.openApp}
+                </a>
+                <p className="text-[14px] text-muted-foreground">{m.sendThis}</p>
+              </>
+            )}
+            <div className="flex items-center gap-2">
+              <span className="text-[14px] text-muted-foreground">{m.codeLabel}</span>
+              <code
+                className="select-all rounded-[8px] bg-secondary px-2.5 py-1 font-mono text-[18px] font-semibold tracking-[0.08em] text-foreground"
+                data-testid="whatsapp-message-code"
+              >
+                {request.code}
+              </code>
+              <button
+                type="button"
+                onClick={() => void copy()}
+                aria-label={copied ? m.copied : m.copy}
+                title={copied ? m.copied : m.copy}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
+              >
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </button>
+              {copied ? (
+                <span className="text-[13px] text-muted-foreground">{m.copied}</span>
+              ) : null}
+            </div>
+            {waiting === "waiting" ? (
+              <p
+                className="flex items-center gap-2 text-[14px] text-muted-foreground"
+                role="status"
+              >
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                <span>
+                  {m.waiting} · {m.expiresIn.replace("{t}", formatLeft(left))}
+                </span>
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {waiting === "expired" ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[15px] text-foreground" role="status">
+            {m.expired}
+          </span>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="inline-flex h-10 items-center rounded-[12px] px-4 text-[15px] font-semibold text-white"
+            style={{ backgroundColor: WA_GREEN }}
+          >
+            {m.newCode}
+          </button>
+        </div>
+      ) : null}
+      {waiting === "failed" ? (
+        <button
+          type="button"
+          onClick={onRestart}
+          className="inline-flex h-10 w-fit items-center rounded-[12px] px-4 text-[15px] font-semibold text-white"
+          style={{ backgroundColor: WA_GREEN }}
+        >
+          {m.newCode}
+        </button>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]">
+        {onFallback ? (
+          <button
+            type="button"
+            onClick={onFallback}
+            className="font-semibold text-primary hover:underline"
+          >
+            {m.fallback}
+          </button>
+        ) : null}
+        {onCancel ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="font-semibold text-muted-foreground hover:text-foreground"
+          >
+            {t.cancel}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** 9:58 */
+function formatLeft(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 function errorText(
