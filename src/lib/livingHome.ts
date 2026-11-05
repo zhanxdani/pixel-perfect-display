@@ -3,14 +3,25 @@ import { useEffect } from "react";
 import { LIVE_MAX_AGE_MS, LIVE_MODE, LIVE_REFETCH_DEBOUNCE_MS } from "@/config/live";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, type SiteLang } from "@/i18n";
-import { carouselKeys, fetchHomeFeed } from "@/lib/carousels";
-import { featuredKey, loadFeatured, type FeaturedRow } from "@/lib/featured";
-import { fetchHomeHero, SITE_MEDIA_BUCKET, type HomeHeroData } from "@/lib/hero";
+import { carouselKeys, fetchHomeFeed, toHomeFeed } from "@/lib/carousels";
+import { featuredKey, loadFeatured, toFeaturedRow, type FeaturedRow } from "@/lib/featured";
+import {
+  DEFAULT_HERO,
+  fetchHomeHero,
+  heroFromSettings,
+  SITE_MEDIA_BUCKET,
+  type HomeHeroData,
+} from "@/lib/hero";
 import { SITE_PHOTO_WIDTHS, sitePhotoCopies } from "@/lib/images";
 import { loaderRead } from "@/lib/loaderRead";
-import { fetchPartnersForHome, type Partner } from "@/lib/partners";
+import { fetchPartnersForHome, toPartners, type Partner } from "@/lib/partners";
 import { serverCached } from "@/lib/serverCache";
-import { loadWorldCollections, type WorldCollection } from "@/lib/world";
+import {
+  loadWorldCollections,
+  toWorldCollections,
+  worldCollectionsKey,
+  type WorldCollection,
+} from "@/lib/world";
 import { untypedSupabase } from "@/lib/tours";
 import type { HomeFeed } from "@/types/carousels";
 import type {
@@ -131,6 +142,12 @@ export async function loadHomePage(
   lang: SiteLang,
   queryClient?: QueryClient,
 ): Promise<HomeLoaderData> {
+  // The server: everything in one read (docs/seo.md, «Ответ сервера»). In the
+  // browser the parts below come from the query cache when they are there.
+  if (typeof window === "undefined" && Date.now() >= atOnceOffUntil) {
+    const page = await loadHomePageAtOnce(lang, queryClient);
+    if (page) return page;
+  }
   const [hero, heroData, partners, feed, featured, collections] = await Promise.all([
     fetchHomeHero(),
     fetchHeroData(lang),
@@ -140,6 +157,75 @@ export async function loadHomePage(
     loadWorldCollections(lang, queryClient),
   ]);
   return { hero, heroData, partners, feed, featured, collections };
+}
+
+type HomePageRow = {
+  hero_settings: Parameters<typeof heroFromSettings>[0];
+  hero_data: HeroData;
+  partners: unknown;
+  feed: unknown;
+  featured: unknown;
+  collections: unknown;
+};
+
+const HOME_PAGE_TIMEOUT_MS = 2500;
+const TIMED_OUT = Symbol("timed out");
+/** After get_home_page failed, this server process reads the parts for a while (before the migration it is not there). */
+const AT_ONCE_RETRY_MS = 5 * 60_000;
+let atOnceOffUntil = 0;
+
+/**
+ * get_home_page: the six parts of the home page in one request (on a freshly
+ * started server process each request to Supabase opens its own connection).
+ * Through the server's short memory, like the parts. Not in 2.5 s: the page
+ * without them (it reads them itself, as when each part was late); a value
+ * coming later is not put into the query cache (src/lib/loaderRead.ts). An
+ * error (no such function before the migration, or a part failing): null —
+ * the loader reads the parts one by one.
+ */
+async function loadHomePageAtOnce(
+  lang: SiteLang,
+  queryClient?: QueryClient,
+): Promise<HomeLoaderData | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let row: HomePageRow | typeof TIMED_OUT;
+  try {
+    row = await Promise.race([
+      serverCached(`home-page:${lang}`, () => rpc<HomePageRow>("get_home_page", { p_lang: lang })),
+      new Promise<typeof TIMED_OUT>((resolve) => {
+        timer = setTimeout(() => resolve(TIMED_OUT), HOME_PAGE_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    atOnceOffUntil = Date.now() + AT_ONCE_RETRY_MS;
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (row === TIMED_OUT) {
+    return {
+      hero: DEFAULT_HERO,
+      heroData: { media: null, categories: [], fallback: true },
+      partners: null,
+      feed: null,
+      featured: null,
+      collections: null,
+    };
+  }
+  const feed = toHomeFeed(row.feed);
+  const featured = toFeaturedRow(row.featured);
+  const collections = toWorldCollections(row.collections);
+  queryClient?.setQueryData(carouselKeys.homeFeedIn(lang), feed);
+  queryClient?.setQueryData(featuredKey, featured);
+  queryClient?.setQueryData(worldCollectionsKey(lang), collections);
+  return {
+    hero: heroFromSettings(row.hero_settings),
+    heroData: row.hero_data,
+    partners: toPartners(row.partners),
+    feed,
+    featured,
+    collections,
+  };
 }
 
 /**

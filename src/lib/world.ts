@@ -465,6 +465,11 @@ export const worldCollectionsKey = (lang: SiteLang) => ["world-collections", lan
 export async function fetchWorldCollections(lang: SiteLang): Promise<WorldCollection[]> {
   const { data, error } = await db.rpc("get_world_collections", { p_lang: lang });
   if (error) throw error;
+  return toWorldCollections(data);
+}
+
+/** get_world_collections' JSON with numbers as numbers (also from get_home_page). */
+export function toWorldCollections(data: unknown): WorldCollection[] {
   return ((data ?? []) as WorldCollection[]).map((c) => ({
     ...c,
     tours_count: Number(c.tours_count ?? 0),

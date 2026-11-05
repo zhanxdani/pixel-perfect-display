@@ -36,6 +36,11 @@ export async function fetchHomeFeed(lang: SiteLang = "ru"): Promise<HomeFeed> {
       ? await untypedSupabase.rpc("get_home_feed")
       : await untypedSupabase.rpc("get_home_feed", { p_lang: lang });
   if (error) throw error;
+  return toHomeFeed(data);
+}
+
+/** get_home_feed's JSON in the page's shape (also from get_home_page). */
+export function toHomeFeed(data: unknown): HomeFeed {
   const feed = (data ?? {}) as Partial<HomeFeed>;
   return {
     sections: (feed.sections ?? []).map((s) => ({
