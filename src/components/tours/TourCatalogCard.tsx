@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, Flame, MapPin, Plane, Sparkles, Star, Users } from "lucide-react";
+import { Clock, Flame, MapPin, Plane, Sparkles, Star, ThumbsUp, Users } from "lucide-react";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { useFeatured } from "@/lib/featured";
@@ -56,7 +56,10 @@ export function TourCatalogCard({
   const lang = useLang();
   const dict = useT();
   const t = dict.catalog;
-  const topPick = useFeatured().topTours.has(tour.id);
+  const featured = useFeatured();
+  const topPick = featured.topTours.has(tour.id);
+  // 👍 of the tour (docs/top-picks.md, «👍 и Популярное»).
+  const likes = featured.likes.get(tour.id) ?? 0;
   const abroad = worldPlace(tour.world, dict.world.moreCountries);
   const place = abroad?.text ?? tour.location_names.join(", ");
   const row = phone === "row";
@@ -204,6 +207,19 @@ export function TourCatalogCard({
             </span>
           ) : row ? (
             <span className="font-semibold text-primary sm:hidden">{t.newTour}</span>
+          ) : null}
+          {likes > 0 ? (
+            <span
+              className="inline-flex items-center gap-1"
+              aria-label={dict.likes.count.replace("{n}", formatNumberIn(lang, likes))}
+              data-testid="card-likes"
+            >
+              <ThumbsUp
+                className={cn("h-4 w-4", small && "max-sm:h-3.5 max-sm:w-3.5")}
+                aria-hidden
+              />
+              <span aria-hidden>{formatNumberIn(lang, likes)}</span>
+            </span>
           ) : null}
           {row ? (
             // On a phone row the format badge is not on the photo: it is here.

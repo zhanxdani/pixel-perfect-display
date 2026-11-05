@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Flame, Loader2, X } from "lucide-react";
+import { Flame, Loader2, ThumbsUp, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AdminPageHeader,
@@ -128,11 +128,13 @@ function FeaturedAdminPage() {
                     <th className={cn(table.th, "text-right")}>{t.popular.views}</th>
                     <th className={cn(table.th, "text-right")}>{t.popular.clicks}</th>
                     <th className={cn(table.th, "text-right")}>{t.popular.requests}</th>
+                    <th className={cn(table.th, "text-right")}>{t.popular.likes}</th>
+                    <th className={cn(table.th, "text-right")}>{t.popular.score}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.popular.length === 0 ? (
-                    <TableMessage colSpan={4}>{t.popular.none}</TableMessage>
+                    <TableMessage colSpan={6}>{t.popular.none}</TableMessage>
                   ) : (
                     data.popular.map((p) => (
                       <tr key={p.id} className={table.row} data-testid="popular-row">
@@ -145,10 +147,15 @@ function FeaturedAdminPage() {
                             {p.title}
                           </Link>
                           {p.is_top_pick ? <TopMark /> : null}
+                          {p.is_popular ? <PopularMark /> : null}
                         </td>
                         <td className={cn(table.td, "text-right tabular-nums")}>{p.views}</td>
                         <td className={cn(table.td, "text-right tabular-nums")}>{p.clicks}</td>
                         <td className={cn(table.td, "text-right tabular-nums")}>{p.requests}</td>
+                        <td className={cn(table.td, "text-right tabular-nums")}>{p.likes ?? 0}</td>
+                        <td className={cn(table.td, "text-right font-semibold tabular-nums")}>
+                          {formatScore(p.score)}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -284,6 +291,19 @@ function TopTourRow({ tour }: { tour: StaffTopTour }) {
     </tr>
   );
 }
+
+/** «Популярное» by the score (docs/top-picks.md, «👍 и Популярное»). */
+function PopularMark() {
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 align-middle text-[12px] font-bold text-primary-foreground">
+      <ThumbsUp className="h-3 w-3" aria-hidden />
+      {t.popular.popular}
+    </span>
+  );
+}
+
+const scoreFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
+const formatScore = (n: number | null | undefined) => scoreFormat.format(Number(n ?? 0));
 
 /** The site's orange mark, small: #16191C on #F97316. */
 function TopMark({ label = t.popular.topPick }: { label?: string }) {
