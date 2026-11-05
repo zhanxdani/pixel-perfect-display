@@ -23,6 +23,7 @@ The Services are intended for people over 18. We do not knowingly collect childr
 • Google sign-in: the name, email address and profile photo that Google passes to us. We never receive your Google password.
 • Telegram sign-in: your Telegram user ID, first and last name, username, profile photo and, only if you allow it, your phone number. We do not receive your contacts, chats or other Telegram data. If you have no email address, we create a technical one of the form tg<id>@users.tourricon.app; no email is sent to it.
 • Telegram bot: the chat ID with the bot, whether it is connected and your notification settings, your answers to the bot's buttons (accept or reject a request, the reason for a rejection).
+• WhatsApp sign-in: the phone number we send a one-time code to and the time of the sign-in. The code is kept only as an irreversible hash for no longer than two days and works for 10 minutes; to prevent abuse we keep a hash of the IP address the code was asked from. If the account has no email address, we create a service address like wa<number>@users.tourricon.app; no emails go to it.
 • Organizer profile: company or personal name, type (private guide or company), region and city, description, logo, phone, WhatsApp, Telegram, website and social links, tours with their descriptions, photos, prices and dates.
 • Booking requests: contact name and phone, optionally an email, the desired date, the number of participants, a comment, the request status and the cancellation reason.
 • Reviews: the rating, the review text, the organizer's reply, reports about reviews.
@@ -58,6 +59,7 @@ Processors who handle data on our behalf and only as far as needed:
 • Cloudflare — content delivery network and site protection; sees the IP address and requests.
 • Resend — email delivery (email confirmation, requests, eSIM orders, contests). United States.
 • Telegram Messenger Inc. — Telegram sign-in and the bot's messages; processes data under its own policy.
+• Meta Platforms Ireland Ltd. (WhatsApp Business) — sending the sign-in code to WhatsApp: receives the phone number and the message with the code; processes data under its own policy.
 • Google LLC — Google sign-in; processes data under its own policy.
 • TransitPay — the eSIM provider: receives the chosen plan and the order number, issues the eSIM and keeps its records; your phone number and name are not passed to it.
 • PostHog (servers in the EU) — site usage analytics, only once enabled; see section 7.

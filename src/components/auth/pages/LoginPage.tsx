@@ -14,6 +14,7 @@ import {
 } from "@/components/auth/AuthForm";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { TelegramButton } from "@/components/auth/TelegramButton";
+import { WhatsAppButton } from "@/components/auth/WhatsAppSignIn";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { supabase } from "@/integrations/supabase/client";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -38,6 +39,8 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Signing in with WhatsApp: its form decides where to go (the profile form for a new account).
+  const [viaWhatsApp, setViaWhatsApp] = useState(false);
 
   // Opened from the signup confirmation link (captured before the client
   // strips the auth params from the URL).
@@ -56,7 +59,7 @@ export function LoginPage() {
   // Signed in (right now, earlier, or via the email confirmation link) —
   // go back where the user came from, or to their cabinet.
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !user || viaWhatsApp) return;
     if (redirect) {
       void navigate({ href: redirect, replace: true });
     } else if (fromConfirm && profile) {
@@ -70,7 +73,7 @@ export function LoginPage() {
     } else {
       void navigate({ to: routeTo(lang, "/"), replace: true });
     }
-  }, [authLoading, user, profile, redirect, navigate, fromConfirm, lang]);
+  }, [authLoading, user, profile, redirect, navigate, fromConfirm, lang, viaWhatsApp]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,6 +101,12 @@ export function LoginPage() {
     <AuthLayout title={dict.auth.login.title} subtitle={dict.auth.login.subtitle}>
       <FormCard>
         <TelegramButton label={dict.auth.telegram.login} redirect={redirect} className="mb-3" />
+        <WhatsAppButton
+          label={dict.auth.whatsapp.login}
+          redirect={redirect}
+          onSigningIn={setViaWhatsApp}
+          className="mb-3"
+        />
         <GoogleButton label={dict.auth.google.login} redirect={redirect} className="mb-5" />
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
           {formError ? (

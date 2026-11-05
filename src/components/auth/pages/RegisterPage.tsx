@@ -15,6 +15,7 @@ import {
 } from "@/components/auth/AuthForm";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { TelegramButton } from "@/components/auth/TelegramButton";
+import { WhatsAppButton } from "@/components/auth/WhatsAppSignIn";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +51,8 @@ export function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Signing in with WhatsApp: its form decides where to go (the profile form for a new account).
+  const [viaWhatsApp, setViaWhatsApp] = useState(false);
 
   useEffect(() => {
     if (search.role) setRole(search.role);
@@ -57,13 +60,13 @@ export function RegisterPage() {
 
   // Already signed in — nothing to register.
   useEffect(() => {
-    if (!authLoading && user && profile && !sentTo) {
+    if (!authLoading && user && profile && !sentTo && !viaWhatsApp) {
       if (search.redirect) void navigate({ href: search.redirect, replace: true });
       else if (role === "organizer" && !profile.organizer_id)
         void navigate({ to: "/organizer/onboarding", replace: true });
       else void navigate({ to: cabinetPath(profile, lang), replace: true });
     }
-  }, [authLoading, user, profile, sentTo, search.redirect, navigate, role, lang]);
+  }, [authLoading, user, profile, sentTo, search.redirect, navigate, role, lang, viaWhatsApp]);
 
   const validate = (): Errors => {
     const next: Errors = {};
@@ -164,6 +167,12 @@ export function RegisterPage() {
             label={dict.auth.telegram.register}
             mode={role}
             redirect={search.redirect}
+          />
+          <WhatsAppButton
+            label={dict.auth.whatsapp.register}
+            mode={role}
+            redirect={search.redirect}
+            onSigningIn={setViaWhatsApp}
           />
           <GoogleButton
             label={dict.auth.google.register}

@@ -33,3 +33,8 @@ verify_jwt = false
 
 [functions.telegram-notify]
 verify_jwt = false
+
+# WhatsApp sign-in (docs/whatsapp.md): /start and /verify are called before
+# there is a session; linking passes the session and the function checks it.
+[functions.whatsapp-auth]
+verify_jwt = false
