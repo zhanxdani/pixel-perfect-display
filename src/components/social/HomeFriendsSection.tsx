@@ -85,7 +85,9 @@ export function HomeFriendsSection() {
                   })}
                 </p>
               ) : null}
-              <SeatsBar taken={trip.taken} seats={trip.seats} />
+              {trip.seats != null && trip.taken != null ? (
+                <SeatsBar taken={trip.taken} seats={trip.seats} />
+              ) : null}
               <div>
                 <button
                   type="button"

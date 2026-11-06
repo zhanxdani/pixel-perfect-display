@@ -234,8 +234,9 @@ export type MyGroupTrip = {
   is_host: boolean;
   tour: SocialTour;
   desired_date: string | null;
-  seats: number;
-  taken: number;
+  /** Null for someone who only asked to join a stranger's trip (the limited view). */
+  seats: number | null;
+  taken: number | null;
   host: Person;
   members: Person[];
   booking_id: string | null;

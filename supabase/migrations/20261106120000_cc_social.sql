@@ -594,9 +594,12 @@ $function$;
 drop policy if exists "group_trips member read" on public.group_trips;
 create policy "group_trips member read" on public.group_trips
   for select to authenticated using (public._my_trip_status(id) in ('joined', 'invited'));
+-- Строки участников: только своя. Остальных сайт видит через get_group_trip и
+-- my_group_trips, где действуют блокировки и правила доступа.
 drop policy if exists "group_trip_members member read" on public.group_trip_members;
-create policy "group_trip_members member read" on public.group_trip_members
-  for select to authenticated using (public._my_trip_status(trip_id) in ('joined', 'invited'));
+drop policy if exists "group_trip_members own read" on public.group_trip_members;
+create policy "group_trip_members own read" on public.group_trip_members
+  for select to authenticated using (user_id = (select auth.uid()));
 
 -- ---------- 3) друзья ----------
 
@@ -860,7 +863,9 @@ begin
   return jsonb_build_object(
     'incoming', coalesce((
       select jsonb_agg(public._person(f.requested_by) || jsonb_build_object(
-          'created_at', f.created_at, 'mutual', public._mutual_count(_uid, f.requested_by))
+          'created_at', f.created_at,
+          'mutual', case when public.can_see(_uid, f.requested_by, public._section_visibility(f.requested_by, 'friends_list'))
+            then public._mutual_count(_uid, f.requested_by) end)
         order by f.created_at desc)
       from public.friendships f
       where (f.user_low = _uid or f.user_high = _uid) and f.status = 'pending' and f.requested_by <> _uid
@@ -1002,9 +1007,18 @@ declare
   _uid uuid := public.assert_active_user();
 begin
   return coalesce((
-    select jsonb_agg(public._person(b.blocked_id) || jsonb_build_object('blocked_at', b.created_at)
+    -- Полное имя и ник — только у открытого профиля, который мне виден; иначе
+    -- одно имя (как в отзывах на странице тура): блокировка не справочник по id.
+    select jsonb_agg(
+        case when pp.status = 'active' and pp.username is not null
+            and not exists (select 1 from public.user_blocks x where x.blocker_id = b.blocked_id and x.blocked_id = _uid)
+          then public._person(b.blocked_id)
+          else jsonb_build_object('id', b.blocked_id, 'name', public._person(b.blocked_id) ->> 'first_name',
+            'first_name', public._person(b.blocked_id) ->> 'first_name') end
+        || jsonb_build_object('blocked_at', b.created_at)
       order by b.created_at desc)
     from public.user_blocks b
+    join public.profiles pp on pp.id = b.blocked_id
     where b.blocker_id = _uid
   ), '[]'::jsonb);
 end
@@ -1330,17 +1344,24 @@ as $function$
               'seats', a.seats,
               'taken', public._trip_taken(a.ref_id),
               'is_host', a.host_id = _owner,
-              'host', public._person(a.host_id),
+              'host', case when acc.blocked then null
+                when acc.has_full then public._person(a.host_id)
+                else jsonb_build_object('first_name', public._person(a.host_id) ->> 'first_name',
+                  'avatar_url', public._person(a.host_id) -> 'avatar_url') end,
               'viewer_status', (select m.status from public.group_trip_members m
                 where m.trip_id = a.ref_id and m.user_id = _viewer),
-              'code', case when _self or (_viewer is not null and (
-                  exists (select 1 from public.group_trip_members m where m.trip_id = a.ref_id and m.user_id = _viewer
-                    and m.status in ('joined', 'invited'))
-                  or public._are_friends(_viewer, a.host_id)))
+              'code', case when acc.has_full and not acc.blocked
                 then (select g.code from public.group_trips g where g.id = a.ref_id) end) end)
           || case when _self then jsonb_build_object('visibility', a.v, 'override', a.override, 'hidden', a.v = 'hidden')
              else '{}'::jsonb end as j
-        from allowed a, rel
+        from allowed a
+        cross join rel
+        cross join lateral (
+          select _viewer is not null and a.host_id is not null and public._blocked_pair(_viewer, a.host_id) as blocked,
+            _self or (_viewer is not null and a.host_id is not null and (
+              exists (select 1 from public.group_trip_members m where m.trip_id = a.ref_id and m.user_id = _viewer
+                and m.status in ('joined', 'invited'))
+              or public._are_friends(_viewer, a.host_id))) as has_full) acc
         order by a.d, a.ref_id
         offset greatest(_offset, 0) limit greatest(_limit, 0)
       ) x), '[]'::jsonb),
@@ -1409,7 +1430,9 @@ as $function$
             select jsonb_build_object('id', g.id, 'code', g.code, 'status', g.status, 'seats', g.seats,
               'taken', public._trip_taken(g.id),
               'viewer_status', (select m.status from public.group_trip_members m where m.trip_id = g.id and m.user_id = _viewer))
-            from public._open_hosted_trip(_owner, p.tour_id) g where g.id is not null) end,
+            from public._open_hosted_trip(_owner, p.tour_id) g
+            where g.id is not null
+              and (_self or public.can_see(_viewer, _owner, public._item_visibility(_owner, 'upcoming', g.id)))) end,
           'my_trip', case when _viewer is not null and not _self then (
             select jsonb_build_object('id', g.id, 'code', g.code, 'status', g.status,
               'owner_status', (select m.status from public.group_trip_members m where m.trip_id = g.id and m.user_id = _owner))
@@ -1544,7 +1567,9 @@ begin
     'preview', coalesce(p_preview, false) and auth.uid() is not distinct from _p.id,
     'relation', public._relation(_viewer, _p.id),
     'friends_since', _since,
-    'mutual', case when _viewer is not null and not _self then public._mutual_count(_viewer, _p.id) end,
+    'mutual', case when _viewer is not null and not _self
+      and public.can_see(_viewer, _p.id, public._section_visibility(_p.id, 'friends_list'))
+      then public._mutual_count(_viewer, _p.id) end,
     'can_add', _viewer is not null and not _self and public._relation(_viewer, _p.id) = 'none'
       and public._may_add(_viewer, _p.id),
     'indexable', public._section_visibility(_p.id, 'completed') = 'everyone',
@@ -2023,6 +2048,13 @@ begin
   returning id, code into _id, _code;
   insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
   values (_id, _uid, 'joined', _host_seats, _uid);
+  -- Своя видимость тура в «Скоро еду» переходит от заявки к поездке (и к событию ленты).
+  if p_from_booking is not null then
+    insert into public.profile_item_visibility (user_id, kind, ref_id, visibility)
+    select v.user_id, v.kind, _id, v.visibility from public.profile_item_visibility v
+    where v.user_id = _uid and v.kind = 'upcoming' and v.ref_id = _b.id
+    on conflict (user_id, kind, ref_id) do nothing;
+  end if;
   insert into public.social_events (actor_id, kind, tour_id, ref_id) values (_uid, 'trip', _tour, _id)
   on conflict (actor_id, kind, ref_id) where ref_id is not null do nothing;
   return jsonb_build_object('id', _id, 'code', _code);
@@ -2202,7 +2234,9 @@ declare
   _range int4range;
   _t public.tours%rowtype;
 begin
+  -- «Хочу с вами» — к другу (docs/social.md); чужому этот тур не виден как поездка.
   if p_owner is null or p_owner = _uid or p_src is null or p_src not in ('trip', 'booking')
+    or not public._are_friends(_uid, p_owner)
     or not public.can_see(_uid, p_owner, public._item_visibility(p_owner, 'upcoming', p_ref_id)) then
     raise exception 'not_found: Поездка не найдена' using errcode = 'P0002', hint = 'not_found';
   end if;
@@ -2245,6 +2279,11 @@ begin
     returning * into _g;
     insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
     values (_g.id, p_owner, 'joined', least(greatest(_b.participants_count, 1), 4), p_owner);
+    -- Своя видимость тура в «Скоро еду» переходит от заявки к поездке.
+    insert into public.profile_item_visibility (user_id, kind, ref_id, visibility)
+    select v.user_id, v.kind, _g.id, v.visibility from public.profile_item_visibility v
+    where v.user_id = p_owner and v.kind = 'upcoming' and v.ref_id = _b.id
+    on conflict (user_id, kind, ref_id) do nothing;
   end if;
   if exists (select 1 from public.group_trip_members m where m.trip_id = _g.id and m.user_id = _uid and m.status = 'joined') then
     return jsonb_build_object('trip_id', _g.id, 'code', _g.code, 'status', 'joined');
@@ -2646,17 +2685,20 @@ begin
         'my_seats', m.seats,
         'is_host', g.host_id = _uid,
         'tour', public._social_tour(g.tour_id, p_lang),
-        'desired_date', case when m.status in ('joined', 'invited') then g.desired_date end,
-        'seats', g.seats,
-        'taken', public._trip_taken(g.id),
-        'host', public._person(g.host_id),
-        'members', (select coalesce(jsonb_agg(public._person(x.user_id) order by x.user_id = g.host_id desc, x.created_at), '[]'::jsonb)
+        'desired_date', case when a.has_full then g.desired_date end,
+        'seats', case when a.has_full then g.seats end,
+        'taken', case when a.has_full then public._trip_taken(g.id) end,
+        'host', case when a.has_full then public._person(g.host_id)
+          else jsonb_build_object('first_name', public._person(g.host_id) ->> 'first_name',
+            'avatar_url', public._person(g.host_id) -> 'avatar_url') end,
+        'members', case when a.has_full then (
+          select coalesce(jsonb_agg(public._person(x.user_id) order by x.user_id = g.host_id desc, x.created_at), '[]'::jsonb)
           from (select mm.user_id, mm.created_at from public.group_trip_members mm
             join public.profiles pp on pp.id = mm.user_id and pp.status = 'active'
             where mm.trip_id = g.id and mm.status = 'joined' and not public._blocked_pair(_uid, mm.user_id)
-            order by mm.user_id = g.host_id desc, mm.created_at limit 5) x),
+            order by mm.user_id = g.host_id desc, mm.created_at limit 5) x) else '[]'::jsonb end,
         'booking_id', case when m.status = 'joined' then g.booking_id end,
-        'booking_status', (select b.status from public.bookings b where b.id = g.booking_id),
+        'booking_status', case when a.has_full then (select b.status from public.bookings b where b.id = g.booking_id) end,
         'bookings', case when g.host_id = _uid then (
           select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'people', b.participants_count, 'status', b.status)
             order by b.created_at), '[]'::jsonb)
@@ -2668,6 +2710,10 @@ begin
       order by case when g.status in ('gathering', 'requested', 'accepted') then 0 else 1 end, g.desired_date, g.created_at)
     from public.group_trips g
     join public.group_trip_members m on m.trip_id = g.id and m.user_id = _uid
+    -- Как в get_group_trip: всё видят собирающий, участники, приглашённые и
+    -- его друзья; кто только попросился по ссылке — тур и имя собирающего.
+    cross join lateral (select g.host_id = _uid or m.status in ('joined', 'invited')
+      or public._are_friends(_uid, g.host_id) as has_full) a
     where m.status in ('joined', 'invited', 'requested')
       and public.is_active_user(g.host_id) and not public._blocked_pair(_uid, g.host_id)
       and (g.status not in ('cancelled', 'rejected') or g.updated_at > now() - interval '30 days')

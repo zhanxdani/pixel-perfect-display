@@ -686,7 +686,7 @@ function UpcomingRow({
         {dict.social.trips.fromBooking}
       </button>
     ) : null;
-  } else if (p.relation !== "anon") {
+  } else if (p.relation === "friend") {
     const st = trip?.viewer_status;
     actionNode =
       st === "joined" && trip?.code ? (

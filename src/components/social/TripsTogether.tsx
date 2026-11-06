@@ -88,7 +88,7 @@ function TripCard({ trip: x }: { trip: MyGroupTrip }) {
           </span>
           <AvatarStack people={x.members} max={4} />
         </div>
-        <SeatsBar taken={x.taken} seats={x.seats} />
+        {x.seats != null && x.taken != null ? <SeatsBar taken={x.taken} seats={x.seats} /> : null}
         {x.my_status === "requested" ? (
           <span className="text-[13px] font-semibold text-muted-foreground">{t.requested}</span>
         ) : null}
@@ -117,7 +117,9 @@ function InvitationRow({ trip: x }: { trip: MyGroupTrip }) {
           {[
             x.tour.title,
             x.desired_date ? formatBookingDate(x.desired_date, lang) : null,
-            t.seats.replace("{taken}", String(x.taken)).replace("{seats}", String(x.seats)),
+            x.seats != null && x.taken != null
+              ? t.seats.replace("{taken}", String(x.taken)).replace("{seats}", String(x.seats))
+              : null,
           ]
             .filter(Boolean)
             .join(" · ")}

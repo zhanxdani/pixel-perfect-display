@@ -708,7 +708,10 @@ select pg_temp.check_error(format($q$select public.want_to_join(%L, 'booking', '
 select pg_temp.act_as(pg_temp.u(2));
 select set_config('cc.join', public.want_to_join(pg_temp.u(1), 'booking', 'c5600000-0000-0000-0000-000000000003') ->> 'trip_id', true);
 select pg_temp.check((select status from public.group_trip_members where trip_id = current_setting('cc.join')::uuid
-    and user_id = pg_temp.u(2)) is null, '4) N asked: N cannot read the trip yet');
+    and user_id = pg_temp.u(2)) = 'requested'
+  and (select count(*) from public.group_trip_members where trip_id = current_setting('cc.join')::uuid) = 1
+  and not exists (select 1 from public.group_trips where id = current_setting('cc.join')::uuid),
+  '4) N asked: N reads only their own row, not the trip yet');
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check((select status from public.group_trips where id = current_setting('cc.join')::uuid) = 'accepted'
   and (select booking_id from public.group_trips where id = current_setting('cc.join')::uuid) = 'c5600000-0000-0000-0000-000000000003',
@@ -898,5 +901,110 @@ select pg_temp.act_as(pg_temp.u(7));
 select pg_temp.check(public.staff_profile_reports() -> 0 #>> '{target,username}' = 'aigerim_kg', '9) staff see the report in /admin/users');
 select public.staff_resolve_profile_report((public.staff_profile_reports() -> 0 ->> 'id')::uuid);
 select pg_temp.check(public.staff_profile_reports() = '[]'::jsonb, '9) resolved');
+
+-- ---------- 10) what the review found: no leaks around trips, blocks and friends ----------
+-- Свои люди, чтобы не зависеть от разделов выше: 1 Хост, 2 Фарид (друг Хоста),
+-- 3 Сергей (друг Фарида, Хосту чужой), 4 без ника, 5 Бека (друг Фарида).
+create function pg_temp.v(_n integer) returns uuid language sql immutable as $$
+  select ('c5f00000-0000-0000-0000-0000000000a' || _n)::uuid
+$$;
+create function pg_temp.pv_trip() returns uuid language sql stable as $$
+  select (current_setting('cc.pv')::jsonb ->> 'id')::uuid
+$$;
+create function pg_temp.pv_code() returns text language sql stable as $$
+  select current_setting('cc.pv')::jsonb ->> 'code'
+$$;
+select pg_temp.act_as_system();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.v(x.n), 'pv-' || x.n || '@social.kg', jsonb_build_object('name', x.name), now()
+from (values (1, 'Хост Хостов'), (2, 'Фарид Другов'), (3, 'Сергей Чужов'), (4, 'Скрытый Человек'),
+  (5, 'Бека Блокин')) x(n, name);
+update public.profiles p set username = x.username, first_name = split_part(p.name, ' ', 1),
+  last_name = split_part(p.name, ' ', 2), social_onboarded_at = now()
+from (values (1, 'pv_host'), (2, 'pv_friend'), (3, 'pv_stranger'), (4, null), (5, 'pv_blocker')) x(n, username)
+where p.id = pg_temp.v(x.n);
+insert into public.friendships (user_low, user_high, requested_by, status, accepted_at)
+select least(pg_temp.v(x.a), pg_temp.v(x.b)), greatest(pg_temp.v(x.a), pg_temp.v(x.b)), pg_temp.v(x.a), 'accepted', now()
+from (values (1, 2), (2, 3), (2, 5)) x(a, b);
+insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, participants_count, status)
+values
+  ('c5f10000-0000-0000-0000-000000000001', pg_temp.t('B'), pg_temp.v(1), 'Хост', '+996555000101', pg_temp.today() + 15, 1, 'new'),
+  ('c5f10000-0000-0000-0000-000000000002', pg_temp.t('A'), pg_temp.v(1), 'Хост', '+996555000101', pg_temp.today() + 16, 1, 'new');
+
+select pg_temp.act_as(pg_temp.v(1));
+select set_config('cc.pv', public.create_group_trip(pg_temp.t('E'), pg_temp.today() + 20)::text, false);
+select public.save_profile_privacy(p_upcoming := 'everyone');
+select public.set_item_visibility('upcoming', 'c5f10000-0000-0000-0000-000000000001', 'friends');
+
+-- my_group_trips: who only asked to join a stranger's trip sees what get_group_trip shows them.
+select pg_temp.act_as(pg_temp.v(3));
+select pg_temp.check(public.trip_link_join(pg_temp.pv_code()) ->> 'status' = 'requested', '10) a stranger asks to join by the link');
+select pg_temp.check((
+    select jsonb_array_length(x -> 'members') = 0 and x -> 'seats' = 'null'::jsonb and x -> 'taken' = 'null'::jsonb
+      and x -> 'desired_date' = 'null'::jsonb and not (x -> 'host' ? 'username') and x #>> '{host,first_name}' = 'Хост'
+    from jsonb_array_elements(public.my_group_trips()) x where (x ->> 'id')::uuid = pg_temp.pv_trip()),
+  '10) my_group_trips for who only asked: the limited view, as in get_group_trip');
+-- «Хочу с вами» — only to a friend, even on an item open to everyone.
+select pg_temp.check_error($$select public.want_to_join(pg_temp.v(1), 'booking', 'c5f10000-0000-0000-0000-000000000002')$$,
+  'not_found', '10) «Хочу с вами» from a stranger: refused');
+
+-- The member rows: everyone reads only their own.
+select pg_temp.act_as(pg_temp.v(2));
+select pg_temp.check(public.trip_link_join(pg_temp.pv_code()) ->> 'status' = 'joined', '10) the host''s friend joins directly');
+select pg_temp.check((select count(*) from public.group_trip_members where trip_id = pg_temp.pv_trip()) = 1,
+  '10) a member reads only their own row of group_trip_members');
+
+-- A trip made from a booking keeps that item's own visibility.
+select set_config('cc.pv2', public.want_to_join(pg_temp.v(1), 'booking', 'c5f10000-0000-0000-0000-000000000001')::text, false);
+select pg_temp.act_as_system();
+select pg_temp.check((select visibility from public.profile_item_visibility where user_id = pg_temp.v(1) and kind = 'upcoming'
+    and ref_id = (current_setting('cc.pv2')::jsonb ->> 'trip_id')::uuid) = 'friends',
+  '10) «Хочу с вами» turns the booking into a trip: the item stays «Друзья»');
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(pg_temp.profile(null, 'pv_host') #> '{sections,upcoming,items}') i
+    where i #>> '{tour,id}' = pg_temp.t('B')::text)
+  and exists (select 1 from jsonb_array_elements(pg_temp.profile(null, 'pv_host') #> '{sections,upcoming,items}') i
+    where i #>> '{tour,id}' = pg_temp.t('A')::text),
+  '10) … so a guest still does not see it in «Скоро еду» (the open booking they do)');
+
+-- «Хочу поехать»: the host's open trip only if that «Скоро еду» item is visible.
+select pg_temp.act_as(pg_temp.v(1));
+select public.set_tour_like(pg_temp.t('E'), true);
+select pg_temp.check((select i #>> '{owner_trip,code}' from jsonb_array_elements(pg_temp.profile(pg_temp.v(2), 'pv_host') #> '{sections,wishlist,items}') i
+    where i #>> '{tour,id}' = pg_temp.t('E')::text) = pg_temp.pv_code(), '10) a friend sees the host''s open trip on a 👍 tour');
+select pg_temp.act_as(pg_temp.v(1));
+select public.set_item_visibility('upcoming', pg_temp.pv_trip(), 'only_me');
+select pg_temp.check((select i -> 'owner_trip' from jsonb_array_elements(pg_temp.profile(pg_temp.v(2), 'pv_host') #> '{sections,wishlist,items}') i
+    where i #>> '{tour,id}' = pg_temp.t('E')::text) = 'null'::jsonb,
+  '10) … not once that trip is «Только я» in «Скоро еду»');
+
+-- «Скоро еду» of a member: nothing about a host who blocked the viewer; a guest gets the first name only.
+select pg_temp.act_as(pg_temp.v(1));
+select public.block_user(pg_temp.v(5));
+select pg_temp.check(not exists (select 1 from pg_temp.strings(pg_temp.profile(pg_temp.v(5), 'pv_friend') -> 'sections') s
+    where s in ('pv_host', 'Хост Хостов', 'Хост', pg_temp.pv_code())),
+  '10) the blocked one sees a friend''s trip without the host who blocked them');
+select pg_temp.act_as(pg_temp.v(2));
+select public.save_profile_privacy(p_upcoming := 'everyone');
+select pg_temp.check((select not (i #> '{trip,host}' ? 'username') and i #>> '{trip,host,first_name}' = 'Хост'
+      and i #> '{trip,code}' = 'null'::jsonb
+    from jsonb_array_elements(pg_temp.profile(null, 'pv_friend') #> '{sections,upcoming,items}') i
+    where i ->> 'src' = 'trip' and (i ->> 'ref_id')::uuid = pg_temp.pv_trip()),
+  '10) a guest sees the trip''s host by first name only, no code');
+
+-- The block list is not a lookup of people by id.
+select pg_temp.act_as(pg_temp.v(1));
+select public.block_user(pg_temp.v(4));
+select pg_temp.check((select x ->> 'name' = 'Скрытый' and not (x ? 'username')
+    from jsonb_array_elements(public.my_blocked_users()) x where (x ->> 'id')::uuid = pg_temp.v(4)),
+  '10) blocking someone without a public profile shows the first name only');
+
+-- Mutual friends follow the other's «Список друзей».
+select public.save_profile_privacy(p_friends_list := 'only_me');
+select pg_temp.check(pg_temp.profile(pg_temp.v(3), 'pv_host') -> 'mutual' = 'null'::jsonb,
+  '10) no mutual friends count when the friends list is hidden');
+select pg_temp.act_as(pg_temp.v(1));
+select public.save_profile_privacy(p_friends_list := 'everyone');
+select pg_temp.check((pg_temp.profile(pg_temp.v(3), 'pv_host') ->> 'mutual')::int = 1,
+  '10) … and one when it is open');
 
 rollback;
