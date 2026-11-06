@@ -4132,6 +4132,7 @@ export type Database = {
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
       _bishkek_today: { Args: never; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
+      _booking_group: { Args: { _booking_id: string }; Returns: Json }
       _change_booking_status: {
         Args: {
           _actor: string
@@ -4140,6 +4141,20 @@ export type Database = {
           reason?: string
         }
         Returns: undefined
+      }
+      _create_booking: {
+        Args: {
+          _uid: string
+          comment: string
+          contact_email: string
+          contact_name: string
+          contact_phone: string
+          desired_date: string
+          group_trip_id?: string
+          participants_count: number
+          tour_id: string
+        }
+        Returns: string
       }
       _friend_ids: { Args: { _uid: string }; Returns: string[] }
       _friends_accepted: {
@@ -4161,6 +4176,28 @@ export type Database = {
       }
       _mutual_count: { Args: { _a: string; _b: string }; Returns: number }
       _my_trip_status: { Args: { _trip_id: string }; Returns: string }
+      _open_hosted_trip: {
+        Args: { _host: string; _tour: string }
+        Returns: {
+          booking_id: string | null
+          code: string
+          created_at: string
+          desired_date: string
+          host_id: string
+          id: string
+          note: string | null
+          seats: number
+          status: string
+          tour_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_trips"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
       _rate_count: {
@@ -4211,10 +4248,94 @@ export type Database = {
         }[]
       }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
+      _tp_completed: {
+        Args: {
+          _lang: string
+          _limit: number
+          _offset: number
+          _owner: string
+          _self: boolean
+          _viewer: string
+        }
+        Returns: Json
+      }
+      _tp_friends: {
+        Args: {
+          _limit: number
+          _offset: number
+          _owner: string
+          _viewer: string
+        }
+        Returns: Json
+      }
+      _tp_reviews: {
+        Args: { _lang: string; _limit: number; _offset: number; _owner: string }
+        Returns: Json
+      }
+      _tp_upcoming: {
+        Args: {
+          _lang: string
+          _limit: number
+          _offset: number
+          _owner: string
+          _self: boolean
+          _viewer: string
+        }
+        Returns: Json
+      }
+      _tp_wishlist: {
+        Args: {
+          _lang: string
+          _limit: number
+          _offset: number
+          _owner: string
+          _self: boolean
+          _viewer: string
+        }
+        Returns: Json
+      }
+      _trip_booked: {
+        Args: { _g: Database["public"]["Tables"]["group_trips"]["Row"] }
+        Returns: number
+      }
       _trip_cover: {
         Args: { _trip_id: string; _user_id: string }
         Returns: undefined
       }
+      _trip_for_host: {
+        Args: { _trip_id: string; _uid: string }
+        Returns: {
+          booking_id: string | null
+          code: string
+          created_at: string
+          desired_date: string
+          host_id: string
+          id: string
+          note: string | null
+          seats: number
+          status: string
+          tour_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "group_trips"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _trip_join: {
+        Args: {
+          _g: Database["public"]["Tables"]["group_trips"]["Row"]
+          _uid: string
+        }
+        Returns: Json
+      }
+      _trip_open: {
+        Args: { _g: Database["public"]["Tables"]["group_trips"]["Row"] }
+        Returns: boolean
+      }
+      _trip_seat_range: { Args: { _tour_id: string }; Returns: unknown }
       _trip_taken: { Args: { _trip_id: string }; Returns: number }
       _vis_rank: { Args: { _v: string }; Returns: number }
       about_bool: {
@@ -4962,6 +5083,16 @@ export type Database = {
         }
         Returns: string
       }
+      create_group_trip: {
+        Args: {
+          p_desired_date?: string
+          p_from_booking?: string
+          p_note?: string
+          p_seats?: number
+          p_tour_id: string
+        }
+        Returns: Json
+      }
       create_review: {
         Args: { booking_id: string; rating: number; text: string }
         Returns: string
@@ -5172,6 +5303,19 @@ export type Database = {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
       }
+      get_traveller_profile: {
+        Args: { p_lang?: string; p_preview?: boolean; p_username: string }
+        Returns: Json
+      }
+      get_traveller_section: {
+        Args: {
+          p_cursor?: string
+          p_lang?: string
+          p_section: string
+          p_username: string
+        }
+        Returns: Json
+      }
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: { Args: never; Returns: Json }
@@ -5198,6 +5342,10 @@ export type Database = {
       i18n_seed_demo_translations: { Args: never; Returns: number }
       instagram_normalize_handle: { Args: { _v: string }; Returns: string }
       instagram_normalize_post_url: { Args: { _v: string }; Returns: string }
+      invite_to_trip: {
+        Args: { p_trip_id: string; p_user_ids: string[] }
+        Returns: number
+      }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
@@ -5333,12 +5481,20 @@ export type Database = {
         }
         Returns: string
       }
+      report_profile: {
+        Args: { p_comment?: string; p_reason: string; p_username: string }
+        Returns: undefined
+      }
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
         Returns: undefined
       }
       respond_friend_request: {
         Args: { accept: boolean; other: string }
+        Returns: Json
+      }
+      respond_trip: {
+        Args: { p_accept: boolean; p_trip_id: string }
         Returns: Json
       }
       save_my_profile: {
@@ -5440,6 +5596,11 @@ export type Database = {
       staff_merge_custom_city: {
         Args: { p_city_id: string; p_country: string; p_name: string }
         Returns: number
+      }
+      staff_profile_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_resolve_profile_report: {
+        Args: { p_id: string }
+        Returns: undefined
       }
       staff_save_activity: { Args: { p_data: Json }; Returns: string }
       staff_save_city: { Args: { p_data: Json }; Returns: string }
@@ -5563,6 +5724,7 @@ export type Database = {
         Args: { p_kind: string; p_tour_id: string }
         Returns: undefined
       }
+      trip_link_join: { Args: { p_code: string }; Returns: Json }
       tutorial_text: {
         Args: { _data: Json; _key: string; _max: number }
         Returns: string
@@ -5589,6 +5751,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      update_group_trip: {
+        Args: {
+          p_desired_date?: string
+          p_note?: string
+          p_seats?: number
+          p_trip_id: string
+        }
+        Returns: undefined
+      }
       update_review: {
         Args: { rating: number; review_id: string; text: string }
         Returns: undefined
@@ -5603,6 +5774,10 @@ export type Database = {
       }
       username_available: { Args: { _username: string }; Returns: boolean }
       username_normalize: { Args: { _username: string }; Returns: string }
+      want_to_join: {
+        Args: { p_owner: string; p_ref_id: string; p_src: string }
+        Returns: Json
+      }
       whatsapp_code_check: {
         Args: { p_code_hash: string; p_id: string }
         Returns: Json

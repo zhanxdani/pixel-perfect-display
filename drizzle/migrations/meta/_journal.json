@@ -253,6 +253,13 @@
       "when": 1793963709556,
       "tag": "0035_cc_social_part1",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793963872609,
+      "tag": "0036_cc_social_part2",
+      "breakpoints": true
     }
   ]
 }
