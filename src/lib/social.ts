@@ -401,6 +401,23 @@ export function useSocialCounts() {
   });
 }
 
+/**
+ * For a guest: whether the database has the social functions at all
+ * (get_group_trip answers not_found, not «no such function»). One call a
+ * session; only the tour page's «Поехать с друзьями» asks.
+ */
+export function useSocialInstalled(enabled: boolean) {
+  return useQuery({
+    queryKey: ["social", "installed"],
+    enabled,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { error } = await untypedSupabase.rpc("get_group_trip", { p_code: "", p_lang: "ru" });
+      return !error || /^not_found/.test(error.message ?? "");
+    },
+  });
+}
+
 /** Social features are on for this person (migration applied, signed in, active). */
 export function useSocialOn() {
   return !!useSocialCounts().data;

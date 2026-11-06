@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CircleCheck, MailWarning } from "lucide-react";
+import { CircleCheck, MailWarning, UsersRound } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
@@ -14,6 +14,7 @@ import {
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
+import { useSocialInstalled, useSocialOn } from "@/lib/social";
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
 
@@ -26,6 +27,10 @@ const secondaryButton =
 // loads for signed-in tourists only, once the page is up (docs/seo.md, «Скорость»).
 const loadBookingSheet = () => import("@/components/booking/BookingSheet");
 const BookingSheet = lazy(() => loadBookingSheet().then((m) => ({ default: m.BookingSheet })));
+// «Поехать с друзьями» (docs/social.md): the trip form with its calendar, on demand.
+const CreateTripSheet = lazy(() =>
+  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
+);
 
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
@@ -36,6 +41,9 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const href = useRouterState({ select: (s) => s.location.href });
   const [guestOpen, setGuestOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false);
+  const socialOn = useSocialOn();
+  const socialInstalled = useSocialInstalled(!loading && !user).data;
 
   // Any signed-in account can book — except on its own tours.
   const isOwnTour = !!profile?.organizer_id && profile.organizer_id === tour.organizer?.id;
@@ -134,6 +142,24 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
       </div>
       {action}
+      {/* «Поехать с друзьями»: one request for the whole group (docs/social.md).
+          A guest signs in first and comes back here. */}
+      {!loading && !isOwnTour && (user ? socialOn && isTourist : socialInstalled) ? (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            className={secondaryButton}
+            data-testid="go-with-friends"
+            onClick={() => (user ? setTripOpen(true) : setGuestOpen(true))}
+          >
+            <UsersRound className="mr-2 h-5 w-5" aria-hidden />
+            {dict.social.tour.withFriends}
+          </button>
+          <p className="text-center text-[13px] text-muted-foreground">
+            {dict.social.tour.withFriendsHint}
+          </p>
+        </div>
+      ) : null}
 
       <Dialog open={guestOpen} onOpenChange={setGuestOpen}>
         <DialogContent className="max-w-[420px] rounded-[16px]">
@@ -163,6 +189,21 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       {canBook ? (
         <Suspense fallback={null}>
           <BookingSheet tour={tour} open={sheetOpen} onOpenChange={setSheetOpen} />
+        </Suspense>
+      ) : null}
+
+      {tripOpen ? (
+        <Suspense fallback={null}>
+          <CreateTripSheet
+            tour={{
+              id: tour.id,
+              title: tour.title,
+              min_participants: tour.min_participants,
+              max_participants: tour.max_participants,
+            }}
+            open={tripOpen}
+            onOpenChange={setTripOpen}
+          />
         </Suspense>
       ) : null}
 

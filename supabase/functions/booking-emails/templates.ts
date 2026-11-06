@@ -36,6 +36,13 @@ export type BookingEmailJob = {
     whatsapp?: string | null;
     telegram?: string | null;
     reason?: string | null;
+    /** A booking of a group trip (docs/social.md): first names, no contacts. */
+    group?: {
+      people?: number;
+      names?: string[];
+      without_account?: number;
+      supplement?: boolean;
+    } | null;
   };
 };
 
@@ -86,6 +93,8 @@ const T = {
     contacts: "Контакты организатора",
     tourist_contacts: "Контакты туриста",
     language: "Язык туриста",
+    group: "Группа друзей",
+    groupWithout: (n: number) => `+${n} без аккаунта`,
     booking_new: {
       subject: (tour: string) => `Новая заявка: ${tour}`,
       lead: (name: string, tour: string) => `${name} хочет поехать с вами: «${tour}».`,
@@ -133,6 +142,8 @@ const T = {
     contacts: "Operator's contacts",
     tourist_contacts: "Traveller's contacts",
     language: "Traveller's language",
+    group: "Group of friends",
+    groupWithout: (n: number) => `+${n} without an account`,
     booking_new: {
       subject: (tour: string) => `New request: ${tour}`,
       lead: (name: string, tour: string) => `${name} wants to go with you: “${tour}”.`,
@@ -180,6 +191,8 @@ const T = {
     contacts: "Уюштуруучунун байланыштары",
     tourist_contacts: "Туристтин байланыштары",
     language: "Туристтин тили",
+    group: "Достор тобу",
+    groupWithout: (n: number) => `+${n} аккаунтсуз`,
     booking_new: {
       subject: (tour: string) => `Жаңы өтүнмө: ${tour}`,
       lead: (name: string, tour: string) => `${name} сиз менен барууну каалайт: «${tour}».`,
@@ -276,6 +289,16 @@ export const urls = {
   organizerBookings: (siteUrl: string) => `${base(siteUrl)}/organizer/bookings`,
 };
 
+/** «Айгерим, Нурлан, Дана +1 без аккаунта». */
+export function groupLine(
+  g: { names?: string[]; without_account?: number },
+  without: (n: number) => string,
+): string {
+  const names = (g.names ?? []).join(", ");
+  const extra = g.without_account ? without(g.without_account) : "";
+  return [names, extra].filter(Boolean).join(" ") || "—";
+}
+
 export function renderEmail(job: BookingEmailJob): RenderedEmail {
   const lang: Lang = job.lang in T ? job.lang : "ru";
   const t = T[lang];
@@ -302,6 +325,8 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
       if (d.tourist_lang && d.tourist_lang !== lang) {
         facts.push([t.language, LANG_NAME[lang][d.tourist_lang] ?? d.tourist_lang]);
       }
+      // «Группа друзей»: one request for everyone, the members' first names.
+      if (d.group) facts.push([t.group, groupLine(d.group, t.groupWithout)]);
       break;
     }
     case "booking_accepted": {

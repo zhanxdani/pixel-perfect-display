@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Bell, CheckCheck } from "lucide-react";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
 import { ListSkeleton } from "@/components/Skeletons";
@@ -201,6 +201,9 @@ export function NotificationsBell({ inverted = false }: { inverted?: boolean }) 
   const counts = useSocialCounts().data;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  // A notification led to another page (or a trip was gathered from one): close.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => setOpen(false), [pathname]);
   if (!counts) return null;
   const n = counts.unread;
   const label = n > 0 ? `${t.bell}, ${t.unread.replace("{count}", String(n))}` : t.bell;

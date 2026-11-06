@@ -37,8 +37,12 @@ export type TabDef = {
   also?: readonly string[];
   /** null — the user's avatar. */
   icon: LucideIcon | null;
-  /** «Поездки»: bookings changed since the last visit; «Заявки»: new bookings. */
-  badge?: "trips" | "requests";
+  /**
+   * «Поездки»: bookings changed since the last visit and group trip
+   * invitations; «Заявки»: new bookings; «Профиль»: friend requests
+   * (docs/social.md).
+   */
+  badge?: "trips" | "requests" | "friends";
 };
 
 export const TABS: Record<ActiveMode, readonly TabDef[]> = {
@@ -47,7 +51,7 @@ export const TABS: Record<ActiveMode, readonly TabDef[]> = {
     { id: "explore", path: "/tours", also: ["/organizers"], icon: Search },
     { id: "trips", path: "/account/bookings", icon: Ticket, badge: "trips" },
     { id: "contests", path: "/contests", icon: Trophy },
-    { id: "profile", path: "/account", icon: null },
+    { id: "profile", path: "/account", icon: null, badge: "friends" },
   ],
   organizer: [
     { id: "overview", path: "/organizer", icon: LayoutDashboard },

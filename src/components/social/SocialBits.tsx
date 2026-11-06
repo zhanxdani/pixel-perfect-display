@@ -6,6 +6,7 @@ import { LOCALES, useLang, useT, type SiteLang, dictionary } from "@/i18n";
 import {
   firstName,
   namesLine,
+  useFriendsWanting,
   type ItemVisibility,
   type Person,
   type TripStatus,
@@ -107,11 +108,13 @@ export function VisibilityChip({
   onClick,
   disabled,
   className,
+  testId = "visibility-chip",
 }: {
   value: ItemVisibility;
   onClick: () => void;
   disabled?: boolean;
   className?: string;
+  testId?: string;
 }) {
   const t = useT().social;
   const Icon = VIS_ICON[value];
@@ -121,7 +124,7 @@ export function VisibilityChip({
       onClick={onClick}
       disabled={disabled}
       aria-label={t.visibilityLabel.replace("{who}", t.visibilityWho[value])}
-      data-testid="visibility-chip"
+      data-testid={testId}
       data-value={value}
       className={cn(
         "chip inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap transition-colors duration-150 hover:bg-secondary/70 disabled:opacity-60",
@@ -264,5 +267,44 @@ export function Segmented<K extends string>({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Under a card's price: «Нурлан и Дана тоже хотят» with their faces — only
+ * friends whose 👍 the visitor may see (friends_wanting, one call per page).
+ * Nothing for guests or people without friends.
+ */
+export function CardFriendsLine({ tourId, className }: { tourId: string; className?: string }) {
+  const wanting = useFriendsWanting(tourId).data;
+  if (!wanting || wanting.total === 0) return null;
+  return (
+    <p
+      className={cn("flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground", className)}
+      data-testid="card-friends"
+    >
+      <AvatarStack people={wanting.friends} size="h-5 w-5" />
+      <span className="truncate">
+        <FriendsWantText people={wanting.friends} total={wanting.total} />
+      </span>
+    </p>
+  );
+}
+
+/** The tour page: the same, in a pill next to 👍. */
+export function TourFriendsPill({ tourId, className }: { tourId: string; className?: string }) {
+  const wanting = useFriendsWanting(tourId).data;
+  if (!wanting || wanting.total === 0) return null;
+  return (
+    <p
+      className={cn(
+        "inline-flex min-h-10 items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-[14px] text-muted-foreground",
+        className,
+      )}
+      data-testid="tour-friends"
+    >
+      <AvatarStack people={wanting.friends} />
+      <FriendsWantText people={wanting.friends} total={wanting.total} here />
+    </p>
   );
 }

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { LikeButton } from "@/components/tours/LikeButton";
+import { TourFriendsPill } from "@/components/social/SocialBits";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { EsimSuggestion, WorldDetails, WorldPlaceLine } from "@/components/world/WorldDetails";
@@ -115,8 +116,20 @@ export function TourView({
               <span />
             )}
             {/* 👍 (docs/top-picks.md, «👍 и Популярное»): only a tour on the site. */}
-            {t.status === "published" ? <LikeButton tourId={t.id} /> : null}
+            {t.status === "published" ? (
+              <LikeButton
+                tourId={t.id}
+                tour={{
+                  id: t.id,
+                  title: t.title,
+                  min_participants: t.min_participants,
+                  max_participants: t.max_participants,
+                }}
+              />
+            ) : null}
           </div>
+          {/* Friends who want to go here too (docs/social.md). */}
+          {t.status === "published" ? <TourFriendsPill tourId={t.id} className="mt-3" /> : null}
 
           <dl className="mt-6 grid grid-cols-2 gap-4 rounded-[16px] border border-border bg-card p-5 sm:grid-cols-3">
             {facts.map((f) => (

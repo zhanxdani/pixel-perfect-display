@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { NotificationsBell } from "@/components/social/Notifications";
 import { isHomePath, routeTo, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
@@ -229,6 +230,8 @@ export function SiteHeader() {
         {nested ? null : <Logo inverted={transparent} className="justify-self-center md:hidden" />}
 
         <div className="flex items-center justify-end gap-2">
+          {/* Friends and trips (docs/social.md): the traveller's bell, after sign-in only. */}
+          {user && mode === "tourist" ? <NotificationsBell inverted={transparent} /> : null}
           <LanguageSwitch inverted={transparent} />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />

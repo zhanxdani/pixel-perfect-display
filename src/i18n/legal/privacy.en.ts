@@ -27,7 +27,8 @@ The Services are intended for people over 18. We do not knowingly collect childr
 • Organizer profile: company or personal name, type (private guide or company), region and city, description, logo, phone, WhatsApp, Telegram, website and social links, tours with their descriptions, photos, prices and dates.
 • Booking requests: contact name and phone, optionally an email, the desired date, the number of participants, a comment, the request status and the cancellation reason.
 • Reviews: the rating, the review text, the organizer's reply, reports about reviews.
-• Likes (👍): which tours you liked and when. Other people and organizers see only a tour's total, not who gave the likes.
+• Likes (👍): which tours you liked and when. Organizers and people who are not your friends see only a tour's total. The tours you liked make up «Want to go» on your traveller profile; you decide who sees it (friends by default), and nobody sees it until you first open the new profile and confirm these settings.
+• Friends and trips together: friend requests and your friends list, blocks, the visibility settings of your profile's sections and of single tours, your city and profile cover, «I'll go with you», 👍 matches with friends, trips together (the tour, the preferred date, the seats, a note, the members and their status), friends' feed events, notifications on the site and reports about profiles.
 • Contests: uploaded photos and their description, the place, a link to the post and your Instagram handle, your consent to the rules and the licence, your age confirmation, likes and comments, reports.
 • eSIM: the chosen plan, the order number, the amount and currency, the payment mark, the provider's order ID, the ICCID and installation details (QR code, SM-DP+ address and activation code), the validity period, the email address for order messages.
 • Support correspondence: the emails, messages and attachments you send us.
@@ -52,6 +53,8 @@ We do not collect data about race, religion, health or other special categories.
     text: `We do not sell personal data and do not pass it to advertising networks.
 
 Other users. Public: your username, name and profile photo (in reviews, comments and contest entries), organizer profiles and tours with their contact details, reviews and replies, approved contest entries with the author's Instagram handle. A traveller's contact details from a request (name, phone, email, comment) are seen only by the organizer of the tour the request was sent to; the traveller sees the organizer's contacts on the tour page and once the request is accepted.
+
+Your traveller profile opens at a link with your username: everyone sees your name, photo and cover. Tours done, «Want to go», trips ahead, reviews and your friends list are seen only by those you allow in the visibility settings (friends by default, reviews — everyone); any tour can be hidden. Friends see your city and «About me». Your phone, email and request contacts are never shown to other people; friends see the day of a trip ahead, everyone else only the month. The organizer of a tour sees the first names of the members of a trip together, but not their profiles or contacts: a request has one contact — the person who gathered the group.
 
 Processors who handle data on our behalf and only as far as needed:
 

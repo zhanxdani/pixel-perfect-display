@@ -78,6 +78,23 @@ async function claim(): Promise<TelegramJob[]> {
   }
   return rpc<TelegramJob[]>("telegram_notifications_claim", { p_limit: 20 });
 }
+
+/**
+ * Friends and group trips (docs/social.md): their own claim, so a version of
+ * this function without these templates never gets them. A database without
+ * the social migration answers 404 — then there are none.
+ */
+let claimSocialMessages = true;
+async function claimSocial(): Promise<TelegramJob[]> {
+  if (!claimSocialMessages) return [];
+  try {
+    return await rpc<TelegramJob[]>("telegram_social_claim", { p_limit: 20 });
+  } catch (e) {
+    if (!/: 404 /.test(String((e as Error).message))) throw e;
+    claimSocialMessages = false;
+    return [];
+  }
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function run() {
@@ -89,7 +106,7 @@ async function run() {
   }
   const lastPerChat = new Map<number, number>();
   while (Date.now() < deadline) {
-    const jobs = await claim();
+    const jobs = [...(await claim()), ...(await claimSocial())];
     if (!jobs.length) break;
     for (const job of jobs) {
       const waitChat = 1000 - (Date.now() - (lastPerChat.get(job.chat_id) ?? 0));

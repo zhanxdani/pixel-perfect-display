@@ -47,7 +47,7 @@ export function ProfilePage() {
       <SectionTitle>{t.title}</SectionTitle>
       <PhotoSection />
       <InfoSection />
-      <TelegramSection />
+      <TelegramSection social />
       <WhatsAppSection />
       <ContestsSection />
       <PasswordSection />

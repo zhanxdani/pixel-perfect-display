@@ -6,6 +6,7 @@ import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
+import { MyProfileCard } from "@/components/social/MyProfileCard";
 import { useAuth } from "@/lib/auth";
 import { canReview } from "@/lib/reviews";
 import { useEffect, useState } from "react";
@@ -46,6 +47,8 @@ export function AccountHome() {
       <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
 
       <div className="mt-8">
+        {/* The traveller profile (docs/social.md): only when it is there. */}
+        <MyProfileCard className="mb-6" />
         <MobileAccountMenu mode="tourist" className="mb-6" />
         {bookings.isPending ? (
           <ListSkeleton count={2} />

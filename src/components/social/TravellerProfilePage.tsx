@@ -308,6 +308,7 @@ function ProfileSections({
             value={p.privacy?.[current] ?? sectionVis}
             onClick={cycleSection}
             disabled={save.isPending}
+            testId="section-visibility"
           />
         ) : null}
       </div>

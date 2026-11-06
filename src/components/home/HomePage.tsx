@@ -7,6 +7,7 @@ import { DestinationsBlock, HomeFeedSkeleton, ToursBlock } from "@/components/ho
 import { LiveFeedSection } from "@/components/home/LiveFeedSection";
 import { WorldCollectionsBlock } from "@/components/home/WorldCollectionsBlock";
 import { PartnersRow } from "@/components/partners/PartnersRow";
+import { HomeFriendsSection } from "@/components/social/HomeFriendsSection";
 import { useReveal } from "@/hooks/use-reveal";
 import { useLang } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
@@ -67,6 +68,8 @@ function HomeFeedSections({
   return (
     <div className="pb-2 md:pb-4">
       <ToursBlock sections={sections} />
+      {/* «У друзей» (docs/social.md): signed in, with something to show; read after the page. */}
+      <HomeFriendsSection />
       <Reveal>
         <ContestHomeBanner />
       </Reveal>

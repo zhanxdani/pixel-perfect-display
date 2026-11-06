@@ -59,7 +59,13 @@ export function FriendsPage() {
   const { tab } = useSearch({ strict: false }) as { tab?: Tab };
   const counts = useSocialCounts();
   const c = counts.data;
-  const current: Tab = tab ?? (c && c.friends === 0 && c.requests === 0 ? "friends" : "feed");
+  // Requests waiting or nobody yet: «Друзья» first; otherwise the feed. Chosen
+  // once: accepting the last request does not move the page to the feed.
+  const [initial, setInitial] = useState<Tab | null>(null);
+  useEffect(() => {
+    if (c && initial === null) setInitial(c.friends === 0 || c.requests > 0 ? "friends" : "feed");
+  }, [c, initial]);
+  const current: Tab = tab ?? initial ?? "feed";
   const setTab = (next: Tab) =>
     void navigate({
       to: accountPath(lang, "friends"),
@@ -107,7 +113,7 @@ export function FriendsPage() {
           </div>
           {!c.username ? <UsernameCard /> : null}
           {current === "feed" ? (
-            <FeedTab />
+            <FeedTab lonely={c.friends === 0} />
           ) : current === "friends" ? (
             <FriendsTab />
           ) : (
@@ -138,7 +144,7 @@ function UsernameCard() {
   );
 }
 
-function FeedTab() {
+function FeedTab({ lonely }: { lonely: boolean }) {
   const lang = useLang();
   const t = useT().social.feed;
   const feed = useFriendsFeed(lang);
@@ -150,7 +156,7 @@ function FeedTab() {
         <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
           {t.empty}
         </p>
-        <InviteCard />
+        {lonely ? <InviteCard /> : null}
       </>
     );
   }
