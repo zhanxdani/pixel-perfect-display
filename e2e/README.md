@@ -120,7 +120,7 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 `run.sh` выполняет пять шагов:
 
 1. Пересоздаёт базу `tourricon_e2e`.
-2. Применяет к ней `db/bootstrap.sql` (роли и схемы `auth` и `storage`, как в Supabase), все миграции и `db/seed.sql`. Миграции из `supabase/migrations` и их копии Lovable из `drizzle/migrations` идут в том порядке, в каком их получила база (`support/migrations.mjs`): время из имени файла и из `drizzle/migrations/meta/_journal.json`.
+2. Применяет к ней `db/bootstrap.sql` (роли, схемы `auth` и `storage` и права по умолчанию в `public`, как в Supabase: новые таблицы, функции и последовательности целиком выдаются `anon` и `authenticated`), все миграции и `db/seed.sql`. Миграции из `supabase/migrations` и их копии Lovable из `drizzle/migrations` идут в том порядке, в каком их получила база (`support/migrations.mjs`): время из имени файла и из `drizzle/migrations/meta/_journal.json`.
 3. Поднимает PostgREST, `support/local-supabase.mjs` (заменяет Supabase на `127.0.0.1:54321`) и сайт (`vite dev` на `127.0.0.1:5188`, настроенный на этот адрес). Замена Supabase отвечает только страницам с этой машины (`Origin` — `127.0.0.1`, `localhost` или `[::1]`) и запросам без `Origin` (сами тесты, `curl`): другой сайт, открытый в браузере во время тестов, получает 403. WebSocket Realtime, как и в Supabase, ещё и требует ключ проекта (`apikey`).
 4. Запускает Playwright.
 5. После завершения останавливает всё, что запустил.
