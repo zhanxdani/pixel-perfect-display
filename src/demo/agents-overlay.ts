@@ -50,8 +50,8 @@ type AgentSpec = {
   kinds: Kind[];
   /** The blinking task tag by the frame. */
   tags: string[];
-  /** Lines for the event log. */
-  logs: string[];
+  /** Lines for the event log: the command and what it is for. */
+  logs: [cmd: string, why: string][];
 };
 
 const ACCENT = "#ff4d1f";
@@ -62,7 +62,12 @@ const AGENT_SPECS: AgentSpec[] = [
     color: "#ff8a5c",
     kinds: ["section", "grid", "hero", "card"],
     tags: ["spacing", "align", "flex", "gap 24"],
-    logs: ["gap 24px → 32px", "max-w 1200 → 1240", "align-items center", "padding-block 96px"],
+    logs: [
+      ["gap 24px → 32px", "раздвигает карточки, чтобы сетка дышала"],
+      ["max-w 1200 → 1240", "подгоняет ширину контейнера под 1440"],
+      ["align-items center", "выравнивает блоки по центру оси"],
+      ["padding-block 96px", "задаёт вертикальный ритм секций"],
+    ],
   },
   {
     name: "Hero",
@@ -70,10 +75,10 @@ const AGENT_SPECS: AgentSpec[] = [
     kinds: ["hero", "heading", "img", "button"],
     tags: ["composition", "overlay", "contrast", "focal point"],
     logs: [
-      "set h1 clamp(48px,8vw,120px)",
-      "overlay 0.35 → 0.42",
-      "poster 1920w",
-      "video autoplay muted",
+      ["set h1 clamp(48px,8vw,120px)", "заголовок масштабируется от телефона до десктопа"],
+      ["overlay 0.35 → 0.42", "затемняет фото, чтобы текст читался"],
+      ["poster 1920w", "ставит постер видео до его загрузки"],
+      ["video autoplay muted", "фон стартует без звука и без клика"],
     ],
   },
   {
@@ -81,7 +86,12 @@ const AGENT_SPECS: AgentSpec[] = [
     color: "#f472b6",
     kinds: ["heading", "text", "card"],
     tags: ["kerning", "leading", "tracking", "balance"],
-    logs: ["letter-spacing −0.02em", "line-height 1.05", "Manrope 800", "text-wrap balance"],
+    logs: [
+      ["letter-spacing −0.02em", "плотнее трекинг у крупных заголовков"],
+      ["line-height 1.05", "убирает воздух между строками h1"],
+      ["Manrope 800", "самое жирное начертание для акцента"],
+      ["text-wrap balance", "выравнивает длину строк заголовка"],
+    ],
   },
   {
     name: "Motion",
@@ -89,10 +99,10 @@ const AGENT_SPECS: AgentSpec[] = [
     kinds: ["card", "img", "button", "section"],
     tags: ["easing", "320ms", "spring", "stagger"],
     logs: [
-      "ease-out 320ms",
-      "reveal-up stagger 60ms",
-      "hero-exit view-timeline",
-      "hover translateY(−2px)",
+      ["ease-out 320ms", "мягкое появление без резких стопов"],
+      ["reveal-up stagger 60ms", "карточки выезжают одна за другой"],
+      ["hero-exit view-timeline", "hero уезжает по мере скролла"],
+      ["hover translateY(−2px)", "карточка чуть приподнимается при наведении"],
     ],
   },
   {
@@ -100,98 +110,168 @@ const AGENT_SPECS: AgentSpec[] = [
     color: "#22d3ee",
     kinds: ["grid", "section", "card"],
     tags: ["12-col", "gap", "grid-cols", "snap"],
-    logs: ["grid-cols-4 gap-3", "sm:grid-cols-3", "aspect 4/3", "snap-x mandatory"],
+    logs: [
+      ["grid-cols-4 gap-3", "четыре колонки на десктопе"],
+      ["sm:grid-cols-3", "три колонки на планшете"],
+      ["aspect 4/3", "одинаковые пропорции превью"],
+      ["snap-x mandatory", "карусель останавливается по карточкам"],
+    ],
   },
   {
     name: "Copy",
     color: "#fde047",
     kinds: ["heading", "text", "button"],
     tags: ["rewrite", "tone", "headline", "trim"],
-    logs: ["rewrite h2", "trim 2 words", "keepWords nbsp", "CTA verb first"],
+    logs: [
+      ["rewrite h2", "переписывает подзаголовок короче и яснее"],
+      ["trim 2 words", "убирает лишние слова из заголовка"],
+      ["keepWords nbsp", "не даёт предлогам висеть в конце строки"],
+      ["CTA verb first", "кнопка начинается с глагола"],
+    ],
   },
   {
     name: "SEO",
     color: "#a3e635",
     kinds: ["heading", "link", "section", "img"],
     tags: ["og:title", "h1→h2", "canonical", "alt"],
-    logs: ["og:title 58 chars", "canonical /en", "hreflang ru en ky", "jsonld Organization"],
+    logs: [
+      ["og:title 58 chars", "заголовок для превью в соцсетях"],
+      ["canonical /en", "одна каноническая ссылка на язык"],
+      ["hreflang ru en ky", "поисковик знает все три языка"],
+      ["jsonld Organization", "структурированные данные о компании"],
+    ],
   },
   {
     name: "A11y",
     color: "#34d399",
     kinds: ["button", "link", "form", "icon"],
     tags: ["aria", "focus-ring", "contrast", "44px"],
-    logs: ["aria-label «Поиск»", "contrast 7.2:1 ✓", "focus-visible ring", "tabindex order"],
+    logs: [
+      ["aria-label «Поиск»", "поле поиска озвучивается скринридером"],
+      ["contrast 7.2:1 ✓", "контраст текста выше нормы AAA"],
+      ["focus-visible ring", "видимая рамка при навигации с клавиатуры"],
+      ["tabindex order", "порядок Tab совпадает с визуальным"],
+    ],
   },
   {
     name: "Map",
     color: "#38bdf8",
     kinds: ["card", "img", "section"],
     tags: ["pins", "geo", "tiles", "bbox"],
-    logs: ["pin 42.87, 74.59", "Иссык-Куль bbox", "tiles z=8", "cluster 12"],
+    logs: [
+      ["pin 42.87, 74.59", "ставит метку Бишкека"],
+      ["Иссык-Куль bbox", "границы региона для карты туров"],
+      ["tiles z=8", "подгружает тайлы нужного масштаба"],
+      ["cluster 12", "объединяет близкие метки в кластер"],
+    ],
   },
   {
     name: "Booking",
     color: "#fb7185",
     kinds: ["button", "form", "card"],
     tags: ["checkout", "date", "CTA", "guests"],
-    logs: ["CTA hover state", "date-picker ru", "guests 2 → 4", "deposit 20%"],
+    logs: [
+      ["CTA hover state", "кнопка бронирования реагирует на наведение"],
+      ["date-picker ru", "календарь на русском, неделя с понедельника"],
+      ["guests 2 → 4", "проверяет расчёт на четырёх гостей"],
+      ["deposit 20%", "считает предоплату по туру"],
+    ],
   },
   {
     name: "Pricing",
     color: "#fbbf24",
     kinds: ["card", "text", "button"],
     tags: ["currency", "round", "discount", "badge"],
-    logs: ["от 4 500 сом", "USD → KGS 89.4", "round to 100", "badge −15%"],
+    logs: [
+      ["от 4 500 сом", "цена с неразрывным пробелом"],
+      ["USD → KGS 89.4", "пересчёт по сегодняшнему курсу"],
+      ["round to 100", "округляет до сотен сомов"],
+      ["badge −15%", "бейдж скидки на карточке"],
+    ],
   },
   {
     name: "Auth",
     color: "#818cf8",
     kinds: ["button", "link", "form"],
     tags: ["oauth", "session", "token", "redirect"],
-    logs: ["oauth google ✓", "session refresh 1h", "magic link", "redirect /account"],
+    logs: [
+      ["oauth google ✓", "вход через Google работает"],
+      ["session refresh 1h", "сессия обновляется без повторного входа"],
+      ["magic link", "вход по ссылке из письма"],
+      ["redirect /account", "после входа ведёт в кабинет"],
+    ],
   },
   {
     name: "Images",
     color: "#fb923c",
     kinds: ["img", "card", "hero"],
     tags: ["grading", "srcset", "webp", "blur-up"],
-    logs: ["srcset 960w 1920w", "webp q82", "lcp preload", "blur-up 12px"],
+    logs: [
+      ["srcset 960w 1920w", "телефон получает фото поменьше"],
+      ["webp q82", "сжимает без видимой потери качества"],
+      ["lcp preload", "главное фото грузится первым"],
+      ["blur-up 12px", "размытая заглушка до загрузки фото"],
+    ],
   },
   {
     name: "Icons",
     color: "#2dd4bf",
     kinds: ["icon", "button", "link"],
     tags: ["stroke 1.5", "20px", "lucide", "optical"],
-    logs: ["stroke 1.5px", "lucide dynamic", "size 20 → 18", "align baseline"],
+    logs: [
+      ["stroke 1.5px", "одинаковая толщина линий у всех иконок"],
+      ["lucide dynamic", "иконки категорий грузятся по требованию"],
+      ["size 20 → 18", "иконка не крупнее текста рядом"],
+      ["align baseline", "иконка сидит на базовой линии текста"],
+    ],
   },
   {
     name: "Footer",
     color: "#e879f9",
     kinds: ["footer", "link", "section"],
     tags: ["columns", "legal", "links", "liquid glass"],
-    logs: ["links 4 cols", "© 2026", "legal/privacy", "lang switch ru en ky"],
+    logs: [
+      ["links 4 cols", "ссылки футера в четыре колонки"],
+      ["© 2026", "обновляет год в копирайте"],
+      ["legal/privacy", "ссылки на оферту и политику"],
+      ["lang switch ru en ky", "переключатель языков в футере"],
+    ],
   },
   {
     name: "QA",
     color: "#86efac",
     kinds: ["button", "card", "form", "link", "heading"],
     tags: ["check", "assert", "e2e", "a11y"],
-    logs: ["e2e home ✓", "no overflow-x ✓", "tap target 44px ✓", "cls 0.00 ✓"],
+    logs: [
+      ["e2e home ✓", "сквозной тест главной прошёл"],
+      ["no overflow-x ✓", "нет горизонтальной прокрутки"],
+      ["tap target 44px ✓", "кнопки удобно нажимать пальцем"],
+      ["cls 0.00 ✓", "страница не прыгает при загрузке"],
+    ],
   },
   {
     name: "Perf",
     color: "#67e8f9",
     kinds: ["img", "section", "grid", "card"],
     tags: ["lcp", "lazy", "cache", "preload"],
-    logs: ["lcp 1.2s", "lazy below fold", "preconnect supabase", "bundle −18kb"],
+    logs: [
+      ["lcp 1.2s", "главное фото показано за 1,2 с"],
+      ["lazy below fold", "фото ниже экрана грузятся позже"],
+      ["preconnect supabase", "соединение с базой открыто заранее"],
+      ["bundle −18kb", "выбрасывает неиспользуемый код"],
+    ],
   },
   {
     name: "Deploy",
     color: ACCENT,
     kinds: ["section", "hero", "footer", "card"],
     tags: ["edge", "build", "cache", "sw.js"],
-    logs: ["build 14s", "edge cache warm", "sw.js v42", "dns ok"],
+    logs: [
+      ["build 14s", "сборка проекта заняла 14 секунд"],
+      ["edge cache warm", "страницы разложены по CDN"],
+      ["sw.js v42", "обновляет service worker"],
+      ["dns ok", "домен отвечает со всех регионов"],
+    ],
   },
 ];
 
@@ -205,6 +285,7 @@ const T_SHIP = 27; // «shipped ✓», cursors fly out
 const T_FADE = 28.6; // the overlay fades
 const T_END = 30;
 const SCROLL_BACK = 1.4; // polish: seconds to scroll back to the top
+const LOG_LINES = 7; // the terminal keeps this many entries
 
 type Phase = "enter" | "build" | "polish" | "ship" | "done";
 
@@ -405,6 +486,7 @@ class Demo {
   private ringIdx = 0;
   private caret: HTMLElement;
   private logBox: HTMLElement;
+  private logBody: HTMLElement;
   private layersEl: HTMLElement;
   private layersTotalEl: HTMLElement;
   private barEl: HTMLElement;
@@ -435,7 +517,7 @@ class Demo {
   private layersTotal = 255;
   private layersShown = 0;
   private statusText = "";
-  private logQueue: { agent: Agent; text: string }[] = [];
+  private logQueue: { agent: Agent | null; text: string; why?: string }[] = [];
   private lastLog = -10;
   private cursorHidden = false;
 
@@ -457,6 +539,12 @@ class Demo {
 
     // HUD
     this.logBox = h("div", "ad-log ad-glass", this.root);
+    const head = h("div", "ad-log-head", this.logBox);
+    h("i", undefined, head);
+    h("i", undefined, head);
+    h("i", undefined, head);
+    h("span", undefined, head).textContent = "agents.log — что делают агенты";
+    this.logBody = h("div", "ad-log-body", this.logBox);
     const live = h("div", "ad-live ad-glass", this.root);
     h("i", undefined, live);
     live.appendChild(document.createTextNode(`${AGENT_SPECS.length} agents live`));
@@ -610,7 +698,7 @@ class Demo {
     this.root.classList.remove("is-paused");
     this.root.dataset["phase"] = "enter";
     this.stampEl.classList.remove("is-on");
-    this.logBox.replaceChildren();
+    this.logBody.replaceChildren();
     for (const g of this.guides) g.classList.remove("is-on");
     for (const p of this.placeholders.values()) p.node.remove();
     this.placeholders.clear();
@@ -672,6 +760,12 @@ class Demo {
     this.heroBottom = hero ? hero.docY + hero.h : this.vh;
     this.layersTotal = clamp(this.targets.length, 96, 255);
     this.layersTotalEl.textContent = String(this.layersTotal);
+    if (this.now < 0.1)
+      this.logQueue.push({
+        agent: null,
+        text: `▶ scan DOM: ${this.targets.length} элементов, 18 агентов на старте`,
+        why: "каждый агент берёт элементы своей специальности и держит дистанцию",
+      });
     // grey placeholders over the photos (document layer, scrolls with the page)
     for (const t of this.targets) {
       if (t.kind !== "img" || t.w < 96 || t.h < 64 || this.placeholders.has(t.el)) continue;
@@ -803,10 +897,9 @@ class Demo {
       const n = this.beginTyping(a, t.el as HTMLElement);
       if (n > 0) a.dur = Math.max(1.3, n / 26 + 0.6);
     }
-    if (Math.random() < 0.75 || this.now < T_BUILD + 2) {
-      const log = a.spec.logs[a.logIdx++ % a.spec.logs.length] ?? "";
-      const withEl = Math.random() < 0.35 ? `${t.label.toLowerCase()}: ${log}` : log;
-      this.logQueue.push({ agent: a, text: withEl });
+    if (Math.random() < 0.8 || this.now < T_BUILD + 2) {
+      const [cmd, why] = a.spec.logs[a.logIdx++ % a.spec.logs.length] ?? ["", ""];
+      this.logQueue.push({ agent: a, text: `${t.label.toLowerCase()} · ${cmd}`, why });
     }
   }
 
@@ -947,15 +1040,20 @@ class Demo {
     setTimeout(() => cur.classList.remove("is-down"), 130);
   }
 
-  private pushLog(agent: Agent, text: string) {
+  private pushLog(agent: Agent | null, text: string, why?: string) {
     const line = h("div", "ad-log-line");
-    line.style.setProperty("--c", agent.spec.color);
-    const b = h("b", undefined, line);
-    b.textContent = agent.spec.name;
-    const s = h("span", undefined, line);
-    s.textContent = `→ ${text}`;
-    this.logBox.appendChild(line);
-    while (this.logBox.children.length > 4) this.logBox.firstElementChild?.remove();
+    h("em", undefined, line).textContent = `${this.now.toFixed(1).padStart(4)}s`;
+    if (agent) {
+      line.style.setProperty("--c", agent.spec.color);
+      h("b", undefined, line).textContent = agent.spec.name;
+      h("span", undefined, line).textContent = `→ ${text}`;
+    } else {
+      line.classList.add("sys");
+      h("span", undefined, line).textContent = text;
+    }
+    if (why) h("i", undefined, line).textContent = why;
+    this.logBody.appendChild(line);
+    while (this.logBody.children.length > LOG_LINES) this.logBody.firstElementChild?.remove();
   }
 
   private setStatus(text: string) {
@@ -966,8 +1064,10 @@ class Demo {
 
   /* ---------------- the frame ---------------- */
 
-  private tick = (ts: number) => {
+  private tick = () => {
     if (!this.running) return;
+    // performance.now(), not the rAF timestamp: deterministic renders (virtual time) keep it right
+    const ts = performance.now();
     const dt = this.lastTs ? Math.min(0.05, (ts - this.lastTs) / 1000) : 0;
     this.lastTs = ts;
     if (!this.paused) this.now += dt;
@@ -1190,11 +1290,11 @@ class Demo {
       if (p.revealAt >= 0 && this.now >= p.revealAt) this.reveal(p);
     }
     // the log, one line at a time
-    if (this.logQueue.length && this.now - this.lastLog > 0.34) {
+    if (this.logQueue.length && this.now - this.lastLog > 0.3) {
       const e = this.logQueue.shift()!;
       this.lastLog = this.now;
-      this.pushLog(e.agent, e.text);
-      if (this.logQueue.length > 3) this.logQueue.length = 3;
+      this.pushLog(e.agent, e.text, e.why);
+      if (this.logQueue.length > 4) this.logQueue.length = 4;
     }
     this.stepHud();
 
@@ -1214,14 +1314,27 @@ class Demo {
     this.root.dataset["phase"] = this.phase;
     if (this.phase === "polish") {
       this.setStatus("polishing…");
-      this.logQueue.push({ agent: this.agents[1]!, text: "final pass on the hero" });
+      this.logQueue = [
+        {
+          agent: null,
+          text: "↑ polishing: все агенты → hero",
+          why: "страница собрана, финальная проверка первого экрана",
+        },
+        { agent: this.agents[1]!, text: "hero · final pass", why: "контраст, заголовок, кнопка" },
+      ];
       // everyone gets a fresh task at the top
       for (const a of this.agents)
         if (a.state === "work") a.dur = Math.min(a.dur, this.now - a.t0 + 0.3);
       this.lastScan = this.now;
     } else if (this.phase === "ship") {
       this.setStatus("shipped ✓");
-      this.logQueue = [{ agent: this.agents[17]!, text: "shipped ✓  edge cache warm" }];
+      this.logQueue = [
+        {
+          agent: this.agents[17]!,
+          text: "shipped ✓  edge cache warm",
+          why: `${this.layersTotal} слоёв на проде, агенты уходят`,
+        },
+      ];
       this.lastLog = -10;
       this.stampEl.classList.add("is-on");
       this.endTyping();
@@ -1232,6 +1345,11 @@ class Demo {
       this.setStatus("shipped ✓");
     } else if (this.phase === "build" && prev === "enter") {
       this.scan();
+      this.logQueue.push({
+        agent: null,
+        text: "↓ building: секции сверху вниз",
+        why: "страница скроллится сама, агенты разбирают её по зонам",
+      });
     }
     if (this.phase === "ship" || this.phase === "done") {
       // the overlay goes out before the end (T_FADE); handled in stepHud by time

@@ -331,34 +331,81 @@
   position: absolute;
   left: max(14px, env(safe-area-inset-left));
   top: max(14px, env(safe-area-inset-top));
-  width: min(360px, 52vw);
-  padding: 8px 10px;
+  width: min(470px, 46vw);
   border-radius: 10px;
   overflow: hidden;
 }
-.ad-log-line {
+.ad-log-head {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ad-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ad-dim);
+  font-size: 10px;
+}
+.ad-log-head > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.ad-log-head > i:nth-child(2) {
+  background: #febc2e;
+}
+.ad-log-head > i:nth-child(3) {
+  background: #28c840;
+  margin-right: 5px;
+}
+.ad-log-body {
+  padding: 6px 10px 8px;
+}
+.ad-log-line {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 6px;
   padding: 2px 0;
-  font-size: 10.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 11px;
+  line-height: 1.35;
   color: var(--ad-dim);
   animation: ad-line-in 0.22s ease-out;
 }
 .ad-log-line:last-child {
   color: var(--ad-text);
 }
+.ad-log-line > em {
+  font-style: normal;
+  color: rgba(243, 244, 246, 0.35);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
 .ad-log-line > b {
-  flex: none;
   color: var(--c, var(--ad-accent));
   font-weight: 700;
   text-shadow: 0 0 8px var(--c, var(--ad-accent));
 }
 .ad-log-line > span {
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.ad-log-line.sys > span {
+  grid-column: 2 / 4;
+  color: var(--ad-accent);
+  font-weight: 700;
+}
+.ad-log-line > i {
+  grid-column: 2 / 4;
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(243, 244, 246, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ad-log-line:last-child > i {
+  color: rgba(243, 244, 246, 0.78);
 }
 @keyframes ad-line-in {
   from {
@@ -500,7 +547,10 @@
 
 @media (max-width: 640px) {
   .ad-log {
-    width: min(300px, 60vw);
+    width: min(320px, 70vw);
+  }
+  .ad-log-line > i {
+    display: none;
   }
   .ad-bar {
     width: 64px;
