@@ -35,6 +35,7 @@ import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 import { currentPathname, notFoundHead } from "@/lib/seo";
+import { startDemoOverlay } from "@/demo";
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
@@ -201,6 +202,8 @@ function RootComponent() {
   useEffect(() => startPwa(), []);
   // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).
   useEffect(() => startPostHog(), []);
+  // Demo overlay «AI Agents Building» (src/demo): dev only, ?demo=1 or Shift+D.
+  useEffect(() => startDemoOverlay(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
