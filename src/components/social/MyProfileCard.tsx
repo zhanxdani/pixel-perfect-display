@@ -18,7 +18,7 @@ export function MyProfileCard({ className }: { className?: string }) {
   const { profile } = useAuth();
   const counts = useSocialCounts().data;
   const username = counts?.username ?? profile?.username ?? null;
-  const me = useTravellerProfile(username ?? "", lang).data;
+  const me = useTravellerProfile(username ?? "", lang, { enabled: !!counts }).data;
   if (!counts) return null;
 
   if (!username) {

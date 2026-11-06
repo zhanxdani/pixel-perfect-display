@@ -403,8 +403,8 @@ export function useSocialCounts() {
 
 /**
  * For a guest: whether the database has the social functions at all
- * (get_group_trip answers not_found, not «no such function»). One call a
- * session; only the tour page's «Поехать с друзьями» asks.
+ * (get_group_trip with an empty code answers null, not «no such function»).
+ * One call a session; only the tour page's «Поехать с друзьями» asks.
  */
 export function useSocialInstalled(enabled: boolean) {
   return useQuery({
@@ -448,14 +448,20 @@ export function useTravellerProfile(
   {
     preview = false,
     initial,
-  }: { preview?: boolean; initial?: TravellerProfile | null | undefined } = {},
+    enabled = true,
+  }: {
+    preview?: boolean;
+    initial?: TravellerProfile | null | undefined;
+    enabled?: boolean;
+  } = {},
 ) {
   const { user, loading } = useAuth();
   const uid = user?.id ?? null;
   return useQuery({
     queryKey: socialKeys.profile(uid, username, lang, preview),
-    // The server's answer is a guest's: a signed-in visitor reads again.
-    enabled: !loading,
+    // The server's answer is a guest's: a signed-in visitor reads again. No
+    // nickname — no profile to ask for (the database would answer not_found, a 404).
+    enabled: enabled && !loading && username.length > 0,
     ...(initial !== undefined && !uid && !preview ? { initialData: initial } : {}),
     queryFn: () => fetchTravellerProfile(username, lang, preview),
   });
@@ -851,7 +857,7 @@ export async function fetchGroupTrip(code: string, lang: SiteLang): Promise<Grou
     p_code: code,
     p_lang: lang,
   });
-  if (error) return null;
+  if (error || !data) return null;
   return data as GroupTrip;
 }
 
@@ -985,9 +991,11 @@ export function useTripAction() {
 export function useOrganizerGroups(enabled: boolean) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
+  // Before the migration: no call at all.
+  const on = useSocialOn();
   return useQuery({
     queryKey: socialKeys.organizer(uid),
-    enabled: enabled && !!uid,
+    enabled: enabled && on && !!uid,
     staleTime: 60_000,
     queryFn: async () => {
       const rows = await soft<OrganizerGroup[]>("organizer_group_bookings");

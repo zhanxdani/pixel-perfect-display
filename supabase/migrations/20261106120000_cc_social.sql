@@ -2572,6 +2572,11 @@ declare
   _full boolean;
   _base jsonb;
 begin
+  -- Пустой код — вопрос сайта «соцсеть установлена?» (useSocialInstalled у
+  -- гостя на странице тура): ответ без ошибки, чтобы не было 404 в консоли.
+  if btrim(coalesce(p_code, '')) = '' then
+    return null;
+  end if;
   if _viewer is not null and not public.is_active_user(_viewer) then
     _viewer := null;
   end if;

@@ -583,6 +583,8 @@ select pg_temp.check(public.get_group_trip(pg_temp.code()) ->> 'access' = 'limit
 select pg_temp.act_as_anon();
 select pg_temp.check(public.get_group_trip(pg_temp.code()) ->> 'access' = 'limited', '4) a guest: the same');
 select pg_temp.check_error($$select public.get_group_trip('0000000000000000000a')$$, 'not_found', '4) an unknown code');
+select pg_temp.check(public.get_group_trip('') is null and public.get_group_trip(null) is null,
+  '4) an empty code (the site asks whether the social layer is there): null, no error');
 select pg_temp.check_error(format('select public.trip_link_join(%L)', pg_temp.code()), 'permission denied', '4) a guest cannot join');
 select pg_temp.act_as(pg_temp.u(2));
 select pg_temp.check(public.respond_trip(pg_temp.trip(), true) = '{"status": "joined"}'::jsonb, '4) N: «I''m in»');
