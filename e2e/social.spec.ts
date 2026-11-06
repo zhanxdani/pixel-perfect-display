@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import { mock } from "./support/esim";
+import { PASSWORD, SUPABASE_URL, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 
 // Friends, the traveller profile, «Хочу поехать», group trips (docs/social.md):
 // two travellers become friends through search; Асель hides «Пройденные»;
@@ -7,7 +8,8 @@ import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 // both; the organizer sees the group and completes it; Бакыт gets the tour in
 // «Пройденные» and reviews it; a stranger with the link asks to join and, let
 // in, makes the host update the request; a block hides both profiles; the
-// phone screens with the tab bar.
+// phone screens with the tab bar; a friend request reaches the Telegram bot
+// (the stand-in of support/transitpay-mock.mjs) from its own queue.
 
 const id = (n: number) => `e9a00000-0000-0000-0000-00000000000${n}`;
 const A = { id: id(1), email: "asel-social@e2e.kg", username: "asel_trips", name: "Асель" };
@@ -389,4 +391,43 @@ test("a block hides both profiles", async ({ page }) => {
       `select count(*) from public.friendships where user_low = '${A.id}' and user_high = '${B.id}'`,
     ),
   ).toBe("0");
+});
+
+test("Telegram: a friend request reaches the bot from its own queue", async () => {
+  const CHAT = 700003;
+  sql(`insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message)
+       values ('${C.id}', ${CHAT}, ${CHAT}, true)`);
+  await rpcAs(A.email, "send_friend_request", { target: C.id });
+  const state = () =>
+    sql(`select status from public.telegram_social_notifications
+         where user_id = '${C.id}' and kind = 'friend_request'`);
+  expect(state()).toBe("pending");
+  expect(sql(`select count(*) from public.telegram_notifications where user_id = '${C.id}'`)).toBe(
+    "0",
+  );
+
+  // One run of telegram-notify, as the scheduler calls it.
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
+    method: "POST",
+    headers: {
+      "x-cron-secret": sql("select cron_secret from public.telegram_settings"),
+      "content-type": "application/json",
+    },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  type Call = {
+    method: string;
+    chat_id?: number;
+    text?: string;
+    reply_markup?: { inline_keyboard?: { url?: string }[][] };
+  };
+  const calls = ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram;
+  const sent = calls.find((c) => c.method === "sendMessage" && c.chat_id === CHAT);
+  expect(sent?.text).toContain("Заявка в друзья");
+  expect(sent?.text).toContain(A.name);
+  expect(sent?.reply_markup?.inline_keyboard?.[0]?.[0]?.url).toMatch(
+    /\/account\/friends\?tab=friends$/,
+  );
+  expect(state()).toBe("sent");
 });
