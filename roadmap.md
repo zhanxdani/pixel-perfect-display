@@ -1,3 +1,10 @@
+# Social rollout
+
+- [x] Verify prerequisite `20261105210000_cc_tour_likes.sql`: tour_likes and all six function bodies are already present; function hashes match the repository migration.
+- [ ] Apply `20261106120000_cc_social.sql` verbatim — blocked: file is absent from the current checkout (98beb99).
+- [ ] Redeploy telegram-notify, booking-emails and telegram-webhook after the social migration — blocked: the new social round is not in the checkout; current webhook still has the old /stop description.
+- [ ] After webhook deployment, press «Настроить бота» in /admin exactly once — blocked by the missing social round and deployment.
+
 # eSIM setup
 
 - [x] Apply the eSIM migration: tables — 0020 + 0021; functions — 0022_cc_esim_functions.sql (identical to the original, which is removed). Supabase types updated.
