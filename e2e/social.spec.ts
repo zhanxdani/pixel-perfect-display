@@ -5,8 +5,9 @@ import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 // two travellers become friends through search; Асель hides «Пройденные»;
 // a 👍 match; «Поеду с тобой»; a trip from the match with one request for
 // both; the organizer sees the group and completes it; Бакыт gets the tour in
-// «Пройденные» and reviews it; a stranger with the link asks to join; a block
-// hides both profiles; the phone screens with the tab bar.
+// «Пройденные» and reviews it; a stranger with the link asks to join and, let
+// in, makes the host update the request; a block hides both profiles; the
+// phone screens with the tab bar.
 
 const id = (n: number) => `e9a00000-0000-0000-0000-00000000000${n}`;
 const A = { id: id(1), email: "asel-social@e2e.kg", username: "asel_trips", name: "Асель" };
@@ -142,16 +143,16 @@ test("Асель 👍 a tour Бакыт already 👍: both see the match", async
   await page.getByTestId("like-button").click();
   await expect(page.getByText("Добавлено в «Хочу поехать»")).toBeVisible();
   const sheet = page.getByTestId("wish-match-sheet");
-  await expect(sheet).toContainText(`Вы с ${B.name} оба хотите сюда`);
+  await expect(sheet).toContainText(`Совпадение: ${B.name} тоже хочет сюда`);
   await sheet.getByRole("button", { name: "Позже" }).click();
   await expect(sheet).toBeHidden();
   await signOut(page);
 
   await signIn(page, B.email);
   await open(page, "/");
-  await page.getByTestId("notifications-bell").click();
+  await page.locator("[data-testid=notifications-bell]:visible").click();
   await expect(
-    page.getByTestId("notification").filter({ hasText: `Вы с ${A.name} оба хотите` }),
+    page.getByTestId("notification").filter({ hasText: `Совпадение: ${A.name} тоже хочет` }),
   ).toBeVisible();
 });
 
@@ -176,8 +177,8 @@ test("Асель gathers a trip from the match, invites Бакыт, he joins, sh
 }) => {
   await signIn(page, A.email);
   await open(page, "/");
-  await page.getByTestId("notifications-bell").click();
-  const match = page.getByTestId("notification").filter({ hasText: "оба хотите" });
+  await page.locator("[data-testid=notifications-bell]:visible").click();
+  const match = page.getByTestId("notification").filter({ hasText: "Совпадение" });
   await match.getByRole("button", { name: "Собрать поездку" }).click();
   const form = page.getByRole("dialog").filter({ hasText: "Поездка вместе" });
   await form.getByTestId("trip-date").click();
@@ -217,6 +218,9 @@ test("Асель gathers a trip from the match, invites Бакыт, he joins, sh
            where tourist_id = '${A.id}' and tour_id = '${HORSE.id}'`),
     )
     .toBe("2:true");
+  // Sent: nothing to send again while the trip has the same people.
+  await expect(page.getByTestId("trip-send")).toHaveCount(0);
+  await expect(page.getByTestId("trip-resend")).toHaveCount(0);
 });
 
 test("the organizer sees «Группа друзей» with first names, accepts and completes it", async ({
@@ -304,6 +308,37 @@ test("a stranger with the trip link asks to join; a guest is asked to sign in", 
   ).toBe("requested");
 });
 
+test("more people before the organizer answers: the host updates the request", async ({ page }) => {
+  const trip = sql(
+    `select id from public.group_trips where host_id = '${A.id}' and tour_id = '${LAKE.id}'`,
+  );
+  await rpcAs(A.email, "approve_trip_member", {
+    p_trip_id: trip,
+    p_user_id: C.id,
+    p_approve: true,
+  });
+  await rpcAs(A.email, "send_trip_booking", {
+    p_trip_id: trip,
+    contact_name: A.name,
+    contact_phone: "+996 555 000 101",
+  });
+  await rpcAs(C.email, "set_trip_seats", { p_trip_id: trip, p_seats: 2 });
+  const people = () =>
+    sql(
+      `select participants_count from public.bookings where tourist_id = '${A.id}' and tour_id = '${LAKE.id}'`,
+    );
+  expect(people()).toBe("2");
+
+  await signIn(page, A.email);
+  await open(page, `/trips/${sql(`select code from public.group_trips where id = '${trip}'`)}`);
+  await expect(page.getByTestId("trip-send")).toHaveCount(0);
+  await expect(page.getByText("В заявке 2 человека, а в поездке уже 3 человека")).toBeVisible();
+  await page.getByTestId("trip-resend").click();
+  await expect(page.getByText("Заявка обновлена")).toBeVisible();
+  await expect.poll(people).toBe("3");
+  await expect(page.getByTestId("trip-resend")).toHaveCount(0);
+});
+
 test("nothing social for a guest on the home page and the tour page", async ({ page }) => {
   await open(page, "/");
   await expect(page.getByTestId("notifications-bell")).toHaveCount(0);
@@ -331,7 +366,7 @@ test("phones, 390 px: the profile, friends and the trip with the tab bar", async
     expect(overflow, `${path}: no horizontal scroll`).toBeLessThanOrEqual(0);
   }
   // The bell on a phone opens the page.
-  await page.getByTestId("notifications-bell").click();
+  await page.locator("[data-testid=notifications-bell]:visible").click();
   await expect(page).toHaveURL(/\/account\/notifications$/);
 });
 

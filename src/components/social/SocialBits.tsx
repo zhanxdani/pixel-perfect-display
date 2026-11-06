@@ -22,18 +22,27 @@ import { cn, nameInitials } from "@/lib/utils";
 export function PersonAvatar({
   person,
   className,
+  textClassName,
+  oneLetter = false,
 }: {
   person: Partial<Person> | null | undefined;
   className?: string;
+  /** The initials' size: small faces need small letters. */
+  textClassName?: string;
+  /** One letter: in a stack the next face covers the second. */
+  oneLetter?: boolean;
 }) {
   const name = person?.name || person?.first_name || person?.username || "";
+  const initials = nameInitials(name);
   return (
     <Avatar className={cn("h-10 w-10", className)}>
       {person?.avatar_url ? (
         <AvatarImage src={person.avatar_url} alt="" className="object-cover" />
       ) : null}
-      <AvatarFallback className="bg-secondary text-[13px] font-bold text-primary">
-        {nameInitials(name)}
+      <AvatarFallback
+        className={cn("bg-secondary text-[13px] font-bold text-primary", textClassName)}
+      >
+        {oneLetter ? initials.slice(0, 1) : initials}
       </AvatarFallback>
     </Avatar>
   );
@@ -52,13 +61,17 @@ export function AvatarStack({
   className?: string;
 }) {
   if (people.length === 0) return null;
+  // Small faces: one letter each, the next face would cover the second.
+  const small = /\bh-[5-7]\b/.test(size);
   return (
     <span className={cn("flex shrink-0 items-center", className)} aria-hidden>
       {people.slice(0, max).map((p, i) => (
         <PersonAvatar
           key={p.id ?? i}
           person={p}
-          className={cn(size, "border-2 border-card text-[10px]", i > 0 && "-ml-2")}
+          className={cn(size, "border-2 border-card", i > 0 && "-ml-2")}
+          textClassName={small ? "text-[10px]" : "text-[12px]"}
+          oneLetter={small}
         />
       ))}
     </span>

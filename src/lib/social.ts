@@ -1029,6 +1029,19 @@ export function namesLine(
   return names[0]!;
 }
 
+/**
+ * «Друзья с сентября 2026»: the month in the genitive in Russian (Intl writes
+ * it so after a day: «1 сентября 2026 г.»), "September 2026" in English.
+ */
+export function sinceLabel(iso: string, lang: SiteLang): string {
+  if (lang !== "ru") return monthLabel(iso.slice(0, 7), lang);
+  const d = new Date(iso);
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(d.getFullYear(), d.getMonth(), 1))
+    .replace(/^1\s/, "")
+    .replace(/\s?г\.$/, "");
+}
+
 /** yyyy-MM → «сентябрь 2026» / "September 2026". */
 export function monthLabel(month: string | null | undefined, lang: SiteLang): string {
   if (!month) return "";

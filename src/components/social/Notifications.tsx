@@ -195,7 +195,13 @@ export function NotificationsPage() {
  * The bell in the header (signed-in, social features on): the unread count in
  * the tab bar's badge style. A computer opens the sheet, a phone the page.
  */
-export function NotificationsBell({ inverted = false }: { inverted?: boolean }) {
+export function NotificationsBell({
+  inverted = false,
+  className,
+}: {
+  inverted?: boolean;
+  className?: string;
+}) {
   const lang = useLang();
   const t = useT().social.notifications;
   const counts = useSocialCounts().data;
@@ -223,6 +229,7 @@ export function NotificationsBell({ inverted = false }: { inverted?: boolean }) 
           inverted
             ? "text-primary-foreground hover:bg-primary-foreground/15 focus-visible:outline-primary-foreground"
             : "text-foreground hover:bg-secondary focus-visible:outline-primary",
+          className,
         )}
       >
         <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />

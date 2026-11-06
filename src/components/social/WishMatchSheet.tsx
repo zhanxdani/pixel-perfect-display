@@ -46,7 +46,7 @@ export function WishMatchSheet({
           <SheetHeader className="space-y-2 text-left">
             <AvatarStack people={friends} size="h-10 w-10" />
             <SheetTitle className="h3-display text-foreground">
-              {t.title.replace("{name}", names)}
+              {(friends.length > 1 ? t.titleMany : t.title).replace("{name}", names)}
             </SheetTitle>
             <SheetDescription className="text-[15px] text-muted-foreground">
               {t.text}

@@ -8,6 +8,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  RefreshCw,
   Send,
   Star,
   UserPlus,
@@ -209,6 +210,7 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
   const dict = useT();
   const t = dict.social.trips;
   const action = useTripAction();
+  const { profile } = useAuth();
   const fail = (e: unknown) => toast.error(socialErrorMessage(e, lang));
   const isHost = g.viewer.is_host;
   const my = g.viewer.status;
@@ -240,9 +242,29 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
   };
 
   const bookingStatus = g.booking?.status as BookingStatus | undefined;
-  const canSend =
-    isHost && (g.status === "gathering" || (g.status === "requested" && bookingStatus === "new"));
+  const taken = g.taken ?? 0;
+  // No request yet: one for everyone, with the host's contacts.
+  const canSend = isHost && g.status === "gathering" && !g.booking;
+  // The organizer has not answered yet: the request follows the trip's count.
+  const booked = g.booking && bookingStatus === "new" ? g.booking.people : null;
+  const canResend =
+    isHost &&
+    booked !== null &&
+    (g.status === "gathering" || g.status === "requested") &&
+    booked !== taken;
   const canUpdate = isHost && !!g.booking?.can_update;
+  const resend = () =>
+    action.mutate(
+      {
+        kind: "send",
+        tripId: g.id,
+        name: profile?.name ?? "",
+        phone: profile?.phone ?? "",
+        email: null,
+        comment: null,
+      },
+      { onSuccess: () => toast.success(t.resent), onError: fail },
+    );
 
   return (
     <>
@@ -319,7 +341,7 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
                   type="button"
                   className={primaryBtn}
                   onClick={() => setSendOpen(true)}
-                  disabled={(g.taken ?? 0) < 2 && !canUpdate}
+                  disabled={taken < 2 && !canUpdate}
                   data-testid="trip-send"
                 >
                   <Send className="h-4 w-4" />
@@ -328,9 +350,30 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
                 <p className="text-center text-[14px] text-muted-foreground">
                   {canUpdate
                     ? t.updateText
-                    : (g.taken ?? 0) < 2
+                    : taken < 2
                       ? t.tooSmall
-                      : t.sendText.replace("{people}", count(lang, g.taken ?? 0, UNITS.person))}
+                      : t.sendText.replace("{people}", count(lang, taken, UNITS.person))}
+                </p>
+              </>
+            ) : null}
+            {canResend && booked !== null ? (
+              <>
+                <button
+                  type="button"
+                  className={primaryBtn}
+                  onClick={resend}
+                  disabled={taken < 2 || action.isPending}
+                  data-testid="trip-resend"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {t.update}
+                </button>
+                <p className="text-center text-[14px] text-muted-foreground">
+                  {taken < 2
+                    ? t.tooSmall
+                    : t.resendText
+                        .replace("{booked}", count(lang, booked, UNITS.person))
+                        .replace("{people}", count(lang, taken, UNITS.person))}
                 </p>
               </>
             ) : null}

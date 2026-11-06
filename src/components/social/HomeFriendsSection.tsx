@@ -50,7 +50,7 @@ export function HomeFriendsSection() {
             <Link
               to={routeTo(lang, "/trips/$code")}
               params={{ code: trip.code }}
-              className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-[12px] bg-muted sm:aspect-[16/9] sm:w-40"
+              className="relative aspect-square w-20 shrink-0 self-start overflow-hidden rounded-[12px] bg-muted sm:aspect-[16/9] sm:w-40"
               tabIndex={-1}
               aria-hidden
             >
@@ -65,7 +65,7 @@ export function HomeFriendsSection() {
             </Link>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-                <PersonAvatar person={trip.host} className="h-6 w-6 text-[10px]" />
+                <PersonAvatar person={trip.host} className="h-6 w-6" textClassName="text-[9px]" />
                 <span className="truncate">
                   {t.home.collects.replace("{name}", firstName(trip.host))}
                 </span>

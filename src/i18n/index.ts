@@ -251,6 +251,10 @@ export const UNITS = {
   night: { ru: ["ночь", "ночи", "ночей"], en: ["night", "nights"], ky: "түн" },
   /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
   promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },
+  /** The traveller profile's counters (docs/social.md). */
+  area: { ru: ["область", "области", "областей"], en: ["region", "regions"], ky: "облус" },
+  friend: { ru: ["друг", "друга", "друзей"], en: ["friend", "friends"], ky: "дос" },
+  review: { ru: ["отзыв", "отзыва", "отзывов"], en: ["review", "reviews"], ky: "пикир" },
   /** «4 человека», «5 человек» (docs/social.md). */
   person: { ru: ["человек", "человека", "человек"], en: ["person", "people"], ky: "адам" },
   /** «2 тура» in «Нурлан хочет на 2 тура». */

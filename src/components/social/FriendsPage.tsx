@@ -67,11 +67,7 @@ export function FriendsPage() {
   }, [c, initial]);
   const current: Tab = tab ?? initial ?? "feed";
   const setTab = (next: Tab) =>
-    void navigate({
-      to: accountPath(lang, "friends"),
-      search: next === "feed" ? {} : { tab: next },
-      replace: true,
-    });
+    void navigate({ to: accountPath(lang, "friends"), search: { tab: next }, replace: true });
   const [onboarding, setOnboarding] = useState(false);
   useEffect(() => {
     if (c && !c.onboarded && c.username) setOnboarding(true);

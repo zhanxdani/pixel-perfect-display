@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { accountPath } from "@/components/account/paths";
 import { PersonAvatar } from "@/components/social/SocialBits";
-import { routeTo, useLang, useT } from "@/i18n";
+import { count, routeTo, UNITS, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { coverClass, useSocialCounts, useTravellerProfile } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function MyProfileCard({ className }: { className?: string }) {
           className,
         )}
       >
-        <PersonAvatar person={profile} className="h-14 w-14 text-[18px]" />
+        <PersonAvatar person={profile} className="h-14 w-14" textClassName="text-[18px]" />
         <span className="min-w-0 flex-1">
           <span className="block text-[17px] font-bold text-foreground">{t.profile.my}</span>
           <span className="block text-[14px] text-muted-foreground">{t.account.noUsername}</span>
@@ -43,9 +43,9 @@ export function MyProfileCard({ className }: { className?: string }) {
 
   const c = me?.counters ?? {};
   const facts = [
-    typeof c.completed === "number" ? `${c.completed} ${t.profile.counters.completed}` : null,
-    typeof c.regions === "number" ? `${c.regions} ${t.profile.counters.regions}` : null,
-    typeof c.friends === "number" ? `${c.friends} ${t.profile.counters.friends}` : null,
+    typeof c.completed === "number" ? count(lang, c.completed, UNITS.tour) : null,
+    typeof c.regions === "number" ? count(lang, c.regions, UNITS.area) : null,
+    typeof c.friends === "number" ? count(lang, c.friends, UNITS.friend) : null,
   ].filter(Boolean);
 
   return (
@@ -62,7 +62,8 @@ export function MyProfileCard({ className }: { className?: string }) {
       <div className="flex items-end gap-4 px-5 pb-4">
         <PersonAvatar
           person={me?.user ?? profile}
-          className="-mt-7 h-16 w-16 border-4 border-card text-[20px]"
+          className="-mt-7 h-16 w-16 border-4 border-card"
+          textClassName="text-[20px]"
         />
         <span className="min-w-0 flex-1 pt-2">
           <span className="block text-[17px] font-bold text-foreground group-hover:text-primary">

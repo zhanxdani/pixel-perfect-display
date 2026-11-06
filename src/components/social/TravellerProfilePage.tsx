@@ -21,7 +21,7 @@ import {
 } from "@/components/social/SocialBits";
 import { TourRow } from "@/components/social/TourRow";
 import type { TripTour } from "@/components/social/CreateTripSheet";
-import { formatDate, routeTo, useLang, useT, type SiteLang } from "@/i18n";
+import { formatDate, pluralWord, routeTo, UNITS, useLang, useT, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { parseISODate } from "@/lib/booking";
 import {
@@ -29,6 +29,7 @@ import {
   monthLabel,
   namesLine,
   nextItemVisibility,
+  sinceLabel,
   socialErrorMessage,
   useSavePrivacy,
   useSetItemVisibility,
@@ -53,6 +54,12 @@ const CreateTripSheet = lazy(() =>
 type Tab = "completed" | "wishlist" | "upcoming" | "reviews";
 const TABS: Tab[] = ["completed", "wishlist", "upcoming", "reviews"];
 const VIS_ORDER: Visibility[] = ["everyone", "friends", "only_me"];
+const COUNTER_UNITS = {
+  completed: UNITS.tour,
+  regions: UNITS.area,
+  friends: UNITS.friend,
+  reviews: UNITS.review,
+} as const;
 
 /**
  * The traveller profile /u/<username> (docs/social.md): the cover, the
@@ -139,7 +146,8 @@ export function TravellerProfilePage({
             <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
               <PersonAvatar
                 person={p.user}
-                className="h-20 w-20 border-4 border-card text-[24px]"
+                className="h-20 w-20 border-4 border-card"
+                textClassName="text-[24px]"
               />
               {p.preview ? null : <ProfileActions profile={p} askAdd={askAdd} />}
             </div>
@@ -153,7 +161,7 @@ export function TravellerProfilePage({
             ) : null}
             {p.friends_since ? (
               <p className="mt-2 text-[14px] text-muted-foreground">
-                {t.friendsSince.replace("{date}", monthLabel(p.friends_since.slice(0, 7), lang))}
+                {t.friendsSince.replace("{date}", sinceLabel(p.friends_since, lang))}
               </p>
             ) : p.mutual ? (
               <p className="mt-2 text-[14px] text-muted-foreground">
@@ -204,7 +212,9 @@ export function TravellerProfilePage({
                   <dd className="text-[22px] font-bold leading-tight text-foreground">
                     {p.counters[k]}
                   </dd>
-                  <dt className="text-[13px] text-muted-foreground">{t.counters[k]}</dt>
+                  <dt className="text-[13px] text-muted-foreground">
+                    {pluralWord(lang, p.counters[k] ?? 0, COUNTER_UNITS[k])}
+                  </dt>
                 </>
               );
               const box =
@@ -291,7 +301,7 @@ function ProfileSections({
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Segmented
           label={t.tabs.completed}
           value={current}
