@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { untypedSupabase } from "@/lib/tours";
 import { safeRedirect, useAuth } from "@/lib/auth";
 import { isSiteLang, type SiteLang } from "@/i18n";
 
@@ -104,6 +105,8 @@ export type TelegramStatus = {
   bot_can_message: boolean;
   bot_blocked: boolean;
   notify_bookings: boolean;
+  /** Friends and group trips (docs/social.md); undefined before that migration. */
+  notify_social?: boolean;
   notify_email: boolean;
   telegram_only_login: boolean;
   bot_username: string | null;
@@ -168,6 +171,12 @@ export const useUnlinkTelegram = () => useTelegramMutation(() => supabase.rpc("u
 export const useSetTelegramNotifications = () =>
   useTelegramMutation((enabled: boolean) =>
     supabase.rpc("set_telegram_notifications", { enabled }),
+  );
+
+/** «Друзья и поездки в Telegram» (docs/social.md). */
+export const useSetTelegramSocialNotifications = () =>
+  useTelegramMutation((enabled: boolean) =>
+    untypedSupabase.rpc("set_telegram_social_notifications", { enabled }),
   );
 
 export const useSetEmailNotifications = () =>

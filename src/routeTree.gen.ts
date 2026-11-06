@@ -36,6 +36,8 @@ import { Route as AccountCompleteRouteImport } from './routes/account.complete'
 import { Route as AccountCompletedRouteImport } from './routes/account.completed'
 import { Route as AccountContestsRouteImport } from './routes/account.contests'
 import { Route as AccountEsimRouteImport } from './routes/account.esim'
+import { Route as AccountFriendsRouteImport } from './routes/account.friends'
+import { Route as AccountNotificationsRouteImport } from './routes/account.notifications'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -89,6 +91,8 @@ import { Route as PartnersIndexRouteImport } from './routes/partners.index'
 import { Route as PartnersSlugRouteImport } from './routes/partners.$slug'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
+import { Route as TripsCodeRouteImport } from './routes/trips.$code'
+import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as UnsubscribeContestsRouteImport } from './routes/unsubscribe.contests'
 import { Route as AdminContestsIndexRouteImport } from './routes/admin.contests.index'
 import { Route as AdminContestsNewRouteImport } from './routes/admin.contests.new'
@@ -104,6 +108,8 @@ import { Route as EnAccountCompleteRouteImport } from './routes/en.account.compl
 import { Route as EnAccountCompletedRouteImport } from './routes/en.account.completed'
 import { Route as EnAccountContestsRouteImport } from './routes/en.account.contests'
 import { Route as EnAccountEsimRouteImport } from './routes/en.account.esim'
+import { Route as EnAccountFriendsRouteImport } from './routes/en.account.friends'
+import { Route as EnAccountNotificationsRouteImport } from './routes/en.account.notifications'
 import { Route as EnAccountProfileRouteImport } from './routes/en.account.profile'
 import { Route as EnAccountReviewsRouteImport } from './routes/en.account.reviews'
 import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
@@ -114,6 +120,8 @@ import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
 import { Route as EnToursIndexRouteImport } from './routes/en.tours.index'
 import { Route as EnToursSlugRouteImport } from './routes/en.tours.$slug'
+import { Route as EnTripsCodeRouteImport } from './routes/en.trips.$code'
+import { Route as EnUUsernameRouteImport } from './routes/en.u.$username'
 import { Route as EnUnsubscribeContestsRouteImport } from './routes/en.unsubscribe.contests'
 import { Route as KyAccountIndexRouteImport } from './routes/ky.account.index'
 import { Route as KyAccountBookingsRouteImport } from './routes/ky.account.bookings'
@@ -121,6 +129,8 @@ import { Route as KyAccountCompleteRouteImport } from './routes/ky.account.compl
 import { Route as KyAccountCompletedRouteImport } from './routes/ky.account.completed'
 import { Route as KyAccountContestsRouteImport } from './routes/ky.account.contests'
 import { Route as KyAccountEsimRouteImport } from './routes/ky.account.esim'
+import { Route as KyAccountFriendsRouteImport } from './routes/ky.account.friends'
+import { Route as KyAccountNotificationsRouteImport } from './routes/ky.account.notifications'
 import { Route as KyAccountProfileRouteImport } from './routes/ky.account.profile'
 import { Route as KyAccountReviewsRouteImport } from './routes/ky.account.reviews'
 import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
@@ -131,6 +141,8 @@ import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
 import { Route as KyToursIndexRouteImport } from './routes/ky.tours.index'
 import { Route as KyToursSlugRouteImport } from './routes/ky.tours.$slug'
+import { Route as KyTripsCodeRouteImport } from './routes/ky.trips.$code'
+import { Route as KyUUsernameRouteImport } from './routes/ky.u.$username'
 import { Route as KyUnsubscribeContestsRouteImport } from './routes/ky.unsubscribe.contests'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
 import { Route as OrganizerCabinetBookingsRouteImport } from './routes/organizer._cabinet.bookings'
@@ -282,6 +294,16 @@ const AccountContestsRoute = AccountContestsRouteImport.update({
 const AccountEsimRoute = AccountEsimRouteImport.update({
   id: '/esim',
   path: '/esim',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountFriendsRoute = AccountFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountNotificationsRoute = AccountNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AccountRoute,
 } as any)
 const AccountProfileRoute = AccountProfileRouteImport.update({
@@ -548,6 +570,16 @@ const ToursSlugRoute = ToursSlugRouteImport.update({
   path: '/tours/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TripsCodeRoute = TripsCodeRouteImport.update({
+  id: '/trips/$code',
+  path: '/trips/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UUsernameRoute = UUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UnsubscribeContestsRoute = UnsubscribeContestsRouteImport.update({
   id: '/unsubscribe/contests',
   path: '/unsubscribe/contests',
@@ -623,6 +655,16 @@ const EnAccountEsimRoute = EnAccountEsimRouteImport.update({
   path: '/esim',
   getParentRoute: () => EnAccountRoute,
 } as any)
+const EnAccountFriendsRoute = EnAccountFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => EnAccountRoute,
+} as any)
+const EnAccountNotificationsRoute = EnAccountNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => EnAccountRoute,
+} as any)
 const EnAccountProfileRoute = EnAccountProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -673,6 +715,16 @@ const EnToursSlugRoute = EnToursSlugRouteImport.update({
   path: '/en/tours/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnTripsCodeRoute = EnTripsCodeRouteImport.update({
+  id: '/en/trips/$code',
+  path: '/en/trips/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnUUsernameRoute = EnUUsernameRouteImport.update({
+  id: '/en/u/$username',
+  path: '/en/u/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnUnsubscribeContestsRoute = EnUnsubscribeContestsRouteImport.update({
   id: '/en/unsubscribe/contests',
   path: '/en/unsubscribe/contests',
@@ -706,6 +758,16 @@ const KyAccountContestsRoute = KyAccountContestsRouteImport.update({
 const KyAccountEsimRoute = KyAccountEsimRouteImport.update({
   id: '/esim',
   path: '/esim',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountFriendsRoute = KyAccountFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountNotificationsRoute = KyAccountNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => KyAccountRoute,
 } as any)
 const KyAccountProfileRoute = KyAccountProfileRouteImport.update({
@@ -756,6 +818,16 @@ const KyToursIndexRoute = KyToursIndexRouteImport.update({
 const KyToursSlugRoute = KyToursSlugRouteImport.update({
   id: '/ky/tours/$slug',
   path: '/ky/tours/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyTripsCodeRoute = KyTripsCodeRouteImport.update({
+  id: '/ky/trips/$code',
+  path: '/ky/trips/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyUUsernameRoute = KyUUsernameRouteImport.update({
+  id: '/ky/u/$username',
+  path: '/ky/u/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyUnsubscribeContestsRoute = KyUnsubscribeContestsRouteImport.update({
@@ -880,6 +952,8 @@ export interface FileRoutesByFullPath {
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
+  '/account/friends': typeof AccountFriendsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/about': typeof AdminAboutRoute
@@ -926,6 +1000,8 @@ export interface FileRoutesByFullPath {
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
+  '/trips/$code': typeof TripsCodeRoute
+  '/u/$username': typeof UUsernameRoute
   '/unsubscribe/contests': typeof UnsubscribeContestsRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -944,6 +1020,8 @@ export interface FileRoutesByFullPath {
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
+  '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
@@ -951,12 +1029,16 @@ export interface FileRoutesByFullPath {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
+  '/en/trips/$code': typeof EnTripsCodeRoute
+  '/en/u/$username': typeof EnUUsernameRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/complete': typeof KyAccountCompleteRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
+  '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
@@ -964,6 +1046,8 @@ export interface FileRoutesByFullPath {
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/trips/$code': typeof KyTripsCodeRoute
+  '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
@@ -1018,6 +1102,8 @@ export interface FileRoutesByTo {
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
+  '/account/friends': typeof AccountFriendsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/about': typeof AdminAboutRoute
@@ -1062,6 +1148,8 @@ export interface FileRoutesByTo {
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
+  '/trips/$code': typeof TripsCodeRoute
+  '/u/$username': typeof UUsernameRoute
   '/unsubscribe/contests': typeof UnsubscribeContestsRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -1080,6 +1168,8 @@ export interface FileRoutesByTo {
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
+  '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
@@ -1087,12 +1177,16 @@ export interface FileRoutesByTo {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
+  '/en/trips/$code': typeof EnTripsCodeRoute
+  '/en/u/$username': typeof EnUUsernameRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/complete': typeof KyAccountCompleteRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
+  '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
@@ -1100,6 +1194,8 @@ export interface FileRoutesByTo {
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/trips/$code': typeof KyTripsCodeRoute
+  '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
@@ -1156,6 +1252,8 @@ export interface FileRoutesById {
   '/account/completed': typeof AccountCompletedRoute
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
+  '/account/friends': typeof AccountFriendsRoute
+  '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/admin/about': typeof AdminAboutRoute
@@ -1203,6 +1301,8 @@ export interface FileRoutesById {
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
   '/tours/$slug': typeof ToursSlugRoute
+  '/trips/$code': typeof TripsCodeRoute
+  '/u/$username': typeof UUsernameRoute
   '/unsubscribe/contests': typeof UnsubscribeContestsRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -1221,6 +1321,8 @@ export interface FileRoutesById {
   '/en/account/completed': typeof EnAccountCompletedRoute
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
+  '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
@@ -1228,12 +1330,16 @@ export interface FileRoutesById {
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
+  '/en/trips/$code': typeof EnTripsCodeRoute
+  '/en/u/$username': typeof EnUUsernameRoute
   '/en/unsubscribe/contests': typeof EnUnsubscribeContestsRoute
   '/ky/account/bookings': typeof KyAccountBookingsRoute
   '/ky/account/complete': typeof KyAccountCompleteRoute
   '/ky/account/completed': typeof KyAccountCompletedRoute
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
+  '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
@@ -1241,6 +1347,8 @@ export interface FileRoutesById {
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
+  '/ky/trips/$code': typeof KyTripsCodeRoute
+  '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
@@ -1299,6 +1407,8 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/contests'
     | '/account/esim'
+    | '/account/friends'
+    | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/about'
@@ -1345,6 +1455,8 @@ export interface FileRouteTypes {
     | '/organizers/$slug'
     | '/partners/$slug'
     | '/tours/$slug'
+    | '/trips/$code'
+    | '/u/$username'
     | '/unsubscribe/contests'
     | '/account/'
     | '/admin/'
@@ -1363,6 +1475,8 @@ export interface FileRouteTypes {
     | '/en/account/completed'
     | '/en/account/contests'
     | '/en/account/esim'
+    | '/en/account/friends'
+    | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/auth/telegram'
@@ -1370,12 +1484,16 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/tours/$slug'
+    | '/en/trips/$code'
+    | '/en/u/$username'
     | '/en/unsubscribe/contests'
     | '/ky/account/bookings'
     | '/ky/account/complete'
     | '/ky/account/completed'
     | '/ky/account/contests'
     | '/ky/account/esim'
+    | '/ky/account/friends'
+    | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/auth/telegram'
@@ -1383,6 +1501,8 @@ export interface FileRouteTypes {
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/tours/$slug'
+    | '/ky/trips/$code'
+    | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
     | '/organizer/plan'
@@ -1437,6 +1557,8 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/contests'
     | '/account/esim'
+    | '/account/friends'
+    | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/about'
@@ -1481,6 +1603,8 @@ export interface FileRouteTypes {
     | '/organizers/$slug'
     | '/partners/$slug'
     | '/tours/$slug'
+    | '/trips/$code'
+    | '/u/$username'
     | '/unsubscribe/contests'
     | '/account'
     | '/admin'
@@ -1499,6 +1623,8 @@ export interface FileRouteTypes {
     | '/en/account/completed'
     | '/en/account/contests'
     | '/en/account/esim'
+    | '/en/account/friends'
+    | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/auth/telegram'
@@ -1506,12 +1632,16 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/tours/$slug'
+    | '/en/trips/$code'
+    | '/en/u/$username'
     | '/en/unsubscribe/contests'
     | '/ky/account/bookings'
     | '/ky/account/complete'
     | '/ky/account/completed'
     | '/ky/account/contests'
     | '/ky/account/esim'
+    | '/ky/account/friends'
+    | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/auth/telegram'
@@ -1519,6 +1649,8 @@ export interface FileRouteTypes {
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/tours/$slug'
+    | '/ky/trips/$code'
+    | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
     | '/organizer/plan'
@@ -1574,6 +1706,8 @@ export interface FileRouteTypes {
     | '/account/completed'
     | '/account/contests'
     | '/account/esim'
+    | '/account/friends'
+    | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
     | '/admin/about'
@@ -1621,6 +1755,8 @@ export interface FileRouteTypes {
     | '/organizers/$slug'
     | '/partners/$slug'
     | '/tours/$slug'
+    | '/trips/$code'
+    | '/u/$username'
     | '/unsubscribe/contests'
     | '/account/'
     | '/admin/'
@@ -1639,6 +1775,8 @@ export interface FileRouteTypes {
     | '/en/account/completed'
     | '/en/account/contests'
     | '/en/account/esim'
+    | '/en/account/friends'
+    | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/auth/telegram'
@@ -1646,12 +1784,16 @@ export interface FileRouteTypes {
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/tours/$slug'
+    | '/en/trips/$code'
+    | '/en/u/$username'
     | '/en/unsubscribe/contests'
     | '/ky/account/bookings'
     | '/ky/account/complete'
     | '/ky/account/completed'
     | '/ky/account/contests'
     | '/ky/account/esim'
+    | '/ky/account/friends'
+    | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/auth/telegram'
@@ -1659,6 +1801,8 @@ export interface FileRouteTypes {
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/tours/$slug'
+    | '/ky/trips/$code'
+    | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/_cabinet/bookings'
     | '/organizer/_cabinet/plan'
@@ -1740,6 +1884,8 @@ export interface RootRouteChildren {
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   PartnersSlugRoute: typeof PartnersSlugRoute
   ToursSlugRoute: typeof ToursSlugRoute
+  TripsCodeRoute: typeof TripsCodeRoute
+  UUsernameRoute: typeof UUsernameRoute
   UnsubscribeContestsRoute: typeof UnsubscribeContestsRoute
   ContestsIndexRoute: typeof ContestsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
@@ -1752,12 +1898,16 @@ export interface RootRouteChildren {
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
   EnToursSlugRoute: typeof EnToursSlugRoute
+  EnTripsCodeRoute: typeof EnTripsCodeRoute
+  EnUUsernameRoute: typeof EnUUsernameRoute
   EnUnsubscribeContestsRoute: typeof EnUnsubscribeContestsRoute
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
   KyToursSlugRoute: typeof KyToursSlugRoute
+  KyTripsCodeRoute: typeof KyTripsCodeRoute
+  KyUUsernameRoute: typeof KyUUsernameRoute
   KyUnsubscribeContestsRoute: typeof KyUnsubscribeContestsRoute
   EnContestsIndexRoute: typeof EnContestsIndexRoute
   EnPartnersIndexRoute: typeof EnPartnersIndexRoute
@@ -1961,6 +2111,20 @@ declare module '@tanstack/react-router' {
       path: '/esim'
       fullPath: '/account/esim'
       preLoaderRoute: typeof AccountEsimRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/account/friends': {
+      id: '/account/friends'
+      path: '/friends'
+      fullPath: '/account/friends'
+      preLoaderRoute: typeof AccountFriendsRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/account/notifications': {
+      id: '/account/notifications'
+      path: '/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AccountNotificationsRouteImport
       parentRoute: typeof AccountRoute
     }
     '/account/profile': {
@@ -2334,6 +2498,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToursSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trips/$code': {
+      id: '/trips/$code'
+      path: '/trips/$code'
+      fullPath: '/trips/$code'
+      preLoaderRoute: typeof TripsCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$username': {
+      id: '/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof UUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/unsubscribe/contests': {
       id: '/unsubscribe/contests'
       path: '/unsubscribe/contests'
@@ -2439,6 +2617,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountEsimRouteImport
       parentRoute: typeof EnAccountRoute
     }
+    '/en/account/friends': {
+      id: '/en/account/friends'
+      path: '/friends'
+      fullPath: '/en/account/friends'
+      preLoaderRoute: typeof EnAccountFriendsRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
+    '/en/account/notifications': {
+      id: '/en/account/notifications'
+      path: '/notifications'
+      fullPath: '/en/account/notifications'
+      preLoaderRoute: typeof EnAccountNotificationsRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
     '/en/account/profile': {
       id: '/en/account/profile'
       path: '/profile'
@@ -2509,6 +2701,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnToursSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/trips/$code': {
+      id: '/en/trips/$code'
+      path: '/en/trips/$code'
+      fullPath: '/en/trips/$code'
+      preLoaderRoute: typeof EnTripsCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/u/$username': {
+      id: '/en/u/$username'
+      path: '/en/u/$username'
+      fullPath: '/en/u/$username'
+      preLoaderRoute: typeof EnUUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/unsubscribe/contests': {
       id: '/en/unsubscribe/contests'
       path: '/en/unsubscribe/contests'
@@ -2556,6 +2762,20 @@ declare module '@tanstack/react-router' {
       path: '/esim'
       fullPath: '/ky/account/esim'
       preLoaderRoute: typeof KyAccountEsimRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/friends': {
+      id: '/ky/account/friends'
+      path: '/friends'
+      fullPath: '/ky/account/friends'
+      preLoaderRoute: typeof KyAccountFriendsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/notifications': {
+      id: '/ky/account/notifications'
+      path: '/notifications'
+      fullPath: '/ky/account/notifications'
+      preLoaderRoute: typeof KyAccountNotificationsRouteImport
       parentRoute: typeof KyAccountRoute
     }
     '/ky/account/profile': {
@@ -2626,6 +2846,20 @@ declare module '@tanstack/react-router' {
       path: '/ky/tours/$slug'
       fullPath: '/ky/tours/$slug'
       preLoaderRoute: typeof KyToursSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/trips/$code': {
+      id: '/ky/trips/$code'
+      path: '/ky/trips/$code'
+      fullPath: '/ky/trips/$code'
+      preLoaderRoute: typeof KyTripsCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/u/$username': {
+      id: '/ky/u/$username'
+      path: '/ky/u/$username'
+      fullPath: '/ky/u/$username'
+      preLoaderRoute: typeof KyUUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/unsubscribe/contests': {
@@ -2756,6 +2990,8 @@ interface AccountRouteChildren {
   AccountCompletedRoute: typeof AccountCompletedRoute
   AccountContestsRoute: typeof AccountContestsRoute
   AccountEsimRoute: typeof AccountEsimRoute
+  AccountFriendsRoute: typeof AccountFriendsRoute
+  AccountNotificationsRoute: typeof AccountNotificationsRoute
   AccountProfileRoute: typeof AccountProfileRoute
   AccountReviewsRoute: typeof AccountReviewsRoute
   AccountIndexRoute: typeof AccountIndexRoute
@@ -2767,6 +3003,8 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountCompletedRoute: AccountCompletedRoute,
   AccountContestsRoute: AccountContestsRoute,
   AccountEsimRoute: AccountEsimRoute,
+  AccountFriendsRoute: AccountFriendsRoute,
+  AccountNotificationsRoute: AccountNotificationsRoute,
   AccountProfileRoute: AccountProfileRoute,
   AccountReviewsRoute: AccountReviewsRoute,
   AccountIndexRoute: AccountIndexRoute,
@@ -2888,6 +3126,8 @@ interface EnAccountRouteChildren {
   EnAccountCompletedRoute: typeof EnAccountCompletedRoute
   EnAccountContestsRoute: typeof EnAccountContestsRoute
   EnAccountEsimRoute: typeof EnAccountEsimRoute
+  EnAccountFriendsRoute: typeof EnAccountFriendsRoute
+  EnAccountNotificationsRoute: typeof EnAccountNotificationsRoute
   EnAccountProfileRoute: typeof EnAccountProfileRoute
   EnAccountReviewsRoute: typeof EnAccountReviewsRoute
   EnAccountIndexRoute: typeof EnAccountIndexRoute
@@ -2899,6 +3139,8 @@ const EnAccountRouteChildren: EnAccountRouteChildren = {
   EnAccountCompletedRoute: EnAccountCompletedRoute,
   EnAccountContestsRoute: EnAccountContestsRoute,
   EnAccountEsimRoute: EnAccountEsimRoute,
+  EnAccountFriendsRoute: EnAccountFriendsRoute,
+  EnAccountNotificationsRoute: EnAccountNotificationsRoute,
   EnAccountProfileRoute: EnAccountProfileRoute,
   EnAccountReviewsRoute: EnAccountReviewsRoute,
   EnAccountIndexRoute: EnAccountIndexRoute,
@@ -2914,6 +3156,8 @@ interface KyAccountRouteChildren {
   KyAccountCompletedRoute: typeof KyAccountCompletedRoute
   KyAccountContestsRoute: typeof KyAccountContestsRoute
   KyAccountEsimRoute: typeof KyAccountEsimRoute
+  KyAccountFriendsRoute: typeof KyAccountFriendsRoute
+  KyAccountNotificationsRoute: typeof KyAccountNotificationsRoute
   KyAccountProfileRoute: typeof KyAccountProfileRoute
   KyAccountReviewsRoute: typeof KyAccountReviewsRoute
   KyAccountIndexRoute: typeof KyAccountIndexRoute
@@ -2925,6 +3169,8 @@ const KyAccountRouteChildren: KyAccountRouteChildren = {
   KyAccountCompletedRoute: KyAccountCompletedRoute,
   KyAccountContestsRoute: KyAccountContestsRoute,
   KyAccountEsimRoute: KyAccountEsimRoute,
+  KyAccountFriendsRoute: KyAccountFriendsRoute,
+  KyAccountNotificationsRoute: KyAccountNotificationsRoute,
   KyAccountProfileRoute: KyAccountProfileRoute,
   KyAccountReviewsRoute: KyAccountReviewsRoute,
   KyAccountIndexRoute: KyAccountIndexRoute,
@@ -2985,6 +3231,8 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizersSlugRoute: OrganizersSlugRoute,
   PartnersSlugRoute: PartnersSlugRoute,
   ToursSlugRoute: ToursSlugRoute,
+  TripsCodeRoute: TripsCodeRoute,
+  UUsernameRoute: UUsernameRoute,
   UnsubscribeContestsRoute: UnsubscribeContestsRoute,
   ContestsIndexRoute: ContestsIndexRoute,
   EnIndexRoute: EnIndexRoute,
@@ -2997,12 +3245,16 @@ const rootRouteChildren: RootRouteChildren = {
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
   EnToursSlugRoute: EnToursSlugRoute,
+  EnTripsCodeRoute: EnTripsCodeRoute,
+  EnUUsernameRoute: EnUUsernameRoute,
   EnUnsubscribeContestsRoute: EnUnsubscribeContestsRoute,
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
   KyToursSlugRoute: KyToursSlugRoute,
+  KyTripsCodeRoute: KyTripsCodeRoute,
+  KyUUsernameRoute: KyUUsernameRoute,
   KyUnsubscribeContestsRoute: KyUnsubscribeContestsRoute,
   EnContestsIndexRoute: EnContestsIndexRoute,
   EnPartnersIndexRoute: EnPartnersIndexRoute,

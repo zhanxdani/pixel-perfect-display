@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Flame, MapPin, Plane, Sparkles, Star, ThumbsUp, Users } from "lucide-react";
+import { CardFriendsLine } from "@/components/social/SocialBits";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { useFeatured } from "@/lib/featured";
@@ -266,6 +267,8 @@ export function TourCatalogCard({
             </span>
           ) : null}
         </div>
+        {/* Friends who want it too (docs/social.md): signed in, with friends. */}
+        <CardFriendsLine tourId={tour.id} className={cn(small && "max-sm:text-[12px]")} />
       </div>
     </Link>
   );

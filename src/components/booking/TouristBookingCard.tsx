@@ -18,6 +18,7 @@ import {
   allowedActions,
   bookingStatusErrorMessage,
   formatBookingDate,
+  todayISO,
   useChangeBookingStatus,
   type MyBooking,
   type OrganizerContacts,
@@ -31,12 +32,18 @@ export function TouristBookingCard({
   contacts,
   highlighted = false,
   reviewable = false,
+  group = null,
+  onInvite,
 }: {
   booking: MyBooking;
   contacts?: OrganizerContacts | undefined;
   highlighted?: boolean;
   /** Completed, not yet reviewed and still within the review window. */
   reviewable?: boolean;
+  /** A booking of a group trip (docs/social.md): «Группа · N» and the trip. */
+  group?: { code: string } | null;
+  /** «Позвать друзей в эту поездку»: a trip from this booking. */
+  onInvite?: (() => void) | undefined;
 }) {
   const lang = useLang();
   const dict = useT();
@@ -105,7 +112,20 @@ export function TouristBookingCard({
                 {t.tourUnavailable}
               </span>
             )}
-            <BookingStatusBadge status={b.status} />
+            <span className="flex flex-wrap items-center gap-2">
+              {group ? (
+                <Link
+                  to={routeTo(lang, "/trips/$code")}
+                  params={{ code: group.code }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-[13px] font-semibold text-primary hover:bg-secondary/70"
+                  data-testid="booking-group-badge"
+                >
+                  <Users className="h-3.5 w-3.5" aria-hidden />
+                  {dict.social.trips.groupBadge.replace("{n}", String(b.participants_count))}
+                </Link>
+              ) : null}
+              <BookingStatusBadge status={b.status} />
+            </span>
           </div>
 
           <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-muted-foreground">
@@ -146,6 +166,20 @@ export function TouristBookingCard({
             >
               <Star className="h-4 w-4" />
               {dict.reviews.leave}
+            </button>
+          ) : null}
+
+          {onInvite &&
+          !group &&
+          (b.status === "new" || b.status === "accepted") &&
+          b.desired_date >= todayISO() ? (
+            <button
+              type="button"
+              onClick={onInvite}
+              className="mt-1 inline-flex h-10 items-center gap-2 self-start rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+            >
+              <Users className="h-4 w-4" />
+              {dict.social.trips.fromBooking}
             </button>
           ) : null}
 

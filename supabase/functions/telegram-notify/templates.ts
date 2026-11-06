@@ -6,6 +6,7 @@
 // the moderator's comment, a button to the tour's form.
 
 import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+import { groupFact, type BookingGroup } from "./social.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -44,6 +45,8 @@ export type TelegramJob = {
     tour_id?: string;
     fields?: string[];
     note?: string | null;
+    /** A booking of a group trip (docs/social.md): first names, no contacts. */
+    group?: BookingGroup;
   };
 };
 
@@ -291,6 +294,9 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
         .map((v) => e(v as string))
         .join(", ");
       if (contacts) facts.push(`${t.tourist_contacts}: ${contacts}`);
+      // «Группа друзей»: one request for everyone, the members' first names.
+      const group = groupFact(d.group, lang);
+      if (group) facts.push(group);
       button = { text: t.open, url: urls.organizerBookings(job.site_url) };
       if (job.booking_id) {
         keyboardRows = [

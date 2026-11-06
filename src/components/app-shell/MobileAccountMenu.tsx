@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BadgePercent,
+  Bell,
   CalendarCheck,
   ChevronRight,
   Handshake,
@@ -12,6 +13,7 @@ import {
   Trophy,
   UserPlus,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,6 +22,7 @@ import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useSwitchMode } from "@/lib/mode";
+import { useSocialCounts } from "@/lib/social";
 import { firstTabPath, tabTo } from "@/components/app-shell/tabs";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +47,8 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
   const { switchTo, pending } = useSwitchMode();
   const isOrganizer = !!profile?.organizer_id;
   const other: ActiveMode = mode === "organizer" ? "tourist" : "organizer";
+  // Friends and the bell (docs/social.md): only when they are there.
+  const social = useSocialCounts().data;
 
   const onSignOut = async () => {
     await signOut();
@@ -64,6 +69,16 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
       <ul className="divide-y divide-border overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
         {mode === "tourist" ? (
           <>
+            {social ? (
+              <>
+                <Item to={accountPath(lang, "friends")} icon={UsersRound} count={social.requests}>
+                  {a.friends}
+                </Item>
+                <Item to={accountPath(lang, "notifications")} icon={Bell} count={social.unread}>
+                  {a.notifications}
+                </Item>
+              </>
+            ) : null}
             <Item to={accountPath(lang, "completed")} icon={CalendarCheck}>
               {a.completed}
             </Item>
@@ -128,6 +143,7 @@ export function MobileAccountMenu({ mode, className }: { mode: ActiveMode; class
 function Item({
   to,
   icon: Icon,
+  count = 0,
   children,
 }: {
   to:
@@ -137,6 +153,8 @@ function Item({
     | ReturnType<typeof routeTo<"/for-organizers">>
     | "/admin";
   icon: LucideIcon;
+  /** A count next to the row: friend requests, unread notifications. */
+  count?: number;
   children: ReactNode;
 }) {
   return (
@@ -144,6 +162,11 @@ function Item({
       <Link to={to} className={row}>
         <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden />
         <span className="flex-1">{children}</span>
+        {count > 0 ? (
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-secondary px-2 text-[13px] font-bold text-primary">
+            {count}
+          </span>
+        ) : null}
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       </Link>
     </li>

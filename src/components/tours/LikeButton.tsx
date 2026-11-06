@@ -1,23 +1,56 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ThumbsUp } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { accountPath } from "@/components/account/paths";
+import type { TripTour } from "@/components/social/CreateTripSheet";
+import { WishMatchSheet } from "@/components/social/WishMatchSheet";
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useFeatured } from "@/lib/featured";
 import { likeErrorMessage, useTourLike } from "@/lib/likes";
+import { canGoTogether, fetchWishMatches, useSocialCounts, type Person } from "@/lib/social";
 import { cn } from "@/lib/utils";
+
+/** The one-time hint «Это попадёт в «Хочу поехать»…» was shown to this person. */
+const hintKey = (uid: string) => `tourricon:wish-hint:${uid}`;
+function hintShown(uid: string) {
+  try {
+    return window.localStorage.getItem(hintKey(uid)) === "1";
+  } catch {
+    return false;
+  }
+}
+function markHint(uid: string) {
+  try {
+    window.localStorage.setItem(hintKey(uid), "1");
+  } catch {
+    // Storage blocked: the hint may show again.
+  }
+}
 
 /**
  * 👍 on the tour page (docs/top-picks.md, «👍 и Популярное»): a signed-in
  * person marks the tour, a second tap takes it back. A guest is asked to sign
  * in and comes back here. The organizer sees the count of their own tour.
  */
-export function LikeButton({ tourId, className }: { tourId: string; className?: string }) {
+export function LikeButton({
+  tourId,
+  tour,
+  className,
+}: {
+  tourId: string;
+  /** For «Собрать поездку» after a match (docs/social.md). */
+  tour?: TripTour;
+  className?: string;
+}) {
   const lang = useLang();
   const dict = useT();
   const t = dict.likes;
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
+  const social = useSocialCounts().data;
+  const [matched, setMatched] = useState<Person[]>([]);
   const here = useRouterState({ select: (s) => s.location.href });
   // The cards' count first (no wait), then the tour's own state.
   const known = useFeatured().likes.get(tourId) ?? 0;
@@ -41,10 +74,36 @@ export function LikeButton({ tourId, className }: { tourId: string; className?: 
       toast(t.own);
       return;
     }
-    toggle.mutate(!liked, { onError: (e) => toast.error(likeErrorMessage(e, dict)) });
+    const on = !liked;
+    toggle.mutate(on, {
+      onError: (e) => toast.error(likeErrorMessage(e, dict)),
+      onSuccess: () => {
+        // 👍 feeds «Хочу поехать» on the traveller profile (docs/social.md).
+        if (!on || !social) return;
+        const s = dict.social.like;
+        const profilePath = profile?.username
+          ? routeTo(lang, "/u/$username").replace("$username", profile.username)
+          : accountPath(lang, "friends");
+        if (!social.onboarded && !hintShown(user.id)) {
+          markHint(user.id);
+          toast(s.hint, {
+            action: { label: s.configure, onClick: () => void navigate({ to: profilePath }) },
+          });
+        } else {
+          toast(s.added, {
+            action: { label: s.profile, onClick: () => void navigate({ to: profilePath }) },
+          });
+        }
+        if (tour && social.friends > 0) {
+          void fetchWishMatches(tourId).then((friends) => {
+            if (friends.length) setMatched(friends);
+          });
+        }
+      },
+    });
   };
 
-  return (
+  const button = (
     <button
       type="button"
       onClick={onClick}
@@ -68,5 +127,14 @@ export function LikeButton({ tourId, className }: { tourId: string; className?: 
         </span>
       ) : null}
     </button>
+  );
+  // Outside the button: clicks in the sheet must not toggle the 👍.
+  return (
+    <>
+      {button}
+      {matched.length && tour && canGoTogether(tour) ? (
+        <WishMatchSheet friends={matched} tour={tour} onClose={() => setMatched([])} />
+      ) : null}
+    </>
   );
 }

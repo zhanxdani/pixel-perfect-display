@@ -1,4 +1,4 @@
-import { useSearch } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
@@ -14,7 +14,16 @@ import {
   type BookingStatus,
 } from "@/lib/booking";
 import { ListSkeleton } from "@/components/Skeletons";
-import { useT } from "@/i18n";
+import { routeTo, useLang, useT } from "@/i18n";
+import { TripsTogetherSection, useOpenGroupTrips } from "@/components/social/TripsTogether";
+import {
+  canGoTogether,
+  socialErrorMessage,
+  useGroupAdditionIds,
+  useSocialOn,
+  useTripAction,
+} from "@/lib/social";
+import { toast } from "sonner";
 
 /** «Мои заявки» / My requests: /account/bookings and /en/account/bookings (?id= highlights one). */
 export function BookingsPage() {
@@ -24,6 +33,31 @@ export function BookingsPage() {
   const contacts = useMyBookingContacts();
   const reviewed = useMyReviewedBookingIds();
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
+  // «Поездки вместе» (docs/social.md): above the bookings, as they were.
+  const lang = useLang();
+  const additions = useGroupAdditionIds(lang);
+  const navigate = useNavigate();
+  const socialOn = useSocialOn();
+  const groupTrips = useOpenGroupTrips(lang);
+  const tripAction = useTripAction();
+  const groups = useMemo(() => {
+    const m = new Map<string, { code: string }>();
+    for (const x of groupTrips.data ?? []) {
+      for (const gb of x.bookings ?? []) m.set(gb.id, { code: x.code });
+    }
+    return m;
+  }, [groupTrips.data]);
+  const inviteFriends = (bookingId: string, tourId: string) =>
+    tripAction.mutate(
+      { kind: "create", tourId, date: null, seats: null, note: null, fromBooking: bookingId },
+      {
+        onSuccess: (r) => {
+          const code = (r as { code?: string } | null)?.code;
+          if (code) void navigate({ to: routeTo(lang, "/trips/$code"), params: { code } });
+        },
+        onError: (e) => toast.error(socialErrorMessage(e, lang)),
+      },
+    );
   // Clears the «Поездки» badge in the tab bar.
   useMarkTripsSeen(bookings.data);
 
@@ -43,6 +77,11 @@ export function BookingsPage() {
   return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
+      {groupTrips.open.length ? (
+        <div className="mt-8">
+          <TripsTogetherSection trips={groupTrips.open} />
+        </div>
+      ) : null}
       <div className="mt-8">
         {bookings.isPending ? (
           <ListSkeleton />
@@ -64,8 +103,14 @@ export function BookingsPage() {
                     <TouristBookingCard
                       booking={b}
                       contacts={contacts.data?.get(b.id)}
-                      reviewable={canReview(b, reviewed.data)}
+                      reviewable={!additions.has(b.id) && canReview(b, reviewed.data)}
                       highlighted={b.id === id}
+                      group={groups.get(b.id) ?? null}
+                      onInvite={
+                        socialOn && b.tour && canGoTogether(b.tour, b.participants_count)
+                          ? () => inviteFriends(b.id, b.tour!.id)
+                          : undefined
+                      }
                     />
                   </li>
                 ))}

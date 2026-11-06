@@ -1,5 +1,6 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import {
+  Bell,
   CalendarCheck,
   ClipboardList,
   Home,
@@ -7,14 +8,19 @@ import {
   Smartphone,
   Trophy,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { accountPath } from "@/components/account/paths";
 import { useLang, useT } from "@/i18n";
+import { useSocialCounts } from "@/lib/social";
 
 const ITEMS = [
   { section: "home", icon: Home, exact: true },
+  // Friends and the bell (docs/social.md): shown once the database has them.
+  { section: "friends", icon: UsersRound, exact: false },
+  { section: "notifications", icon: Bell, exact: false },
   { section: "bookings", icon: ClipboardList, exact: false },
   { section: "completed", icon: CalendarCheck, exact: false },
   { section: "reviews", icon: MessageSquareText, exact: false },
@@ -27,6 +33,14 @@ const ITEMS = [
 export function AccountLayout() {
   const lang = useLang();
   const t = useT().cabinet.account.nav;
+  const social = useSocialCounts().data;
+  const items = ITEMS.filter(
+    (i) => social || (i.section !== "friends" && i.section !== "notifications"),
+  );
+  const counts: Partial<Record<(typeof ITEMS)[number]["section"], number>> = {
+    friends: social?.requests ?? 0,
+    notifications: social?.unread ?? 0,
+  };
   return (
     <RequireRole need="user">
       <div className="container-page py-8 md:py-12">
@@ -35,7 +49,7 @@ export function AccountLayout() {
           <aside className="hidden md:block">
             <nav aria-label={t.label} className="sticky top-28">
               <ul className="flex flex-col gap-1">
-                {ITEMS.map(({ section, icon: Icon, exact }) => (
+                {items.map(({ section, icon: Icon, exact }) => (
                   <li key={section}>
                     <Link
                       to={accountPath(lang, section)}
@@ -43,7 +57,12 @@ export function AccountLayout() {
                       className="flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
                     >
                       <Icon className="h-5 w-5 shrink-0" />
-                      {t[section]}
+                      <span className="flex-1">{t[section]}</span>
+                      {counts[section] ? (
+                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-secondary px-2 text-[13px] font-bold text-primary">
+                          {counts[section]}
+                        </span>
+                      ) : null}
                     </Link>
                   </li>
                 ))}

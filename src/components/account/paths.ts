@@ -16,6 +16,8 @@ const PATHS = {
     esim: "/account/esim",
     profile: "/account/profile",
     complete: "/account/complete",
+    friends: "/account/friends",
+    notifications: "/account/notifications",
   },
   en: {
     home: "/en/account",
@@ -26,6 +28,8 @@ const PATHS = {
     esim: "/en/account/esim",
     profile: "/en/account/profile",
     complete: "/en/account/complete",
+    friends: "/en/account/friends",
+    notifications: "/en/account/notifications",
   },
   ky: {
     home: "/ky/account",
@@ -36,6 +40,8 @@ const PATHS = {
     esim: "/ky/account/esim",
     profile: "/ky/account/profile",
     complete: "/ky/account/complete",
+    friends: "/ky/account/friends",
+    notifications: "/ky/account/notifications",
   },
 } as const;
 

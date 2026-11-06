@@ -13,6 +13,7 @@ import {
   type OrganizerBooking,
 } from "@/lib/booking";
 import { useMyOrganizer } from "@/lib/organizer";
+import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -35,6 +36,8 @@ function OrganizerBookingsPage() {
   const navigate = Route.useNavigate();
   const organizer = useMyOrganizer();
   const bookings = useOrganizerBookings();
+  // «Группа друзей» (docs/social.md): nothing before the migration.
+  const groups = useOrganizerGroups(!!bookings.data?.length).data;
   const [status, setStatus] = useState<BookingStatus | "all">("all");
   const [tourId, setTourId] = useState<string>("all");
 
@@ -107,7 +110,11 @@ function OrganizerBookingsPage() {
             <ul className="flex flex-col gap-3">
               {visible.map((b) => (
                 <li key={b.id}>
-                  <BookingRow booking={b} onOpen={() => select(b.id)} />
+                  <BookingRow
+                    booking={b}
+                    group={groups?.get(b.id) ?? null}
+                    onOpen={() => select(b.id)}
+                  />
                 </li>
               ))}
             </ul>
@@ -117,6 +124,7 @@ function OrganizerBookingsPage() {
 
       <OrganizerBookingSheet
         booking={selected}
+        group={selected ? (groups?.get(selected.id) ?? null) : null}
         organizerName={organizer.data?.display_name ?? ""}
         onClose={() => select(undefined)}
       />
@@ -124,7 +132,15 @@ function OrganizerBookingsPage() {
   );
 }
 
-function BookingRow({ booking: b, onOpen }: { booking: OrganizerBooking; onOpen: () => void }) {
+function BookingRow({
+  booking: b,
+  group,
+  onOpen,
+}: {
+  booking: OrganizerBooking;
+  group: OrganizerGroup | null;
+  onOpen: () => void;
+}) {
   const isNew = b.status === "new";
   return (
     <button
@@ -142,6 +158,15 @@ function BookingRow({ booking: b, onOpen }: { booking: OrganizerBooking; onOpen:
           ) : null}
           <span className="text-[16px] font-bold text-foreground">{b.contact_name}</span>
           <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
+          {group ? (
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-primary"
+              data-testid="organizer-group-badge"
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden />
+              {t.group.replace("{count}", String(b.participants_count))}
+            </span>
+          ) : null}
           {b.language !== "ru" ? (
             <span
               title={t.language.replace("{lang}", ru.langNames[b.language])}

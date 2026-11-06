@@ -26,6 +26,7 @@ import { stripLang, useLang, useT } from "@/i18n";
 import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount, useTripsUpdatesCount } from "@/lib/booking";
 import { useSwitchMode } from "@/lib/mode";
+import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 
 /*
@@ -80,7 +81,12 @@ function TabBar() {
   const hidden = useTabBarHiddenByLayer();
   const narrow = useNarrowScreen();
   const requests = useOrganizerNewBookingsCount().data ?? 0;
-  const trips = useTripsUpdatesCount(narrow && mode === "tourist").data ?? 0;
+  const social = useSocialCounts().data;
+  // Group trip invitations count in «Поездки», friend requests on «Профиль» (docs/social.md).
+  const trips =
+    (useTripsUpdatesCount(narrow && mode === "tourist").data ?? 0) +
+    (mode === "tourist" ? (social?.invites ?? 0) : 0);
+  const friendRequests = mode === "tourist" ? (social?.requests ?? 0) : 0;
   const { switchTo, pending } = useSwitchMode();
   const navRef = useRef<HTMLElement>(null);
   const profileRef = useRef<HTMLAnchorElement>(null);
@@ -120,7 +126,13 @@ function TabBar() {
   }, [hidden]);
 
   const count = (tab: TabDef) =>
-    tab.badge === "trips" ? trips : tab.badge === "requests" ? requests : 0;
+    tab.badge === "trips"
+      ? trips
+      : tab.badge === "requests"
+        ? requests
+        : tab.badge === "friends"
+          ? friendRequests
+          : 0;
 
   const onTabClick = (e: MouseEvent<HTMLAnchorElement>, tab: TabDef, isActive: boolean) => {
     if (press.current?.long) {
@@ -202,7 +214,11 @@ function TabBar() {
           const n = count(tab);
           const label = t.appShell.tabs[tab.id];
           const badgeText = (
-            tab.badge === "trips" ? t.appShell.badgeTrips : t.appShell.badgeRequests
+            tab.badge === "trips"
+              ? t.appShell.badgeTrips
+              : tab.badge === "friends"
+                ? t.appShell.badgeFriends
+                : t.appShell.badgeRequests
           ).replace("{count}", String(n));
           const Icon = tab.icon;
           return (
