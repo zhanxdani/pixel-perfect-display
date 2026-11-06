@@ -246,6 +246,27 @@
       "when": 1793639206609,
       "tag": "0034_cc_about_settings_private",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1793963709556,
+      "tag": "0035_cc_social_part1",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1793963872609,
+      "tag": "0036_cc_social_part2",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1793964037337,
+      "tag": "0037_cc_social_part3",
+      "breakpoints": true
     }
   ]
 }
