@@ -521,6 +521,7 @@ export type Database = {
           contact_phone: string
           created_at: string
           desired_date: string
+          group_trip_id: string | null
           id: string
           is_demo: boolean
           language: string
@@ -539,6 +540,7 @@ export type Database = {
           contact_phone: string
           created_at?: string
           desired_date: string
+          group_trip_id?: string | null
           id?: string
           is_demo?: boolean
           language?: string
@@ -557,6 +559,7 @@ export type Database = {
           contact_phone?: string
           created_at?: string
           desired_date?: string
+          group_trip_id?: string | null
           id?: string
           is_demo?: boolean
           language?: string
@@ -568,6 +571,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_group_trip_id_fkey"
+            columns: ["group_trip_id"]
+            isOneToOne: false
+            referencedRelation: "group_trips"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_tour_id_fkey"
             columns: ["tour_id"]
@@ -1648,6 +1658,181 @@ export type Database = {
         }
         Relationships: []
       }
+      friendships: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          requested_by: string
+          status: string
+          user_high: string
+          user_low: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          requested_by: string
+          status?: string
+          user_high: string
+          user_low: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          requested_by?: string
+          status?: string
+          user_high?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_user_high_fkey"
+            columns: ["user_high"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_user_low_fkey"
+            columns: ["user_low"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_trip_members: {
+        Row: {
+          covered_by: string | null
+          created_at: string
+          invited_by: string | null
+          seats: number
+          status: string
+          trip_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          covered_by?: string | null
+          created_at?: string
+          invited_by?: string | null
+          seats?: number
+          status: string
+          trip_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          covered_by?: string | null
+          created_at?: string
+          invited_by?: string | null
+          seats?: number
+          status?: string
+          trip_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_trip_members_covered_by_fkey"
+            columns: ["covered_by"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_trip_members_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_trip_members_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "group_trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_trip_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_trips: {
+        Row: {
+          booking_id: string | null
+          code: string
+          created_at: string
+          desired_date: string
+          host_id: string
+          id: string
+          note: string | null
+          seats: number
+          status: string
+          tour_id: string
+          updated_at: string
+        }
+        Insert: {
+          booking_id?: string | null
+          code: string
+          created_at?: string
+          desired_date: string
+          host_id: string
+          id?: string
+          note?: string | null
+          seats: number
+          status?: string
+          tour_id: string
+          updated_at?: string
+        }
+        Update: {
+          booking_id?: string | null
+          code?: string
+          created_at?: string
+          desired_date?: string
+          host_id?: string
+          id?: string
+          note?: string | null
+          seats?: number
+          status?: string
+          tour_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_trips_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_trips_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_trips_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       home_hero_settings: {
         Row: {
           autoplay_seconds: number
@@ -1987,13 +2172,146 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_item_visibility: {
+        Row: {
+          kind: string
+          ref_id: string
+          updated_at: string
+          user_id: string
+          visibility: string
+        }
+        Insert: {
+          kind: string
+          ref_id: string
+          updated_at?: string
+          user_id: string
+          visibility: string
+        }
+        Update: {
+          kind?: string
+          ref_id?: string
+          updated_at?: string
+          user_id?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_item_visibility_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_privacy: {
+        Row: {
+          completed: string
+          friends_list: string
+          reviews: string
+          upcoming: string
+          updated_at: string
+          user_id: string
+          who_can_add: string
+          wishlist: string
+        }
+        Insert: {
+          completed?: string
+          friends_list?: string
+          reviews?: string
+          upcoming?: string
+          updated_at?: string
+          user_id: string
+          who_can_add?: string
+          wishlist?: string
+        }
+        Update: {
+          completed?: string
+          friends_list?: string
+          reviews?: string
+          upcoming?: string
+          updated_at?: string
+          user_id?: string
+          who_can_add?: string
+          wishlist?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_privacy_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_reports_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           active_mode: string
           avatar_url: string | null
           bio: string | null
+          city: string | null
           contest_news_opt_in: boolean
           contests_banned_until: string | null
+          cover: string
           created_at: string
           first_name: string | null
           id: string
@@ -2006,6 +2324,7 @@ export type Database = {
           phone: string | null
           preferred_language: string
           profile_completed_at: string | null
+          social_onboarded_at: string | null
           status: string
           updated_at: string
           username: string | null
@@ -2014,8 +2333,10 @@ export type Database = {
           active_mode?: string
           avatar_url?: string | null
           bio?: string | null
+          city?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
+          cover?: string
           created_at?: string
           first_name?: string | null
           id: string
@@ -2028,6 +2349,7 @@ export type Database = {
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
+          social_onboarded_at?: string | null
           status?: string
           updated_at?: string
           username?: string | null
@@ -2036,8 +2358,10 @@ export type Database = {
           active_mode?: string
           avatar_url?: string | null
           bio?: string | null
+          city?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
+          cover?: string
           created_at?: string
           first_name?: string | null
           id?: string
@@ -2050,6 +2374,7 @@ export type Database = {
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
+          social_onboarded_at?: string | null
           status?: string
           updated_at?: string
           username?: string | null
@@ -2180,7 +2505,7 @@ export type Database = {
           {
             foreignKeyName: "reviews_booking_id_fkey"
             columns: ["booking_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
@@ -2288,6 +2613,145 @@ export type Database = {
         }
         Relationships: []
       }
+      social_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          data: Json
+          day: string | null
+          id: string
+          kind: string
+          ref_id: string | null
+          tour_id: string | null
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          data?: Json
+          day?: string | null
+          id?: string
+          kind: string
+          ref_id?: string | null
+          tour_id?: string | null
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          data?: Json
+          day?: string | null
+          id?: string
+          kind?: string
+          ref_id?: string | null
+          tour_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_events_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          read_at: string | null
+          recipient_id: string
+          tour_id: string | null
+          trip_id: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          read_at?: string | null
+          recipient_id: string
+          tour_id?: string | null
+          trip_id?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          read_at?: string | null
+          recipient_id?: string
+          tour_id?: string | null
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_notifications_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_notifications_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "social_notifications_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "group_trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      social_rate_log: {
+        Row: {
+          action: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_rate_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_accounts: {
         Row: {
           bot_blocked_at: string | null
@@ -2297,6 +2761,7 @@ export type Database = {
           last_name: string | null
           linked_at: string
           notify_bookings: boolean
+          notify_social: boolean
           phone: string | null
           photo_url: string | null
           telegram_id: number
@@ -2312,6 +2777,7 @@ export type Database = {
           last_name?: string | null
           linked_at?: string
           notify_bookings?: boolean
+          notify_social?: boolean
           phone?: string | null
           photo_url?: string | null
           telegram_id: number
@@ -2327,6 +2793,7 @@ export type Database = {
           last_name?: string | null
           linked_at?: string
           notify_bookings?: boolean
+          notify_social?: boolean
           phone?: string | null
           photo_url?: string | null
           telegram_id?: number
@@ -2544,6 +3011,65 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      telegram_social_notifications: {
+        Row: {
+          attempts: number
+          chat_id: number
+          created_at: string
+          data: Json
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          sent_at: string | null
+          status: string
+          telegram_message_id: number | null
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          chat_id: number
+          created_at?: string
+          data?: Json
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          chat_id?: number
+          created_at?: string
+          data?: Json
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_social_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tour_activities: {
         Row: {
@@ -3320,6 +3846,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       whatsapp_accounts: {
         Row: {
           created_at: string
@@ -3405,6 +3964,92 @@ export type Database = {
           },
         ]
       }
+      wish_intents: {
+        Row: {
+          created_at: string
+          owner_id: string
+          tour_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          owner_id: string
+          tour_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          owner_id?: string
+          tour_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wish_intents_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wish_intents_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wish_intents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wish_match_log: {
+        Row: {
+          created_at: string
+          tour_id: string
+          user_high: string
+          user_low: string
+        }
+        Insert: {
+          created_at?: string
+          tour_id: string
+          user_high: string
+          user_low: string
+        }
+        Update: {
+          created_at?: string
+          tour_id?: string
+          user_high?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wish_match_log_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wish_match_log_user_high_fkey"
+            columns: ["user_high"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wish_match_log_user_low_fkey"
+            columns: ["user_low"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       world_cities: {
         Row: {
           country_code: string
@@ -3484,6 +4129,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
+      _bishkek_today: { Args: never; Returns: string }
+      _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
       _change_booking_status: {
         Args: {
           _actor: string
@@ -3493,6 +4141,53 @@ export type Database = {
         }
         Returns: undefined
       }
+      _friend_ids: { Args: { _uid: string }; Returns: string[] }
+      _friends_accepted: {
+        Args: { _acceptor: string; _requester: string }
+        Returns: undefined
+      }
+      _item_visibility: {
+        Args: { _kind: string; _owner: string; _ref: string }
+        Returns: string
+      }
+      _may_add: { Args: { _target: string; _uid: string }; Returns: boolean }
+      _member_covered: {
+        Args: { _trip_id: string; _user_id: string }
+        Returns: boolean
+      }
+      _member_went: {
+        Args: { _trip_id: string; _user_id: string }
+        Returns: boolean
+      }
+      _mutual_count: { Args: { _a: string; _b: string }; Returns: number }
+      _my_trip_status: { Args: { _trip_id: string }; Returns: string }
+      _person: { Args: { _uid: string }; Returns: Json }
+      _privacy_json: { Args: { _uid: string }; Returns: Json }
+      _rate_count: {
+        Args: { _action: string; _since: string; _uid: string }
+        Returns: number
+      }
+      _relation: { Args: { _other: string; _viewer: string }; Returns: string }
+      _section_visibility: {
+        Args: { _owner: string; _section: string }
+        Returns: string
+      }
+      _social_notify: {
+        Args: {
+          _actor: string
+          _data?: Json
+          _kind: string
+          _recipient: string
+          _tour?: string
+          _trip?: string
+        }
+        Returns: undefined
+      }
+      _social_tour: {
+        Args: { _lang?: string; _tour_id: string }
+        Returns: Json
+      }
+      _stricter: { Args: { _a: string; _b: string }; Returns: string }
       _tour_data_check: {
         Args: { _data: Json; _keep_price?: boolean; _photo_owners: string[] }
         Returns: undefined
@@ -3516,6 +4211,12 @@ export type Database = {
         }[]
       }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
+      _trip_cover: {
+        Args: { _trip_id: string; _user_id: string }
+        Returns: undefined
+      }
+      _trip_taken: { Args: { _trip_id: string }; Returns: number }
+      _vis_rank: { Args: { _v: string }; Returns: number }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -4078,6 +4779,7 @@ export type Database = {
         }
         Returns: string
       }
+      block_user: { Args: { other: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
       booking_emails_mark: {
@@ -4102,6 +4804,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      can_see: {
+        Args: { owner: string; viewer: string; visibility: string }
+        Returns: boolean
+      }
+      cancel_friend_request: { Args: { other: string }; Returns: undefined }
       category_photo: {
         Args: {
           _c: Database["public"]["Tables"]["categories"]["Row"]
@@ -4126,6 +4833,17 @@ export type Database = {
           _flight: boolean
         }
         Returns: string[]
+      }
+      complete_social_onboarding: {
+        Args: {
+          p_completed?: string
+          p_friends_list?: string
+          p_reviews?: string
+          p_upcoming?: string
+          p_who_can_add?: string
+          p_wishlist?: string
+        }
+        Returns: Json
       }
       contest_advance_stages: { Args: never; Returns: number }
       contest_card: {
@@ -4347,6 +5065,7 @@ export type Database = {
       esim_time: { Args: { _v: string }; Returns: string }
       esim_worker_ping: { Args: never; Returns: boolean }
       esim_worker_state: { Args: never; Returns: Json }
+      friend_suggestions: { Args: { p_lang?: string }; Returns: Json }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
       get_contest_entries: {
         Args: {
@@ -4537,6 +5256,7 @@ export type Database = {
           reports_new: number
         }[]
       }
+      my_blocked_users: { Args: never; Returns: Json }
       my_booking_organizer_contacts: {
         Args: never
         Returns: {
@@ -4549,6 +5269,8 @@ export type Database = {
       }
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
       my_esim_orders: { Args: never; Returns: Json }
+      my_friend_requests: { Args: never; Returns: Json }
+      my_friends: { Args: { p_q?: string }; Returns: Json }
       my_organizer_id: { Args: never; Returns: string }
       my_telegram_status: { Args: never; Returns: Json }
       my_tour_moderation_edits: {
@@ -4597,6 +5319,7 @@ export type Database = {
         Args: { _organizer_id: string; _tour_id: string }
         Returns: undefined
       }
+      remove_friend: { Args: { other: string }; Returns: undefined }
       reply_to_review: {
         Args: { reply: string; review_id: string }
         Returns: undefined
@@ -4614,13 +5337,30 @@ export type Database = {
         Args: { _comment?: string; _reason: string; _review_id: string }
         Returns: undefined
       }
+      respond_friend_request: {
+        Args: { accept: boolean; other: string }
+        Returns: Json
+      }
       save_my_profile: {
         Args: {
           bio?: string
+          city?: string
+          cover?: string
           first_name: string
           last_name: string
           phone?: string
           username: string
+        }
+        Returns: Json
+      }
+      save_profile_privacy: {
+        Args: {
+          p_completed?: string
+          p_friends_list?: string
+          p_reviews?: string
+          p_upcoming?: string
+          p_who_can_add?: string
+          p_wishlist?: string
         }
         Returns: Json
       }
@@ -4639,6 +5379,8 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      search_travellers: { Args: { p_q: string }; Returns: Json }
+      send_friend_request: { Args: { target: string }; Returns: Json }
       seo_page_langs: {
         Args: {
           p_has_text: boolean
@@ -4654,6 +5396,10 @@ export type Database = {
         Returns: undefined
       }
       set_instagram_handle: { Args: { p_handle: string }; Returns: string }
+      set_item_visibility: {
+        Args: { p_kind: string; p_ref_id: string; p_visibility: string }
+        Returns: Json
+      }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_telegram_notifications: {
         Args: { enabled: boolean }
@@ -4822,6 +5568,7 @@ export type Database = {
         Returns: string
       }
       tutorial_youtube_ok: { Args: { _url: string }; Returns: boolean }
+      unblock_user: { Args: { other: string }; Returns: undefined }
       unique_reference_slug: {
         Args: { _table: string; _value: string }
         Returns: string
