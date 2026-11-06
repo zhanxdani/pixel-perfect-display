@@ -6,8 +6,9 @@
 --    («Поеду с тобой»), wish_match_log (совпадение 👍 — один раз на пару и тур),
 --    group_trips и group_trip_members («Поездка вместе»), social_events (лента),
 --    social_notifications (колокольчик), profile_reports («Пожаловаться»),
---    social_rate_log (лимиты). bookings.group_trip_id, profiles.city / cover /
---    social_onboarded_at, telegram_accounts.notify_social.
+--    social_rate_log (лимиты), telegram_social_notifications (своя очередь
+--    сообщений в Telegram о друзьях и поездках). bookings.group_trip_id,
+--    profiles.city / cover / social_onboarded_at, telegram_accounts.notify_social.
 -- 2) Правила видимости в одном месте: can_see(viewer, owner, visibility).
 --    Раздел: everyone | friends | only_me; тур в разделе может быть только
 --    строже (ещё hidden). 👍 до первого входа в новый профиль
@@ -26,11 +27,12 @@
 --    организатору; telegram_set_notify (0027) — /stop выключает и «Друзья и
 --    поездки»; my_telegram_status
 --    (supabase/migrations/20261105230000_cc_whatsapp_login.sql) — плюс
---    notify_social; telegram_notifications_claim
---    (supabase/migrations/20261105180000_cc_moderator_edits.sql) — не отдаёт
---    новые виды: их берёт telegram_social_claim. Статус поездки повторяет
---    статус её заявки — триггер на bookings
---    (так и при смене статуса админом); _change_booking_status не меняется.
+--    notify_social. Общую очередь Telegram (telegram_notifications, её список
+--    видов и telegram_notifications_claim) миграция не трогает: у сообщений о
+--    друзьях и поездках своя таблица и telegram_social_claim / _mark, их берёт
+--    только новая telegram-notify. Статус поездки повторяет статус её заявки —
+--    триггер на bookings (так и при смене статуса админом);
+--    _change_booking_status не меняется.
 -- 5) reviews: один отзыв на заявку и человека (booking_id, tourist_id) вместо
 --    одного на заявку: участники поездки вместе пишут отзыв к её заявке.
 --
@@ -217,12 +219,36 @@ create index if not exists social_rate_log_idx on public.social_rate_log (user_i
 alter table public.reviews drop constraint if exists reviews_booking_id_key;
 create unique index if not exists reviews_booking_tourist_key on public.reviews (booking_id, tourist_id);
 
--- Новые виды сообщений в Telegram (supabase/functions/telegram-notify).
-alter table public.telegram_notifications drop constraint if exists telegram_notifications_kind_check;
-alter table public.telegram_notifications add constraint telegram_notifications_kind_check
-  check (kind in ('booking_new', 'booking_accepted', 'booking_rejected', 'booking_cancelled_by_tourist',
-    'booking_cancelled_by_organizer', 'booking_completed', 'test', 'tour_edited',
-    'friend_request', 'trip_invite', 'trip_join_request', 'trip_member_joined', 'trip_status'));
+-- Сообщения в Telegram о друзьях и поездках вместе: своя очередь с теми же
+-- столбцами и правилами, что у telegram_notifications
+-- (drizzle/migrations/0027_cc_telegram.sql). Общую очередь и её
+-- telegram_notifications_claim эта миграция не трогает: старая версия
+-- telegram-notify эти сообщения не увидит, а другие миграции, которые меняют
+-- общую очередь, с этой не пересекаются.
+create table if not exists public.telegram_social_notifications (
+  id uuid primary key default gen_random_uuid(),
+  dedupe_key text not null unique,
+  kind text not null constraint telegram_social_notifications_kind_check check (kind in (
+    'friend_request', 'trip_invite', 'trip_join_request', 'trip_member_joined', 'trip_status')),
+  user_id uuid references public.profiles (id) on delete cascade,
+  chat_id bigint not null,
+  lang text not null default 'ru'
+    constraint telegram_social_notifications_lang_check check (lang in ('ru', 'en', 'ky')),
+  data jsonb not null default '{}',
+  status text not null default 'pending'
+    constraint telegram_social_notifications_status_check check (status in ('pending', 'sending', 'sent', 'failed')),
+  attempts integer not null default 0,
+  last_error text,
+  telegram_message_id bigint,
+  locked_at timestamptz,
+  sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists telegram_social_notifications_pending_idx
+  on public.telegram_social_notifications (created_at) where status in ('pending', 'sending');
+alter table public.telegram_social_notifications enable row level security;
+revoke all on public.telegram_social_notifications from anon, authenticated;
+grant all on public.telegram_social_notifications to service_role;
 
 -- ---------- RLS: чтение только своего; пишут только функции ----------
 
@@ -552,8 +578,8 @@ begin
     if found and _a.chat_id is not null and _a.bot_can_message and _a.notify_social and _a.bot_blocked_at is null then
       _lang := coalesce((select p.preferred_language from public.profiles p where p.id = _recipient), 'ru');
       _actor_json := public._person(_actor);
-      insert into public.telegram_notifications (dedupe_key, kind, booking_id, user_id, chat_id, lang, data)
-      values ('social:' || _id, _kind, null, _recipient, _a.chat_id, _lang,
+      insert into public.telegram_social_notifications (dedupe_key, kind, user_id, chat_id, lang, data)
+      values ('social:' || _id, _kind, _recipient, _a.chat_id, _lang,
         coalesce(_data, '{}'::jsonb) || jsonb_build_object(
           'actor_name', _actor_json ->> 'first_name',
           'tour_title', public._social_tour(_tour, _lang) ->> 'title',
@@ -3225,56 +3251,10 @@ create trigger reviews_social after insert on public.reviews
 
 -- ---------- 13) Telegram: «Друзья и поездки» ----------
 
--- telegram_notifications_claim (supabase/migrations/20261105180000_cc_moderator_edits.sql):
--- новые виды (друзья и поездки) не отдаёт: их показывает только новая
--- telegram-notify через telegram_social_claim. Так старая версия функции,
--- пока её не обновили, не пришлёт людям непонятное сообщение.
-create or replace function public.telegram_notifications_claim(
-  p_limit integer default 20,
-  -- The caller renders tour_edited (supabase/functions/telegram-notify).
-  p_tour_edits boolean default false
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $function$
-declare
-  _site text;
-  _batch jsonb;
-begin
-  update public.telegram_notifications set status = 'pending', locked_at = null
-  where status = 'sending' and locked_at < now() - interval '15 minutes';
-
-  select s.site_url into _site from public.telegram_settings s where s.id;
-  with batch as (
-    select m.id from public.telegram_notifications m
-    where m.status = 'pending'
-      and (coalesce(p_tour_edits, false) or m.kind <> 'tour_edited')
-      -- Friends and group trips: telegram_social_claim (docs/social.md).
-      and m.kind not in ('friend_request', 'trip_invite', 'trip_join_request', 'trip_member_joined', 'trip_status')
-    order by m.created_at, m.id
-    limit greatest(coalesce(p_limit, 20), 1)
-    for update skip locked
-  ), claimed as (
-    update public.telegram_notifications m
-    set status = 'sending', attempts = m.attempts + 1, locked_at = now()
-    from batch
-    where m.id = batch.id
-    returning m.*
-  )
-  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'dedupe_key', c.dedupe_key,
-      'chat_id', c.chat_id, 'lang', c.lang, 'booking_id', c.booking_id, 'user_id', c.user_id,
-      'data', c.data, 'site_url', _site)
-    order by c.created_at, c.id), '[]'::jsonb)
-  into _batch
-  from claimed c;
-  return _batch;
-end
-$function$;
-
--- Сообщения о друзьях и поездках вместе — те же правила очереди (5 попыток,
--- зависшие 15 минут уходят на повтор; отметка — telegram_notifications_mark).
+-- Сообщения о друзьях и поездках вместе — по правилам общей очереди
+-- (telegram_notifications_claim / _mark, drizzle/migrations/0027_cc_telegram.sql):
+-- зависшие 15 минут уходят на повтор, 5 попыток. Каждое отмечено 'social': true —
+-- telegram-notify отмечает отправку через telegram_social_mark.
 create or replace function public.telegram_social_claim(p_limit integer default 20)
 returns jsonb
 language plpgsql
@@ -3285,34 +3265,48 @@ declare
   _site text;
   _batch jsonb;
 begin
-  update public.telegram_notifications set status = 'pending', locked_at = null
-  where status = 'sending' and locked_at < now() - interval '15 minutes'
-    and kind in ('friend_request', 'trip_invite', 'trip_join_request', 'trip_member_joined', 'trip_status');
+  update public.telegram_social_notifications set status = 'pending', locked_at = null
+  where status = 'sending' and locked_at < now() - interval '15 minutes';
 
   select s.site_url into _site from public.telegram_settings s where s.id;
   with batch as (
-    select m.id from public.telegram_notifications m
+    select m.id from public.telegram_social_notifications m
     where m.status = 'pending'
-      and m.kind in ('friend_request', 'trip_invite', 'trip_join_request', 'trip_member_joined', 'trip_status')
     order by m.created_at, m.id
     limit greatest(coalesce(p_limit, 20), 1)
     for update skip locked
   ), claimed as (
-    update public.telegram_notifications m
+    update public.telegram_social_notifications m
     set status = 'sending', attempts = m.attempts + 1, locked_at = now()
     from batch
     where m.id = batch.id
     returning m.*
   )
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'dedupe_key', c.dedupe_key,
-      'chat_id', c.chat_id, 'lang', c.lang, 'booking_id', c.booking_id, 'user_id', c.user_id,
-      'data', c.data, 'site_url', _site)
+      'chat_id', c.chat_id, 'lang', c.lang, 'user_id', c.user_id, 'data', c.data, 'site_url', _site,
+      'social', true)
     order by c.created_at, c.id), '[]'::jsonb)
   into _batch
   from claimed c;
   return _batch;
 end
 $function$;
+
+create or replace function public.telegram_social_mark(
+  p_id uuid, p_ok boolean, p_error text default null, p_message_id bigint default null, p_final boolean default false)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.telegram_social_notifications set
+    status = case when p_ok then 'sent' when p_final or attempts >= 5 then 'failed' else 'pending' end,
+    sent_at = case when p_ok then now() end,
+    last_error = case when p_ok then null else left(coalesce(p_error, 'error'), 500) end,
+    telegram_message_id = coalesce(p_message_id, telegram_message_id),
+    locked_at = null
+  where id = p_id and status = 'sending'
+$$;
 
 -- telegram_set_notify (drizzle/migrations/0027_cc_telegram.sql): /stop и /start
 -- в боте включают и выключают оба вида уведомлений.
@@ -3486,9 +3480,9 @@ revoke all on function public.get_group_trip(text, text) from public;
 grant execute on function public.get_group_trip(text, text) to anon, authenticated;
 
 -- Только функции на сервере (service role).
-revoke all on function public.telegram_notifications_claim(integer, boolean) from public, anon, authenticated;
-grant execute on function public.telegram_notifications_claim(integer, boolean) to service_role;
 revoke all on function public.telegram_social_claim(integer) from public, anon, authenticated;
 grant execute on function public.telegram_social_claim(integer) to service_role;
+revoke all on function public.telegram_social_mark(uuid, boolean, text, bigint, boolean) from public, anon, authenticated;
+grant execute on function public.telegram_social_mark(uuid, boolean, text, bigint, boolean) to service_role;
 revoke all on function public.telegram_set_notify(bigint, boolean) from public, anon, authenticated;
 grant execute on function public.telegram_set_notify(bigint, boolean) to service_role;

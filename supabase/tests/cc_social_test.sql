@@ -801,19 +801,31 @@ select pg_temp.check((public.my_telegram_status() ->> 'notify_social')::boolean,
 select pg_temp.act_as(pg_temp.u(1));
 select public.send_friend_request(pg_temp.u(9));
 select pg_temp.act_as_system();
-select pg_temp.check((select count(*) from public.telegram_notifications where user_id = pg_temp.u(9) and kind = 'friend_request'
-    and data ->> 'actor_name' = 'Айгерим') = 1, '6) a friend request goes to Telegram');
-select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.telegram_notifications_claim(50, true)) j
-    where j ->> 'kind' = 'friend_request'), '6) the old claim does not hand it out');
-select pg_temp.check(exists (select 1 from jsonb_array_elements(public.telegram_social_claim(50)) j
-    where j ->> 'kind' = 'friend_request'), '6) the new one does');
+select pg_temp.check((select count(*) from public.telegram_social_notifications where user_id = pg_temp.u(9)
+    and kind = 'friend_request' and data ->> 'actor_name' = 'Айгерим') = 1, '6) a friend request goes to Telegram');
+select pg_temp.check(not exists (select 1 from public.telegram_notifications where user_id = pg_temp.u(9))
+  and jsonb_array_length(public.telegram_notifications_claim(50, true)) = 0,
+  '6) … in its own queue: the common one (and an old telegram-notify) never sees it');
+select pg_temp.check(not exists (select 1 from pg_proc where proname = 'telegram_notifications_claim' and prosrc like '%friend_request%')
+  and pg_get_constraintdef((select oid from pg_constraint where conname = 'telegram_notifications_kind_check')) not like '%friend_request%',
+  '6) the common queue, its kinds and its claim are not touched');
+select set_config('cc.tg', coalesce((select j ->> 'id' from jsonb_array_elements(public.telegram_social_claim(50)) j
+    where j ->> 'kind' = 'friend_request' and (j ->> 'social')::boolean), ''), false);
+select pg_temp.check(current_setting('cc.tg') <> '', '6) telegram_social_claim hands it out, marked social');
+select pg_temp.check(jsonb_array_length(public.telegram_social_claim(50)) = 0, '6) … once');
+select public.telegram_social_mark(current_setting('cc.tg')::uuid, false, '429 Too Many Requests');
+select pg_temp.check((select status from public.telegram_social_notifications where id = current_setting('cc.tg')::uuid) = 'pending'
+  and jsonb_array_length(public.telegram_social_claim(50)) = 1, '6) a failure goes back to the queue and is claimed again');
+select public.telegram_social_mark(current_setting('cc.tg')::uuid, true, null, 4242);
+select pg_temp.check((select status || ':' || telegram_message_id from public.telegram_social_notifications
+    where id = current_setting('cc.tg')::uuid) = 'sent:4242', '6) sent: telegram_social_mark');
 select pg_temp.act_as(pg_temp.u(9));
 select public.set_telegram_social_notifications(false);
 select public.respond_friend_request(pg_temp.u(1), false);
 select pg_temp.act_as(pg_temp.u(2));
 select public.invite_to_trip(current_setting('cc.home')::uuid, array[pg_temp.u(9)]);
 select pg_temp.act_as_system();
-select pg_temp.check(not exists (select 1 from public.telegram_notifications where user_id = pg_temp.u(9) and kind = 'trip_invite')
+select pg_temp.check(not exists (select 1 from public.telegram_social_notifications where user_id = pg_temp.u(9) and kind = 'trip_invite')
   and pg_temp.notes(pg_temp.u(9), 'trip_invite') = 1, '6) switched off: in the app only');
 
 -- ---------- 7) a blocked account calls none of the writes ----------
@@ -856,12 +868,14 @@ select pg_temp.check((
         'cancel_group_trip', 'get_group_trip', 'my_group_trips', 'organizer_group_bookings', 'friends_feed',
         'my_notifications', 'mark_notifications_read', 'social_badge_counts', 'set_telegram_social_notifications',
         'can_see', '_create_booking', '_social_notify', '_person', '_social_tour', '_my_trip_status',
-        'telegram_social_claim')
+        'telegram_social_claim', 'telegram_social_mark')
       and has_function_privilege('anon', p.oid, 'execute')) = array['get_group_trip', 'get_traveller_profile'],
   '8) a guest may call only get_traveller_profile and get_group_trip');
 select pg_temp.check(not has_function_privilege('authenticated', 'public.can_see(uuid, uuid, text)', 'execute')
   and not has_function_privilege('authenticated', 'public._social_notify(uuid, text, uuid, uuid, uuid, jsonb)', 'execute')
-  and not has_function_privilege('authenticated', 'public.telegram_social_claim(integer)', 'execute'),
+  and not has_function_privilege('authenticated', 'public.telegram_social_claim(integer)', 'execute')
+  and not has_function_privilege('authenticated', 'public.telegram_social_mark(uuid, boolean, text, bigint, boolean)', 'execute')
+  and not has_table_privilege('authenticated', 'public.telegram_social_notifications', 'select'),
   '8) the helpers are not callable from the site');
 select pg_temp.check(not has_table_privilege('anon', 'public.friendships', 'select')
   and not has_table_privilege('authenticated', 'public.social_events', 'select')

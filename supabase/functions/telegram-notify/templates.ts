@@ -6,6 +6,7 @@
 // the moderator's comment, a button to the tour's form.
 
 import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+import { groupFact, type BookingGroup } from "./social.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -19,13 +20,7 @@ export type TelegramJob = {
     | "booking_cancelled_by_organizer"
     | "booking_completed"
     | "tour_edited"
-    | "test"
-    // Friends and group trips (docs/social.md): claimed by telegram_social_claim.
-    | "friend_request"
-    | "trip_invite"
-    | "trip_join_request"
-    | "trip_member_joined"
-    | "trip_status";
+    | "test";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -50,12 +45,8 @@ export type TelegramJob = {
     tour_id?: string;
     fields?: string[];
     note?: string | null;
-    /** Friends and group trips: who did it, the tour, the trip's link code. */
-    actor_name?: string | null;
-    trip_code?: string | null;
-    status?: string | null;
-    /** A booking of a group trip: first names, no contacts. */
-    group?: { names?: string[]; without_account?: number } | null;
+    /** A booking of a group trip (docs/social.md): first names, no contacts. */
+    group?: BookingGroup;
   };
 };
 
@@ -133,28 +124,6 @@ export const T = {
       program: "программа по дням",
       lists: "что входит и что взять",
     },
-    group: "Группа друзей",
-    groupWithout: (n: number) => `+${n} без аккаунта`,
-    friend_request: (name: string) =>
-      `👋 <b>Заявка в друзья</b>\n${name} хочет добавить вас в друзья на Tourricon.`,
-    trip_invite: (name: string, tour: string) =>
-      `🧭 <b>Приглашение в поездку</b>\n${name} зовёт вас в поездку «${tour}». Одна заявка организатору на всех.`,
-    trip_join_request: (name: string, tour: string) =>
-      `🙋 <b>Просятся в поездку</b>\n${name} хочет поехать с вами: «${tour}». Возьмите или откажите на странице поездки.`,
-    trip_member_joined: (name: string, tour: string) =>
-      `✅ <b>${name} в деле</b>\nПоездка «${tour}».`,
-    trip_status: {
-      accepted: (tour: string) =>
-        `✅ <b>Поездка подтверждена</b>\nОрганизатор подтвердил поездку «${tour}».`,
-      rejected: (tour: string) =>
-        `❌ <b>Поездку не приняли</b>\nОрганизатор не смог принять поездку «${tour}».`,
-      completed: (tour: string) =>
-        `🏁 <b>Поездка состоялась</b>\n«${tour}». Оставьте отзыв: на это есть 60 дней.`,
-      cancelled: (tour: string) => `↩️ <b>Поездка отменена</b>\n«${tour}».`,
-      approved: (tour: string) => `✅ <b>Вас взяли в поездку</b>\n«${tour}».`,
-    } as Record<string, (tour: string) => string>,
-    openFriends: "Открыть друзей",
-    openTrip: "Открыть поездку",
     status: {
       accepted: "✅ Подтверждена",
       rejected: "❌ Отклонена",
@@ -205,28 +174,6 @@ export const T = {
       program: "day-by-day program",
       lists: "what's included and what to bring",
     },
-    group: "Group of friends",
-    groupWithout: (n: number) => `+${n} without an account`,
-    friend_request: (name: string) =>
-      `👋 <b>Friend request</b>\n${name} wants to add you as a friend on Tourricon.`,
-    trip_invite: (name: string, tour: string) =>
-      `🧭 <b>Trip invitation</b>\n${name} invites you on the trip “${tour}”. One request to the tour operator for everyone.`,
-    trip_join_request: (name: string, tour: string) =>
-      `🙋 <b>Someone asks to join</b>\n${name} wants to go with you: “${tour}”. Accept or decline on the trip's page.`,
-    trip_member_joined: (name: string, tour: string) =>
-      `✅ <b>${name} is in</b>\nThe trip “${tour}”.`,
-    trip_status: {
-      accepted: (tour: string) =>
-        `✅ <b>Trip accepted</b>\nThe tour operator accepted the trip “${tour}”.`,
-      rejected: (tour: string) =>
-        `❌ <b>Trip declined</b>\nThe tour operator could not accept the trip “${tour}”.`,
-      completed: (tour: string) =>
-        `🏁 <b>The trip took place</b>\n“${tour}”. Leave a review: you have 60 days.`,
-      cancelled: (tour: string) => `↩️ <b>Trip cancelled</b>\n“${tour}”.`,
-      approved: (tour: string) => `✅ <b>You are in the trip</b>\n“${tour}”.`,
-    } as Record<string, (tour: string) => string>,
-    openFriends: "Open friends",
-    openTrip: "Open the trip",
     status: {
       accepted: "✅ Accepted",
       rejected: "❌ Declined",
@@ -277,28 +224,6 @@ export const T = {
       program: "күн боюнча программа",
       lists: "эмне кирет жана эмне алуу керек",
     },
-    group: "Достор тобу",
-    groupWithout: (n: number) => `+${n} аккаунтсуз`,
-    friend_request: (name: string) =>
-      `👋 <b>Достукка өтүнмө</b>\n${name} сизди Tourricon'до досторго кошкусу келет.`,
-    trip_invite: (name: string, tour: string) =>
-      `🧭 <b>Сапарга чакыруу</b>\n${name} сизди «${tour}» сапарына чакырат. Уюштуруучуга баарыңыз үчүн бир өтүнмө.`,
-    trip_join_request: (name: string, tour: string) =>
-      `🙋 <b>Сапарга кошулууну суранышат</b>\n${name} сиз менен баргысы келет: «${tour}». Сапардын барагында кабыл алыңыз же баш тартыңыз.`,
-    trip_member_joined: (name: string, tour: string) =>
-      `✅ <b>${name} барат</b>\n«${tour}» сапары.`,
-    trip_status: {
-      accepted: (tour: string) =>
-        `✅ <b>Сапар ырасталды</b>\nУюштуруучу «${tour}» сапарын ырастады.`,
-      rejected: (tour: string) =>
-        `❌ <b>Сапар кабыл алынган жок</b>\nУюштуруучу «${tour}» сапарын кабыл ала алган жок.`,
-      completed: (tour: string) =>
-        `🏁 <b>Сапар өттү</b>\n«${tour}». Пикир калтырыңыз: буга 60 күн бар.`,
-      cancelled: (tour: string) => `↩️ <b>Сапар жокко чыгарылды</b>\n«${tour}».`,
-      approved: (tour: string) => `✅ <b>Сизди сапарга алышты</b>\n«${tour}».`,
-    } as Record<string, (tour: string) => string>,
-    openFriends: "Досторду ачуу",
-    openTrip: "Сапарды ачуу",
     status: {
       accepted: "✅ Ырасталды",
       rejected: "❌ Четке кагылды",
@@ -313,9 +238,6 @@ const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
 export const urls = {
   myTrips: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/bookings`,
-  friends: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/friends?tab=friends`,
-  trip: (s: string, l: Lang, code: string) =>
-    `${base(s)}${prefix(l)}/trips/${encodeURIComponent(code)}`,
   completed: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/completed`,
   tours: (s: string, l: Lang) => `${base(s)}${prefix(l)}/tours`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
@@ -333,39 +255,6 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
   const d = job.data;
   const e = (v: string | number | null | undefined) => escapeHtml(String(v ?? "—"));
   if (job.kind === "test") return { text: t.test };
-  // Friends and group trips (docs/social.md).
-  if (job.kind === "friend_request") {
-    return {
-      text: t.friend_request(e(d.actor_name)),
-      reply_markup: {
-        inline_keyboard: [[{ text: t.openFriends, url: urls.friends(job.site_url, lang) }]],
-      },
-    };
-  }
-  if (
-    job.kind === "trip_invite" ||
-    job.kind === "trip_join_request" ||
-    job.kind === "trip_member_joined" ||
-    job.kind === "trip_status"
-  ) {
-    const tourName = e(d.tour_title);
-    const text =
-      job.kind === "trip_status"
-        ? (t.trip_status[d.status ?? ""] ?? t.trip_status["accepted"]!)(tourName)
-        : t[job.kind](e(d.actor_name), tourName);
-    return {
-      text,
-      ...(d.trip_code
-        ? {
-            reply_markup: {
-              inline_keyboard: [
-                [{ text: t.openTrip, url: urls.trip(job.site_url, lang, d.trip_code) }],
-              ],
-            },
-          }
-        : {}),
-    };
-  }
   if (job.kind === "tour_edited") {
     const names = (d.fields ?? [])
       .map((f) => t.fields[f as TourEditField])
@@ -406,11 +295,8 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
         .join(", ");
       if (contacts) facts.push(`${t.tourist_contacts}: ${contacts}`);
       // «Группа друзей»: one request for everyone, the members' first names.
-      if (d.group) {
-        const names = (d.group.names ?? []).map((n) => e(n)).join(", ");
-        const extra = d.group.without_account ? t.groupWithout(d.group.without_account) : "";
-        facts.push(`${t.group}: ${[names, extra].filter(Boolean).join(" ") || "—"}`);
-      }
+      const group = groupFact(d.group, lang);
+      if (group) facts.push(group);
       button = { text: t.open, url: urls.organizerBookings(job.site_url) };
       if (job.booking_id) {
         keyboardRows = [
