@@ -124,7 +124,7 @@ create table if not exists public.wish_match_log (
 
 create table if not exists public.group_trips (
   id uuid primary key default gen_random_uuid(),
-  -- Адрес приглашения /trips/<code>: 19 случайных шестнадцатеричных знаков.
+  -- Адрес приглашения /trips/<code>: 20 случайных шестнадцатеричных знаков.
   code text not null unique check (code ~ '^[a-f0-9]{20}$'),
   tour_id uuid not null references public.tours (id) on delete cascade,
   host_id uuid not null references public.profiles (id) on delete cascade,
@@ -2877,7 +2877,7 @@ drop trigger if exists tour_likes_social on public.tour_likes;
 create trigger tour_likes_social after insert on public.tour_likes
   for each row execute function public._tour_likes_social();
 
--- Совпадение сразу после 👍 — для окна «Вы с … оба хотите сюда».
+-- Совпадение сразу после 👍 — для окна «Совпадение: … тоже хочет сюда».
 create or replace function public.my_wish_matches(p_tour_id uuid)
 returns jsonb
 language plpgsql
