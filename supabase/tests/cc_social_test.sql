@@ -1007,4 +1007,87 @@ select public.save_profile_privacy(p_friends_list := 'everyone');
 select pg_temp.check((pg_temp.profile(pg_temp.v(3), 'pv_host') ->> 'mutual')::int = 1,
   '10) … and one when it is open');
 
+-- ---------- 11) what the review found: seats, additions, reviews ----------
+-- 1 Ая (собирает), 2 Бек и 3 Вика — её друзья, 4 Гуля с заявкой на пятерых.
+create function pg_temp.w(_n integer) returns uuid language sql immutable as $$
+  select ('c5f20000-0000-0000-0000-0000000000b' || _n)::uuid
+$$;
+create function pg_temp.w_trip() returns uuid language sql stable as $$
+  select (current_setting('cc.w')::jsonb ->> 'id')::uuid
+$$;
+create function pg_temp.w_code() returns text language sql stable as $$
+  select current_setting('cc.w')::jsonb ->> 'code'
+$$;
+select pg_temp.act_as_system();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.w(x.n), 'w-' || x.n || '@social.kg', jsonb_build_object('name', x.name), now()
+from (values (1, 'Ая Первая'), (2, 'Бек Второй'), (3, 'Вика Третья'), (4, 'Гуля Четвёртая')) x(n, name);
+update public.profiles p set username = 'w_user_' || x.n, first_name = split_part(p.name, ' ', 1),
+  last_name = split_part(p.name, ' ', 2), social_onboarded_at = now()
+from (values (1), (2), (3), (4)) x(n) where p.id = pg_temp.w(x.n);
+insert into public.friendships (user_low, user_high, requested_by, status, accepted_at)
+select least(pg_temp.w(1), pg_temp.w(x.b)), greatest(pg_temp.w(1), pg_temp.w(x.b)), pg_temp.w(1), 'accepted', now()
+from (values (2), (3)) x(b);
+insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, participants_count, status)
+values
+  ('c5f30000-0000-0000-0000-000000000001', pg_temp.t('E'), pg_temp.w(1), 'Ая', '+996555000201', pg_temp.today() + 12, 6, 'new'),
+  ('c5f30000-0000-0000-0000-000000000002', pg_temp.t('E'), pg_temp.w(4), 'Гуля', '+996555000204', pg_temp.today() + 13, 5, 'new');
+
+-- A trip from a booking for six: the host comes with all six, not four.
+select pg_temp.act_as(pg_temp.w(4));
+select pg_temp.check_error($$select public.create_group_trip(pg_temp.t('E'), null, 4, null, 'c5f30000-0000-0000-0000-000000000002')$$,
+  'trip_invalid_seats', '11) a trip from a booking for five cannot have four seats');
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w', public.create_group_trip(pg_temp.t('E'), null, null, null, 'c5f30000-0000-0000-0000-000000000001')::text, false);
+select pg_temp.check((public.get_group_trip(pg_temp.w_code()) ->> 'taken')::int = 6
+  and (public.get_group_trip(pg_temp.w_code()) #>> '{booking,people}')::int = 6,
+  '11) a trip from a booking for six: six taken, as in the booking');
+select pg_temp.act_as(pg_temp.w(2));
+select public.trip_link_join(pg_temp.w_code());
+select pg_temp.act_as(pg_temp.w(1));
+select public.send_trip_booking(pg_temp.w_trip(), 'Ая', '+996555000201');
+select pg_temp.check((select participants_count from public.bookings where id = 'c5f30000-0000-0000-0000-000000000001') = 7,
+  '11) «Обновить заявку» with a friend in: seven, not two');
+
+-- Accepted; Вика joins and goes in an addition; the organizer rejects the addition.
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status('c5f30000-0000-0000-0000-000000000001', 'accepted');
+select pg_temp.act_as(pg_temp.w(3));
+select public.trip_link_join(pg_temp.w_code());
+select pg_temp.act_as(pg_temp.w(1));
+select public.send_trip_booking(pg_temp.w_trip(), 'Ая', '+996555000201');
+select pg_temp.act_as_system();
+select set_config('cc.w_add', (select id::text from public.bookings where group_trip_id = pg_temp.w_trip()
+  and id <> 'c5f30000-0000-0000-0000-000000000001'), false);
+select pg_temp.check(public._booking_group('c5f30000-0000-0000-0000-000000000001') = jsonb_build_object(
+    'people', 7, 'names', '["Ая", "Бек"]'::jsonb, 'without_account', 5, 'supplement', false)
+  and public._booking_group(current_setting('cc.w_add')::uuid) = jsonb_build_object(
+    'people', 1, 'names', '["Вика"]'::jsonb, 'without_account', 0, 'supplement', true),
+  '11) the organizer: each request names the people it carries');
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.w_add')::uuid, 'rejected', 'Мест больше нет');
+select pg_temp.act_as_system();
+select pg_temp.check((select covered_by from public.group_trip_members where trip_id = pg_temp.w_trip() and user_id = pg_temp.w(3)) is null,
+  '11) a rejected addition carries nobody');
+
+-- The tour took place: «Пройденные» and a review for who went, not for Вика; no review on an addition.
+update public.bookings set desired_date = pg_temp.today() where group_trip_id = pg_temp.w_trip();
+update public.group_trips set desired_date = pg_temp.today() where id = pg_temp.w_trip();
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status('c5f30000-0000-0000-0000-000000000001', 'completed');
+select pg_temp.act_as(pg_temp.w(2));
+select pg_temp.check(exists (select 1 from jsonb_array_elements(pg_temp.profile(pg_temp.w(2), 'w_user_2') #> '{sections,completed,items}') i
+    where i ->> 'src' = 'trip'), '11) Бек went: the trip is in his «Пройденные»');
+select pg_temp.act_as(pg_temp.w(2));
+select pg_temp.check(public.create_review('c5f30000-0000-0000-0000-000000000001', 5, 'Отличная поездка, всем советую, было здорово!') is not null,
+  '11) … and he reviews it');
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(pg_temp.profile(pg_temp.w(3), 'w_user_3') #> '{sections,completed,items}') i
+    where i ->> 'src' = 'trip'), '11) Вика was refused: no «Пройденные»');
+select pg_temp.act_as(pg_temp.w(3));
+select pg_temp.check_error($$select public.create_review('c5f30000-0000-0000-0000-000000000001', 5, 'Отличная поездка, всем советую, было здорово!')$$,
+  'review_booking_not_found', '11) … and no review');
+select pg_temp.act_as(pg_temp.w(1));
+select pg_temp.check_error(format($q$select public.create_review(%L, 5, 'Отзыв ещё раз к той же поездке, но к дополнению.')$q$,
+    current_setting('cc.w_add')), 'review_booking_not_found', '11) the host: no review on «Дополнение к группе»');
+
 rollback;

@@ -146,14 +146,22 @@ create table if not exists public.group_trip_members (
   trip_id uuid not null references public.group_trips (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
   status text not null check (status in ('invited', 'requested', 'joined', 'declined', 'left', 'removed')),
-  -- Сколько мест занимает человек: он и до трёх людей без аккаунта.
-  seats integer not null default 1 check (seats between 1 and 4),
+  -- Сколько мест занимает человек: он и до трёх людей без аккаунта; у
+  -- собирающего, чья заявка стала поездкой, — вся компания из той заявки.
+  seats integer not null default 1 check (seats between 1 and 50),
   invited_by uuid references public.profiles (id) on delete set null,
+  -- Какая заявка организатору везёт этого человека: главная или «Дополнение к
+  -- группе». Null — пока ни в одной (или та отклонена, отменена).
+  covered_by uuid references public.bookings (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (trip_id, user_id)
 );
 create index if not exists group_trip_members_user_idx on public.group_trip_members (user_id, status);
+alter table public.group_trip_members add column if not exists covered_by uuid references public.bookings (id) on delete set null;
+alter table public.group_trip_members drop constraint if exists group_trip_members_seats_check;
+alter table public.group_trip_members add constraint group_trip_members_seats_check check (seats between 1 and 50);
+create index if not exists group_trip_members_covered_idx on public.group_trip_members (covered_by) where covered_by is not null;
 
 alter table public.bookings add column if not exists group_trip_id uuid
   references public.group_trips (id) on delete set null;
@@ -503,6 +511,37 @@ as $function$
   from public.group_trip_members m
   join public.profiles p on p.id = m.user_id
   where m.trip_id = _trip_id and m.status = 'joined' and p.status = 'active'
+$function$;
+
+-- «В деле» и уже в живой заявке организатору (не отклонённой, не отменённой).
+create or replace function public._member_covered(_trip_id uuid, _user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+  select exists (
+    select 1 from public.group_trip_members m
+    join public.bookings b on b.id = m.covered_by
+    where m.trip_id = _trip_id and m.user_id = _user_id and m.status = 'joined'
+      and b.status not in ('rejected', 'cancelled'))
+$function$;
+
+-- «В деле» и в заявке, которую организатор принял (или тур уже проведён):
+-- только такие получают тур в «Пройденные» и могут оставить отзыв.
+create or replace function public._member_went(_trip_id uuid, _user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+  select exists (
+    select 1 from public.group_trip_members m
+    join public.bookings b on b.id = m.covered_by
+    where m.trip_id = _trip_id and m.user_id = _user_id and m.status = 'joined'
+      and b.status in ('accepted', 'completed'))
 $function$;
 
 -- Статус вошедшего в поездке (для RLS: без чужих вопросов).
@@ -1249,7 +1288,7 @@ as $function$
     select 'trip', g.id, g.tour_id, g.desired_date
     from public.group_trips g
     join public.group_trip_members m on m.trip_id = g.id and m.user_id = _owner and m.status = 'joined'
-    where g.status = 'completed' and g.host_id <> _owner
+    where g.status = 'completed' and g.host_id <> _owner and public._member_went(g.id, _owner)
   ),
   shown as (
     select i.*, public._item_visibility(_owner, 'completed', i.ref_id) as v,
@@ -1844,8 +1883,12 @@ begin
   -- Участник поездки вместе пишет отзыв к её главной заявке (docs/social.md).
   if not found or (_b.tourist_id is distinct from _uid and not exists (
     select 1 from public.group_trips g
-    join public.group_trip_members m on m.trip_id = g.id and m.user_id = _uid and m.status = 'joined'
-    where g.booking_id = _b.id)) then
+    where g.booking_id = _b.id and public._member_went(g.id, _uid))) then
+    raise exception 'review_booking_not_found: Заявка не найдена' using errcode = 'P0002', hint = 'not_found';
+  end if;
+  -- «Дополнение к группе» — та же поездка: отзыв один, к её главной заявке.
+  if _b.group_trip_id is not null and not exists (
+    select 1 from public.group_trips g where g.id = _b.group_trip_id and g.booking_id = _b.id) then
     raise exception 'review_booking_not_found: Заявка не найдена' using errcode = 'P0002', hint = 'not_found';
   end if;
   -- Even if a booking on one's own tour exists somehow, it cannot be reviewed.
@@ -1917,20 +1960,29 @@ security definer
 set search_path = public
 as $function$
   with b as (select * from public.bookings b where b.id = _booking_id),
-  m as (
-    select public._person(m.user_id) ->> 'first_name' as first_name, m.user_id = g.host_id as is_host, m.created_at
+  joined as (
+    select m.user_id, m.covered_by, m.created_at, m.user_id = g.host_id as is_host
     from b
     join public.group_trips g on g.id = b.group_trip_id
     join public.group_trip_members m on m.trip_id = g.id and m.status = 'joined'
     join public.profiles p on p.id = m.user_id and p.status = 'active'
+  ),
+  -- Кого везёт эта заявка; пока не отмечено (письмо уходит в момент её
+  -- создания) — тех, кого ещё нет ни в одной живой заявке.
+  m as (
+    select j.* from joined j where j.covered_by = _booking_id
+    union all
+    select j.* from joined j
+    where not exists (select 1 from joined x where x.covered_by = _booking_id)
+      and not exists (select 1 from public.bookings bb where bb.id = j.covered_by and bb.status not in ('rejected', 'cancelled'))
   )
   select jsonb_build_object(
     'people', (select b.participants_count from b),
-    'names', coalesce((select jsonb_agg(m.first_name order by m.is_host desc, m.created_at) from m), '[]'::jsonb),
-    'without_account', greatest(
-      coalesce((select public._trip_taken(b.group_trip_id) from b), 0) - (select count(*) from m), 0),
+    'names', coalesce((select jsonb_agg(public._person(m.user_id) ->> 'first_name' order by m.is_host desc, m.created_at)
+      from m), '[]'::jsonb),
+    'without_account', greatest(coalesce((select b.participants_count from b), 0) - (select count(*) from m), 0),
     'supplement', exists (select 1 from b join public.group_trips g on g.id = b.group_trip_id
-      where g.booking_id is distinct from b.id))
+      where g.booking_id is not null and g.booking_id <> b.id))
 $function$;
 
 create or replace function public._trip_for_host(_trip_id uuid, _uid uuid)
@@ -2009,7 +2061,7 @@ begin
     _tour := _b.tour_id;
     _date := _b.desired_date;
     _status := case when _b.status = 'accepted' then 'accepted' else 'gathering' end;
-    _host_seats := least(greatest(_b.participants_count, 1), 4);
+    _host_seats := greatest(_b.participants_count, 1);
   end if;
 
   select * into _t from public.tours t where t.id = _tour;
@@ -2030,8 +2082,8 @@ begin
   if p_from_booking is not null and p_seats is null then
     _seats := greatest(_seats, _b.participants_count);
   end if;
-  if not (_range @> _seats) then
-    raise exception 'trip_invalid_seats: Мест в поездке — от % до %', lower(_range), upper(_range) - 1
+  if not (_range @> _seats) or _seats < _host_seats then
+    raise exception 'trip_invalid_seats: Мест в поездке — от % до %', greatest(lower(_range), _host_seats), upper(_range) - 1
       using errcode = '22023', hint = 'trip_invalid_seats';
   end if;
   if char_length(coalesce(_note, '')) > 300 then
@@ -2046,8 +2098,9 @@ begin
   values (left(replace(gen_random_uuid()::text, '-', ''), 20), _tour, _uid, _date, _seats, _note, _status,
     case when p_from_booking is not null then _b.id end)
   returning id, code into _id, _code;
-  insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
-  values (_id, _uid, 'joined', _host_seats, _uid);
+  -- Из своей заявки: собирающий с компанией уже в ней.
+  insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by, covered_by)
+  values (_id, _uid, 'joined', _host_seats, _uid, case when p_from_booking is not null then _b.id end);
   -- Своя видимость тура в «Скоро еду» переходит от заявки к поездке (и к событию ленты).
   if p_from_booking is not null then
     insert into public.profile_item_visibility (user_id, kind, ref_id, visibility)
@@ -2138,7 +2191,9 @@ begin
     select m.status into _st from public.group_trip_members m where m.trip_id = _g.id and m.user_id = _u for update;
     continue when _st in ('joined', 'invited');
     if _st = 'requested' then
-      if public._trip_taken(_g.id) + 1 > _g.seats then
+      if public._trip_taken(_g.id)
+          + coalesce((select m.seats from public.group_trip_members m where m.trip_id = _g.id and m.user_id = _u), 1)
+          > _g.seats then
         raise exception 'trip_full: Мест больше нет' using errcode = '22023', hint = 'trip_full';
       end if;
       update public.group_trip_members m set status = 'joined', updated_at = now()
@@ -2277,8 +2332,8 @@ begin
         greatest(coalesce(_t.max_participants, 6), _b.participants_count + 1))),
       case when _b.status = 'accepted' then 'accepted' else 'gathering' end, _b.id)
     returning * into _g;
-    insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
-    values (_g.id, p_owner, 'joined', least(greatest(_b.participants_count, 1), 4), p_owner);
+    insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by, covered_by)
+    values (_g.id, p_owner, 'joined', greatest(_b.participants_count, 1), p_owner, _b.id);
     -- Своя видимость тура в «Скоро еду» переходит от заявки к поездке.
     insert into public.profile_item_visibility (user_id, kind, ref_id, visibility)
     select v.user_id, v.kind, _g.id, v.visibility from public.profile_item_visibility v
@@ -2352,7 +2407,7 @@ begin
   if not public._trip_open(_g) then
     raise exception 'trip_not_open: Поездка уже не собирается' using errcode = '42501', hint = 'trip_not_open';
   end if;
-  if p_seats is null or p_seats not between 1 and 4 then
+  if p_seats is null or p_seats < 1 or p_seats > (case when _g.host_id = _uid then _g.seats else 4 end) then
     raise exception 'trip_invalid_seats: С собой — до трёх человек' using errcode = '22023', hint = 'trip_invalid_seats';
   end if;
   if _m.status = 'joined' and public._trip_taken(_g.id) - _m.seats + p_seats > _g.seats then
@@ -2473,15 +2528,23 @@ set search_path = public
 as $function$
 declare
   _uid uuid := public.assert_active_user();
-  _g public.group_trips%rowtype := public._trip_for_host(p_trip_id, _uid);
+  _g public.group_trips%rowtype;
   _b public.bookings%rowtype;
   _s public.bookings%rowtype;
-  _taken integer := public._trip_taken(p_trip_id);
+  _taken integer;
   _extra integer;
   _id uuid;
   _max integer;
   _m uuid;
 begin
+  -- Заявки поездки — раньше самой поездки, в том же порядке, что у организатора
+  -- (заявка, затем триггер на поездку): так нет взаимных блокировок.
+  perform 1 from public.bookings b
+  where b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) or b.group_trip_id = p_trip_id
+  order by b.id
+  for update;
+  _g := public._trip_for_host(p_trip_id, _uid);
+  _taken := public._trip_taken(p_trip_id);
   if _g.status not in ('gathering', 'requested', 'accepted') then
     raise exception 'trip_not_open: Поездка уже не собирается' using errcode = '42501', hint = 'trip_not_open';
   end if;
@@ -2494,6 +2557,7 @@ begin
       send_trip_booking.contact_email, _g.desired_date, _taken,
       nullif(concat_ws(E'\n\n', _g.note, nullif(btrim(coalesce(send_trip_booking.comment, '')), '')), ''), _g.id);
     update public.group_trips g set booking_id = _id, status = 'requested', updated_at = now() where g.id = _g.id;
+    update public.group_trip_members m set covered_by = _id where m.trip_id = _g.id and m.status = 'joined';
   else
     select * into _b from public.bookings b where b.id = _g.booking_id for update;
     if _b.status = 'new' then
@@ -2503,10 +2567,12 @@ begin
           using errcode = '22023', hint = 'invalid_participants';
       end if;
       update public.bookings b set participants_count = _taken, group_trip_id = _g.id where b.id = _b.id;
+      update public.group_trip_members m set covered_by = _b.id where m.trip_id = _g.id and m.status = 'joined';
       update public.group_trips g set status = 'requested', updated_at = now()
       where g.id = _g.id and g.status = 'gathering';
       _id := _b.id;
     elsif _b.status = 'accepted' then
+      -- Мест больше, чем в живых заявках (отклонённое дополнение не считается).
       _extra := _taken - public._trip_booked(_g);
       if _extra <= 0 then
         raise exception 'trip_nothing_to_send: Все участники уже в заявке' using errcode = '22023', hint = 'trip_nothing_to_send';
@@ -2523,6 +2589,8 @@ begin
         _id := public._create_booking(_uid, _g.tour_id, send_trip_booking.contact_name, send_trip_booking.contact_phone,
           send_trip_booking.contact_email, _g.desired_date, _extra, 'Дополнение к группе', _g.id);
       end if;
+      update public.group_trip_members m set covered_by = _id
+      where m.trip_id = _g.id and m.status = 'joined' and not public._member_covered(_g.id, m.user_id);
     else
       raise exception 'trip_not_open: Поездка уже не собирается' using errcode = '42501', hint = 'trip_not_open';
     end if;
@@ -2548,10 +2616,15 @@ set search_path = public
 as $function$
 declare
   _uid uuid := public.assert_active_user();
-  _g public.group_trips%rowtype := public._trip_for_host(p_trip_id, _uid);
+  _g public.group_trips%rowtype;
   _bid uuid;
   _m uuid;
 begin
+  perform 1 from public.bookings b
+  where b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) or b.group_trip_id = p_trip_id
+  order by b.id
+  for update;
+  _g := public._trip_for_host(p_trip_id, _uid);
   if _g.status not in ('gathering', 'requested', 'accepted') then
     raise exception 'trip_not_open: Поездка уже не собирается' using errcode = '42501', hint = 'trip_not_open';
   end if;
@@ -3243,6 +3316,10 @@ begin
   if new.status is not distinct from old.status then
     return new;
   end if;
+  -- Отклонённая или отменённая заявка (и «Дополнение к группе») больше никого не везёт.
+  if new.status in ('rejected', 'cancelled') then
+    update public.group_trip_members m set covered_by = null, updated_at = now() where m.covered_by = new.id;
+  end if;
   for _g in select * from public.group_trips g where g.booking_id = new.id loop
     _st := case new.status when 'new' then 'requested' else new.status end;
     continue when _g.status is not distinct from _st;
@@ -3270,6 +3347,7 @@ begin
     from public.group_trips g
     join public.group_trip_members m on m.trip_id = g.id and m.status = 'joined'
     where g.booking_id = new.id and m.user_id is distinct from new.tourist_id and m.user_id <> g.host_id
+      and public._member_went(g.id, m.user_id)
     on conflict (actor_id, kind, ref_id) where ref_id is not null do nothing;
   end if;
   return new;
@@ -3431,6 +3509,8 @@ begin
     'public._person(uuid)',
     'public._social_tour(uuid, text)',
     'public._trip_taken(uuid)',
+    'public._member_covered(uuid, uuid)',
+    'public._member_went(uuid, uuid)',
     'public._rate_count(uuid, text, interval)',
     'public._social_notify(uuid, text, uuid, uuid, uuid, jsonb)',
     'public._friends_accepted(uuid, uuid)',

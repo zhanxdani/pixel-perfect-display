@@ -25,8 +25,15 @@ export function CompletedPage() {
   const completed = (bookings.data ?? []).filter((b) => b.status === "completed");
   // Group trips I was in but did not gather (docs/social.md): the host has the booking.
   const lang = useLang();
-  const trips = (useMyGroupTrips(lang).data ?? []).filter(
+  const groupTrips = useMyGroupTrips(lang).data ?? [];
+  const trips = groupTrips.filter(
     (x) => x.status === "completed" && !x.is_host && x.my_status === "joined",
+  );
+  // «Дополнение к группе» is the same trip: one review, on its main booking.
+  const additions = new Set(
+    groupTrips
+      .filter((x) => x.is_host)
+      .flatMap((x) => (x.bookings ?? []).filter((b) => b.id !== x.booking_id).map((b) => b.id)),
   );
 
   return (
@@ -51,7 +58,7 @@ export function CompletedPage() {
                 <TouristBookingCard
                   booking={b}
                   contacts={contacts.data?.get(b.id)}
-                  reviewable={canReview(b, reviewed.data)}
+                  reviewable={!additions.has(b.id) && canReview(b, reviewed.data)}
                 />
               </li>
             ))}
