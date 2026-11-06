@@ -142,7 +142,10 @@ export function AgentsCredit() {
       {open ? (
         // black at once: on a phone the chunk may still be on its way when full screen comes
         <Suspense
-          fallback={<div className="fixed left-0 top-0 z-[100] h-[100dvh] w-full bg-black" />}
+          fallback={
+            // a <span>: this sits inside the footer's <p>
+            <span className="fixed left-0 top-0 z-[100] block h-[100dvh] w-full bg-black" />
+          }
         >
           <AgentsVideoDialog
             onClose={close}

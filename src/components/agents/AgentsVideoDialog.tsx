@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HideTabBar } from "@/components/app-shell/HideTabBar";
 import { AGENTS_VIDEO, PORTRAIT_QUERY } from "@/components/agents/media";
 import { useT } from "@/i18n";
@@ -41,6 +41,21 @@ export default function AgentsVideoDialog({
   const video = useRef<HTMLVideoElement | null>(null);
   const resumeAt = useRef(0);
   const [tall, setTall] = useState(() => isPortrait(fullscreen));
+  // When this <video> goes away (closed, or the other cut), stop the download it
+  // started. Checked after the commit: in development StrictMode detaches and
+  // re-attaches refs once, and that element stays on the page with its src.
+  const videoRef = useCallback((el: HTMLVideoElement | null) => {
+    video.current = el;
+    if (!el) return;
+    return () => {
+      if (video.current === el) video.current = null;
+      queueMicrotask(() => {
+        if (el.isConnected) return;
+        el.removeAttribute("src");
+        el.load();
+      });
+    };
+  }, []);
   /** The file that did not load (missing, not decodable): its cut shows a message instead. */
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
@@ -93,15 +108,7 @@ export default function AgentsVideoDialog({
           ) : null}
           <video
             key={media.src}
-            ref={(el) => {
-              video.current = el;
-              // removed (closed, or the other cut): stop the download it started
-              return () => {
-                if (video.current === el) video.current = null;
-                el?.removeAttribute("src");
-                el?.load();
-              };
-            }}
+            ref={videoRef}
             src={media.src}
             poster={media.poster}
             autoPlay
