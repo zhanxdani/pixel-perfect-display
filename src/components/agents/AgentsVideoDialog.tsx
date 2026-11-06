@@ -12,28 +12,47 @@ import { useT } from "@/i18n";
  * moment. Loaded on the first click on «AI-Agents» (AgentsCredit), which
  * also takes care of the browser's full screen.
  */
+/**
+ * Portrait or landscape. In our own full screen the window is still being
+ * resized when the player mounts (a narrow laptop window turns landscape a
+ * moment later), so the screen decides there; otherwise the window.
+ */
+function isPortrait(fullscreen: boolean) {
+  if (fullscreen) {
+    const type = window.screen.orientation?.type;
+    if (type) return type.startsWith("portrait");
+    return window.screen.height > window.screen.width;
+  }
+  return window.matchMedia(PORTRAIT_QUERY).matches;
+}
+
 export default function AgentsVideoDialog({
   onClose,
+  fullscreen,
   returnFocus,
 }: {
   onClose: () => void;
+  /** The page asked for full screen for the video (AgentsCredit). */
+  fullscreen: boolean;
   /** Back to «AI-Agents»: the click itself may leave focus nowhere (full screen). */
   returnFocus: () => void;
 }) {
   const t = useT().footer.credit;
   const video = useRef<HTMLVideoElement>(null);
   const resumeAt = useRef(0);
-  const [tall, setTall] = useState(() => window.matchMedia(PORTRAIT_QUERY).matches);
+  const [tall, setTall] = useState(() => isPortrait(fullscreen));
 
   useEffect(() => {
     const mql = window.matchMedia(PORTRAIT_QUERY);
     const update = () => {
-      resumeAt.current = video.current?.currentTime ?? 0;
-      setTall(mql.matches);
+      // A second turn before the new file has its metadata keeps the first moment.
+      const v = video.current;
+      if (v && v.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt.current = v.currentTime;
+      setTall(isPortrait(fullscreen && !!document.fullscreenElement));
     };
     mql.addEventListener("change", update);
     return () => mql.removeEventListener("change", update);
-  }, []);
+  }, [fullscreen]);
 
   const media = tall ? AGENTS_VIDEO.tall : AGENTS_VIDEO.wide;
   // 100dvh: the part of the screen the browser's bars leave (iPhone).

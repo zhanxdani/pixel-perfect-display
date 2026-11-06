@@ -2000,11 +2000,11 @@ export const ky: Dict = {
     privacy: "Купуялык саясаты",
     copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК.",
     credit: {
-      before: "Дирижёр ",
+      before: "Дирижёр\u00a0",
       author: "Zhantai Dan",
       between: " жана ",
       agents: "AI-Agents",
-      after: " оркестри",
+      after: "\u00a0оркестри",
       authorHint: "Zhantai Dan GitHub'да",
       agentsHint: "Видео: 18 AI-агент сайтты курушат",
       close: "Видеону жабуу",

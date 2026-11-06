@@ -1965,11 +1965,11 @@ export const en: Dict = {
     privacy: "Privacy policy",
     copyright: "© 2026 Tourricon · Highland Haven LLC.",
     credit: {
-      before: "Conductor ",
+      before: "Conductor\u00a0",
       author: "Zhantai Dan",
       between: " and the ",
       agents: "AI-Agents",
-      after: " orchestra",
+      after: "\u00a0orchestra",
       authorHint: "Zhantai Dan on GitHub",
       agentsHint: "Video: 18 AI agents build the site",
       close: "Close video",

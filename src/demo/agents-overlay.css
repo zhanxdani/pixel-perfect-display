@@ -220,6 +220,7 @@
 /* ---- cursors ---- */
 .ad-cur {
   position: absolute;
+  z-index: 2; /* over every frame: a frame's labels never hide an agent's name */
   left: 0;
   top: 0;
   opacity: 0;
@@ -259,21 +260,23 @@
 /* typing caret for the «Copy» agent */
 .ad-caret {
   position: absolute;
+  z-index: 1;
   left: 0;
   top: 0;
   width: 2px;
   background: var(--c, var(--ad-accent));
   box-shadow: 0 0 8px var(--c, var(--ad-accent));
   opacity: 0;
-  animation: ad-blink 0.7s steps(2, start) infinite;
 }
 .ad-caret.is-on {
   opacity: 1;
+  animation: ad-blink 0.7s steps(2, start) infinite;
 }
 
 /* click ring: the element sits at the click (transform), its ::after pulses */
 .ad-ring {
   position: absolute;
+  z-index: 1;
   left: -14px;
   top: -14px;
   width: 28px;
@@ -301,15 +304,22 @@
   }
 }
 
-/* ---- HUD chrome: glass pills ---- */
+/* ---- HUD chrome: glass pills, over the cursors and frames ---- */
+.ad-log,
+.ad-live,
+.ad-hud,
+.ad-stamp {
+  z-index: 3;
+}
 .ad-glass {
   background: var(--ad-glass);
   border: 1px solid var(--ad-line);
   box-shadow:
     0 10px 30px -12px rgba(0, 0, 0, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px) saturate(140%);
+  /* -webkit- first: Lightning CSS keeps the last of the pair and adds the other */
   -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
 }
 
 .ad-live {
@@ -491,6 +501,7 @@
 }
 .ad-bar {
   position: relative;
+  flex-shrink: 0; /* the progress stays visible on the narrowest phones */
   width: 110px;
   height: 4px;
   border-radius: 2px;
@@ -576,7 +587,16 @@
     top: calc(env(safe-area-inset-top) + 72px);
     width: auto;
     /* denser glass: across the whole width the frames behind it would show */
-    background: rgba(11, 13, 16, 0.88);
+    background: rgba(11, 13, 16, 0.82);
+  }
+  /* the title shrinks before it meets the live badge (≈118 px) in the same bar */
+  .ad-log-head > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 122px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .ad-log-head {
     height: 26px;
@@ -603,13 +623,15 @@
     background: none;
     border: 0;
     box-shadow: none;
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .ad-bar {
     width: 64px;
   }
-  .ad-hud .ad-k {
+  .ad-hud .ad-k,
+  .ad-hud .ad-sep,
+  .ad-hud .ad-lw {
     display: none;
   }
 }

@@ -1,10 +1,39 @@
+import { useRouterState } from "@tanstack/react-router";
 import { Play } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type MouseEvent,
+} from "react";
 import { AGENTS_VIDEO, AUTHOR_GITHUB } from "@/components/agents/media";
 import { useT } from "@/i18n";
 
+type PlayerProps = {
+  onClose: () => void;
+  fullscreen: boolean;
+  returnFocus: () => void;
+};
+
 const loadPlayer = () => import("@/components/agents/AgentsVideoDialog");
-const AgentsVideoDialog = lazy(loadPlayer);
+const prefetchPlayer = () => void loadPlayer().catch(() => {});
+// The chunk did not come (a new build was published, the network dropped):
+// the link does what it would without JavaScript and opens the file itself.
+const AgentsVideoDialog = lazy<ComponentType<PlayerProps>>(() =>
+  loadPlayer().catch(() => ({ default: OpenTheFile })),
+);
+
+function OpenTheFile({ onClose }: PlayerProps) {
+  useEffect(() => {
+    onClose();
+    window.location.assign(AGENTS_VIDEO.wide.src);
+  }, [onClose]);
+  return null;
+}
 
 const LINK =
   "whitespace-nowrap font-semibold text-foreground underline decoration-border underline-offset-[3px] transition-colors duration-150 hover:text-primary hover:decoration-primary";
@@ -30,6 +59,7 @@ export function AgentsCredit() {
   const link = useRef<HTMLAnchorElement>(null);
   /** The page went full screen for the video and leaves it with the video. */
   const ownFullscreen = useRef(false);
+  const href = useRouterState({ select: (s) => s.location.href });
 
   const close = useCallback(() => {
     openRef.current = false;
@@ -37,6 +67,19 @@ export function AgentsCredit() {
     if (ownFullscreen.current) exitFullscreen();
     ownFullscreen.current = false;
   }, []);
+
+  // Another page (the back gesture on a phone, a link): the video does not stay over it.
+  useEffect(() => {
+    if (openRef.current) close();
+  }, [href, close]);
+
+  // The footer goes away while the video plays: full screen goes with it.
+  useEffect(
+    () => () => {
+      if (ownFullscreen.current) exitFullscreen();
+    },
+    [],
+  );
 
   // Leaving full screen (Esc, the back gesture) closes the video too.
   useEffect(() => {
@@ -85,8 +128,8 @@ export function AgentsCredit() {
         ref={link}
         href={AGENTS_VIDEO.wide.src}
         onClick={play}
-        onPointerEnter={() => void loadPlayer()}
-        onFocus={() => void loadPlayer()}
+        onPointerEnter={prefetchPlayer}
+        onFocus={prefetchPlayer}
         aria-haspopup="dialog"
         title={t.agentsHint}
         className={LINK}
@@ -100,6 +143,7 @@ export function AgentsCredit() {
         <Suspense fallback={null}>
           <AgentsVideoDialog
             onClose={close}
+            fullscreen={ownFullscreen.current}
             returnFocus={() => link.current?.focus({ preventScroll: true })}
           />
         </Suspense>

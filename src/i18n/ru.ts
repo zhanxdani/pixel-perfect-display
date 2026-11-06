@@ -4130,7 +4130,7 @@ export const ru = {
      * go in this order; other languages put the words where they belong.
      */
     credit: {
-      before: "Дирижёр ",
+      before: "Дирижёр\u00a0",
       author: "Zhantai Dan",
       between: " и\u00a0оркестр ",
       agents: "AI-Agents",

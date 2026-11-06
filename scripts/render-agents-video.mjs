@@ -190,6 +190,8 @@ await page.goto(url + (url.includes("?") ? "&" : "?") + "demo=1", {
   waitUntil: "networkidle",
   timeout: 120_000,
 });
+// The overlay is a lazy chunk: R must reach it, or it would start later, mid-take.
+await page.waitForSelector(".ad-root.is-on", { state: "attached", timeout: 60_000 });
 await page.waitForTimeout(1500);
 await page.evaluate(() => {
   document.documentElement.style.cursor = "none";
