@@ -2633,6 +2633,8 @@ begin
     where (b.id = _g.booking_id or b.group_trip_id = _g.id) and b.tourist_id = _uid and b.status in ('new', 'accepted')
     order by b.created_at
   loop
+    -- Отмена главной заявки уже закрыла открытые дополнения (триггер на bookings).
+    continue when (select b.status from public.bookings b where b.id = _bid) not in ('new', 'accepted');
     perform public._change_booking_status(_uid, _bid, 'cancelled', p_reason);
   end loop;
   update public.group_trips g set status = 'cancelled', updated_at = now() where g.id = _g.id;
@@ -3312,6 +3314,7 @@ declare
   _g public.group_trips%rowtype;
   _st text;
   _m uuid;
+  _a uuid;
 begin
   if new.status is not distinct from old.status then
     return new;
@@ -3319,6 +3322,15 @@ begin
   -- Отклонённая или отменённая заявка (и «Дополнение к группе») больше никого не везёт.
   if new.status in ('rejected', 'cancelled') then
     update public.group_trip_members m set covered_by = null, updated_at = now() where m.covered_by = new.id;
+    -- Главная заявка поездки закрыта: её открытые дополнения отменяются тоже (от
+    -- имени собирающего), чтобы не висели у организатора и не мешали новой заявке.
+    for _a in
+      select b.id from public.group_trips g
+      join public.bookings b on b.group_trip_id = g.id and b.id <> new.id and b.status = 'new'
+      where g.booking_id = new.id
+    loop
+      perform public._change_booking_status(new.tourist_id, _a, 'cancelled', 'Главная заявка поездки закрыта');
+    end loop;
   end if;
   for _g in select * from public.group_trips g where g.booking_id = new.id loop
     _st := case new.status when 'new' then 'requested' else new.status end;

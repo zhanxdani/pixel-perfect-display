@@ -1090,4 +1090,41 @@ select pg_temp.act_as(pg_temp.w(1));
 select pg_temp.check_error(format($q$select public.create_review(%L, 5, 'Отзыв ещё раз к той же поездке, но к дополнению.')$q$,
     current_setting('cc.w_add')), 'review_booking_not_found', '11) the host: no review on «Дополнение к группе»');
 
+-- The main request closes: its open addition is cancelled too (the organizer, and the host's «Отменить поездку»).
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w2', public.create_group_trip(pg_temp.t('A'), pg_temp.today() + 30)::text, false);
+select pg_temp.act_as(pg_temp.w(2));
+select public.trip_link_join(current_setting('cc.w2')::jsonb ->> 'code');
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w2_main', public.send_trip_booking((current_setting('cc.w2')::jsonb ->> 'id')::uuid, 'Ая', '+996555000201') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.w2_main')::uuid, 'accepted');
+select pg_temp.act_as(pg_temp.w(3));
+select public.trip_link_join(current_setting('cc.w2')::jsonb ->> 'code');
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w2_add', public.send_trip_booking((current_setting('cc.w2')::jsonb ->> 'id')::uuid, 'Ая', '+996555000201') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.w2_main')::uuid, 'cancelled', 'Тур отменён из-за погоды');
+select pg_temp.act_as_system();
+select pg_temp.check((select status from public.bookings where id = current_setting('cc.w2_add')::uuid) = 'cancelled'
+  and (select status from public.group_trips where id = (current_setting('cc.w2')::jsonb ->> 'id')::uuid) = 'cancelled',
+  '11) the organizer cancels the main request: the open addition is cancelled too');
+
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w3', public.create_group_trip(pg_temp.t('B'), pg_temp.today() + 31)::text, false);
+select pg_temp.act_as(pg_temp.w(2));
+select public.trip_link_join(current_setting('cc.w3')::jsonb ->> 'code');
+select pg_temp.act_as(pg_temp.w(1));
+select set_config('cc.w3_main', public.send_trip_booking((current_setting('cc.w3')::jsonb ->> 'id')::uuid, 'Ая', '+996555000201') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.w3_main')::uuid, 'accepted');
+select pg_temp.act_as(pg_temp.w(3));
+select public.trip_link_join(current_setting('cc.w3')::jsonb ->> 'code');
+select pg_temp.act_as(pg_temp.w(1));
+select public.send_trip_booking((current_setting('cc.w3')::jsonb ->> 'id')::uuid, 'Ая', '+996555000201');
+select public.cancel_group_trip((current_setting('cc.w3')::jsonb ->> 'id')::uuid, 'Не едем');
+select pg_temp.act_as_system();
+select pg_temp.check((select count(*) from public.bookings where group_trip_id = (current_setting('cc.w3')::jsonb ->> 'id')::uuid
+    and status <> 'cancelled') = 0, '11) «Отменить поездку» with an open addition: everything cancelled, no error');
+
 rollback;
