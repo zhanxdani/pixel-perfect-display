@@ -1,9 +1,9 @@
 # Social rollout
 
-- [x] Verify prerequisite `20261105210000_cc_tour_likes.sql`: tour_likes and all six function bodies are already present; function hashes match the repository migration.
-- [ ] Apply `20261106120000_cc_social.sql` verbatim — blocked: file is absent from the current checkout (98beb99).
-- [ ] Redeploy telegram-notify, booking-emails and telegram-webhook after the social migration — blocked: the new social round is not in the checkout; current webhook still has the old /stop description.
-- [ ] After webhook deployment, press «Настроить бота» in /admin exactly once — blocked by the missing social round and deployment.
+- [x] Prerequisite `20261105210000_cc_tour_likes.sql` already applied.
+- [x] Apply `20261106120000_cc_social.sql` verbatim (commit 96478b3) in three consecutive parts: 0035_cc_social_part1 + 0036_cc_social_part2 + 0037_cc_social_part3; their concatenation is byte-identical to the original (SHA-256 match). Types regenerated.
+- [x] Redeploy telegram-notify, booking-emails, telegram-webhook.
+- [x] Pressed the admin bot setup button once («Настроить заново»): `{"bot":"TourriconBot","webhook":true,"commands":true}`.
 
 # eSIM setup
 
