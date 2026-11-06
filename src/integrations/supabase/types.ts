@@ -4156,6 +4156,21 @@ export type Database = {
         }
         Returns: string
       }
+      _event_json: {
+        Args: {
+          _e: Database["public"]["Tables"]["social_events"]["Row"]
+          _lang: string
+          _viewer: string
+        }
+        Returns: Json
+      }
+      _event_visible: {
+        Args: {
+          _e: Database["public"]["Tables"]["social_events"]["Row"]
+          _viewer: string
+        }
+        Returns: boolean
+      }
       _friend_ids: { Args: { _uid: string }; Returns: string[] }
       _friends_accepted: {
         Args: { _acceptor: string; _requester: string }
@@ -4165,6 +4180,7 @@ export type Database = {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
       }
+      _matches_today: { Args: { _uid: string }; Returns: number }
       _may_add: { Args: { _target: string; _uid: string }; Returns: boolean }
       _member_covered: {
         Args: { _trip_id: string; _user_id: string }
@@ -4328,6 +4344,13 @@ export type Database = {
         Args: {
           _g: Database["public"]["Tables"]["group_trips"]["Row"]
           _uid: string
+        }
+        Returns: Json
+      }
+      _trip_members_json: {
+        Args: {
+          _g: Database["public"]["Tables"]["group_trips"]["Row"]
+          _viewer: string
         }
         Returns: Json
       }
@@ -4883,6 +4906,10 @@ export type Database = {
           wanted: string
         }[]
       }
+      approve_trip_member: {
+        Args: { p_approve: boolean; p_trip_id: string; p_user_id: string }
+        Returns: Json
+      }
       assert_active_user: { Args: never; Returns: string }
       assert_admin: { Args: never; Returns: string }
       assert_moderator: { Args: never; Returns: string }
@@ -4930,6 +4957,10 @@ export type Database = {
         Returns: boolean
       }
       cancel_friend_request: { Args: { other: string }; Returns: undefined }
+      cancel_group_trip: {
+        Args: { p_reason?: string; p_trip_id: string }
+        Returns: undefined
+      }
       category_photo: {
         Args: {
           _c: Database["public"]["Tables"]["categories"]["Row"]
@@ -5197,6 +5228,11 @@ export type Database = {
       esim_worker_ping: { Args: never; Returns: boolean }
       esim_worker_state: { Args: never; Returns: Json }
       friend_suggestions: { Args: { p_lang?: string }; Returns: Json }
+      friends_feed: {
+        Args: { p_before?: string; p_lang?: string }
+        Returns: Json
+      }
+      friends_wanting: { Args: { p_tour_ids: string[] }; Returns: Json }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
       get_contest_entries: {
         Args: {
@@ -5231,6 +5267,10 @@ export type Database = {
         Returns: Json
       }
       get_featured: { Args: never; Returns: Json }
+      get_group_trip: {
+        Args: { p_code: string; p_lang?: string }
+        Returns: Json
+      }
       get_hero_data: { Args: { p_lang?: string }; Returns: Json }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
       get_home_page: { Args: { p_lang?: string }; Returns: Json }
@@ -5318,6 +5358,7 @@ export type Database = {
       }
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
+      home_social_strip: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: { Args: never; Returns: Json }
       i18n_apply_reference_dictionary_ky: { Args: never; Returns: Json }
       i18n_detect_language: {
@@ -5362,6 +5403,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      leave_trip: { Args: { p_trip_id: string }; Returns: Json }
       living_cut: { Args: { _max: number; _t: string }; Returns: string }
       living_mask_contacts: { Args: { _t: string }; Returns: string }
       living_short_name: {
@@ -5389,6 +5431,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       mark_tour_moderation_edits_seen: {
         Args: { _tour_id: string }
         Returns: undefined
@@ -5419,6 +5462,11 @@ export type Database = {
       my_esim_orders: { Args: never; Returns: Json }
       my_friend_requests: { Args: never; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
+      my_group_trips: { Args: { p_lang?: string }; Returns: Json }
+      my_notifications: {
+        Args: { p_before?: string; p_lang?: string }
+        Returns: Json
+      }
       my_organizer_id: { Args: never; Returns: string }
       my_telegram_status: { Args: never; Returns: Json }
       my_tour_moderation_edits: {
@@ -5432,6 +5480,7 @@ export type Database = {
         }[]
       }
       my_whatsapp_status: { Args: never; Returns: Json }
+      my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
       organizer_dashboard_stats: {
         Args: never
         Returns: {
@@ -5442,6 +5491,10 @@ export type Database = {
           total_reviews: number
           total_tours: number
         }[]
+      }
+      organizer_group_bookings: {
+        Args: { p_booking_ids?: string[] }
+        Returns: Json
       }
       organizer_reviews: {
         Args: { _limit?: number }
@@ -5468,6 +5521,10 @@ export type Database = {
         Returns: undefined
       }
       remove_friend: { Args: { other: string }; Returns: undefined }
+      remove_trip_member: {
+        Args: { p_trip_id: string; p_user_id: string }
+        Returns: undefined
+      }
       reply_to_review: {
         Args: { reply: string; review_id: string }
         Returns: undefined
@@ -5537,6 +5594,16 @@ export type Database = {
       }
       search_travellers: { Args: { p_q: string }; Returns: Json }
       send_friend_request: { Args: { target: string }; Returns: Json }
+      send_trip_booking: {
+        Args: {
+          comment?: string
+          contact_email?: string
+          contact_name: string
+          contact_phone: string
+          p_trip_id: string
+        }
+        Returns: Json
+      }
       seo_page_langs: {
         Args: {
           p_has_text: boolean
@@ -5561,6 +5628,10 @@ export type Database = {
         Args: { enabled: boolean }
         Returns: undefined
       }
+      set_telegram_social_notifications: {
+        Args: { enabled: boolean }
+        Returns: undefined
+      }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
@@ -5568,6 +5639,10 @@ export type Database = {
       set_tour_like: {
         Args: { p_on?: boolean; p_tour_id: string }
         Returns: Json
+      }
+      set_trip_seats: {
+        Args: { p_seats: number; p_trip_id: string }
+        Returns: undefined
       }
       site_media_check: {
         Args: { _folder: string; _kind: string; _url: string }
@@ -5586,6 +5661,7 @@ export type Database = {
         }[]
       }
       slugify: { Args: { _value: string }; Returns: string }
+      social_badge_counts: { Args: never; Returns: Json }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       staff_delete_collection: { Args: { p_id: string }; Returns: undefined }
       staff_featured: { Args: never; Returns: Json }
@@ -5692,7 +5768,22 @@ export type Database = {
         Args: { _claims: Json; _telegram_id: number; _user_id: string }
         Returns: Json
       }
+      telegram_social_claim: { Args: { p_limit?: number }; Returns: Json }
+      telegram_social_mark: {
+        Args: {
+          p_error?: string
+          p_final?: boolean
+          p_id: string
+          p_message_id?: number
+          p_ok: boolean
+        }
+        Returns: undefined
+      }
       toggle_contest_like: { Args: { p_entry_id: string }; Returns: Json }
+      toggle_go_with: {
+        Args: { p_owner: string; p_tour_id: string }
+        Returns: Json
+      }
       tour_is_visible: { Args: { _tour_id: string }; Returns: boolean }
       tour_like_state: { Args: { p_tour_id: string }; Returns: Json }
       tour_owner_id: { Args: { _tour_id: string }; Returns: string }
