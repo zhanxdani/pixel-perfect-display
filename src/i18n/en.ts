@@ -1963,7 +1963,17 @@ export const en: Dict = {
     about: "About",
     terms: "Terms of use",
     privacy: "Privacy policy",
-    copyright: "© 2026 Tourricon · Highland Haven LLC. Built by Zhantai Dan",
+    copyright: "© 2026 Tourricon · Highland Haven LLC.",
+    credit: {
+      before: "Conductor ",
+      author: "Zhantai Dan",
+      between: " and the ",
+      agents: "AI-Agents",
+      after: " orchestra",
+      authorHint: "Zhantai Dan on GitHub",
+      agentsHint: "Video: 18 AI agents build the site",
+      close: "Close video",
+    },
     links: {
       tours: "All tours",
       destinations: "Destinations",

@@ -4,8 +4,10 @@
  * photos, buttons, cards, forms) and look like they are assembling it.
  *
  * Pure visualisation: the page's content is never changed, except the
- * «Copy» agent's typing effect, which empties a heading's text nodes and
- * refills them character by character — the same nodes, restored exactly.
+ * «Copy» agent's typing effect, which empties the text nodes of a heading
+ * or of the footer's credit and refills them character by character — the
+ * same nodes, restored exactly. The build scrolls the whole page down to
+ * that credit, then back to the hero (docs/agents-demo.md).
  *
  * Loaded lazily by src/demo/index.ts (?demo=1 or Shift+D); never part of
  * the production bundle. One requestAnimationFrame loop, transforms and
@@ -284,8 +286,9 @@ const T_POLISH = 20; // everyone back to the hero
 const T_SHIP = 27; // «shipped ✓», cursors fly out
 const T_FADE = 28.6; // the overlay fades
 const T_END = 30;
-const SCROLL_BACK = 1.4; // polish: seconds to scroll back to the top
-const LOG_LINES = 7; // the terminal keeps this many entries
+const HOLD = 2.6; // build: seconds at the bottom of the page (the credit) before the polish
+const LOG_LINES = 7; // the terminal keeps this many entries (4 on phones)
+const NARROW = 640; // phones: the terminal spans the width under the site header
 
 type Phase = "enter" | "build" | "polish" | "ship" | "done";
 
@@ -340,7 +343,8 @@ const KIND_LIMITS: Partial<Record<Kind, number>> = {
   grid: 24,
 };
 
-function scanPage(vw: number, maxDocY: number): Target[] {
+/** The page's elements between minDocY and maxDocY (document coordinates). */
+function scanPage(vw: number, minDocY: number, maxDocY: number): Target[] {
   const main = document.querySelector("main") ?? document.body;
   const footer = document.querySelector("footer");
   const out: Target[] = [];
@@ -348,6 +352,30 @@ function scanPage(vw: number, maxDocY: number): Target[] {
   const counts: Partial<Record<Kind, number>> = {};
   const sx = window.scrollX;
   const sy = window.scrollY;
+
+  // Carousels and the like clip their children (overflow): what lies outside
+  // the clip is not on screen, though its box may be.
+  const clips = new Map<Element, { x: boolean; y: boolean; r: DOMRect } | null>();
+  const clipOf = (el: Element) => {
+    let c = clips.get(el);
+    if (c === undefined) {
+      const cs = getComputedStyle(el);
+      const x = cs.overflowX !== "visible";
+      const y = cs.overflowY !== "visible";
+      c = x || y ? { x, y, r: el.getBoundingClientRect() } : null;
+      clips.set(el, c);
+    }
+    return c;
+  };
+  const clipped = (el: Element, cx: number, cy: number) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const c = clipOf(p);
+      if (!c) continue;
+      if (c.x && (cx < c.r.left || cx > c.r.right)) return true;
+      if (c.y && (cy < c.r.top || cy > c.r.bottom)) return true;
+    }
+    return false;
+  };
 
   const add = (el: Element, kind: Kind, label: string, minW: number, minH: number) => {
     if (seen.has(el)) return;
@@ -357,9 +385,10 @@ function scanPage(vw: number, maxDocY: number): Target[] {
     const r = el.getBoundingClientRect();
     if (r.width < minW || r.height < minH) return;
     const cx = r.left + r.width / 2;
-    if (cx < 0 || cx > vw) return; // clipped carousel slides and the like
+    if (cx < 0 || cx > vw) return; // off to the side
+    if (clipped(el, cx, r.top + r.height / 2)) return;
     const docY = r.top + sy;
-    if (docY > maxDocY) return;
+    if (docY > maxDocY || docY + r.height < minDocY) return;
     if (
       typeof el.checkVisibility === "function" &&
       !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
@@ -395,11 +424,14 @@ function scanPage(vw: number, maxDocY: number): Target[] {
   main.querySelectorAll("a[href]").forEach((el) => add(el, "link", "LINK", 48, 20));
   main.querySelectorAll("svg").forEach((el) => add(el, "icon", "ICON", 16, 16));
   main.querySelectorAll("p").forEach((el) => add(el, "text", "TEXT", 160, 16));
+  // «Дирижёр Zhantai Dan и оркестр AI-Agents» (SiteFooter): the Copy agent types it
+  const credit = document.querySelector("[data-agents-credit]");
+  if (credit) add(credit, "footer", "CREDIT", 40, 10);
   if (footer) {
     add(footer, "footer", "FOOTER", 200, 60);
     let n = 0;
     footer.querySelectorAll("a[href]").forEach((el) => {
-      if (n++ < 12) add(el, "footer", "LINK", 40, 16);
+      if (n++ < 20 && !el.closest("[data-agents-credit]")) add(el, "footer", "LINK", 40, 16);
     });
   }
   out.sort((a, b) => a.docY - b.docY);
@@ -474,6 +506,8 @@ type TypeFx = {
   shown: number;
   t0: number;
   cps: number;
+  /** The block that keeps its height while the text is gone, and its own min-height. */
+  box: HTMLElement;
   minHeight: string;
 };
 
@@ -502,8 +536,17 @@ class Demo {
 
   private vw = 1;
   private vh = 1;
-  private scrollMax = 0;
+  private scrollMax = 0; // eased towards scrollMaxTarget: lazy sections change the page
+  private scrollMaxTarget = 0;
+  private scrollBack = 1.4; // polish: seconds to scroll back to the top
   private heroBottom = 0;
+  private topSafe = 64; // cursors stay below this (phones: below the terminal)
+  private logLines = LOG_LINES;
+  private seenEls = new Set<Element>(); // every element scanned this run: the layer count
+  private creditText = "";
+  private creditHref = "";
+  private creditTyped = false;
+  private creditLogs = 0;
   private reduced = false;
 
   private raf = 0;
@@ -702,9 +745,18 @@ class Demo {
     for (const g of this.guides) g.classList.remove("is-on");
     for (const p of this.placeholders.values()) p.node.remove();
     this.placeholders.clear();
+    this.seenEls.clear();
+    this.creditTyped = false;
+    this.creditLogs = 0;
     if (!this.reduced) window.scrollTo({ top: 0, behavior: "instant" });
     this.onResize();
-    this.scan();
+    const credit = document.querySelector("[data-agents-credit]");
+    this.creditText = credit?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    const own = credit?.querySelector<HTMLAnchorElement>("a[href^='http']");
+    this.creditHref = own ? own.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "") : "";
+    const hero = document.querySelector("main section");
+    this.heroBottom = hero ? hero.getBoundingClientRect().bottom + window.scrollY : this.vh;
+    this.scan(0, this.vh * 3.5);
     this.agents.forEach((a, i) => {
       a.state = "hidden";
       a.target = null;
@@ -725,9 +777,19 @@ class Demo {
   private onResize = () => {
     this.vw = window.innerWidth;
     this.vh = window.innerHeight;
-    const docH = document.documentElement.scrollHeight;
-    this.scrollMax = Math.max(0, Math.min(docH - this.vh, this.vh * 3.6));
+    const narrow = this.vw <= NARROW;
+    this.logLines = narrow ? 4 : LOG_LINES;
+    // phones: the terminal spans the width, the cursors work below it
+    this.topSafe = narrow ? Math.round(this.logBox.getBoundingClientRect().bottom) + 6 : 64;
+    this.measure(true);
   };
+
+  /** The whole page is the build's scroll range; jump: at once (start, resize), else eased. */
+  private measure(jump = false) {
+    this.scrollMaxTarget = Math.max(0, document.documentElement.scrollHeight - this.vh);
+    if (jump) this.scrollMax = this.scrollMaxTarget;
+    this.scrollBack = clamp(this.scrollMaxTarget / 3000, 1.2, 2.2);
+  }
 
   private onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
@@ -752,13 +814,11 @@ class Demo {
 
   /* ---------------- scanning ---------------- */
 
-  private scan() {
+  private scan(minDocY: number, maxDocY: number) {
     this.lastScan = this.now;
-    const maxDocY = window.scrollY + this.scrollMax + this.vh * 1.3;
-    this.targets = scanPage(this.vw, maxDocY);
-    const hero = this.targets.find((t) => t.kind === "hero");
-    this.heroBottom = hero ? hero.docY + hero.h : this.vh;
-    this.layersTotal = clamp(this.targets.length, 96, 255);
+    this.targets = scanPage(this.vw, minDocY, maxDocY);
+    for (const t of this.targets) this.seenEls.add(t.el);
+    this.layersTotal = clamp(this.seenEls.size, 96, 255);
     this.layersTotalEl.textContent = String(this.layersTotal);
     if (this.now < 0.1)
       this.logQueue.push({
@@ -800,20 +860,33 @@ class Demo {
     return r;
   }
 
+  /** How much of an element must stay in the working area (between the top band and the HUD). */
+  private keep(h: number) {
+    return Math.min(80, h * 0.6);
+  }
+
+  /** Mostly scrolled out of the working area: a thin strip left is not worth a cursor. */
+  private offScreen(r: DOMRect) {
+    const top = Math.max(r.top, this.topSafe);
+    const bottom = Math.min(r.bottom, this.vh - 60);
+    return bottom - top < this.keep(r.height);
+  }
+
   /** The point the agent hovers over: inside the element's visible part. */
   private anchor(a: Agent, r: DOMRect) {
     const x0 = Math.max(r.left, 12);
     const x1 = Math.min(r.right, this.vw - 12);
-    const y0 = Math.max(r.top, 64);
+    const y0 = Math.max(r.top, this.topSafe);
     const y1 = Math.min(r.bottom, this.vh - 76);
     const x = x1 > x0 ? lerp(x0, x1, a.ax) : clamp(r.left + r.width / 2, 12, this.vw - 12);
-    const y = y1 > y0 ? lerp(y0, y1, a.ay) : clamp(r.top + r.height / 2, 64, this.vh - 76);
+    const y =
+      y1 > y0 ? lerp(y0, y1, a.ay) : clamp(r.top + r.height / 2, this.topSafe, this.vh - 76);
     return { x, y };
   }
 
   private pickTarget(a: Agent): Target | null {
     const sy = window.scrollY;
-    const lo = sy + 8;
+    const lo = sy + (this.topSafe > 64 ? this.topSafe + 10 : 8);
     const hi = sy + this.vh - 8;
     const polish = this.phase === "polish";
     let best: Target | null = null;
@@ -821,6 +894,10 @@ class Demo {
     for (const t of this.targets) {
       const cy = t.docY + Math.min(t.h, this.vh) / 2;
       if (cy < lo || cy > hi) continue;
+      // well inside the working area, so offScreen() does not drop it at once
+      const visTop = Math.max(t.docY, sy + this.topSafe);
+      const visBottom = Math.min(t.docY + t.h, sy + this.vh - 60);
+      if (visBottom - visTop < Math.min(t.h, this.keep(t.h) + 20)) continue;
       if (polish && cy > Math.max(this.heroBottom, this.vh * 0.9)) continue;
       if (t === a.target) continue;
       let s = Math.random() * 2.2;
@@ -831,6 +908,13 @@ class Demo {
       const ty = cy - sy;
       if (Math.floor((tx / this.vw) * 3) === a.col) s += 1.1;
       if (t.h > this.vh * 0.7) s -= 1.2; // whole sections are less fun than their parts
+      // the credit is Copy's to type; the others come once it is there
+      if (t.label === "CREDIT") {
+        if (a.spec.name === "Copy") s += this.creditTyped ? -2 : 3;
+        else s += this.creditTyped && !this.typeFx ? 1 : -5;
+      }
+      // the page goes up: what is lower stays longer (phones scroll a longer way, faster)
+      if (this.phase === "build") s += (ty / this.vh) * (this.topSafe > 64 ? 5 : 2.4);
       for (const o of this.agents) {
         if (o === a || o.state === "hidden" || o.state === "gone") continue;
         const d = Math.hypot(o.x - tx, o.y - ty);
@@ -892,15 +976,57 @@ class Demo {
     // the photo under the Images / Perf / Hero cursor shows up right away
     const ph = this.placeholders.get(t.el);
     if (ph && !ph.done) this.reveal(ph);
-    // the Copy agent types a heading
-    if (a.spec.name === "Copy" && t.kind === "heading" && !this.typeFx && !this.reduced) {
+    // the Copy agent types a heading, or — once, during the build — the credit in the footer
+    const typeable =
+      t.kind === "heading" || (t.label === "CREDIT" && this.phase === "build" && !this.creditTyped);
+    if (a.spec.name === "Copy" && typeable && !this.typeFx && !this.reduced) {
       const n = this.beginTyping(a, t.el as HTMLElement);
       if (n > 0) a.dur = Math.max(1.3, n / 26 + 0.6);
+      if (n > 0 && t.label === "CREDIT") this.creditTyped = true;
     }
-    if (Math.random() < 0.8 || this.now < T_BUILD + 2) {
+    if (t.label === "CREDIT") {
+      if (this.phase === "build" && this.creditLogs++ < 3) this.logQueue.push(this.creditLog(a));
+    } else if (Math.random() < 0.8 || this.now < T_BUILD + 2) {
       const [cmd, why] = a.spec.logs[a.logIdx++ % a.spec.logs.length] ?? ["", ""];
       this.logQueue.push({ agent: a, text: `${t.label.toLowerCase()} · ${cmd}`, why });
     }
+  }
+
+  /** The terminal on the credit: «Дирижёр Zhantai Dan и оркестр AI-Agents». */
+  private creditLog(a: Agent): { agent: Agent; text: string; why: string } {
+    if (this.typeFx?.agent === a)
+      return {
+        agent: a,
+        text: `credit · «${this.creditText}»`,
+        why: "печатает подпись: кто дирижирует оркестром агентов",
+      };
+    return pick([
+      {
+        agent: a,
+        text: `credit · ${this.creditHref || "author"}`,
+        why: "имя дирижёра ведёт на его GitHub",
+      },
+      {
+        agent: a,
+        text: "credit · AI-Agents → видео",
+        why: "по клику оркестр показывает ролик этой сборки",
+      },
+    ]);
+  }
+
+  /** The credit is on screen: the Copy agent drops what it does and comes to type it. */
+  private callCopyToCredit() {
+    const t = this.targets.find((x) => x.label === "CREDIT");
+    if (!t) return;
+    const r = this.rect(t.el);
+    if (r.top < this.topSafe || r.bottom > this.vh - 60) return;
+    const copy = this.agents.find((a) => a.spec.name === "Copy");
+    if (!copy || copy.target?.el === t.el) return;
+    if (copy.state !== "fly" && copy.state !== "work" && copy.state !== "pause") return;
+    // a heading can wait: the credit is on screen for a moment only
+    if (this.typeFx) this.endTyping();
+    this.startFly(copy, t);
+    copy.dur = Math.min(copy.dur, 0.55); // it hurries: the hold at the bottom is short
   }
 
   private startPause(a: Agent, dur: number) {
@@ -957,7 +1083,9 @@ class Demo {
       total += text.data.length;
     }
     if (total === 0 || total > 140) return 0;
-    const height = this.rect(el).height;
+    // an inline element (the credit) holds its paragraph's height instead
+    const box = getComputedStyle(el).display === "inline" ? (el.parentElement ?? el) : el;
+    const height = box.getBoundingClientRect().height;
     this.typeFx = {
       el,
       agent: a,
@@ -966,10 +1094,11 @@ class Demo {
       total,
       shown: 0,
       t0: this.now + 0.25,
-      cps: rnd(22, 30),
-      minHeight: el.style.minHeight,
+      cps: el.hasAttribute("data-agents-credit") ? rnd(30, 34) : rnd(22, 30),
+      box,
+      minHeight: box.style.minHeight,
     };
-    el.style.minHeight = `${height}px`;
+    box.style.minHeight = `${height}px`;
     for (const t of nodes) t.data = "";
     this.caret.style.setProperty("--c", a.spec.color);
     return total;
@@ -982,7 +1111,7 @@ class Demo {
       const o = fx.originals[i] ?? "";
       if (t.data !== o) t.data = o;
     });
-    fx.el.style.minHeight = fx.minHeight;
+    fx.box.style.minHeight = fx.minHeight;
     this.caret.classList.remove("is-on");
     this.typeFx = null;
   }
@@ -1053,7 +1182,7 @@ class Demo {
     }
     if (why) h("i", undefined, line).textContent = why;
     this.logBody.appendChild(line);
-    while (this.logBody.children.length > LOG_LINES) this.logBody.firstElementChild?.remove();
+    while (this.logBody.children.length > this.logLines) this.logBody.firstElementChild?.remove();
   }
 
   private setStatus(text: string) {
@@ -1091,16 +1220,23 @@ class Demo {
     if (!this.reduced && !this.paused) {
       let want: number | null = null;
       if (this.phase === "build")
-        want = this.scrollMax * smooth((this.now - T_BUILD) / (T_POLISH - T_BUILD));
+        want = this.scrollMax * smooth((this.now - T_BUILD) / (T_POLISH - HOLD - T_BUILD));
       else if (this.phase === "polish")
-        want = this.scrollMax * (1 - easeInOut(clamp((this.now - T_POLISH) / SCROLL_BACK, 0, 1)));
+        want =
+          this.scrollMax * (1 - easeInOut(clamp((this.now - T_POLISH) / this.scrollBack, 0, 1)));
       else if (this.phase === "enter") want = 0;
       if (want !== null && Math.abs(window.scrollY - want) > 0.5)
         window.scrollTo({ top: want, behavior: "instant" });
     }
     const scrollY = window.scrollY;
 
-    if (this.phase === "build" && this.now - this.lastScan > 3) this.scan();
+    // the build scans the part of the page around the screen as it goes down
+    if (this.phase === "build" && this.now - this.lastScan > 2) {
+      this.measure();
+      this.scan(scrollY - this.vh * 0.5, scrollY + this.vh * 3.5);
+    }
+    this.scrollMax += (this.scrollMaxTarget - this.scrollMax) * Math.min(1, dt * 2);
+    if (this.phase === "build" && !this.creditTyped) this.callCopyToCredit();
 
     /* ---- agents: logic (reads rects; the cache keeps one read per element) ---- */
     const dec = Math.pow(0.001, dt); // repulsion offsets decay
@@ -1125,7 +1261,13 @@ class Demo {
             this.startPause(a, 0.1);
             break;
           }
-          const p = this.anchor(a, this.rect(t.el));
+          const r = this.rect(t.el);
+          const next = this.offScreen(r) ? this.pickTarget(a) : null;
+          if (next) {
+            this.startFly(a, next);
+            break;
+          }
+          const p = this.anchor(a, r);
           const k = clamp((this.now - a.t0) / a.dur, 0, 1);
           if (this.reduced) {
             // a cross-fade instead of a flight
@@ -1144,6 +1286,13 @@ class Demo {
           const t = a.target;
           if (!t) {
             this.startPause(a, 0.1);
+            break;
+          }
+          if (this.offScreen(this.rect(t.el)) && this.typeFx?.agent !== a) {
+            // straight on to the next one, not a wait at the edge of the screen
+            const next = this.pickTarget(a);
+            if (next) this.startFly(a, next);
+            else this.startPause(a, rnd(0.05, 0.25));
             break;
           }
           const k = (this.now - a.t0) / a.dur;
@@ -1286,7 +1435,7 @@ class Demo {
         continue;
       }
       const visible = p.docY + p.h > scrollY && p.docY < scrollY + this.vh;
-      if (visible && p.revealAt < 0) p.revealAt = this.now + rnd(2.2, 4.8);
+      if (visible && p.revealAt < 0) p.revealAt = this.now + rnd(0.9, 2.6);
       if (p.revealAt >= 0 && this.now >= p.revealAt) this.reveal(p);
     }
     // the log, one line at a time
@@ -1324,8 +1473,9 @@ class Demo {
       ];
       // everyone gets a fresh task at the top
       for (const a of this.agents)
-        if (a.state === "work") a.dur = Math.min(a.dur, this.now - a.t0 + 0.3);
-      this.lastScan = this.now;
+        if (a.state === "work" && this.typeFx?.agent !== a)
+          a.dur = Math.min(a.dur, this.now - a.t0 + 0.3);
+      this.scan(0, this.vh * 1.6); // the top of the page, where the scroll goes back
     } else if (this.phase === "ship") {
       this.setStatus("shipped ✓");
       this.logQueue = [
@@ -1344,15 +1494,12 @@ class Demo {
     } else if (this.phase === "done") {
       this.setStatus("shipped ✓");
     } else if (this.phase === "build" && prev === "enter") {
-      this.scan();
+      this.scan(window.scrollY - this.vh * 0.5, window.scrollY + this.vh * 3.5);
       this.logQueue.push({
         agent: null,
         text: "↓ building: секции сверху вниз",
         why: "страница скроллится сама, агенты разбирают её по зонам",
       });
-    }
-    if (this.phase === "ship" || this.phase === "done") {
-      // the overlay goes out before the end (T_FADE); handled in stepHud by time
     }
   }
 

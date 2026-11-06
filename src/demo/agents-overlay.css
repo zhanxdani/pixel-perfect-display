@@ -124,11 +124,26 @@
 }
 .ad-frame.is-on {
   opacity: 1;
-  animation: ad-frame-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The snap of a new selection: an outline that closes in on the frame. On a
+   pseudo-element, so its transform never replaces the frame's position. */
+.ad-frame::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--c, var(--ad-accent));
+  opacity: 0;
+}
+.ad-frame.is-on::before {
+  animation: ad-frame-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes ad-frame-in {
   from {
-    transform: scale(1.035);
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
     opacity: 0;
   }
 }
@@ -256,18 +271,23 @@
   opacity: 1;
 }
 
-/* click ring */
+/* click ring: the element sits at the click (transform), its ::after pulses */
 .ad-ring {
   position: absolute;
   left: -14px;
   top: -14px;
   width: 28px;
   height: 28px;
+}
+.ad-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border: 1.5px solid var(--c, var(--ad-accent));
   border-radius: 50%;
   opacity: 0;
 }
-.ad-ring.is-on {
+.ad-ring.is-on::after {
   animation: ad-ring 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 @keyframes ad-ring {
@@ -417,7 +437,8 @@
 .ad-hud {
   position: absolute;
   left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom));
+  /* above the site's bottom tab bar when it is there (docs/app-shell.md) */
+  bottom: max(var(--tabbar-offset, 0px), calc(18px + env(safe-area-inset-bottom)));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -545,12 +566,45 @@
   }
 }
 
+/* Phones (NARROW in agents-overlay.ts): the terminal spans the width under
+   the site header and keeps four entries with their explanations at a fixed
+   height; the live badge sits in its title bar. */
 @media (max-width: 640px) {
   .ad-log {
-    width: min(320px, 70vw);
+    left: 10px;
+    right: 10px;
+    top: calc(env(safe-area-inset-top) + 72px);
+    width: auto;
+    /* denser glass: across the whole width the frames behind it would show */
+    background: rgba(11, 13, 16, 0.88);
+  }
+  .ad-log-head {
+    height: 26px;
+    padding: 0 10px;
+  }
+  .ad-log-body {
+    height: 124px;
+    padding: 5px 10px 6px;
+  }
+  .ad-log-line {
+    padding: 1px 0;
+    font-size: 10.5px;
+    line-height: 1.3;
   }
   .ad-log-line > i {
-    display: none;
+    font-size: 9.5px;
+  }
+  .ad-live {
+    top: calc(env(safe-area-inset-top) + 73px);
+    right: 11px;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 10px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .ad-bar {
     width: 64px;
@@ -562,7 +616,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ad-root,
-  .ad-root * {
+  .ad-root *,
+  .ad-root *::before,
+  .ad-root *::after {
     animation: none !important;
   }
   .ad-frame.is-on,
@@ -570,9 +626,6 @@
   .ad-stamp.is-on,
   .ad-caret.is-on {
     opacity: 1;
-  }
-  .ad-ring.is-on {
-    opacity: 0;
   }
   .ad-vignette {
     display: none;

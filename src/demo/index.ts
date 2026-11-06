@@ -1,6 +1,6 @@
 /*
- * «AI Agents Building» — the one hook of the demo overlay (docs: see
- * src/demo/agents-overlay.ts). The dev server only, or a build made with
+ * «AI Agents Building» — the one hook of the demo overlay
+ * (docs/agents-demo.md). The dev server only, or a build made with
  * `vite build --mode demo`: in a production build the whole branch is dead
  * code and the overlay's chunk is not even emitted. Starts with ?demo=1 in
  * the address or Shift+D; the engine itself is loaded on demand.

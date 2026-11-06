@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
@@ -82,7 +83,9 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-8 text-[14px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>{t.footer.copyright}</p>
+          <p>
+            {t.footer.copyright} <AgentsCredit />
+          </p>
           <div className="flex flex-wrap gap-x-6">
             <Link
               to={routeTo(lang, "/terms")}

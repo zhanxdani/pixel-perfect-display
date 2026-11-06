@@ -1998,7 +1998,17 @@ export const ky: Dict = {
     about: "Долбоор жөнүндө",
     terms: "Колдонуу шарттары",
     privacy: "Купуялык саясаты",
-    copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК. Built by Zhantai Dan",
+    copyright: "© 2026 Tourricon · «Хайленд Хэйвен» ЖЧК.",
+    credit: {
+      before: "Дирижёр ",
+      author: "Zhantai Dan",
+      between: " жана ",
+      agents: "AI-Agents",
+      after: " оркестри",
+      authorHint: "Zhantai Dan GitHub'да",
+      agentsHint: "Видео: 18 AI-агент сайтты курушат",
+      close: "Видеону жабуу",
+    },
     links: {
       tours: "Бардык турлар",
       destinations: "Багыттар",

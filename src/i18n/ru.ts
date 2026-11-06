@@ -4123,7 +4123,22 @@ export const ru = {
     about: "О проекте",
     terms: "Пользовательское соглашение",
     privacy: "Политика конфиденциальности",
-    copyright: "© 2026 Tourricon · ОсОО «Хайленд Хэйвен». Built by Zhantai Dan",
+    copyright: "© 2026 Tourricon · ОсОО «Хайленд Хэйвен».",
+    /**
+     * After the copyright (docs/agents-demo.md): the name leads to GitHub,
+     * «AI-Agents» plays the video of the agents building the site. The parts
+     * go in this order; other languages put the words where they belong.
+     */
+    credit: {
+      before: "Дирижёр ",
+      author: "Zhantai Dan",
+      between: " и\u00a0оркестр ",
+      agents: "AI-Agents",
+      after: "",
+      authorHint: "Zhantai Dan на GitHub",
+      agentsHint: "Видео: 18 ИИ-агентов собирают сайт",
+      close: "Закрыть видео",
+    },
     links: {
       tours: "Все туры",
       destinations: "Направления",
