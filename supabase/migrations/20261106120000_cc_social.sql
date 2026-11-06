@@ -544,6 +544,37 @@ as $function$
       and b.status in ('accepted', 'completed'))
 $function$;
 
+-- Вошедший занимает свободное место в живой заявке поездки (кто-то вышел, а
+-- заявку ещё не обновили): сначала главная, затем дополнения по порядку. Мест
+-- нет — человек ждёт «Обновить заявку». Вызывается под блокировкой поездки.
+create or replace function public._trip_cover(_trip_id uuid, _user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  _seats integer;
+  _main uuid;
+  _b uuid;
+begin
+  select m.seats into _seats from public.group_trip_members m
+  where m.trip_id = _trip_id and m.user_id = _user_id and m.status = 'joined';
+  if _seats is null then
+    return;
+  end if;
+  select g.booking_id into _main from public.group_trips g where g.id = _trip_id;
+  select b.id into _b from public.bookings b
+  where (b.id = _main or b.group_trip_id = _trip_id) and b.status in ('new', 'accepted')
+    and b.participants_count - coalesce((select sum(m.seats) from public.group_trip_members m
+      where m.trip_id = _trip_id and m.status = 'joined' and m.covered_by = b.id and m.user_id <> _user_id), 0) >= _seats
+  order by b.id = _main desc, b.id
+  limit 1;
+  update public.group_trip_members m set covered_by = _b
+  where m.trip_id = _trip_id and m.user_id = _user_id;
+end
+$function$;
+
 -- Статус вошедшего в поездке (для RLS: без чужих вопросов).
 create or replace function public._my_trip_status(_trip_id uuid)
 returns text
@@ -838,12 +869,12 @@ begin
   delete from public.wish_intents w
   where (w.user_id = _uid and w.owner_id = block_user.other)
      or (w.user_id = block_user.other and w.owner_id = _uid);
-  update public.group_trip_members m set status = 'removed', updated_at = now()
+  update public.group_trip_members m set status = 'removed', covered_by = null, updated_at = now()
   from public.group_trips g
   where g.id = m.trip_id and g.host_id = _uid and m.user_id = block_user.other
     and g.status in ('gathering', 'requested', 'accepted') and m.status in ('invited', 'requested', 'joined');
   update public.group_trip_members m
-  set status = case when m.status = 'invited' then 'declined' else 'left' end, updated_at = now()
+  set status = case when m.status = 'invited' then 'declined' else 'left' end, covered_by = null, updated_at = now()
   from public.group_trips g
   where g.id = m.trip_id and g.host_id = block_user.other and m.user_id = _uid
     and g.status in ('gathering', 'requested', 'accepted') and m.status in ('invited', 'requested', 'joined');
@@ -1061,18 +1092,15 @@ declare
   _uid uuid := public.assert_active_user();
 begin
   return coalesce((
-    -- Полное имя и ник — только у открытого профиля, который мне виден; иначе
-    -- одно имя (как в отзывах на странице тура): блокировка не справочник по id.
-    select jsonb_agg(
-        case when pp.status = 'active' and pp.username is not null
-            and not exists (select 1 from public.user_blocks x where x.blocker_id = b.blocked_id and x.blocked_id = _uid)
-          then public._person(b.blocked_id)
-          else jsonb_build_object('id', b.blocked_id, 'name', public._person(b.blocked_id) ->> 'first_name',
-            'first_name', public._person(b.blocked_id) ->> 'first_name') end
-        || jsonb_build_object('blocked_at', b.created_at)
+    -- Только имя и фото, как в отзывах на странице тура: блокировка по id не
+    -- должна открывать ни полное имя, ни ник.
+    select jsonb_agg(jsonb_build_object('id', b.blocked_id,
+        'name', public._person(b.blocked_id) ->> 'first_name',
+        'first_name', public._person(b.blocked_id) ->> 'first_name',
+        'avatar_url', public._person(b.blocked_id) -> 'avatar_url',
+        'blocked_at', b.created_at)
       order by b.created_at desc)
     from public.user_blocks b
-    join public.profiles pp on pp.id = b.blocked_id
     where b.blocker_id = _uid
   ), '[]'::jsonb);
 end
@@ -1354,7 +1382,7 @@ as $function$
   with today as (select public._bishkek_today() as d),
   items as (
     select 'booking'::text as src, b.id as ref_id, b.tour_id, b.desired_date as d, b.status as st, null::uuid as host_id,
-      null::integer as seats
+      null::integer as seats, b.participants_count as people
     from public.bookings b, today
     where b.tourist_id = _owner and b.status in ('new', 'accepted') and b.desired_date >= today.d
       and b.group_trip_id is null
@@ -1363,7 +1391,7 @@ as $function$
         join public.group_trip_members m on m.trip_id = g.id and m.user_id = _owner and m.status = 'joined'
         where g.booking_id = b.id and g.status in ('gathering', 'requested', 'accepted'))
     union all
-    select 'trip', g.id, g.tour_id, g.desired_date, g.status, g.host_id, g.seats
+    select 'trip', g.id, g.tour_id, g.desired_date, g.status, g.host_id, g.seats, null::integer
     from public.group_trips g
     join public.group_trip_members m on m.trip_id = g.id and m.user_id = _owner and m.status = 'joined'
     cross join today
@@ -1406,7 +1434,8 @@ as $function$
                 where m.trip_id = a.ref_id and m.user_id = _viewer),
               'code', case when acc.has_full and not acc.blocked
                 then (select g.code from public.group_trips g where g.id = a.ref_id) end) end)
-          || case when _self then jsonb_build_object('visibility', a.v, 'override', a.override, 'hidden', a.v = 'hidden')
+          || case when _self then jsonb_build_object('visibility', a.v, 'override', a.override, 'hidden', a.v = 'hidden',
+               'people', a.people)
              else '{}'::jsonb end as j
         from allowed a
         cross join rel
@@ -1627,6 +1656,10 @@ begin
     'can_add', _viewer is not null and not _self and public._relation(_viewer, _p.id) = 'none'
       and public._may_add(_viewer, _p.id),
     'indexable', public._section_visibility(_p.id, 'completed') = 'everyone',
+    -- Не другу, которому ничего не видно: откроется ли что-то в друзьях.
+    'friends_see_more', not _self and not coalesce(_close, false) and exists (
+      select 1 from unnest(array['completed', 'wishlist', 'upcoming', 'reviews']) k
+      where public._section_visibility(_p.id, k) = 'friends'),
     'counters', _counters,
     'sections', _sections,
     'visibility', case when _self then jsonb_build_object(
@@ -1993,7 +2026,7 @@ as $function$
   )
   select jsonb_build_object(
     'people', (select b.participants_count from b),
-    'names', coalesce((select jsonb_agg(public._person(m.user_id) ->> 'first_name' order by m.is_host desc, m.created_at)
+    'names', coalesce((select jsonb_agg(public._person(m.user_id) ->> 'first_name' order by m.is_host desc, m.created_at, m.user_id)
       from m), '[]'::jsonb),
     'without_account', greatest(coalesce((select b.participants_count from b), 0) - (select count(*) from m), 0),
     'supplement', exists (select 1 from b join public.group_trips g on g.id = b.group_trip_id
@@ -2213,6 +2246,7 @@ begin
       end if;
       update public.group_trip_members m set status = 'joined', updated_at = now()
       where m.trip_id = _g.id and m.user_id = _u;
+      perform public._trip_cover(_g.id, _u);
       perform public._social_notify(_u, 'trip_status', _uid, _g.tour_id, _g.id, jsonb_build_object('status', 'approved'));
     else
       insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
@@ -2259,7 +2293,8 @@ begin
     end if;
     insert into public.group_trip_members (trip_id, user_id, status, seats, invited_by)
     values (_g.id, _uid, 'joined', 1, null)
-    on conflict (trip_id, user_id) do update set status = 'joined', updated_at = now();
+    on conflict (trip_id, user_id) do update set status = 'joined', covered_by = null, updated_at = now();
+    perform public._trip_cover(_g.id, _uid);
     perform public._social_notify(_g.host_id, 'trip_member_joined', _uid, _g.tour_id, _g.id);
     return jsonb_build_object('trip_id', _g.id, 'code', _g.code, 'status', 'joined');
   end if;
@@ -2397,6 +2432,7 @@ begin
   end if;
   update public.group_trip_members m set status = 'joined', updated_at = now()
   where m.trip_id = _g.id and m.user_id = _uid;
+  perform public._trip_cover(_g.id, _uid);
   perform public._social_notify(_g.host_id, 'trip_member_joined', _uid, _g.tour_id, _g.id);
   return jsonb_build_object('status', 'joined');
 end
@@ -2449,7 +2485,7 @@ begin
     raise exception 'trip_not_member: Этого человека нет в поездке' using errcode = '42501', hint = 'trip_not_member';
   end if;
   if not coalesce(p_approve, false) then
-    update public.group_trip_members m set status = 'removed', updated_at = now()
+    update public.group_trip_members m set status = 'removed', covered_by = null, updated_at = now()
     where m.trip_id = _g.id and m.user_id = p_user_id;
     return jsonb_build_object('status', 'removed');
   end if;
@@ -2461,6 +2497,7 @@ begin
   end if;
   update public.group_trip_members m set status = 'joined', updated_at = now()
   where m.trip_id = _g.id and m.user_id = p_user_id;
+  perform public._trip_cover(_g.id, p_user_id);
   perform public._social_notify(p_user_id, 'trip_status', _uid, _g.tour_id, _g.id, jsonb_build_object('status', 'approved'));
   return jsonb_build_object('status', 'joined');
 end
@@ -2479,7 +2516,7 @@ begin
   if _g.status in ('completed', 'cancelled', 'rejected') then
     raise exception 'trip_not_open: Поездка уже не собирается' using errcode = '42501', hint = 'trip_not_open';
   end if;
-  update public.group_trip_members m set status = 'removed', updated_at = now()
+  update public.group_trip_members m set status = 'removed', covered_by = null, updated_at = now()
   where m.trip_id = _g.id and m.user_id = p_user_id and p_user_id <> _uid
     and m.status in ('invited', 'requested', 'joined');
   if not found then
@@ -2517,7 +2554,7 @@ begin
     return jsonb_build_object('status', 'joined', 'asked', true);
   end if;
   update public.group_trip_members m
-  set status = case when _m.status = 'invited' then 'declined' else 'left' end, updated_at = now()
+  set status = case when _m.status = 'invited' then 'declined' else 'left' end, covered_by = null, updated_at = now()
   where m.trip_id = _g.id and m.user_id = _uid;
   if _m.status = 'joined' then
     perform public._social_notify(_g.host_id, 'trip_member_left', _uid, _g.tour_id, _g.id);
@@ -2556,7 +2593,7 @@ begin
   -- (заявка, затем триггер на поездку): так нет взаимных блокировок.
   perform 1 from public.bookings b
   where b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) or b.group_trip_id = p_trip_id
-  order by b.id
+  order by b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) desc, b.id
   for update;
   _g := public._trip_for_host(p_trip_id, _uid);
   _taken := public._trip_taken(p_trip_id);
@@ -2572,7 +2609,8 @@ begin
       send_trip_booking.contact_email, _g.desired_date, _taken,
       nullif(concat_ws(E'\n\n', _g.note, nullif(btrim(coalesce(send_trip_booking.comment, '')), '')), ''), _g.id);
     update public.group_trips g set booking_id = _id, status = 'requested', updated_at = now() where g.id = _g.id;
-    update public.group_trip_members m set covered_by = _id where m.trip_id = _g.id and m.status = 'joined';
+    update public.group_trip_members m set covered_by = case when m.status = 'joined' then _id end
+    where m.trip_id = _g.id;
   else
     select * into _b from public.bookings b where b.id = _g.booking_id for update;
     if _b.status = 'new' then
@@ -2582,7 +2620,8 @@ begin
           using errcode = '22023', hint = 'invalid_participants';
       end if;
       update public.bookings b set participants_count = _taken, group_trip_id = _g.id where b.id = _b.id;
-      update public.group_trip_members m set covered_by = _b.id where m.trip_id = _g.id and m.status = 'joined';
+      update public.group_trip_members m set covered_by = case when m.status = 'joined' then _b.id end
+      where m.trip_id = _g.id and (m.status = 'joined' or m.covered_by = _b.id);
       update public.group_trips g set status = 'requested', updated_at = now()
       where g.id = _g.id and g.status = 'gathering';
       _id := _b.id;
@@ -2637,7 +2676,7 @@ declare
 begin
   perform 1 from public.bookings b
   where b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) or b.group_trip_id = p_trip_id
-  order by b.id
+  order by b.id = (select g.booking_id from public.group_trips g where g.id = p_trip_id) desc, b.id
   for update;
   _g := public._trip_for_host(p_trip_id, _uid);
   if _g.status not in ('gathering', 'requested', 'accepted') then
@@ -2674,7 +2713,7 @@ as $function$
   select coalesce(jsonb_agg(public._person(m.user_id) || jsonb_build_object(
       'status', m.status, 'seats', m.seats, 'is_host', m.user_id = _g.host_id)
     order by m.user_id = _g.host_id desc,
-      case m.status when 'joined' then 0 when 'invited' then 1 else 2 end, m.created_at), '[]'::jsonb)
+      case m.status when 'joined' then 0 when 'invited' then 1 else 2 end, m.created_at, m.user_id), '[]'::jsonb)
   from public.group_trip_members m
   join public.profiles p on p.id = m.user_id and p.status = 'active'
   where m.trip_id = _g.id
@@ -2782,11 +2821,11 @@ begin
           else jsonb_build_object('first_name', public._person(g.host_id) ->> 'first_name',
             'avatar_url', public._person(g.host_id) -> 'avatar_url') end,
         'members', case when a.has_full then (
-          select coalesce(jsonb_agg(public._person(x.user_id) order by x.user_id = g.host_id desc, x.created_at), '[]'::jsonb)
+          select coalesce(jsonb_agg(public._person(x.user_id) order by x.user_id = g.host_id desc, x.created_at, x.user_id), '[]'::jsonb)
           from (select mm.user_id, mm.created_at from public.group_trip_members mm
             join public.profiles pp on pp.id = mm.user_id and pp.status = 'active'
             where mm.trip_id = g.id and mm.status = 'joined' and not public._blocked_pair(_uid, mm.user_id)
-            order by mm.user_id = g.host_id desc, mm.created_at limit 5) x) else '[]'::jsonb end,
+            order by mm.user_id = g.host_id desc, mm.created_at, mm.user_id limit 5) x) else '[]'::jsonb end,
         'booking_id', case when m.status = 'joined' then g.booking_id end,
         'booking_status', case when a.has_full then (select b.status from public.bookings b where b.id = g.booking_id) end,
         'bookings', case when g.host_id = _uid then (
@@ -3360,21 +3399,52 @@ declare
   _st text;
   _m uuid;
   _a uuid;
+  _r record;
 begin
   if new.status is not distinct from old.status then
     return new;
   end if;
-  -- Отклонённая или отменённая заявка (и «Дополнение к группе») больше никого не везёт.
+  -- Отклонённая или отменённая заявка больше никого не везёт. Кого везло
+  -- «Дополнение к группе», узнают, что их место не подтверждено, — кроме случая,
+  -- когда закрыта вся поездка: тогда придёт «Отклонена» или «Отменена».
   if new.status in ('rejected', 'cancelled') then
+    for _r in
+      select m.user_id, g.id as trip_id, g.host_id, g.tour_id
+      from public.group_trip_members m
+      join public.group_trips g on g.id = m.trip_id
+      where m.covered_by = new.id and m.status = 'joined' and g.booking_id is distinct from new.id
+        and not exists (select 1 from public.bookings mb
+          where mb.id = g.booking_id and mb.status in ('rejected', 'cancelled'))
+    loop
+      perform public._social_notify(_r.user_id, 'trip_status', _r.host_id, _r.tour_id, _r.trip_id,
+        jsonb_build_object('status', 'dropped'));
+    end loop;
     update public.group_trip_members m set covered_by = null, updated_at = now() where m.covered_by = new.id;
-    -- Главная заявка поездки закрыта: её открытые дополнения отменяются тоже (от
-    -- имени собирающего), чтобы не висели у организатора и не мешали новой заявке.
+  end if;
+  -- Принятое дополнение: «Подтверждена» тем, кого оно везёт.
+  if new.status = 'accepted' then
+    for _r in
+      select m.user_id, g.id as trip_id, g.host_id, g.tour_id
+      from public.group_trip_members m
+      join public.group_trips g on g.id = m.trip_id
+      where m.covered_by = new.id and m.status = 'joined' and g.booking_id is distinct from new.id
+    loop
+      perform public._social_notify(_r.user_id, 'trip_status', _r.host_id, _r.tour_id, _r.trip_id,
+        jsonb_build_object('status', 'accepted'));
+    end loop;
+  end if;
+  -- Главная заявка поездки закрыта или тур проведён: её открытые дополнения
+  -- отменяются (от имени собирающего), чтобы не висели у организатора и не
+  -- мешали новой заявке. По id — тот же порядок блокировок, что у собирающего.
+  if new.status in ('rejected', 'cancelled', 'completed') then
     for _a in
       select b.id from public.group_trips g
       join public.bookings b on b.group_trip_id = g.id and b.id <> new.id and b.status = 'new'
       where g.booking_id = new.id
+      order by b.id
     loop
-      perform public._change_booking_status(new.tourist_id, _a, 'cancelled', 'Главная заявка поездки закрыта');
+      perform public._change_booking_status(new.tourist_id, _a, 'cancelled',
+        case when new.status = 'completed' then 'Тур уже проведён' else 'Главная заявка поездки закрыта' end);
     end loop;
   end if;
   for _g in select * from public.group_trips g where g.booking_id = new.id loop
@@ -3382,9 +3452,15 @@ begin
     continue when _g.status is not distinct from _st;
     update public.group_trips g set status = _st, updated_at = now() where g.id = _g.id;
     if new.status in ('accepted', 'rejected', 'completed', 'cancelled') then
+      -- «Подтверждена» — тем, кого везёт заявка; «Состоялась, оставьте отзыв» —
+      -- тем, кто был в туре; «Отклонена», «Отменена» — всем в поездке.
       for _m in
         select m.user_id from public.group_trip_members m
         where m.trip_id = _g.id and m.status = 'joined' and m.user_id is distinct from new.tourist_id
+          and case new.status
+            when 'accepted' then public._member_covered(_g.id, m.user_id)
+            when 'completed' then public._member_went(_g.id, m.user_id)
+            else true end
       loop
         perform public._social_notify(_m, 'trip_status', _g.host_id, _g.tour_id, _g.id,
           jsonb_build_object('status', new.status));
@@ -3568,6 +3644,7 @@ begin
     'public._trip_taken(uuid)',
     'public._member_covered(uuid, uuid)',
     'public._member_went(uuid, uuid)',
+    'public._trip_cover(uuid, uuid)',
     'public._rate_count(uuid, text, interval)',
     'public._social_notify(uuid, text, uuid, uuid, uuid, jsonb)',
     'public._friends_accepted(uuid, uuid)',

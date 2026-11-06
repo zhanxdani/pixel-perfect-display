@@ -32,7 +32,7 @@ export type SocialJob = {
 /** A booking of a group trip (booking_emails_queue): first names, no contacts. */
 export type BookingGroup = { names?: string[]; without_account?: number } | null | undefined;
 
-type TripStatus = "accepted" | "rejected" | "completed" | "cancelled" | "approved";
+type TripStatus = "accepted" | "rejected" | "completed" | "cancelled" | "approved" | "dropped";
 
 const S: Record<
   Lang,
@@ -65,6 +65,8 @@ const S: Record<
         `🏁 <b>Поездка состоялась</b>\n«${tour}». Оставьте отзыв: на это есть 60 дней.`,
       cancelled: (tour) => `↩️ <b>Поездка отменена</b>\n«${tour}».`,
       approved: (tour) => `✅ <b>Вас взяли в поездку</b>\n«${tour}».`,
+      dropped: (tour) =>
+        `❌ <b>Место в поездке не подтверждено</b>\n«${tour}»: дополнение к группе отклонено или отменено.`,
     },
     openFriends: "Открыть друзей",
     openTrip: "Открыть поездку",
@@ -87,6 +89,8 @@ const S: Record<
         `🏁 <b>The trip took place</b>\n“${tour}”. Leave a review: you have 60 days.`,
       cancelled: (tour) => `↩️ <b>Trip cancelled</b>\n“${tour}”.`,
       approved: (tour) => `✅ <b>You are in the trip</b>\n“${tour}”.`,
+      dropped: (tour) =>
+        `❌ <b>Your place is not confirmed</b>\n“${tour}”: the addition to the group was declined or cancelled.`,
     },
     openFriends: "Open friends",
     openTrip: "Open the trip",
@@ -108,6 +112,8 @@ const S: Record<
       completed: (tour) => `🏁 <b>Сапар өттү</b>\n«${tour}». Пикир калтырыңыз: буга 60 күн бар.`,
       cancelled: (tour) => `↩️ <b>Сапар жокко чыгарылды</b>\n«${tour}».`,
       approved: (tour) => `✅ <b>Сизди сапарга алышты</b>\n«${tour}».`,
+      dropped: (tour) =>
+        `❌ <b>Сапардагы орун ырасталган жок</b>\n«${tour}»: топко кошумча четке кагылды же жокко чыгарылды.`,
     },
     openFriends: "Досторду ачуу",
     openTrip: "Сапарды ачуу",

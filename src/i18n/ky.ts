@@ -487,6 +487,8 @@ export const ky: Dict = {
         completed: "«{tour}» сапары өттү — пикир калтырыңыз",
         cancelled: "«{tour}» сапары жокко чыгарылды",
         approved: "Сизди «{tour}» сапарына алышты",
+        dropped:
+          "«{tour}» сапарындагы ордуңуз ырасталган жок: кошумча четке кагылды же жокко чыгарылды",
       },
       collectTrip: "Сапар чогултуу",
     },
@@ -601,7 +603,7 @@ export const ky: Dict = {
       seatsSelf: "Мен гана",
       seatsWithOthers: "Мен жана дагы {n}",
       memberSeats: "жана дагы {n}",
-      with: "{name} менен",
+      with: "чогултуучу: {name}",
       members: "Катышуучулар",
       bookingStatus: "Уюштуруучуга өтүнмө: {status}",
       bookingPeople: "өтүнмөдө: {people}",

@@ -350,7 +350,12 @@ test("nothing social for a guest on the home page and the tour page", async ({ p
   await expect(page.getByTestId("tour-friends")).toHaveCount(0);
   // The one exception: «Поехать с друзьями» signs in first.
   await page.getByTestId("go-with-friends").click();
-  await expect(page.getByRole("link", { name: "Войти" }).last()).toBeVisible();
+  const signInFirst = page.getByRole("dialog");
+  await expect(signInFirst.getByRole("link", { name: "Войти" })).toBeVisible();
+  await expect(signInFirst.getByRole("link", { name: "Войти" })).toHaveAttribute(
+    "href",
+    new RegExp(`/login\\?redirect=.*${HORSE.slug}`),
+  );
 });
 
 test("phones, 390 px: the profile, friends and the trip with the tab bar", async ({ page }) => {

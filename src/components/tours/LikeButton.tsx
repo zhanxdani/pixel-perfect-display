@@ -9,7 +9,7 @@ import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useFeatured } from "@/lib/featured";
 import { likeErrorMessage, useTourLike } from "@/lib/likes";
-import { fetchWishMatches, useSocialCounts, type Person } from "@/lib/social";
+import { canGoTogether, fetchWishMatches, useSocialCounts, type Person } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 /** The one-time hint «Это попадёт в «Хочу поехать»…» was shown to this person. */
@@ -132,7 +132,7 @@ export function LikeButton({
   return (
     <>
       {button}
-      {matched.length && tour ? (
+      {matched.length && tour && canGoTogether(tour) ? (
         <WishMatchSheet friends={matched} tour={tour} onClose={() => setMatched([])} />
       ) : null}
     </>

@@ -16,7 +16,13 @@ import {
 import { ListSkeleton } from "@/components/Skeletons";
 import { routeTo, useLang, useT } from "@/i18n";
 import { TripsTogetherSection, useOpenGroupTrips } from "@/components/social/TripsTogether";
-import { socialErrorMessage, useGroupAdditionIds, useSocialOn, useTripAction } from "@/lib/social";
+import {
+  canGoTogether,
+  socialErrorMessage,
+  useGroupAdditionIds,
+  useSocialOn,
+  useTripAction,
+} from "@/lib/social";
 import { toast } from "sonner";
 
 /** «Мои заявки» / My requests: /account/bookings and /en/account/bookings (?id= highlights one). */
@@ -101,7 +107,9 @@ export function BookingsPage() {
                       highlighted={b.id === id}
                       group={groups.get(b.id) ?? null}
                       onInvite={
-                        socialOn && b.tour ? () => inviteFriends(b.id, b.tour!.id) : undefined
+                        socialOn && b.tour && canGoTogether(b.tour, b.participants_count)
+                          ? () => inviteFriends(b.id, b.tour!.id)
+                          : undefined
                       }
                     />
                   </li>

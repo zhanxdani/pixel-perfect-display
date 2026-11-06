@@ -15,7 +15,13 @@ import {
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
-import { socialErrorMessage, useSocialInstalled, useSocialOn, useTripAction } from "@/lib/social";
+import {
+  canGoTogether,
+  socialErrorMessage,
+  useSocialInstalled,
+  useSocialOn,
+  useTripAction,
+} from "@/lib/social";
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
 
@@ -57,10 +63,11 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   }, [canBook]);
   const cardRef = useRef<HTMLDivElement>(null);
   const cardInView = useInView(cardRef);
-  // «Поехать с друзьями»: a group needs room for two (not on a one-seat tour).
+  // «Поехать с друзьями»: a group needs room for two (not on a one-seat tour, not
+  // from a request that already takes every seat).
   const tripAction = useTripAction();
   const navigate = useNavigate();
-  const groupable = (tour.max_participants ?? 50) >= Math.max(tour.min_participants ?? 2, 2);
+  const groupable = canGoTogether(tour, openBooking.data?.participants_count ?? 1);
   const withFriends = () => {
     if (!user) return setGuestOpen(true);
     const from = openBooking.data?.id;

@@ -266,7 +266,13 @@ select public.send_friend_request(pg_temp.u(1));
 select pg_temp.act_as(pg_temp.u(1));
 select public.block_user(pg_temp.u(4));
 select pg_temp.check(public.my_friend_requests() -> 'incoming' = '[]'::jsonb, '1) block: the request is gone');
-select pg_temp.check((public.my_blocked_users() -> 0 ->> 'username') = 'aibek_kg', '1) A sees whom A blocked');
+select pg_temp.check((public.my_blocked_users() -> 0 ->> 'first_name') = 'Айбек'
+  and (public.my_blocked_users() -> 0 ->> 'id')::uuid = pg_temp.u(4), '1) A sees whom A blocked');
+-- A block by id must not open more than a review shows: the first name and the face.
+select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(public.my_blocked_users() -> 0) k)
+  = array['avatar_url', 'blocked_at', 'first_name', 'id', 'name'],
+  '1) the block list: first name and face only');
+select pg_temp.check(public.my_blocked_users() -> 0 ->> 'name' = 'Айбек', '1) the block list: no last name');
 select pg_temp.check_error(format('select public.send_friend_request(%L)', pg_temp.u(4)), 'friend_blocked',
   '1) A cannot ask the one A blocked');
 select pg_temp.act_as(pg_temp.u(4));
@@ -1154,5 +1160,185 @@ select pg_temp.check(jsonb_array_length(current_setting('cc.n1')::jsonb -> 'item
       select jsonb_array_elements(public.my_notifications(current_setting('cc.n1')::jsonb ->> 'next') -> 'items')) y
     where y.x ->> 'kind' = 'friend_accepted') = 35,
   '11) notifications with one timestamp: the next page brings the rest');
+
+-- ---------- 12) the second review: places in the request, closing additions, the feed ----------
+-- 1 Ася (собирает), 2 Бахыт, 3 Венера, 4 Гулжан — её друзья; 5 Данияр — друг Бахыта.
+create function pg_temp.x(_n integer) returns uuid language sql immutable as $$
+  select ('c5f40000-0000-0000-0000-0000000000c' || _n)::uuid
+$$;
+create function pg_temp.xs(_key text) returns uuid language sql stable as $$
+  select (current_setting('cc.' || _key)::jsonb ->> 'id')::uuid
+$$;
+create function pg_temp.xc(_key text) returns text language sql stable as $$
+  select current_setting('cc.' || _key)::jsonb ->> 'code'
+$$;
+create function pg_temp.status_notes(_uid uuid, _trip uuid, _status text) returns integer language sql as $$
+  select count(*)::int from public.social_notifications n
+  where n.recipient_id = _uid and n.trip_id = _trip and n.kind = 'trip_status' and n.data ->> 'status' = _status
+$$;
+create function pg_temp.cover(_trip uuid, _uid uuid) returns uuid language sql stable as $$
+  select m.covered_by from public.group_trip_members m where m.trip_id = _trip and m.user_id = _uid
+$$;
+select pg_temp.act_as_system();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.x(x.n), 'x-' || x.n || '@social.kg', jsonb_build_object('name', x.name), now()
+from (values (1, 'Ася Первая'), (2, 'Бахыт Второй'), (3, 'Венера Третья'), (4, 'Гулжан Четвёртая'),
+  (5, 'Данияр Пятый')) x(n, name);
+update public.profiles p set username = 'x_user_' || x.n, first_name = split_part(p.name, ' ', 1),
+  last_name = split_part(p.name, ' ', 2), social_onboarded_at = now()
+from (values (1), (2), (3), (4), (5)) x(n) where p.id = pg_temp.x(x.n);
+insert into public.friendships (user_low, user_high, requested_by, status, accepted_at)
+select least(pg_temp.x(1), pg_temp.x(x.b)), greatest(pg_temp.x(1), pg_temp.x(x.b)), pg_temp.x(1), 'accepted', now()
+from (values (2), (3), (4)) x(b);
+
+-- Венера leaves before the host updates the request and comes back: her place in it is still there.
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xa', public.create_group_trip(pg_temp.t('A'), pg_temp.today() + 20)::text, false);
+select pg_temp.act_as(pg_temp.x(2));
+select public.trip_link_join(pg_temp.xc('xa'));
+select pg_temp.act_as(pg_temp.x(3));
+select public.trip_link_join(pg_temp.xc('xa'));
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xa_main', public.send_trip_booking(pg_temp.xs('xa'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.x(3));
+select public.leave_trip(pg_temp.xs('xa'));
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.cover(pg_temp.xs('xa'), pg_temp.x(3)) is null, '12) who left is carried by no request');
+select pg_temp.act_as(pg_temp.x(3));
+select public.trip_link_join(pg_temp.xc('xa'));
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.cover(pg_temp.xs('xa'), pg_temp.x(3)) = current_setting('cc.xa_main')::uuid,
+  '12) back before «Обновить заявку»: she takes her place in the request again');
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xa_main')::uuid, 'accepted');
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.status_notes(pg_temp.x(3), pg_temp.xs('xa'), 'accepted') = 1
+  and pg_temp.status_notes(pg_temp.x(2), pg_temp.xs('xa'), 'accepted') = 1,
+  '12) … and hears «Организатор подтвердил поездку» with the others');
+
+-- Венера leaves, the request shrinks to two and is accepted: back, she waits for an addition.
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xb', public.create_group_trip(pg_temp.t('E'), pg_temp.today() + 21)::text, false);
+select pg_temp.act_as(pg_temp.x(2));
+select public.trip_link_join(pg_temp.xc('xb'));
+select pg_temp.act_as(pg_temp.x(3));
+select public.trip_link_join(pg_temp.xc('xb'));
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xb_main', public.send_trip_booking(pg_temp.xs('xb'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.x(3));
+select public.leave_trip(pg_temp.xs('xb'));
+select pg_temp.act_as(pg_temp.x(1));
+select public.send_trip_booking(pg_temp.xs('xb'), 'Ася', '+996555000301');
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xb_main')::uuid, 'accepted');
+select pg_temp.act_as(pg_temp.x(3));
+select public.trip_link_join(pg_temp.xc('xb'));
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.cover(pg_temp.xs('xb'), pg_temp.x(3)) is null
+  and (select participants_count from public.bookings where id = current_setting('cc.xb_main')::uuid) = 2,
+  '12) back after the request for two was accepted: no place in it');
+select pg_temp.act_as(pg_temp.x(1));
+select pg_temp.check((public.get_group_trip(pg_temp.xc('xb')) #>> '{booking,can_update}')::boolean,
+  '12) … the host is offered «Обновить заявку»');
+select set_config('cc.xb_add', public.send_trip_booking(pg_temp.xs('xb'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.cover(pg_temp.xs('xb'), pg_temp.x(3)) = current_setting('cc.xb_add')::uuid,
+  '12) … and the addition carries her');
+-- The organizer rejects the addition: she hears her place is not confirmed; the trip goes on.
+insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message) values (pg_temp.x(3), 900103, 900103, true);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xb_add')::uuid, 'rejected', 'Мест больше нет');
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.status_notes(pg_temp.x(3), pg_temp.xs('xb'), 'dropped') = 1
+  and pg_temp.status_notes(pg_temp.x(3), pg_temp.xs('xb'), 'rejected') = 0
+  and pg_temp.status_notes(pg_temp.x(2), pg_temp.xs('xb'), 'dropped') = 0
+  and (select status from public.group_trips where id = pg_temp.xs('xb')) = 'accepted',
+  '12) a rejected addition: «место не подтверждено» to whom it carried, nothing to the rest');
+select pg_temp.check((select count(*) from public.telegram_social_notifications q
+    where q.user_id = pg_temp.x(3) and q.kind = 'trip_status' and q.data ->> 'status' = 'dropped') = 1,
+  '12) … in Telegram too («Друзья и поездки» is on)');
+-- A new addition, accepted: «Подтверждена» to whom it carries.
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xb_add2', public.send_trip_booking(pg_temp.xs('xb'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xb_add2')::uuid, 'accepted');
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.status_notes(pg_temp.x(3), pg_temp.xs('xb'), 'accepted') = 1
+  and pg_temp.status_notes(pg_temp.x(2), pg_temp.xs('xb'), 'accepted') = 1,
+  '12) an accepted addition: «Подтверждена» to whom it carries, once to the rest');
+
+-- The tour took place while an addition was still open: it closes, whom it carried hear so.
+select pg_temp.act_as(pg_temp.x(4));
+select public.trip_link_join(pg_temp.xc('xa'));
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xa_add', public.send_trip_booking(pg_temp.xs('xa'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as_system();
+update public.bookings set desired_date = pg_temp.today()
+where id = current_setting('cc.xa_main')::uuid or group_trip_id = pg_temp.xs('xa');
+update public.group_trips set desired_date = pg_temp.today() where id = pg_temp.xs('xa');
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xa_main')::uuid, 'completed');
+select pg_temp.act_as_system();
+select pg_temp.check((select status = 'cancelled' and cancel_reason = 'Тур уже проведён' from public.bookings
+    where id = current_setting('cc.xa_add')::uuid),
+  '12) the tour took place: the open addition is cancelled, «Тур уже проведён»');
+select pg_temp.check(pg_temp.status_notes(pg_temp.x(4), pg_temp.xs('xa'), 'dropped') = 1
+  and pg_temp.status_notes(pg_temp.x(4), pg_temp.xs('xa'), 'completed') = 0
+  and pg_temp.status_notes(pg_temp.x(3), pg_temp.xs('xa'), 'completed') = 1,
+  '12) … Гулжан hears her place was not confirmed, not «оставьте отзыв»; Венера (back in time) does');
+select pg_temp.act_as(pg_temp.x(1));
+select pg_temp.check(public.create_booking(pg_temp.t('A'), 'Ася', '+996555000301', null, pg_temp.today() + 40, 2, null) is not null,
+  '12) … and nothing hangs: the host can book this tour again');
+
+-- The organizer rejects the main request: everyone hears «не смог принять», nobody «место не подтверждено».
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xc', public.create_group_trip(pg_temp.t('B'), pg_temp.today() + 22)::text, false);
+select pg_temp.act_as(pg_temp.x(2));
+select public.trip_link_join(pg_temp.xc('xc'));
+select pg_temp.act_as(pg_temp.x(1));
+select set_config('cc.xc_main', public.send_trip_booking(pg_temp.xs('xc'), 'Ася', '+996555000301') ->> 'booking_id', false);
+select pg_temp.act_as(pg_temp.u(6));
+select public.change_booking_status(current_setting('cc.xc_main')::uuid, 'rejected', 'Нет гида на эти даты');
+select pg_temp.act_as_system();
+select pg_temp.check((select status from public.group_trips where id = pg_temp.xs('xc')) = 'rejected'
+  and pg_temp.status_notes(pg_temp.x(2), pg_temp.xs('xc'), 'rejected') = 1
+  and pg_temp.status_notes(pg_temp.x(2), pg_temp.xs('xc'), 'dropped') = 0,
+  '12) the main request rejected: the trip is rejected and its people hear so');
+select pg_temp.check(pg_temp.status_notes(pg_temp.w(3), pg_temp.xs('w2'), 'cancelled') = 1
+  and pg_temp.status_notes(pg_temp.w(3), pg_temp.xs('w2'), 'dropped') = 0,
+  '12) the main request cancelled with an open addition: whom it carried hear «Отменена» once');
+
+-- «Теперь друзья» in the feed: gone once either side blocks the other.
+select pg_temp.act_as(pg_temp.x(5));
+select public.save_profile_privacy(p_friends_list := 'everyone');
+select public.send_friend_request(pg_temp.x(2));
+select pg_temp.act_as(pg_temp.x(2));
+select public.respond_friend_request(pg_temp.x(5), true);
+select pg_temp.act_as(pg_temp.x(1));
+select pg_temp.check(exists (select 1 from jsonb_array_elements(public.friends_feed() -> 'items') e where e ->> 'kind' = 'friends'),
+  '12) the feed: «Бахыт и Данияр теперь друзья»');
+select public.block_user(pg_temp.x(5));
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.friends_feed() -> 'items') e where e ->> 'kind' = 'friends'),
+  '12) … gone once Ася blocks Данияр');
+select public.unblock_user(pg_temp.x(5));
+select pg_temp.act_as(pg_temp.x(5));
+select public.block_user(pg_temp.x(1));
+select pg_temp.act_as(pg_temp.x(1));
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.friends_feed() -> 'items') e where e ->> 'kind' = 'friends'),
+  '12) … and once Данияр blocks Ася');
+select pg_temp.act_as(pg_temp.x(5));
+select public.unblock_user(pg_temp.x(1));
+
+-- «Друзьям видно больше»: told to a stranger when friends would see more, never to a friend.
+select pg_temp.check((pg_temp.profile(pg_temp.x(4), 'x_user_5') ->> 'friends_see_more')::boolean,
+  '12) a stranger: friends would see more');
+select pg_temp.check((pg_temp.profile(null, 'x_user_5') ->> 'friends_see_more')::boolean, '12) … a guest too');
+select pg_temp.check(not (pg_temp.profile(pg_temp.x(2), 'x_user_5') ->> 'friends_see_more')::boolean,
+  '12) a friend: nothing more to see');
+select pg_temp.check(not (pg_temp.profile(pg_temp.x(5), 'x_user_5') ->> 'friends_see_more')::boolean, '12) myself: no');
+select pg_temp.act_as(pg_temp.x(5));
+select public.save_profile_privacy(p_completed := 'everyone', p_wishlist := 'only_me', p_upcoming := 'only_me');
+select pg_temp.check(not (pg_temp.profile(pg_temp.x(4), 'x_user_5') ->> 'friends_see_more')::boolean,
+  '12) nothing is for friends only: no promise');
 
 rollback;

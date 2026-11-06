@@ -25,6 +25,7 @@ import { formatDate, pluralWord, routeTo, UNITS, useLang, useT, type SiteLang } 
 import { useAuth } from "@/lib/auth";
 import { parseISODate } from "@/lib/booking";
 import {
+  canGoTogether,
   coverClass,
   monthLabel,
   namesLine,
@@ -280,7 +281,7 @@ function ProfileSections({
   if (!current) {
     return (
       <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
-        {(p.relation === "friend" ? t.closedAll : t.closed).replace(
+        {(p.relation !== "friend" && p.friends_see_more !== false ? t.closed : t.closedAll).replace(
           "{name}",
           p.user.first_name ?? p.user.name ?? "",
         )}
@@ -665,7 +666,7 @@ function UpcomingRow({
       >
         {dict.social.feed.openTrip}
       </Link>
-    ) : item.src === "booking" ? (
+    ) : item.src === "booking" && canGoTogether(item.tour, item.people ?? 1) ? (
       <button
         type="button"
         className={cn(smallBtn, "bg-secondary text-primary hover:bg-secondary/70")}

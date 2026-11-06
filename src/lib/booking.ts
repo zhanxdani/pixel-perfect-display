@@ -65,6 +65,9 @@ type BookingTour = {
   slug: string;
   price_kgs: number;
   cover_url: string | null;
+  /** «Позвать друзей»: a trip needs room for two (the tourist's own bookings). */
+  min_participants?: number | null;
+  max_participants?: number | null;
 };
 
 export type MyBooking = {
@@ -282,7 +285,7 @@ export function useMyOpenBooking(tourId: string | undefined, enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("id")
+        .select("id, participants_count")
         .eq("tour_id", tourId!)
         .eq("tourist_id", uid!)
         .eq("status", "new")
@@ -323,7 +326,8 @@ export function useMyBookings() {
   });
 }
 
-const TOUR_SELECT = "tours(id, title, slug, price_kgs, tour_media(url, is_cover, sort_order))";
+const TOUR_SELECT =
+  "tours(id, title, slug, price_kgs, min_participants, max_participants, tour_media(url, is_cover, sort_order))";
 const OWN_TOUR_SELECT =
   "tours!inner(id, title, slug, price_kgs, organizer_id, tour_media(url, is_cover, sort_order))";
 
@@ -332,6 +336,8 @@ type TourWithMedia = {
   title: string;
   slug: string;
   price_kgs: number;
+  min_participants?: number | null;
+  max_participants?: number | null;
   tour_media: { url: string; is_cover: boolean; sort_order: number }[] | null;
 } | null;
 
@@ -346,6 +352,12 @@ function mapTour(t: TourWithMedia): BookingTour | null {
     slug: t.slug,
     price_kgs: t.price_kgs,
     cover_url: media[0]?.url ?? null,
+    ...(t.min_participants !== undefined || t.max_participants !== undefined
+      ? {
+          min_participants: t.min_participants ?? null,
+          max_participants: t.max_participants ?? null,
+        }
+      : {}),
   };
 }
 

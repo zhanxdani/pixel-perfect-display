@@ -483,6 +483,8 @@ export const en: Dict = {
         completed: "The trip “{tour}” took place — leave a review",
         cancelled: "The trip “{tour}” is cancelled",
         approved: "You are in the trip “{tour}”",
+        dropped:
+          "Your place on the trip “{tour}” is not confirmed: the addition was declined or cancelled",
       },
       collectTrip: "Gather a trip",
     },
@@ -597,7 +599,7 @@ export const en: Dict = {
       seatsSelf: "Just me",
       seatsWithOthers: "Me and {n} more",
       memberSeats: "+{n} more",
-      with: "with {name}",
+      with: "gathered by {name}",
       members: "Members",
       bookingStatus: "Request to the tour operator: {status}",
       bookingPeople: "in the request: {people}",

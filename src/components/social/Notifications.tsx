@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { routeTo, useLang, useT } from "@/i18n";
 import {
+  canGoTogether,
   firstName,
   useMarkNotificationsRead,
   useNotifications,
@@ -94,7 +95,7 @@ function NotificationItem({
       ) : (
         <div className="flex items-start gap-3">{content}</div>
       )}
-      {n.kind === "wish_match" && n.tour ? (
+      {n.kind === "wish_match" && n.tour && canGoTogether(n.tour) ? (
         <>
           <button
             type="button"

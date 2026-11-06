@@ -767,6 +767,8 @@ export const ru = {
         completed: "Поездка «{tour}» состоялась — оставьте отзыв",
         cancelled: "Поездка «{tour}» отменена",
         approved: "Вас взяли в поездку «{tour}»",
+        dropped:
+          "Место в поездке «{tour}» не подтверждено: дополнение к группе отклонено или отменено",
       },
       collectTrip: "Собрать поездку",
     },
@@ -880,7 +882,7 @@ export const ru = {
       seatsSelf: "Только я",
       seatsWithOthers: "Я и ещё {n}",
       memberSeats: "и ещё {n}",
-      with: "с {name}",
+      with: "собирающий: {name}",
       members: "Участники",
       bookingStatus: "Заявка организатору: {status}",
       bookingPeople: "в заявке: {people}",

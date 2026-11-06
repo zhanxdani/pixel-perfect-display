@@ -116,6 +116,8 @@ export type UpcomingItem = OwnerOnly & {
   date: string | null;
   status: string;
   trip: TripBrief | null;
+  /** The owner's own request: how many it is for. */
+  people?: number | null;
 };
 
 export type WishItem = {
@@ -176,6 +178,8 @@ export type TravellerProfile = {
   mutual: number | null;
   can_add: boolean;
   indexable: boolean;
+  /** Not a friend: would friendship open a section («показывает только друзьям»). */
+  friends_see_more?: boolean;
   counters: Partial<Record<"completed" | "regions" | "reviews" | "friends", number>>;
   sections: {
     completed?: Page<CompletedItem> & { regions: number };
@@ -1035,6 +1039,19 @@ export function useReportProfile() {
 }
 
 /* ---------------- small helpers ---------------- */
+
+/**
+ * A trip together needs room for two (docs/social.md): not on a one-seat tour,
+ * and not from a request that already takes every seat of the tour.
+ */
+export function canGoTogether(
+  tour: { min_participants?: number | null; max_participants?: number | null } | null | undefined,
+  people = 1,
+) {
+  if (!tour) return false;
+  const max = tour.max_participants ?? 50;
+  return Math.max(tour.min_participants ?? 1, 2) <= max && people < max;
+}
 
 /** A person's display: first name, else the name, else @username. */
 export const firstName = (p: Partial<Person> | null | undefined) =>
