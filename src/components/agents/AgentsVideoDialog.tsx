@@ -38,23 +38,38 @@ export default function AgentsVideoDialog({
   returnFocus: () => void;
 }) {
   const t = useT().footer.credit;
-  const video = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
   const resumeAt = useRef(0);
   const [tall, setTall] = useState(() => isPortrait(fullscreen));
+  /** The file that did not load (missing, not decodable): its cut shows a message instead. */
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   useEffect(() => {
     const mql = window.matchMedia(PORTRAIT_QUERY);
+    // Our full screen as last reported. Leaving it (Esc), Chromium reports the
+    // window's new orientation before fullscreenchange, and the player closes
+    // on that event: swapping the cut then would only download the other file.
+    const inFullscreen = { current: !!document.fullscreenElement };
+    const onFullscreen = () => {
+      inFullscreen.current = !!document.fullscreenElement;
+    };
     const update = () => {
+      if (fullscreen && inFullscreen.current && !document.fullscreenElement) return;
       // A second turn before the new file has its metadata keeps the first moment.
       const v = video.current;
       if (v && v.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAt.current = v.currentTime;
       setTall(isPortrait(fullscreen && !!document.fullscreenElement));
     };
+    document.addEventListener("fullscreenchange", onFullscreen);
     mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      mql.removeEventListener("change", update);
+    };
   }, [fullscreen]);
 
   const media = tall ? AGENTS_VIDEO.tall : AGENTS_VIDEO.wide;
+  const failed = failedSrc === media.src;
   // 100dvh: the part of the screen the browser's bars leave (iPhone).
   const screen = "fixed left-0 top-0 z-[100] h-[100dvh] w-full bg-black";
   return (
@@ -73,9 +88,20 @@ export default function AgentsVideoDialog({
         >
           <HideTabBar />
           <DialogPrimitive.Title className="sr-only">{t.agentsHint}</DialogPrimitive.Title>
+          {failed ? (
+            <p className="px-6 text-center text-[17px] text-white/80">{t.unavailable}</p>
+          ) : null}
           <video
             key={media.src}
-            ref={video}
+            ref={(el) => {
+              video.current = el;
+              // removed (closed, or the other cut): stop the download it started
+              return () => {
+                if (video.current === el) video.current = null;
+                el?.removeAttribute("src");
+                el?.load();
+              };
+            }}
             src={media.src}
             poster={media.poster}
             autoPlay
@@ -87,7 +113,8 @@ export default function AgentsVideoDialog({
             onLoadedMetadata={(e) => {
               if (resumeAt.current > 0) e.currentTarget.currentTime = resumeAt.current;
             }}
-            className="h-full w-full object-contain"
+            onError={() => setFailedSrc(media.src)}
+            className={failed ? "hidden" : "h-full w-full object-contain"}
           />
           <DialogPrimitive.Close
             aria-label={t.close}

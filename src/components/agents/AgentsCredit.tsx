@@ -140,7 +140,10 @@ export function AgentsCredit() {
       </a>
       {t.after}
       {open ? (
-        <Suspense fallback={null}>
+        // black at once: on a phone the chunk may still be on its way when full screen comes
+        <Suspense
+          fallback={<div className="fixed left-0 top-0 z-[100] h-[100dvh] w-full bg-black" />}
+        >
           <AgentsVideoDialog
             onClose={close}
             fullscreen={ownFullscreen.current}

@@ -1973,6 +1973,7 @@ export const en: Dict = {
       authorHint: "Zhantai Dan on GitHub",
       agentsHint: "Video: 18 AI agents build the site",
       close: "Close video",
+      unavailable: "The video did not load. Please try again later.",
     },
     links: {
       tours: "All tours",

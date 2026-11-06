@@ -2008,6 +2008,7 @@ export const ky: Dict = {
       authorHint: "Zhantai Dan GitHub'да",
       agentsHint: "Видео: 18 AI-агент сайтты курушат",
       close: "Видеону жабуу",
+      unavailable: "Видео жүктөлгөн жок. Кийинчерээк кайталап көрүңүз.",
     },
     links: {
       tours: "Бардык турлар",

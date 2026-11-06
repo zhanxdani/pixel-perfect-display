@@ -4138,6 +4138,7 @@ export const ru = {
       authorHint: "Zhantai Dan на GitHub",
       agentsHint: "Видео: 18 ИИ-агентов собирают сайт",
       close: "Закрыть видео",
+      unavailable: "Видео не загрузилось. Попробуйте позже.",
     },
     links: {
       tours: "Все туры",

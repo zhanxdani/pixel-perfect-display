@@ -897,40 +897,43 @@ class Demo {
   }
 
   private pickTarget(a: Agent): Target | null {
+    // Live boxes (cached for the frame), not the ones stored at the scan: the
+    // page may have reflowed or a route change may hide it for a moment, and
+    // the choice must agree with offScreen() or the agent would re-pick forever.
     const sy = window.scrollY;
-    const lo = sy + (this.topSafe > 64 ? this.topSafe + 10 : 8);
-    const hi = sy + this.vh - 8;
+    const lo = this.topSafe > 64 ? this.topSafe + 10 : 8;
+    const hi = this.vh - 8;
     const polish = this.phase === "polish";
     let best: Target | null = null;
     let bestScore = -Infinity;
     for (const t of this.targets) {
-      if (!t.el.isConnected) continue; // another page now
-      const cy = t.docY + Math.min(t.h, this.vh) / 2;
+      if (t === a.target || !t.el.isConnected) continue; // the same one, or another page now
+      const r = this.rect(t.el);
+      if (r.width === 0 || r.height === 0) continue; // hidden now
+      const cy = r.top + Math.min(r.height, this.vh) / 2;
       if (cy < lo || cy > hi) continue;
       // well inside the working area, so offScreen() does not drop it at once
-      const visTop = Math.max(t.docY, sy + this.topSafe);
-      const visBottom = Math.min(t.docY + t.h, sy + this.bottomSafe);
-      if (visBottom - visTop < Math.min(t.h, this.keep(t.h) + 20)) continue;
-      if (polish && !this.reduced && cy > Math.max(this.heroBottom, this.vh * 0.9)) continue;
-      if (t === a.target) continue;
+      const visTop = Math.max(r.top, this.topSafe);
+      const visBottom = Math.min(r.bottom, this.bottomSafe);
+      if (visBottom - visTop < Math.min(r.height, this.keep(r.height) + 20)) continue;
+      if (polish && !this.reduced && cy + sy > Math.max(this.heroBottom, this.vh * 0.9)) continue;
       let s = Math.random() * 2.2;
       const ki = a.spec.kinds.indexOf(t.kind);
       s += ki >= 0 ? 3 - ki * 0.6 : -1.6;
       if (this.claimed.has(t.el)) s -= 6;
-      const tx = t.docX + t.w / 2 - window.scrollX;
-      const ty = cy - sy;
+      const tx = r.left + r.width / 2;
       if (Math.floor((tx / this.vw) * 3) === a.col) s += 1.1;
-      if (t.h > this.vh * 0.7) s -= 1.2; // whole sections are less fun than their parts
+      if (r.height > this.vh * 0.7) s -= 1.2; // whole sections are less fun than their parts
       // the credit is Copy's to type; the others come once it is there
       if (t.label === "CREDIT") {
         if (a.spec.name === "Copy") s += this.creditTyped ? -2 : 3;
         else s += this.creditTyped && !this.typeFx ? 1 : -5;
       }
       // the page goes up: what is lower stays longer (phones scroll a longer way, faster)
-      if (this.phase === "build") s += (ty / this.vh) * (this.topSafe > 64 ? 5 : 2.4);
+      if (this.phase === "build") s += (cy / this.vh) * (this.topSafe > 64 ? 5 : 2.4);
       for (const o of this.agents) {
         if (o === a || o.state === "hidden" || o.state === "gone") continue;
-        const d = Math.hypot(o.x - tx, o.y - ty);
+        const d = Math.hypot(o.x - tx, o.y - cy);
         if (d < 150) s -= (150 - d) / 55;
       }
       if (s > bestScore) {
@@ -938,6 +941,8 @@ class Demo {
         best = t;
       }
     }
+    // nothing usable around the screen (the page changed under the scan): look again soon
+    if (!best && this.rescanAt < 0 && this.now - this.lastScan > 0.5) this.rescanAt = this.now;
     return best;
   }
 
