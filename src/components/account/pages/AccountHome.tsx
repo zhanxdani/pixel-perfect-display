@@ -7,6 +7,7 @@ import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import { MyProfileCard } from "@/components/social/MyProfileCard";
+import { useGroupAdditionIds } from "@/lib/social";
 import { useAuth } from "@/lib/auth";
 import { canReview } from "@/lib/reviews";
 import { useEffect, useState } from "react";
@@ -35,7 +36,9 @@ export function AccountHome() {
     .filter((b) => b.status === "accepted" && b.desired_date >= today)
     .sort((a, b) => a.desired_date.localeCompare(b.desired_date));
   const pending = all.filter((b) => b.status === "new");
-  const awaitingReview = all.filter((b) => canReview(b, reviewed.data));
+  // «Дополнение к группе» is reviewed through its trip's main booking (docs/social.md).
+  const additions = useGroupAdditionIds(useLang());
+  const awaitingReview = all.filter((b) => !additions.has(b.id) && canReview(b, reviewed.data));
   // Kept here (not in the list item) so the dialog survives the item leaving the list.
   const [reviewing, setReviewing] = useState<MyBooking | null>(null);
 

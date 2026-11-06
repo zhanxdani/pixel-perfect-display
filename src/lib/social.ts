@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { dictionary, type SiteLang } from "@/i18n";
 import { dbErrorByCode } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
@@ -243,6 +243,8 @@ export type MyGroupTrip = {
   booking_status: string | null;
   bookings: { id: string; people: number; status: string }[] | null;
   can_update: boolean;
+  /** A booking the organizer accepted carried me: «Пройденные» and the review are mine. */
+  went: boolean;
   reviewed: boolean;
   review_until: string | null;
 };
@@ -882,6 +884,20 @@ export function useMyGroupTrips(lang: SiteLang, enabled = true) {
     enabled: enabled && on && !!uid,
     queryFn: () => soft<MyGroupTrip[]>("my_group_trips", { p_lang: lang }),
   });
+}
+
+/** «Дополнение к группе» bookings of trips I gather: one review, on the trip's main booking. */
+export function useGroupAdditionIds(lang: SiteLang): Set<string> {
+  const trips = useMyGroupTrips(lang).data;
+  return useMemo(
+    () =>
+      new Set(
+        (trips ?? [])
+          .filter((x) => x.is_host)
+          .flatMap((x) => (x.bookings ?? []).filter((b) => b.id !== x.booking_id).map((b) => b.id)),
+      ),
+    [trips],
+  );
 }
 
 export type TripAction =

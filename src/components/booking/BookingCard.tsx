@@ -1,7 +1,8 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, MailWarning, UsersRound } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { LoadingBlock } from "@/components/LoadingBlock";
 import {
@@ -14,7 +15,7 @@ import {
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
-import { useSocialInstalled, useSocialOn } from "@/lib/social";
+import { socialErrorMessage, useSocialInstalled, useSocialOn, useTripAction } from "@/lib/social";
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
 
@@ -56,6 +57,26 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   }, [canBook]);
   const cardRef = useRef<HTMLDivElement>(null);
   const cardInView = useInView(cardRef);
+  // «Поехать с друзьями»: a group needs room for two (not on a one-seat tour).
+  const tripAction = useTripAction();
+  const navigate = useNavigate();
+  const groupable = (tour.max_participants ?? 50) >= Math.max(tour.min_participants ?? 2, 2);
+  const withFriends = () => {
+    if (!user) return setGuestOpen(true);
+    const from = openBooking.data?.id;
+    if (!from) return setTripOpen(true);
+    // A request for this tour is already open: the friends join that one.
+    tripAction.mutate(
+      { kind: "create", tourId: tour.id, date: null, seats: null, note: null, fromBooking: from },
+      {
+        onSuccess: (r) => {
+          const code = (r as { code?: string } | null)?.code;
+          if (code) void navigate({ to: routeTo(lang, "/trips/$code"), params: { code } });
+        },
+        onError: (e) => toast.error(socialErrorMessage(e, lang)),
+      },
+    );
+  };
   // What «Оставить заявку» does now, when it is offered at all.
   const book =
     loading || (user && (!isTourist || !confirmed || openBooking.isPending || openBooking.data))
@@ -144,13 +165,17 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       {action}
       {/* «Поехать с друзьями»: one request for the whole group (docs/social.md).
           A guest signs in first and comes back here. */}
-      {!loading && !isOwnTour && (user ? socialOn && isTourist : socialInstalled) ? (
+      {!loading &&
+      !isOwnTour &&
+      groupable &&
+      (user ? socialOn && isTourist && confirmed : socialInstalled) ? (
         <div className="flex flex-col gap-2">
           <button
             type="button"
             className={secondaryButton}
             data-testid="go-with-friends"
-            onClick={() => (user ? setTripOpen(true) : setGuestOpen(true))}
+            disabled={tripAction.isPending}
+            onClick={withFriends}
           >
             <UsersRound className="mr-2 h-5 w-5" aria-hidden />
             {dict.social.tour.withFriends}

@@ -1127,4 +1127,32 @@ select pg_temp.act_as_system();
 select pg_temp.check((select count(*) from public.bookings where group_trip_id = (current_setting('cc.w3')::jsonb ->> 'id')::uuid
     and status <> 'cancelled') = 0, '11) «Отменить поездку» with an open addition: everything cancelled, no error');
 
+-- «Вы были вместе в туре»: only who really went, and not if they hid that tour.
+select pg_temp.act_as_system();
+update public.bookings set status = 'completed', desired_date = pg_temp.today(), status_changed_at = now()
+where id = 'c5f30000-0000-0000-0000-000000000002';
+select pg_temp.act_as(pg_temp.w(4));
+select pg_temp.check(exists (select 1 from jsonb_array_elements(public.friend_suggestions()) x where x ->> 'username' = 'w_user_2')
+  and not exists (select 1 from jsonb_array_elements(public.friend_suggestions()) x where x ->> 'username' = 'w_user_3'),
+  '11) suggestions: Бек went on the tour, Вика (refused in the addition) did not');
+select pg_temp.act_as(pg_temp.w(2));
+select public.set_item_visibility('completed', pg_temp.w_trip(), 'hidden');
+select pg_temp.act_as(pg_temp.w(4));
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.friend_suggestions()) x where x ->> 'username' = 'w_user_2'),
+  '11) … and not once he hid that tour');
+
+-- Notifications with the same time: paging loses none of them.
+select pg_temp.act_as_system();
+insert into public.social_notifications (recipient_id, kind, actor_id, created_at)
+select pg_temp.w(4), 'friend_accepted', null, '2026-01-01 10:00:00+00' from generate_series(1, 35);
+select pg_temp.act_as(pg_temp.w(4));
+select set_config('cc.n1', public.my_notifications()::text, false);
+select pg_temp.check(jsonb_array_length(current_setting('cc.n1')::jsonb -> 'items') = 30
+  and (select count(distinct x ->> 'id') from (
+      select jsonb_array_elements(current_setting('cc.n1')::jsonb -> 'items') x
+      union all
+      select jsonb_array_elements(public.my_notifications(current_setting('cc.n1')::jsonb ->> 'next') -> 'items')) y
+    where y.x ->> 'kind' = 'friend_accepted') = 35,
+  '11) notifications with one timestamp: the next page brings the rest');
+
 rollback;

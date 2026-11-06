@@ -335,6 +335,7 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
       <section className="flex flex-col gap-3">
         {isHost ? (
           <>
+            {g.open ? <SeatsPicker trip={g} max={g.seats ?? 4} /> : null}
             {canSend || canUpdate ? (
               <>
                 <button
@@ -416,7 +417,11 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
         ) : my === "joined" ? (
           <>
             {g.open ? <SeatsPicker trip={g} /> : null}
-            {g.status === "completed" && mine?.booking_id && !mine.reviewed ? (
+            {g.status === "completed" &&
+            mine?.booking_id &&
+            mine.went &&
+            !mine.reviewed &&
+            (!mine.review_until || new Date(mine.review_until) > new Date()) ? (
               <button type="button" className={primaryBtn} onClick={() => setReviewing(true)}>
                 <Star className="h-4 w-4" />
                 {t.reviewTrip}
@@ -505,6 +510,24 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
   );
 }
 
+/** A member's face, name and «и ещё N». */
+function MemberWho({ member: m, label }: { member: TripMember; label: string }) {
+  const t = useT().social.trips;
+  return (
+    <>
+      <PersonAvatar person={m} />
+      <span className="min-w-0">
+        <span className="block truncate text-[15px] font-semibold text-foreground">{label}</span>
+        {m.seats > 1 ? (
+          <span className="block text-[13px] text-muted-foreground">
+            {t.memberSeats.replace("{n}", String(m.seats - 1))}
+          </span>
+        ) : null}
+      </span>
+    </>
+  );
+}
+
 function MemberRow({ trip: g, member: m }: { trip: GroupTrip; member: TripMember }) {
   const lang = useLang();
   const dict = useT();
@@ -519,21 +542,19 @@ function MemberRow({ trip: g, member: m }: { trip: GroupTrip; member: TripMember
     : firstName(m);
   return (
     <li className="flex min-h-14 items-center gap-3 py-2">
-      <Link
-        to={routeTo(lang, "/u/$username")}
-        params={{ username: m.username ?? "" }}
-        className="flex min-w-0 flex-1 items-center gap-3 hover:text-primary"
-      >
-        <PersonAvatar person={m} />
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold text-foreground">{label}</span>
-          {m.seats > 1 ? (
-            <span className="block text-[13px] text-muted-foreground">
-              {t.seatsWithOthers.replace("{n}", String(m.seats - 1))}
-            </span>
-          ) : null}
-        </span>
-      </Link>
+      {m.username ? (
+        <Link
+          to={routeTo(lang, "/u/$username")}
+          params={{ username: m.username }}
+          className="flex min-w-0 flex-1 items-center gap-3 hover:text-primary"
+        >
+          <MemberWho member={m} label={label} />
+        </Link>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <MemberWho member={m} label={label} />
+        </div>
+      )}
       <span
         className={cn(
           "shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
@@ -595,7 +616,7 @@ function MemberRow({ trip: g, member: m }: { trip: GroupTrip; member: TripMember
 }
 
 /** «Только я» / «Я и ещё N» — up to three people without an account. */
-function SeatsPicker({ trip: g }: { trip: GroupTrip }) {
+function SeatsPicker({ trip: g, max = 4 }: { trip: GroupTrip; max?: number }) {
   const lang = useLang();
   const t = useT().social.trips;
   const action = useTripAction();
@@ -624,7 +645,7 @@ function SeatsPicker({ trip: g }: { trip: GroupTrip }) {
         <button
           type="button"
           aria-label="+"
-          disabled={seats >= 4 || action.isPending}
+          disabled={seats >= max || action.isPending}
           onClick={() => set(seats + 1)}
           className="flex h-10 w-10 items-center justify-center rounded-[12px] border border-border bg-card hover:bg-secondary disabled:opacity-40"
         >

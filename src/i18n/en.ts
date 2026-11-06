@@ -302,6 +302,7 @@ export const en: Dict = {
         reviews: "No reviews yet",
       },
       closed: "{name} shows trips to friends only",
+      closedAll: "{name} does not show their trips yet",
       addFriend: "Add friend",
       requestSent: "Request sent",
       acceptRequest: "Accept request",
@@ -399,6 +400,8 @@ export const en: Dict = {
       city: "City",
       save: "Save",
       saved: "Saved",
+      needNames:
+        "To save the city and the cover, fill in your first and last name in Personal details.",
     },
     friends: {
       title: "Friends",
@@ -593,6 +596,8 @@ export const en: Dict = {
       mySeats: "How many of you",
       seatsSelf: "Just me",
       seatsWithOthers: "Me and {n} more",
+      memberSeats: "+{n} more",
+      with: "with {name}",
       members: "Members",
       bookingStatus: "Request to the tour operator: {status}",
       bookingPeople: "in the request: {people}",
@@ -935,6 +940,7 @@ export const en: Dict = {
         notifications: "Booking updates",
         notifyTelegram: "In Telegram",
         notifySocial: "Friends and trips in Telegram",
+        socialHeading: "Friends and trips",
         notifyEmail: "By email",
         sendTest: "Send a test message",
         testSent: "Sent. Check Telegram.",

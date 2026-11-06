@@ -155,6 +155,8 @@ function useInvalidateReviews() {
     void qc.invalidateQueries({ queryKey: ["organizer", uid] });
     void qc.invalidateQueries({ queryKey: ["tour-reviews"] });
     void qc.invalidateQueries({ queryKey: ["catalog"] });
+    // A group trip's «Оставить отзыв» (docs/social.md).
+    void qc.invalidateQueries({ queryKey: ["social", uid] });
   };
 }
 

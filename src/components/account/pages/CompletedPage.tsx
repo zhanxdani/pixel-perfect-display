@@ -12,7 +12,7 @@ import {
   useMyBookings,
   useMyReviewedBookingIds,
 } from "@/lib/booking";
-import { firstName, useMyGroupTrips, type MyGroupTrip } from "@/lib/social";
+import { firstName, useGroupAdditionIds, useMyGroupTrips, type MyGroupTrip } from "@/lib/social";
 import { ListSkeleton } from "@/components/Skeletons";
 import { useLang, useT } from "@/i18n";
 
@@ -25,16 +25,12 @@ export function CompletedPage() {
   const completed = (bookings.data ?? []).filter((b) => b.status === "completed");
   // Group trips I was in but did not gather (docs/social.md): the host has the booking.
   const lang = useLang();
-  const groupTrips = useMyGroupTrips(lang).data ?? [];
-  const trips = groupTrips.filter(
-    (x) => x.status === "completed" && !x.is_host && x.my_status === "joined",
+  // Trips I was carried on by an accepted booking (refused in an addition: not mine).
+  const trips = (useMyGroupTrips(lang).data ?? []).filter(
+    (x) => x.status === "completed" && !x.is_host && x.my_status === "joined" && x.went,
   );
   // «Дополнение к группе» is the same trip: one review, on its main booking.
-  const additions = new Set(
-    groupTrips
-      .filter((x) => x.is_host)
-      .flatMap((x) => (x.bookings ?? []).filter((b) => b.id !== x.booking_id).map((b) => b.id)),
-  );
+  const additions = useGroupAdditionIds(lang);
 
   return (
     <div>
@@ -75,14 +71,17 @@ function GroupTripDone({ trip: x }: { trip: MyGroupTrip }) {
   const dict = useT();
   const [open, setOpen] = useState(false);
   const canWrite =
-    !!x.booking_id && !x.reviewed && (!x.review_until || new Date(x.review_until) > new Date());
+    !!x.booking_id &&
+    x.went &&
+    !x.reviewed &&
+    (!x.review_until || new Date(x.review_until) > new Date());
   return (
     <>
       <TourRow
         tour={x.tour}
         meta={[
           x.desired_date ? formatBookingDate(x.desired_date, lang) : null,
-          dict.social.trips.collects.replace("{name}", firstName(x.host)),
+          dict.social.trips.with.replace("{name}", firstName(x.host)),
         ]
           .filter(Boolean)
           .join(" · ")}

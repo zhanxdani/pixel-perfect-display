@@ -64,7 +64,10 @@ export function ProfileActions({
   const href = useRouterState({ select: (s) => s.location.href });
   const action = useFriendAction();
   const [confirm, setConfirm] = useState<"add" | "remove" | "block" | null>(() =>
-    askAdd && (p.relation === "none" || p.relation === "request_received" || p.relation === "anon")
+    askAdd &&
+    ((p.relation === "none" && p.can_add) ||
+      p.relation === "request_received" ||
+      p.relation === "anon")
       ? "add"
       : null,
   );

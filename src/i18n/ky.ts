@@ -304,6 +304,7 @@ export const ky: Dict = {
         reviews: "Азырынча пикир жок",
       },
       closed: "{name} сапарларын досторуна гана көрсөтөт",
+      closedAll: "{name} азырынча сапарларын көрсөтпөйт",
       addFriend: "Досторго кошуу",
       requestSent: "Өтүнмө жөнөтүлдү",
       acceptRequest: "Өтүнмөнү кабыл алуу",
@@ -402,6 +403,8 @@ export const ky: Dict = {
       city: "Шаар",
       save: "Сактоо",
       saved: "Сакталды",
+      needNames:
+        "Шаарды жана мукабаны сактоо үчүн «Жеке маалымат» бөлүмүндө атыңызды жана фамилияңызды толтуруңуз.",
     },
     friends: {
       title: "Достор",
@@ -597,6 +600,8 @@ export const ky: Dict = {
       mySeats: "Канчаңыз",
       seatsSelf: "Мен гана",
       seatsWithOthers: "Мен жана дагы {n}",
+      memberSeats: "жана дагы {n}",
+      with: "{name} менен",
       members: "Катышуучулар",
       bookingStatus: "Уюштуруучуга өтүнмө: {status}",
       bookingPeople: "өтүнмөдө: {people}",
@@ -942,6 +947,7 @@ export const ky: Dict = {
         notifications: "Өтүнмөлөр тууралуу билдирүүлөр",
         notifyTelegram: "Telegramга",
         notifySocial: "Достор жана сапарлар Telegramга",
+        socialHeading: "Достор жана сапарлар",
         notifyEmail: "Emailге",
         sendTest: "Сыноо билдирүүсүн жөнөтүү",
         testSent: "Жөнөтүлдү. Telegramды текшериңиз.",

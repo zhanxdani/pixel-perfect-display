@@ -74,9 +74,10 @@ export function ProfileReports({ onFind }: { onFind: (q: string) => void }) {
                 <button
                   type="button"
                   className="font-semibold text-primary hover:underline"
-                  onClick={() => onFind(r.target.username ?? r.target.name ?? "")}
+                  onClick={() => onFind(r.target.name ?? r.target.username ?? "")}
                 >
-                  {r.target.name} (@{r.target.username})
+                  {r.target.name}
+                  {r.target.username ? ` (@${r.target.username})` : ""}
                 </button>
                 {r.reports > 1 ? ` · жалоб: ${r.reports}` : ""}
                 {r.target.status === "blocked" ? " · заблокирован" : ""}
@@ -86,7 +87,8 @@ export function ProfileReports({ onFind }: { onFind: (q: string) => void }) {
                 {r.comment ? `: ${r.comment}` : ""}
               </p>
               <p className="text-[13px] text-muted-foreground">
-                От {r.reporter.name} (@{r.reporter.username}),{" "}
+                От {r.reporter.name}
+                {r.reporter.username ? ` (@${r.reporter.username})` : ""},{" "}
                 {dateTime.format(new Date(r.created_at))}
               </p>
             </div>

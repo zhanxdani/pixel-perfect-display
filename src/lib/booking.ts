@@ -588,6 +588,8 @@ export function useChangeBookingStatus() {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
       void qc.invalidateQueries({ queryKey: ["organizer", uid] });
+      // A group trip follows its booking (docs/social.md).
+      void qc.invalidateQueries({ queryKey: ["social", uid] });
     },
   });
 }

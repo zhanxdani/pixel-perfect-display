@@ -734,7 +734,15 @@ begin
   values (_low, _high, _uid, 'pending')
   on conflict (user_low, user_high) do nothing;
   if not found then
-    return jsonb_build_object('status', 'pending');
+    -- Встречная заявка пришла в тот же миг: она уже есть — это «принять».
+    select * into _f from public.friendships f where f.user_low = _low and f.user_high = _high for update;
+    if found and _f.status = 'pending' and _f.requested_by = send_friend_request.target then
+      update public.friendships f set status = 'accepted', accepted_at = now()
+      where f.user_low = _low and f.user_high = _high;
+      perform public._friends_accepted(_uid, send_friend_request.target);
+      return jsonb_build_object('status', 'accepted');
+    end if;
+    return jsonb_build_object('status', case when _f.status = 'accepted' then 'accepted' else 'pending' end);
   end if;
   insert into public.social_rate_log (user_id, action) values (_uid, 'friend_request');
   perform public._social_notify(send_friend_request.target, 'friend_request', _uid);
@@ -958,25 +966,29 @@ declare
   _uid uuid := public.assert_active_user();
 begin
   return coalesce((
+    -- Только кто правда был в туре (участник — если его везла принятая заявка)
+    -- и только тур, который человек мне показывает в «Пройденных».
     with mine as (
       select b.tour_id, b.desired_date from public.bookings b
       where b.tourist_id = _uid and b.status = 'completed'
       union
       select g.tour_id, g.desired_date from public.group_trips g
       join public.group_trip_members m on m.trip_id = g.id and m.user_id = _uid and m.status = 'joined'
-      where g.status = 'completed'
+      where g.status = 'completed' and public._member_went(g.id, _uid)
     ),
     together as (
-      select b.tourist_id as uid, b.tour_id, b.desired_date
+      select b.tourist_id as uid, b.id as ref_id, b.tour_id, b.desired_date
       from public.bookings b
       join mine on mine.tour_id = b.tour_id and abs(b.desired_date - mine.desired_date) <= 3
       where b.status = 'completed' and b.tourist_id is not null
+        and (b.group_trip_id is null or exists (
+          select 1 from public.group_trips g where g.id = b.group_trip_id and g.booking_id = b.id))
       union
-      select m.user_id, g.tour_id, g.desired_date
+      select m.user_id, g.id, g.tour_id, g.desired_date
       from public.group_trips g
       join public.group_trip_members m on m.trip_id = g.id and m.status = 'joined'
       join mine on mine.tour_id = g.tour_id and abs(g.desired_date - mine.desired_date) <= 3
-      where g.status = 'completed'
+      where g.status = 'completed' and m.user_id <> g.host_id and public._member_went(g.id, m.user_id)
     ),
     pick as (
       select distinct on (t.uid) t.uid, t.tour_id, t.desired_date
@@ -986,6 +998,9 @@ begin
         and public._relation(_uid, t.uid) = 'none'
         and not public._blocked_pair(_uid, t.uid)
         and public._may_add(_uid, t.uid)
+        -- Кто скрыл этот тур или «Пройденные» от всех, тот не подсказывается
+        -- (по умолчанию «Друзья»: спутники по туру встречались сами).
+        and public._item_visibility(t.uid, 'completed', t.ref_id) in ('everyone', 'friends')
       order by t.uid, t.desired_date desc
     )
     select jsonb_agg(public._person(pick.uid) || jsonb_build_object(
@@ -2779,6 +2794,7 @@ begin
             order by b.created_at), '[]'::jsonb)
           from public.bookings b where b.id = g.booking_id or b.group_trip_id = g.id) end,
         'can_update', g.host_id = _uid and g.status = 'accepted' and public._trip_taken(g.id) > public._trip_booked(g),
+        'went', public._member_went(g.id, _uid),
         'reviewed', exists (select 1 from public.reviews r where r.booking_id = g.booking_id and r.tourist_id = _uid),
         'review_until', case when g.status = 'completed' then
           (select coalesce(b.status_changed_at, b.updated_at) + interval '60 days' from public.bookings b where b.id = g.booking_id) end)
@@ -3143,7 +3159,10 @@ $function$;
 
 -- Лента друзей: новые первыми, по 20, за 90 дней. p_before — created_at
 -- последнего события предыдущей страницы.
-create or replace function public.friends_feed(p_before timestamptz default null, p_lang text default 'ru')
+-- Курсор страницы — «время|id» последнего события: события с одинаковым
+-- временем (участники одной поездки) не теряются между страницами.
+drop function if exists public.friends_feed(timestamptz, text);
+create or replace function public.friends_feed(p_before text default null, p_lang text default 'ru')
 returns jsonb
 language plpgsql
 stable
@@ -3152,7 +3171,18 @@ set search_path = public
 as $function$
 declare
   _uid uuid := public.assert_active_user();
+  _ts timestamptz;
+  _id uuid;
 begin
+  if nullif(btrim(coalesce(p_before, '')), '') is not null then
+    begin
+      _ts := split_part(p_before, '|', 1)::timestamptz;
+      _id := nullif(split_part(p_before, '|', 2), '')::uuid;
+    exception when others then
+      _ts := null;
+      _id := null;
+    end;
+  end if;
   return (
     with fr as (
       select fid from public._friend_ids(_uid) fid where not public._blocked_pair(_uid, fid)
@@ -3160,7 +3190,7 @@ begin
     ev as (
       select e as r, e.created_at, e.id from public.social_events e
       where e.created_at > now() - interval '90 days'
-        and (p_before is null or e.created_at < p_before)
+        and (_ts is null or e.created_at < _ts or (e.created_at = _ts and _id is not null and e.id < _id))
         and e.actor_id <> _uid
         and (e.actor_id in (select fid from fr) or (e.kind = 'friends' and e.ref_id in (select fid from fr)))
         and public.is_active_user(e.actor_id)
@@ -3170,7 +3200,8 @@ begin
     )
     select jsonb_build_object(
       'items', coalesce(jsonb_agg(public._event_json(ev.r, _uid, p_lang) order by ev.created_at desc, ev.id desc), '[]'::jsonb),
-      'next', case when count(*) = 20 then min(ev.created_at) end)
+      'next', case when count(*) = 20 then
+        (array_agg(ev.created_at::text || '|' || ev.id::text order by ev.created_at, ev.id))[1] end)
     from ev);
 end
 $function$;
@@ -3217,7 +3248,8 @@ $function$;
 
 -- ---------- 11) уведомления ----------
 
-create or replace function public.my_notifications(p_before timestamptz default null, p_lang text default 'ru')
+drop function if exists public.my_notifications(timestamptz, text);
+create or replace function public.my_notifications(p_before text default null, p_lang text default 'ru')
 returns jsonb
 language plpgsql
 stable
@@ -3226,11 +3258,23 @@ set search_path = public
 as $function$
 declare
   _uid uuid := public.assert_active_user();
+  _ts timestamptz;
+  _id uuid;
 begin
+  if nullif(btrim(coalesce(p_before, '')), '') is not null then
+    begin
+      _ts := split_part(p_before, '|', 1)::timestamptz;
+      _id := nullif(split_part(p_before, '|', 2), '')::uuid;
+    exception when others then
+      _ts := null;
+      _id := null;
+    end;
+  end if;
   return (
     with n as (
       select n.* from public.social_notifications n
-      where n.recipient_id = _uid and (p_before is null or n.created_at < p_before)
+      where n.recipient_id = _uid
+        and (_ts is null or n.created_at < _ts or (n.created_at = _ts and _id is not null and n.id < _id))
         and (n.actor_id is null or (public.is_active_user(n.actor_id) and not public._blocked_pair(_uid, n.actor_id)))
       order by n.created_at desc, n.id desc
       limit 30
@@ -3244,7 +3288,8 @@ begin
             from public.group_trips g where g.id = n.trip_id),
           'data', n.data)
         order by n.created_at desc, n.id desc), '[]'::jsonb),
-      'next', case when count(*) = 30 then min(n.created_at) end)
+      'next', case when count(*) = 30 then
+        (array_agg(n.created_at::text || '|' || n.id::text order by n.created_at, n.id))[1] end)
     from n);
 end
 $function$;
@@ -3449,8 +3494,8 @@ as $$
   where id = p_id and status = 'sending'
 $$;
 
--- telegram_set_notify (drizzle/migrations/0027_cc_telegram.sql): /stop и /start
--- в боте включают и выключают оба вида уведомлений.
+-- telegram_set_notify (drizzle/migrations/0027_cc_telegram.sql): /stop в боте
+-- выключает оба вида уведомлений; включают их обратно переключатели в профиле.
 create or replace function public.telegram_set_notify(_telegram_id bigint, _enabled boolean)
 returns void
 language sql
@@ -3603,9 +3648,9 @@ begin
     'public.toggle_go_with(uuid, uuid)',
     'public.my_wish_matches(uuid)',
     'public.friends_wanting(uuid[])',
-    'public.friends_feed(timestamptz, text)',
+    'public.friends_feed(text, text)',
     'public.home_social_strip(text)',
-    'public.my_notifications(timestamptz, text)',
+    'public.my_notifications(text, text)',
     'public.mark_notifications_read(uuid[])',
     'public.social_badge_counts()',
     'public.my_telegram_status()',

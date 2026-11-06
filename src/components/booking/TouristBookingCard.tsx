@@ -18,6 +18,7 @@ import {
   allowedActions,
   bookingStatusErrorMessage,
   formatBookingDate,
+  todayISO,
   useChangeBookingStatus,
   type MyBooking,
   type OrganizerContacts,
@@ -168,7 +169,10 @@ export function TouristBookingCard({
             </button>
           ) : null}
 
-          {onInvite && !group && (b.status === "new" || b.status === "accepted") ? (
+          {onInvite &&
+          !group &&
+          (b.status === "new" || b.status === "accepted") &&
+          b.desired_date >= todayISO() ? (
             <button
               type="button"
               onClick={onInvite}

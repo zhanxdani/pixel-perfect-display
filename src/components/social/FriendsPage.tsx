@@ -10,7 +10,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
@@ -31,6 +31,7 @@ import { useAuth } from "@/lib/auth";
 import {
   monthLabel,
   socialErrorMessage,
+  firstName,
   useBlockedUsers,
   useFriendAction,
   useFriendRequests,
@@ -39,6 +40,7 @@ import {
   useMyFriends,
   useSearchTravellers,
   useSocialCounts,
+  useTravellerProfile,
   type Person,
   type Relation,
 } from "@/lib/social";
@@ -69,9 +71,15 @@ export function FriendsPage() {
   const setTab = (next: Tab) =>
     void navigate({ to: accountPath(lang, "friends"), search: { tab: next }, replace: true });
   const [onboarding, setOnboarding] = useState(false);
+  // Once a visit, prefilled with the person's own settings (not the defaults).
+  const me = useTravellerProfile(c?.username ?? "", lang, { enabled: !!c && !c.onboarded }).data;
+  const asked = useRef(false);
   useEffect(() => {
-    if (c && !c.onboarded && c.username) setOnboarding(true);
-  }, [c]);
+    if (!asked.current && c && !c.onboarded && c.username && me?.privacy) {
+      asked.current = true;
+      setOnboarding(true);
+    }
+  }, [c, me]);
 
   return (
     <div>
@@ -117,7 +125,11 @@ export function FriendsPage() {
           )}
         </div>
       )}
-      <OnboardingDialog open={onboarding} onOpenChange={setOnboarding} />
+      <OnboardingDialog
+        open={onboarding}
+        onOpenChange={setOnboarding}
+        initial={me?.privacy ?? null}
+      />
     </div>
   );
 }
@@ -245,7 +257,7 @@ function FriendsTab() {
         <Block title={t.suggestions}>
           {suggest.map((p) => (
             <PersonRow key={p.id} person={p} sub={`${p.tour.title}, ${monthLabel(p.month, lang)}`}>
-              <AddButton id={p.id} relation="none" />
+              <AddButton id={p.id} relation="none" name={firstName(p)} />
             </PersonRow>
           ))}
         </Block>
@@ -344,7 +356,7 @@ function PersonRow({
   );
 }
 
-function AddButton({ id, relation }: { id: string; relation: Relation }) {
+function AddButton({ id, relation, name }: { id: string; relation: Relation; name?: string }) {
   const lang = useLang();
   const dict = useT();
   const t = dict.social.friends;
@@ -364,9 +376,14 @@ function AddButton({ id, relation }: { id: string; relation: Relation }) {
         action.mutate(
           { kind: relation === "request_received" ? "accept" : "send", id },
           {
-            onSuccess: () => {
-              setSent(true);
-              toast.success(dict.social.profile.requestSentToast);
+            onSuccess: (r) => {
+              // «Принять», or a request that met theirs: now friends.
+              if (relation === "request_received" || r?.status === "accepted") {
+                toast.success(dict.social.profile.acceptedToast.replace("{name}", name ?? ""));
+              } else {
+                setSent(true);
+                toast.success(dict.social.profile.requestSentToast);
+              }
             },
             onError: (e) => toast.error(socialErrorMessage(e, lang)),
           },
@@ -422,7 +439,7 @@ function SearchBlock() {
           >
             {search.data.map((p) => (
               <PersonRow key={p.id} person={p} sub={`@${p.username}`}>
-                <AddButton id={p.id} relation={p.relation} />
+                <AddButton id={p.id} relation={p.relation} name={firstName(p)} />
               </PersonRow>
             ))}
           </ul>

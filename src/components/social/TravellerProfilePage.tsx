@@ -280,15 +280,20 @@ function ProfileSections({
   if (!current) {
     return (
       <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
-        {t.closed.replace("{name}", p.user.first_name ?? p.user.name ?? "")}
+        {(p.relation === "friend" ? t.closedAll : t.closed).replace(
+          "{name}",
+          p.user.first_name ?? p.user.name ?? "",
+        )}
       </p>
     );
   }
 
   const sectionVis = p.visibility?.[current] ?? null;
+  // The chip shows the saved setting (before onboarding «Хочу поехать» works as «Только я»).
+  const shownVis = p.privacy?.[current] ?? sectionVis;
   const cycleSection = () => {
-    if (!sectionVis) return;
-    const next = VIS_ORDER[(VIS_ORDER.indexOf(sectionVis) + 1) % VIS_ORDER.length]!;
+    if (!shownVis) return;
+    const next = VIS_ORDER[(VIS_ORDER.indexOf(shownVis) + 1) % VIS_ORDER.length]!;
     save.mutate(
       { [current]: next },
       {
@@ -315,7 +320,7 @@ function ProfileSections({
         />
         {owner && sectionVis ? (
           <VisibilityChip
-            value={p.privacy?.[current] ?? sectionVis}
+            value={shownVis ?? sectionVis}
             onClick={cycleSection}
             disabled={save.isPending}
             testId="section-visibility"
@@ -325,7 +330,7 @@ function ProfileSections({
       {current === "wishlist" && owner ? (
         <p className="text-[14px] text-muted-foreground">{t.wishHint}</p>
       ) : null}
-      <SectionList profile={p} username={username} tab={current} />
+      <SectionList key={current} profile={p} username={username} tab={current} />
     </section>
   );
 }
@@ -357,7 +362,10 @@ function SectionList({
     ],
     [section.items, extra.data],
   );
-  const hasMore = more ? !!extra.hasNextPage : section.more;
+  // A guest cannot page (get_traveller_section is for the signed-in); the preview shows
+  // a guest's first page only.
+  const canPage = p.relation !== "anon" && !p.preview;
+  const hasMore = canPage && (more ? !!extra.hasNextPage : section.more);
 
   if (items.length === 0) {
     return (

@@ -265,6 +265,13 @@ export function PrivacySheet({
 
   const onSave = async () => {
     setError(null);
+    const row = own.data;
+    const lookChanged = !!row && ((row.city ?? "") !== city.trim() || row.cover !== cover);
+    // save_my_profile needs the names: say so instead of «Сохранено».
+    if (lookChanged && (!row?.first_name || !row.last_name || !row.username)) {
+      setError(t.privacySheet.needNames);
+      return;
+    }
     try {
       await save.mutateAsync(value);
       if (own.data && ((own.data.city ?? "") !== city.trim() || own.data.cover !== cover)) {

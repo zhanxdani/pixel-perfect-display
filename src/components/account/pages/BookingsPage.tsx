@@ -16,7 +16,7 @@ import {
 import { ListSkeleton } from "@/components/Skeletons";
 import { routeTo, useLang, useT } from "@/i18n";
 import { TripsTogetherSection, useOpenGroupTrips } from "@/components/social/TripsTogether";
-import { socialErrorMessage, useSocialOn, useTripAction } from "@/lib/social";
+import { socialErrorMessage, useGroupAdditionIds, useSocialOn, useTripAction } from "@/lib/social";
 import { toast } from "sonner";
 
 /** «Мои заявки» / My requests: /account/bookings and /en/account/bookings (?id= highlights one). */
@@ -29,6 +29,7 @@ export function BookingsPage() {
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
   // «Поездки вместе» (docs/social.md): above the bookings, as they were.
   const lang = useLang();
+  const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
   const groupTrips = useOpenGroupTrips(lang);
@@ -96,7 +97,7 @@ export function BookingsPage() {
                     <TouristBookingCard
                       booking={b}
                       contacts={contacts.data?.get(b.id)}
-                      reviewable={canReview(b, reviewed.data)}
+                      reviewable={!additions.has(b.id) && canReview(b, reviewed.data)}
                       highlighted={b.id === id}
                       group={groups.get(b.id) ?? null}
                       onInvite={
