@@ -236,6 +236,7 @@ export const en: Dict = {
     signInTitle: "Sign in to give a 👍",
     signInText: "Likes help other travellers find the best tours, and yours make up «Want to go».",
     signIn: "Sign in",
+    register: "Sign up",
     own: "This is your tour: you cannot like your own.",
     notFound: "The tour is not on the site now.",
   },
