@@ -1,4 +1,3 @@
-import { Pause, Play } from "lucide-react";
 import { type PointerEvent } from "react";
 import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { splitRows } from "@/components/home/hero/rows";
@@ -12,17 +11,15 @@ import type { HeroCategory } from "@/types/living";
  * Two rows of category chips under the hero's search (docs/living-home.md):
  * 1st, 3rd, 5th… categories on top moving left, 2nd, 4th… below moving
  * right. With fewer than 8 categories both rows show all of them (the lower
- * one reversed). The rows run from one edge of the screen to the other; the
- * one button that stops both floats at the end of the lower row, where the
- * page's content ends. The choice lasts the session.
+ * one reversed). The rows run from one edge of the screen to the other. The
+ * one button that stops both stands in HomeHero's caption row under them,
+ * never over a chip. The choice lasts the session.
  */
 
 export function HeroCategoryRows({
   categories,
   selectedId,
   moving,
-  userPaused,
-  onTogglePause,
   onPick,
   onPreload,
 }: {
@@ -30,8 +27,6 @@ export function HeroCategoryRows({
   selectedId: string | null;
   /** false: stopped by the visitor or while a category is chosen. */
   moving: boolean;
-  userPaused: boolean;
-  onTogglePause: () => void;
   onPick: (c: HeroCategory) => void;
   /** The visitor is about to pick it: load its photo now. */
   onPreload: (c: HeroCategory) => void;
@@ -80,20 +75,6 @@ export function HeroCategoryRows({
           paused={!moving}
           onItemFocus={onPreload}
         />
-      </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0">
-        <div className="container-page flex justify-end">
-          <button
-            type="button"
-            onClick={onTogglePause}
-            aria-label={userPaused ? t.home.rowsPlayLabel : t.home.rowsPauseLabel}
-            title={userPaused ? t.home.rowsPlay : t.home.rowsPause}
-            // Solid, not glass: chips pass under it.
-            className="pointer-events-auto relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-card/25 bg-foreground/90 text-card shadow-[0_4px_16px_oklch(0_0_0/0.3)] transition-colors duration-150 hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
-          >
-            {userPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-          </button>
-        </div>
       </div>
     </div>
   );

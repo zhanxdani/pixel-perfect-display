@@ -416,7 +416,7 @@ function Winners({ winners, slug }: { winners: ContestEntry[]; slug: string }) {
         {first ? (
           <WinnerCard entry={first} slug={slug} label={t.place.replace("{n}", "1")} large />
         ) : null}
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           {rest.map((w) => (
             <WinnerCard
               key={w.id}

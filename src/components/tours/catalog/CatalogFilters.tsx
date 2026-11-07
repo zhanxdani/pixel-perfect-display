@@ -310,7 +310,7 @@ function PriceInput({
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={onKeyDown}
-        className="w-full border-0 bg-transparent p-0 text-[15px] font-bold text-foreground outline-none placeholder:font-semibold placeholder:text-muted-foreground"
+        className="w-full border-0 bg-transparent p-0 text-[16px] font-bold text-foreground outline-none placeholder:font-semibold placeholder:text-muted-foreground"
       />
     </label>
   );

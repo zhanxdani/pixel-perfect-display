@@ -148,7 +148,7 @@ export function HomeTabs({
     triggers.current.get(key)?.scrollIntoView({
       inline: "nearest",
       block: "nearest",
-      behavior: reduced ? "auto" : "smooth",
+      behavior: reduced ? "instant" : "smooth",
     });
 
     timers.current.forEach((t) => window.clearTimeout(t));

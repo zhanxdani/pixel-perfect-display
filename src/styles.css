@@ -157,13 +157,59 @@
   --info: oklch(0.495 0.114 252);
 }
 
+/* Unlayered, so it wins over text-[…] utilities: Safari zooms into a field
+   whose text is under 16 px and never zooms back. Phones and tablets only. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
-  html {
-    scroll-behavior: smooth;
+  /* Smooth only for anchors and for scrolls the page asks for; route changes
+     reset instantly (router.tsx), and reduced motion gets no gliding at all. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Pressed buttons answer at once: without it a tap on a phone shows nothing
+     (the grey flash below is off and hover styles need a mouse). Rows and chips
+     have their own states; this is for buttons that look like buttons. */
+  .press {
+    transition-property: color, background-color, border-color, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active:not(:disabled) {
+      transform: none;
+      opacity: 0.85;
+    }
+  }
+
+  /* tw-animate-css (dialogs, sheets, menus) has no reduced-motion rule of its
+     own: keep the fade, drop the slide and the zoom. */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-in,
+    .animate-out {
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-enter-scale: 1;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
+      --tw-exit-scale: 1;
+    }
   }
 
   /* App feel on touch screens: no double-tap zoom delay (pinch zoom stays) and
@@ -193,6 +239,9 @@
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    /* A pasted link or an unbroken word in a review wraps instead of pushing
+       its column past the screen (the root clips overflow, so it would just be cut). */
+    overflow-wrap: break-word;
   }
 
   h1,

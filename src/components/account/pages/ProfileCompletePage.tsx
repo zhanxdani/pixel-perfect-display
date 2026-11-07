@@ -319,7 +319,7 @@ export function ProfileCompletePage({ next }: { next?: string | undefined }) {
               rows={3}
               onChange={(e) => setBio(e.target.value)}
               aria-invalid={!!errors.bio}
-              className="rounded-[12px] text-[15px]"
+              className="rounded-[12px] text-[16px]"
             />
           </Field>
 

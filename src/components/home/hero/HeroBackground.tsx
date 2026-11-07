@@ -43,8 +43,10 @@ export function HeroBackground({
       const top = ls[ls.length - 1]!;
       if (heroBgKey(top.bg) === key)
         return top.bg === bg ? ls : [...ls.slice(0, -1), { ...top, bg }];
-      // Under the new layer: the last one that was showing.
-      const below = ls.filter((l) => l.ready).slice(-1);
+      // Under the new layer: the last two that were showing, so a second pick
+      // during a crossfade keeps the ground under the half-shown photo (one
+      // layer alone left the dark base peeking through). dropBelow trims them.
+      const below = ls.filter((l) => l.ready).slice(-2);
       return [...below, { id: nextId.current++, bg, ready: false }];
     });
   }, [key, bg]);
