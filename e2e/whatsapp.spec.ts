@@ -171,8 +171,8 @@ test("a signed-in person links a number from the profile and unlinks it; another
   await section.getByRole("button", { name: "Получить код" }).click();
   await expect(section.getByLabel("Код из WhatsApp")).toBeVisible();
   const message = await sentTo(LINKED.slice(1));
+  // The sixth digit links the number by itself (InputOTP's onComplete).
   await section.getByLabel("Код из WhatsApp").fill(message!.code!);
-  await section.getByRole("button", { name: "Привязать", exact: true }).click();
   await expect(section).toContainText("Привязан номер +996 555 777 002.");
   expect(sql(`select user_id from public.whatsapp_accounts where phone = '${LINKED}'`)).toBe(
     EMAIL_USER.id,
