@@ -61,8 +61,10 @@ test.afterAll(() => {
 test("a guest is asked to sign in; a traveller gives 👍 and takes it back", async ({ page }) => {
   await open(page, `/tours/${HIKE.slug}`);
   await likeButton(page).click();
-  await expect(page.getByText("Войдите, чтобы поставить 👍")).toBeVisible();
-  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  // A dialog by the button, like the one on contests: «Войти» and «Регистрация» with a way back.
+  const prompt = page.getByRole("dialog").filter({ hasText: "Войдите, чтобы поставить 👍" });
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole("link", { name: "Войти", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/login\\?redirect=.*${HIKE.slug}`));
 
   await signIn(page, LIKER.email);

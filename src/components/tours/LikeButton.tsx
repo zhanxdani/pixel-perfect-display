@@ -1,8 +1,15 @@
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ThumbsUp } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { TripTour } from "@/components/social/CreateTripSheet";
 import { WishMatchSheet } from "@/components/social/WishMatchSheet";
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
@@ -51,6 +58,9 @@ export function LikeButton({
   const navigate = useNavigate();
   const social = useSocialCounts().data;
   const [matched, setMatched] = useState<Person[]>([]);
+  // A guest's tap: the sign-in dialog by the button (not a toast at the top of
+  // the screen, far from where they tapped); «Войти» brings them back here.
+  const [guestOpen, setGuestOpen] = useState(false);
   const here = useRouterState({ select: (s) => s.location.href });
   // The cards' count first (no wait), then the tour's own state.
   const known = useFeatured().likes.get(tourId) ?? 0;
@@ -61,13 +71,7 @@ export function LikeButton({
 
   const onClick = () => {
     if (!user) {
-      toast(t.signInTitle, {
-        description: t.signInText,
-        action: {
-          label: t.signIn,
-          onClick: () => void navigate({ to: routeTo(lang, "/login"), search: { redirect: here } }),
-        },
-      });
+      setGuestOpen(true);
       return;
     }
     if (own) {
@@ -132,6 +136,30 @@ export function LikeButton({
   return (
     <>
       {button}
+      <Dialog open={guestOpen} onOpenChange={setGuestOpen}>
+        <DialogContent className="max-w-[420px] rounded-[16px]">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-[20px] leading-snug">{t.signInTitle}</DialogTitle>
+            <DialogDescription className="text-[15px]">{t.signInText}</DialogDescription>
+          </DialogHeader>
+          <div className="mt-2 flex flex-col gap-3">
+            <Link
+              to={routeTo(lang, "/login")}
+              search={{ redirect: here }}
+              className="press inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-6 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85"
+            >
+              {t.signIn}
+            </Link>
+            <Link
+              to={routeTo(lang, "/register")}
+              search={{ redirect: here }}
+              className="press inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-6 text-[15px] font-semibold text-foreground hover:bg-secondary active:bg-secondary"
+            >
+              {t.register}
+            </Link>
+          </div>
+        </DialogContent>
+      </Dialog>
       {matched.length && tour && canGoTogether(tour) ? (
         <WishMatchSheet friends={matched} tour={tour} onClose={() => setMatched([])} />
       ) : null}
