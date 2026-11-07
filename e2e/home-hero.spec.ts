@@ -70,13 +70,19 @@ test.describe("home hero", () => {
   }) => {
     const events = await setUp(page);
     // Views over the last 30 days put a category first; without any the admin's order holds.
-    // A tour of one category only (the lakes tour is also a horse tour: a tie), the last by name.
+    // Every seed tour has two categories, so the viewed tour's first category (by the admin's
+    // order) leads, and it is picked so that it is not the one leading without any views.
+    const defaultFirst = sql(
+      `select name_ru from public.categories where is_active order by sort_order, name_ru limit 1`,
+    );
     const [viewedTour, viewedName] = sql(
-      `select tc.tour_id || '|' || c.name_ru from public.tour_categories tc
-        join public.tours t on t.id = tc.tour_id join public.categories c on c.id = tc.category_id
-        where t.status = 'published' and c.is_active
-          and (select count(*) from public.tour_categories x where x.tour_id = tc.tour_id) = 1
-        order by c.name_ru desc limit 1`,
+      `select x.id || '|' || x.first from (
+         select t.id, (select c.name_ru from public.tour_categories tc
+                        join public.categories c on c.id = tc.category_id
+                        where tc.tour_id = t.id and c.is_active
+                        order by c.sort_order, c.name_ru limit 1) as first
+         from public.tours t where t.status = 'published') x
+       where x.first <> '${defaultFirst}' order by x.first, x.id limit 1`,
     ).split("|") as [string, string];
     sql(`insert into public.tour_daily_stats (tour_id, day, views) values ('${viewedTour}', current_date, 50)
          on conflict (tour_id, day) do update set views = 50`);
