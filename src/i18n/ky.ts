@@ -141,6 +141,8 @@ export const ky: Dict = {
     rowsPlayLabel: "Категориялардын катарларын жүргүзүү",
     videoPause: "Видеону токтотуу",
     videoPlay: "Видеону күйгүзүү",
+    motionPause: "Видеону жана категориялардын катарларын токтотуу",
+    motionPlay: "Видеону жана категориялардын катарларын жүргүзүү",
     categoryCaption: "{name} · {count}",
     categoryCta: "Турларды көрүү: {name}",
     categoryClose: "Категориянын сүрөтүн жабуу",
