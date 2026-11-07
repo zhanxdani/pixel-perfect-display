@@ -1,0 +1,655 @@
+/*
+ * «AI Agents Building» — demo overlay (src/demo/agents-overlay.ts).
+ * Pure visualisation on top of any page: pointer-events: none everywhere,
+ * transforms and opacity only, no layout work in the page.
+ */
+.ad-root {
+  --ad-accent: #ff4d1f;
+  --ad-ink: #0b0d10;
+  --ad-glass: rgba(11, 13, 16, 0.72);
+  --ad-line: rgba(255, 255, 255, 0.14);
+  --ad-text: #f3f4f6;
+  --ad-dim: rgba(243, 244, 246, 0.62);
+  --ad-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: var(--ad-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ad-text);
+  letter-spacing: 0.01em;
+  contain: layout style;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.ad-root.is-on {
+  opacity: 1;
+}
+.ad-root * {
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* A soft dark edge, transparent in the middle: the page stays readable. */
+.ad-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(4, 6, 10, 0.22) 100%);
+}
+
+/* Document-space layer: moves with the page's scroll (one transform per frame). */
+.ad-doc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0;
+  will-change: transform;
+}
+
+/* ---- image placeholders: grey, a diagonal cross, then the photo shows through ---- */
+.ad-ph {
+  position: absolute;
+  background-color: #2a2e34;
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 0.5px),
+      rgba(255, 255, 255, 0.28) calc(50% - 0.5px),
+      rgba(255, 255, 255, 0.28) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      to top left,
+      transparent calc(50% - 0.5px),
+      rgba(255, 255, 255, 0.28) calc(50% - 0.5px),
+      rgba(255, 255, 255, 0.28) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(135deg, #2c3036 0%, #22262b 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  opacity: 0.96;
+  transition: opacity 0.75s ease;
+}
+.ad-ph::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.ad-ph.is-revealed {
+  opacity: 0;
+}
+
+/* ---- Figma-like guides: full-width / full-height hairlines from the active element ---- */
+.ad-guide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: var(--g, var(--ad-accent));
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  will-change: transform;
+}
+.ad-guide.h {
+  width: 100%;
+  height: 1px;
+}
+.ad-guide.v {
+  width: 1px;
+  height: 100%;
+}
+.ad-guide.is-on {
+  opacity: 0.38;
+}
+
+/* ---- selection frame around the element an agent works on ---- */
+.ad-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 1px solid var(--c, var(--ad-accent));
+  opacity: 0;
+  transform-origin: 50% 50%;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.18),
+    0 0 14px -4px var(--c, var(--ad-accent));
+  transition: opacity 0.16s ease;
+  will-change: transform, width, height;
+}
+.ad-frame.is-on {
+  opacity: 1;
+}
+/* The snap of a new selection: an outline that closes in on the frame. On a
+   pseudo-element, so its transform never replaces the frame's position. */
+.ad-frame::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--c, var(--ad-accent));
+  opacity: 0;
+}
+.ad-frame.is-on::before {
+  animation: ad-frame-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ad-frame-in {
+  from {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.ad-frame > i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: var(--ad-ink);
+  border: 1.5px solid var(--c, var(--ad-accent));
+  border-radius: 1px;
+}
+.ad-frame > i:nth-child(1) {
+  left: -4px;
+  top: -4px;
+}
+.ad-frame > i:nth-child(2) {
+  right: -4px;
+  top: -4px;
+}
+.ad-frame > i:nth-child(3) {
+  left: -4px;
+  bottom: -4px;
+}
+.ad-frame > i:nth-child(4) {
+  right: -4px;
+  bottom: -4px;
+}
+.ad-frame > .ad-size {
+  position: absolute;
+  left: -1px;
+  bottom: 100%;
+  margin-bottom: 5px;
+  padding: 2px 6px;
+  background: var(--c, var(--ad-accent));
+  color: var(--ad-ink);
+  font-weight: 700;
+  font-size: 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.ad-frame.flip > .ad-size {
+  bottom: auto;
+  top: 100%;
+  margin-bottom: 0;
+  margin-top: 5px;
+}
+.ad-frame > .ad-tag {
+  position: absolute;
+  right: -1px;
+  top: 100%;
+  margin-top: 5px;
+  padding: 2px 6px;
+  border: 1px solid var(--c, var(--ad-accent));
+  color: var(--c, var(--ad-accent));
+  background: var(--ad-glass);
+  font-size: 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+  text-shadow: 0 0 8px var(--c, var(--ad-accent));
+  animation: ad-blink 0.9s steps(2, start) infinite;
+}
+.ad-frame.flip > .ad-tag {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 5px;
+}
+@keyframes ad-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---- cursors ---- */
+.ad-cur {
+  position: absolute;
+  z-index: 2; /* over every frame: a frame's labels never hide an agent's name */
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 0.35s ease;
+}
+.ad-cur.is-on {
+  opacity: 1;
+}
+.ad-cur > svg {
+  display: block;
+  width: 18px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 6px var(--c, var(--ad-accent)));
+  transform-origin: 2px 2px;
+  transition: transform 0.12s ease;
+}
+.ad-cur.is-down > svg {
+  transform: scale(0.82);
+}
+.ad-cur > b {
+  position: absolute;
+  left: 15px;
+  top: 17px;
+  padding: 2px 7px 3px;
+  background: var(--c, var(--ad-accent));
+  color: var(--ad-ink);
+  font-weight: 700;
+  font-size: 10.5px;
+  border-radius: 4px 9px 9px 9px;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 10px -2px var(--c, var(--ad-accent)),
+    0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+/* typing caret for the «Copy» agent */
+.ad-caret {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 2px;
+  background: var(--c, var(--ad-accent));
+  box-shadow: 0 0 8px var(--c, var(--ad-accent));
+  opacity: 0;
+}
+.ad-caret.is-on {
+  opacity: 1;
+  animation: ad-blink 0.7s steps(2, start) infinite;
+}
+
+/* click ring: the element sits at the click (transform), its ::after pulses */
+.ad-ring {
+  position: absolute;
+  z-index: 1;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+}
+.ad-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--c, var(--ad-accent));
+  border-radius: 50%;
+  opacity: 0;
+}
+.ad-ring.is-on::after {
+  animation: ad-ring 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes ad-ring {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* ---- HUD chrome: glass pills, over the cursors and frames ---- */
+.ad-log,
+.ad-live,
+.ad-hud,
+.ad-stamp {
+  z-index: 3;
+}
+.ad-glass {
+  background: var(--ad-glass);
+  border: 1px solid var(--ad-line);
+  box-shadow:
+    0 10px 30px -12px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* -webkit- first: Lightning CSS keeps the last of the pair and adds the other */
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.ad-live {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  top: max(14px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px 6px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.ad-live > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ad-accent);
+  box-shadow:
+    0 0 0 0 rgba(255, 77, 31, 0.6),
+    0 0 10px var(--ad-accent);
+  animation: ad-pulse 1.4s ease-out infinite;
+}
+@keyframes ad-pulse {
+  70% {
+    box-shadow:
+      0 0 0 7px rgba(255, 77, 31, 0),
+      0 0 10px var(--ad-accent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(255, 77, 31, 0),
+      0 0 10px var(--ad-accent);
+  }
+}
+
+.ad-log {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: max(14px, env(safe-area-inset-top));
+  width: min(470px, 46vw);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ad-log-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ad-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ad-dim);
+  font-size: 10px;
+}
+.ad-log-head > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.ad-log-head > i:nth-child(2) {
+  background: #febc2e;
+}
+.ad-log-head > i:nth-child(3) {
+  background: #28c840;
+  margin-right: 5px;
+}
+.ad-log-body {
+  padding: 6px 10px 8px;
+}
+.ad-log-line {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 6px;
+  padding: 2px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ad-dim);
+  animation: ad-line-in 0.22s ease-out;
+}
+.ad-log-line:last-child {
+  color: var(--ad-text);
+}
+.ad-log-line > em {
+  font-style: normal;
+  color: rgba(243, 244, 246, 0.35);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.ad-log-line > b {
+  color: var(--c, var(--ad-accent));
+  font-weight: 700;
+  text-shadow: 0 0 8px var(--c, var(--ad-accent));
+}
+.ad-log-line > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ad-log-line.sys > span {
+  grid-column: 2 / 4;
+  color: var(--ad-accent);
+  font-weight: 700;
+}
+.ad-log-line > i {
+  grid-column: 2 / 4;
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(243, 244, 246, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ad-log-line:last-child > i {
+  color: rgba(243, 244, 246, 0.78);
+}
+@keyframes ad-line-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+.ad-hud {
+  position: absolute;
+  left: 50%;
+  /* above the site's bottom tab bar when it is there (docs/app-shell.md) */
+  bottom: max(var(--tabbar-offset, 0px), calc(18px + env(safe-area-inset-bottom)));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 8px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: calc(100vw - 28px);
+}
+.ad-avs {
+  display: flex;
+  align-items: center;
+}
+.ad-avs > i {
+  width: 20px;
+  height: 20px;
+  margin-left: -6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ad-ink);
+  background: var(--c);
+  color: var(--ad-ink);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 9px;
+  display: grid;
+  place-items: center;
+}
+.ad-avs > i:first-child {
+  margin-left: 0;
+}
+.ad-avs > i.more {
+  background: #2a2e34;
+  color: var(--ad-text);
+  font-size: 8px;
+}
+.ad-hud .ad-k {
+  font-weight: 700;
+}
+.ad-hud .ad-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--ad-line);
+}
+.ad-hud .ad-layers {
+  font-variant-numeric: tabular-nums;
+  color: var(--ad-dim);
+}
+.ad-hud .ad-layers > b {
+  color: var(--ad-text);
+}
+.ad-bar {
+  position: relative;
+  flex-shrink: 0; /* the progress stays visible on the narrowest phones */
+  width: 110px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.ad-bar > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #ff8a5c, var(--ad-accent));
+  box-shadow: 0 0 10px var(--ad-accent);
+  will-change: transform;
+}
+.ad-status {
+  min-width: 82px;
+  color: var(--ad-accent);
+  text-shadow: 0 0 10px rgba(255, 77, 31, 0.6);
+  font-weight: 700;
+}
+.ad-root[data-phase="ship"] .ad-status,
+.ad-root[data-phase="done"] .ad-status {
+  color: #a3e635;
+  text-shadow: 0 0 10px rgba(163, 230, 53, 0.6);
+}
+.ad-root[data-phase="ship"] .ad-bar > i {
+  background: linear-gradient(90deg, #bef264, #a3e635);
+  box-shadow: 0 0 10px #a3e635;
+}
+.ad-paused {
+  display: none;
+  color: var(--ad-dim);
+}
+.ad-root.is-paused .ad-paused {
+  display: inline;
+}
+
+.ad-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  padding: 10px 22px;
+  border-radius: 14px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #a3e635;
+  text-shadow: 0 0 18px rgba(163, 230, 53, 0.7);
+  opacity: 0;
+}
+.ad-stamp.is-on {
+  animation: ad-stamp 1.6s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+@keyframes ad-stamp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+  28% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Phones (NARROW in agents-overlay.ts): the terminal spans the width under
+   the site header and keeps four entries with their explanations at a fixed
+   height; the live badge sits in its title bar. */
+@media (max-width: 640px) {
+  .ad-log {
+    left: 10px;
+    right: 10px;
+    top: calc(env(safe-area-inset-top) + 72px);
+    width: auto;
+    /* denser glass: across the whole width the frames behind it would show */
+    background: rgba(11, 13, 16, 0.82);
+  }
+  /* the title shrinks before it meets the live badge (≈118 px) in the same bar */
+  .ad-log-head > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: 122px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .ad-log-head {
+    height: 26px;
+    padding: 0 10px;
+  }
+  .ad-log-body {
+    height: 124px;
+    padding: 5px 10px 6px;
+  }
+  .ad-log-line {
+    padding: 1px 0;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  .ad-log-line > i {
+    font-size: 9.5px;
+  }
+  .ad-live {
+    top: calc(env(safe-area-inset-top) + 73px);
+    right: 11px;
+    height: 24px;
+    padding: 0 9px;
+    font-size: 10px;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ad-bar {
+    width: 64px;
+  }
+  .ad-hud .ad-k,
+  .ad-hud .ad-sep,
+  .ad-hud .ad-lw {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-root,
+  .ad-root *,
+  .ad-root *::before,
+  .ad-root *::after {
+    animation: none !important;
+  }
+  .ad-frame.is-on,
+  .ad-cur.is-on,
+  .ad-stamp.is-on,
+  .ad-caret.is-on {
+    opacity: 1;
+  }
+  .ad-vignette {
+    display: none;
+  }
+}
