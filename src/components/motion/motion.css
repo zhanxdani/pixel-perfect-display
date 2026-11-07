@@ -115,21 +115,17 @@
   }
 }
 
-/* ---- Switching tabs: the old cards fade (120 ms), then the new ones come in
-   from the side of the move (220 ms, the first four 30 ms apart). ---- */
+/* ---- Switching tabs: the panels swap at once and the new one crossfades in,
+   nudged 8 px from the side of the move, 180 ms, one piece (no stagger, no
+   empty gap between the old cards and the new). ---- */
 
-.home-tab-panel[data-phase="out"] {
-  opacity: 0;
-  transition: opacity 120ms ease-out;
-}
-.home-tab-panel[data-phase="in"] :is(.carousel-card, .tab-item) {
-  animation: home-tab-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(min(var(--reveal-i, 0), 3) * 30ms);
+.home-tab-panel[data-phase="in"] {
+  animation: home-tab-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 @keyframes home-tab-in {
   from {
     opacity: 0;
-    transform: translate3d(var(--tab-dx, 16px), 0, 0);
+    transform: translate3d(var(--tab-dx, 8px), 0, 0);
   }
 }
 
@@ -211,11 +207,7 @@
   .home-more {
     transition: none;
   }
-  .home-tab-panel[data-phase] {
-    opacity: 1;
-    transition: none;
-  }
-  .home-tab-panel[data-phase] :is(.carousel-card, .tab-item),
+  .home-tab-panel[data-phase],
   .home-more .home-more-item {
     animation: none;
   }
