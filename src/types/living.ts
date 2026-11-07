@@ -38,6 +38,8 @@ export type HeroCategory = {
   icon: string | null;
   sort_order: number;
   tours_count: number;
+  /** Views of its visible tours over the last 30 days (tour_daily_stats); the rows' order. */
+  views_30d: number;
   /** Its own photo, else the cover of its highest-rated tour, else null. */
   photo_url: string | null;
   photo_alt: string | null;

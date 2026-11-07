@@ -45,3 +45,7 @@
 - [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
 - [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
 - [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.
+
+# Hero: still category rows, the most viewed first (docs/living-home.md)
+
+- [ ] Apply `supabase/migrations/20261107180000_cc_hero_rows_views.sql` verbatim (get_hero_data: `views_30d` per category and the order by it); Publish. Until it is applied the rows keep the admin's order and `views_30d` is missing from the response — the page does not need it.

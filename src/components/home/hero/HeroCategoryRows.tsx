@@ -8,74 +8,61 @@ import { cn } from "@/lib/utils";
 import type { HeroCategory } from "@/types/living";
 
 /*
- * Two rows of category chips under the hero's search (docs/living-home.md):
- * 1st, 3rd, 5th… categories on top moving left, 2nd, 4th… below moving
- * right. With fewer than 8 categories both rows show all of them (the lower
- * one reversed). The rows run from one edge of the screen to the other. The
- * one button that stops both stands in HomeHero's caption row under them,
- * never over a chip. The choice lasts the session.
+ * The category chips under the hero's search (docs/living-home.md): the
+ * most viewed first (get_hero_data orders by views_30d), standing still in
+ * one row, or two from 8 categories (1st, 3rd, 5th… on top, 2nd, 4th… below).
+ * Each row scrolls sideways by wheel, touchpad, finger or drag (Marquee's
+ * still list) from one edge of the screen to the other.
  */
 
 export function HeroCategoryRows({
   categories,
   selectedId,
-  moving,
   onPick,
   onPreload,
 }: {
   categories: readonly HeroCategory[];
   selectedId: string | null;
-  /** false: stopped by the visitor or while a category is chosen. */
-  moving: boolean;
   onPick: (c: HeroCategory) => void;
   /** The visitor is about to pick it: load its photo now. */
   onPreload: (c: HeroCategory) => void;
 }) {
   const t = useT();
   if (categories.length === 0) return null;
-  const { top, bottom, repeated } = splitRows(categories);
+  const { top, bottom } = splitRows(categories);
 
-  const chip = (forceHidden: boolean) =>
-    function renderChip(c: HeroCategory, { hidden }: { hidden: boolean }) {
-      return (
-        <CategoryChip
-          category={c}
-          selected={c.id === selectedId}
-          hidden={hidden || forceHidden}
-          onPick={onPick}
-          onPreload={onPreload}
-        />
-      );
-    };
+  const chip = (c: HeroCategory, { hidden }: { hidden: boolean }) => (
+    <CategoryChip
+      category={c}
+      selected={c.id === selectedId}
+      hidden={hidden}
+      onPick={onPick}
+      onPreload={onPreload}
+    />
+  );
 
   return (
     <div className="relative flex w-full flex-col gap-2">
       <Marquee
         items={top}
         getKey={(c) => c.id}
-        renderItem={chip(false)}
-        direction="left"
-        speed={40}
+        renderItem={chip}
         gap={8}
         ariaLabel={t.home.categoriesLabel}
-        paused={!moving}
+        still
         onItemFocus={onPreload}
       />
-      {/* The lower row repeats the upper one when there are few categories:
-          keyboards and screen readers get each category once. */}
-      <div aria-hidden={repeated || undefined}>
+      {bottom.length > 0 ? (
         <Marquee
           items={bottom}
           getKey={(c) => c.id}
-          renderItem={chip(repeated)}
-          direction="right"
-          speed={32}
+          renderItem={chip}
           gap={8}
           ariaLabel={t.home.categoriesMoreLabel}
-          paused={!moving}
+          still
           onItemFocus={onPreload}
         />
-      </div>
+      ) : null}
     </div>
   );
 }

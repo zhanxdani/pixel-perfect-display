@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { HeroBackground } from "@/components/home/hero/HeroBackground";
 import { preloadPhoto, type HeroBg } from "@/components/home/hero/heroMedia";
 import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
-import { categoryCatalogHref, useRowsPaused } from "@/components/home/hero/rows";
+import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { count, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
@@ -130,9 +130,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   );
 
   const [hasVideo, setHasVideo] = useState(false);
-  // One pause for everything that moves by itself: the video and the category
-  // rows (two look-alike buttons side by side were a puzzle). Kept for the session.
-  const [paused, setPaused] = useRowsPaused();
+  const [videoPaused, setVideoPaused] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
   const [pageVisible, setPageVisible] = useState(true);
   useEffect(() => {
@@ -148,11 +146,11 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  const videoWanted = !paused && !selected && onScreen && pageVisible;
+  const videoWanted = !videoPaused && !selected && onScreen && pageVisible;
 
-  const togglePause = () => {
-    if (!paused && hasVideo) trackHeroVideoPause();
-    setPaused(!paused);
+  const toggleVideo = () => {
+    if (!videoPaused) trackHeroVideoPause();
+    setVideoPaused(!videoPaused);
   };
 
   useHeroExit(sectionRef);
@@ -289,42 +287,29 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
           <HeroCategoryRows
             categories={categories}
             selectedId={selectedId}
-            moving={!paused && !selected}
             onPick={pick}
             onPreload={preload}
           />
         </div>
       </div>
 
-      {/* The caption row: the place on the left; on the right the one pause button
-          for the video and the rows. Under the rows, never over a chip. */}
+      {/* The caption row: the place on the left; on the right the video's pause
+          (the rows stand still: nothing else moves by itself). */}
       <div className="container-page relative hidden h-14 lg:block">
         <PlaceCaption media={media} selected={selected} catalogHref={catalogHref} />
-        {categories.length > 0 || hasVideo ? (
-          <button
-            type="button"
-            onClick={togglePause}
-            aria-label={
-              hasVideo
-                ? paused
-                  ? t.home.motionPlay
-                  : t.home.motionPause
-                : paused
-                  ? t.home.rowsPlayLabel
-                  : t.home.rowsPauseLabel
-            }
-            title={paused ? t.home.rowsPlay : t.home.rowsPause}
-            className="press absolute bottom-3 right-5 flex h-11 w-11 items-center justify-center rounded-full border border-card/25 bg-foreground/90 text-card shadow-[0_4px_16px_oklch(0_0_0/0.3)] hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
-          >
-            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-          </button>
+        {hasVideo && !selected ? (
+          <VideoButton
+            paused={videoPaused}
+            onToggle={toggleVideo}
+            className="absolute bottom-3 right-5 h-11 w-11"
+          />
         ) : null}
       </div>
-      {/* Phones have no rows: the video's own pause, top right under the header. */}
+      {/* Phones: the video's pause, top right under the header. */}
       {hasVideo && !selected ? (
         <VideoButton
-          paused={paused}
-          onToggle={togglePause}
+          paused={videoPaused}
+          onToggle={toggleVideo}
           className="absolute right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
         />
       ) : null}

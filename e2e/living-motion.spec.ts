@@ -276,28 +276,20 @@ for (const screen of SCREENS) {
         await expect(added).toHaveCount(0, { timeout: 5_000 });
       });
     } else {
-      test("1) the category rows move in opposite directions; hover or touch and «Пауза» stop them", async ({
+      test("1) the category row stands still and scrolls sideways; no «Пауза» for it", async ({
         page,
       }) => {
         await setUp(page);
         await open(page, "/");
         const top = row(page, TOP);
-        const bottom = page.locator(".hero-exit .marquee").nth(1);
-        await expect(top).toHaveAttribute("data-running", "true");
-        await expect(bottom).toHaveAttribute("data-running", "true");
-        expect(await trackShift(top, 2000)).toBeLessThan(-20);
-        expect(await trackShift(bottom, 2000)).toBeGreaterThan(20);
-
-        await top.hover();
+        await expect(top).toHaveAttribute("data-static", "true");
         await expect(top).not.toHaveAttribute("data-running", "true");
         expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
-        await page.mouse.move(5, 5);
-        await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
-
-        await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
-        await expect(top).not.toHaveAttribute("data-running", "true");
-        await expect(bottom).not.toHaveAttribute("data-running", "true");
-        expect(Math.abs(await trackShift(bottom, 1000))).toBeLessThan(1);
+        // A list that scrolls sideways (with few categories it fits the screen and has nowhere to scroll).
+        expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+        await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
+          0,
+        );
       });
 
       test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
@@ -307,10 +299,7 @@ for (const screen of SCREENS) {
         sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
              values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
         await open(page, "/");
-        const pick = async (name: string) => {
-          await row(page, TOP).hover();
-          await chip(page, name).click();
-        };
+        const pick = (name: string) => chip(page, name).click();
 
         await pick("Озёра");
         await expect(background(page, "Озеро для теста")).toBeVisible();
