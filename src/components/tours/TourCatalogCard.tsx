@@ -245,15 +245,22 @@ export function TourCatalogCard({
             <span
               className={cn("text-[20px] font-bold text-foreground", small && "max-sm:text-[16px]")}
             >
-              {t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
-            </span>{" "}
-            <span className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}>
-              {t.perPerson}
+              {tour.price_kgs > 0
+                ? t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
+                : t.free}
             </span>
-            {small ? (
-              <span className="text-[12px] text-muted-foreground sm:hidden">
-                {t.perPersonShort}
-              </span>
+            {tour.price_kgs > 0 ? (
+              <>
+                {" "}
+                <span className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}>
+                  {t.perPerson}
+                </span>
+                {small ? (
+                  <span className="text-[12px] text-muted-foreground sm:hidden">
+                    {t.perPersonShort}
+                  </span>
+                ) : null}
+              </>
             ) : null}
           </p>
           {tour.organizer ? (

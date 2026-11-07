@@ -697,7 +697,8 @@ function PhoneBar({
   return createPortal(
     <div
       data-catalog-bar
-      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-[var(--shadow-card-hover)] lg:hidden"
+      // Never wider than the screen (the Kyrgyz labels at 320 px): the count hides first.
+      className="fixed left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-[var(--shadow-card-hover)] lg:hidden"
       style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
     >
       <button
@@ -722,7 +723,9 @@ function PhoneBar({
           <>
             <List className="h-[18px] w-[18px]" />
             {t.showList}
-            <span className="font-semibold opacity-80">{count(lang, total, UNITS.tour)}</span>
+            <span className="font-semibold opacity-80 max-[379px]:hidden">
+              {count(lang, total, UNITS.tour)}
+            </span>
           </>
         ) : (
           <>

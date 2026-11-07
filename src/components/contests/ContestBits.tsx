@@ -24,7 +24,7 @@ import { trackContestLike } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { contestErrorMessage, contestPhotoUrl, useToggleLike } from "@/lib/contests";
 import { getImageUrl, getSrcSet } from "@/lib/images";
-import { cn } from "@/lib/utils";
+import { cn, nameInitials } from "@/lib/utils";
 import type {
   ContestCard,
   ContestEntry,
@@ -220,15 +220,7 @@ export function ContestImage({
 
 export const entryPhoto = (e: Pick<ContestEntry, "photo_url" | "photo_path">) => contestPhotoUrl(e);
 
-function initials(name: string | null) {
-  const parts = (name ?? "").split(/\s+/).filter(Boolean);
-  return (
-    parts
-      .slice(0, 2)
-      .map((p) => p[0]!.toUpperCase())
-      .join("") || "?"
-  );
-}
+const initials = nameInitials;
 
 export function AuthorAvatar({
   name,

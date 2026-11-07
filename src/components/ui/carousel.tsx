@@ -142,7 +142,8 @@ const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
           ref={ref}
           className={cn(
             "flex",
-            orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col",
+            // The browser keeps vertical page scroll and pinch; the carousel owns sideways swipes.
+            orientation === "horizontal" ? "-ml-4 touch-pan-y touch-pinch-zoom" : "-mt-4 flex-col",
             className,
           )}
           {...props}

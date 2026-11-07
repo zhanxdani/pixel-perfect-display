@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
 import { formatNumberIn, formatRatingIn, localePath, routeTo, useLang, useT } from "@/i18n";
+import { nameInitials } from "@/lib/utils";
 import { trackLiveFeedClick } from "@/lib/analytics";
 import { contestPhotoUrl } from "@/lib/contests";
 import { CARD_IMAGE_WIDTHS, getImageUrl, getSrcSet } from "@/lib/images";
@@ -99,7 +100,7 @@ export function FeedCommentCard({ comment: c, hidden }: { comment: LiveComment; 
           />
         ) : (
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-primary">
-            {c.author_display.charAt(0)}
+            {nameInitials(c.author_display)}
           </span>
         )}
         <div className="min-w-0">
@@ -158,7 +159,9 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
         </span>
         <span className="flex items-center justify-between gap-3">
           <span className="text-[16px] font-bold text-foreground">
-            {t.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
+            {tour.price_kgs > 0
+              ? t.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
+              : t.catalog.free}
           </span>
           {tour.total_reviews > 0 ? (
             <span className="inline-flex items-center gap-1 text-[14px] text-muted-foreground">

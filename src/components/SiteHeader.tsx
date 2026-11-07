@@ -490,7 +490,7 @@ function ServicesMenu({ transparent }: { transparent: boolean }) {
 
 function modeButtonClass(transparent: boolean) {
   return cn(
-    "mr-2 hidden rounded-[12px] px-3 py-2 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
+    "mr-2 hidden rounded-[12px] px-3 py-2 text-[15px] font-semibold transition-colors duration-150 lg:inline-flex",
     transparent
       ? "text-primary-foreground hover:bg-primary-foreground/10"
       : "text-foreground hover:bg-secondary",
