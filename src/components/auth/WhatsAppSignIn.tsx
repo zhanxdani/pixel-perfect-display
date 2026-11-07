@@ -251,7 +251,10 @@ export function WhatsAppFlow({
     if (r.status === "error") {
       setBusy(false);
       setError(errorText(r.code, t, { attemptsLeft: r.attemptsLeft }));
-      if (r.code === "expired" || r.code === "too_many_attempts") setCode("");
+      // A refused code is cleared: the cells wait for a fresh one (and the
+      // sixth digit of the next one sends it again).
+      setCode("");
+      codeInput.current?.focus();
       return;
     }
     if (r.status === "linked") {
