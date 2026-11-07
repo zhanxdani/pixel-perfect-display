@@ -285,11 +285,8 @@ for (const screen of SCREENS) {
         await expect(top).toHaveAttribute("data-static", "true");
         await expect(top).not.toHaveAttribute("data-running", "true");
         expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
+        // A list that scrolls sideways (with few categories it fits the screen and has nowhere to scroll).
         expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
-        // Scrolls by wheel; nothing comes back by itself.
-        await top.hover();
-        await page.mouse.wheel(300, 0);
-        await expect.poll(() => top.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
         await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
           0,
         );
