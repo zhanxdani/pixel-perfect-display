@@ -86,7 +86,9 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
           <p className="text-[14px] font-semibold text-primary">
             {o.type === "company" ? op.company : op.individual}
           </p>
-          <h1 className="h1-display mt-1 text-foreground">{keepWords(o.display_name)}</h1>
+          <h1 className="h1-display mt-1 wrap-anywhere text-foreground">
+            {keepWords(o.display_name)}
+          </h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-muted-foreground">
             {place ? (
               <span className="inline-flex items-center gap-1.5">
@@ -109,7 +111,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
             <span>{op.since.replace("{date}", formatDateIn(lang, o.created_at))}</span>
           </div>
           {o.description ? (
-            <p className="mt-5 max-w-3xl whitespace-pre-line text-[16px] text-foreground">
+            <p className="mt-5 max-w-3xl wrap-anywhere whitespace-pre-line text-[16px] text-foreground">
               {o.description}
             </p>
           ) : null}
@@ -153,7 +155,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
       {reviews.length > 0 ? (
         <section className="mt-12">
           <h2 className="h2-display text-foreground">{op.reviews}</h2>
-          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {reviews.map((r) => (
               <li key={r.id}>
                 <article className="flex h-full flex-col gap-3 rounded-[16px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
@@ -171,7 +173,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
                   {r.text ? (
                     <p
                       lang={r.language}
-                      className="whitespace-pre-line text-[15px] text-foreground"
+                      className="wrap-anywhere whitespace-pre-line text-[15px] text-foreground"
                     >
                       {r.text}
                     </p>
@@ -184,7 +186,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
                   {r.organizer_reply ? (
                     <div className="rounded-[12px] bg-secondary px-4 py-3">
                       <p className="text-[13px] font-semibold text-primary">{t.reviews.reply}</p>
-                      <p className="mt-1 whitespace-pre-line text-[15px] text-foreground">
+                      <p className="mt-1 wrap-anywhere whitespace-pre-line text-[15px] text-foreground">
                         {r.organizer_reply}
                       </p>
                     </div>

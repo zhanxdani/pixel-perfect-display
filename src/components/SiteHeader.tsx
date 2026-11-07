@@ -166,10 +166,12 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-200",
+        // Only colours animate: a transition on the border width or the blur
+        // re-lays out the page on every scroll of the home page.
+        "fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-200",
         transparent
-          ? "bg-transparent"
-          : "border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+          ? "border-transparent bg-transparent"
+          : "border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
       )}
     >
       <EmailConfirmBanner />

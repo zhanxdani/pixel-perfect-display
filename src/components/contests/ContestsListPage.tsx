@@ -70,7 +70,7 @@ export function ContestsListPage({
           <>
             {/* The list's heading (card titles are h3): the chosen tab. */}
             <h2 className="sr-only">{t.tabs[tab]}</h2>
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {contests.data.map((c, i) => (
                 <li key={c.id}>
                   <ContestCard contest={c} eager={i < 3} />

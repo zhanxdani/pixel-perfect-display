@@ -26,9 +26,9 @@ import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
 
 const primaryButton =
-  "inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
+  "press inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85";
 const secondaryButton =
-  "inline-flex h-12 w-full items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary";
+  "press inline-flex h-12 w-full items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground hover:bg-secondary active:bg-secondary";
 
 // The booking form (calendar, date-fns) is not in the tour page's bundle: it
 // loads for signed-in tourists only, once the page is up (docs/seo.md, «Скорость»).
@@ -292,7 +292,7 @@ function BookingBar({
       <button
         type="button"
         onClick={onBook}
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+        className="press inline-flex h-11 shrink-0 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85"
       >
         {label}
       </button>

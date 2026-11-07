@@ -166,7 +166,7 @@ export function TourCatalogCard({
         ) : null}
         <h3
           className={cn(
-            "line-clamp-2 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary",
+            "line-clamp-2 wrap-anywhere text-[17px] font-bold leading-snug text-foreground group-hover:text-primary",
             row && "max-sm:text-[15px] max-sm:leading-tight",
             phone === "tile" && "max-sm:text-[14px]",
           )}

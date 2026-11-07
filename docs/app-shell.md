@@ -154,14 +154,14 @@ function FullScreenThing() {
 **Манифест** `public/manifest.webmanifest`:
 
 - `name` / `short_name` «Tourricon», `start_url` `/?source=pwa`, `scope` `/`, `display` `standalone`, `lang` `ru`;
-- `background_color` #FAFAF7, `theme_color` #0F6E74;
+- `background_color` и `theme_color` #FAFAF7 (тот же цвет, что `theme-color` страницы: установленное приложение не меняет цвет строки после запуска);
 - иконки 192, 512 и 512 maskable (значок горы #0F6E74 на #FAFAF7, у maskable — внутри безопасного круга).
 
 **iOS** (в `<head>`, `src/routes/__root.tsx`):
 
 - `apple-touch-icon` 180×180;
 - `apple-mobile-web-app-capable` `yes`, `apple-mobile-web-app-status-bar-style` `default`, `apple-mobile-web-app-title` «Tourricon»;
-- `theme-color`: #FAFAF7 для светлой темы системы, #16191C для тёмной.
+- `theme-color` #FAFAF7 и `color-scheme` `only light`: у сайта одна светлая тема, поэтому строка браузера светлая и при тёмной теме телефона (тёмная #16191C над белой шапкой выглядела ошибкой).
 
 Все иконки отрисованы из того же значка, что `favicon.svg`.
 

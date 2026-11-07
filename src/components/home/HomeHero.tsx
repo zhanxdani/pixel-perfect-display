@@ -228,7 +228,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
             type="submit"
             aria-label={t.home.cta}
             title={t.home.cta}
-            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="press flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowRight className="h-5 w-5" />
           </button>
@@ -291,30 +291,37 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
             categories={categories}
             selectedId={selectedId}
             moving={!rowsPaused && !selected}
-            userPaused={rowsPaused}
-            onTogglePause={() => setRowsPaused(!rowsPaused)}
             onPick={pick}
             onPreload={preload}
           />
         </div>
       </div>
 
+      {/* The caption row: the place on the left; on the right the rows' pause and,
+          beside it, the video's. Both sit here, never over a chip. */}
       <div className="container-page relative hidden h-14 lg:block">
         <PlaceCaption media={media} selected={selected} catalogHref={catalogHref} />
-        {hasVideo && !selected ? (
-          <VideoButton
-            paused={videoPaused}
-            onToggle={toggleVideo}
-            className="bottom-3 right-5 h-11 w-11"
-          />
-        ) : null}
+        <div className="absolute bottom-3 right-5 flex items-center gap-3">
+          {hasVideo && !selected ? (
+            <VideoButton paused={videoPaused} onToggle={toggleVideo} className="h-11 w-11" />
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setRowsPaused(!rowsPaused)}
+            aria-label={rowsPaused ? t.home.rowsPlayLabel : t.home.rowsPauseLabel}
+            title={rowsPaused ? t.home.rowsPlay : t.home.rowsPause}
+            className="press flex h-11 w-11 items-center justify-center rounded-full border border-card/25 bg-foreground/90 text-card shadow-[0_4px_16px_oklch(0_0_0/0.3)] hover:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
+          >
+            {rowsPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
       {/* Phones: the video's pause, top right under the header. */}
       {hasVideo && !selected ? (
         <VideoButton
           paused={videoPaused}
           onToggle={toggleVideo}
-          className="right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
+          className="absolute right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
         />
       ) : null}
     </section>
@@ -339,7 +346,7 @@ function VideoButton({
       aria-label={paused ? t.home.videoPlay : t.home.videoPause}
       title={paused ? t.home.videoPlay : t.home.videoPause}
       className={cn(
-        "glass glass-dark absolute flex items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
+        "glass glass-dark press flex items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
         className,
       )}
     >

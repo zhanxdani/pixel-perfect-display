@@ -32,7 +32,7 @@ export function ReplyForm({ reviewId, onDone }: { reviewId: string; onDone: () =
         value={text}
         placeholder={t.replyPlaceholder}
         onChange={(e) => setText(e.target.value)}
-        className="w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+        className="w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
         <span>{t.replyHint.replace("{max}", String(REPLY_MAX))}</span>

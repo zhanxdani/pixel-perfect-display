@@ -145,7 +145,7 @@ export function TourView({
             <p className="mt-8 text-[18px] text-foreground">{t.short_description}</p>
           ) : null}
           {t.description ? (
-            <p className="mt-4 whitespace-pre-line text-[16px] text-muted-foreground">
+            <p className="mt-4 wrap-anywhere whitespace-pre-line text-[16px] text-muted-foreground">
               {t.description}
             </p>
           ) : null}
@@ -175,7 +175,7 @@ export function TourView({
                       <p className="mt-0.5 text-[17px] font-bold text-foreground">{d.title}</p>
                     ) : null}
                     {d.description ? (
-                      <p className="mt-1 whitespace-pre-line text-[15px] text-muted-foreground">
+                      <p className="mt-1 wrap-anywhere whitespace-pre-line text-[15px] text-muted-foreground">
                         {d.description}
                       </p>
                     ) : null}
@@ -186,7 +186,7 @@ export function TourView({
           ) : null}
 
           {t.included.length || t.not_included.length || t.what_to_bring.length ? (
-            <section className="mt-10 grid gap-6 sm:grid-cols-2">
+            <section className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
               <List title={tp.included} items={t.included} icon={Check} tone="text-success" />
               <List
                 title={tp.notIncluded}
@@ -206,7 +206,7 @@ export function TourView({
           {t.requirements ? (
             <section className="mt-10">
               <h2 className="h3-display text-foreground">{tp.requirements}</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] text-muted-foreground">
+              <p className="mt-2 wrap-anywhere whitespace-pre-line text-[15px] text-muted-foreground">
                 {t.requirements}
               </p>
             </section>

@@ -144,7 +144,7 @@ export function DestinationsBlock({ destinations }: { destinations: Destination[
     const more = moreRef.current;
     if (button && more) {
       const top = button.getBoundingClientRect().top - more.offsetHeight;
-      if (top < 80) window.scrollBy({ top: top - 120, behavior: reduced ? "auto" : "smooth" });
+      if (top < 80) window.scrollBy({ top: top - 120, behavior: reduced ? "instant" : "smooth" });
     }
     setOpen(false);
   };

@@ -170,8 +170,10 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang={lang}>
       <head>
         <HeadContent />
-        <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#16191C" media="(prefers-color-scheme: dark)" />
+        {/* The site has one light look (docs/app-shell.md), so the browser's bar is
+            light on every phone: a dark bar over the white header read as a mismatch. */}
+        <meta name="theme-color" content="#FAFAF7" />
+        <meta name="color-scheme" content="only light" />
         {VERIFICATION.map(([name, content]) => (
           <meta key={name} name={name} content={content.trim()} />
         ))}

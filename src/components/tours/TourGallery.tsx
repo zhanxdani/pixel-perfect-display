@@ -149,9 +149,11 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
               key={url + i}
               className={cn(
                 "relative bg-muted",
-                tiles.length < 4 && k === tiles.length - 1 && "col-span-2",
-                tiles.length < 3 && "row-span-2",
+                // The right half is 2×2: one tile fills it, two stack as full-width
+                // rows, three put the last one on a full-width row, four fill the cells.
                 tiles.length === 1 && "col-span-2 row-span-2",
+                tiles.length === 2 && "col-span-2",
+                tiles.length === 3 && k === 2 && "col-span-2",
               )}
             >
               <button

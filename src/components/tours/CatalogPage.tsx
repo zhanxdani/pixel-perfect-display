@@ -369,7 +369,7 @@ function SortSelect({
 }) {
   const t = useT().catalog;
   return (
-    <label className="relative inline-flex h-9 max-w-[min(42vw,240px)] items-center rounded-full border border-border bg-card pl-3 pr-3 text-[13.5px] font-semibold text-foreground focus-within:border-primary hover:border-primary/50">
+    <label className="relative inline-flex h-9 max-w-[min(42vw,240px)] items-center rounded-full border border-border bg-card pl-3 pr-3 text-[14px] font-semibold text-foreground focus-within:border-primary hover:border-primary/50">
       <span className="sr-only">{t.sort}</span>
       <ArrowUpDown aria-hidden className="mr-1.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <select
