@@ -1409,7 +1409,7 @@ export const ru = {
     summary: "{count} чел. × {price} = {total} сом",
     payDirect: "Оплата организатору напрямую",
     submit: "Отправить заявку",
-    successTitle: "Заявка отправлена!",
+    successTitle: "Заявка отправлена",
     successText: "Организатор ответит в течение 48 часов.",
     myBookings: "Мои заявки",
     close: "Закрыть",

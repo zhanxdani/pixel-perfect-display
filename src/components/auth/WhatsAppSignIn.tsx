@@ -1,7 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2, MessageCircle } from "lucide-react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { accountPath } from "@/components/account/paths";
 import { useLang, useT, type Dict } from "@/i18n";
 import { cabinetPath, isProfileComplete, useAuth } from "@/lib/auth";
@@ -229,10 +231,16 @@ export function WhatsAppFlow({
     void send();
   };
 
-  const onCode = async (e: FormEvent) => {
+  const onCode = (e: FormEvent) => {
     e.preventDefault();
-    if (step.kind !== "code") return;
-    const digits = code.replace(/\D/g, "");
+    void submitCode(code);
+  };
+
+  // Also called by the code field itself on the sixth digit (typed, pasted or
+  // filled in from the message), so there is one tap less on the way in.
+  const submitCode = async (value: string) => {
+    if (step.kind !== "code" || busy) return;
+    const digits = value.replace(/\D/g, "");
     if (digits.length !== 6) {
       setError(t.errors.codeFormat);
       return;
@@ -243,7 +251,10 @@ export function WhatsAppFlow({
     if (r.status === "error") {
       setBusy(false);
       setError(errorText(r.code, t, { attemptsLeft: r.attemptsLeft }));
-      if (r.code === "expired" || r.code === "too_many_attempts") setCode("");
+      // A refused code is cleared: the cells wait for a fresh one (and the
+      // sixth digit of the next one sends it again).
+      setCode("");
+      codeInput.current?.focus();
       return;
     }
     if (r.status === "linked") {
@@ -327,16 +338,29 @@ export function WhatsAppFlow({
       <p className="text-[15px] text-foreground">{t.sentTo.replace("{phone}", step.phone)}</p>
       {error ? <FormAlert>{error}</FormAlert> : null}
       <Field id="wa-code" label={t.code} hint={t.codeHint}>
-        <TextInput
+        <InputOTP
           id="wa-code"
           ref={codeInput}
+          maxLength={6}
+          pattern={REGEXP_ONLY_DIGITS}
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={7}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))}
-          className="text-[20px] tracking-[0.3em]"
-        />
+          onChange={setCode}
+          onComplete={(v: string) => void submitCode(v)}
+          disabled={busy}
+          containerClassName="w-full"
+        >
+          <InputOTPGroup className="w-full gap-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <InputOTPSlot
+                key={i}
+                index={i}
+                className="h-12 min-w-0 flex-1 rounded-[12px] border border-input bg-card text-[20px] font-semibold text-foreground shadow-none first:rounded-l-[12px] last:rounded-r-[12px] data-[active=true]:border-primary"
+              />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
       </Field>
       <button
         type="submit"

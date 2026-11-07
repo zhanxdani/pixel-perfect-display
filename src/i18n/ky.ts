@@ -1199,7 +1199,7 @@ export const ky: Dict = {
     summary: "{count} × {price} = {total} сом",
     payDirect: "Төлөмдү уюштуруучуга түз төлөйсүз",
     submit: "Өтүнмө жөнөтүү",
-    successTitle: "Өтүнмө жөнөтүлдү!",
+    successTitle: "Өтүнмө жөнөтүлдү",
     successText: "Уюштуруучу 48 сааттын ичинде жооп берет.",
     myBookings: "Менин өтүнмөлөрүм",
     close: "Жабуу",

@@ -107,12 +107,12 @@ test("a new number: the code in WhatsApp, a wrong one counted, then an account a
   expect(message?.button).toBe(message?.code);
 
   const wrong = message!.code === "000000" ? "111111" : "000000";
+  // The sixth digit sends the code by itself (InputOTP's onComplete); «Войти»
+  // stays for a code typed after an error.
   await codeForm.getByLabel("Код из WhatsApp").fill(wrong);
-  await codeForm.getByRole("button", { name: "Войти", exact: true }).click();
   await expect(codeForm).toContainText("Неверный код. Осталось попыток: 4.");
 
   await codeForm.getByLabel("Код из WhatsApp").fill(message!.code!);
-  await codeForm.getByRole("button", { name: "Войти", exact: true }).click();
   // A new account has no name or photo: the profile form first.
   await expect(page).toHaveURL(/\/account\/complete/);
   expect(
@@ -132,7 +132,6 @@ test("the same number again: the same account", async ({ page }) => {
   await expect(codeForm).toBeVisible();
   const message = await sentTo(NEW.e164.slice(1));
   await codeForm.getByLabel("Код из WhatsApp").fill(message!.code!);
-  await codeForm.getByRole("button", { name: "Войти", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/complete/);
   expect(
     sql(`select count(*) from auth.users where email = 'wa996555777001@users.tourricon.app'`),
@@ -172,8 +171,8 @@ test("a signed-in person links a number from the profile and unlinks it; another
   await section.getByRole("button", { name: "Получить код" }).click();
   await expect(section.getByLabel("Код из WhatsApp")).toBeVisible();
   const message = await sentTo(LINKED.slice(1));
+  // The sixth digit links the number by itself (InputOTP's onComplete).
   await section.getByLabel("Код из WhatsApp").fill(message!.code!);
-  await section.getByRole("button", { name: "Привязать", exact: true }).click();
   await expect(section).toContainText("Привязан номер +996 555 777 002.");
   expect(sql(`select user_id from public.whatsapp_accounts where phone = '${LINKED}'`)).toBe(
     EMAIL_USER.id,

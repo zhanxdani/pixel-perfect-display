@@ -1191,7 +1191,7 @@ export const en: Dict = {
     summary: "{count} × {price} = {total} som",
     payDirect: "You pay the tour operator directly",
     submit: "Send request",
-    successTitle: "Request sent!",
+    successTitle: "Request sent",
     successText: "The tour operator will reply within 48 hours.",
     myBookings: "My requests",
     close: "Close",

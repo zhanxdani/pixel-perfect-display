@@ -39,7 +39,7 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
       .first()
       .click();
     await dialog.getByRole("button", { name: "Отправить заявку" }).click();
-    await expect(dialog.getByText("Заявка отправлена!")).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Заявка отправлена" })).toBeVisible();
 
     await open(page, "/account/bookings");
     await expect(page.getByText("Поход в ущелье Ала-Арча").first()).toBeVisible();
