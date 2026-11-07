@@ -140,6 +140,8 @@ export const en: Dict = {
     rowsPlayLabel: "Play the category rows",
     videoPause: "Pause video",
     videoPlay: "Play video",
+    motionPause: "Pause the video and the category rows",
+    motionPlay: "Play the video and the category rows",
     categoryCaption: "{name} · {count}",
     categoryCta: "Browse tours: {name}",
     categoryClose: "Close the category photo",

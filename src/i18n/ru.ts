@@ -131,6 +131,8 @@ export const ru = {
     rowsPlayLabel: "Запустить ленты категорий",
     videoPause: "Остановить видео",
     videoPlay: "Включить видео",
+    motionPause: "Остановить видео и ленты категорий",
+    motionPlay: "Включить видео и ленты категорий",
     categoryCaption: "{name} · {count}",
     categoryCta: "Смотреть туры: {name}",
     categoryClose: "Убрать фото категории",

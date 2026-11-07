@@ -461,11 +461,14 @@ test.describe("home hero video", () => {
       )
       .toMatchObject({ playing: true });
 
-    await page.getByRole("button", { name: "Остановить видео" }).click();
+    // On a wide screen the one button stops the video and the category rows together.
+    await page.getByRole("button", { name: "Остановить видео и ленты категорий" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-    await expect(page.getByRole("button", { name: "Включить видео" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Включить видео и ленты категорий" }),
+    ).toBeVisible();
     expect(await events()).toEqual([["hero_video_pause", {}]]);
-    await page.getByRole("button", { name: "Включить видео" }).click();
+    await page.getByRole("button", { name: "Включить видео и ленты категорий" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 
     // Off screen it pauses by itself, and plays again when it is back.
@@ -504,7 +507,7 @@ test.describe("home hero video", () => {
       await expect(background(slow, "Облака над озером")).toBeVisible();
       await slow.waitForTimeout(1000);
       await expect(slow.locator("section video")).toHaveCount(0);
-      await expect(slow.getByRole("button", { name: "Остановить видео" })).toHaveCount(0);
+      await expect(slow.getByRole("button", { name: /Остановить видео/ })).toHaveCount(0);
       expect(requests).toEqual([]);
       await context.close();
     }
