@@ -70,11 +70,15 @@ test.describe("home hero", () => {
   }) => {
     const events = await setUp(page);
     // Views over the last 30 days put a category first; without any the admin's order holds.
-    const lakesTour = sql(
-      `select tc.tour_id from public.tour_categories tc join public.tours t on t.id = tc.tour_id
-        where tc.category_id = '${LAKES}' and t.status = 'published' limit 1`,
-    );
-    sql(`insert into public.tour_daily_stats (tour_id, day, views) values ('${lakesTour}', current_date, 50)
+    // A tour of one category only (the lakes tour is also a horse tour: a tie), the last by name.
+    const [viewedTour, viewedName] = sql(
+      `select tc.tour_id || '|' || c.name_ru from public.tour_categories tc
+        join public.tours t on t.id = tc.tour_id join public.categories c on c.id = tc.category_id
+        where t.status = 'published' and c.is_active
+          and (select count(*) from public.tour_categories x where x.tour_id = tc.tour_id) = 1
+        order by c.name_ru desc limit 1`,
+    ).split("|") as [string, string];
+    sql(`insert into public.tour_daily_stats (tour_id, day, views) values ('${viewedTour}', current_date, 50)
          on conflict (tour_id, day) do update set views = 50`);
     await open(page, "/");
     await expect(background(page, SEED_ALT)).toBeVisible();
@@ -92,9 +96,9 @@ test.describe("home hero", () => {
     const categories = Number(sql("select count(*) from public.categories where is_active"));
     await expect(top.locator("button[data-chip]")).toHaveCount(categories);
     // The most viewed category comes first.
-    await expect(top.locator("button[data-chip]").first()).toContainText("Озёра");
+    await expect(top.locator("button[data-chip]").first()).toContainText(viewedName);
     sql(
-      `delete from public.tour_daily_stats where tour_id = '${lakesTour}' and day = current_date`,
+      `delete from public.tour_daily_stats where tour_id = '${viewedTour}' and day = current_date`,
     );
 
     await clickChip(page, "Озёра");
