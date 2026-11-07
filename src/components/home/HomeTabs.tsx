@@ -23,10 +23,8 @@ export type HomeTab = {
   content: (shown: boolean) => ReactNode;
 };
 
-/** The outgoing panel fades for this long, then the new one comes in. */
-const OUT_MS = 120;
-/** The incoming cards: 220 ms each, the first four 30 ms apart. */
-const IN_MS = 220 + 3 * 30;
+/** The new panel crossfades in over this long (motion.css, home-tab-in). */
+const IN_MS = 180;
 
 function readStored(key: string): string | null {
   try {
@@ -47,8 +45,9 @@ function writeStored(key: string, value: string) {
 /**
  * A home page block with tabs (docs/carousels.md, «Главная»): a title, a row
  * of pills under it with one solid pill sliding to the chosen one, and the
- * panels. Switching fades the old cards out and brings the new ones in from
- * the side of the move. The chosen tab is remembered for the session
+ * panels. A click swaps the panels at once and the new one crossfades in
+ * from the side of the move (180 ms, no stagger); the arrow keys swap with
+ * no animation at all. The chosen tab is remembered for the session
  * (`storageKey`); it is read after hydration, so the server's HTML and the
  * first render match. With one tab there is no row of pills.
  *
@@ -81,7 +80,7 @@ export function HomeTabs({
   // `selected` — the chosen pill; `shown` — the panel on screen (lags while the old one fades).
   const [selected, setSelected] = useState(first);
   const [shown, setShown] = useState(first);
-  const [phase, setPhase] = useState<"idle" | "out" | "in">("idle");
+  const [phase, setPhase] = useState<"idle" | "in">("idle");
   const [dir, setDir] = useState<1 | -1>(1);
   const [minHeight, setMinHeight] = useState<number | undefined>(undefined);
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
@@ -92,6 +91,9 @@ export function HomeTabs({
   const timers = useRef<number[]>([]);
   const restored = useRef(false);
   const userChose = useRef(false);
+  // How the last tab was chosen: a tap animates, the arrow keys do not
+  // (keyboard actions are repeated often and must feel instant).
+  const viaPointer = useRef(false);
   const revealRef = useReveal<HTMLElement>();
 
   // A tab that is gone (its data went away) gives way to the first one.
@@ -153,7 +155,7 @@ export function HomeTabs({
 
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
-    if (reduced || key === visible) {
+    if (reduced || !viaPointer.current || key === visible) {
       setShown(key);
       setPhase("idle");
       setMinHeight(undefined);
@@ -161,21 +163,18 @@ export function HomeTabs({
     }
     // The block keeps its height while the cards change.
     setMinHeight(panelsRef.current?.offsetHeight);
-    setPhase("out");
+    setShown(key);
+    setPhase("in");
     timers.current.push(
-      window.setTimeout(() => {
-        setShown(key);
-        setPhase("in");
-      }, OUT_MS),
       window.setTimeout(() => {
         setPhase("idle");
         setMinHeight(undefined);
-      }, OUT_MS + IN_MS),
+      }, IN_MS),
     );
   };
 
   const withTabs = tabs.length > 1;
-  const panelStyle = { "--tab-dx": `${dir * 16}px` } as CSSProperties;
+  const panelStyle = { "--tab-dx": `${dir * 8}px` } as CSSProperties;
 
   return (
     <section
@@ -200,6 +199,8 @@ export function HomeTabs({
           <TabsList
             ref={listRef}
             data-pill={pill ? "ready" : "pending"}
+            onPointerDown={() => (viaPointer.current = true)}
+            onKeyDown={() => (viaPointer.current = false)}
             className="home-tabs-list reveal-title"
           >
             {pill ? (
