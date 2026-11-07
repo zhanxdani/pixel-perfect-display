@@ -274,6 +274,13 @@
       "when": 1794007379795,
       "tag": "0038_cc_grants_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794088568761,
+      "tag": "0039_cc_hero_rows_views",
+      "breakpoints": true
     }
   ]
 }
