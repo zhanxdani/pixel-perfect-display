@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { count, formatDateIn, routeTo, UNITS, useLang, useT } from "@/i18n";
+import { nameInitials } from "@/lib/utils";
 import { trackTourCardClick } from "@/lib/analytics";
 import { getImageUrl, getSrcSet, CARD_IMAGE_WIDTHS } from "@/lib/images";
 import type { CatalogTour } from "@/lib/tours";
@@ -107,11 +108,11 @@ export function FeaturedReviewCard({ r }: { r: FeaturedReview }) {
             src={r.tourist_avatar_url}
             alt=""
             loading="lazy"
-            className="h-10 w-10 rounded-full object-cover"
+            className="h-10 w-10 shrink-0 rounded-full object-cover"
           />
         ) : (
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-primary">
-            {name.charAt(0)}
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-primary">
+            {nameInitials(name)}
           </span>
         )}
         <div className="min-w-0">

@@ -639,6 +639,7 @@ export const en: Dict = {
     emptyFiltered: "Nothing matches your search. Try changing the filters.",
     reset: "Clear filters",
     from: "{price} som",
+    free: "Free",
     perPerson: "per person",
     individual: "Private",
     group: "Group",
@@ -842,7 +843,8 @@ export const en: Dict = {
       cancel: "Cancel",
       signingIn: "Signing in…",
       errors: {
-        invalid_phone: "Check the number: it needs the country code, e.g. +996\u00A0555\u00A0123\u00A0456.",
+        invalid_phone:
+          "Check the number: it needs the country code, e.g. +996\u00A0555\u00A0123\u00A0456.",
         too_soon: "A code is on its way. You can ask for a new one in {s} s.",
         limit: "Too many codes. Please try later.",
         daily_limit: "Signing in with WhatsApp is unavailable now. Sign in with Telegram or email.",
@@ -1074,7 +1076,8 @@ export const en: Dict = {
     },
     catalog: {
       title: "Tours abroad",
-      subtitle: "Trips around the world from tour operators in Kyrgyzstan: the route by country and city, flights, hotels and sightseeing.",
+      subtitle:
+        "Trips around the world from tour operators in Kyrgyzstan: the route by country and city, flights, hotels and sightseeing.",
       where: "Where to",
       whereHint: "Part of the world, country and city — you can pick several.",
       continents: "Parts of the world",
@@ -1369,7 +1372,8 @@ export const en: Dict = {
           title: "Personal details",
           phone: "Phone",
           phonePlaceholder: "+996 555 123 456",
-          phoneInvalid: "Enter the number in international format, e.g. +996\u00A0555\u00A0123\u00A0456",
+          phoneInvalid:
+            "Enter the number in international format, e.g. +996\u00A0555\u00A0123\u00A0456",
           emailHint: "Your email is used to sign in and cannot be changed",
           save: "Save",
           saved: "Details saved",

@@ -91,7 +91,10 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       : user
         ? () => setSheetOpen(true)
         : () => setGuestOpen(true);
-  const price = dict.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs));
+  const free = tour.price_kgs <= 0;
+  const price = free
+    ? dict.catalog.free
+    : dict.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs));
 
   let action: React.ReactNode;
   if (loading || (isTourist && confirmed && openBooking.isPending)) {
@@ -240,7 +243,12 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       ) : null}
 
       {book && !cardInView ? (
-        <BookingBar price={price} perPerson={t.perPerson} label={t.cta} onBook={book} />
+        <BookingBar
+          price={price}
+          perPerson={free ? null : t.perPerson}
+          label={t.cta}
+          onBook={book}
+        />
       ) : null}
     </div>
   );
@@ -272,7 +280,7 @@ function BookingBar({
   onBook,
 }: {
   price: string;
-  perPerson: string;
+  perPerson: string | null;
   label: string;
   onBook: () => void;
 }) {
@@ -285,14 +293,17 @@ function BookingBar({
       className="app-floating fixed z-30 flex items-center gap-3 rounded-[16px] border border-border bg-card py-2.5 pl-4 pr-2.5 shadow-[var(--shadow-card-hover)] lg:hidden"
       style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] font-bold leading-tight text-foreground">{price}</p>
-        <p className="truncate text-[13px] text-muted-foreground">{perPerson}</p>
+      {/* The amount is never cut («1 250 000 сом» at 320 px): the button gives way and wraps. */}
+      <div className="shrink-0">
+        <p className="whitespace-nowrap text-[17px] font-bold leading-tight text-foreground">
+          {price}
+        </p>
+        {perPerson ? <p className="text-[13px] text-muted-foreground">{perPerson}</p> : null}
       </div>
       <button
         type="button"
         onClick={onBook}
-        className="press inline-flex h-11 shrink-0 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85"
+        className="press ml-auto inline-flex min-h-11 min-w-0 items-center justify-center rounded-[12px] bg-primary px-4 py-2 text-center text-[15px] font-semibold leading-tight text-primary-foreground hover:bg-primary/90 active:bg-primary/85"
       >
         {label}
       </button>

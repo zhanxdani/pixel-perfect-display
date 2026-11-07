@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarDays, CircleCheck, Minus, Plus } from "lucide-react";
@@ -96,8 +95,9 @@ export function BookingSheet({
       });
       setSent(true);
     } catch (err) {
+      // Shown beside the submit button; a toast over the sheet could not be
+      // dismissed and a tap on it closed the sheet.
       setFormError(bookingErrorMessage(err, lang));
-      toast.error(bookingErrorMessage(err, lang));
     }
   };
 
@@ -164,8 +164,6 @@ export function BookingSheet({
             </SheetHeader>
 
             <div className="flex flex-1 flex-col gap-5 p-6">
-              {formError ? <FormAlert>{formError}</FormAlert> : null}
-
               <Field id="bk-name" label={t.name} error={errors.name}>
                 <TextInput
                   id="bk-name"
@@ -295,6 +293,7 @@ export function BookingSheet({
                 </p>
                 <p className="text-[14px] text-muted-foreground">{t.payDirect}</p>
               </div>
+              {formError ? <FormAlert>{formError}</FormAlert> : null}
               <SubmitButton loading={create.isPending}>{t.submit}</SubmitButton>
             </div>
           </form>

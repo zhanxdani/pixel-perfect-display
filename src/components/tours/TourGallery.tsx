@@ -253,7 +253,7 @@ function Lightbox({
               srcSet={getSrcSet(photos[index]!, GALLERY_IMAGE_WIDTHS)}
               sizes="100vw"
               alt={dict.gallery.photo.replace("{n}", String(index + 1))}
-              className="max-h-[86vh] max-w-[92vw] select-none object-contain"
+              className="max-h-[86dvh] max-w-[92vw] select-none object-contain"
               draggable={false}
             />
           ) : null}

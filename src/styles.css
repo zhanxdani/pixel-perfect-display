@@ -232,6 +232,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* A long press on a control selects nothing and opens no callout (links in
+     running text stay selectable: people copy them). */
+  button,
+  [role="button"],
+  [role="tab"],
+  .home-tab {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -316,8 +327,10 @@
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
-  &:hover {
-    box-shadow: var(--shadow-card-hover);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
   }
 }
 
@@ -371,50 +384,53 @@ html {
     box-shadow 200ms ease,
     border-color 200ms ease;
 }
-.glass.glass-dark.neon-chip:hover {
-  border-color: rgb(95 211 217 / 0.85);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 0 20px rgb(95 211 217 / 0.4),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-/*
- * Marks set in /admin/featured (src/lib/featured.ts, docs/top-picks.md), around
- * a tour type's button instead of teal — the ring of a story, the rim of a chip:
- * gold for a golden category (the gold of «Новое» #E0A526 and of the «Реклама»
- * frame), orange for one with a «Топ-выбор» tour (#F97316). Gold wins.
- */
-.glass.glass-dark.neon-chip[data-gold] {
-  border-color: rgb(240 196 80 / 0.95);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px rgb(240 196 80 / 0.6),
-    0 0 16px rgb(224 165 38 / 0.6),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-gold]:hover {
-  border-color: #f7dc7a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px #f7dc7a,
-    0 0 22px rgb(224 165 38 / 0.7),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-top] {
-  border-color: rgb(251 146 60 / 0.95);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px rgb(251 146 60 / 0.6),
-    0 0 16px rgb(249 115 22 / 0.6),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-top]:hover {
-  border-color: #fb923c;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px #fb923c,
-    0 0 22px rgb(249 115 22 / 0.7),
-    0 4px 16px rgb(0 0 0 / 0.18);
+/* Hover for a fine pointer only: after a tap it stayed lit on iPad. */
+@media (hover: hover) and (pointer: fine) {
+  .glass.glass-dark.neon-chip:hover {
+    border-color: rgb(95 211 217 / 0.85);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 0 20px rgb(95 211 217 / 0.4),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  /*
+   * Marks set in /admin/featured (src/lib/featured.ts, docs/top-picks.md), around
+   * a tour type's button instead of teal — the ring of a story, the rim of a chip:
+   * gold for a golden category (the gold of «Новое» #E0A526 and of the «Реклама»
+   * frame), orange for one with a «Топ-выбор» tour (#F97316). Gold wins.
+   */
+  .glass.glass-dark.neon-chip[data-gold] {
+    border-color: rgb(240 196 80 / 0.95);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px rgb(240 196 80 / 0.6),
+      0 0 16px rgb(224 165 38 / 0.6),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-gold]:hover {
+    border-color: #f7dc7a;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px #f7dc7a,
+      0 0 22px rgb(224 165 38 / 0.7),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-top] {
+    border-color: rgb(251 146 60 / 0.95);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px rgb(251 146 60 / 0.6),
+      0 0 16px rgb(249 115 22 / 0.6),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-top]:hover {
+    border-color: #fb923c;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px #fb923c,
+      0 0 22px rgb(249 115 22 / 0.7),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
 }
 /* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px rim and a soft glow. */
 .gold-rim {

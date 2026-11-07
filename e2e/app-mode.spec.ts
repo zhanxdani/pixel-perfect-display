@@ -424,7 +424,8 @@ PHONES.forEach((phone, i) => {
             : route.continue(),
       );
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-      const toast = page.getByRole("status").filter({ hasText: "Доступно обновление" });
+      // A Sonner toast at the top of the screen (src/components/app-shell/UpdateToast.tsx).
+      const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Доступно обновление" });
       await expect(toast).toBeVisible();
       const box = (await toast.boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual((await barBox(page)).y);

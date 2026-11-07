@@ -284,7 +284,7 @@ export function RulesDialog({
   const t = useT().contests;
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-[640px] overflow-y-auto rounded-[16px]">
+      <DialogContent className="max-h-[85dvh] max-w-[640px] overflow-y-auto rounded-[16px]">
         <DialogHeader className="text-left">
           <DialogTitle className="text-[20px]">{t.rulesTitle}</DialogTitle>
           <DialogDescription className="sr-only">{t.rulesTitle}</DialogDescription>
