@@ -297,7 +297,7 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div className="border-t border-border bg-card md:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
             {links
               .filter((link) => !("services" in link))

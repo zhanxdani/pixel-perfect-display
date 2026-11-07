@@ -79,6 +79,12 @@
  */
 
 @theme inline {
+  /* One set of curves for every move (docs/living-home.md, «Бюджет движения»):
+     ease-out for anything entering or pressed, ease-in-out for a thing moving
+     on screen, drawer for sheets (the iOS curve). Nothing overshoots. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -186,7 +192,7 @@
   .press {
     transition-property: color, background-color, border-color, transform;
     transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    transition-timing-function: var(--ease-out);
   }
   .press:active:not(:disabled) {
     transform: scale(0.97);
@@ -283,7 +289,8 @@
   width: 100%;
   max-width: var(--container-page);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
 
 @utility h1-display {
@@ -672,10 +679,28 @@ html {
   }
 }
 @utility rise-in {
-  animation: rise-in 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: rise-in 300ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 60ms);
   @media (prefers-reduced-motion: reduce) {
     animation-name: fade-in-only;
+  }
+}
+
+/* A card that appears at the bottom of the screen (the install card) rises
+   into place instead of popping: @starting-style, no script. */
+@utility slide-up {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms ease;
+    @starting-style {
+      transform: none;
+    }
   }
 }
 

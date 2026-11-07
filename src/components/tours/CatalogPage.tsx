@@ -457,7 +457,15 @@ function Results({
       )}
     >
       {visible.map((tour, i) => (
-        <li key={tour.id}>
+        // Every tour stays in the HTML (search engines read the catalog), but the
+        // browser lays out and paints the cards past the second screen only as
+        // they come near: a long list no longer costs the first paint.
+        <li
+          key={tour.id}
+          className={
+            i >= 24 ? "[content-visibility:auto] [contain-intrinsic-size:auto_400px]" : undefined
+          }
+        >
           <TourCatalogCard
             tour={tour}
             phone={phone}

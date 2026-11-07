@@ -496,7 +496,7 @@ for (const screen of SCREENS) {
 test.describe("living home, motion on a 1440px desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("sections slide in once; the hero leaves with parallax; the ornament crawls, pauses, and stays out of /admin", async ({
+  test("sections slide in once; the hero leaves with parallax; the ornament stands still and stays out of /admin", async ({
     page,
   }) => {
     await setUp(page, { strongDevice: true });
@@ -527,26 +527,14 @@ test.describe("living home, motion on a 1440px desktop", () => {
       )
       .toBeLessThan(0.5);
 
-    // The ornament: one layer behind everything, crawling; a hidden tab pauses it.
+    // The ornament: one still layer behind everything (no animation: it repainted
+    // a layer larger than the screen for ever, invisibly at 3.5 %).
     const ornament = page.locator(".ornament");
-    await expect(ornament).toHaveAttribute("data-moving", "true");
+    await expect(ornament).toBeAttached();
     expect(await ornament.evaluate((el) => getComputedStyle(el).zIndex)).toBe("-1");
     expect(await ornament.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
     await expect(ornament).toHaveAttribute("aria-hidden", "true");
-    const x = () => ornament.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
-    const x0 = await x();
-    await expect.poll(x).toBeGreaterThan(x0);
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", {
-        get: () => "hidden",
-        configurable: true,
-      });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await expect(ornament).toHaveAttribute("data-paused", "true");
-    expect(await ornament.evaluate((el) => getComputedStyle(el).animationPlayState)).toContain(
-      "paused",
-    );
+    expect(await ornament.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin");

@@ -217,7 +217,7 @@ export function formatDate(lang: SiteLang, date: Date, options: DateFormat): str
  * count("ru", 3, UNITS.tour) → "3 тура", count("ky", 3, UNITS.tour) → "3 тур".
  */
 export function count(lang: SiteLang, n: number, unit: Unit): string {
-  return `${n} ${pluralWord(lang, n, unit)}`;
+  return `${formatNumberIn(lang, n)} ${pluralWord(lang, n, unit)}`;
 }
 
 export function pluralWord(lang: SiteLang, n: number, unit: Unit): string {

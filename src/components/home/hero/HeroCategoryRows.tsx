@@ -2,7 +2,7 @@ import { type PointerEvent } from "react";
 import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
 import { splitRows } from "@/components/home/hero/rows";
 import { Marquee } from "@/components/marquee/Marquee";
-import { count, UNITS, useLang, useT } from "@/i18n";
+import { count, formatNumberIn, UNITS, useLang, useT } from "@/i18n";
 import { useFeatured } from "@/lib/featured";
 import { cn } from "@/lib/utils";
 import type { HeroCategory } from "@/types/living";
@@ -128,7 +128,7 @@ function CategoryChip({
               selected ? "bg-card/20 text-primary-foreground" : "bg-card/15 text-card",
             )}
           >
-            {c.tours_count}
+            {formatNumberIn(lang, c.tours_count)}
           </span>
           <span className="sr-only">, {count(lang, c.tours_count, UNITS.tour)}</span>
         </>
