@@ -38,9 +38,8 @@ const chip = (page: Page, name: string) =>
     .locator("button[data-chip]:not([tabindex='-1'])")
     .filter({ hasText: name });
 
-/** The row stops under the mouse, so the chip can be clicked like a person would. */
+/** The rows stand still: a chip is clicked as it is. */
 async function clickChip(page: Page, name: string) {
-  await page.getByRole("group", { name: TOP, exact: true }).hover();
   await chip(page, name).click();
 }
 
@@ -66,10 +65,17 @@ test.describe("home hero", () => {
   });
   test.afterAll(resetHero);
 
-  test("desktop: rows move, a category shows its photo, then opens the catalog", async ({
+  test("desktop: still rows that scroll sideways, the most viewed first; a category shows its photo, then opens the catalog", async ({
     page,
   }) => {
     const events = await setUp(page);
+    // Views over the last 30 days put a category first; without any the admin's order holds.
+    const lakesTour = sql(
+      `select tc.tour_id from public.tour_categories tc join public.tours t on t.id = tc.tour_id
+        where tc.category_id = '${LAKES}' and t.status = 'published' limit 1`,
+    );
+    sql(`insert into public.tour_daily_stats (tour_id, day, views) values ('${lakesTour}', current_date, 50)
+         on conflict (tour_id, day) do update set views = 50`);
     await open(page, "/");
     await expect(background(page, SEED_ALT)).toBeVisible();
     // The place caption; tour cards and the destination tile name the place in their alt.
@@ -78,15 +84,18 @@ test.describe("home hero", () => {
     ).toBeVisible();
 
     const top = page.getByRole("group", { name: TOP, exact: true });
-    await expect(top).toHaveAttribute("data-running", "true");
-    // The lower row repeats the upper one here (few categories): hidden from screen readers.
-    await expect(page.locator(".marquee").nth(1)).toHaveAttribute("data-running", "true");
-    // Each category once for keyboards and screen readers; the copies are hidden.
-    const categories = Number(sql("select count(*) from public.categories where is_active"));
-    await expect(top.locator("button[data-chip]:not([tabindex='-1'])")).toHaveCount(categories);
-    // The mouse over a row stops it.
-    await top.hover();
+    // One still row that scrolls sideways (fewer than 8 categories: no second row), nothing moves.
+    await expect(top).toHaveAttribute("data-static", "true");
     await expect(top).not.toHaveAttribute("data-running", "true");
+    await expect(page.locator(".hero-exit .marquee")).toHaveCount(1);
+    expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+    const categories = Number(sql("select count(*) from public.categories where is_active"));
+    await expect(top.locator("button[data-chip]")).toHaveCount(categories);
+    // The most viewed category comes first.
+    await expect(top.locator("button[data-chip]").first()).toContainText("Озёра");
+    sql(
+      `delete from public.tour_daily_stats where tour_id = '${lakesTour}' and day = current_date`,
+    );
 
     await clickChip(page, "Озёра");
     await expect(chip(page, "Озёра")).toHaveAttribute("aria-pressed", "true");
@@ -95,16 +104,11 @@ test.describe("home hero", () => {
     await expect(page.getByRole("link", { name: /^Озёра · \d+ тур/ })).toBeVisible();
     const cta = page.getByRole("link", { name: "Смотреть туры: Озёра" });
     await expect(cta).toBeVisible();
-    // Both rows stop while a category is chosen, even without the mouse.
-    await page.mouse.move(5, 5);
-    await expect(top).not.toHaveAttribute("data-running", "true");
-
     // Esc: back to the admin's background; focus returns to the chip.
     await page.keyboard.press("Escape");
     await expect(cta).toHaveCount(0);
     await expect(background(page, SEED_ALT)).toBeVisible();
     await expect(chip(page, "Озёра")).toBeFocused();
-    await expect(top).toHaveAttribute("data-running", "true");
 
     // The same chip twice: the catalog with that category.
     await clickChip(page, "Озёра");
@@ -150,20 +154,6 @@ test.describe("home hero", () => {
     await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
     await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
     sql(`delete from public.categories where slug = 'e2e-live-nophoto'`);
-  });
-
-  test("the pause button stops both rows and is remembered for the session", async ({ page }) => {
-    await setUp(page);
-    await open(page, "/");
-    const rows = page.locator(".marquee");
-    await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
-    await expect(rows.nth(0)).not.toHaveAttribute("data-running", "true");
-    await expect(rows.nth(1)).not.toHaveAttribute("data-running", "true");
-    await open(page, "/");
-    await expect(page.getByRole("button", { name: "Запустить ленты категорий" })).toBeVisible();
-    await expect(rows.nth(0)).not.toHaveAttribute("data-running", "true");
-    await page.getByRole("button", { name: "Запустить ленты категорий" }).click();
-    await expect(rows.nth(0)).toHaveAttribute("data-running", "true");
   });
 
   test("live: categories and the background follow the admin without a reload", async ({
@@ -461,14 +451,11 @@ test.describe("home hero video", () => {
       )
       .toMatchObject({ playing: true });
 
-    // On a wide screen the one button stops the video and the category rows together.
-    await page.getByRole("button", { name: "Остановить видео и ленты категорий" }).click();
+    await page.getByRole("button", { name: "Остановить видео" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-    await expect(
-      page.getByRole("button", { name: "Включить видео и ленты категорий" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Включить видео" })).toBeVisible();
     expect(await events()).toEqual([["hero_video_pause", {}]]);
-    await page.getByRole("button", { name: "Включить видео и ленты категорий" }).click();
+    await page.getByRole("button", { name: "Включить видео" }).click();
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 
     // Off screen it pauses by itself, and plays again when it is back.
@@ -507,7 +494,7 @@ test.describe("home hero video", () => {
       await expect(background(slow, "Облака над озером")).toBeVisible();
       await slow.waitForTimeout(1000);
       await expect(slow.locator("section video")).toHaveCount(0);
-      await expect(slow.getByRole("button", { name: /Остановить видео/ })).toHaveCount(0);
+      await expect(slow.getByRole("button", { name: "Остановить видео" })).toHaveCount(0);
       expect(requests).toEqual([]);
       await context.close();
     }
