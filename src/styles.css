@@ -657,6 +657,28 @@ html {
   background: linear-gradient(to bottom, oklch(0 0 0 / 0.25), oklch(0 0 0 / 0.55));
 }
 /* A new background (or a category photo) fades in over the one before. */
+/* A rare screen's parts arrive one after another («Заявка отправлена»): each
+   `.rise-in` fades up 8 px in 300 ms, the n-th 60 ms later (--i). Under
+   reduced motion they only fade. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in-only {
+  from {
+    opacity: 0;
+  }
+}
+@utility rise-in {
+  animation: rise-in 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in-only;
+  }
+}
+
 @keyframes hero-fade-in {
   from {
     opacity: 0;
