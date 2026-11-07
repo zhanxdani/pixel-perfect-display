@@ -624,7 +624,7 @@ export const en: Dict = {
     },
   },
   catalog: {
-    title: "Tours in Kyrgyzstan",
+    title: "Tours in Kyrgyzstan and abroad",
     subtitle: "Tours from local guides and companies. You pay the tour operator directly.",
     search: "Search by tour or place",
     allRegions: "All regions",
