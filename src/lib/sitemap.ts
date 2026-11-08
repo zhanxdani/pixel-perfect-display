@@ -20,6 +20,7 @@ const STATIC_PAGES = [
   "/about",
   "/tutorials",
   "/for-organizers",
+  "/investors",
   "/partners",
   "/contests",
   "/terms",
