@@ -306,7 +306,7 @@ PHONES.forEach((phone, i) => {
         scope: "/",
         display: "standalone",
         background_color: "#FAFAF7",
-        theme_color: "#0F6E74",
+        theme_color: "#FAFAF7",
         lang: "ru",
       });
       const wanted = ["192x192 any", "512x512 any", "512x512 maskable"];

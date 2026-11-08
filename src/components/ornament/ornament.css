@@ -1,8 +1,9 @@
 /*
  * The nomadic ornament behind the pages (docs/living-home.md, «Орнамент»).
  * One fixed layer, one tile larger than the screen on each side, under all
- * content: cards, photos and dark sections are opaque and cover it. It crawls
- * one tile diagonally in 120 s (a seamless loop) and «breathes» in 12 s.
+ * content: cards, photos and dark sections are opaque and cover it. It stands
+ * still: at 3.5 % opacity its crawl was invisible, but repainting a layer
+ * larger than the screen for ever cost every phone its battery.
  */
 
 .ornament {
@@ -17,36 +18,6 @@
   --ornament-tile: 240px;
 }
 
-.ornament[data-moving="true"] {
-  will-change: transform;
-  animation:
-    ornament-crawl 120s linear infinite,
-    ornament-breathe 12s ease-in-out infinite alternate;
-}
-.ornament[data-paused="true"] {
-  animation-play-state: paused;
-}
-
-@keyframes ornament-crawl {
-  to {
-    transform: translate3d(var(--ornament-tile), var(--ornament-tile), 0);
-  }
-}
-@keyframes ornament-breathe {
-  from {
-    opacity: 0.03;
-  }
-  to {
-    opacity: 0.045;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ornament[data-moving="true"] {
-    animation: none;
-    will-change: auto;
-  }
-}
 @media (prefers-reduced-transparency: reduce) {
   .ornament {
     display: none;

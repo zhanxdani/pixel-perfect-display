@@ -93,7 +93,7 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
   return (
     <section
       aria-labelledby="install-prompt-title"
-      className="glass app-floating fixed z-40 rounded-[20px] p-4"
+      className="glass app-floating slide-up fixed z-40 rounded-[20px] p-4"
       style={{ bottom: "var(--tabbar-offset)" }}
     >
       <div className="flex items-start gap-3">

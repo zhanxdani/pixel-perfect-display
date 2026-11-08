@@ -204,7 +204,7 @@ export function TourCatalogCard({
                 )}
               />
               {formatRatingIn(lang, tour.average_rating)}
-              <span>({tour.total_reviews})</span>
+              <span>({formatNumberIn(lang, tour.total_reviews)})</span>
             </span>
           ) : row ? (
             <span className="font-semibold text-primary sm:hidden">{t.newTour}</span>
