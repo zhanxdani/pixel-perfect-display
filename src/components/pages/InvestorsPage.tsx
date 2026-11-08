@@ -19,13 +19,15 @@ import { InvestorBlock } from "@/components/about/InvestorBlock";
 import { pluralWord, routeTo, UNITS, useT, type SiteLang } from "@/i18n";
 import {
   aboutPageOf,
-  DEFAULT_INVESTOR_EMAIL,
   monthLabel,
   periodLabel,
   useAboutPage,
   type AboutPageData,
 } from "@/lib/about";
 import { cn } from "@/lib/utils";
+
+/** Where the page writes to until the admin sets investor_email in /admin/about. */
+const INVESTOR_CONTACT_EMAIL = "connect@tourricon.com";
 
 const worksIcons: LucideIcon[] = [BadgeCheck, Send, Star, Languages, LayoutDashboard, Smartphone];
 
@@ -47,7 +49,7 @@ export function InvestorsPage({
   const dict = useT();
   const t = dict.investorsPage;
   const data = useAboutPage(lang, initial).data ?? aboutPageOf(lang, null, [], [], null, null);
-  const email = data.investor?.email ?? DEFAULT_INVESTOR_EMAIL;
+  const email = data.investor?.email ?? INVESTOR_CONTACT_EMAIL;
   const c = dict.about.contacts;
   const mailto = `mailto:${email}?subject=${encodeURIComponent(t.askSubject)}`;
   const roadmap = data.roadmap.items.filter((i) => i.status !== "changed").slice(0, 4);

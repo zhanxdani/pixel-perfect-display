@@ -747,7 +747,7 @@ export const en: Dict = {
           "Tourricon photo contests: send photos from your trips around Kyrgyzstan, vote for the best entries and win prizes.",
       },
       investors: {
-        title: "For Investors — Tourricon, the Kyrgyzstan tour marketplace",
+        title: "For Investors — Tourricon: more than a tour marketplace",
         description:
           "Tourricon connects travellers with local guides in Kyrgyzstan directly. What already works, how we make money, where we are going and how to reach the founder.",
       },
@@ -1714,8 +1714,8 @@ export const en: Dict = {
   },
   investorsPage: {
     eyebrow: "For investors",
-    title: "A tour marketplace for Kyrgyzstan — straight from local guides",
-    lead: "Tourricon connects travellers with guides and small tour companies without middlemen: tours are moderated, a request goes straight to the organizer, and only people who actually went can leave a review.",
+    title: "More than a tour marketplace",
+    lead: "Tourricon connects travellers in Kyrgyzstan with guides and small tour companies without middlemen: tours are moderated, a request goes straight to the organizer, and only people who actually went can leave a review.",
     facts: ["Bishkek · since 2026", "Highland Haven LLC", "3 languages: Russian, English, Kyrgyz"],
     ctaDeck: "Request the deck",
     ctaSite: "Browse the catalog",
