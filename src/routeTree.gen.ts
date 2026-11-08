@@ -16,6 +16,9 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as GRouteImport } from './routes/g'
+import { Route as IRouteImport } from './routes/i'
+import { Route as InvestorsRouteImport } from './routes/investors'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -64,6 +67,7 @@ import { Route as EnAccountRouteImport } from './routes/en.account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
+import { Route as EnInvestorsRouteImport } from './routes/en.investors'
 import { Route as EnLoginRouteImport } from './routes/en.login'
 import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
@@ -77,6 +81,7 @@ import { Route as KyAccountRouteImport } from './routes/ky.account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
+import { Route as KyInvestorsRouteImport } from './routes/ky.investors'
 import { Route as KyLoginRouteImport } from './routes/ky.login'
 import { Route as KyPrivacyRouteImport } from './routes/ky.privacy'
 import { Route as KyRegisterRouteImport } from './routes/ky.register'
@@ -194,6 +199,21 @@ const ForOrganizersRoute = ForOrganizersRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GRoute = GRouteImport.update({
+  id: '/g',
+  path: '/g',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IRoute = IRouteImport.update({
+  id: '/i',
+  path: '/i',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvestorsRoute = InvestorsRouteImport.update({
+  id: '/investors',
+  path: '/investors',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -436,6 +456,11 @@ const EnForgotPasswordRoute = EnForgotPasswordRouteImport.update({
   path: '/en/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnInvestorsRoute = EnInvestorsRouteImport.update({
+  id: '/en/investors',
+  path: '/en/investors',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnLoginRoute = EnLoginRouteImport.update({
   id: '/en/login',
   path: '/en/login',
@@ -499,6 +524,11 @@ const KyForOrganizersRoute = KyForOrganizersRouteImport.update({
 const KyForgotPasswordRoute = KyForgotPasswordRouteImport.update({
   id: '/ky/forgot-password',
   path: '/ky/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyInvestorsRoute = KyInvestorsRouteImport.update({
+  id: '/ky/investors',
+  path: '/ky/investors',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyLoginRoute = KyLoginRouteImport.update({
@@ -933,6 +963,9 @@ export interface FileRoutesByFullPath {
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/g': typeof GRoute
+  '/i': typeof IRoute
+  '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerRouteWithChildren
   '/privacy': typeof PrivacyRoute
@@ -977,6 +1010,7 @@ export interface FileRoutesByFullPath {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
@@ -989,6 +1023,7 @@ export interface FileRoutesByFullPath {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
@@ -1083,6 +1118,9 @@ export interface FileRoutesByTo {
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/g': typeof GRoute
+  '/i': typeof IRoute
+  '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerCabinetIndexRoute
   '/privacy': typeof PrivacyRoute
@@ -1126,6 +1164,7 @@ export interface FileRoutesByTo {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
@@ -1137,6 +1176,7 @@ export interface FileRoutesByTo {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
@@ -1233,6 +1273,9 @@ export interface FileRoutesById {
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/g': typeof GRoute
+  '/i': typeof IRoute
+  '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerRouteWithChildren
   '/privacy': typeof PrivacyRoute
@@ -1277,6 +1320,7 @@ export interface FileRoutesById {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
@@ -1289,6 +1333,7 @@ export interface FileRoutesById {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
@@ -1388,6 +1433,9 @@ export interface FileRouteTypes {
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
+    | '/g'
+    | '/i'
+    | '/investors'
     | '/login'
     | '/organizer'
     | '/privacy'
@@ -1432,6 +1480,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/investors'
     | '/en/login'
     | '/en/privacy'
     | '/en/register'
@@ -1444,6 +1493,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/investors'
     | '/ky/login'
     | '/ky/privacy'
     | '/ky/register'
@@ -1538,6 +1588,9 @@ export interface FileRouteTypes {
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
+    | '/g'
+    | '/i'
+    | '/investors'
     | '/login'
     | '/organizer'
     | '/privacy'
@@ -1581,6 +1634,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/investors'
     | '/en/login'
     | '/en/privacy'
     | '/en/register'
@@ -1592,6 +1646,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/investors'
     | '/ky/login'
     | '/ky/privacy'
     | '/ky/register'
@@ -1687,6 +1742,9 @@ export interface FileRouteTypes {
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
+    | '/g'
+    | '/i'
+    | '/investors'
     | '/login'
     | '/organizer'
     | '/privacy'
@@ -1731,6 +1789,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/investors'
     | '/en/login'
     | '/en/privacy'
     | '/en/register'
@@ -1743,6 +1802,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/investors'
     | '/ky/login'
     | '/ky/privacy'
     | '/ky/register'
@@ -1841,6 +1901,9 @@ export interface RootRouteChildren {
   EsimRoute: typeof EsimRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  GRoute: typeof GRoute
+  IRoute: typeof IRoute
+  InvestorsRoute: typeof InvestorsRoute
   LoginRoute: typeof LoginRoute
   OrganizerRoute: typeof OrganizerRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
@@ -1862,6 +1925,7 @@ export interface RootRouteChildren {
   EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
+  EnInvestorsRoute: typeof EnInvestorsRoute
   EnLoginRoute: typeof EnLoginRoute
   EnPrivacyRoute: typeof EnPrivacyRoute
   EnRegisterRoute: typeof EnRegisterRoute
@@ -1874,6 +1938,7 @@ export interface RootRouteChildren {
   KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
+  KyInvestorsRoute: typeof KyInvestorsRoute
   KyLoginRoute: typeof KyLoginRoute
   KyPrivacyRoute: typeof KyPrivacyRoute
   KyRegisterRoute: typeof KyRegisterRoute
@@ -1971,6 +2036,27 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/g': {
+      id: '/g'
+      path: '/g'
+      fullPath: '/g'
+      preLoaderRoute: typeof GRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/i': {
+      id: '/i'
+      path: '/i'
+      fullPath: '/i'
+      preLoaderRoute: typeof IRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/investors': {
+      id: '/investors'
+      path: '/investors'
+      fullPath: '/investors'
+      preLoaderRoute: typeof InvestorsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -2309,6 +2395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/investors': {
+      id: '/en/investors'
+      path: '/en/investors'
+      fullPath: '/en/investors'
+      preLoaderRoute: typeof EnInvestorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/login': {
       id: '/en/login'
       path: '/en/login'
@@ -2398,6 +2491,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/forgot-password'
       fullPath: '/ky/forgot-password'
       preLoaderRoute: typeof KyForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/investors': {
+      id: '/ky/investors'
+      path: '/ky/investors'
+      fullPath: '/ky/investors'
+      preLoaderRoute: typeof KyInvestorsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/login': {
@@ -3188,6 +3288,9 @@ const rootRouteChildren: RootRouteChildren = {
   EsimRoute: EsimRoute,
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  GRoute: GRoute,
+  IRoute: IRoute,
+  InvestorsRoute: InvestorsRoute,
   LoginRoute: LoginRoute,
   OrganizerRoute: OrganizerRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
@@ -3209,6 +3312,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
+  EnInvestorsRoute: EnInvestorsRoute,
   EnLoginRoute: EnLoginRoute,
   EnPrivacyRoute: EnPrivacyRoute,
   EnRegisterRoute: EnRegisterRoute,
@@ -3221,6 +3325,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,
   KyForgotPasswordRoute: KyForgotPasswordRoute,
+  KyInvestorsRoute: KyInvestorsRoute,
   KyLoginRoute: KyLoginRoute,
   KyPrivacyRoute: KyPrivacyRoute,
   KyRegisterRoute: KyRegisterRoute,

@@ -746,6 +746,11 @@ export const en: Dict = {
         description:
           "Tourricon photo contests: send photos from your trips around Kyrgyzstan, vote for the best entries and win prizes.",
       },
+      investors: {
+        title: "For Investors — Tourricon, the Kyrgyzstan tour marketplace",
+        description:
+          "Tourricon connects travellers with local guides in Kyrgyzstan directly. What already works, how we make money, where we are going and how to reach the founder.",
+      },
       tutorials: {
         title: "How to use Tourricon: video guides",
         description:
@@ -1707,6 +1712,84 @@ export const en: Dict = {
       contests: "See contests",
     },
   },
+  investorsPage: {
+    eyebrow: "For investors",
+    title: "A tour marketplace for Kyrgyzstan — straight from local guides",
+    lead: "Tourricon connects travellers with guides and small tour companies without middlemen: tours are moderated, a request goes straight to the organizer, and only people who actually went can leave a review.",
+    facts: ["Bishkek · since 2026", "Highland Haven LLC", "3 languages: Russian, English, Kyrgyz"],
+    ctaDeck: "Request the deck",
+    ctaSite: "Browse the catalog",
+    statsLabel: "On the platform now",
+    problemTitle: "The problem",
+    problem: [
+      "Travellers find Kyrgyzstan tours through agents, random chats and Instagram: prices are opaque and reviews cannot be trusted.",
+      "Local guides and small tour companies struggle to market themselves online and give up to 20–30% to agents.",
+      "There is no single place with verified tours across the whole country in several languages.",
+    ],
+    solutionTitle: "What we do",
+    solution: [
+      "A catalog of verified tours: a moderator checks every tour and every change.",
+      "A request goes straight to the organizer, to the dashboard and to Telegram. Payment goes to the organizer, no platform commission.",
+      "Only a traveller with a completed trip can leave a review, so the rating can be trusted.",
+    ],
+    worksTitle: "What already works",
+    worksLead:
+      "This is not a slide deck but a working product. Everything below can be opened on the site right now.",
+    works: [
+      {
+        title: "Catalog and moderation",
+        text: "Tours with a day-by-day program, filters by region and type, moderation of every change.",
+      },
+      {
+        title: "Requests and a Telegram bot",
+        text: "A traveller sends a request, the organizer confirms it with a button in Telegram or in the dashboard.",
+      },
+      {
+        title: "Reviews and ratings",
+        text: "Only after a completed trip. The organizer can reply publicly once.",
+      },
+      {
+        title: "Three languages",
+        text: "Russian, English and Kyrgyz: the interface, the catalog and tour translations.",
+      },
+      {
+        title: "Dashboards and admin",
+        text: "A traveller's cabinet, an organizer's dashboard, a moderator and admin panel.",
+      },
+      {
+        title: "Services for travellers",
+        text: "Travel eSIM, photo contests, friends and group trips.",
+      },
+    ],
+    modelTitle: "How we make money",
+    modelLead:
+      "Listing is free for organizers today: we are gathering supply and demand in one place. The revenue sources we are building towards:",
+    model: [
+      {
+        title: "Tour promotion",
+        text: "Paid placements in collections and at the top of the catalog.",
+      },
+      {
+        title: "Tools for organizers",
+        text: "Advanced analytics, a calendar, request automation.",
+      },
+      {
+        title: "Services for travellers",
+        text: "eSIM, tickets, insurance: partner products next to the tour.",
+      },
+    ],
+    roadmapTitle: "Where we are going",
+    roadmapLead: "A public roadmap with dates: we never delete a promise, even when plans change.",
+    roadmapAll: "Full roadmap",
+    askTitle: "Looking for an early-stage investor",
+    askText:
+      "We will share the numbers, the team and the 12-month plan in person or on a video call. Write to us and we will send the deck.",
+    askSubject: "Tourricon: investor deck request",
+    contactsTitle: "Contacts",
+    emailLabel: "Email",
+    phoneLabel: "Phone",
+    companyLabel: "Legal entity",
+  },
   about: {
     title: "About Tourricon",
     lead: "Tourricon is a platform where travellers find tours in Kyrgyzstan from local guides and tour companies.",
@@ -1987,6 +2070,7 @@ export const en: Dict = {
       aboutUs: "About us",
       contacts: "Contacts",
       partners: "Partners",
+      investors: "Investors",
     },
   },
   /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */

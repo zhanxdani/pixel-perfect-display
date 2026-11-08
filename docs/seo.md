@@ -391,7 +391,7 @@ from public.sitemap_entries() group by kind order by kind;
 4. **Проверка URL** (строка поиска вверху) → вставьте адрес → **Запросить индексирование**. По очереди:
    - `https://tourricon.app/`, `https://tourricon.app/en`, `https://tourricon.app/ky`;
    - `https://tourricon.app/tours`, `/en/tours`, `/ky/tours`;
-   - `https://tourricon.app/for-organizers`, `/about`;
+   - `https://tourricon.app/for-organizers`, `/about`, `/investors`;
    - когда появятся настоящие туры — 5–10 лучших на каждом языке (на `/ky/…` — только переведённые на кыргызский). Демо-туры отправлять не нужно: они `noindex`, Google их не возьмёт.
 
    В день можно отправить около 10 адресов: остальные Google найдёт по sitemap.
