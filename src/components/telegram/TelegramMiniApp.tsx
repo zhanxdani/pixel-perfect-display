@@ -23,9 +23,9 @@ import {
   miniAppFreshLaunch,
   miniAppBackButton,
   miniAppContinue,
+  miniAppEntry,
   miniAppHaptic,
   miniAppInfo,
-  miniAppLeaving,
   miniAppOpenLink,
   useMiniApp,
 } from "@/lib/tma";
@@ -38,8 +38,9 @@ import {
  *   - the language the person reads the app in is remembered for the next
  *     launch;
  *   - a Telegram without an account gets one tap: «Продолжить как …».
- * The sign-in itself, the page of t.me/<bot>?startapp=… and the launch
- * language are in src/lib/tma.ts (decided before anything is rendered).
+ * The sign-in itself is in src/lib/tma.ts; the page of t.me/<bot>?startapp=…
+ * and the launch language are decided there and opened by the home page
+ * (useMiniAppEntry).
  */
 export function TelegramMiniApp() {
   return useMiniApp().active ? <MiniApp /> : null;
@@ -68,6 +69,13 @@ function MiniApp() {
   const path = stripLang(pathname);
   const goBack = useGoBack();
 
+  // Telegram opened the Russian home page, and this launch belongs elsewhere
+  // (useMiniAppEntry takes it there): nothing is asked or remembered before.
+  const [arrived, setArrived] = useState(() => miniAppEntry() === null);
+  useEffect(() => {
+    if (!arrived && pathname !== "/") setArrived(true);
+  }, [arrived, pathname]);
+
   // Telegram's «Назад»: below the tab pages for the signed-in, off the home page for guests.
   const canGoBack = user ? !isTabRoot(path) : path !== "/";
   useEffect(() => {
@@ -90,21 +98,22 @@ function MiniApp() {
   }, []);
 
   useEffect(() => {
-    if (!miniAppLeaving() && oncePerSession("tourricon:tma-opened")) {
+    if (oncePerSession("tourricon:tma-opened")) {
       track("tma_opened", miniAppInfo() ?? {});
     }
   }, []);
 
   // The language the person reads the app in, for the next launch (entryPath
-  // in src/lib/tma.ts). Not the page Telegram opened in Russian by itself, and
-  // not the pages that exist in Russian only (the tour operator's cabinet).
+  // in src/lib/tma.ts). Not the page the launch opened in Russian by itself,
+  // and not the pages that exist in Russian only (the tour operator's cabinet).
   const firstLang = useRef(true);
   useEffect(() => {
+    if (!arrived) return;
     const launchPage = firstLang.current && miniAppFreshLaunch();
     firstLang.current = false;
     if ((launchPage && lang === "ru") || !hasTranslatedPage(path)) return;
     local()?.setItem(MINI_APP_LANG_KEY, lang);
-  }, [lang, path]);
+  }, [arrived, lang, path]);
 
   // Signed in already when the app opened: this Telegram is the account's
   // (when neither has another pair), and the bot is connected if it may write.
@@ -118,7 +127,7 @@ function MiniApp() {
     });
   }, [userId, lang, queryClient]);
 
-  const showWelcome = tma.isNew && !loading && !user && !AUTH_PAGE.test(path) && !miniAppLeaving();
+  const showWelcome = tma.isNew && !loading && !user && !AUTH_PAGE.test(path) && arrived;
   return showWelcome ? <Welcome /> : null;
 }
 
