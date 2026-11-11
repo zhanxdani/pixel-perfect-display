@@ -9,7 +9,7 @@
 //
 // Node 20+, no dependencies. Up to 10 000 URLs per request (the protocol's limit).
 
-const SITE = process.env.SITE_URL?.replace(/\/+$/, "") || "https://tourricon.app";
+const SITE = process.env.SITE_URL?.replace(/\/+$/, "") || "https://tourricon.com";
 const KEY = process.env.INDEXNOW_KEY?.trim();
 const ENDPOINTS = ["https://yandex.com/indexnow", "https://api.indexnow.org/indexnow"];
 const BATCH = 10_000;

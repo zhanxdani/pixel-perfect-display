@@ -47,7 +47,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 
 /**
  * One host and one URL per page (docs/seo.md, «Один адрес»): the
- * production site's other names go to https://tourricon.app, and a path
+ * production site's other names go to https://tourricon.com, and a path
  * with a trailing slash to the one without (the home page aside); both
  * 301, the query string kept. Lovable previews and localhost stay as they are.
  */
@@ -108,7 +108,7 @@ const FRAME_ANCESTORS_PREVIEW =
   "'self' https://lovable.dev https://*.lovable.dev https://gptengineer.app https://*.gptengineer.app http://localhost:3000";
 
 /**
- * Response headers every page gets. Not on tourricon.app (previews,
+ * Response headers every page gets. Not on tourricon.com (previews,
  * localhost): X-Robots-Tag noindex, so a preview never competes with the
  * site. HTML is never cached by the edge: pages are rendered per request.
  * Security headers (docs/seo.md, «Один адрес»): the frame rule above; the
