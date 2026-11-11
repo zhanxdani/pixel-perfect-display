@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { TABS, activeTabIndex, isTabRoot, tabTo } from "@/components/app-shell/tabs";
+import { isTabRoot } from "@/components/app-shell/tabs";
+import { useGoBack } from "@/components/app-shell/useGoBack";
 import { Logo } from "@/components/Logo";
 import { EmailConfirmBanner } from "@/components/auth/EmailConfirmBanner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -33,6 +34,7 @@ import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
+import { useMiniApp } from "@/lib/tma";
 import { cn, nameInitials } from "@/lib/utils";
 
 // Every link in the page's language.
@@ -79,38 +81,33 @@ function useDocumentTitle() {
 /**
  * Phones, signed in, below the tab pages: a back arrow and the screen title
  * («Тур — 18 500 сом | Tourricon» → «Тур»). Back goes back in the app, or to
- * the page's tab when the page was opened directly.
+ * the page's tab when the page was opened directly (useGoBack). Inside
+ * Telegram the arrow is Telegram's own, in its top bar
+ * (docs/telegram-mini-app.md): here only the title stays.
  */
 function BackTitle({ inverted }: { inverted: boolean }) {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const lang = useLang();
   const t = useT();
-  const { profile } = useAuth();
   const path = stripLang(useRouterState({ select: (s) => s.location.pathname }));
   const documentTitle = useDocumentTitle();
   const title = screenTitles(t)[path] ?? documentTitle.split(/\s[—|]\s/)[0] ?? "";
-
-  const back = () => {
-    if (router.history.canGoBack()) return router.history.back();
-    const tabs = TABS[shownMode(profile)];
-    const tab = tabs[activeTabIndex(tabs, path)];
-    void navigate({ to: tabTo(lang, tab?.path ?? "/") });
-  };
+  const back = useGoBack();
+  const inTelegram = useMiniApp().ready;
 
   return (
     <div className="flex min-w-0 items-center gap-1 md:hidden">
-      <button
-        type="button"
-        aria-label={t.appShell.back}
-        onClick={back}
-        className={cn(
-          "-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150",
-          inverted ? "text-primary-foreground" : "text-foreground hover:bg-secondary",
-        )}
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      {inTelegram ? null : (
+        <button
+          type="button"
+          aria-label={t.appShell.back}
+          onClick={back}
+          className={cn(
+            "-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150",
+            inverted ? "text-primary-foreground" : "text-foreground hover:bg-secondary",
+          )}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+      )}
       <span
         className={cn(
           "truncate text-[17px] font-semibold",

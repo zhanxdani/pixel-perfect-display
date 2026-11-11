@@ -28,6 +28,7 @@ import {
 } from "@/i18n";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
+import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
@@ -238,6 +239,8 @@ function RootComponent() {
         <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />
+        {/* Inside Telegram only (docs/telegram-mini-app.md). */}
+        <TelegramMiniApp />
       </AuthProvider>
     </QueryClientProvider>
   );

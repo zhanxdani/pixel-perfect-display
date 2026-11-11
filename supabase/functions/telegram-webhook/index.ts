@@ -4,15 +4,17 @@
 //   /start, /help, /stop
 //   buttons under «Новая заявка»: accept, or ask for a reason and reject
 //   my_chat_member: the person blocked or unblocked the bot
+//   write_access_allowed: the person let the bot write from the Mini App
+//   (docs/telegram-mini-app.md); the menu button and «Открыть Tourricon» open it
 //   POST /telegram-webhook/setup (the service role key, or an admin's session
 //   from the «Настроить бота» button of /admin): getMe → the bot's name in the
 //   database, setWebhook with the secret, the command lists.
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, SITE_URL. Optional:
 // TELEGRAM_API_URL (tests).
 
-import { escapeHtml, telegramApi } from "../_shared/telegram-api.ts";
+import { appButton, escapeHtml, telegramApi } from "../_shared/telegram-api.ts";
 import { timingSafeEqual } from "../_shared/oidc.ts";
-import { asLang, COMMANDS, TEXTS, type Lang } from "./texts.ts";
+import { asLang, COMMANDS, MENU_BUTTON, TEXTS, type Lang } from "./texts.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -79,6 +81,8 @@ type Update = {
     from?: TgUser;
     text?: string;
     reply_to_message?: { message_id: number };
+    /** A service message: the person let the bot write (requestWriteAccess in the Mini App). */
+    write_access_allowed?: Record<string, unknown>;
   };
   callback_query?: {
     id: string;
@@ -110,11 +114,21 @@ function kickNotify() {
   }).catch(() => null);
 }
 
-/** «Войти на сайт через Telegram»: the login page in the person's language starts the sign-in itself. */
+const sitePrefix = (lang: Lang) => `${SITE_URL}${lang === "ru" ? "" : `/${lang}`}`;
+
+/** «Открыть Tourricon»: the site as the Mini App, in the person's language. */
+const openButton = (lang: Lang) => appButton(TEXTS[lang].open, `${sitePrefix(lang)}/`);
+
+/**
+ * For someone the bot does not know: «Открыть Tourricon» (the Mini App signs
+ * in by itself) and «Войти на сайт через Telegram» — the login page in the
+ * person's language starts the sign-in itself.
+ */
 const signInKeyboard = (lang: Lang, label: string) => ({
   reply_markup: {
     inline_keyboard: [
-      [{ text: label, url: `${SITE_URL}${lang === "ru" ? "" : `/${lang}`}/login?telegram=1` }],
+      [openButton(lang)],
+      [{ text: label, url: `${sitePrefix(lang)}/login?telegram=1` }],
     ],
   },
 });
@@ -131,6 +145,19 @@ async function onMessage(m: NonNullable<Update["message"]>) {
   const known = await rpc<ChatUser>("telegram_chat_user", { _telegram_id: from.id });
   const lang = langOf(known, from);
   const t = TEXTS[lang];
+
+  // «Разрешить боту писать» in the Mini App: the chat is open now. No answer:
+  // the person is in the app, not in the chat.
+  if (m.write_access_allowed) {
+    if (known) {
+      await rpc("telegram_chat_state", {
+        _telegram_id: from.id,
+        _chat_id: m.chat.id,
+        _blocked: false,
+      });
+    }
+    return;
+  }
 
   const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
   if (start) {
@@ -163,6 +190,7 @@ async function onMessage(m: NonNullable<Update["message"]>) {
       await bot.sendMessage(
         m.chat.id,
         t.known(escapeHtml(known.name || from.first_name || ""), known.notify_bookings),
+        { reply_markup: { inline_keyboard: [[openButton(lang)]] } },
       );
     } else {
       await bot.sendMessage(m.chat.id, t.unknown(SITE_URL), signInKeyboard(lang, t.signIn));
@@ -345,12 +373,19 @@ async function setup() {
     bot.setMyCommands(COMMANDS.en, "en"),
     bot.setMyCommands(COMMANDS.ky, "ky"),
   ]);
+  // The Mini App (docs/telegram-mini-app.md): the chat's menu button opens the site.
+  // Telegram takes only an https address there.
+  const menu = SITE_URL.startsWith("https://")
+    ? await bot.setChatMenuButton(MENU_BUTTON, `${SITE_URL}/`)
+    : null;
   return json(200, {
     bot: me.result.username,
     webhook: hook.ok,
     // Telegram's own words when the webhook is refused (e.g. a secret with characters it does not allow).
     ...(hook.ok ? {} : { webhook_error: hook.description }),
     commands: commands.every((c) => c.ok),
+    menu_button: menu?.ok ?? false,
+    ...(menu && !menu.ok ? { menu_button_error: menu.description } : {}),
   });
 }
 

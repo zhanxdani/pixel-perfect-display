@@ -396,6 +396,20 @@ export const ru = {
       cancelled: "Вход через Telegram отменён.",
       failed: "Не удалось войти через Telegram. Попробуйте ещё раз или войдите по email.",
       notConfigured: "Вход через Telegram пока не настроен.",
+      /** Inside the Telegram Mini App (docs/telegram-mini-app.md). */
+      miniApp: {
+        title: "Tourricon в Telegram",
+        text: "Оставляйте заявки на туры и получайте ответы организаторов прямо здесь.",
+        continueAs: "Продолжить как {name}",
+        continue: "Продолжить",
+        haveAccount: "У меня уже есть аккаунт",
+        later: "Позже",
+        termsNote: "Продолжая, вы принимаете {terms} и {privacy}.",
+        connect: "Включить уведомления",
+        connecting: "Ждём ответа Telegram…",
+        writeDenied:
+          "Telegram не дал боту разрешения писать вам. Нажмите ещё раз и выберите «Разрешить».",
+      },
       returning: "Входим через Telegram…",
       errorTitle: "Не получилось войти",
       retry: "Попробовать ещё раз",

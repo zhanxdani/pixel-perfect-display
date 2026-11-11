@@ -184,7 +184,7 @@ export function CreateTripSheet({
               />
             </Field>
           </div>
-          <div className="sticky bottom-0 border-t border-border bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="sticky bottom-0 border-t border-border bg-card p-6 pb-[max(1.5rem,var(--safe-bottom))]">
             <SubmitButton loading={action.isPending}>{t.create}</SubmitButton>
           </div>
         </form>

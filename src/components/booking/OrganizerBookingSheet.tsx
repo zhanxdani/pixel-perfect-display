@@ -272,7 +272,7 @@ function Details({
       </div>
 
       {actions.length > 0 ? (
-        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
           {error && !reasonFor ? (
             <p role="alert" className="text-[14px] text-destructive">
               {error}
