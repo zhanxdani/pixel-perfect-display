@@ -7,6 +7,10 @@
 
 Новый номер (или WhatsApp-идентификатор) — новый аккаунт; знакомый — тот же аккаунт. Из профиля WhatsApp можно привязать к уже существующему аккаунту (тем же сообщением) и отвязать.
 
+**Кнопка под флагом сборки.** Вход открыт только в сборке с `VITE_WHATSAPP_LOGIN=on` (`WHATSAPP_LOGIN_ENABLED` в `src/lib/whatsapp.ts`). Без этого кнопки «Войти через WhatsApp» и «Продолжить с WhatsApp» выглядят как обычно, с плашкой «Скоро». По нажатию они только говорят «Вход через WhatsApp — в разработке. Он появится в мобильном приложении Tourricon…», ничего не отправляя. В профиле вместо «Привязать WhatsApp» — «Привязка номера WhatsApp — в разработке». Включить — добавить `VITE_WHATSAPP_LOGIN=on` в `.env` (после шагов ниже и проверки на своём номере).
+
+**Админка → WhatsApp** (`/admin/whatsapp`, только администратор) — эти же шаги настройки для владельца, девять: сначала бесплатный вход сообщением (бизнес-аккаунт, приложение, номер, три секрета, миграция и функции, webhook, режим Live, проверка), последним и необязательным — платные коды. Ссылки на нужные страницы Meta, имена секретов, адрес webhook и ссылка на политику с кнопкой «Скопировать», отметки «Сделано» (только в этом браузере, `localStorage`). Там же живое состояние (`/health`, ничего не отправляет): отвечает ли функция и не старая ли она, заданы ли секреты входа сообщением и входа по коду, включён ли вход на сайте.
+
 | Что       | Где                                                                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Миграции  | `supabase/migrations/20261105230000_cc_whatsapp_login.sql` (код), `20261106090000_cc_whatsapp_message_login.sql` (сообщение, BSUID)                                   |
@@ -16,6 +20,7 @@
 | Профиль   | `src/components/account/WhatsAppSection.tsx` — в профиле туриста и организатора, под блоком Telegram                                                                  |
 | Тексты    | `auth.whatsapp` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; политика конфиденциальности (`src/i18n/legal/privacy.*.ts`); тексты сообщения — в `message.ts`                  |
 | Telegram  | «Новый вход через WhatsApp» — вид `whatsapp_login` в `supabase/functions/telegram-notify/templates.ts`                                                                |
+| Админка   | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/ru.ts`                                                 |
 | E2E       | `e2e/whatsapp-message.spec.ts`, `e2e/whatsapp.spec.ts`; заглушка Cloud API в `e2e/support/transitpay-mock.mjs` (`/whatsapp-api/<версия>/<id>/messages`)               |
 
 ![Шаг с сообщением на телефоне](images/whatsapp-message-mobile.png)
@@ -102,7 +107,7 @@
 1. «Не получается? Получить код по номеру» раскрывает поле номера. Номер можно ввести как угодно: `+996 555 123 456`, `0555 123 456`, `555 123 456` (последние два — как киргизский номер), `00…`. Функция приводит его к виду `+996555123456`.
 2. `POST /functions/v1/whatsapp-auth/start` `{ phone, mode: "login" | "link", intent }`. Функция делает id запроса и код (6 цифр, равновероятно), зовёт `whatsapp_code_issue()` — она проверяет лимиты и записывает в `whatsapp_auth_codes` только HMAC кода и HMAC IP.
 3. Сообщение: `POST https://graph.facebook.com/v21.0/<WHATSAPP_PHONE_NUMBER_ID>/messages`, шаблон `WHATSAPP_TEMPLATE` на языке сайта (`WHATSAPP_TEMPLATE_LANGS`, по умолчанию `ru:ru,en:en,ky:ru`), код в тексте и в кнопке «Копировать код». WhatsApp отказал — «Не удалось отправить код», в лог идёт только код ошибки Meta.
-4. Сайт показывает «Код отправлен в WhatsApp на номер +996 555 ••• 456», поле кода (`autocomplete="one-time-code"`), «Новый код — через N с», «Изменить номер», «← Войти сообщением».
+4. Сайт показывает «Код отправлен в WhatsApp на номер +996 555 ••• 456», поле кода из шести ячеек (`input-otp`, `autocomplete="one-time-code"`; шестая цифра отправляет код сама, отклонённый код очищается), «Новый код — через N с», «Изменить номер», «← Войти сообщением».
 5. `POST /functions/v1/whatsapp-auth/verify` `{ id, code }` → `whatsapp_code_check()`: неверный код — «Осталось попыток: N»; после 5 неверных код сгорает.
 6. Вход — общий с входом сообщением (`makeSession()` в `common.ts`): аккаунт по номеру, новый — через Admin API с адресом `wa<цифры>@users.tourricon.app`, `email_confirm: true`, `user_metadata: { provider: "whatsapp", initial_mode }`; заблокированный профиль — `blocked`; `whatsapp_sign_in_identity()` (на базе без новой миграции — `whatsapp_sign_in()`); `generate_link` → `token_hash`.
 7. Профиль: «Привязать WhatsApp» — тот же поток с `mode: "link"`. «Отвязать» — `unlink_whatsapp()`; отказ `whatsapp_only_login`, если это единственный способ входа (служебный адрес и нет Telegram). То же правило у Telegram: аккаунт `tg…@` может отвязать Telegram, если привязан WhatsApp, и наоборот.
@@ -128,7 +133,7 @@
    - Verify token: строка из шага 2 → **Verify and save**;
    - в Webhook fields нажать **Subscribe** у поля `messages`.
 6. **Подписать приложение на WhatsApp-аккаунт**, если сообщения не приходят: `POST https://graph.facebook.com/v21.0/<WABA_ID>/subscribed_apps` с системным токеном (Graph API Explorer или curl). WABA ID — в WhatsApp Manager.
-7. **Режим Live.** В режиме Development Meta не присылает webhook о настоящих сообщениях. Переключить приложение в Live (вверху панели); для этого нужна ссылка на политику конфиденциальности: `https://tourricon.app/privacy`.
+7. **Режим Live.** В режиме Development Meta не присылает webhook о настоящих сообщениях. Переключить приложение в Live (вверху панели); для этого нужна ссылка на политику конфиденциальности: `https://tourricon.com/privacy`.
 8. **Проверка.** `GET https://<проект>.supabase.co/functions/v1/whatsapp-auth/health` → `{"ok":true,"configured":…,"message_login":true,"code_login":…}`. Затем на `/login` со своего телефона: «Войти через WhatsApp» → «Открыть WhatsApp» → «Отправить» → у сообщения появляются синие галочки, ответа нет → сайт входит → в базе строка `consumed`: `select mode, status, refuse_reason, created_at, confirmed_at, consumed_at from public.whatsapp_login_requests order by created_at desc limit 20;`.
 
 ### Вход по коду
@@ -154,4 +159,5 @@
 - `supabase/tests/cc_whatsapp_test.sql` — платный поток, как раньше.
 - `e2e/whatsapp-message.spec.ts` (подписанный поддельный webhook к локальной функции): рукопожатие и `/health`; телефон 390 px — новый номер → «Открыть WhatsApp» → аккаунт и «Расскажите о себе», тот же номер с отредактированным текстом → тот же аккаунт и уведомление в Telegram, новичок только с BSUID, номер + BSUID; неверная подпись → `401`; компьютер — QR, WhatsApp Web, копирование, просроченный код и новый; администратор отклонён; ссылка на вход по коду и обратно; привязка в профиле с отказом чужого номера; заглушка Cloud API не получила ни одного исходящего сообщения, кроме «прочитано».
 - `e2e/whatsapp.spec.ts` — платный поток.
+- В e2e вход по умолчанию включён (`run.sh`: `E2E_WHATSAPP_LOGIN=on`), чтобы проверялся весь поток. `E2E_WHATSAPP_LOGIN=off ./run.sh whatsapp.spec.ts` запускает сайт как сейчас в продакшне: тест заглушки (кнопки входа и регистрации, профиль, ни одного сообщения). Тест страницы `/admin/whatsapp` (шаги, состояние, отметки после перезагрузки) идёт в обоих режимах.
 - Функция прогоняется в Node (стенд e2e исполняет её без Deno), без `npm:`-зависимостей.

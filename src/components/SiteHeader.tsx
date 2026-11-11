@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
@@ -12,7 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { TABS, activeTabIndex, isTabRoot, tabTo } from "@/components/app-shell/tabs";
+import { isTabRoot } from "@/components/app-shell/tabs";
+import { useGoBack } from "@/components/app-shell/useGoBack";
 import { Logo } from "@/components/Logo";
 import { EmailConfirmBanner } from "@/components/auth/EmailConfirmBanner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { NotificationsBell } from "@/components/social/Notifications";
 import { isHomePath, routeTo, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
@@ -32,6 +34,7 @@ import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
+import { useMiniApp } from "@/lib/tma";
 import { cn, nameInitials } from "@/lib/utils";
 
 // Every link in the page's language.
@@ -78,38 +81,33 @@ function useDocumentTitle() {
 /**
  * Phones, signed in, below the tab pages: a back arrow and the screen title
  * («Тур — 18 500 сом | Tourricon» → «Тур»). Back goes back in the app, or to
- * the page's tab when the page was opened directly.
+ * the page's tab when the page was opened directly (useGoBack). Inside
+ * Telegram the arrow is Telegram's own, in its top bar
+ * (docs/telegram-mini-app.md): here only the title stays.
  */
 function BackTitle({ inverted }: { inverted: boolean }) {
-  const router = useRouter();
-  const navigate = useNavigate();
-  const lang = useLang();
   const t = useT();
-  const { profile } = useAuth();
   const path = stripLang(useRouterState({ select: (s) => s.location.pathname }));
   const documentTitle = useDocumentTitle();
   const title = screenTitles(t)[path] ?? documentTitle.split(/\s[—|]\s/)[0] ?? "";
-
-  const back = () => {
-    if (router.history.canGoBack()) return router.history.back();
-    const tabs = TABS[shownMode(profile)];
-    const tab = tabs[activeTabIndex(tabs, path)];
-    void navigate({ to: tabTo(lang, tab?.path ?? "/") });
-  };
+  const back = useGoBack();
+  const inTelegram = useMiniApp().ready;
 
   return (
     <div className="flex min-w-0 items-center gap-1 md:hidden">
-      <button
-        type="button"
-        aria-label={t.appShell.back}
-        onClick={back}
-        className={cn(
-          "-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150",
-          inverted ? "text-primary-foreground" : "text-foreground hover:bg-secondary",
-        )}
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
+      {inTelegram ? null : (
+        <button
+          type="button"
+          aria-label={t.appShell.back}
+          onClick={back}
+          className={cn(
+            "-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150",
+            inverted ? "text-primary-foreground" : "text-foreground hover:bg-secondary",
+          )}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+      )}
       <span
         className={cn(
           "truncate text-[17px] font-semibold",
@@ -165,10 +163,12 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-200",
+        // Only colours animate: a transition on the border width or the blur
+        // re-lays out the page on every scroll of the home page.
+        "fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-200",
         transparent
-          ? "bg-transparent"
-          : "border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+          ? "border-transparent bg-transparent"
+          : "border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
       )}
     >
       <EmailConfirmBanner />
@@ -185,6 +185,10 @@ export function SiteHeader() {
       >
         <div className="flex min-w-0 items-center gap-6 lg:gap-10">
           {nested ? <BackTitle inverted={transparent} /> : null}
+          {/* Phones, tab pages: the bell on the left — the logo is in the middle. */}
+          {user && mode === "tourist" && !nested ? (
+            <NotificationsBell inverted={transparent} className="md:hidden" />
+          ) : null}
           {!loading && !user ? (
             <button
               type="button"
@@ -229,6 +233,13 @@ export function SiteHeader() {
         {nested ? null : <Logo inverted={transparent} className="justify-self-center md:hidden" />}
 
         <div className="flex items-center justify-end gap-2">
+          {/* Friends and trips (docs/social.md): the traveller's bell, after sign-in only. */}
+          {user && mode === "tourist" ? (
+            <NotificationsBell
+              inverted={transparent}
+              {...(nested ? {} : { className: "hidden md:inline-flex" })}
+            />
+          ) : null}
           <LanguageSwitch inverted={transparent} />
           {loading ? (
             <span className="hidden h-10 w-10 md:inline-block" aria-hidden />
@@ -283,7 +294,7 @@ export function SiteHeader() {
       </div>
 
       {open ? (
-        <div className="border-t border-border bg-card md:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
             {links
               .filter((link) => !("services" in link))
@@ -476,7 +487,7 @@ function ServicesMenu({ transparent }: { transparent: boolean }) {
 
 function modeButtonClass(transparent: boolean) {
   return cn(
-    "mr-2 hidden rounded-[12px] px-3 py-2 text-[15px] font-semibold transition-colors duration-150 md:inline-flex",
+    "mr-2 hidden rounded-[12px] px-3 py-2 text-[15px] font-semibold transition-colors duration-150 lg:inline-flex",
     transparent
       ? "text-primary-foreground hover:bg-primary-foreground/10"
       : "text-foreground hover:bg-secondary",

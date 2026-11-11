@@ -97,7 +97,9 @@ export function TourReviews({
                     {r.text ? (
                       <p
                         lang={r.language}
-                        className="mt-3 whitespace-pre-line text-[15px] text-foreground"
+                        // Arabic and Hebrew reviews (Umrah tours) read right to left.
+                        dir="auto"
+                        className="mt-3 wrap-anywhere whitespace-pre-line text-[15px] text-foreground"
                       >
                         {r.text}
                       </p>
@@ -111,7 +113,10 @@ export function TourReviews({
                     {r.organizer_reply ? (
                       <div className="mt-4 rounded-[12px] bg-secondary px-4 py-3">
                         <p className="text-[13px] font-semibold text-primary">{t.reply}</p>
-                        <p className="mt-1 whitespace-pre-line text-[15px] text-foreground">
+                        <p
+                          dir="auto"
+                          className="mt-1 wrap-anywhere whitespace-pre-line text-[15px] text-foreground"
+                        >
                           {r.organizer_reply}
                         </p>
                       </div>

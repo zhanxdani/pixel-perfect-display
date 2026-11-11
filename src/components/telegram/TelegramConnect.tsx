@@ -5,6 +5,7 @@ import { FormAlert } from "@/components/auth/AuthForm";
 import { TelegramGuideDialog } from "@/components/telegram/TelegramGuideDialog";
 import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { miniAppOpenLink, miniAppRequestWriteAccess, useMiniApp } from "@/lib/tma";
 import {
   startTelegramSignIn,
   telegramConnected,
@@ -19,6 +20,10 @@ import {
  * and press Start). Polls the status while the person is away at Telegram
  * and turns green when the bot can write. Used by the profile page, the
  * organizer's onboarding and the «Подключите Telegram» window.
+ *
+ * Inside the Telegram Mini App (docs/telegram-mini-app.md) it is one button:
+ * the account gets this Telegram on the spot, and Telegram itself asks «let
+ * the bot write to you?» — no trip to the chat, no Start.
  */
 export function TelegramConnect({
   returnTo,
@@ -37,6 +42,9 @@ export function TelegramConnect({
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const inTelegram = useMiniApp().active;
+  const mini = dict.auth.telegram.miniApp;
   const guide = dict.auth.telegram.guide;
   const status = useMyTelegramStatus(waiting);
   const token = useCreateTelegramLinkToken();
@@ -51,6 +59,10 @@ export function TelegramConnect({
     setError(null);
     const result = await startTelegramSignIn({ link: true, lang, redirect: returnTo });
     if (result.status === "redirected") return;
+    if (result.status === "linked") {
+      await status.refetch();
+      return;
+    }
     setError(
       result.status === "not_configured"
         ? dict.auth.telegram.notConfigured
@@ -67,9 +79,39 @@ export function TelegramConnect({
     try {
       const value = await token.mutateAsync();
       setWaiting(true);
-      window.open(telegramStartLink(s.bot_username, value), "_blank", "noopener");
+      const url = telegramStartLink(s.bot_username, value);
+      if (!miniAppOpenLink(url)) window.open(url, "_blank", "noopener");
     } catch {
       setError(dict.auth.errors.generic);
+    }
+  };
+
+  /** Inside Telegram: link this Telegram, then Telegram's own «let the bot write?». */
+  const connectHere = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const linked = await startTelegramSignIn({ link: true, lang, redirect: returnTo });
+      // Another account's Telegram: the browser is on its way to the page that says so.
+      if (linked.status === "redirected") return;
+      if (linked.status !== "linked") {
+        setError(
+          linked.status === "not_configured"
+            ? dict.auth.telegram.notConfigured
+            : dict.auth.telegram.failed,
+        );
+        return;
+      }
+      // The bot may write already (the person opened the app from its chat): done.
+      const fresh = await status.refetch();
+      if (telegramConnected(fresh.data)) return;
+      setWaiting(true);
+      if (!(await miniAppRequestWriteAccess())) {
+        setWaiting(false);
+        setError(mini.writeDenied);
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -115,7 +157,18 @@ export function TelegramConnect({
             <p className="text-[15px] text-muted-foreground">{t.notLinked}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            {!s?.linked ? (
+            {inTelegram ? (
+              <button
+                type="button"
+                onClick={() => void connectHere()}
+                disabled={busy}
+                className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <TelegramLogo />}
+                {mini.connect}
+              </button>
+            ) : null}
+            {!s?.linked && !inTelegram ? (
               <button
                 type="button"
                 onClick={() => void link()}
@@ -132,7 +185,14 @@ export function TelegramConnect({
               type="button"
               onClick={() => void openBot()}
               disabled={token.isPending}
-              className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}
+              className={cn(
+                button,
+                inTelegram
+                  ? "border border-border bg-card text-foreground hover:bg-secondary"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90",
+                // Inside Telegram the chat is the fallback, once the account has this Telegram.
+                inTelegram && !s?.linked && "hidden",
+              )}
             >
               {token.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -145,7 +205,7 @@ export function TelegramConnect({
           {waiting ? (
             <p className="flex items-center gap-2 text-[14px] text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {t.waiting}
+              {inTelegram ? mini.connecting : t.waiting}
             </p>
           ) : null}
         </>

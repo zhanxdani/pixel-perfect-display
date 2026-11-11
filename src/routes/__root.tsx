@@ -28,6 +28,7 @@ import {
 } from "@/i18n";
 import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
+import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
@@ -35,6 +36,7 @@ import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 import { currentPathname, notFoundHead } from "@/lib/seo";
+import { startDemoOverlay } from "@/demo";
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
@@ -166,11 +168,13 @@ function RootShell({ children }: { children: ReactNode }) {
         .join(","),
   });
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
-        <meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#16191C" media="(prefers-color-scheme: dark)" />
+        {/* The site has one light look (docs/app-shell.md), so the browser's bar is
+            light on every phone: a dark bar over the white header read as a mismatch. */}
+        <meta name="theme-color" content="#FAFAF7" />
+        <meta name="color-scheme" content="only light" />
         {VERIFICATION.map(([name, content]) => (
           <meta key={name} name={name} content={content.trim()} />
         ))}
@@ -201,6 +205,8 @@ function RootComponent() {
   useEffect(() => startPwa(), []);
   // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).
   useEffect(() => startPostHog(), []);
+  // Demo overlay «AI Agents Building» (src/demo): dev only, ?demo=1 or Shift+D.
+  useEffect(() => startDemoOverlay(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -233,6 +239,8 @@ function RootComponent() {
         <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />
+        {/* Inside Telegram only (docs/telegram-mini-app.md). */}
+        <TelegramMiniApp />
       </AuthProvider>
     </QueryClientProvider>
   );

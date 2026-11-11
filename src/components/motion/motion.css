@@ -72,11 +72,13 @@
   white-space: nowrap;
   box-shadow: none;
   transition:
-    color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    color 220ms var(--ease-out),
+    border-color 220ms var(--ease-out);
 }
-.home-tab:hover {
-  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+@media (hover: hover) and (pointer: fine) {
+  .home-tab:hover {
+    border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+  }
 }
 .home-tab[data-state="active"] {
   border-color: transparent;
@@ -99,8 +101,8 @@
   box-shadow: 0 4px 12px rgb(15 110 116 / 0.3);
   pointer-events: none;
   transition:
-    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform 220ms var(--ease-out),
+    width 220ms var(--ease-out);
 }
 /* Before the sliding pill is measured (the server's HTML), the chosen tab is solid itself. */
 .home-tabs-list[data-pill="pending"] .home-tab[data-state="active"] {
@@ -113,21 +115,17 @@
   }
 }
 
-/* ---- Switching tabs: the old cards fade (120 ms), then the new ones come in
-   from the side of the move (220 ms, the first four 30 ms apart). ---- */
+/* ---- Switching tabs: the panels swap at once and the new one crossfades in,
+   nudged 8 px from the side of the move, 180 ms, one piece (no stagger, no
+   empty gap between the old cards and the new). ---- */
 
-.home-tab-panel[data-phase="out"] {
-  opacity: 0;
-  transition: opacity 120ms ease-out;
-}
-.home-tab-panel[data-phase="in"] :is(.carousel-card, .tab-item) {
-  animation: home-tab-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(min(var(--reveal-i, 0), 3) * 30ms);
+.home-tab-panel[data-phase="in"] {
+  animation: home-tab-in 180ms var(--ease-out) both;
 }
 @keyframes home-tab-in {
   from {
     opacity: 0;
-    transform: translate3d(var(--tab-dx, 16px), 0, 0);
+    transform: translate3d(var(--tab-dx, 8px), 0, 0);
   }
 }
 
@@ -146,8 +144,9 @@
   overflow: hidden;
 }
 .home-more[data-open="true"] .home-more-item {
-  animation: home-more-in 280ms ease-out both;
-  animation-delay: calc(var(--more-i, 0) * 60ms);
+  animation: home-more-in 280ms var(--ease-out) both;
+  /* Capped: with twelve tiles the last one still arrives within 440 ms. */
+  animation-delay: calc(min(var(--more-i, 0), 4) * 40ms);
 }
 @keyframes home-more-in {
   from {
@@ -209,11 +208,7 @@
   .home-more {
     transition: none;
   }
-  .home-tab-panel[data-phase] {
-    opacity: 1;
-    transition: none;
-  }
-  .home-tab-panel[data-phase] :is(.carousel-card, .tab-item),
+  .home-tab-panel[data-phase],
   .home-more .home-more-item {
     animation: none;
   }

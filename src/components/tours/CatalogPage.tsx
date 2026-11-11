@@ -298,7 +298,7 @@ export function CatalogPage({
           <div className="overflow-y-auto overscroll-contain px-5 pb-4 pt-4">
             <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
           </div>
-          <div className="border-t border-border px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">
+          <div className="border-t border-border px-5 pb-[calc(16px+var(--safe-bottom))] pt-3">
             <button
               type="button"
               onClick={() => {
@@ -369,7 +369,7 @@ function SortSelect({
 }) {
   const t = useT().catalog;
   return (
-    <label className="relative inline-flex h-9 max-w-[min(42vw,240px)] items-center rounded-full border border-border bg-card pl-3 pr-3 text-[13.5px] font-semibold text-foreground focus-within:border-primary hover:border-primary/50">
+    <label className="relative inline-flex h-9 max-w-[min(42vw,240px)] items-center rounded-full border border-border bg-card pl-3 pr-3 text-[14px] font-semibold text-foreground focus-within:border-primary hover:border-primary/50">
       <span className="sr-only">{t.sort}</span>
       <ArrowUpDown aria-hidden className="mr-1.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <select
@@ -457,7 +457,15 @@ function Results({
       )}
     >
       {visible.map((tour, i) => (
-        <li key={tour.id}>
+        // Every tour stays in the HTML (search engines read the catalog), but the
+        // browser lays out and paints the cards past the second screen only as
+        // they come near: a long list no longer costs the first paint.
+        <li
+          key={tour.id}
+          className={
+            i >= 24 ? "[content-visibility:auto] [contain-intrinsic-size:auto_400px]" : undefined
+          }
+        >
           <TourCatalogCard
             tour={tour}
             phone={phone}
@@ -697,8 +705,9 @@ function PhoneBar({
   return createPortal(
     <div
       data-catalog-bar
-      className="fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-[var(--shadow-card-hover)] lg:hidden"
-      style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
+      // Never wider than the screen (the Kyrgyz labels at 320 px): the count hides first.
+      className="fixed left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-[var(--shadow-card-hover)] lg:hidden"
+      style={{ bottom: "max(var(--tabbar-offset), calc(12px + var(--safe-bottom)))" }}
     >
       <button
         type="button"
@@ -722,7 +731,9 @@ function PhoneBar({
           <>
             <List className="h-[18px] w-[18px]" />
             {t.showList}
-            <span className="font-semibold opacity-80">{count(lang, total, UNITS.tour)}</span>
+            <span className="font-semibold opacity-80 max-[379px]:hidden">
+              {count(lang, total, UNITS.tour)}
+            </span>
           </>
         ) : (
           <>

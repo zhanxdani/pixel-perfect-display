@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { LikeButton } from "@/components/tours/LikeButton";
+import { TourFriendsPill } from "@/components/social/SocialBits";
 import { TourGallery } from "@/components/tours/TourGallery";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { EsimSuggestion, WorldDetails, WorldPlaceLine } from "@/components/world/WorldDetails";
@@ -115,8 +116,20 @@ export function TourView({
               <span />
             )}
             {/* 👍 (docs/top-picks.md, «👍 и Популярное»): only a tour on the site. */}
-            {t.status === "published" ? <LikeButton tourId={t.id} /> : null}
+            {t.status === "published" ? (
+              <LikeButton
+                tourId={t.id}
+                tour={{
+                  id: t.id,
+                  title: t.title,
+                  min_participants: t.min_participants,
+                  max_participants: t.max_participants,
+                }}
+              />
+            ) : null}
           </div>
+          {/* Friends who want to go here too (docs/social.md). */}
+          {t.status === "published" ? <TourFriendsPill tourId={t.id} className="mt-3" /> : null}
 
           <dl className="mt-6 grid grid-cols-2 gap-4 rounded-[16px] border border-border bg-card p-5 sm:grid-cols-3">
             {facts.map((f) => (
@@ -132,7 +145,7 @@ export function TourView({
             <p className="mt-8 text-[18px] text-foreground">{t.short_description}</p>
           ) : null}
           {t.description ? (
-            <p className="mt-4 whitespace-pre-line text-[16px] text-muted-foreground">
+            <p className="mt-4 wrap-anywhere whitespace-pre-line text-[16px] text-muted-foreground">
               {t.description}
             </p>
           ) : null}
@@ -162,7 +175,7 @@ export function TourView({
                       <p className="mt-0.5 text-[17px] font-bold text-foreground">{d.title}</p>
                     ) : null}
                     {d.description ? (
-                      <p className="mt-1 whitespace-pre-line text-[15px] text-muted-foreground">
+                      <p className="mt-1 wrap-anywhere whitespace-pre-line text-[15px] text-muted-foreground">
                         {d.description}
                       </p>
                     ) : null}
@@ -173,7 +186,7 @@ export function TourView({
           ) : null}
 
           {t.included.length || t.not_included.length || t.what_to_bring.length ? (
-            <section className="mt-10 grid gap-6 sm:grid-cols-2">
+            <section className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
               <List title={tp.included} items={t.included} icon={Check} tone="text-success" />
               <List
                 title={tp.notIncluded}
@@ -193,7 +206,7 @@ export function TourView({
           {t.requirements ? (
             <section className="mt-10">
               <h2 className="h3-display text-foreground">{tp.requirements}</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] text-muted-foreground">
+              <p className="mt-2 wrap-anywhere whitespace-pre-line text-[15px] text-muted-foreground">
                 {t.requirements}
               </p>
             </section>

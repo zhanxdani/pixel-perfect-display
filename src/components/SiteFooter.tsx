@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
@@ -39,6 +40,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
       links: [
         { to: routeTo(lang, "/about"), label: t.footer.links.aboutUs },
         { to: routeTo(lang, "/partners"), label: t.footer.links.partners },
+        { to: routeTo(lang, "/investors"), label: t.footer.links.investors },
         {
           to: routeTo(lang, "/about"),
           label: t.footer.links.contacts,
@@ -82,7 +84,9 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-8 text-[14px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>{t.footer.copyright}</p>
+          <p>
+            {t.footer.copyright} <AgentsCredit />
+          </p>
           <div className="flex flex-wrap gap-x-6">
             <Link
               to={routeTo(lang, "/terms")}

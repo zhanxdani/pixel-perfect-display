@@ -1,5 +1,6 @@
 -- The part of a Supabase database the migrations and the app rely on:
--- API roles, auth.users with auth.uid(), and storage.objects.
+-- API roles, auth.users with auth.uid(), storage.objects, and the default
+-- privileges new objects in public get.
 -- Only for the local e2e database, never for a real project.
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -54,4 +55,13 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to service_role;
+-- The default privileges of Supabase (Lovable Cloud), as pg_default_acl shows
+-- them on the project: every table, function and sequence a migration creates
+-- in public is granted in full to the API roles, anon included. A migration
+-- that wants less has to revoke it. Without these lines the local database
+-- hid a missing revoke: column grants looked enforced here while the project
+-- still had the table-wide ones (20261106200000_cc_grants_hardening.sql).
+-- They apply to objects of the role that runs the migrations, as on the project.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

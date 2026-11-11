@@ -40,7 +40,14 @@ export E2E_LOGS="$LOGS"
 export PGOPTIONS="-c client_min_messages=warning"
 
 pids=()
-cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
+# The app runs under npx: killing the subshell leaves vite behind, so it is
+# stopped by its command line too (an earlier run's vite would otherwise keep
+# the port and serve this run with that run's settings).
+APP_CMD="vite dev --host 127.0.0.1 --port ${E2E_APP_PORT:-5188}"
+cleanup() {
+  for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
+  pkill -f "$APP_CMD" 2>/dev/null || true
+}
 trap cleanup EXIT
 
 echo "→ database ${DB_NAME}"
@@ -71,9 +78,15 @@ PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POO
   $POSTGREST_BIN > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
 node support/transitpay-mock.mjs > "$LOGS/transitpay.log" 2>&1 & pids+=($!)
 node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
+# Signing in with WhatsApp (docs/whatsapp.md): on by default here, so its flow is
+# tested; E2E_WHATSAPP_LOGIN=off runs the site as it is now in production — the
+# «in development» stub (e2e/whatsapp.spec.ts runs the tests of the mode it gets).
+export E2E_WHATSAPP_LOGIN="${E2E_WHATSAPP_LOGIN:-on}"
+pkill -f "$APP_CMD" 2>/dev/null || true
 (cd "$ROOT" && \
   VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
   VITE_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
+  VITE_WHATSAPP_LOGIN="$E2E_WHATSAPP_LOGIN" \
   npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
 
 wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }

@@ -7,7 +7,13 @@
 // WhatsApp» (whatsapp_login, docs/whatsapp.md): the person learns of a sign-in
 // by a message, which nobody could ask them to confirm; a button to the profile.
 
-import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+import {
+  appButton,
+  escapeHtml,
+  type InlineButton,
+  type InlineKeyboard,
+} from "../_shared/telegram-api.ts";
+import { groupFact, type BookingGroup } from "./social.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -47,6 +53,8 @@ export type TelegramJob = {
     tour_id?: string;
     fields?: string[];
     note?: string | null;
+    /** A booking of a group trip (docs/social.md): first names, no contacts. */
+    group?: BookingGroup;
   };
 };
 
@@ -286,7 +294,7 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
         ? {
             reply_markup: {
               inline_keyboard: [
-                [{ text: t.openTour, url: urls.organizerTour(job.site_url, d.tour_id) }],
+                [appButton(t.openTour, urls.organizerTour(job.site_url, d.tour_id))],
               ],
             },
           }
@@ -301,7 +309,8 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
     `${t.people}: ${e(d.participants ?? 1)}`,
   ];
   let head: string;
-  let button: { text: string; url: string };
+  // A page of the site: opened as the Mini App, inside Telegram (docs/telegram-mini-app.md).
+  let button: InlineButton;
   let keyboardRows: InlineKeyboard["inline_keyboard"] = [];
   switch (job.kind) {
     case "booking_new": {
@@ -312,7 +321,10 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
         .map((v) => e(v as string))
         .join(", ");
       if (contacts) facts.push(`${t.tourist_contacts}: ${contacts}`);
-      button = { text: t.open, url: urls.organizerBookings(job.site_url) };
+      // «Группа друзей»: one request for everyone, the members' first names.
+      const group = groupFact(d.group, lang);
+      if (group) facts.push(group);
+      button = appButton(t.open, urls.organizerBookings(job.site_url));
       if (job.booking_id) {
         keyboardRows = [
           [
@@ -334,28 +346,28 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
         .map((v) => e(v as string))
         .join(", ");
       if (contacts) facts.push(`${t.contacts}: ${contacts}`);
-      button = { text: t.myTrips, url: urls.myTrips(job.site_url, lang) };
+      button = appButton(t.myTrips, urls.myTrips(job.site_url, lang));
       break;
     }
     case "booking_rejected":
       head = t.booking_rejected(org, tour);
       if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
-      button = { text: t.tours, url: urls.tours(job.site_url, lang) };
+      button = appButton(t.tours, urls.tours(job.site_url, lang));
       break;
     case "booking_cancelled_by_tourist":
       head = t.booking_cancelled_by_tourist(tourist, tour);
       if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
-      button = { text: t.open, url: urls.organizerBookings(job.site_url) };
+      button = appButton(t.open, urls.organizerBookings(job.site_url));
       break;
     case "booking_cancelled_by_organizer":
       head = t.booking_cancelled_by_organizer(org, tour);
       if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
-      button = { text: t.tours, url: urls.tours(job.site_url, lang) };
+      button = appButton(t.tours, urls.tours(job.site_url, lang));
       break;
     case "booking_completed":
     default:
       head = t.booking_completed(org, tour);
-      button = { text: t.review, url: urls.completed(job.site_url, lang) };
+      button = appButton(t.review, urls.completed(job.site_url, lang));
       break;
   }
   keyboardRows.push([button]);

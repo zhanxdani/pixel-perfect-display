@@ -69,10 +69,17 @@ export function trail(lang: SiteLang, last?: { name: string; path: string }) {
 /* ---------------- Pages without a slug ---------------- */
 
 export type StaticPage =
-  "home" | "tours" | "about" | "forOrganizers" | "partners" | "contests" | "tutorials";
+  | "home"
+  | "tours"
+  | "about"
+  | "forOrganizers"
+  | "investors"
+  | "partners"
+  | "contests"
+  | "tutorials";
 
 /**
- * head() of the home page, the catalog, «О проекте», «Организаторам» and
+ * head() of the home page, the catalog, «О проекте», «Организаторам», «Инвесторам» and
  * the partners and contests lists: the search title and description of the
  * page in its language (seo.pages in the dictionaries), all languages in
  * hreflang, and structured data when given.

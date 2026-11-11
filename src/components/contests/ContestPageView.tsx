@@ -284,7 +284,7 @@ export function RulesDialog({
   const t = useT().contests;
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[85vh] max-w-[640px] overflow-y-auto rounded-[16px]">
+      <DialogContent className="max-h-[85dvh] max-w-[640px] overflow-y-auto rounded-[16px]">
         <DialogHeader className="text-left">
           <DialogTitle className="text-[20px]">{t.rulesTitle}</DialogTitle>
           <DialogDescription className="sr-only">{t.rulesTitle}</DialogDescription>
@@ -416,7 +416,7 @@ function Winners({ winners, slug }: { winners: ContestEntry[]; slug: string }) {
         {first ? (
           <WinnerCard entry={first} slug={slug} label={t.place.replace("{n}", "1")} large />
         ) : null}
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-1">
           {rest.map((w) => (
             <WinnerCard
               key={w.id}

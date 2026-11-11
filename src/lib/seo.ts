@@ -16,21 +16,22 @@ export const INDEX_DEMO_CONTENT = false;
 
 /**
  * The site's origin for absolute links: canonical, hreflang, og:url and
- * og:image (messengers need absolute ones), JSON-LD, sitemaps. SITE_URL (or
- * VITE_SITE_URL) wins when set; the production site under any of its names
- * is always PRODUCTION_ORIGIN; previews and localhost use their own origin.
+ * og:image (messengers need absolute ones), JSON-LD, sitemaps. The
+ * production site under any of its names is always PRODUCTION_ORIGIN — a
+ * setting left from another address does not move it; elsewhere SITE_URL (or
+ * VITE_SITE_URL) when set, and previews and localhost their own origin.
  */
 export const siteOrigin = createIsomorphicFn()
   .server(() => {
-    const configured = process.env["SITE_URL"] || process.env["VITE_SITE_URL"];
-    if (configured) return configured.replace(/\/+$/, "");
     const url = getRequestUrl({ xForwardedHost: true, xForwardedProto: true });
-    return isProductionHost(url.hostname) ? PRODUCTION_ORIGIN : url.origin;
+    if (isProductionHost(url.hostname)) return PRODUCTION_ORIGIN;
+    const configured = process.env["SITE_URL"] || process.env["VITE_SITE_URL"];
+    return configured ? configured.replace(/\/+$/, "") : url.origin;
   })
   .client(() => {
+    if (isProductionHost(window.location.hostname)) return PRODUCTION_ORIGIN;
     const configured = import.meta.env["VITE_SITE_URL"] as string | undefined;
-    if (configured) return configured.replace(/\/+$/, "");
-    return isProductionHost(window.location.hostname) ? PRODUCTION_ORIGIN : window.location.origin;
+    return configured ? configured.replace(/\/+$/, "") : window.location.origin;
   });
 
 /** The path being rendered: the request's on the server, the address bar's in the browser. */

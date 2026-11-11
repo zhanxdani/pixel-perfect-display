@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import type { OrganizerGroup } from "@/lib/social";
 import {
   CalendarDays,
   Check,
@@ -48,10 +49,13 @@ const dateTime = new Intl.DateTimeFormat("ru-RU", {
 
 export function OrganizerBookingSheet({
   booking: b,
+  group = null,
   organizerName,
   onClose,
 }: {
   booking: OrganizerBooking | null;
+  /** A booking of a group trip (docs/social.md): first names, no contacts. */
+  group?: OrganizerGroup | null;
   organizerName: string;
   onClose: () => void;
 }) {
@@ -61,7 +65,7 @@ export function OrganizerBookingSheet({
         side="right"
         className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-[480px]"
       >
-        {b ? <Details key={b.id} booking={b} organizerName={organizerName} /> : null}
+        {b ? <Details key={b.id} booking={b} group={group} organizerName={organizerName} /> : null}
       </SheetContent>
     </Sheet>
   );
@@ -69,9 +73,11 @@ export function OrganizerBookingSheet({
 
 function Details({
   booking: b,
+  group,
   organizerName,
 }: {
   booking: OrganizerBooking;
+  group: OrganizerGroup | null;
   organizerName: string;
 }) {
   const change = useChangeBookingStatus();
@@ -150,6 +156,27 @@ function Details({
             }
           />
         </dl>
+
+        {group ? (
+          <section
+            className="flex flex-col gap-1.5 rounded-[12px] bg-secondary p-4"
+            data-testid="organizer-group"
+          >
+            <h3 className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary">
+              <Users className="h-4 w-4" />
+              {group.supplement
+                ? `${o.groupSupplement} · ${t.people.replace("{count}", String(b.participants_count))}`
+                : o.group.replace("{count}", String(b.participants_count))}
+            </h3>
+            <p className="text-[15px] font-semibold text-foreground">
+              {group.names.join(", ")}
+              {group.without_account > 0
+                ? ` ${o.groupWithout.replace("{count}", String(group.without_account))}`
+                : ""}
+            </p>
+            <p className="text-[13px] text-muted-foreground">{o.groupNote}</p>
+          </section>
+        ) : null}
 
         {b.comment ? (
           <section>
@@ -245,7 +272,7 @@ function Details({
       </div>
 
       {actions.length > 0 ? (
-        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6">
+        <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
           {error && !reasonFor ? (
             <p role="alert" className="text-[14px] text-destructive">
               {error}

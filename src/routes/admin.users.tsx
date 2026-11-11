@@ -21,6 +21,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
+import { ProfileReports } from "@/components/admin/ProfileReports";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   AlertDialog,
@@ -112,6 +113,8 @@ function UsersPage() {
   return (
     <div>
       <AdminPageHeader title={t.title} count={users.data?.total} />
+      {/* Reports about traveller profiles (docs/social.md). */}
+      <ProfileReports onFind={(q) => set({ q })} />
 
       <FilterBar>
         <SearchField

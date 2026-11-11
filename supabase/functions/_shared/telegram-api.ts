@@ -6,9 +6,26 @@ export type TelegramResult<T = unknown> =
   | { ok: true; result: T }
   | { ok: false; error_code: number; description: string; retry_after?: number };
 
-export type InlineKeyboard = {
-  inline_keyboard: { text: string; callback_data?: string; url?: string }[][];
+export type InlineButton = {
+  text: string;
+  callback_data?: string;
+  url?: string;
+  /** Opens the address as the Mini App, inside Telegram (docs/telegram-mini-app.md). */
+  web_app?: { url: string };
 };
+
+export type InlineKeyboard = {
+  inline_keyboard: InlineButton[][];
+};
+
+/**
+ * A button to a page of the site. In a private chat it opens the page as the
+ * Mini App: inside Telegram and already signed in. Telegram takes only https
+ * addresses there, so anything else (a local stand) stays an ordinary link.
+ */
+export function appButton(text: string, url: string): InlineButton {
+  return url.startsWith("https://") ? { text, web_app: { url } } : { text, url };
+}
 
 export function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -85,6 +102,11 @@ export function telegramApi(token: string, baseUrl = "https://api.telegram.org")
       }),
     setMyCommands: (commands: { command: string; description: string }[], languageCode?: string) =>
       call("setMyCommands", { commands, ...(languageCode ? { language_code: languageCode } : {}) }),
+    /** The button left of the message field in every private chat: opens the Mini App. */
+    setChatMenuButton: (text: string, url: string) =>
+      call("setChatMenuButton", {
+        menu_button: { type: "web_app", text, web_app: { url } },
+      }),
   };
 }
 

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { clearOAuthIntent, signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
+import { useMiniApp } from "@/lib/tma";
 
 /** «Войти через Google» with an «или» divider below it. */
 export function GoogleButton({
@@ -22,6 +23,9 @@ export function GoogleButton({
   const lang = useLang();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Google refuses to sign people in inside another app's window, Telegram's
+  // included (docs/telegram-mini-app.md): there the button would only fail.
+  const inTelegram = useMiniApp().active;
 
   const onClick = async () => {
     setError(null);
@@ -43,7 +47,7 @@ export function GoogleButton({
 
   return (
     <div className={cn("flex flex-col gap-5", className)}>
-      <div className="flex flex-col gap-2">
+      <div className={cn("flex flex-col gap-2", inTelegram && "hidden")}>
         <button
           type="button"
           onClick={() => void onClick()}

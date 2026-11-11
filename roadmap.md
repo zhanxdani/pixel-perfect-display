@@ -1,3 +1,10 @@
+# Social rollout
+
+- [x] Prerequisite `20261105210000_cc_tour_likes.sql` already applied.
+- [x] Apply `20261106120000_cc_social.sql` verbatim (commit 96478b3) in three consecutive parts: 0035_cc_social_part1 + 0036_cc_social_part2 + 0037_cc_social_part3; their concatenation is byte-identical to the original (SHA-256 match). Types regenerated.
+- [x] Redeploy telegram-notify, booking-emails, telegram-webhook.
+- [x] Pressed the admin bot setup button once («Настроить заново»): `{"bot":"TourriconBot","webhook":true,"commands":true}`.
+
 # eSIM setup
 
 - [x] Apply the eSIM migration: tables — 0020 + 0021; functions — 0022_cc_esim_functions.sql (identical to the original, which is removed). Supabase types updated.
@@ -38,3 +45,7 @@
 - [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
 - [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
 - [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.
+
+# Hero: still category rows, the most viewed first (docs/living-home.md)
+
+- [ ] Apply `supabase/migrations/20261107180000_cc_hero_rows_views.sql` verbatim (get_hero_data: `views_30d` per category and the order by it); Publish. Until it is applied the rows keep the admin's order and `views_30d` is missing from the response — the page does not need it.

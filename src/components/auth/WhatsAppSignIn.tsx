@@ -1,7 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { accountPath } from "@/components/account/paths";
 import { useLang, useT, type Dict } from "@/i18n";
 import { cabinetPath, isProfileComplete, useAuth } from "@/lib/auth";
@@ -14,6 +16,7 @@ import {
   startWhatsAppMessage,
   storedWhatsAppRequest,
   verifyWhatsApp,
+  WHATSAPP_LOGIN_ENABLED,
   type WhatsAppIntentMode,
   type WhatsAppMessageRequest,
   type WhatsAppVerify,
@@ -33,9 +36,73 @@ const WhatsAppQr = lazy(() =>
  * itself when this tab is still waiting on a message (the way back from the
  * WhatsApp app, a reload). `onSigningIn` is called just before the session
  * appears: the page stops its own «signed in → go» redirect, this component
- * decides where to go (the profile form first for a new account).
+ * decides where to go (the profile form first for a new account). While the
+ * login is off (WHATSAPP_LOGIN_ENABLED), the same button says it is coming.
  */
-export function WhatsAppButton({
+export function WhatsAppButton(props: {
+  label: string;
+  mode?: WhatsAppIntentMode;
+  redirect?: string | undefined;
+  className?: string;
+  onSigningIn?: (on: boolean) => void;
+}) {
+  return WHATSAPP_LOGIN_ENABLED ? (
+    <WhatsAppLoginButton {...props} />
+  ) : (
+    <WhatsAppSoonButton label={props.label} className={props.className} />
+  );
+}
+
+/** «В разработке»: a tap shows that WhatsApp is coming in the mobile app; nothing is sent. */
+function WhatsAppSoonButton({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string | undefined;
+}) {
+  const t = useT().auth.whatsapp;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="whatsapp-soon"
+        className="relative inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+      >
+        <WhatsAppLogo />
+        {label}
+        {/* On the top border: the label stays as wide as on the other buttons. */}
+        <span className="absolute -top-2.5 right-3 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-semibold leading-none text-muted-foreground">
+          {t.soonBadge}
+        </span>
+      </button>
+      {open ? (
+        <p
+          id="whatsapp-soon"
+          role="status"
+          data-testid="whatsapp-soon"
+          className="rounded-[12px] bg-secondary px-4 py-3 text-[14px] leading-snug text-foreground"
+        >
+          {t.soon}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A small «Скоро» pill next to a WhatsApp label. */
+export function SoonBadge({ children }: { children: string }) {
+  return (
+    <span className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+function WhatsAppLoginButton({
   label,
   mode,
   redirect,
@@ -301,10 +368,16 @@ export function WhatsAppFlow({
     void send();
   };
 
-  const onCode = async (e: FormEvent) => {
+  const onCode = (e: FormEvent) => {
     e.preventDefault();
-    if (step.kind !== "code") return;
-    const digits = code.replace(/\D/g, "");
+    void submitCode(code);
+  };
+
+  // Also called by the code field itself on the sixth digit (typed, pasted or
+  // filled in from the message), so there is one tap less on the way in.
+  const submitCode = async (value: string) => {
+    if (step.kind !== "code" || busy) return;
+    const digits = value.replace(/\D/g, "");
     if (digits.length !== 6) {
       setError(t.errors.codeFormat);
       return;
@@ -313,8 +386,12 @@ export function WhatsAppFlow({
     setBusy(true);
     const r = await verifyWhatsApp(step.id, digits);
     const ok = await finish(r);
-    if (!ok && r.status === "error" && (r.code === "expired" || r.code === "too_many_attempts"))
+    if (!ok && r.status === "error") {
+      // A refused code is cleared: the cells wait for a fresh one (and the
+      // sixth digit of the next one sends it again).
       setCode("");
+      codeInput.current?.focus();
+    }
   };
 
   if (signedIn || (busy && step.kind === "message")) {
@@ -415,16 +492,29 @@ export function WhatsAppFlow({
       <p className="text-[15px] text-foreground">{t.sentTo.replace("{phone}", step.phone)}</p>
       {error ? <FormAlert>{error}</FormAlert> : null}
       <Field id="wa-code" label={t.code} hint={t.codeHint}>
-        <TextInput
+        <InputOTP
           id="wa-code"
           ref={codeInput}
+          maxLength={6}
+          pattern={REGEXP_ONLY_DIGITS}
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={7}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))}
-          className="text-[20px] tracking-[0.3em]"
-        />
+          onChange={setCode}
+          onComplete={(v: string) => void submitCode(v)}
+          disabled={busy}
+          containerClassName="w-full"
+        >
+          <InputOTPGroup className="w-full gap-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <InputOTPSlot
+                key={i}
+                index={i}
+                className="h-12 min-w-0 flex-1 rounded-[12px] border border-input bg-card text-[20px] font-semibold text-foreground shadow-none first:rounded-l-[12px] last:rounded-r-[12px] data-[active=true]:border-primary"
+              />
+            ))}
+          </InputOTPGroup>
+        </InputOTP>
       </Field>
       <button
         type="submit"
@@ -554,6 +644,9 @@ function MessageStep({
               <a
                 href={request.waLink}
                 onClick={(e) => {
+                  // Inside Telegram the link has already gone outside the app
+                  // (TelegramMiniApp): this page must not leave for wa.me.
+                  if (e.defaultPrevented) return;
                   // The same tab: the app takes over, this page keeps waiting.
                   e.preventDefault();
                   window.location.href = request.waLink;

@@ -3,7 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FormAlert, FormCard } from "@/components/auth/AuthForm";
-import { WhatsAppFlow, WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
+import { SoonBadge, WhatsAppFlow, WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { useLang, useT } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
@@ -12,10 +12,15 @@ import {
   storedWhatsAppRequest,
   useMyWhatsAppStatus,
   useUnlinkWhatsApp,
+  WHATSAPP_LOGIN_ENABLED,
   whatsappKeys,
 } from "@/lib/whatsapp";
 
-/** «WhatsApp» on the profile page: the linked number, link one, unlink (docs/whatsapp.md). */
+/**
+ * «WhatsApp» on the profile page: the linked number, link one, unlink
+ * (docs/whatsapp.md). While the login is off (WHATSAPP_LOGIN_ENABLED), a
+ * number cannot be linked yet: the card says it is coming in the mobile app.
+ */
 export function WhatsAppSection() {
   const dict = useT();
   const lang = useLang();
@@ -29,7 +34,7 @@ export function WhatsAppSection() {
 
   // Still waiting on a message (the way back from WhatsApp): the step stays open.
   useEffect(() => {
-    if (storedWhatsAppRequest()?.link) setLinking(true);
+    if (WHATSAPP_LOGIN_ENABLED && storedWhatsAppRequest()?.link) setLinking(true);
   }, []);
 
   // Not there yet (before the migration): nothing to show.
@@ -41,6 +46,9 @@ export function WhatsAppSection() {
       <div className="flex items-center gap-3" data-testid="whatsapp-section">
         <WhatsAppLogo className="h-7 w-7" />
         <h2 className="h3-display text-foreground">{t.title}</h2>
+        {!WHATSAPP_LOGIN_ENABLED && !s?.linked ? (
+          <SoonBadge>{dict.auth.whatsapp.soonBadge}</SoonBadge>
+        ) : null}
       </div>
       {error ? <FormAlert>{error}</FormAlert> : null}
       {s?.linked ? (
@@ -76,6 +84,10 @@ export function WhatsAppSection() {
             </button>
           )}
         </div>
+      ) : !WHATSAPP_LOGIN_ENABLED ? (
+        <p className="text-[15px] text-muted-foreground" data-testid="whatsapp-soon">
+          {t.soon}
+        </p>
       ) : linking ? (
         <WhatsAppFlow
           link

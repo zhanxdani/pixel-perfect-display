@@ -92,7 +92,7 @@ export function EntryPageView({
   if (data.isPending) {
     return (
       <div className="container-page py-6 md:py-10">
-        <Bone className="h-[60vh] w-full rounded-[16px]" />
+        <Bone className="h-[60dvh] w-full rounded-[16px]" />
       </div>
     );
   }
@@ -136,14 +136,14 @@ export function EntryPageView({
       </Link>
 
       {/* The photo */}
-      <div className="relative mt-3 flex min-h-[40vh] items-center justify-center overflow-hidden rounded-[16px] bg-neutral-950">
+      <div className="relative mt-3 flex min-h-[40dvh] items-center justify-center overflow-hidden rounded-[16px] bg-neutral-950">
         {photo ? (
           <img
             src={getImageUrl(photo, { width: 1600 })}
             alt={t.entry.photoAlt
               .replace("{title}", title)
               .replace("{author}", e.author.name ?? "")}
-            className="max-h-[80vh] w-full object-contain"
+            className="max-h-[80dvh] w-full object-contain"
           />
         ) : null}
         {prev ? (

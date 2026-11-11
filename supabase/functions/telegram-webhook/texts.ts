@@ -13,10 +13,12 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Здравствуйте, ${name}! Бот подключён к вашему аккаунту Tourricon. Уведомления о заявках: ${notify ? "включены" : "выключены"}.\n/stop — выключить, /help — помощь.`,
     unknown: (siteUrl: string) =>
-      `Это бот Tourricon: он присылает уведомления о заявках на туры и позволяет отвечать на них прямо здесь.\nЧтобы подключить его, войдите на сайт через Telegram — кнопка ниже. Уже есть аккаунт? Тогда «Подключить бота» в профиле: ${siteUrl}/account/profile`,
+      `Это бот Tourricon: туры по Кыргызстану прямо в Telegram. Нажмите «Открыть Tourricon» — каталог, заявки и ответы организаторов будут здесь же.\nУже есть аккаунт на сайте? Тогда «Подключить бота» в профиле: ${siteUrl}/account/profile`,
     signIn: "Войти на сайт через Telegram",
-    stopped: "Уведомления о заявках выключены. Включить снова: /start",
-    help: "/start — подключить или проверить подключение\n/stop — выключить уведомления\nЗаявки: кнопки «Подтвердить» и «Отклонить» под сообщением о новой заявке.",
+    open: "Открыть Tourricon",
+    stopped:
+      "Уведомления выключены: о заявках, друзьях и поездках. Включить снова — в профиле на сайте, раздел «Telegram».",
+    help: "/start — подключить или проверить подключение\n/stop — выключить уведомления о заявках, друзьях и поездках\nЗаявки: кнопки «Подтвердить» и «Отклонить» под сообщением о новой заявке.\nЧто присылать в Telegram, выбирается в профиле на сайте, раздел «Telegram».",
     askReason: "Напишите причину отказа одним сообщением (до 500 символов):",
     done: (status: string) => `Готово: ${status}.`,
     alreadyStatus: (status: string) => `Заявка уже ${status}.`,
@@ -47,10 +49,12 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Hello, ${name}! The bot is connected to your Tourricon account. Booking updates: ${notify ? "on" : "off"}.\n/stop to turn them off, /help for help.`,
     unknown: (siteUrl: string) =>
-      `This is the Tourricon bot: it sends booking updates and lets you answer requests right here.\nTo connect it, sign in on the site with Telegram — the button below. Already have an account? Then press “Connect the bot” in your profile: ${siteUrl}/en/account/profile`,
+      `This is the Tourricon bot: tours across Kyrgyzstan right in Telegram. Press “Open Tourricon” — the catalogue, your requests and the operators' answers are all here.\nAlready have an account on the site? Then press “Connect the bot” in your profile: ${siteUrl}/en/account/profile`,
     signIn: "Sign in on the site with Telegram",
-    stopped: "Booking updates are off. To turn them on again: /start",
-    help: "/start — connect or check the connection\n/stop — turn updates off\nRequests: the “Accept” and “Decline” buttons under a new request.",
+    open: "Open Tourricon",
+    stopped:
+      "Updates are off: bookings, friends and trips. To turn them on again, open the Telegram section of your profile on the site.",
+    help: "/start — connect or check the connection\n/stop — turn off updates about bookings, friends and trips\nRequests: the “Accept” and “Decline” buttons under a new request.\nWhat comes to Telegram is set in the Telegram section of your profile on the site.",
     askReason: "Write the reason in one message (up to 500 characters):",
     done: (status: string) => `Done: ${status}.`,
     alreadyStatus: (status: string) => `The request is already ${status}.`,
@@ -81,10 +85,12 @@ export const TEXTS = {
     known: (name: string, notify: boolean) =>
       `Саламатсызбы, ${name}! Бот Tourricon аккаунтуңузга туташтырылган. Өтүнмөлөр тууралуу билдирүүлөр: ${notify ? "күйүк" : "өчүк"}.\n/stop — өчүрүү, /help — жардам.`,
     unknown: (siteUrl: string) =>
-      `Бул Tourricon боту: ал турларга өтүнмөлөр тууралуу билдирет жана аларга ушул жерден жооп берүүгө мүмкүндүк берет.\nТуташтыруу үчүн сайтка Telegram аркылуу кириңиз — төмөнкү баскыч. Аккаунтуңуз барбы? Анда профилде «Ботту туташтыруу» басыңыз: ${siteUrl}/ky/account/profile`,
+      `Бул Tourricon боту: Кыргызстан боюнча турлар түз эле Telegram'да. «Tourricon'ду ачуу» баскычын басыңыз — каталог, өтүнмөлөр жана уюштуруучулардын жооптору ушул жерде.\nСайтта аккаунтуңуз барбы? Анда профилде «Ботту туташтыруу» басыңыз: ${siteUrl}/ky/account/profile`,
     signIn: "Сайтка Telegram аркылуу кирүү",
-    stopped: "Өтүнмөлөр тууралуу билдирүүлөр өчүрүлдү. Кайра күйгүзүү: /start",
-    help: "/start — туташтыруу же туташууну текшерүү\n/stop — билдирүүлөрдү өчүрүү\nӨтүнмөлөр: жаңы өтүнмө билдирүүсүнүн астындагы «Ырастоо» жана «Четке кагуу» баскычтары.",
+    open: "Tourricon'ду ачуу",
+    stopped:
+      "Билдирүүлөр өчүрүлдү: өтүнмөлөр, достор жана сапарлар. Кайра күйгүзүү үчүн сайттагы профилиңиздин «Telegram» бөлүмүн ачыңыз.",
+    help: "/start — туташтыруу же туташууну текшерүү\n/stop — өтүнмөлөр, достор жана сапарлар тууралуу билдирүүлөрдү өчүрүү\nӨтүнмөлөр: жаңы өтүнмө билдирүүсүнүн астындагы «Ырастоо» жана «Четке кагуу» баскычтары.\nTelegramга эмне келерин сайттагы профилдин «Telegram» бөлүмүнөн тандайсыз.",
     askReason: "Четке кагуунун себебин бир билдирүү менен жазыңыз (500 белгиге чейин):",
     done: (status: string) => `Даяр: ${status}.`,
     alreadyStatus: (status: string) => `Өтүнмө мурунтан эле ${status}.`,
@@ -109,20 +115,26 @@ export const TEXTS = {
   },
 } as const;
 
+/** The menu button of the chat (left of the message field): opens the Mini App. */
+export const MENU_BUTTON = "Tourricon";
+
 export const COMMANDS: Record<Lang, { command: string; description: string }[]> = {
   ru: [
     { command: "start", description: "Подключить бота к аккаунту Tourricon" },
-    { command: "stop", description: "Выключить уведомления о заявках" },
+    { command: "stop", description: "Выключить уведомления о заявках, друзьях и поездках" },
     { command: "help", description: "Помощь" },
   ],
   en: [
     { command: "start", description: "Connect the bot to your Tourricon account" },
-    { command: "stop", description: "Turn booking updates off" },
+    { command: "stop", description: "Turn off updates about bookings, friends and trips" },
     { command: "help", description: "Help" },
   ],
   ky: [
     { command: "start", description: "Ботту Tourricon аккаунтуна туташтыруу" },
-    { command: "stop", description: "Өтүнмөлөр тууралуу билдирүүлөрдү өчүрүү" },
+    {
+      command: "stop",
+      description: "Өтүнмөлөр, достор жана сапарлар тууралуу билдирүүлөрдү өчүрүү",
+    },
     { command: "help", description: "Жардам" },
   ],
 };

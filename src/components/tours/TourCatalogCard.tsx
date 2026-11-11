@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Flame, MapPin, Plane, Sparkles, Star, ThumbsUp, Users } from "lucide-react";
+import { CardFriendsLine } from "@/components/social/SocialBits";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { useFeatured } from "@/lib/featured";
@@ -165,7 +166,7 @@ export function TourCatalogCard({
         ) : null}
         <h3
           className={cn(
-            "line-clamp-2 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary",
+            "line-clamp-2 wrap-anywhere text-[17px] font-bold leading-snug text-foreground group-hover:text-primary",
             row && "max-sm:text-[15px] max-sm:leading-tight",
             phone === "tile" && "max-sm:text-[14px]",
           )}
@@ -203,7 +204,7 @@ export function TourCatalogCard({
                 )}
               />
               {formatRatingIn(lang, tour.average_rating)}
-              <span>({tour.total_reviews})</span>
+              <span>({formatNumberIn(lang, tour.total_reviews)})</span>
             </span>
           ) : row ? (
             <span className="font-semibold text-primary sm:hidden">{t.newTour}</span>
@@ -244,15 +245,22 @@ export function TourCatalogCard({
             <span
               className={cn("text-[20px] font-bold text-foreground", small && "max-sm:text-[16px]")}
             >
-              {t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))}
-            </span>{" "}
-            <span className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}>
-              {t.perPerson}
+              {tour.price_kgs > 0
+                ? t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
+                : t.free}
             </span>
-            {small ? (
-              <span className="text-[12px] text-muted-foreground sm:hidden">
-                {t.perPersonShort}
-              </span>
+            {tour.price_kgs > 0 ? (
+              <>
+                {" "}
+                <span className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}>
+                  {t.perPerson}
+                </span>
+                {small ? (
+                  <span className="text-[12px] text-muted-foreground sm:hidden">
+                    {t.perPersonShort}
+                  </span>
+                ) : null}
+              </>
             ) : null}
           </p>
           {tour.organizer ? (
@@ -266,6 +274,8 @@ export function TourCatalogCard({
             </span>
           ) : null}
         </div>
+        {/* Friends who want it too (docs/social.md): signed in, with friends. */}
+        <CardFriendsLine tourId={tour.id} className={cn(small && "max-sm:text-[12px]")} />
       </div>
     </Link>
   );

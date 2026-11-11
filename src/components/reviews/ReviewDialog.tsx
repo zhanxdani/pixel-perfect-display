@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { CircleCheck, ImageOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { FormAlert, SubmitButton } from "@/components/auth/AuthForm";
@@ -79,14 +78,14 @@ export function ReviewDialog({
       }
       setDone(true);
     } catch (err) {
+      // Shown in the dialog itself: a toast over it could not be dismissed.
       setError(reviewErrorMessage(err, lang));
-      toast.error(reviewErrorMessage(err, lang));
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !pending && onOpenChange(v)}>
-      <DialogContent className="max-h-[92vh] max-w-[520px] overflow-y-auto rounded-[16px]">
+      <DialogContent className="max-h-[92dvh] max-w-[520px] overflow-y-auto rounded-[16px]">
         {done ? (
           <div className="flex flex-col items-center gap-4 py-6 text-center">
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success/12 text-success">

@@ -118,7 +118,13 @@ test.describe("App shell: the bottom tab bar", () => {
     await test.step("tapping the active tab scrolls to the top; a tab keeps its scroll", async () => {
       await tab(page, "Поиск").click();
       await expect(page).toHaveURL(/\/tours$/);
+      // A move inside the app: networkidle is already there, so wait for the catalog
+      // itself and for the router to put it at the top, then scroll.
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Туры по Кыргызстану и за рубеж" }),
+      ).toBeVisible();
       await page.waitForLoadState("networkidle");
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
 

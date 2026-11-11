@@ -79,6 +79,12 @@
  */
 
 @theme inline {
+  /* One set of curves for every move (docs/living-home.md, «Бюджет движения»):
+     ease-out for anything entering or pressed, ease-in-out for a thing moving
+     on screen, drawer for sheets (the iOS curve). Nothing overshoots. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -157,13 +163,59 @@
   --info: oklch(0.495 0.114 252);
 }
 
+/* Unlayered, so it wins over text-[…] utilities: Safari zooms into a field
+   whose text is under 16 px and never zooms back. Phones and tablets only. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
   }
 
-  html {
-    scroll-behavior: smooth;
+  /* Smooth only for anchors and for scrolls the page asks for; route changes
+     reset instantly (router.tsx), and reduced motion gets no gliding at all. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Pressed buttons answer at once: without it a tap on a phone shows nothing
+     (the grey flash below is off and hover styles need a mouse). Rows and chips
+     have their own states; this is for buttons that look like buttons. */
+  .press {
+    transition-property: color, background-color, border-color, transform;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active:not(:disabled) {
+      transform: none;
+      opacity: 0.85;
+    }
+  }
+
+  /* tw-animate-css (dialogs, sheets, menus) has no reduced-motion rule of its
+     own: keep the fade, drop the slide and the zoom. */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-in,
+    .animate-out {
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-enter-scale: 1;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
+      --tw-exit-scale: 1;
+    }
   }
 
   /* App feel on touch screens: no double-tap zoom delay (pinch zoom stays) and
@@ -186,6 +238,17 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* A long press on a control selects nothing and opens no callout (links in
+     running text stay selectable: people copy them). */
+  button,
+  [role="button"],
+  [role="tab"],
+  .home-tab {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -193,6 +256,9 @@
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    /* A pasted link or an unbroken word in a review wraps instead of pushing
+       its column past the screen (the root clips overflow, so it would just be cut). */
+    overflow-wrap: break-word;
   }
 
   h1,
@@ -223,7 +289,8 @@
   width: 100%;
   max-width: var(--container-page);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
 }
 
 @utility h1-display {
@@ -267,8 +334,10 @@
   transition:
     box-shadow 180ms ease,
     transform 180ms ease;
-  &:hover {
-    box-shadow: var(--shadow-card-hover);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
   }
 }
 
@@ -290,7 +359,7 @@
 @media (width < 1024px) {
   html.has-tabbar {
     /* the bar, its gap to the edge, 12px of air above it */
-    --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + env(safe-area-inset-bottom));
+    --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + var(--safe-bottom));
   }
 }
 body {
@@ -322,50 +391,53 @@ html {
     box-shadow 200ms ease,
     border-color 200ms ease;
 }
-.glass.glass-dark.neon-chip:hover {
-  border-color: rgb(95 211 217 / 0.85);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 0 20px rgb(95 211 217 / 0.4),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-/*
- * Marks set in /admin/featured (src/lib/featured.ts, docs/top-picks.md), around
- * a tour type's button instead of teal — the ring of a story, the rim of a chip:
- * gold for a golden category (the gold of «Новое» #E0A526 and of the «Реклама»
- * frame), orange for one with a «Топ-выбор» tour (#F97316). Gold wins.
- */
-.glass.glass-dark.neon-chip[data-gold] {
-  border-color: rgb(240 196 80 / 0.95);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px rgb(240 196 80 / 0.6),
-    0 0 16px rgb(224 165 38 / 0.6),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-gold]:hover {
-  border-color: #f7dc7a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px #f7dc7a,
-    0 0 22px rgb(224 165 38 / 0.7),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-top] {
-  border-color: rgb(251 146 60 / 0.95);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px rgb(251 146 60 / 0.6),
-    0 0 16px rgb(249 115 22 / 0.6),
-    0 4px 16px rgb(0 0 0 / 0.18);
-}
-.glass.glass-dark.neon-chip[data-top]:hover {
-  border-color: #fb923c;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 0 0 1px #fb923c,
-    0 0 22px rgb(249 115 22 / 0.7),
-    0 4px 16px rgb(0 0 0 / 0.18);
+/* Hover for a fine pointer only: after a tap it stayed lit on iPad. */
+@media (hover: hover) and (pointer: fine) {
+  .glass.glass-dark.neon-chip:hover {
+    border-color: rgb(95 211 217 / 0.85);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 0 20px rgb(95 211 217 / 0.4),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  /*
+   * Marks set in /admin/featured (src/lib/featured.ts, docs/top-picks.md), around
+   * a tour type's button instead of teal — the ring of a story, the rim of a chip:
+   * gold for a golden category (the gold of «Новое» #E0A526 and of the «Реклама»
+   * frame), orange for one with a «Топ-выбор» tour (#F97316). Gold wins.
+   */
+  .glass.glass-dark.neon-chip[data-gold] {
+    border-color: rgb(240 196 80 / 0.95);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px rgb(240 196 80 / 0.6),
+      0 0 16px rgb(224 165 38 / 0.6),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-gold]:hover {
+    border-color: #f7dc7a;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px #f7dc7a,
+      0 0 22px rgb(224 165 38 / 0.7),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-top] {
+    border-color: rgb(251 146 60 / 0.95);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px rgb(251 146 60 / 0.6),
+      0 0 16px rgb(249 115 22 / 0.6),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
+  .glass.glass-dark.neon-chip[data-top]:hover {
+    border-color: #fb923c;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 0 0 1px #fb923c,
+      0 0 22px rgb(249 115 22 / 0.7),
+      0 4px 16px rgb(0 0 0 / 0.18);
+  }
 }
 /* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px rim and a soft glow. */
 .gold-rim {
@@ -592,6 +664,46 @@ html {
   background: linear-gradient(to bottom, oklch(0 0 0 / 0.25), oklch(0 0 0 / 0.55));
 }
 /* A new background (or a category photo) fades in over the one before. */
+/* A rare screen's parts arrive one after another («Заявка отправлена»): each
+   `.rise-in` fades up 8 px in 300 ms, the n-th 60 ms later (--i). Under
+   reduced motion they only fade. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in-only {
+  from {
+    opacity: 0;
+  }
+}
+@utility rise-in {
+  animation: rise-in 300ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: fade-in-only;
+  }
+}
+
+/* A card that appears at the bottom of the screen (the install card) rises
+   into place instead of popping: @starting-style, no script. */
+@utility slide-up {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms ease;
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
 @keyframes hero-fade-in {
   from {
     opacity: 0;

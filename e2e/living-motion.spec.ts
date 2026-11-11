@@ -276,28 +276,20 @@ for (const screen of SCREENS) {
         await expect(added).toHaveCount(0, { timeout: 5_000 });
       });
     } else {
-      test("1) the category rows move in opposite directions; hover or touch and «Пауза» stop them", async ({
+      test("1) the category row stands still and scrolls sideways; no «Пауза» for it", async ({
         page,
       }) => {
         await setUp(page);
         await open(page, "/");
         const top = row(page, TOP);
-        const bottom = page.locator(".hero-exit .marquee").nth(1);
-        await expect(top).toHaveAttribute("data-running", "true");
-        await expect(bottom).toHaveAttribute("data-running", "true");
-        expect(await trackShift(top, 2000)).toBeLessThan(-20);
-        expect(await trackShift(bottom, 2000)).toBeGreaterThan(20);
-
-        await top.hover();
+        await expect(top).toHaveAttribute("data-static", "true");
         await expect(top).not.toHaveAttribute("data-running", "true");
         expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
-        await page.mouse.move(5, 5);
-        await expect(top).toHaveAttribute("data-running", "true", { timeout: 6_000 });
-
-        await page.getByRole("button", { name: "Остановить ленты категорий" }).click();
-        await expect(top).not.toHaveAttribute("data-running", "true");
-        await expect(bottom).not.toHaveAttribute("data-running", "true");
-        expect(Math.abs(await trackShift(bottom, 1000))).toBeLessThan(1);
+        // A list that scrolls sideways (with few categories it fits the screen and has nowhere to scroll).
+        expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+        await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
+          0,
+        );
       });
 
       test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
@@ -307,10 +299,7 @@ for (const screen of SCREENS) {
         sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
              values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
         await open(page, "/");
-        const pick = async (name: string) => {
-          await row(page, TOP).hover();
-          await chip(page, name).click();
-        };
+        const pick = (name: string) => chip(page, name).click();
 
         await pick("Озёра");
         await expect(background(page, "Озеро для теста")).toBeVisible();
@@ -507,7 +496,7 @@ for (const screen of SCREENS) {
 test.describe("living home, motion on a 1440px desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("sections slide in once; the hero leaves with parallax; the ornament crawls, pauses, and stays out of /admin", async ({
+  test("sections slide in once; the hero leaves with parallax; the ornament stands still and stays out of /admin", async ({
     page,
   }) => {
     await setUp(page, { strongDevice: true });
@@ -538,26 +527,14 @@ test.describe("living home, motion on a 1440px desktop", () => {
       )
       .toBeLessThan(0.5);
 
-    // The ornament: one layer behind everything, crawling; a hidden tab pauses it.
+    // The ornament: one still layer behind everything (no animation: it repainted
+    // a layer larger than the screen for ever, invisibly at 3.5 %).
     const ornament = page.locator(".ornament");
-    await expect(ornament).toHaveAttribute("data-moving", "true");
+    await expect(ornament).toBeAttached();
     expect(await ornament.evaluate((el) => getComputedStyle(el).zIndex)).toBe("-1");
     expect(await ornament.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
     await expect(ornament).toHaveAttribute("aria-hidden", "true");
-    const x = () => ornament.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m41);
-    const x0 = await x();
-    await expect.poll(x).toBeGreaterThan(x0);
-    await page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", {
-        get: () => "hidden",
-        configurable: true,
-      });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    await expect(ornament).toHaveAttribute("data-paused", "true");
-    expect(await ornament.evaluate((el) => getComputedStyle(el).animationPlayState)).toContain(
-      "paused",
-    );
+    expect(await ornament.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin");

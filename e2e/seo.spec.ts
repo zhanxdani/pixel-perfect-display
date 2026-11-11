@@ -2,14 +2,14 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { APP_URL, sql } from "./support/helpers";
 
 // SEO of the server HTML (docs/seo.md): what a search robot gets with a plain
-// request, no JavaScript. As on tourricon.app: the requests say
-// X-Forwarded-Host: tourricon.app, so absolute URLs are https://tourricon.app.
+// request, no JavaScript. As on tourricon.com: the requests say
+// X-Forwarded-Host: tourricon.com, so absolute URLs are https://tourricon.com.
 // Pages: home, catalog, a tour with an English translation only, an
 // organizer and a partner, each in ru / en / ky; 404s, private pages,
 // sitemaps, robots.txt, redirects.
 
-const ORIGIN = "https://tourricon.app";
-const AS_SITE = { "x-forwarded-host": "tourricon.app", "x-forwarded-proto": "https" };
+const ORIGIN = "https://tourricon.com";
+const AS_SITE = { "x-forwarded-host": "tourricon.com", "x-forwarded-proto": "https" };
 const LANGS = ["ru", "en", "ky"] as const;
 type Lang = (typeof LANGS)[number];
 const inLang = (lang: Lang, path: string) =>
@@ -212,7 +212,7 @@ for (const p of PAGES) {
       expect(h.title.length, `${where}: title`).toBeGreaterThan(5);
       expect(h.description.length, `${where}: description`).toBeGreaterThan(20);
       expect(h.description.length, `${where}: description`).toBeLessThanOrEqual(160);
-      expect(h.xRobots, `${where}: no X-Robots-Tag on tourricon.app`).toBeNull();
+      expect(h.xRobots, `${where}: no X-Robots-Tag on tourricon.com`).toBeNull();
 
       const own = p.langs.includes(lang);
       // A language the page is not in: noindex, canonical on the original.
@@ -362,7 +362,7 @@ test("catalog search and filter combinations: noindex,follow, canonical on /tour
 test("redirects: other hosts and trailing slashes are 301; previews are noindex", async ({
   request,
 }) => {
-  for (const host of ["www.tourricon.app", "tourricon.lovable.app"]) {
+  for (const host of ["www.tourricon.com", "tourricon.lovable.app"]) {
     const res = await request.get("/tours/burana-day?x=1", {
       headers: { "x-forwarded-host": host },
       maxRedirects: 0,
@@ -373,17 +373,23 @@ test("redirects: other hosts and trailing slashes are 301; previews are noindex"
   const slash = await request.get("/en/tours/", { headers: AS_SITE, maxRedirects: 0 });
   expect(slash.status()).toBe(301);
   expect(slash.headers()["location"]).toBe("/en/tours");
-  // This test machine is not tourricon.app: every response says noindex.
+  // This test machine is not tourricon.com: every response says noindex.
   const preview = await request.get("/tours", { maxRedirects: 0 });
   expect(preview.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
-test("security headers: no frames on the site, the Lovable editor's frame on previews", async ({
+test("security headers: only Telegram's web client frames the site, nobody the admin; the Lovable editor's frame on previews", async ({
   request,
 }) => {
+  // The Mini App in Telegram's web client is a frame (docs/telegram-mini-app.md).
   const site = await request.get("/tours", { headers: AS_SITE, maxRedirects: 0 });
-  expect(site.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
-  expect(site.headers()["x-frame-options"]).toBe("DENY");
+  expect(site.headers()["content-security-policy"]).toBe(
+    "frame-ancestors https://web.telegram.org",
+  );
+  expect(site.headers()["x-frame-options"]).toBeUndefined();
+  const admin = await request.get("/admin", { headers: AS_SITE, maxRedirects: 0 });
+  expect(admin.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(admin.headers()["x-frame-options"]).toBe("DENY");
   expect(site.headers()["x-content-type-options"]).toBe("nosniff");
   expect(site.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(site.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");

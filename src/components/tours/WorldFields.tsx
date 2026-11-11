@@ -360,7 +360,7 @@ function CountryBlock({
                       ),
                     })
                   }
-                  className="h-10 w-14 rounded-[10px] border border-input bg-card text-center text-[15px] font-semibold text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                  className="h-10 w-14 rounded-[10px] border border-input bg-card text-center text-[16px] font-semibold text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
                 />
                 {t.nights}
               </label>

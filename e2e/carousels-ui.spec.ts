@@ -215,13 +215,13 @@ test.describe("carousels UI", () => {
     await expect(seeAll).toHaveAttribute("href", "/tours?promoted=1&sort=rating");
     await expect(tours.locator("[role=tabpanel][hidden]")).toHaveCount(3);
 
-    // The switch: the old cards fade out, the new ones come in, the block keeps its place.
+    // The switch: the new panel crossfades in at once (no «out» phase), the block keeps its place.
     const phases = await recordPhases(page);
     const near = await tourTab(page, "Рядом с Бишкеком", "Рядом с Бишкеком");
     await expect(tours.getByRole("region", { name: "Рекомендуем", exact: true })).toHaveCount(0);
     await expect(near.getByRole("link").first()).toContainText("Конный тур в Чон-Кемин");
     await expect(seeAll).toHaveAttribute("href", /^\/tours\?region=.+&sort=rating$/);
-    await expect.poll(phases).toEqual(["out", "in", "idle"]);
+    await expect.poll(phases).toEqual(["in", "idle"]);
     // The carousel starts from its first card.
     expect(await firstSlideX(near)).toBeLessThan(400);
 

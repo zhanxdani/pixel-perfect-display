@@ -149,9 +149,11 @@ export function TourGallery({ photos, title }: { photos: string[]; title: string
               key={url + i}
               className={cn(
                 "relative bg-muted",
-                tiles.length < 4 && k === tiles.length - 1 && "col-span-2",
-                tiles.length < 3 && "row-span-2",
+                // The right half is 2×2: one tile fills it, two stack as full-width
+                // rows, three put the last one on a full-width row, four fill the cells.
                 tiles.length === 1 && "col-span-2 row-span-2",
+                tiles.length === 2 && "col-span-2",
+                tiles.length === 3 && k === 2 && "col-span-2",
               )}
             >
               <button
@@ -202,7 +204,7 @@ function Lightbox({
 }) {
   const dict = useT();
   const n = photos.length;
-  const start = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number; at: number } | null>(null);
   const go = useCallback(
     (d: number) => {
       if (index === null) return;
@@ -211,12 +213,25 @@ function Lightbox({
     [index, n, onIndex],
   );
 
-  const onTouchStart = (e: TouchEvent) => (start.current = e.touches[0]!.clientX);
+  // A swipe: sideways changes the photo, down closes. A quick flick counts
+  // too (speed over 0.11 px/ms), not only a long drag.
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0]!;
+    start.current = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+  };
   const onTouchEnd = (e: TouchEvent) => {
     if (start.current === null) return;
-    const dx = e.changedTouches[0]!.clientX - start.current;
+    const t = e.changedTouches[0]!;
+    const dx = t.clientX - start.current.x;
+    const dy = t.clientY - start.current.y;
+    const ms = Math.max(1, e.timeStamp - start.current.at);
     start.current = null;
-    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+    const flick = (d: number) => Math.abs(d) > 40 || Math.abs(d) / ms > 0.11;
+    if (Math.abs(dy) > Math.abs(dx)) {
+      if (dy > 0 && flick(dy)) onIndex(null);
+      return;
+    }
+    if (flick(dx)) go(dx < 0 ? 1 : -1);
   };
 
   const btn =
@@ -225,9 +240,10 @@ function Lightbox({
   return (
     <Dialog.Root open={index !== null} onOpenChange={(o) => !o && onIndex(null)}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/95" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:duration-200 data-[state=closed]:duration-150" />
+        {/* Opens from 95 % like the other dialogs; photo to photo stays instant (keys and swipes). */}
         <Dialog.Content
-          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain outline-none"
+          className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:duration-200 data-[state=closed]:duration-150"
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft") go(-1);
             if (e.key === "ArrowRight") go(1);
@@ -251,11 +267,17 @@ function Lightbox({
               srcSet={getSrcSet(photos[index]!, GALLERY_IMAGE_WIDTHS)}
               sizes="100vw"
               alt={dict.gallery.photo.replace("{n}", String(index + 1))}
-              className="max-h-[86vh] max-w-[92vw] select-none object-contain"
+              className="max-h-[86dvh] max-w-[92vw] select-none object-contain"
               draggable={false}
             />
           ) : null}
-          <Dialog.Close aria-label={dict.gallery.close} className={cn(btn, "right-4 top-4")}>
+          <Dialog.Close
+            aria-label={dict.gallery.close}
+            className={cn(
+              btn,
+              "right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))]",
+            )}
+          >
             <X className="h-5 w-5" strokeWidth={1.5} />
           </Dialog.Close>
           {n > 1 ? (
@@ -276,7 +298,7 @@ function Lightbox({
               >
                 <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
               </button>
-              <span className="absolute bottom-5 left-1/2 -translate-x-1/2 text-[14px] font-semibold text-card">
+              <span className="absolute bottom-[max(1.25rem,var(--safe-bottom))] left-1/2 -translate-x-1/2 text-[14px] font-semibold text-card">
                 {index !== null ? counter(index, n) : null}
               </span>
             </>

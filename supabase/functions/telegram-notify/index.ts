@@ -11,6 +11,8 @@
 
 import { telegramApi } from "../_shared/telegram-api.ts";
 import { renderMessage, type TelegramJob } from "./templates.ts";
+// Friends and group trips (docs/social.md): their own queue and templates.
+import { claimSocial, isSocialJob, renderSocialMessage, type SocialJob } from "./social.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -90,13 +92,15 @@ async function run() {
   }
   const lastPerChat = new Map<number, number>();
   while (Date.now() < deadline) {
-    const jobs = await claim();
+    const jobs: (TelegramJob | SocialJob)[] = [...(await claim()), ...(await claimSocial(rpc))];
     if (!jobs.length) break;
     for (const job of jobs) {
       const waitChat = 1000 - (Date.now() - (lastPerChat.get(job.chat_id) ?? 0));
       if (waitChat > 0) await sleep(waitChat);
       const t0 = Date.now();
-      const message = renderMessage(job);
+      const social = isSocialJob(job);
+      const mark = social ? "telegram_social_mark" : "telegram_notifications_mark";
+      const message = social ? renderSocialMessage(job) : renderMessage(job);
       const res = await bot.sendMessage(
         job.chat_id,
         message.text,
@@ -104,7 +108,7 @@ async function run() {
       );
       lastPerChat.set(job.chat_id, Date.now());
       if (res.ok) {
-        await rpc("telegram_notifications_mark", {
+        await rpc(mark, {
           p_id: job.id,
           p_ok: true,
           p_message_id: res.result.message_id,
@@ -122,7 +126,7 @@ async function run() {
             _blocked: true,
           }).catch(() => null);
         }
-        await rpc("telegram_notifications_mark", {
+        await rpc(mark, {
           p_id: job.id,
           p_ok: false,
           p_error: `${res.error_code} ${res.description}`.slice(0, 500),

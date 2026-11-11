@@ -52,6 +52,8 @@ export type MarqueeProps<T> = {
   ariaLabel: string;
   /** Stops the row from outside (a pause button, a selected item). */
   paused?: boolean;
+  /** Never moves: the reduced-motion list (one copy, scrolls sideways) on every device. */
+  still?: boolean;
   /** An item got keyboard focus (e.g. to preload what it opens). */
   onItemFocus?: (item: T) => void;
   className?: string;
@@ -86,10 +88,11 @@ export function Marquee<T>({
   gap = 12,
   ariaLabel,
   paused = false,
+  still = false,
   onItemFocus,
   className,
 }: MarqueeProps<T>) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() || still;
   // One plain copy for the server and hydration; the loop once the page is idle.
   const started = usePageIdle();
   // The moving loop; before it starts (and with reduced motion) one copy.

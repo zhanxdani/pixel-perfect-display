@@ -10,6 +10,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // A new page opens at its remembered position at once: with the default the
+    // reset inherits html { scroll-behavior: smooth } and glides for a second.
+    scrollRestorationBehavior: "instant",
     defaultPreloadStaleTime: 0,
     // A page that takes long: the logo's horns grow (docs/living-home.md, «Загрузка»).
     defaultPendingComponent: PageLoader,

@@ -87,10 +87,13 @@ const TRANSLATED_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
-  /^\/(about|for-organizers|terms|privacy|tutorials)\/?$/,
+  /^\/(about|for-organizers|investors|terms|privacy|tutorials)\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
   /^\/(esim|tickets)\/?$/,
-  /^\/account(\/(bookings|completed|reviews|contests|esim|profile))?\/?$/,
+  /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications))?\/?$/,
+  // The traveller profile and a group trip (docs/social.md).
+  /^\/u\/[^/]+\/?$/,
+  /^\/trips\/[^/]+\/?$/,
 ];
 export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));
 
@@ -214,7 +217,7 @@ export function formatDate(lang: SiteLang, date: Date, options: DateFormat): str
  * count("ru", 3, UNITS.tour) → "3 тура", count("ky", 3, UNITS.tour) → "3 тур".
  */
 export function count(lang: SiteLang, n: number, unit: Unit): string {
-  return `${n} ${pluralWord(lang, n, unit)}`;
+  return `${formatNumberIn(lang, n)} ${pluralWord(lang, n, unit)}`;
 }
 
 export function pluralWord(lang: SiteLang, n: number, unit: Unit): string {
@@ -248,6 +251,14 @@ export const UNITS = {
   night: { ru: ["ночь", "ночи", "ночей"], en: ["night", "nights"], ky: "түн" },
   /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
   promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },
+  /** The traveller profile's counters (docs/social.md). */
+  area: { ru: ["область", "области", "областей"], en: ["region", "regions"], ky: "облус" },
+  friend: { ru: ["друг", "друга", "друзей"], en: ["friend", "friends"], ky: "дос" },
+  review: { ru: ["отзыв", "отзыва", "отзывов"], en: ["review", "reviews"], ky: "пикир" },
+  /** «4 человека», «5 человек» (docs/social.md). */
+  person: { ru: ["человек", "человека", "человек"], en: ["person", "people"], ky: "адам" },
+  /** «2 тура» in «Нурлан хочет на 2 тура». */
+  tourAcc: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"], ky: "турга" },
 } as const satisfies Record<string, Unit>;
 
 /** 72 → «3 дня» / "3 days" / «3 күн», 9 → «9 часов» / "9 hours" / «9 саат». */

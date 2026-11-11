@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { HeroBackground } from "@/components/home/hero/HeroBackground";
 import { preloadPhoto, type HeroBg } from "@/components/home/hero/heroMedia";
 import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
-import { categoryCatalogHref, useRowsPaused } from "@/components/home/hero/rows";
+import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { count, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
@@ -153,9 +153,6 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
     setVideoPaused(!videoPaused);
   };
 
-  /* ---- rows ---- */
-  const [rowsPaused, setRowsPaused] = useRowsPaused();
-
   useHeroExit(sectionRef);
 
   const subtitle = hero.subtitle[lang] || t.home.subtitle;
@@ -228,7 +225,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
             type="submit"
             aria-label={t.home.cta}
             title={t.home.cta}
-            className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="press flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ArrowRight className="h-5 w-5" />
           </button>
@@ -290,22 +287,21 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
           <HeroCategoryRows
             categories={categories}
             selectedId={selectedId}
-            moving={!rowsPaused && !selected}
-            userPaused={rowsPaused}
-            onTogglePause={() => setRowsPaused(!rowsPaused)}
             onPick={pick}
             onPreload={preload}
           />
         </div>
       </div>
 
+      {/* The caption row: the place on the left; on the right the video's pause
+          (the rows stand still: nothing else moves by itself). */}
       <div className="container-page relative hidden h-14 lg:block">
         <PlaceCaption media={media} selected={selected} catalogHref={catalogHref} />
         {hasVideo && !selected ? (
           <VideoButton
             paused={videoPaused}
             onToggle={toggleVideo}
-            className="bottom-3 right-5 h-11 w-11"
+            className="absolute bottom-3 right-5 h-11 w-11"
           />
         ) : null}
       </div>
@@ -314,7 +310,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
         <VideoButton
           paused={videoPaused}
           onToggle={toggleVideo}
-          className="right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
+          className="absolute right-5 top-20 h-10 w-10 md:top-24 lg:hidden"
         />
       ) : null}
     </section>
@@ -339,7 +335,7 @@ function VideoButton({
       aria-label={paused ? t.home.videoPlay : t.home.videoPause}
       title={paused ? t.home.videoPlay : t.home.videoPause}
       className={cn(
-        "glass glass-dark absolute flex items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
+        "glass glass-dark press flex items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card",
         className,
       )}
     >

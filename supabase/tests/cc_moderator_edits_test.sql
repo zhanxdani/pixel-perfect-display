@@ -12,6 +12,12 @@ begin;
 \ir ../migrations/20261105180000_cc_moderator_edits.sql
 \ir ../migrations/20261105180000_cc_moderator_edits.sql
 
+-- A database that already has 20261106090000_cc_whatsapp_message_login.sql:
+-- its three-argument telegram_notifications_claim() would stand next to the
+-- one this migration brings back, and a call could not choose between them.
+-- These checks are about this migration's version.
+drop function if exists public.telegram_notifications_claim(integer, boolean, boolean);
+
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
   perform set_config('role', 'authenticated', true);

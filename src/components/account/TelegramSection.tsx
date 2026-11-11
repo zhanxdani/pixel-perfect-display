@@ -14,10 +14,11 @@ import {
   useSetEmailNotifications,
   useSetTelegramNotifications,
   useUnlinkTelegram,
+  useSetTelegramSocialNotifications,
 } from "@/lib/telegram";
 
 /** «Telegram» on the profile page: the link, the bot, both channels, a test message (docs/telegram.md). */
-export function TelegramSection() {
+export function TelegramSection({ social = false }: { social?: boolean } = {}) {
   const dict = useT();
   const lang = useLang();
   const t = dict.auth.telegram.profile;
@@ -26,6 +27,7 @@ export function TelegramSection() {
   const unlink = useUnlinkTelegram();
   const setTelegram = useSetTelegramNotifications();
   const setEmail = useSetEmailNotifications();
+  const setSocial = useSetTelegramSocialNotifications();
   const sendTest = useSendTelegramTest();
   const [error, setError] = useState<string | null>(null);
   const connected = telegramConnected(s);
@@ -66,6 +68,23 @@ export function TelegramSection() {
               }}
             />
           </label>
+          {/* Friends and group trips (docs/social.md): not about bookings, its own heading. */}
+          {social && s.notify_social !== undefined ? (
+            <div className="flex flex-col gap-4 border-t border-border pt-4">
+              <h3 className="text-[15px] font-semibold text-foreground">{t.socialHeading}</h3>
+              <label className="flex items-center justify-between gap-4 text-[15px] text-foreground">
+                {t.notifySocial}
+                <Switch
+                  checked={s.notify_social}
+                  disabled={!connected || setSocial.isPending}
+                  onCheckedChange={(v) => {
+                    setError(null);
+                    setSocial.mutate(v, { onError: fail });
+                  }}
+                />
+              </label>
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
