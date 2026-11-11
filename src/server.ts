@@ -92,13 +92,18 @@ function serverTiming(bootMs: number | null, appMs: number): string {
 }
 
 /**
- * Who may put the site in a frame. The production site: nobody (the admin
- * and the cabinets act in one click, so a page under a foreign overlay is
- * clickjacking). Previews and localhost: the Lovable editor, which shows the
- * preview in a frame; and the page itself (previewAuthStorage.ts knows the
- * same editor hosts).
+ * Who may put the site in a frame. The production site: only Telegram's own
+ * web client, which shows a Mini App in a frame (docs/telegram-mini-app.md;
+ * the phone and desktop apps use their own window, not a frame). Nobody
+ * else: the cabinets act in one click, so a page under a foreign overlay is
+ * clickjacking. The admin panel is in no frame at all, Telegram's included:
+ * it is not what the Mini App is for. Previews and localhost: the Lovable
+ * editor, which shows the preview in a frame; and the page itself
+ * (previewAuthStorage.ts knows the same editor hosts).
  */
-const FRAME_ANCESTORS_PRODUCTION = "'none'";
+const FRAME_ANCESTORS_PRODUCTION = "https://web.telegram.org";
+const FRAME_ANCESTORS_ADMIN = "'none'";
+const isAdminPath = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
 const FRAME_ANCESTORS_PREVIEW =
   "'self' https://lovable.dev https://*.lovable.dev https://gptengineer.app https://*.gptengineer.app http://localhost:3000";
 
@@ -110,9 +115,15 @@ const FRAME_ANCESTORS_PREVIEW =
  * content type is final; the referrer stays on the site's own origin for
  * other sites; the production site is HTTPS-only for a year, subdomains too.
  */
-function withSiteHeaders(response: Response, host: string, timing?: string): Response {
+function withSiteHeaders(
+  response: Response,
+  host: string,
+  pathname: string,
+  timing?: string,
+): Response {
   const headers = new Headers(response.headers);
   const production = host === PRODUCTION_HOST;
+  const admin = production && isAdminPath(pathname);
   if (timing) headers.append("server-timing", timing);
   if (!production) headers.set("x-robots-tag", "noindex, nofollow");
   if ((headers.get("content-type") ?? "").includes("text/html") && !headers.has("cache-control")) {
@@ -120,9 +131,18 @@ function withSiteHeaders(response: Response, host: string, timing?: string): Res
   }
   headers.set(
     "content-security-policy",
-    `frame-ancestors ${production ? FRAME_ANCESTORS_PRODUCTION : FRAME_ANCESTORS_PREVIEW}`,
+    `frame-ancestors ${
+      admin
+        ? FRAME_ANCESTORS_ADMIN
+        : production
+          ? FRAME_ANCESTORS_PRODUCTION
+          : FRAME_ANCESTORS_PREVIEW
+    }`,
   );
-  if (production) headers.set("x-frame-options", "DENY");
+  // X-Frame-Options can only say «nobody» or «the site itself», so it is sent
+  // only where the answer is «nobody»; elsewhere frame-ancestors is the rule
+  // (every current browser follows it).
+  if (admin) headers.set("x-frame-options", "DENY");
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
   if (production) headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
@@ -147,7 +167,12 @@ export default {
       const booted = Date.now();
       const response = await handler.fetch(request, env, ctx);
       const timing = serverTiming(cold ? booted - started : null, Date.now() - started);
-      return withSiteHeaders(await normalizeCatastrophicSsrResponse(response), host, timing);
+      return withSiteHeaders(
+        await normalizeCatastrophicSsrResponse(response),
+        host,
+        new URL(request.url).pathname,
+        timing,
+      );
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

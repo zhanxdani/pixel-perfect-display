@@ -291,7 +291,7 @@ function BookingBar({
     <div
       data-booking-bar
       className="app-floating fixed z-30 flex items-center gap-3 rounded-[16px] border border-border bg-card py-2.5 pl-4 pr-2.5 shadow-[var(--shadow-card-hover)] lg:hidden"
-      style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
+      style={{ bottom: "max(var(--tabbar-offset), calc(12px + var(--safe-bottom)))" }}
     >
       {/* The amount is never cut («1 250 000 сом» at 320 px): the button gives way and wraps. */}
       <div className="shrink-0">

@@ -5,7 +5,7 @@
 // to the friends or the trip page. Also the «Группа друзей» line of the
 // organizer's «new booking» (templates.ts).
 
-import { escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+import { appButton, escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
 
 type Lang = "ru" | "en" | "ky";
 
@@ -145,7 +145,7 @@ export function renderSocialMessage(job: SocialJob): {
     return {
       text: t.friend_request(e(d.actor_name)),
       reply_markup: {
-        inline_keyboard: [[{ text: t.openFriends, url: urls.friends(job.site_url, lang) }]],
+        inline_keyboard: [[appButton(t.openFriends, urls.friends(job.site_url, lang))]],
       },
     };
   }
@@ -158,9 +158,7 @@ export function renderSocialMessage(job: SocialJob): {
     ? {
         text,
         reply_markup: {
-          inline_keyboard: [
-            [{ text: t.openTrip, url: urls.trip(job.site_url, lang, d.trip_code) }],
-          ],
+          inline_keyboard: [[appButton(t.openTrip, urls.trip(job.site_url, lang, d.trip_code))]],
         },
       }
     : { text };

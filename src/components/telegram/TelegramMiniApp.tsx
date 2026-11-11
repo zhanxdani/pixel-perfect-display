@@ -1,0 +1,222 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { isTabRoot } from "@/components/app-shell/tabs";
+import { useGoBack } from "@/components/app-shell/useGoBack";
+import { TelegramLogo } from "@/components/auth/TelegramButton";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { hasTranslatedPage, routeTo, stripLang, useLang, useT } from "@/i18n";
+import { track } from "@/lib/analytics";
+import { useAuth } from "@/lib/auth";
+import { oncePerSession } from "@/lib/pwa";
+import { telegramKeys } from "@/lib/telegram";
+import {
+  MINI_APP_LANG_KEY,
+  miniAppAuth,
+  miniAppFreshLaunch,
+  miniAppBackButton,
+  miniAppContinue,
+  miniAppHaptic,
+  miniAppInfo,
+  miniAppLeaving,
+  miniAppOpenLink,
+  useMiniApp,
+} from "@/lib/tma";
+
+/*
+ * The site inside Telegram (docs/telegram-mini-app.md): what the app needs
+ * around every page. Renders nothing in a browser.
+ *   - Telegram's own «Назад» follows the page, like the header's arrow;
+ *   - links that leave the site open outside the app, t.me links in Telegram;
+ *   - the language the person reads the app in is remembered for the next
+ *     launch;
+ *   - a Telegram without an account gets one tap: «Продолжить как …».
+ * The sign-in itself, the page of t.me/<bot>?startapp=… and the launch
+ * language are in src/lib/tma.ts (decided before anything is rendered).
+ */
+export function TelegramMiniApp() {
+  return useMiniApp().active ? <MiniApp /> : null;
+}
+
+const WELCOME_KEY = "tourricon:tma-welcome-dismissed";
+const WELCOME_HIDE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function local(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Pages that are a sign-in themselves: no sheet over them. */
+const AUTH_PAGE = /^\/(login|register|forgot-password|reset-password|auth)(\/|$)/;
+
+function MiniApp() {
+  const tma = useMiniApp();
+  const { loading, user } = useAuth();
+  const lang = useLang();
+  const queryClient = useQueryClient();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const path = stripLang(pathname);
+  const goBack = useGoBack();
+
+  // Telegram's «Назад»: below the tab pages for the signed-in, off the home page for guests.
+  const canGoBack = user ? !isTabRoot(path) : path !== "/";
+  useEffect(() => {
+    if (!tma.ready || !canGoBack) return;
+    return miniAppBackButton(goBack);
+  }, [tma.ready, canGoBack, goBack]);
+
+  // Out of the app: other sites and links made for a new tab.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const target = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(target instanceof HTMLAnchorElement) || target.hasAttribute("download")) return;
+      const outside = target.origin !== window.location.origin;
+      if (!outside && target.target !== "_blank") return;
+      if (miniAppOpenLink(target.href)) e.preventDefault();
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    if (!miniAppLeaving() && oncePerSession("tourricon:tma-opened")) {
+      track("tma_opened", miniAppInfo() ?? {});
+    }
+  }, []);
+
+  // The language the person reads the app in, for the next launch (entryPath
+  // in src/lib/tma.ts). Not the page Telegram opened in Russian by itself, and
+  // not the pages that exist in Russian only (the tour operator's cabinet).
+  const firstLang = useRef(true);
+  useEffect(() => {
+    const launchPage = firstLang.current && miniAppFreshLaunch();
+    firstLang.current = false;
+    if ((launchPage && lang === "ru") || !hasTranslatedPage(path)) return;
+    local()?.setItem(MINI_APP_LANG_KEY, lang);
+  }, [lang, path]);
+
+  // Signed in already when the app opened: this Telegram is the account's
+  // (when neither has another pair), and the bot is connected if it may write.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!userId || !oncePerSession("tourricon:tma-touched")) return;
+    void miniAppAuth({ mode: "touch", lang }).then((r) => {
+      if (r.status === "linked") {
+        void queryClient.invalidateQueries({ queryKey: telegramKeys.status(userId) });
+      }
+    });
+  }, [userId, lang, queryClient]);
+
+  const showWelcome = tma.isNew && !loading && !user && !AUTH_PAGE.test(path) && !miniAppLeaving();
+  return showWelcome ? <Welcome /> : null;
+}
+
+/** «Tourricon в Telegram»: one tap makes the account of this Telegram and signs in. */
+function Welcome() {
+  const dict = useT();
+  const lang = useLang();
+  const t = dict.auth.telegram.miniApp;
+  const person = useMiniApp().person;
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Decided on the client: «Позже» hides the sheet for a few days.
+  useEffect(() => {
+    const at = Date.parse(local()?.getItem(WELCOME_KEY) ?? "");
+    setOpen(!(Number.isFinite(at) && Date.now() - at < WELCOME_HIDE_MS));
+  }, []);
+
+  const later = () => {
+    local()?.setItem(WELCOME_KEY, new Date().toISOString());
+    setOpen(false);
+  };
+
+  const go = async () => {
+    setError(null);
+    setPending(true);
+    const result = await miniAppContinue(lang);
+    if (result === "ok") {
+      miniAppHaptic("success");
+      return; // Signed in: the sheet goes with the guest.
+    }
+    setPending(false);
+    setError(dict.auth.telegram.failed);
+  };
+
+  const [beforeTerms, rest = ""] = t.termsNote.split("{terms}");
+  const [between, after] = rest.split("{privacy}");
+  const doc = "font-semibold text-primary hover:underline";
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && !pending && later()}>
+      <SheetContent
+        side="bottom"
+        className="mx-auto max-w-[560px] rounded-t-[20px] p-6 pb-[max(1.5rem,var(--safe-bottom))]"
+        data-testid="tma-welcome"
+      >
+        <SheetHeader className="space-y-2 text-left">
+          <SheetTitle className="h3-display text-foreground">{t.title}</SheetTitle>
+          <SheetDescription className="text-[15px] text-muted-foreground">
+            {t.text}
+          </SheetDescription>
+        </SheetHeader>
+        {error ? (
+          <p role="alert" className="mt-4 text-[14px] text-destructive">
+            {error}
+          </p>
+        ) : null}
+        <div className="mt-5 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => void go()}
+            disabled={pending}
+            className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60"
+          >
+            {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <TelegramLogo />}
+            <span className="truncate">
+              {person?.firstName ? t.continueAs.replace("{name}", person.firstName) : t.continue}
+            </span>
+          </button>
+          <Link
+            to={routeTo(lang, "/login")}
+            onClick={later}
+            className="inline-flex h-12 w-full items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+          >
+            {t.haveAccount}
+          </Link>
+          <button
+            type="button"
+            onClick={later}
+            disabled={pending}
+            className="inline-flex h-11 w-full items-center justify-center rounded-[12px] text-[15px] font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
+          >
+            {t.later}
+          </button>
+        </div>
+        <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+          {beforeTerms}
+          <Link to={routeTo(lang, "/terms")} target="_blank" className={doc}>
+            {dict.auth.google.terms}
+          </Link>
+          {between}
+          <Link to={routeTo(lang, "/privacy")} target="_blank" className={doc}>
+            {dict.auth.google.privacy}
+          </Link>
+          {after}
+        </p>
+      </SheetContent>
+    </Sheet>
+  );
+}

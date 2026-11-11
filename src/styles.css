@@ -359,7 +359,7 @@
 @media (width < 1024px) {
   html.has-tabbar {
     /* the bar, its gap to the edge, 12px of air above it */
-    --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + env(safe-area-inset-bottom));
+    --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + var(--safe-bottom));
   }
 }
 body {

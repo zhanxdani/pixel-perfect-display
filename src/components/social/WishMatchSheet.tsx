@@ -40,7 +40,7 @@ export function WishMatchSheet({
       <Sheet open={!collecting} onOpenChange={(o) => !o && !collecting && onClose()}>
         <SheetContent
           side="bottom"
-          className="mx-auto max-w-[560px] rounded-t-[20px] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className="mx-auto max-w-[560px] rounded-t-[20px] p-6 pb-[max(1.5rem,var(--safe-bottom))]"
           data-testid="wish-match-sheet"
         >
           <SheetHeader className="space-y-2 text-left">

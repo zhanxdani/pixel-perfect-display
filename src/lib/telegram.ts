@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { untypedSupabase } from "@/lib/tours";
 import { safeRedirect, useAuth } from "@/lib/auth";
 import { isSiteLang, type SiteLang } from "@/i18n";
+import { isMiniApp, miniAppAuth, miniAppInitData } from "@/lib/tma";
 
 /*
  * Telegram on the site (docs/telegram.md): signing in through the Edge
@@ -14,15 +15,24 @@ export type TelegramIntentMode = "tourist" | "organizer";
 
 export type TelegramStartResult =
   | { status: "redirected" }
+  /** Inside the Mini App a link needs no trip to Telegram: it is done. */
+  | { status: "linked" }
   | { status: "not_configured" }
   | { status: "unauthorized" }
   | { status: "failed" };
+
+/** The return page in the person's language, as telegram-auth builds it for the OIDC sign-in. */
+const returnPage = (lang: SiteLang) => `${lang === "ru" ? "" : `/${lang}`}/auth/telegram`;
 
 /**
  * Asks telegram-auth for the authorize URL and sends the browser there: a
  * full-page redirect, not a popup, so phones and the Lovable preview work
  * alike. For «link» the visitor's session goes along (supabase.functions
  * adds it) and the function attaches the Telegram to that account.
+ *
+ * Inside the Telegram Mini App (docs/telegram-mini-app.md) there is nowhere
+ * to go: Telegram has already said who the person is. A sign-in lands on the
+ * same return page with the same fragment; a link is done on the spot.
  */
 export async function startTelegramSignIn({
   mode = "tourist",
@@ -36,6 +46,30 @@ export async function startTelegramSignIn({
   link?: boolean;
 } = {}): Promise<TelegramStartResult> {
   const back = safeRedirect(redirect);
+  if (isMiniApp() && miniAppInitData()) {
+    const r = await miniAppAuth({ mode: link ? "link" : "login", create: true, role: mode, lang });
+    if (r.status === "linked") return { status: "linked" };
+    if (r.status === "token") {
+      const fragment = new URLSearchParams({
+        token_hash: r.tokenHash,
+        mode: "login",
+        role: r.role,
+        ...(back ? { next: back } : {}),
+        ...(r.first ? { first: "1" } : {}),
+      });
+      window.location.assign(`${returnPage(lang)}#${fragment.toString()}`);
+      return { status: "redirected" };
+    }
+    const code = r.status === "error" ? r.code : "failed";
+    if (code === "not_configured") return { status: "not_configured" };
+    if (code === "unauthorized") return { status: "unauthorized" };
+    if (code === "other_account") {
+      const fragment = new URLSearchParams({ error: code, mode: link ? "link" : "login" });
+      window.location.assign(`${returnPage(lang)}#${fragment.toString()}`);
+      return { status: "redirected" };
+    }
+    return { status: "failed" };
+  }
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>(
     "telegram-auth/start",
     {

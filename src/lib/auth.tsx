@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { routeTo } from "@/i18n";
+import { isMiniApp, miniAppMarkSignedOut, miniAppRememberOwner, miniAppSession } from "@/lib/tma";
 
 export type UserRole = "tourist" | "organizer" | "admin";
 
@@ -178,16 +179,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     };
 
+    // Inside Telegram (docs/telegram-mini-app.md) the app signs its person in
+    // by itself: «nobody is signed in» is not said until that has been tried,
+    // so a page that needs an account does not send its owner to the login page.
+    let settling = isMiniApp();
+
     // Subscribe first so no event between getSession() and subscribe is lost.
     // Supabase calls into the callback while holding its auth lock, so defer
     // any further supabase calls out of it.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      // Until then nothing is taken from the events: the session kept in this
+      // browser may be another Telegram account's (miniAppSession drops it).
+      if (settling) return;
+      if (next && isMiniApp()) miniAppRememberOwner();
       // Mark as loading synchronously on user change so that pages navigating
       // right after sign-in wait for the new profile instead of seeing stale state.
       if ((next?.user.id ?? null) !== currentUserId) setLoading(true);
       setTimeout(() => void apply(next), 0);
     });
-    void supabase.auth.getSession().then(({ data }) => apply(data.session));
+    void supabase.auth.getSession().then(async ({ data }) => {
+      const session = settling ? await miniAppSession(data.session) : data.session;
+      settling = false;
+      if (active) void apply(session);
+    });
 
     return () => {
       active = false;
@@ -196,6 +210,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // «Выйти» inside Telegram: the app does not sign the person back in by itself.
+    miniAppMarkSignedOut();
     await supabase.auth.signOut();
   }, []);
 

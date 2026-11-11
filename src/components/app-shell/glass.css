@@ -23,6 +23,10 @@
   --tabbar-gap: 12px;
   /* Room the bottom tab bar takes; 0 where there is none (see styles.css). */
   --tabbar-offset: 0px;
+  /* The phone's own strip at the bottom (the home indicator). Everything fixed
+     to the bottom adds this, not env() itself: inside Telegram the strip is
+     Telegram's to report (below). */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Installed app (home screen): the bar sits closer to the edge. The class is
@@ -34,6 +38,13 @@
 }
 html.is-standalone {
   --tabbar-gap: 8px;
+}
+/* The Telegram Mini App (docs/telegram-mini-app.md; the class is set by
+   src/lib/tma.ts): the bar sits as in the installed app, and the bottom strip
+   is the larger of the browser's and the one Telegram's script reports. */
+html.is-telegram {
+  --tabbar-gap: 8px;
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
 }
 
 .glass {
@@ -115,7 +126,7 @@ html.is-standalone {
   /* 12 px from the sides, more where a landscape phone has a notch there. */
   left: max(12px, env(safe-area-inset-left, 0px));
   right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--tabbar-gap) + env(safe-area-inset-bottom) + var(--vv-gap, 0px));
+  bottom: calc(var(--tabbar-gap) + var(--safe-bottom) + var(--vv-gap, 0px));
   z-index: 40;
   height: 64px;
   max-width: 520px;
@@ -128,7 +139,7 @@ html.is-standalone {
 
 /* A full-screen layer is open: slide down out of view. */
 .app-tabbar[data-hidden="true"] {
-  transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom) + var(--vv-gap, 0px)));
+  transform: translateY(calc(100% + 24px + var(--safe-bottom) + var(--vv-gap, 0px)));
   visibility: hidden;
   transition:
     transform 200ms var(--ease-out),

@@ -28,6 +28,7 @@ import { useOrganizerNewBookingsCount, useTripsUpdatesCount } from "@/lib/bookin
 import { useSwitchMode } from "@/lib/mode";
 import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
+import { miniAppHaptic } from "@/lib/tma";
 
 /*
  * The bottom tab bar (docs/app-shell.md): signed-in people, below 1024px, on
@@ -43,8 +44,12 @@ const tabScroll = new Map<string, number>();
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A short tick on Android; iOS has no vibration API and ignores it. */
+/**
+ * A short tick on Android; iOS has no vibration API and ignores it. Inside
+ * Telegram the tick is Telegram's, on iPhones too (docs/telegram-mini-app.md).
+ */
 function vibrate() {
+  if (miniAppHaptic("selection")) return;
   try {
     navigator.vibrate?.(10);
   } catch {
@@ -380,8 +385,7 @@ function ModeSheet({
       aria-label={t.appShell.modeSheet}
       className="glass app-mode-sheet fixed z-40 w-[232px] rounded-[20px] p-1.5 lg:hidden"
       style={{
-        bottom:
-          "calc(var(--tabbar-gap) + env(safe-area-inset-bottom) + var(--vv-gap, 0px) + 64px + 8px)",
+        bottom: "calc(var(--tabbar-gap) + var(--safe-bottom) + var(--vv-gap, 0px) + 64px + 8px)",
         right: "max(12px, calc((100vw - 520px) / 2))",
       }}
     >

@@ -731,7 +731,7 @@ function InviteSheet({ trip: g, onClose }: { trip: GroupTrip; onClose: () => voi
             {t.linkForOthers}
           </button>
         </div>
-        <div className="sticky bottom-0 border-t border-border bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 border-t border-border bg-card p-6 pb-[max(1.5rem,var(--safe-bottom))]">
           <button
             type="button"
             className={cn(primaryBtn, "w-full")}
@@ -868,7 +868,7 @@ function SendBookingSheet({
               </Field>
             ) : null}
           </div>
-          <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card p-6 pb-[max(1.5rem,var(--safe-bottom))]">
             <p className="text-[14px] text-muted-foreground">{b.payDirect}</p>
             <SubmitButton loading={action.isPending}>{t.sendSubmit}</SubmitButton>
           </div>

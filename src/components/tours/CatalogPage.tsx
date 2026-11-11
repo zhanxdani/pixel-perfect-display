@@ -298,7 +298,7 @@ export function CatalogPage({
           <div className="overflow-y-auto overscroll-contain px-5 pb-4 pt-4">
             <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
           </div>
-          <div className="border-t border-border px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">
+          <div className="border-t border-border px-5 pb-[calc(16px+var(--safe-bottom))] pt-3">
             <button
               type="button"
               onClick={() => {
@@ -707,7 +707,7 @@ function PhoneBar({
       data-catalog-bar
       // Never wider than the screen (the Kyrgyz labels at 320 px): the count hides first.
       className="fixed left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-card p-1 shadow-[var(--shadow-card-hover)] lg:hidden"
-      style={{ bottom: "max(var(--tabbar-offset), calc(12px + env(safe-area-inset-bottom)))" }}
+      style={{ bottom: "max(var(--tabbar-offset), calc(12px + var(--safe-bottom)))" }}
     >
       <button
         type="button"

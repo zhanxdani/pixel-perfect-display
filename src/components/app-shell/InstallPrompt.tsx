@@ -4,6 +4,7 @@ import { useT } from "@/i18n";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { isIosSafari, isStandalone, oncePerSession, usePwa } from "@/lib/pwa";
+import { isMiniApp } from "@/lib/tma";
 
 /*
  * «Установите Tourricon на телефон» — a glass card just above the tab bar
@@ -57,7 +58,8 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
 
   // Decided once on the client: storage, the screen and the browser are known there.
   useEffect(() => {
-    if (!user) return;
+    // Inside Telegram the app is already «installed»: it lives in the chat.
+    if (!user || isMiniApp()) return;
     const visits = countVisit();
     const newAccount = Date.now() - Date.parse(user.created_at) < NEW_ACCOUNT_MS;
     const phone = window.matchMedia("(width < 1024px) and (pointer: coarse)").matches;

@@ -378,12 +378,18 @@ test("redirects: other hosts and trailing slashes are 301; previews are noindex"
   expect(preview.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
-test("security headers: no frames on the site, the Lovable editor's frame on previews", async ({
+test("security headers: only Telegram's web client frames the site, nobody the admin; the Lovable editor's frame on previews", async ({
   request,
 }) => {
+  // The Mini App in Telegram's web client is a frame (docs/telegram-mini-app.md).
   const site = await request.get("/tours", { headers: AS_SITE, maxRedirects: 0 });
-  expect(site.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
-  expect(site.headers()["x-frame-options"]).toBe("DENY");
+  expect(site.headers()["content-security-policy"]).toBe(
+    "frame-ancestors https://web.telegram.org",
+  );
+  expect(site.headers()["x-frame-options"]).toBeUndefined();
+  const admin = await request.get("/admin", { headers: AS_SITE, maxRedirects: 0 });
+  expect(admin.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(admin.headers()["x-frame-options"]).toBe("DENY");
   expect(site.headers()["x-content-type-options"]).toBe("nosniff");
   expect(site.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(site.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");

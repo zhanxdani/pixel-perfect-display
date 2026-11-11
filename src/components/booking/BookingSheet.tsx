@@ -301,7 +301,7 @@ export function BookingSheet({
           </Field>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border bg-card p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex flex-col gap-3 border-t border-border bg-card p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
           <div>
             <p className="text-[17px] font-bold text-foreground">
               {t.summary

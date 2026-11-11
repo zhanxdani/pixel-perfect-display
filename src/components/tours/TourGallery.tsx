@@ -298,7 +298,7 @@ function Lightbox({
               >
                 <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
               </button>
-              <span className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 text-[14px] font-semibold text-card">
+              <span className="absolute bottom-[max(1.25rem,var(--safe-bottom))] left-1/2 -translate-x-1/2 text-[14px] font-semibold text-card">
                 {index !== null ? counter(index, n) : null}
               </span>
             </>

@@ -6,14 +6,20 @@
 //
 //   POST /telegram-auth/start     { mode: "login" | "link", intent } → { url }
 //   GET  /telegram-auth/callback  ?code&state  → 302 to <origin>/auth/telegram#…
+//   POST /telegram-auth/miniapp   { init_data, mode: "login" | "link" | "touch", create, intent }
+//        → { token_hash, role, first? } | { linked: boolean } | { status: "new" } | { error }
+//        Inside the Telegram Mini App (docs/telegram-mini-app.md) there is no
+//        consent screen: Telegram signs who opened the app (initData), the bot
+//        token checks the signature.
 //
-// Secrets: TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, SITE_URL. Optional:
+// Secrets: TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, SITE_URL;
+// TELEGRAM_BOT_TOKEN for /miniapp only. Optional:
 // TELEGRAM_ALLOWED_RETURN_ORIGINS (comma-separated; «*.lovable.app» allowed),
 // TELEGRAM_REDIRECT_URI (the redirect URI registered in BotFather; by default
 // <SITE_URL>/auth/telegram/callback, a route of the site that forwards here),
 // TELEGRAM_OAUTH_URL (tests: a stand-in for https://oauth.telegram.org).
 // SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY come from Supabase.
-// The bot token is not needed here. Nothing from the person is logged.
+// Nothing from the person is logged.
 
 import {
   OidcError,
@@ -23,6 +29,7 @@ import {
   type IdTokenClaims,
   type Jwk,
 } from "../_shared/oidc.ts";
+import { InitDataError, verifyInitData } from "../_shared/telegram-webapp.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -39,6 +46,7 @@ const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
 const ANON_KEY = env("SUPABASE_ANON_KEY");
 const CLIENT_ID = env("TELEGRAM_CLIENT_ID");
 const CLIENT_SECRET = env("TELEGRAM_CLIENT_SECRET");
+const BOT_TOKEN = env("TELEGRAM_BOT_TOKEN");
 const SITE_URL = (env("SITE_URL") || "https://tourricon.app").replace(/\/+$/, "");
 const OAUTH_URL = (env("TELEGRAM_OAUTH_URL") || "https://oauth.telegram.org").replace(/\/+$/, "");
 // The issuer is Telegram's even when the tests point OAUTH_URL at a stand-in that says so.
@@ -168,14 +176,17 @@ const redirect = (url: string) => new Response(null, { status: 302, headers: { l
 /* ---------------- rate limit for /start ---------------- */
 
 const starts = new Map<string, number[]>();
-function tooMany(ip: string) {
+function tooMany(ip: string, max = 20) {
   const now = Date.now();
   const list = (starts.get(ip) ?? []).filter((t) => now - t < 60_000);
   list.push(now);
   starts.set(ip, list);
   if (starts.size > 10_000) starts.clear();
-  return list.length > 20;
+  return list.length > max;
 }
+
+const clientIp = (req: Request) =>
+  req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
 /* ---------------- /start ---------------- */
 
@@ -185,8 +196,7 @@ const callbackUrl = () =>
 
 async function start(req: Request) {
   if (!CLIENT_ID || !CLIENT_SECRET) return json(503, { error: "not_configured" });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (tooMany(ip)) return json(429, { error: "too_many_requests" });
+  if (tooMany(clientIp(req))) return json(429, { error: "too_many_requests" });
   const body = (await req.json().catch(() => ({}))) as { mode?: unknown; intent?: unknown };
   const mode = body.mode === "link" ? "link" : "login";
   const intent = cleanIntent(body.intent);
@@ -308,29 +318,25 @@ function telegramIdOf(claims: IdTokenClaims): number {
   return Number(raw);
 }
 
-/** The account of this Telegram id, or a new one; the user's id either way. */
-async function resolveUser(
-  telegramId: number,
-  claims: IdTokenClaims,
-  request: AuthRequest,
-): Promise<string> {
+/** The account this Telegram id is linked to, if any. */
+async function accountOf(telegramId: number): Promise<string | null> {
   const rows = (await db(`telegram_accounts?select=user_id&telegram_id=eq.${telegramId}`)) as {
     user_id: string;
   }[];
-  const existing = rows[0]?.user_id ?? null;
-  if (request.mode === "link") {
-    if (!request.link_user_id) throw new OidcError("unauthorized");
-    if (existing && existing !== request.link_user_id) throw new OidcError("other_account");
-    return request.link_user_id;
-  }
-  if (existing) return existing;
+  return rows[0]?.user_id ?? null;
+}
+
+/** A new account for this Telegram id: the service address, the profile in the chosen mode. */
+async function createAccount(
+  telegramId: number,
+  name: string,
+  initialMode: Intent["mode"],
+): Promise<string> {
   const email = syntheticEmail(telegramId);
-  const name =
-    [claims.given_name, claims.family_name].filter(Boolean).join(" ") || claims.name || "";
   const created = await adminAuth("POST", "users", {
     email,
     email_confirm: true,
-    user_metadata: { provider: "telegram", name, initial_mode: request.intent.mode },
+    user_metadata: { provider: "telegram", name, initial_mode: initialMode },
   });
   if (created.status < 300 && typeof created.data["id"] === "string") {
     return created.data["id"] as string;
@@ -340,6 +346,24 @@ async function resolveUser(
   const id = (link.data["user"] as { id?: string } | undefined)?.id ?? link.data["id"];
   if (typeof id === "string") return id;
   throw new OidcError("account_create", `admin/users ${created.status}`);
+}
+
+const fullName = (claims: Pick<IdTokenClaims, "given_name" | "family_name" | "name">) =>
+  [claims.given_name, claims.family_name].filter(Boolean).join(" ") || claims.name || "";
+
+/** The account of this Telegram id, or a new one; the user's id either way. */
+async function resolveUser(
+  telegramId: number,
+  claims: IdTokenClaims,
+  request: AuthRequest,
+): Promise<string> {
+  const existing = await accountOf(telegramId);
+  if (request.mode === "link") {
+    if (!request.link_user_id) throw new OidcError("unauthorized");
+    if (existing && existing !== request.link_user_id) throw new OidcError("other_account");
+    return request.link_user_id;
+  }
+  return existing ?? createAccount(telegramId, fullName(claims), request.intent.mode);
 }
 
 /** Telegram's photo URLs are temporary: a copy in the avatars bucket. */
@@ -426,14 +450,7 @@ async function callback(req: Request) {
       return redirect(returnTo(intent, { linked: "1", mode: "link" }));
     }
     // A session without an email: the magic link's token hash, exchanged by the site.
-    const link = await adminAuth("POST", "generate_link", {
-      type: "magiclink",
-      email: await loginEmail(userId, telegramId),
-    });
-    const hashedToken = link.data["hashed_token"];
-    if (typeof hashedToken !== "string" || !hashedToken) {
-      throw new OidcError("session", `generate_link ${link.status}`);
-    }
+    const hashedToken = await sessionToken(userId, telegramId);
     return redirect(
       returnTo(intent, {
         token_hash: hashedToken,
@@ -457,12 +474,143 @@ async function callback(req: Request) {
   }
 }
 
+/* ---------------- /miniapp ---------------- */
+
+/** The magic link's token hash for this account: the site exchanges it for a session. */
+async function sessionToken(userId: string, telegramId: number): Promise<string> {
+  const link = await adminAuth("POST", "generate_link", {
+    type: "magiclink",
+    email: await loginEmail(userId, telegramId),
+  });
+  const hashedToken = link.data["hashed_token"];
+  if (typeof hashedToken !== "string" || !hashedToken) {
+    throw new OidcError("session", `generate_link ${link.status}`);
+  }
+  return hashedToken;
+}
+
+/**
+ * The Mini App (docs/telegram-mini-app.md). Telegram already knows who
+ * opened it: `init_data` is its signed launch data, checked with the bot
+ * token. Then the same account rules as the OIDC sign-in:
+ *   login  the account of this Telegram id; none yet — { status: "new" }, or
+ *          a new account when the person pressed «Продолжить» (`create`);
+ *   link   the session's account gets this Telegram (not one of another account);
+ *   touch  the app was opened with a session already there: the same as link,
+ *          but quietly — only when nothing has to be replaced (this Telegram
+ *          is the account's, or neither has a pair yet).
+ * A person who lets the bot write (allows_write_to_pm) has the bot connected
+ * at once: the private chat's id is their Telegram id.
+ */
+async function miniapp(req: Request) {
+  if (!BOT_TOKEN) return json(503, { error: "not_configured" });
+  // The app signs in on every launch: a wider limit than the consent flow's.
+  if (tooMany(`miniapp:${clientIp(req)}`, 60)) return json(429, { error: "too_many_requests" });
+  const body = (await req.json().catch(() => ({}))) as {
+    init_data?: unknown;
+    mode?: unknown;
+    create?: unknown;
+    intent?: unknown;
+  };
+  const mode = body.mode === "link" ? "link" : body.mode === "touch" ? "touch" : "login";
+  const intent = cleanIntent(body.intent);
+  let tg;
+  try {
+    tg = (await verifyInitData(typeof body.init_data === "string" ? body.init_data : "", BOT_TOKEN))
+      .user;
+  } catch (e) {
+    const code = e instanceof InitDataError ? e.code : "malformed";
+    return json(401, { error: code === "expired" ? "expired" : "init_data" });
+  }
+  if (tg.is_bot) return json(401, { error: "init_data" });
+  const telegramId = tg.id;
+
+  try {
+    const existing = await accountOf(telegramId);
+    let userId: string;
+    if (mode === "link") {
+      const linkUserId = await sessionUserId(req);
+      if (!linkUserId) return json(401, { error: "unauthorized" });
+      if (existing && existing !== linkUserId) return json(409, { error: "other_account" });
+      userId = linkUserId;
+    } else if (mode === "touch") {
+      const sessionUser = await sessionUserId(req);
+      if (!sessionUser) return json(401, { error: "unauthorized" });
+      if (existing && existing !== sessionUser) return json(200, { linked: false });
+      if (!existing) {
+        const own = (await db(
+          `telegram_accounts?select=telegram_id&user_id=eq.${sessionUser}`,
+        )) as unknown[];
+        // The account has another Telegram: replacing it is the person's own step (link).
+        if (own.length) return json(200, { linked: false });
+      }
+      userId = sessionUser;
+    } else if (existing) {
+      userId = existing;
+    } else if (body.create !== true) {
+      return json(200, { status: "new" });
+    } else {
+      userId = await createAccount(
+        telegramId,
+        [tg.first_name, tg.last_name].filter(Boolean).join(" "),
+        intent.mode,
+      );
+    }
+
+    // The same shape the OIDC claims have: telegram_sign_in() reads these names.
+    const name = [tg.first_name, tg.last_name].filter(Boolean).join(" ");
+    const claims = {
+      id: telegramId,
+      ...(name ? { name } : {}),
+      ...(tg.first_name ? { given_name: tg.first_name } : {}),
+      ...(tg.last_name ? { family_name: tg.last_name } : {}),
+      ...(tg.username ? { preferred_username: tg.username } : {}),
+      ...(tg.photo_url ? { picture: tg.photo_url } : {}),
+    };
+    const signIn = (await rpc("telegram_sign_in", {
+      _user_id: userId,
+      _telegram_id: telegramId,
+      _claims: claims,
+    })) as { first_login: boolean };
+    if (signIn.first_login && tg.photo_url) await importAvatar(userId, tg.photo_url);
+    if (tg.allows_write_to_pm === true) {
+      await rpc("telegram_chat_state", {
+        _telegram_id: telegramId,
+        _chat_id: telegramId,
+        _blocked: false,
+      }).catch(() => null);
+    }
+
+    if (mode !== "login") return json(200, { linked: true });
+    return json(200, {
+      token_hash: await sessionToken(userId, telegramId),
+      role: intent.mode,
+      ...(signIn.first_login ? { first: true } : {}),
+    });
+  } catch (e) {
+    const code = e instanceof OidcError ? e.code : "failed";
+    const detail =
+      e instanceof OidcError
+        ? e.message !== e.code
+          ? `: ${e.message.slice(0, 200)}`
+          : ""
+        : `: ${e instanceof Error ? e.message.slice(0, 200) : "error"}`;
+    console.error(`[telegram-auth] miniapp ${code}${detail}`);
+    return json(code === "other_account" ? 409 : 500, { error: code });
+  }
+}
+
 deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const path = new URL(req.url).pathname.replace(/^.*\/telegram-auth/, "");
   if (path === "/start" && req.method === "POST") return start(req);
   if (path === "/callback" && req.method === "GET") return callback(req);
+  if (path === "/miniapp" && req.method === "POST") return miniapp(req);
   if (path === "/health")
-    return json(200, { ok: true, configured: !!(CLIENT_ID && CLIENT_SECRET) });
+    return json(200, {
+      ok: true,
+      configured: !!(CLIENT_ID && CLIENT_SECRET),
+      miniapp: !!BOT_TOKEN,
+    });
   return json(404, { error: "not found" });
 });
