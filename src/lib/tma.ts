@@ -366,16 +366,25 @@ function entryPath(): string | null {
   return lang === "en" || lang === "ky" ? `/${lang}` : null;
 }
 
-// Decided before the page comes alive: the browser goes straight there, and
-// nothing is rendered twice.
-const entry = isBrowser ? entryPath() : null;
-if (entry) window.location.replace(entry);
+let entry = isBrowser ? entryPath() : null;
+
+/**
+ * The page this launch goes to from the one Telegram opened, or null. The
+ * home page takes the app there once it is alive (useMiniAppEntry). Not a new
+ * page load: WebKit — every iPhone — drops a load that is under way while the
+ * app starts on the page being left, and the launch stayed in Russian.
+ */
+export const miniAppEntry = () => entry;
+
+/** The same, once: coming back to the home page later goes nowhere. */
+export function miniAppTakeEntry(): string | null {
+  const to = entry;
+  entry = null;
+  return to;
+}
 
 /** This page is the one Telegram opened the app on: its language is Telegram's choice, not the person's. */
 export const miniAppFreshLaunch = () => launch?.fresh === true;
-
-/** The app is on its way to another page (above): this one does nothing more. */
-export const miniAppLeaving = () => entry !== null;
 
 /* ---------------- signing in ---------------- */
 
@@ -472,8 +481,6 @@ export function miniAppMarkSignedOut() {
 export async function miniAppSession(current: Session | null): Promise<Session | null> {
   const person = launch?.person;
   if (!launch || !person || !launch.initData) return current;
-  // The next page signs in; this one is going away.
-  if (entry) return new Promise<Session | null>(() => {});
   const local = storage("local");
   const id = String(person.id);
   let session = current;

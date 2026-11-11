@@ -168,7 +168,7 @@ function RootShell({ children }: { children: ReactNode }) {
         .join(","),
   });
   return (
-    <html lang={lang}>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* The site has one light look (docs/app-shell.md), so the browser's bar is

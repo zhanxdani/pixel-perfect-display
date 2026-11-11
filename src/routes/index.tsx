@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HomePage } from "@/components/home/HomePage";
+import { useMiniAppEntry } from "@/components/telegram/useMiniAppEntry";
 import { heroPreloadLinks } from "@/components/home/hero/heroMedia";
 import { loadHomePage } from "@/lib/livingHome";
 import { organization, website } from "@/lib/jsonld";
@@ -16,5 +17,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  useMiniAppEntry();
   return <HomePage data={Route.useLoaderData()} />;
 }
