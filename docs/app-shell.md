@@ -2,21 +2,22 @@
 
 После входа сайт на телефоне ведёт себя как приложение: внизу висит плавающая «стеклянная» панель с пятью вкладками. Компонент один на оба режима, набор вкладок выбирает режим (`docs/dual-mode.md`). Панель не прячется при прокрутке: страница уезжает под неё.
 
-| Что                        | Где                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| Панель                     | `src/components/app-shell/AppTabBar.tsx` (подключена в `src/routes/__root.tsx`)        |
-| Вкладки и маршруты         | `src/components/app-shell/tabs.ts`                                                     |
-| Стекло и стили панели      | `src/components/app-shell/glass.css` (подключён в `src/styles.css`)                    |
-| Скрыть панель              | `useTabBarHidden()` — `src/components/app-shell/useTabBarHidden.ts`, `<HideTabBar />`  |
-| Меню «Профиля» на телефоне | `src/components/app-shell/MobileAccountMenu.tsx`                                       |
-| Шапка на телефоне          | `SiteHeader`, `BackTitle` в `src/components/SiteHeader.tsx`                            |
-| Значок «Поездок»           | `useTripsUpdatesCount()`, `useMarkTripsSeen()` в `src/lib/booking.ts`                  |
-| Подписи                    | `appShell` в `src/i18n/ru.ts` и `src/i18n/en.ts`                                       |
-| Установка (PWA)            | `public/manifest.webmanifest`, `public/icons/*`, мета в `src/routes/__root.tsx`        |
-| Сервис-воркер, офлайн      | `public/sw.js`, `public/offline.html`, регистрация в `src/lib/pwa.ts`                  |
-| Обновления, установка      | `UpdateToast.tsx`, `InstallPrompt.tsx` в `src/components/app-shell/`, `src/lib/pwa.ts` |
-| Полоса заявки на туре      | `BookingBar` в `src/components/booking/BookingCard.tsx`                                |
-| E2E                        | `e2e/app-shell.spec.ts`, `e2e/app-mode.spec.ts` (iPhone 15 и Pixel 7)                  |
+| Что                        | Где                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| Панель                     | `src/components/app-shell/AppTabBar.tsx` (подключена в `src/routes/__root.tsx`)           |
+| Вкладки и маршруты         | `src/components/app-shell/tabs.ts`                                                        |
+| Стекло и стили панели      | `src/components/app-shell/glass.css` (подключён в `src/styles.css`)                       |
+| Скрыть панель              | `useTabBarHidden()` — `src/components/app-shell/useTabBarHidden.ts`, `<HideTabBar />`     |
+| Меню «Профиля» на телефоне | `src/components/app-shell/MobileAccountMenu.tsx`                                          |
+| Шапка на телефоне          | `SiteHeader`, `BackTitle` в `src/components/SiteHeader.tsx`                               |
+| Значок «Поездок»           | `useTripsUpdatesCount()`, `useMarkTripsSeen()` в `src/lib/booking.ts`                     |
+| Подписи                    | `appShell` в `src/i18n/ru.ts` и `src/i18n/en.ts`                                          |
+| Установка (PWA)            | `public/manifest.webmanifest`, `public/icons/*`, мета в `src/routes/__root.tsx`           |
+| Сервис-воркер, офлайн      | `public/sw.js`, `public/offline.html`, регистрация в `src/lib/pwa.ts`                     |
+| Обновления, установка      | `UpdateToast.tsx`, `InstallPrompt.tsx` в `src/components/app-shell/`, `src/lib/pwa.ts`    |
+| Полоса заявки на туре      | `BookingBar` в `src/components/booking/BookingCard.tsx`                                   |
+| E2E                        | `e2e/app-shell.spec.ts`, `e2e/app-mode.spec.ts` (iPhone 15 и Pixel 7)                     |
+| Внутри Telegram            | `docs/telegram-mini-app.md`: «Назад» от Telegram, `--safe-bottom`, без карточки установки |
 
 ## Где видна
 
@@ -94,7 +95,7 @@
 
 ```css
 /* панель + её отступ от края (12px, в установленном приложении 8px) + 12px воздуха; 0px без панели */
---tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + env(safe-area-inset-bottom));
+--tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + var(--safe-bottom));
 body {
   padding-bottom: var(--tabbar-offset);
 }
@@ -104,6 +105,8 @@ html {
 ```
 
 Так конец страницы (подвал) не прячется под панелью, а прокрутка к элементу (якоря, фокус, `scrollIntoView`) останавливается над ней.
+
+`--safe-bottom` — полоса телефона внизу: в браузере `env(safe-area-inset-bottom)`, внутри Telegram — большее из неё и той, что сообщает Telegram (`docs/telegram-mini-app.md`). Всё прибитое к низу прибавляет эту переменную, а не `env()` напрямую.
 
 **Правило для новых элементов:** всё, что прибито к низу экрана (панель заявки, кнопки «Сохранить» в формах, будущие плашки), ставится на `bottom: var(--tabbar-offset)` — в Tailwind `bottom-[var(--tabbar-offset)]`. Без панели переменная равна 0, и элемент сам опускается к краю. Сейчас так стоят:
 

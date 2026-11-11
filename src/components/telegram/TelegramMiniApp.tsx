@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { isTabRoot } from "@/components/app-shell/tabs";
@@ -12,19 +12,21 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { isSiteLang, routeTo, stripLang, useLang, useT, type SiteLang } from "@/i18n";
+import { hasTranslatedPage, routeTo, stripLang, useLang, useT } from "@/i18n";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import { oncePerSession } from "@/lib/pwa";
 import { telegramKeys } from "@/lib/telegram";
 import {
+  MINI_APP_LANG_KEY,
   miniAppAuth,
+  miniAppFreshLaunch,
   miniAppBackButton,
   miniAppContinue,
   miniAppHaptic,
   miniAppInfo,
+  miniAppLeaving,
   miniAppOpenLink,
-  takeStartPath,
   useMiniApp,
 } from "@/lib/tma";
 
@@ -33,17 +35,16 @@ import {
  * around every page. Renders nothing in a browser.
  *   - Telegram's own «Назад» follows the page, like the header's arrow;
  *   - links that leave the site open outside the app, t.me links in Telegram;
- *   - t.me/<bot>?startapp=tour_<slug> opens that page;
- *   - the app starts in the language the person used here last (the first
- *     time: the language of their Telegram);
+ *   - the language the person reads the app in is remembered for the next
+ *     launch;
  *   - a Telegram without an account gets one tap: «Продолжить как …».
- * The sign-in itself is in src/lib/tma.ts and AuthProvider.
+ * The sign-in itself, the page of t.me/<bot>?startapp=… and the launch
+ * language are in src/lib/tma.ts (decided before anything is rendered).
  */
 export function TelegramMiniApp() {
   return useMiniApp().active ? <MiniApp /> : null;
 }
 
-const LANG_KEY = "tourricon:tma-lang";
 const WELCOME_KEY = "tourricon:tma-welcome-dismissed";
 const WELCOME_HIDE_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -62,7 +63,6 @@ function MiniApp() {
   const tma = useMiniApp();
   const { loading, user } = useAuth();
   const lang = useLang();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const path = stripLang(pathname);
@@ -89,34 +89,22 @@ function MiniApp() {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
-  // Where the launch leads: the page of a start parameter, or the home page
-  // in the person's language. Once, when the app opens.
-  const opened = useRef(false);
   useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
-    if (oncePerSession("tourricon:tma-opened")) track("tma_opened", miniAppInfo() ?? {});
-    const start = takeStartPath();
-    if (start) {
-      void navigate({ href: start, replace: true });
-      return;
+    if (!miniAppLeaving() && oncePerSession("tourricon:tma-opened")) {
+      track("tma_opened", miniAppInfo() ?? {});
     }
-    if (window.location.pathname !== "/") return;
-    const stored = local()?.getItem(LANG_KEY);
-    const telegram = tma.person?.languageCode?.slice(0, 2).toLowerCase();
-    const wanted: SiteLang = isSiteLang(stored) ? stored : isSiteLang(telegram) ? telegram : "ru";
-    if (wanted !== "ru") void navigate({ to: routeTo(wanted, "/"), replace: true });
-  }, [navigate, tma.person]);
+  }, []);
 
-  // The language the person reads the app in: remembered when they change it.
+  // The language the person reads the app in, for the next launch (entryPath
+  // in src/lib/tma.ts). Not the page Telegram opened in Russian by itself, and
+  // not the pages that exist in Russian only (the tour operator's cabinet).
   const firstLang = useRef(true);
   useEffect(() => {
-    if (firstLang.current) {
-      firstLang.current = false;
-      return;
-    }
-    local()?.setItem(LANG_KEY, lang);
-  }, [lang]);
+    const launchPage = firstLang.current && miniAppFreshLaunch();
+    firstLang.current = false;
+    if ((launchPage && lang === "ru") || !hasTranslatedPage(path)) return;
+    local()?.setItem(MINI_APP_LANG_KEY, lang);
+  }, [lang, path]);
 
   // Signed in already when the app opened: this Telegram is the account's
   // (when neither has another pair), and the bot is connected if it may write.
@@ -130,7 +118,7 @@ function MiniApp() {
     });
   }, [userId, lang, queryClient]);
 
-  const showWelcome = tma.isNew && !loading && !user && !AUTH_PAGE.test(path);
+  const showWelcome = tma.isNew && !loading && !user && !AUTH_PAGE.test(path) && !miniAppLeaving();
   return showWelcome ? <Welcome /> : null;
 }
 

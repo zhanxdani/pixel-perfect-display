@@ -72,6 +72,8 @@ export type TelegramPerson = {
 };
 
 type Launch = {
+  /** Telegram has just opened the app (not a reload or a later page of the same launch). */
+  fresh: boolean;
   /** The signed launch data: what telegram-auth/miniapp checks. */
   initData: string;
   person: TelegramPerson | null;
@@ -120,6 +122,7 @@ function parseLaunch(fragment: string): Launch | null {
     // Not JSON: no person, the app still opens.
   }
   return {
+    fresh: false,
     initData,
     person,
     startParam: params.get("tgWebAppStartParam") || data.get("start_param") || null,
@@ -161,7 +164,7 @@ function readLaunch(): Launch | null {
     } catch {
       // The address keeps the fragment.
     }
-    return fresh;
+    return { ...fresh, fresh: true };
   }
   const kept = session?.getItem(LAUNCH_KEY);
   return kept ? parseLaunch(kept) : null;
@@ -328,7 +331,7 @@ export function miniAppRequestWriteAccess(): Promise<boolean> {
   });
 }
 
-/* ---------------- t.me/<bot>?startapp=… ---------------- */
+/* ---------------- where the launch leads ---------------- */
 
 /**
  * The page a start parameter names (letters, digits, «_» and «-» only, so a
@@ -344,15 +347,35 @@ export function startParamPath(param: string | null | undefined): string | null 
   return `${m[1] ? `/${m[1]}` : ""}/${section}/${m[3]}`;
 }
 
-/** The page this launch asked for, once: a reload stays where the person is. */
-export function takeStartPath(): string | null {
-  const path = startParamPath(launch?.startParam);
-  if (!path) return null;
-  const session = storage("session");
-  if (session?.getItem("tourricon:tma-start-done")) return null;
-  session?.setItem("tourricon:tma-start-done", "1");
-  return path;
+/** The language the person read the app in last (TelegramMiniApp keeps it). */
+export const MINI_APP_LANG_KEY = "tourricon:tma-lang";
+
+/**
+ * Telegram opens one address for everybody — the Russian home page (the
+ * menu button, t.me/<bot>?startapp=…). Where this launch should be instead:
+ * the page of its start parameter, or the home page in the person's language
+ * (the one they used here last; the first time, their Telegram's).
+ */
+function entryPath(): string | null {
+  if (!launch?.fresh || window.location.pathname !== "/") return null;
+  const start = startParamPath(launch.startParam);
+  if (start) return start;
+  const stored = storage("local")?.getItem(MINI_APP_LANG_KEY);
+  const telegram = launch.person?.languageCode?.slice(0, 2).toLowerCase();
+  const lang = stored === "ru" || stored === "en" || stored === "ky" ? stored : telegram;
+  return lang === "en" || lang === "ky" ? `/${lang}` : null;
 }
+
+// Decided before the page comes alive: the browser goes straight there, and
+// nothing is rendered twice.
+const entry = isBrowser ? entryPath() : null;
+if (entry) window.location.replace(entry);
+
+/** This page is the one Telegram opened the app on: its language is Telegram's choice, not the person's. */
+export const miniAppFreshLaunch = () => launch?.fresh === true;
+
+/** The app is on its way to another page (above): this one does nothing more. */
+export const miniAppLeaving = () => entry !== null;
 
 /* ---------------- signing in ---------------- */
 
@@ -449,6 +472,8 @@ export function miniAppMarkSignedOut() {
 export async function miniAppSession(current: Session | null): Promise<Session | null> {
   const person = launch?.person;
   if (!launch || !person || !launch.initData) return current;
+  // The next page signs in; this one is going away.
+  if (entry) return new Promise<Session | null>(() => {});
   const local = storage("local");
   const id = String(person.id);
   let session = current;

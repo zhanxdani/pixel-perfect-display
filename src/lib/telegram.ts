@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { untypedSupabase } from "@/lib/tours";
 import { safeRedirect, useAuth } from "@/lib/auth";
-import { isSiteLang, routeTo, type SiteLang } from "@/i18n";
+import { isSiteLang, type SiteLang } from "@/i18n";
 import { isMiniApp, miniAppAuth, miniAppInitData } from "@/lib/tma";
 
 /*
@@ -20,6 +20,9 @@ export type TelegramStartResult =
   | { status: "not_configured" }
   | { status: "unauthorized" }
   | { status: "failed" };
+
+/** The return page in the person's language, as telegram-auth builds it for the OIDC sign-in. */
+const returnPage = (lang: SiteLang) => `${lang === "ru" ? "" : `/${lang}`}/auth/telegram`;
 
 /**
  * Asks telegram-auth for the authorize URL and sends the browser there: a
@@ -54,7 +57,7 @@ export async function startTelegramSignIn({
         ...(back ? { next: back } : {}),
         ...(r.first ? { first: "1" } : {}),
       });
-      window.location.assign(`${routeTo(lang, "/auth/telegram")}#${fragment.toString()}`);
+      window.location.assign(`${returnPage(lang)}#${fragment.toString()}`);
       return { status: "redirected" };
     }
     const code = r.status === "error" ? r.code : "failed";
@@ -62,7 +65,7 @@ export async function startTelegramSignIn({
     if (code === "unauthorized") return { status: "unauthorized" };
     if (code === "other_account") {
       const fragment = new URLSearchParams({ error: code, mode: link ? "link" : "login" });
-      window.location.assign(`${routeTo(lang, "/auth/telegram")}#${fragment.toString()}`);
+      window.location.assign(`${returnPage(lang)}#${fragment.toString()}`);
       return { status: "redirected" };
     }
     return { status: "failed" };

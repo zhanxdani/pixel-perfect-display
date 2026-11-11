@@ -188,7 +188,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Supabase calls into the callback while holding its auth lock, so defer
     // any further supabase calls out of it.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      if (settling && !next) return;
+      // Until then nothing is taken from the events: the session kept in this
+      // browser may be another Telegram account's (miniAppSession drops it).
+      if (settling) return;
       if (next && isMiniApp()) miniAppRememberOwner();
       // Mark as loading synchronously on user change so that pages navigating
       // right after sign-in wait for the new profile instead of seeing stale state.
