@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FormAlert, FormCard } from "@/components/auth/AuthForm";
 import { SoonBadge, WhatsAppFlow, WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
@@ -9,6 +9,7 @@ import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import {
   formatPhone,
+  storedWhatsAppRequest,
   useMyWhatsAppStatus,
   useUnlinkWhatsApp,
   WHATSAPP_LOGIN_ENABLED,
@@ -31,6 +32,11 @@ export function WhatsAppSection() {
   const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Still waiting on a message (the way back from WhatsApp): the step stays open.
+  useEffect(() => {
+    if (WHATSAPP_LOGIN_ENABLED && storedWhatsAppRequest()?.link) setLinking(true);
+  }, []);
+
   // Not there yet (before the migration): nothing to show.
   if (status.isError) return null;
   const s = status.data;
@@ -48,7 +54,7 @@ export function WhatsAppSection() {
       {s?.linked ? (
         <div className="flex flex-col gap-3">
           <p className="text-[15px] text-foreground">
-            {t.linked.replace("{phone}", formatPhone(s.phone ?? ""))}
+            {s.phone ? t.linked.replace("{phone}", formatPhone(s.phone)) : t.linkedHidden}
           </p>
           {s.whatsapp_only_login ? (
             <p className="text-[14px] text-muted-foreground">{t.unlinkOnly}</p>

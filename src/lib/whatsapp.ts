@@ -5,9 +5,15 @@ import { safeRedirect, useAuth } from "@/lib/auth";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
- * Signing in with WhatsApp (docs/whatsapp.md): the number gets a six-digit
- * code (whatsapp-auth/start), the code signs the person in or links the
- * number (whatsapp-auth/verify). A new number makes a new account.
+ * Signing in with WhatsApp (docs/whatsapp.md). Two ways:
+ *   - by a message (the default): the site gets a one-time code and a wa.me
+ *     link with it (whatsapp-auth/msg-start), the person sends the message
+ *     from their own WhatsApp, the browser polls (whatsapp-auth/msg-poll)
+ *     and gets the session; free, nothing is sent back;
+ *   - by a code (the fallback): the number gets a six-digit code
+ *     (whatsapp-auth/start), the code signs the person in or links the
+ *     number (whatsapp-auth/verify).
+ * Either way a new WhatsApp identity makes a new account.
  */
 
 export type WhatsAppIntentMode = "tourist" | "organizer";
@@ -111,6 +117,149 @@ export async function verifyWhatsApp(id: string, code: string): Promise<WhatsApp
   };
 }
 
+/* ---------------- by a message ---------------- */
+
+export type WhatsAppMessageRequest = {
+  id: string;
+  pollSecret: string;
+  /** TR-XXXX-XXXX, as the person sees it. */
+  code: string;
+  /** wa.me with the message prefilled. */
+  waLink: string;
+  /** The message itself, for those who type it by hand. */
+  text: string;
+  expiresAt: number;
+  link: boolean;
+};
+
+export type WhatsAppMessageStart =
+  | { status: "ok"; request: WhatsAppMessageRequest; codeLogin: boolean }
+  | { status: "error"; code: string; codeLogin: boolean };
+
+const STORAGE_KEY = "tourricon:wa-message";
+
+/** The request this tab is waiting on: a reload, or the way back from WhatsApp, continues it. */
+export function storedWhatsAppRequest(): WhatsAppMessageRequest | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const r = JSON.parse(raw) as Partial<WhatsAppMessageRequest>;
+    if (
+      typeof r.id !== "string" ||
+      typeof r.pollSecret !== "string" ||
+      typeof r.code !== "string" ||
+      typeof r.waLink !== "string" ||
+      typeof r.expiresAt !== "number" ||
+      r.expiresAt < Date.now()
+    ) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return {
+      id: r.id,
+      pollSecret: r.pollSecret,
+      code: r.code,
+      waLink: r.waLink,
+      text: typeof r.text === "string" ? r.text : "",
+      expiresAt: r.expiresAt,
+      link: !!r.link,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function forgetWhatsAppRequest() {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // private mode: nothing to forget
+  }
+}
+
+export async function startWhatsAppMessage({
+  link = false,
+  mode = "tourist",
+  redirect,
+  lang = "ru",
+}: {
+  link?: boolean;
+  mode?: WhatsAppIntentMode;
+  redirect?: string | undefined;
+  lang?: SiteLang;
+}): Promise<WhatsAppMessageStart> {
+  const back = safeRedirect(redirect);
+  const { data, error } = await supabase.functions.invoke<{
+    id?: string;
+    code?: string;
+    poll_secret?: string;
+    expires_in?: number;
+    wa_link?: string;
+    text?: string;
+    code_login?: boolean;
+  }>("whatsapp-auth/msg-start", {
+    body: {
+      mode: link ? "link" : "login",
+      intent: { mode, ...(back ? { redirect: back } : {}), lang },
+    },
+  });
+  if (error || !data?.id || !data.code || !data.poll_secret || !data.wa_link) {
+    const body = await errorBody(error);
+    return {
+      status: "error",
+      code: typeof body["error"] === "string" ? body["error"] : "generic",
+      codeLogin: body["code_login"] === true,
+    };
+  }
+  const request: WhatsAppMessageRequest = {
+    id: data.id,
+    pollSecret: data.poll_secret,
+    code: data.code,
+    waLink: data.wa_link,
+    text: data.text ?? "",
+    expiresAt: Date.now() + (data.expires_in ?? 600) * 1000,
+    link,
+  };
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(request));
+  } catch {
+    // private mode: the request lives in memory only
+  }
+  return { status: "ok", request, codeLogin: data.code_login === true };
+}
+
+/** What became of the request: still waiting, or the same outcomes as the code's check. */
+export async function pollWhatsAppMessage(
+  request: WhatsAppMessageRequest,
+): Promise<WhatsAppVerify | { status: "pending" }> {
+  const { data, error } = await supabase.functions.invoke<{
+    status?: string;
+    token_hash?: string;
+    role?: WhatsAppIntentMode;
+    next?: string;
+    first?: boolean;
+    linked?: boolean;
+  }>("whatsapp-auth/msg-poll", { body: { id: request.id, poll_secret: request.pollSecret } });
+  if (error || !data) {
+    // No answer at all (offline for a moment) or rate-limited: keep waiting.
+    if (!(error as { context?: Response } | null)?.context) return { status: "pending" };
+    const body = await errorBody(error);
+    const code = typeof body["error"] === "string" ? body["error"] : "generic";
+    if (code === "too_many_requests") return { status: "pending" };
+    return { status: "error", code: code === "not_found" ? "expired" : code };
+  }
+  if (data.status === "pending") return { status: "pending" };
+  if (data.linked) return { status: "linked" };
+  if (!data.token_hash) return { status: "error", code: "generic" };
+  return {
+    status: "token",
+    tokenHash: data.token_hash,
+    role: data.role === "organizer" ? "organizer" : "tourist",
+    ...(data.next ? { next: data.next } : {}),
+    first: !!data.first,
+  };
+}
+
 /** The session from the token (a magic-link token hash, as with Telegram). */
 export async function finishWhatsApp(tokenHash: string): Promise<boolean> {
   const { error } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
@@ -122,6 +271,8 @@ export async function finishWhatsApp(tokenHash: string): Promise<boolean> {
 export type WhatsAppStatus = {
   linked: boolean;
   phone: string | null;
+  /** WhatsApp hides the number behind a username: the account is known by its id only. */
+  bsuid_only: boolean;
   whatsapp_only_login: boolean;
 };
 
@@ -144,6 +295,7 @@ export function useMyWhatsAppStatus() {
       return {
         linked: !!r.linked,
         phone: r.phone ?? null,
+        bsuid_only: !!r.bsuid_only,
         whatsapp_only_login: !!r.whatsapp_only_login,
       };
     },
@@ -172,8 +324,12 @@ export function useUnlinkWhatsApp() {
 export type WhatsAppHealth = {
   /** The function answers (deployed). */
   deployed: boolean;
+  /** The function knows the message login (an older one answers without it). */
+  current: boolean;
+  /** WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER are set. */
+  messageLogin: boolean;
   /** WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_TEMPLATE are set. */
-  configured: boolean;
+  codeLogin: boolean;
 };
 
 /** whatsapp-auth/health: sends nothing, only says whether the function is there and set up. */
@@ -185,9 +341,18 @@ export function useWhatsAppHealth() {
       const { data, error } = await supabase.functions.invoke<{
         ok?: boolean;
         configured?: boolean;
+        message_login?: boolean;
+        code_login?: boolean;
       }>("whatsapp-auth/health", { method: "GET" });
-      if (error || !data?.ok) return { deployed: false, configured: false };
-      return { deployed: true, configured: !!data.configured };
+      if (error || !data?.ok) {
+        return { deployed: false, current: false, messageLogin: false, codeLogin: false };
+      }
+      return {
+        deployed: true,
+        current: typeof data.message_login === "boolean",
+        messageLogin: !!data.message_login,
+        codeLogin: !!(data.code_login ?? data.configured),
+      };
     },
   });
 }

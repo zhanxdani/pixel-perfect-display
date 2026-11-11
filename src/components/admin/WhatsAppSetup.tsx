@@ -8,6 +8,9 @@ import { useWhatsAppHealth, WHATSAPP_LOGIN_ENABLED } from "@/lib/whatsapp";
 
 const t = ru.admin.whatsapp;
 
+/** Where Meta sends the messages people write to us (whatsapp-auth/webhook). */
+const WEBHOOK_URL = `${String(import.meta.env["VITE_SUPABASE_URL"] ?? "")}/functions/v1/whatsapp-auth/webhook`;
+
 /** The admin's ticks, in this browser only: a reminder, not a record. */
 const STORE_KEY = "tourricon:admin:whatsapp-steps";
 
@@ -31,9 +34,10 @@ function writeDone(done: number[]) {
 
 /**
  * /admin/whatsapp (docs/whatsapp.md): what to set up by hand at Meta and in
- * Lovable for the WhatsApp login, step by step, and the live status — the
- * function, its secrets (whatsapp-auth/health, nothing is sent) and whether
- * the site's button is still the «in development» stub.
+ * Lovable for the WhatsApp login, step by step — the free login by a message
+ * first, the paid codes last and optional — and the live status: the
+ * function, the secrets of each way in (whatsapp-auth/health, nothing is
+ * sent) and whether the site's button is still the «in development» stub.
  */
 export function WhatsAppSetupPage() {
   const [done, setDone] = useState<number[]>([]);
@@ -97,7 +101,7 @@ export function WhatsAppSetupPage() {
                   {step.copy.length || step.links.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {step.copy.map((value) => (
-                        <CopyChip key={value} value={value} />
+                        <CopyChip key={value} value={value.replace("{webhook}", WEBHOOK_URL)} />
                       ))}
                       {step.links.map((link) => (
                         <a
@@ -171,11 +175,14 @@ function StatusCard() {
         </button>
       </div>
       <dl className="mt-4 flex flex-col gap-2.5 text-[14px]">
-        <StatusRow label={s.function} pending={!h} ok={!!h?.deployed}>
-          {h?.deployed ? s.functionOk : s.functionMissing}
+        <StatusRow label={s.function} pending={!h} ok={!!h?.deployed && h.current}>
+          {!h?.deployed ? s.functionMissing : h.current ? s.functionOk : s.functionOld}
         </StatusRow>
-        <StatusRow label={s.secrets} pending={!h} ok={!!h?.configured}>
-          {h?.configured ? s.secretsOk : s.secretsMissing}
+        <StatusRow label={s.message} pending={!h} ok={!!h?.messageLogin}>
+          {h?.messageLogin ? s.secretsOk : s.messageMissing}
+        </StatusRow>
+        <StatusRow label={s.code} pending={!h} ok={!!h?.codeLogin} neutral={!h?.codeLogin}>
+          {h?.codeLogin ? s.secretsOk : s.codeMissing}
         </StatusRow>
         <StatusRow label={s.button} ok={WHATSAPP_LOGIN_ENABLED} neutral={!WHATSAPP_LOGIN_ENABLED}>
           {WHATSAPP_LOGIN_ENABLED ? s.buttonOn : s.buttonSoon}

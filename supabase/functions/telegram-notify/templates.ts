@@ -3,7 +3,9 @@
 // (supabase/functions/booking-emails/templates.ts), a button to the right
 // page. The organizer's «new booking» has «Подтвердить» / «Отклонить».
 // «Модератор поправил тур» (tour_edited, docs/moderators.md): what changed,
-// the moderator's comment, a button to the tour's form.
+// the moderator's comment, a button to the tour's form. «Новый вход через
+// WhatsApp» (whatsapp_login, docs/whatsapp.md): the person learns of a sign-in
+// by a message, which nobody could ask them to confirm; a button to the profile.
 
 import {
   appButton,
@@ -25,6 +27,7 @@ export type TelegramJob = {
     | "booking_cancelled_by_organizer"
     | "booking_completed"
     | "tour_edited"
+    | "whatsapp_login"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -117,6 +120,9 @@ export const T = {
       `✏️ <b>Модератор поправил тур</b>\nВ туре «${tour}» изменено: ${fields}. Цена не менялась.`,
     note: "Комментарий модератора",
     openTour: "Открыть тур",
+    whatsapp_login:
+      "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.app.",
+    openProfile: "Открыть профиль",
     fields: {
       title: "название",
       short_description: "краткое описание",
@@ -167,6 +173,9 @@ export const T = {
       `✏️ <b>A moderator edited your tour</b>\nChanged in “${tour}”: ${fields}. The price is the same.`,
     note: "The moderator's comment",
     openTour: "Open the tour",
+    whatsapp_login:
+      "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.app.",
+    openProfile: "Open the profile",
     fields: {
       title: "title",
       short_description: "short description",
@@ -217,6 +226,9 @@ export const T = {
       `✏️ <b>Модератор туруңузду оңдоду</b>\n«${tour}» турунда өзгөртүлдү: ${fields}. Баасы өзгөргөн жок.`,
     note: "Модератордун комментарийи",
     openTour: "Турду ачуу",
+    whatsapp_login:
+      "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.app.",
+    openProfile: "Профилди ачуу",
     fields: {
       title: "аталышы",
       short_description: "кыскача сүрөттөмөсү",
@@ -245,6 +257,7 @@ export const urls = {
   myTrips: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/bookings`,
   completed: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/completed`,
   tours: (s: string, l: Lang) => `${base(s)}${prefix(l)}/tours`,
+  profile: (s: string, l: Lang) => `${base(s)}${prefix(l)}/account/profile`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
   // The organizer's cabinet is in Russian only.
   organizerTour: (s: string, id: string) =>
@@ -260,6 +273,14 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
   const d = job.data;
   const e = (v: string | number | null | undefined) => escapeHtml(String(v ?? "—"));
   if (job.kind === "test") return { text: t.test };
+  if (job.kind === "whatsapp_login") {
+    return {
+      text: t.whatsapp_login,
+      reply_markup: {
+        inline_keyboard: [[{ text: t.openProfile, url: urls.profile(job.site_url, lang) }]],
+      },
+    };
+  }
   if (job.kind === "tour_edited") {
     const names = (d.fields ?? [])
       .map((f) => t.fields[f as TourEditField])

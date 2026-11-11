@@ -58,11 +58,15 @@ async function tapUntil(button: Locator, shown: Locator) {
   }).toPass({ timeout: 30_000 });
 }
 
+const FALLBACK = "Не получается? Получить код по номеру";
+
+/** The code flow is behind the message step (docs/whatsapp.md): «Не получается? Получить код по номеру». */
 async function openWhatsApp(page: Page) {
   await open(page, "/login");
-  const form = page.getByTestId("whatsapp-phone");
-  await tapUntil(page.getByRole("button", { name: "Войти через WhatsApp" }), form);
-  return form;
+  const fallback = page.getByRole("button", { name: FALLBACK });
+  await tapUntil(page.getByRole("button", { name: "Войти через WhatsApp" }), fallback);
+  await fallback.click();
+  return page.getByTestId("whatsapp-phone");
 }
 
 test.describe.configure({ mode: "serial" });
@@ -154,10 +158,9 @@ test("a signed-in person links a number from the profile and unlinks it; another
   await signIn(page, EMAIL_USER.email);
   await open(page, "/account/profile");
   const section = page.getByTestId("whatsapp-section").locator("..");
-  await tapUntil(
-    section.getByRole("button", { name: "Привязать WhatsApp" }),
-    section.getByLabel("Номер WhatsApp"),
-  );
+  const fallback = section.getByRole("button", { name: FALLBACK });
+  await tapUntil(section.getByRole("button", { name: "Привязать WhatsApp" }), fallback);
+  await fallback.click();
 
   // Another account's number: refused before any message.
   await section.getByLabel("Номер WhatsApp").fill(OTHER_PHONE);
@@ -221,21 +224,26 @@ test("the admin's setup page: the steps, the live status, ticks kept in the brow
   await expect(page.getByRole("heading", { level: 1, name: "Подключение WhatsApp" })).toBeVisible();
 
   const status = page.getByTestId("whatsapp-status");
-  // The stand-in has the three secrets: the function answers and is set up.
+  // The stand-in has the secrets of both ways in: the function answers and is set up.
   await expect(status).toContainText("Работает");
-  await expect(status).toContainText("Заданы");
+  await expect(status.getByText("Секреты заданы")).toHaveCount(2);
   await expect(status).toContainText(LOGIN_ON ? "Вход включён" : "Заглушка «В разработке»");
 
   const steps = page.getByTestId("whatsapp-step");
-  await expect(steps).toHaveCount(8);
-  await expect(steps.nth(6)).toContainText("WHATSAPP_PHONE_NUMBER_ID");
+  await expect(steps).toHaveCount(9);
+  await expect(steps.nth(3)).toContainText("WHATSAPP_APP_SECRET");
   await expect(
-    steps.nth(4).getByRole("button", { name: "Скопировать: tourricon_code" }),
+    steps.nth(5).getByRole("button", {
+      name: /^Скопировать: http.*\/functions\/v1\/whatsapp-auth\/webhook$/,
+    }),
+  ).toBeVisible();
+  await expect(
+    steps.nth(8).getByRole("button", { name: "Скопировать: tourricon_code" }),
   ).toBeVisible();
 
-  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 0 из 8");
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 0 из 9");
   await steps.nth(0).getByLabel("Сделано").check();
-  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 8");
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 9");
   await page.reload();
-  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 8");
+  await expect(page.getByTestId("whatsapp-progress")).toHaveText("Сделано 1 из 9");
 });
