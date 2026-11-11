@@ -49,3 +49,9 @@
 # Hero: still category rows, the most viewed first (docs/living-home.md)
 
 - [ ] Apply `supabase/migrations/20261107180000_cc_hero_rows_views.sql` verbatim (get_hero_data: `views_30d` per category and the order by it); Publish. Until it is applied the rows keep the admin's order and `views_30d` is missing from the response — the page does not need it.
+
+# WhatsApp message login
+
+- [x] Apply 20261106090000_cc_whatsapp_message_login.sql unchanged as 0040; copy byte-identical, generated types refreshed.
+- [x] Redeploy whatsapp-auth and telegram-notify without source changes.
+- [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.

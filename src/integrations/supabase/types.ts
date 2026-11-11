@@ -3881,23 +3881,26 @@ export type Database = {
       }
       whatsapp_accounts: {
         Row: {
+          bsuid: string | null
           created_at: string
           last_login_at: string | null
-          phone: string
+          phone: string | null
           user_id: string
           verified_at: string
         }
         Insert: {
+          bsuid?: string | null
           created_at?: string
           last_login_at?: string | null
-          phone: string
+          phone?: string | null
           user_id: string
           verified_at?: string
         }
         Update: {
+          bsuid?: string | null
           created_at?: string
           last_login_at?: string | null
-          phone?: string
+          phone?: string | null
           user_id?: string
           verified_at?: string
         }
@@ -3958,6 +3961,78 @@ export type Database = {
           {
             foreignKeyName: "whatsapp_auth_codes_link_user_id_fkey"
             columns: ["link_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_login_requests: {
+        Row: {
+          bsuid: string | null
+          code_hash: string
+          confirmed_at: string | null
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          intent: Json
+          ip_hash: string | null
+          link_user_id: string | null
+          mode: string
+          phone: string | null
+          poll_hash: string
+          refuse_reason: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          bsuid?: string | null
+          code_hash: string
+          confirmed_at?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id: string
+          intent?: Json
+          ip_hash?: string | null
+          link_user_id?: string | null
+          mode: string
+          phone?: string | null
+          poll_hash: string
+          refuse_reason?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          bsuid?: string | null
+          code_hash?: string
+          confirmed_at?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          intent?: Json
+          ip_hash?: string | null
+          link_user_id?: string | null
+          mode?: string
+          phone?: string | null
+          poll_hash?: string
+          refuse_reason?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_login_requests_link_user_id_fkey"
+            columns: ["link_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_login_requests_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -5740,7 +5815,11 @@ export type Database = {
       }
       telegram_mark_run: { Args: never; Returns: undefined }
       telegram_notifications_claim: {
-        Args: { p_limit?: number; p_tour_edits?: boolean }
+        Args: {
+          p_limit?: number
+          p_tour_edits?: boolean
+          p_whatsapp_login?: boolean
+        }
         Returns: Json
       }
       telegram_notifications_mark: {
@@ -5889,10 +5968,35 @@ export type Database = {
         Args: { p_id: string; p_ok: boolean }
         Returns: undefined
       }
+      whatsapp_request_confirm: {
+        Args: { p_bsuid: string; p_code_hash: string; p_phone: string }
+        Returns: Json
+      }
+      whatsapp_request_issue: {
+        Args: {
+          p_code_hash: string
+          p_id: string
+          p_intent: Json
+          p_ip_hash: string
+          p_link_user_id: string
+          p_mode: string
+          p_poll_hash: string
+        }
+        Returns: Json
+      }
+      whatsapp_request_poll: {
+        Args: { p_id: string; p_poll_hash: string }
+        Returns: Json
+      }
       whatsapp_sign_in: {
         Args: { p_phone: string; p_user_id: string }
         Returns: Json
       }
+      whatsapp_sign_in_identity: {
+        Args: { p_bsuid: string; p_phone: string; p_user_id: string }
+        Returns: Json
+      }
+      whatsapp_user_by_bsuid: { Args: { p_bsuid: string }; Returns: string }
       whatsapp_user_by_phone: { Args: { p_phone: string }; Returns: string }
       withdraw_contest_entry: {
         Args: { p_entry_id: string }

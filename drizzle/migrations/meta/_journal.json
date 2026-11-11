@@ -281,6 +281,13 @@
       "when": 1794088568761,
       "tag": "0039_cc_hero_rows_views",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794374855202,
+      "tag": "0040_cc_whatsapp_message_login",
+      "breakpoints": true
     }
   ]
 }
