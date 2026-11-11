@@ -1,4 +1,4 @@
-# Tourricon — https://tourricon.app (docs/seo.md, «robots.txt»).
+# Tourricon — https://tourricon.com (docs/seo.md, «robots.txt»).
 # Everything public is open, private pages are closed in every language.
 # /assets, /_server, /_serverFn and addresses with a query string stay open:
 # robots need them to render a page, and a closed address cannot show its noindex.
@@ -32,4 +32,4 @@ Disallow: /auth
 Disallow: /en/auth
 Disallow: /ky/auth
 
-Sitemap: https://tourricon.app/sitemap.xml
+Sitemap: https://tourricon.com/sitemap.xml

@@ -18,7 +18,7 @@
 
 ## Коротко
 
-- **Один адрес у страницы:** только `https://tourricon.app`, без слэша в конце. Дубли — 301.
+- **Один адрес у страницы:** только `https://tourricon.com`, без слэша в конце. Дубли — 301.
 - **Настоящие 404** для несуществующих туров, организаторов, партнёров, конкурсов и работ.
 - **У каждой страницы** title и description на её языке, `robots`, canonical, hreflang и Open Graph.
 - **Языки — по данным:** тур без кыргызского перевода не выдаёт `/ky/…` за отдельную страницу.
@@ -34,18 +34,19 @@
 
 `src/server.ts` до рендеринга страницы:
 
-- **Другие имена сайта** — `www.tourricon.app` и `tourricon.lovable.app` (список `DUPLICATE_HOSTS` в `src/lib/site.ts`) — 301 на `https://tourricon.app` с тем же путём и параметрами.
+- **Другие имена сайта** — `www.tourricon.com` и `tourricon.lovable.app` (список `DUPLICATE_HOSTS` в `src/lib/site.ts`) — 301 на `https://tourricon.com` с тем же путём и параметрами.
+- **Прежний адрес** `tourricon.app` (до ноября 2026) и `www.tourricon.app` — список `FORMER_HOSTS`. На основной домен их переадресует сам хостинг Lovable (302, путь и параметры сохраняются), до приложения такие запросы не доходят. Приложение их само не перенаправляет: если основной домен в Lovable когда-нибудь вернут обратно, две переадресации гоняли бы запрос по кругу. Canonical у них всё равно `https://tourricon.com`.
 - **Слэш в конце** — 301 на адрес без него: `/tours/` → `/tours`, `/en/` → `/en`. Параметры сохраняются. Главная `/` остаётся как есть.
 - **Только GET и HEAD.** Формы и серверные функции (`POST`) не перенаправляются.
 - **Хост** берётся из `X-Forwarded-Host`, затем из адреса запроса (`requestHost`). Так работает за прокси Lovable и Cloudflare.
-- **`X-Robots-Tag: noindex, nofollow`** на всех ответах не с `tourricon.app`: превью Lovable (`id-preview--….lovable.app`), localhost. Превью не попадают в поиск и не спорят с сайтом. Превью не перенаправляются.
+- **`X-Robots-Tag: noindex, nofollow`** на всех ответах не с `tourricon.com`: превью Lovable (`id-preview--….lovable.app`), localhost. Превью не попадают в поиск и не спорят с сайтом. Превью не перенаправляются.
 - **HTML не кэшируется на краю сети:** `cache-control: private, no-cache`, если страница не задала свой. Страницы рендерятся на каждый запрос.
-- **Заголовки безопасности** на каждом ответе. На `tourricon.app` страницу нельзя показать во фрейме чужого сайта: кабинеты и админка действуют в один клик, и чужой слой поверх них — кликджекинг. Исключение одно — веб-клиент Telegram, который показывает Mini App во фрейме (`content-security-policy: frame-ancestors https://web.telegram.org`, docs/telegram-mini-app.md); админку (`/admin`) не показывает во фрейме никто (`frame-ancestors 'none'`, `x-frame-options: DENY`). Превью и localhost разрешают фрейм редактору Lovable (`frame-ancestors 'self' https://lovable.dev https://*.lovable.dev …`), иначе превью не откроется в редакторе. Везде `x-content-type-options: nosniff` и `referrer-policy: strict-origin-when-cross-origin`; на сайте ещё `strict-transport-security` на год с поддоменами (Cloudflare ставит те же три — дубликаты безвредны). Полной CSP с `script-src` нет: страницы содержат встроенные скрипты TanStack, а видео eSIM может быть с YouTube. Проверка: `e2e/seo.spec.ts`, «security headers».
+- **Заголовки безопасности** на каждом ответе. На `tourricon.com` страницу нельзя показать во фрейме чужого сайта: кабинеты и админка действуют в один клик, и чужой слой поверх них — кликджекинг. Исключение одно — веб-клиент Telegram, который показывает Mini App во фрейме (`content-security-policy: frame-ancestors https://web.telegram.org`, docs/telegram-mini-app.md); админку (`/admin`) не показывает во фрейме никто (`frame-ancestors 'none'`, `x-frame-options: DENY`). Превью и localhost разрешают фрейм редактору Lovable (`frame-ancestors 'self' https://lovable.dev https://*.lovable.dev …`), иначе превью не откроется в редакторе. Везде `x-content-type-options: nosniff` и `referrer-policy: strict-origin-when-cross-origin`; на сайте ещё `strict-transport-security` на год с поддоменами (Cloudflare ставит те же три — дубликаты безвредны). Полной CSP с `script-src` нет: страницы содержат встроенные скрипты TanStack, а видео eSIM может быть с YouTube. Проверка: `e2e/seo.spec.ts`, «security headers».
 
 **Абсолютные адреса** (canonical, hreflang, `og:url`, `og:image`, JSON-LD, sitemap) строит `siteOrigin()` в `src/lib/seo.ts`:
 
-1. `SITE_URL` (или `VITE_SITE_URL`), если задан;
-2. для `tourricon.app` и его других имён — всегда `PRODUCTION_ORIGIN` = `https://tourricon.app`;
+1. для `tourricon.com` и его других имён (в том числе прежнего `tourricon.app`) — всегда `PRODUCTION_ORIGIN` = `https://tourricon.com`. Настройка, оставшаяся от другого адреса, его не меняет;
+2. иначе `SITE_URL` (или `VITE_SITE_URL`), если задан;
 3. иначе — адрес запроса (превью, localhost).
 
 ## Мета-теги страницы
@@ -134,7 +135,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 - всё открыто (`Allow: /`), закрыты кабинеты, админка, вход, регистрация, восстановление пароля, отписка и `/~oauth` на всех языках;
 - `/organizer$` и `/organizer/`, а не `/organizer`: `/organizers/<slug>` — публичные страницы;
 - **не закрыты** `/assets`, `/_server`, `/_serverFn` и адреса с параметрами: без скриптов и стилей робот не отрисует страницу, а закрытый адрес не может показать свой `noindex`;
-- последняя строка — `Sitemap: https://tourricon.app/sitemap.xml`.
+- последняя строка — `Sitemap: https://tourricon.com/sitemap.xml`.
 
 ## Sitemap
 
@@ -311,16 +312,16 @@ from public.sitemap_entries() group by kind order by kind;
 ## Подтверждение сайта и IndexNow
 
 - **Мета-теги подтверждения** — из переменных `VITE_GOOGLE_SITE_VERIFICATION` и `VITE_YANDEX_VERIFICATION` (`RootShell` в `__root.tsx`). Не заданы — тегов нет. Код счётчиков (Метрика, Google Analytics) не добавлялся.
-- **IndexNow** (Яндекс, Bing): если задан `INDEXNOW_KEY` (8–128 символов: латиница, цифры, дефис), сервер отдаёт файл ключа `https://tourricon.app/<ключ>.txt`.
+- **IndexNow** (Яндекс, Bing): если задан `INDEXNOW_KEY` (8–128 символов: латиница, цифры, дефис), сервер отдаёт файл ключа `https://tourricon.com/<ключ>.txt`.
 - **Пинг вручную** — `scripts/indexnow.mjs`:
 
   ```sh
-  INDEXNOW_KEY=<ключ> node scripts/indexnow.mjs https://tourricon.app/tours/<slug>   # отдельные адреса
+  INDEXNOW_KEY=<ключ> node scripts/indexnow.mjs https://tourricon.com/tours/<slug>   # отдельные адреса
   INDEXNOW_KEY=<ключ> node scripts/indexnow.mjs --sitemap                           # все адреса sitemap
   INDEXNOW_KEY=<ключ> node scripts/indexnow.mjs --sitemap --dry-run                 # показать, ничего не отправлять
   ```
 
-  Ответ 200 или 202 — принято; 403 — файл ключа не найден на сайте; 422 — адрес не с `tourricon.app`.
+  Ответ 200 или 202 — принято; 403 — файл ключа не найден на сайте; 422 — адрес не с `tourricon.com`.
 
 - **Следующий шаг (не сделан):** автоматический пинг при публикации и изменении тура — из базы (триггер + pg_net) или из серверной функции публикации.
 
@@ -358,40 +359,40 @@ from public.sitemap_entries() group by kind order by kind;
 
 ### 1. Lovable: переменные, миграция, домен
 
-1. **Миграция.** В чате Lovable: «Примени миграцию `supabase/migrations/20261026200000_cc_sitemap.sql`». Проверка — в SQL-редакторе: `select kind, count(*) from public.sitemap_entries() group by kind;` — должны быть строки `tour`, `organizer`, `partner`, `contest`. После этого `https://tourricon.app/sitemap-tours.xml` отвечает 200 со списком туров.
+1. **Миграция.** В чате Lovable: «Примени миграцию `supabase/migrations/20261026200000_cc_sitemap.sql`». Проверка — в SQL-редакторе: `select kind, count(*) from public.sitemap_entries() group by kind;` — должны быть строки `tour`, `organizer`, `partner`, `contest`. После этого `https://tourricon.com/sitemap-tours.xml` отвечает 200 со списком туров.
 2. **Переменные окружения.** Два вида:
-   - **`VITE_*` попадают в код сайта при сборке.** Их значения не секретные (код подтверждения и так виден в HTML), поэтому это строки в файле `.env` в корне репозитория, рядом с `VITE_SUPABASE_URL`. В чате Lovable: «Добавь в `.env` строки `VITE_SITE_URL=https://tourricon.app` и `VITE_YANDEX_VERIFICATION=…`» — или пришлите коды Claude, он добавит их коммитом.
+   - **`VITE_*` попадают в код сайта при сборке.** Их значения не секретные (код подтверждения и так виден в HTML), поэтому это строки в файле `.env` в корне репозитория, рядом с `VITE_SUPABASE_URL`. В чате Lovable: «Добавь в `.env` строки `VITE_SITE_URL=https://tourricon.com` и `VITE_YANDEX_VERIFICATION=…`» — или пришлите коды Claude, он добавит их коммитом.
    - **Переменные сервера** (`SITE_URL`, `INDEXNOW_KEY`) читаются при каждом запросе. В чате Lovable: «Добавь секрет `INDEXNOW_KEY`» — Lovable откроет форму для значения (их список — **Cloud** → **Secrets**).
 
    Что задать:
-   - `SITE_URL=https://tourricon.app` и `VITE_SITE_URL=https://tourricon.app`. Необязательно: без них `tourricon.app` всё равно даёт адреса `https://tourricon.app`. С ними и превью пишут canonical на `tourricon.app` (превью всё равно `noindex`). Задавайте обе или ни одной: если сервер и браузер считают адрес сайта по-разному, после загрузки на странице окажется два canonical.
+   - `SITE_URL=https://tourricon.com` и `VITE_SITE_URL=https://tourricon.com`. Необязательно: без них `tourricon.com` всё равно даёт адреса `https://tourricon.com`. С ними и превью пишут canonical на `tourricon.com` (превью всё равно `noindex`). Задавайте обе или ни одной: если сервер и браузер считают адрес сайта по-разному, после загрузки на странице окажется два canonical.
    - `VITE_GOOGLE_SITE_VERIFICATION=<код>` — только если подтверждаете Google мета-тегом, а не DNS (шаг 2). Код — значение `content` из тега, который даст Google.
    - `VITE_YANDEX_VERIFICATION=<код>` — то же для Яндекса (шаг 3).
    - `INDEXNOW_KEY=<ключ>` — придумать: 32 символа из латиницы и цифр (например, вывод `openssl rand -hex 16`). Скрывать его не нужно: файл ключа публичный.
 
    После изменения — **Publish** → **Update**, чтобы сайт пересобрался.
 
-3. **Домен.** **Settings** → **Domains**: у `tourricon.app` — **Primary** (если нет — меню «⋯» → **Set as primary**). `www.tourricon.app` должен быть подключён здесь же.
+3. **Домен.** **Settings** → **Domains**: у `tourricon.com` — **Primary** (если нет — меню «⋯» → **Set as primary**). `www.tourricon.com` должен быть подключён здесь же.
 4. **Проверка** (в терминале или на [httpstatus.io](https://httpstatus.io)):
-   - `curl -sI https://www.tourricon.app/tours` → `301`, `location: https://tourricon.app/tours`;
-   - `curl -sI https://tourricon.lovable.app/tours` → `301` на `https://tourricon.app/tours`;
-   - `curl -sI https://tourricon.app/tours/` → `301` на `/tours`;
-   - `curl -sI https://tourricon.app/tours` → `200` и **нет** `x-robots-tag`;
-   - `https://tourricon.app/robots.txt`, `https://tourricon.app/sitemap.xml` открываются;
-   - `https://tourricon.app/<INDEXNOW_KEY>.txt` показывает ключ.
+   - `curl -sI https://www.tourricon.com/tours` → `301`, `location: https://tourricon.com/tours`;
+   - `curl -sI https://tourricon.lovable.app/tours` → `301` на `https://tourricon.com/tours`;
+   - `curl -sI https://tourricon.com/tours/` → `301` на `/tours`;
+   - `curl -sI https://tourricon.com/tours` → `200` и **нет** `x-robots-tag`;
+   - `https://tourricon.com/robots.txt`, `https://tourricon.com/sitemap.xml` открываются;
+   - `https://tourricon.com/<INDEXNOW_KEY>.txt` показывает ключ.
 
 ### 2. Google Search Console
 
 1. Откройте [search.google.com/search-console](https://search.google.com/search-console) → меню ресурсов слева вверху → **Добавить ресурс**.
-2. **Доменный ресурс** (рекомендуется: охватывает `www`, `http` и все поддомены) → `tourricon.app` → **Продолжить**. Google покажет TXT-запись `google-site-verification=…` → скопируйте.
+2. **Доменный ресурс** (рекомендуется: охватывает `www`, `http` и все поддомены) → `tourricon.com` → **Продолжить**. Google покажет TXT-запись `google-site-verification=…` → скопируйте.
    - У регистратора домена: DNS → **Добавить запись** → тип `TXT`, имя `@` (или пусто), значение — скопированная строка → сохранить.
    - Вернитесь в Search Console → **Подтвердить**. Если DNS ещё не обновился — повторить через час.
-   - **Вместо DNS:** **Ресурс с префиксом в URL** → `https://tourricon.app/` → способ **HTML-тег** → из `<meta name="google-site-verification" content="XXXX">` взять `XXXX` → `VITE_GOOGLE_SITE_VERIFICATION=XXXX` в Lovable → **Publish → Update** → **Подтвердить**.
+   - **Вместо DNS:** **Ресурс с префиксом в URL** → `https://tourricon.com/` → способ **HTML-тег** → из `<meta name="google-site-verification" content="XXXX">` взять `XXXX` → `VITE_GOOGLE_SITE_VERIFICATION=XXXX` в Lovable → **Publish → Update** → **Подтвердить**.
 3. **Индекс → Файлы Sitemap** → в поле «Добавьте файл Sitemap» введите `sitemap.xml` → **Отправить**. Статус «Успешно» и число найденных страниц появятся через несколько минут или часов.
 4. **Проверка URL** (строка поиска вверху) → вставьте адрес → **Запросить индексирование**. По очереди:
-   - `https://tourricon.app/`, `https://tourricon.app/en`, `https://tourricon.app/ky`;
-   - `https://tourricon.app/tours`, `/en/tours`, `/ky/tours`;
-   - `https://tourricon.app/for-organizers`, `/about`, `/investors`;
+   - `https://tourricon.com/`, `https://tourricon.com/en`, `https://tourricon.com/ky`;
+   - `https://tourricon.com/tours`, `/en/tours`, `/ky/tours`;
+   - `https://tourricon.com/for-organizers`, `/about`, `/investors`;
    - когда появятся настоящие туры — 5–10 лучших на каждом языке (на `/ky/…` — только переведённые на кыргызский). Демо-туры отправлять не нужно: они `noindex`, Google их не возьмёт.
 
    В день можно отправить около 10 адресов: остальные Google найдёт по sitemap.
@@ -403,21 +404,21 @@ from public.sitemap_entries() group by kind order by kind;
 
 ### 3. Яндекс Вебмастер
 
-1. Откройте [webmaster.yandex.ru](https://webmaster.yandex.ru) → **+** (Добавить сайт) → `https://tourricon.app` → **Добавить**.
+1. Откройте [webmaster.yandex.ru](https://webmaster.yandex.ru) → **+** (Добавить сайт) → `https://tourricon.com` → **Добавить**.
 2. **Подтверждение:**
    - вкладка **Мета-тег** → из `<meta name="yandex-verification" content="XXXX" />` взять `XXXX` → `VITE_YANDEX_VERIFICATION=XXXX` в Lovable → **Publish → Update** → **Проверить**;
    - или вкладка **DNS-запись** → TXT-запись `yandex-verification: XXXX` у регистратора → **Проверить**.
-3. **Индексирование → Файлы Sitemap** → `https://tourricon.app/sitemap.xml` → **Добавить**.
-4. **Информация о сайте → Региональность** → **Указать регион** → «Кыргызстан» → в поле «Адрес страницы с информацией о регионе» — `https://tourricon.app/about` → **Сохранить**. Яндекс проверяет вручную, это может занять несколько дней.
+3. **Индексирование → Файлы Sitemap** → `https://tourricon.com/sitemap.xml` → **Добавить**.
+4. **Информация о сайте → Региональность** → **Указать регион** → «Кыргызстан» → в поле «Адрес страницы с информацией о регионе» — `https://tourricon.com/about` → **Сохранить**. Яндекс проверяет вручную, это может занять несколько дней.
 5. **Индексирование → Переобход страниц** → вставить адреса главной, каталога, «Организаторам» (а когда появятся — настоящих туров; по одному в строке; лимит в день виден на странице) → **Отправить**.
 6. **IndexNow:** **Индексирование → IndexNow** — там видно, какие пинги пришли. Включать ничего не нужно: Яндекс принимает пинги с правильным ключом. Первый пинг — `node scripts/indexnow.mjs --sitemap`.
-7. **Главное зеркало:** **Индексирование → Переезд сайта** → должно быть `https://tourricon.app` (с HTTPS, без www). Если Яндекс считает главным другой адрес — отметить **HTTPS**, снять **Добавить WWW** → **Сохранить**.
+7. **Главное зеркало:** **Индексирование → Переезд сайта** → должно быть `https://tourricon.com` (с HTTPS, без www). Если Яндекс считает главным другой адрес — отметить **HTTPS**, снять **Добавить WWW** → **Сохранить**.
 
 ### 4. Bing Webmaster Tools
 
 1. Откройте [bing.com/webmasters](https://www.bing.com/webmasters) → войдите аккаунтом Microsoft или Google.
-2. **Import your sites from GSC** → **Import** → разрешите доступ к Search Console → отметьте `tourricon.app` → **Import**. Подтверждение и sitemap переносятся сами.
-3. **Sitemaps** → **Submit sitemap** → `https://tourricon.app/sitemap.xml` → **Submit** (если не перенёсся).
+2. **Import your sites from GSC** → **Import** → разрешите доступ к Search Console → отметьте `tourricon.com` → **Import**. Подтверждение и sitemap переносятся сами.
+3. **Sitemaps** → **Submit sitemap** → `https://tourricon.com/sitemap.xml` → **Submit** (если не перенёсся).
 4. Индекс Bing используют ChatGPT Search и Copilot, поэтому это заодно и видимость в ИИ-поиске. IndexNow Bing принимает тем же скриптом.
 
 ### 5. Google Профиль компании
@@ -425,20 +426,20 @@ from public.sitemap_entries() group by kind order by kind;
 Только если у Tourricon есть офис в Бишкеке, куда приходят люди, или вы выезжаете к клиентам. Чисто онлайн-сервисам Google профиль не подтверждает.
 
 1. [business.google.com](https://business.google.com) → **Управлять профилем** → название «Tourricon» → категория «Туристическое агентство» → **Далее**.
-2. Адрес офиса (или «Я обслуживаю клиентов на выезде» и районы) → телефон → сайт `https://tourricon.app` → **Далее**.
+2. Адрес офиса (или «Я обслуживаю клиентов на выезде» и районы) → телефон → сайт `https://tourricon.com` → **Далее**.
 3. Подтверждение (видео, звонок или письмо — что предложит Google) → после подтверждения: часы работы, фото, описание на русском и английском.
 
 ### 6. 2ГИС и Яндекс Бизнес
 
 В Кыргызстане 2ГИС — главный справочник; карточка в нём и в Яндекс Картах даёт ссылку на сайт и попадание в локальный поиск.
 
-- **2ГИС:** [account.2gis.com](https://account.2gis.com) → **Добавить организацию** → город «Бишкек» → название, рубрика «Туристические агентства», адрес (или без адреса, если офиса нет), телефон, сайт `https://tourricon.app`, Instagram, Telegram → **Отправить**. Модерация — несколько дней.
+- **2ГИС:** [account.2gis.com](https://account.2gis.com) → **Добавить организацию** → город «Бишкек» → название, рубрика «Туристические агентства», адрес (или без адреса, если офиса нет), телефон, сайт `https://tourricon.com`, Instagram, Telegram → **Отправить**. Модерация — несколько дней.
 - **Яндекс Бизнес:** [business.yandex.ru](https://business.yandex.ru) → **Добавить организацию** → «Tourricon», «Бишкек», рубрика «Турагентство» → адрес или «Работаю без офиса» → сайт → подтверждение по телефону.
 
 ### 7. Ссылки на сайт
 
-- **Организаторам:** попросить поставить ссылку на свою страницу `https://tourricon.app/organizers/<slug>` на своём сайте, в Instagram (ссылка в профиле), в Telegram-канале.
-- **Партнёрам** — то же со ссылкой на `https://tourricon.app/partners/<slug>` или главную.
+- **Организаторам:** попросить поставить ссылку на свою страницу `https://tourricon.com/organizers/<slug>` на своём сайте, в Instagram (ссылка в профиле), в Telegram-канале.
+- **Партнёрам** — то же со ссылкой на `https://tourricon.com/partners/<slug>` или главную.
 - **Туры** — делиться ссылками на страницы туров в Telegram-каналах о путешествиях по Кыргызстану, в группах и на форумах (не спамом: по одному хорошему туру с описанием).
 - Каталоги и справочники туризма Кыргызстана, СМИ, блоги путешественников — статья или упоминание со ссылкой.
 
@@ -450,11 +451,11 @@ from public.sitemap_entries() group by kind order by kind;
 
 ## Тесты
 
-- **`e2e/seo.spec.ts`** — HTML сервера без JavaScript, с `X-Forwarded-Host: tourricon.app`:
+- **`e2e/seo.spec.ts`** — HTML сервера без JavaScript, с `X-Forwarded-Host: tourricon.com`:
   - главная, каталог, тур (переведён только на английский), организатор и партнёр на ru/en/ky:
     - 200, `html[lang]`, один `h1`;
     - title и description на своём языке, description до 160 символов;
-    - robots, canonical на `https://tourricon.app`, одинаковый набор hreflang у трёх версий;
+    - robots, canonical на `https://tourricon.com`, одинаковый набор hreflang у трёх версий;
     - типы JSON-LD и их обязательные поля;
   - у тура в JSON-LD: язык, цена, рейтинг только при отзывах;
   - несуществующие адреса — 404 с `noindex` на языке адреса;
