@@ -169,7 +169,9 @@ test("the same Telegram: a page that needs an account opens signed in, with Tele
 
   // The bot is connected already: nothing to do in the «Telegram» block.
   await open(page, "/account/profile");
-  await expect(page.getByText("Telegram привязан").first()).toBeVisible();
+  await expect(
+    page.getByText("Бот подключён: уведомления о заявках будут приходить в Telegram"),
+  ).toBeVisible();
   // Inside Telegram there is no Google sign-in and no «Установите Tourricon».
   await expect(page.getByText("Установите Tourricon")).toHaveCount(0);
 });
