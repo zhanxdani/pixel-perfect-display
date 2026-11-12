@@ -288,6 +288,13 @@
       "when": 1794374855202,
       "tag": "0040_cc_whatsapp_message_login",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794481437777,
+      "tag": "0041_cc_partner_requests",
+      "breakpoints": true
     }
   ]
 }

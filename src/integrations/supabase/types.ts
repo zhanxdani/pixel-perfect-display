@@ -2118,6 +2118,81 @@ export type Database = {
           },
         ]
       }
+      partner_requests: {
+        Row: {
+          attachments: Json
+          company: string
+          contact_name: string
+          created_at: string
+          email: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          kind: string
+          lang: string
+          message: string
+          phone: string | null
+          staff_note: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+          website: string | null
+        }
+        Insert: {
+          attachments?: Json
+          company: string
+          contact_name: string
+          created_at?: string
+          email: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind: string
+          lang?: string
+          message: string
+          phone?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          website?: string | null
+        }
+        Update: {
+          attachments?: Json
+          company?: string
+          contact_name?: string
+          created_at?: string
+          email?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          kind?: string
+          lang?: string
+          message?: string
+          phone?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_requests_handled_by_fkey"
+            columns: ["handled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partners: {
         Row: {
           created_at: string
@@ -5543,6 +5618,7 @@ export type Database = {
         Returns: Json
       }
       my_organizer_id: { Args: never; Returns: string }
+      my_partner_requests: { Args: never; Returns: Json }
       my_telegram_status: { Args: never; Returns: Json }
       my_tour_moderation_edits: {
         Args: never
@@ -5586,6 +5662,9 @@ export type Database = {
         }[]
       }
       partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
+      partner_request_file_type: { Args: { _ext: string }; Returns: string }
+      partner_request_file_used: { Args: { _name: string }; Returns: boolean }
+      partner_request_raise: { Args: { _code: string }; Returns: undefined }
       partner_telegram_ok: { Args: { _url: string }; Returns: boolean }
       partner_website_ok: { Args: { _url: string }; Returns: boolean }
       profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
@@ -5748,6 +5827,11 @@ export type Database = {
         Args: { p_city_id: string; p_country: string; p_name: string }
         Returns: number
       }
+      staff_partner_requests: {
+        Args: { p_limit?: number; p_offset?: number; p_status?: string }
+        Returns: Json
+      }
+      staff_partner_requests_new: { Args: never; Returns: number }
       staff_profile_reports: { Args: { p_status?: string }; Returns: Json }
       staff_resolve_profile_report: {
         Args: { p_id: string }
@@ -5758,6 +5842,10 @@ export type Database = {
       staff_save_collection: { Args: { p_data: Json }; Returns: string }
       staff_set_category_gold: {
         Args: { p_category_id: string; p_gold: boolean; p_until?: string }
+        Returns: undefined
+      }
+      staff_set_partner_request: {
+        Args: { p_id: string; p_note?: string; p_status: string }
         Returns: undefined
       }
       staff_set_tour_top_pick: {
@@ -5781,6 +5869,7 @@ export type Database = {
         }
         Returns: string
       }
+      submit_partner_request: { Args: { p_data: Json }; Returns: string }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
       telegram_booking_brief: {
         Args: { _booking_id: string; _telegram_id: number }
