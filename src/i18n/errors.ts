@@ -262,6 +262,22 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   trip_date_locked: "The date comes from the request: the tour operator changes it.",
   trip_host_leave: "You are gathering this trip — you can cancel it.",
   trip_nothing_to_send: "Everyone is already in the request.",
+  partner_request_invalid_data: "No request data.",
+  partner_request_invalid_kind: "Choose a kind of partnership.",
+  partner_request_invalid_company: "The company name must be 1 to 120 characters.",
+  partner_request_invalid_name: "The contact person's name must be 1 to 80 characters.",
+  partner_request_invalid_email: "Check the email.",
+  partner_request_invalid_phone: "Check the phone number.",
+  partner_request_invalid_website: "The website address must start with http:// or https://.",
+  partner_request_invalid_message: "The message must be 10 to 4000 characters.",
+  partner_request_consent_required: "We need your consent to process your data.",
+  partner_request_too_many_files: "You can attach 5 files at most.",
+  partner_request_invalid_file:
+    "A file was not found or is not accepted: PDF, JPG, PNG, WebP, DOCX, XLSX or PPTX up to 10 MB.",
+  partner_request_rate_limited: "At most 3 requests a day. Please try again tomorrow.",
+  partner_request_not_found: "Request not found.",
+  partner_request_invalid_status: "Unknown request status.",
+  partner_request_note_too_long: "The note must be up to 2000 characters.",
 };
 
 /**
@@ -374,6 +390,22 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   trip_date_locked: "Күндү өтүнмө белгилейт: аны уюштуруучу өзгөртөт.",
   trip_host_leave: "Бул сапарды сиз чогултуп жатасыз — аны жокко чыгарсаңыз болот.",
   trip_nothing_to_send: "Бардык катышуучулар өтүнмөдө бар.",
+  partner_request_invalid_data: "Өтүнмөнүн маалыматы жок.",
+  partner_request_invalid_kind: "Кызматташуунун форматын тандаңыз.",
+  partner_request_invalid_company: "Компаниянын аталышы 1ден 120 белгиге чейин болушу керек.",
+  partner_request_invalid_name: "Байланышуучу адамдын аты 1ден 80 белгиге чейин болушу керек.",
+  partner_request_invalid_email: "Email'ди текшериңиз.",
+  partner_request_invalid_phone: "Телефонду текшериңиз.",
+  partner_request_invalid_website: "Сайттын дареги http:// же https:// менен башталышы керек.",
+  partner_request_invalid_message: "Билдирүү 10дон 4000 белгиге чейин болушу керек.",
+  partner_request_consent_required: "Маалыматтарыңызды иштетүүгө макулдугуңуз керек.",
+  partner_request_too_many_files: "5 файлдан ашык тиркөөгө болбойт.",
+  partner_request_invalid_file:
+    "Файл табылган жок же туура келбейт: PDF, JPG, PNG, WebP, DOCX, XLSX же PPTX, 10 МБга чейин.",
+  partner_request_rate_limited: "Суткасына 3 өтүнмөдөн ашпайт. Эртең кайра аракет кылыңыз.",
+  partner_request_not_found: "Өтүнмө табылган жок.",
+  partner_request_invalid_status: "Өтүнмөнүн белгисиз абалы.",
+  partner_request_note_too_long: "Эскертме 2000 белгиге чейин болушу керек.",
 };
 
 const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {

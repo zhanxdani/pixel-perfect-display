@@ -21,6 +21,7 @@ import { Route as IRouteImport } from './routes/i'
 import { Route as InvestorsRouteImport } from './routes/investors'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrganizerRouteImport } from './routes/organizer'
+import { Route as PartnershipRouteImport } from './routes/partnership'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -51,6 +52,7 @@ import { Route as AdminFeaturedRouteImport } from './routes/admin.featured'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
+import { Route as AdminPartnerRequestsRouteImport } from './routes/admin.partner-requests'
 import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
@@ -69,6 +71,7 @@ import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
 import { Route as EnInvestorsRouteImport } from './routes/en.investors'
 import { Route as EnLoginRouteImport } from './routes/en.login'
+import { Route as EnPartnershipRouteImport } from './routes/en.partnership'
 import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
 import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
@@ -83,6 +86,7 @@ import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
 import { Route as KyInvestorsRouteImport } from './routes/ky.investors'
 import { Route as KyLoginRouteImport } from './routes/ky.login'
+import { Route as KyPartnershipRouteImport } from './routes/ky.partnership'
 import { Route as KyPrivacyRouteImport } from './routes/ky.privacy'
 import { Route as KyRegisterRouteImport } from './routes/ky.register'
 import { Route as KyResetPasswordRouteImport } from './routes/ky.reset-password'
@@ -224,6 +228,11 @@ const LoginRoute = LoginRouteImport.update({
 const OrganizerRoute = OrganizerRouteImport.update({
   id: '/organizer',
   path: '/organizer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnershipRoute = PartnershipRouteImport.update({
+  id: '/partnership',
+  path: '/partnership',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -376,6 +385,11 @@ const AdminLogRoute = AdminLogRouteImport.update({
   path: '/log',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPartnerRequestsRoute = AdminPartnerRequestsRouteImport.update({
+  id: '/partner-requests',
+  path: '/partner-requests',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPartnersRoute = AdminPartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
@@ -466,6 +480,11 @@ const EnLoginRoute = EnLoginRouteImport.update({
   path: '/en/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnPartnershipRoute = EnPartnershipRouteImport.update({
+  id: '/en/partnership',
+  path: '/en/partnership',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnPrivacyRoute = EnPrivacyRouteImport.update({
   id: '/en/privacy',
   path: '/en/privacy',
@@ -534,6 +553,11 @@ const KyInvestorsRoute = KyInvestorsRouteImport.update({
 const KyLoginRoute = KyLoginRouteImport.update({
   id: '/ky/login',
   path: '/ky/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyPartnershipRoute = KyPartnershipRouteImport.update({
+  id: '/ky/partnership',
+  path: '/ky/partnership',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyPrivacyRoute = KyPrivacyRouteImport.update({
@@ -968,6 +992,7 @@ export interface FileRoutesByFullPath {
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerRouteWithChildren
+  '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -996,6 +1021,7 @@ export interface FileRoutesByFullPath {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -1012,6 +1038,7 @@ export interface FileRoutesByFullPath {
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
+  '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
@@ -1025,6 +1052,7 @@ export interface FileRoutesByFullPath {
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
+  '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
@@ -1123,6 +1151,7 @@ export interface FileRoutesByTo {
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerCabinetIndexRoute
+  '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1151,6 +1180,7 @@ export interface FileRoutesByTo {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -1166,6 +1196,7 @@ export interface FileRoutesByTo {
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
+  '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
@@ -1178,6 +1209,7 @@ export interface FileRoutesByTo {
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
+  '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
@@ -1278,6 +1310,7 @@ export interface FileRoutesById {
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
   '/organizer': typeof OrganizerRouteWithChildren
+  '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1306,6 +1339,7 @@ export interface FileRoutesById {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
+  '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
@@ -1322,6 +1356,7 @@ export interface FileRoutesById {
   '/en/forgot-password': typeof EnForgotPasswordRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
+  '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
@@ -1335,6 +1370,7 @@ export interface FileRoutesById {
   '/ky/forgot-password': typeof KyForgotPasswordRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
+  '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
@@ -1438,6 +1474,7 @@ export interface FileRouteTypes {
     | '/investors'
     | '/login'
     | '/organizer'
+    | '/partnership'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -1466,6 +1503,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
+    | '/admin/partner-requests'
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
@@ -1482,6 +1520,7 @@ export interface FileRouteTypes {
     | '/en/forgot-password'
     | '/en/investors'
     | '/en/login'
+    | '/en/partnership'
     | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
@@ -1495,6 +1534,7 @@ export interface FileRouteTypes {
     | '/ky/forgot-password'
     | '/ky/investors'
     | '/ky/login'
+    | '/ky/partnership'
     | '/ky/privacy'
     | '/ky/register'
     | '/ky/reset-password'
@@ -1593,6 +1633,7 @@ export interface FileRouteTypes {
     | '/investors'
     | '/login'
     | '/organizer'
+    | '/partnership'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -1621,6 +1662,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
+    | '/admin/partner-requests'
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
@@ -1636,6 +1678,7 @@ export interface FileRouteTypes {
     | '/en/forgot-password'
     | '/en/investors'
     | '/en/login'
+    | '/en/partnership'
     | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
@@ -1648,6 +1691,7 @@ export interface FileRouteTypes {
     | '/ky/forgot-password'
     | '/ky/investors'
     | '/ky/login'
+    | '/ky/partnership'
     | '/ky/privacy'
     | '/ky/register'
     | '/ky/reset-password'
@@ -1747,6 +1791,7 @@ export interface FileRouteTypes {
     | '/investors'
     | '/login'
     | '/organizer'
+    | '/partnership'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -1775,6 +1820,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
+    | '/admin/partner-requests'
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
@@ -1791,6 +1837,7 @@ export interface FileRouteTypes {
     | '/en/forgot-password'
     | '/en/investors'
     | '/en/login'
+    | '/en/partnership'
     | '/en/privacy'
     | '/en/register'
     | '/en/reset-password'
@@ -1804,6 +1851,7 @@ export interface FileRouteTypes {
     | '/ky/forgot-password'
     | '/ky/investors'
     | '/ky/login'
+    | '/ky/partnership'
     | '/ky/privacy'
     | '/ky/register'
     | '/ky/reset-password'
@@ -1906,6 +1954,7 @@ export interface RootRouteChildren {
   InvestorsRoute: typeof InvestorsRoute
   LoginRoute: typeof LoginRoute
   OrganizerRoute: typeof OrganizerRouteWithChildren
+  PartnershipRoute: typeof PartnershipRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -1927,6 +1976,7 @@ export interface RootRouteChildren {
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
   EnInvestorsRoute: typeof EnInvestorsRoute
   EnLoginRoute: typeof EnLoginRoute
+  EnPartnershipRoute: typeof EnPartnershipRoute
   EnPrivacyRoute: typeof EnPrivacyRoute
   EnRegisterRoute: typeof EnRegisterRoute
   EnResetPasswordRoute: typeof EnResetPasswordRoute
@@ -1940,6 +1990,7 @@ export interface RootRouteChildren {
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
   KyInvestorsRoute: typeof KyInvestorsRoute
   KyLoginRoute: typeof KyLoginRoute
+  KyPartnershipRoute: typeof KyPartnershipRoute
   KyPrivacyRoute: typeof KyPrivacyRoute
   KyRegisterRoute: typeof KyRegisterRoute
   KyResetPasswordRoute: typeof KyResetPasswordRoute
@@ -2071,6 +2122,13 @@ declare module '@tanstack/react-router' {
       path: '/organizer'
       fullPath: '/organizer'
       preLoaderRoute: typeof OrganizerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partnership': {
+      id: '/partnership'
+      path: '/partnership'
+      fullPath: '/partnership'
+      preLoaderRoute: typeof PartnershipRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -2283,6 +2341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminLogRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/partner-requests': {
+      id: '/admin/partner-requests'
+      path: '/partner-requests'
+      fullPath: '/admin/partner-requests'
+      preLoaderRoute: typeof AdminPartnerRequestsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/partners': {
       id: '/admin/partners'
       path: '/partners'
@@ -2409,6 +2474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/partnership': {
+      id: '/en/partnership'
+      path: '/en/partnership'
+      fullPath: '/en/partnership'
+      preLoaderRoute: typeof EnPartnershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/privacy': {
       id: '/en/privacy'
       path: '/en/privacy'
@@ -2505,6 +2577,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/login'
       fullPath: '/ky/login'
       preLoaderRoute: typeof KyLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/partnership': {
+      id: '/ky/partnership'
+      path: '/ky/partnership'
+      fullPath: '/ky/partnership'
+      preLoaderRoute: typeof KyPartnershipRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/privacy': {
@@ -3121,6 +3200,7 @@ interface AdminRouteChildren {
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHomeRoute: typeof AdminHomeRoute
   AdminLogRoute: typeof AdminLogRoute
+  AdminPartnerRequestsRoute: typeof AdminPartnerRequestsRoute
   AdminPartnersRoute: typeof AdminPartnersRoute
   AdminReferencesRoute: typeof AdminReferencesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
@@ -3148,6 +3228,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminHeroRoute: AdminHeroRoute,
   AdminHomeRoute: AdminHomeRoute,
   AdminLogRoute: AdminLogRoute,
+  AdminPartnerRequestsRoute: AdminPartnerRequestsRoute,
   AdminPartnersRoute: AdminPartnersRoute,
   AdminReferencesRoute: AdminReferencesRoute,
   AdminReviewsRoute: AdminReviewsRoute,
@@ -3293,6 +3374,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvestorsRoute: InvestorsRoute,
   LoginRoute: LoginRoute,
   OrganizerRoute: OrganizerRouteWithChildren,
+  PartnershipRoute: PartnershipRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -3314,6 +3396,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnForgotPasswordRoute: EnForgotPasswordRoute,
   EnInvestorsRoute: EnInvestorsRoute,
   EnLoginRoute: EnLoginRoute,
+  EnPartnershipRoute: EnPartnershipRoute,
   EnPrivacyRoute: EnPrivacyRoute,
   EnRegisterRoute: EnRegisterRoute,
   EnResetPasswordRoute: EnResetPasswordRoute,
@@ -3327,6 +3410,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyForgotPasswordRoute: KyForgotPasswordRoute,
   KyInvestorsRoute: KyInvestorsRoute,
   KyLoginRoute: KyLoginRoute,
+  KyPartnershipRoute: KyPartnershipRoute,
   KyPrivacyRoute: KyPrivacyRoute,
   KyRegisterRoute: KyRegisterRoute,
   KyResetPasswordRoute: KyResetPasswordRoute,

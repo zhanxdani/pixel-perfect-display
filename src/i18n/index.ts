@@ -89,6 +89,8 @@ const TRANSLATED_PAGES = [
   /^\/(login|register|forgot-password|reset-password)\/?$/,
   /^\/(about|for-organizers|investors|terms|privacy|tutorials)\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
+  // «Станьте партнёром» (docs/partners.md).
+  /^\/partnership\/?$/,
   /^\/(esim|tickets)\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications))?\/?$/,
   // The traveller profile and a group trip (docs/social.md).

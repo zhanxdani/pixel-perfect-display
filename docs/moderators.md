@@ -18,24 +18,25 @@
 
 «Да» — модератор может (администратор может всегда). Всё, чего нет в таблице, остаётся администратору.
 
-| Область      | Функция / данные                                                                                                                                     | Модератор  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Туры         | `admin_list_tours`, карточка тура в `/admin/moderation/<id>` и `/admin/tours/<id>` (таблицы туров, организатора, переводов, `get_tour_page`)         | да, чтение |
-|              | `admin_publish_tour`, `admin_reject_tour` (причина обязательна), `admin_mark_tour_reviewed`, `admin_set_tour_hidden` (скрыть и показать)             | да         |
-|              | `admin_save_tour` — правка тура организатора, кроме цены (раздел «Правка тура модератором»)                                                          | да         |
-|              | `admin_delete_tour`                                                                                                                                  | нет        |
-| Отзывы       | `admin_list_reviews`, `admin_list_review_reports`, `admin_set_review_hidden`, `admin_dismiss_report`                                                 | да         |
-| Конкурсы     | `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments` и чтение таблиц конкурсов                                                   | да, чтение |
-|              | `admin_moderate_entry`: approve, reject, disqualify, restore                                                                                         | да         |
-|              | `admin_moderate_entry`: pin / unpin (кураторство)                                                                                                    | нет        |
-|              | `admin_moderate_comment` (все действия), `admin_resolve_report`, `admin_ban_from_contests`, `delete_contest_comment` чужого комментария              | да         |
-|              | настройки конкурса, статус, жюри, места, итоги, голоса, экспорт, подозрительные, пересчёт                                                            | нет        |
-| Выделение    | `/admin/featured`: `staff_featured`, `staff_set_category_gold`, `staff_set_tour_top_pick`; кнопка «Топ-выбор» на странице тура (docs/top-picks.md)   | да         |
-| Направления  | `/admin/world`: подборки на главной, активности, города, свои города и активности операторов (`staff_world` и др., docs/world-tours.md)              | да         |
-| Пользователи | `admin_list_users`                                                                                                                                   | да, чтение |
-|              | `admin_set_user_status` — только аккаунты, которые не администраторы и не модераторы, не себя, **всегда с причиной** (и блокировка, и разблокировка) | да         |
-|              | `admin_set_admin`, `admin_set_moderator`                                                                                                             | нет        |
-| Прочее       | заявки, справочники, главная, hero, партнёры, «О нас», видеоуроки, eSIM, Telegram-бот, журнал, фото категорий, медиа сайта                           | нет        |
+| Область      | Функция / данные                                                                                                                                                                          | Модератор  |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Туры         | `admin_list_tours`, карточка тура в `/admin/moderation/<id>` и `/admin/tours/<id>` (таблицы туров, организатора, переводов, `get_tour_page`)                                              | да, чтение |
+|              | `admin_publish_tour`, `admin_reject_tour` (причина обязательна), `admin_mark_tour_reviewed`, `admin_set_tour_hidden` (скрыть и показать)                                                  | да         |
+|              | `admin_save_tour` — правка тура организатора, кроме цены (раздел «Правка тура модератором»)                                                                                               | да         |
+|              | `admin_delete_tour`                                                                                                                                                                       | нет        |
+| Отзывы       | `admin_list_reviews`, `admin_list_review_reports`, `admin_set_review_hidden`, `admin_dismiss_report`                                                                                      | да         |
+| Конкурсы     | `admin_list_contests`, `admin_contest_entries`, `admin_contest_comments` и чтение таблиц конкурсов                                                                                        | да, чтение |
+|              | `admin_moderate_entry`: approve, reject, disqualify, restore                                                                                                                              | да         |
+|              | `admin_moderate_entry`: pin / unpin (кураторство)                                                                                                                                         | нет        |
+|              | `admin_moderate_comment` (все действия), `admin_resolve_report`, `admin_ban_from_contests`, `delete_contest_comment` чужого комментария                                                   | да         |
+|              | настройки конкурса, статус, жюри, места, итоги, голоса, экспорт, подозрительные, пересчёт                                                                                                 | нет        |
+| Выделение    | `/admin/featured`: `staff_featured`, `staff_set_category_gold`, `staff_set_tour_top_pick`; кнопка «Топ-выбор» на странице тура (docs/top-picks.md)                                        | да         |
+| Направления  | `/admin/world`: подборки на главной, активности, города, свои города и активности операторов (`staff_world` и др., docs/world-tours.md)                                                   | да         |
+| Партнёрство  | `/admin/partner-requests`: `staff_partner_requests`, `staff_partner_requests_new`, `staff_set_partner_request`, файлы заявок по подписанным ссылкам (docs/partners.md, «Стать партнёром») | да         |
+| Пользователи | `admin_list_users`                                                                                                                                                                        | да, чтение |
+|              | `admin_set_user_status` — только аккаунты, которые не администраторы и не модераторы, не себя, **всегда с причиной** (и блокировка, и разблокировка)                                      | да         |
+|              | `admin_set_admin`, `admin_set_moderator`                                                                                                                                                  | нет        |
+| Прочее       | заявки, справочники, главная, hero, партнёры, «О нас», видеоуроки, eSIM, Telegram-бот, журнал, фото категорий, медиа сайта                                                                | нет        |
 
 Заблокированный модератор — не модератор (`is_moderator()` требует активный аккаунт). Снятие роли действует сразу: следующий запрос уже отвечает `moderator_only`.
 

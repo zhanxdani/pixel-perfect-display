@@ -138,6 +138,8 @@ test.describe("Moderators", () => {
       "Направления",
       /Отзывы/,
       /Конкурсы/,
+      // Requests from /partnership (docs/partners.md, «Стать партнёром»).
+      /Партнёрство/,
     ]);
     await expect(page.getByTestId("moderator-overview")).toContainText("Туры на модерации");
     await expect(page.getByText("Telegram-бот")).toHaveCount(0);
