@@ -354,8 +354,49 @@ async function handleRest(req, res, url, raw) {
 
 // Uploaded files, kept in memory so public URLs show them.
 const storedFiles = new Map();
+// Signed links of private files (createSignedUrl): token → the file and when the link ends.
+const signedLinks = new Map();
+
+/**
+ * Whether the signed-in user of the request may read a file, by the select
+ * rules of storage.objects, as Storage decides before it signs a link.
+ */
+function canRead(claims, bucket, name) {
+  if (!claims?.sub) return false;
+  const out = sql(
+    `begin; set local role authenticated; ` +
+      `select set_config('request.jwt.claims', ${lit(JSON.stringify(claims))}, true), ` +
+      `set_config('request.jwt.claim.sub', ${lit(claims.sub)}, true); ` +
+      `select count(*) from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}; commit;`,
+  );
+  return out.split("\n").pop() === "1";
+}
 
 function handleStorage(req, res, url, raw) {
+  // createSignedUrl(): POST /object/sign/<bucket>/<path> {expiresIn} → {signedURL}.
+  const sign = url.pathname.match(/^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/);
+  if (sign && req.method === "POST") {
+    const [, bucket, path] = sign;
+    const name = decodeURIComponent(path);
+    if (!canRead(verifyJwt(bearer(req)), bucket, name))
+      return send(req, res, 400, {
+        statusCode: "404",
+        error: "not_found",
+        message: "Object not found",
+      });
+    const token = randomUUID();
+    const expiresIn = Number((raw.length ? JSON.parse(raw.toString()) : {}).expiresIn) || 60;
+    signedLinks.set(token, { key: `${bucket}/${name}`, until: Date.now() + expiresIn * 1000 });
+    return send(req, res, 200, { signedURL: `/object/sign/${bucket}/${path}?token=${token}` });
+  }
+  if (sign && (req.method === "GET" || req.method === "HEAD")) {
+    const link = signedLinks.get(url.searchParams.get("token") ?? "");
+    const key = `${sign[1]}/${decodeURIComponent(sign[2])}`;
+    const file = link && link.key === key && link.until > Date.now() ? storedFiles.get(key) : null;
+    if (!file) return send(req, res, 400, { statusCode: "403", error: "invalid_signature" });
+    res.writeHead(200, { ...cors(req), "content-type": file.type });
+    return res.end(req.method === "HEAD" ? undefined : file.body);
+  }
   const m = url.pathname.match(/^\/storage\/v1\/object\/(?:public\/)?([^/]+)\/(.+)$/);
   if (m && (req.method === "GET" || req.method === "HEAD")) {
     const file = storedFiles.get(`${m[1]}/${decodeURIComponent(m[2])}`);

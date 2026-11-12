@@ -75,6 +75,7 @@ export type StaticPage =
   | "forOrganizers"
   | "investors"
   | "partners"
+  | "partnership"
   | "contests"
   | "tutorials";
 
@@ -88,7 +89,16 @@ export function staticHead(
   lang: SiteLang,
   page: StaticPage,
   path: string,
-  { robots, nodes = [] }: { robots?: Robots; nodes?: (JsonLdNode | null | undefined)[] } = {},
+  {
+    robots,
+    nodes = [],
+    image,
+  }: {
+    robots?: Robots;
+    nodes?: (JsonLdNode | null | undefined)[];
+    /** The picture of the page's link preview (the site's own otherwise). */
+    image?: { url: string; width: number; height: number; alt: string };
+  } = {},
 ) {
   const t = dictionary(lang).seo.pages[page];
   return {
@@ -98,6 +108,14 @@ export function staticHead(
       path: localePath(lang, path),
       lang,
       ...(robots ? { robots } : {}),
+      ...(image
+        ? {
+            image: image.url,
+            imageWidth: image.width,
+            imageHeight: image.height,
+            imageAlt: image.alt,
+          }
+        : {}),
     }),
     links: alternates(path, lang),
     scripts: nodes.some(Boolean) ? [jsonLd(...nodes)] : [],

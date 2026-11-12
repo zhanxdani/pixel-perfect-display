@@ -89,7 +89,8 @@ async function logoPoint(row: Locator) {
   const point = await row.evaluate((el) => {
     const r = el.getBoundingClientRect();
     let best: { href: string; x: number; y: number; seen: number } | null = null;
-    for (const a of el.querySelectorAll("a")) {
+    // Partners' cards only: the «Станьте партнёром» card leads to /partnership.
+    for (const a of el.querySelectorAll("a[href*='/partners/']")) {
       const b = a.getBoundingClientRect();
       const left = Math.max(b.left, r.left + 40);
       const right = Math.min(b.right, r.right - 40);
@@ -138,8 +139,16 @@ test.describe("partners row, desktop 1440", () => {
     await row.scrollIntoViewIfNeeded();
     // Each shown partner once for keyboards and screen readers, in the admin's order;
     // the repeats are out of the tab order with an empty alt; the hidden partner nowhere.
-    const own = row.locator("a:not([tabindex='-1'])");
+    const own = row.locator("a[href*='/partners/']:not([tabindex='-1'])");
     await expect(own).toHaveCount(PARTNERS.length);
+    // …and «Станьте партнёром» last, once (docs/partners.md, «Стать партнёром»).
+    const become = row.getByRole("link", { name: "Станьте партнёром Tourricon" });
+    await expect(become).toHaveCount(1);
+    await expect(become).toHaveAttribute("href", "/partnership");
+    await expect(row.locator("a:not([tabindex='-1'])").last()).toHaveAttribute(
+      "href",
+      "/partnership",
+    );
     expect(
       await own.locator("img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("alt"))),
     ).toEqual(PARTNERS.map((p) => p.name));
@@ -230,8 +239,12 @@ test.describe("partner pages", () => {
     await open(page, "/partners");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Партнёры");
     const cards = page.locator("main article");
-    await expect(cards).toHaveCount(PARTNERS.length);
-    await expect(cards.getByRole("heading", { level: 2 })).toHaveText(PARTNERS.map((p) => p.name));
+    // The partners, then «Станьте партнёром».
+    await expect(cards).toHaveCount(PARTNERS.length + 1);
+    await expect(cards.getByRole("heading", { level: 2 })).toHaveText([
+      ...PARTNERS.map((p) => p.name),
+      "Станьте партнёром Tourricon",
+    ]);
     const first = cards.first();
     await expect(first.getByText(PARTNERS[0].ru)).toBeVisible();
     for (const [name, href] of [

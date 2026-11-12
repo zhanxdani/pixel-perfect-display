@@ -22,6 +22,7 @@ const STATIC_PAGES = [
   "/for-organizers",
   "/investors",
   "/partners",
+  "/partnership",
   "/contests",
   "/terms",
   "/privacy",

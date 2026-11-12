@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Marquee } from "@/components/marquee/Marquee";
+import { BecomePartnerArt } from "@/components/partners/BecomePartnerCard";
 import { PartnerPicture } from "@/components/partners/PartnerPicture";
 import { routeTo, useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,13 @@ const HIGHLIGHT_TAG: Record<Exclude<PartnerHighlight, "none">, string> = {
   gold: "bg-[#C9A227] text-[#1f1a05]",
 };
 
+/** A card of the row: a partner, or the «Станьте партнёром» card that always ends it. */
+type RowItem = { kind: "partner"; partner: Partner } | { kind: "become" };
+const BECOME: RowItem = { kind: "become" };
+
+const CARD =
+  "relative flex h-[140px] w-[280px] items-center justify-center overflow-hidden rounded-[16px] border bg-card shadow-[0_12px_28px_-14px_rgba(16,24,40,0.45)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(16,24,40,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-[180px] md:w-[360px]";
+
 /** The row moves once its pictures have loaded, or after this long whatever has not. */
 const READY_CAP_MS = 4000;
 /** Further down a page, the pictures start loading this far before the row comes into view. */
@@ -28,7 +36,9 @@ const NEAR_MARGIN = "800px 0px";
  * (Marquee: it can be dragged by hand, stops under the mouse and for 3 s
  * after a touch, stands still with reduced motion). A card is a 2:1 banner:
  * a wide picture fills it, a logo sits in the middle with room around it.
- * Every card opens the partner's page. Nothing at all while there are no partners.
+ * Every card opens the partner's page. The row always ends with the
+ * «Станьте партнёром» card (BecomePartnerCard), which opens /partnership.
+ * Nothing at all while there are no partners (/partners still shows the card).
  *
  * The pictures load all at once — with the page when the row is `eager` (the
  * home, right under the hero), else once the row is near the screen — not
@@ -81,6 +91,10 @@ export function PartnersRow({
   }, [near]);
   const ready = waited || partners.every((p) => settled.has(p.logo_url));
   if (partners.length === 0) return null;
+  const items: RowItem[] = [
+    ...partners.map((partner): RowItem => ({ kind: "partner", partner })),
+    BECOME,
+  ];
 
   return (
     <section
@@ -102,47 +116,66 @@ export function PartnersRow({
       <Marquee
         // Edge to edge: the logos come in from behind the screen's edges.
         className="mx-[calc(50%-50vw)] mt-4 md:mt-6"
-        items={partners}
-        getKey={(p) => p.id}
+        items={items}
+        getKey={(item) => (item.kind === "partner" ? item.partner.id : "become-partner")}
         ariaLabel={t.rowLabel}
         speed={32}
         gap={20}
         paused={!ready}
-        renderItem={(p, { hidden }) => (
-          <Link
-            to={routeTo(lang, "/partners/$slug")}
-            params={{ slug: p.slug }}
-            // Repeats are for the eye only: out of the tab order, no name to read twice.
-            tabIndex={hidden ? -1 : undefined}
-            draggable={false}
-            className={cn(
-              "relative flex h-[140px] w-[280px] items-center justify-center overflow-hidden rounded-[16px] border bg-card shadow-[0_12px_28px_-14px_rgba(16,24,40,0.45)] transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-16px_rgba(16,24,40,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-[180px] md:w-[360px]",
-              HIGHLIGHT_FRAME[p.highlight ?? "none"],
-            )}
-          >
-            <PartnerPicture
-              src={p.logo_url}
-              alt={hidden ? "" : p.name}
-              name={p.name}
-              lazy={!near}
-              lowPriority
+        renderItem={(item, { hidden }) => {
+          if (item.kind === "become") return <BecomeCard eager={near} hidden={hidden} />;
+          const p = item.partner;
+          return (
+            <Link
+              to={routeTo(lang, "/partners/$slug")}
+              params={{ slug: p.slug }}
+              // Repeats are for the eye only: out of the tab order, no name to read twice.
+              tabIndex={hidden ? -1 : undefined}
               draggable={false}
-              onSettled={onSettled}
-            />
-            {p.highlight && p.highlight !== "none" ? (
-              <span
-                aria-hidden={hidden}
-                className={cn(
-                  "absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide shadow-sm",
-                  HIGHLIGHT_TAG[p.highlight],
-                )}
-              >
-                {t.badge[p.highlight]}
-              </span>
-            ) : null}
-          </Link>
-        )}
+              className={cn(CARD, HIGHLIGHT_FRAME[p.highlight ?? "none"])}
+            >
+              <PartnerPicture
+                src={p.logo_url}
+                alt={hidden ? "" : p.name}
+                name={p.name}
+                lazy={!near}
+                lowPriority
+                draggable={false}
+                onSettled={onSettled}
+              />
+              {p.highlight && p.highlight !== "none" ? (
+                <span
+                  aria-hidden={hidden}
+                  className={cn(
+                    "absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide shadow-sm",
+                    HIGHLIGHT_TAG[p.highlight],
+                  )}
+                >
+                  {t.badge[p.highlight]}
+                </span>
+              ) : null}
+            </Link>
+          );
+        }}
       />
     </section>
+  );
+}
+
+/** «Станьте партнёром»: the last card of the row, leads to /partnership. */
+function BecomeCard({ eager, hidden }: { eager: boolean; hidden: boolean }) {
+  const lang = useLang();
+  const t = useT().partners.become;
+  return (
+    <Link
+      to={routeTo(lang, "/partnership")}
+      tabIndex={hidden ? -1 : undefined}
+      draggable={false}
+      aria-label={hidden ? undefined : t.cardLabel}
+      data-testid={hidden ? undefined : "become-partner-card"}
+      className={cn(CARD, "border-primary/40")}
+    >
+      <BecomePartnerArt eager={eager} />
+    </Link>
   );
 }

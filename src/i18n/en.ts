@@ -741,6 +741,11 @@ export const en: Dict = {
         description:
           "Companies and projects Tourricon works with in Kyrgyzstan: who they are, their websites and social links.",
       },
+      partnership: {
+        title: "Become a Tourricon Partner — Advertising and Partnerships",
+        description:
+          "Place your logo in Tourricon's partners row, advertise or run joint tours in Kyrgyzstan. Send a request and a moderator will reply within two working days.",
+      },
       contests: {
         title: "Kyrgyzstan Travel Photo Contests — Tourricon",
         description:
@@ -2060,6 +2065,110 @@ export const en: Dict = {
     notFoundText: "The link may be out of date, or the partner is no longer shown on the site.",
     empty: "Our partners will appear here soon.",
     logoAlt: "{name} logo",
+    become: {
+      cardTitle: "Your logo could be here!",
+      cardCta: "Become a partner",
+      cardLabel: "Become a Tourricon partner",
+      logoPlaceholder: "Your logo",
+      title: "Your logo could be here!",
+      lead: "Become a partner of Tourricon, the platform for tours in Kyrgyzstan with local guides. Tell us about yourself and we will suggest a format: your logo in the row on the home page, a page of your own, advertising or joint tours.",
+      toForm: "Send a request",
+      benefitsTitle: "What partners get",
+      benefits: [
+        {
+          title: "Your logo on the home page",
+          text: "Your logo moves in the «Our partners» row right below the first screen, seen by everyone who opens the site.",
+        },
+        {
+          title: "A partner page",
+          text: "A description in Russian, English and Kyrgyz, links to your website, Instagram and Telegram.",
+        },
+        {
+          title: "Travellers to Kyrgyzstan",
+          text: "People already choosing tours, places to stay and transport for their trip.",
+        },
+        {
+          title: "Highlight and advertising",
+          text: "A «Tourricon partner» frame or an advertising banner marked «Ad».",
+        },
+      ],
+      stepsTitle: "How it works",
+      steps: [
+        "You send a request, with a presentation or a price list if you have one.",
+        "A moderator or an admin replies to your email within two working days.",
+        "We agree on the format, and your logo appears in the partners row.",
+      ],
+      form: {
+        title: "Partnership request",
+        kind: "Kind of partnership",
+        kinds: {
+          placement: {
+            title: "Logo in the row",
+            text: "A place in the partners row and a page of your own",
+          },
+          ad: { title: "Advertising", text: "A paid banner in a gold frame" },
+          tours: { title: "Joint tours", text: "For tour operators and guides" },
+          services: {
+            title: "Services for travellers",
+            text: "Stays, transport, gear, connectivity",
+          },
+          other: { title: "Something else", text: "Tell us what you have in mind" },
+        },
+        company: "Company or project",
+        contactName: "Contact person",
+        email: "Email for our reply",
+        phone: "Phone",
+        phoneHint: "Optional. With the country code, e.g. +996 700 123 456",
+        website: "Website or social page",
+        websiteHint: "Optional",
+        message: "Message",
+        messageHint: "What you do and what you would like to offer. At least 10 characters",
+        messagePlaceholder:
+          "For example: we run a yurt camp at Song-Kul and would like to place our logo and offer Tourricon travellers a discount",
+        count: "{n} of {max}",
+        files: "Files",
+        filesHint:
+          "A presentation, price list or logo: PDF, JPG, PNG, WebP, DOCX, XLSX or PPTX up to 10 MB, 5 files at most",
+        filesAdd: "Attach files",
+        filesDrop: "or drop them here",
+        filesSignIn: "You can attach files after signing in",
+        fileRemove: "Remove {name}",
+        fileUploading: "Uploading {name}",
+        fileType: "{name}: this type of file is not accepted",
+        fileSize: "{name}: the file is over 10 MB",
+        fileTooMany: "You can attach 5 files at most",
+        fileFailed: "{name}: did not upload, please try again",
+        consent: "I agree to my data being processed to answer this request",
+        privacy: "Privacy policy",
+        submit: "Send request",
+        submitGuest: "Sign in and send",
+        uploadingWait: "Wait for the files to upload",
+        signInTitle: "Sign in to send your request",
+        signInText:
+          "That way we reply to you, and you can follow the request's status. Everything you have written is kept.",
+        required: "Fill in this field",
+        invalidEmail: "Check the email",
+        invalidPhone: "Check the phone number",
+        invalidWebsite: "Check the website address",
+        shortMessage: "Write at least 10 characters",
+        consentRequired: "We need your consent",
+      },
+      sent: {
+        title: "Request sent",
+        text: "Thank you! A moderator will reply to {email} within two working days.",
+        again: "Send another one",
+      },
+      mine: {
+        title: "Your requests",
+        files: "Files: {n}",
+        status: {
+          new: "Sent",
+          in_progress: "Under review",
+          accepted: "Accepted",
+          declined: "Declined",
+        },
+      },
+    },
   },
   tutorials: {
     title: "How to use Tourricon",
@@ -2104,6 +2213,7 @@ export const en: Dict = {
       aboutUs: "About us",
       contacts: "Contacts",
       partners: "Partners",
+      becomePartner: "Become a partner",
       investors: "Investors",
     },
   },
