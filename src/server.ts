@@ -1,7 +1,7 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
+import { renderErrorPage, renderMaintenancePage } from "./lib/error-page";
 import { DUPLICATE_HOSTS, PRODUCTION_HOST, PRODUCTION_ORIGIN, requestHost } from "./lib/site";
 
 type ServerEntry = {
@@ -63,6 +63,35 @@ function canonicalRedirect(request: Request, host: string): Response | null {
     return new Response(null, { status: 301, headers: { location: `${path}${url.search}` } });
   }
   return null;
+}
+
+/**
+ * Maintenance (docs/deploy.md, «Режим обслуживания»): with MAINTENANCE=on
+ * every request gets 503 and a «we are updating» page in the language of the
+ * address; nothing reaches the app or the database. Search engines read 503
+ * with Retry-After as «come back later» and keep the pages. The hosting's own
+ * *.workers.dev address stays open, so the site can be checked before the
+ * flag is taken off: it is told by the real address of the request, which a
+ * visitor cannot set, not by X-Forwarded-Host.
+ */
+function maintenanceResponse(request: Request): Response | null {
+  if (process.env["MAINTENANCE"]?.trim().toLowerCase() !== "on") return null;
+  const url = new URL(request.url);
+  if (url.hostname.endsWith(".workers.dev")) return null;
+  const lang = /^\/en(\/|$)/.test(url.pathname)
+    ? "en"
+    : /^\/ky(\/|$)/.test(url.pathname)
+      ? "ky"
+      : "ru";
+  return new Response(renderMaintenancePage(lang), {
+    status: 503,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "retry-after": "1800",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
 }
 
 /**
@@ -157,6 +186,8 @@ export default {
     const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
     const redirect = canonicalRedirect(request, host);
     if (redirect) return redirect;
+    const maintenance = maintenanceResponse(request);
+    if (maintenance) return maintenance;
     const keyFile = indexNowKeyFile(request);
     if (keyFile) return keyFile;
     try {

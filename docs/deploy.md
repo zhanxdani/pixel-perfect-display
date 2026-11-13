@@ -34,6 +34,14 @@ bun run lint
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
 
+## Режим обслуживания
+
+Переменная воркера `MAINTENANCE=on` закрывает сайт: любой запрос получает 503, заголовок `Retry-After` и страницу «Обновляем сайт» на языке адреса (`src/server.ts`, `renderMaintenancePage`). До приложения и базы запросы не доходят. Поисковики воспринимают 503 как «зайдите позже» и страницы из выдачи не убирают.
+
+- Адрес `*.workers.dev` остаётся открытым: на нём сайт проверяют перед тем, как снять флаг.
+- Включить и выключить можно без деплоя: Cloudflare → воркер → Settings → Variables and Secrets → `MAINTENANCE`.
+- Другие имена сайта (`www`, `tourricon.app`) сначала получают 301 на `tourricon.com`, как обычно.
+
 ## Переменные
 
 ### Сборка (`.env` в репозитории)
@@ -62,6 +70,7 @@ bun run lint
 | `SITE_URL`                            | нет         | адрес сайта для ссылок, если не `https://tourricon.com`                                   |
 | `INDEXNOW_KEY`                        | нет         | ключ IndexNow, сайт отдаёт файл `/<ключ>.txt` (`docs/seo.md`)                             |
 | `SERVER_CACHE`                        | нет         | `off` выключает кэш чтений на сервере                                                     |
+| `MAINTENANCE`                         | нет         | `on` закрывает сайт на обслуживание (см. «Режим обслуживания»)                            |
 | `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | нет         | секрет для серверных маршрутов по расписанию (`cron-auth.ts`); сейчас таких маршрутов нет |
 
 ### Edge-функции (Supabase → Edge Functions → Secrets)
