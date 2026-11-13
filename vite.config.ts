@@ -1,4 +1,4 @@
-// The build of the site (README.md, «Сборка и деплой»). The plugins and their
+// The build of the site (docs/deploy.md, «Сборка и деплой»). The plugins and their
 // order are the ones the site was built with before it left Lovable:
 // tailwindcss, tsconfig paths, TanStack Start, nitro (build only), React.
 import tailwindcss from "@tailwindcss/vite";

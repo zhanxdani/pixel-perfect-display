@@ -1,4 +1,4 @@
-project_id = "kjerylrrcryvcqzlcpac"
+project_id = "uetrlqujkjnmpfklrlwm"
 
 # Called by pg_cron (pg_net) with the x-cron-secret header and by mail clients
 # (one-click unsubscribe): no user JWT. See supabase/functions/contest-emails.

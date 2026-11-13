@@ -41,7 +41,7 @@ function createSupabaseClient() {
       ...(!SUPABASE_URL ? ["SUPABASE_URL"] : []),
       ...(!SUPABASE_PUBLISHABLE_KEY ? ["SUPABASE_PUBLISHABLE_KEY"] : []),
     ];
-    const message = `Missing Supabase environment variable(s): ${missing.join(", ")}. See README.md, «Переменные».`;
+    const message = `Missing Supabase environment variable(s): ${missing.join(", ")}. See docs/deploy.md, «Переменные».`;
     console.error(`[Supabase] ${message}`);
     throw new Error(message);
   }

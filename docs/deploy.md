@@ -28,8 +28,8 @@ bun run lint
 
 - **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
 - **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
-- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт (Cloudflare → Workers → `tourricon` → Settings → Builds). Команда сборки `bun run build`, команда деплоя `npx wrangler deploy`.
-- **Вручную:** `bun run build && npx wrangler deploy` (нужен вход `npx wrangler login`).
+- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Вручную:** `bun run build && npx wrangler deploy` с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении.
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
@@ -53,7 +53,7 @@ bun run lint
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
-Читаются при каждом запросе через `process.env`. Деплой их не стирает (`keep_vars`).
+Читаются при каждом запросе через `process.env`. Публичные (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) записаны в `wrangler.jsonc` и приезжают с деплоем. Остальные задаются в Cloudflare; деплой их не стирает (`keep_vars`).
 
 | Имя                                   | Обязательна | Что                                                                                       |
 | ------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
