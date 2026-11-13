@@ -1,6 +1,6 @@
 # SEO: как сайт видят поисковые системы
 
-Как устроены адреса, мета-теги, языковые версии, структурированные данные и sitemap. Здесь же чеклист для новой страницы и шаги, которые нужно сделать руками в Lovable, Google и Яндексе. Что было до работ и что стало после, по каждому адресу, — в `docs/seo-audit.md`.
+Как устроены адреса, мета-теги, языковые версии, структурированные данные и sitemap. Здесь же чеклист для новой страницы и шаги, которые нужно сделать руками в настройках сайта, Google и Яндексе. Что было до работ и что стало после, по каждому адресу, — в `docs/seo-audit.md`.
 
 | Что                                   | Где                                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -12,7 +12,7 @@
 | Sitemap                               | `src/lib/sitemap.ts`, маршруты `src/routes/sitemap*.xml.ts`                                                              |
 | `robots.txt`                          | `public/robots.txt`                                                                                                      |
 | Тексты для поиска                     | `seo` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`                                                                               |
-| Миграция                              | `supabase/migrations/20261026200000_cc_sitemap.sql` (применить через Lovable), тест `supabase/tests/cc_sitemap_test.sql` |
+| Миграция                              | `supabase/migrations/20261026200000_cc_sitemap.sql`, тест `supabase/tests/cc_sitemap_test.sql` |
 | Пинг IndexNow                         | `scripts/indexnow.mjs`                                                                                                   |
 | E2E                                   | `e2e/seo.spec.ts`                                                                                                        |
 
@@ -229,7 +229,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 
 ## Ответ сервера
 
-Каждая страница рисуется на сервере Lovable (Cloudflare). Каждое чтение оттуда из Supabase — это поход по сети за 0,3–1 с. До этого PR главная отвечала за 1,2–3,7 с, «О нас» — за 1,8 с, страница тура «Вокруг света» — за 3,1 с. Та же сборка на обычном Node-сервере с той же базой отдаёт главную за 0,3–0,4 с: время уходит на чтения, а не на код страницы.
+Каждая страница рисуется на Cloudflare Workers. Каждое чтение оттуда из Supabase — это поход по сети за 0,3–1 с. До этого PR главная отвечала за 1,2–3,7 с, «О нас» — за 1,8 с, страница тура «Вокруг света» — за 3,1 с. Та же сборка на обычном Node-сервере с той же базой отдаёт главную за 0,3–0,4 с: время уходит на чтения, а не на код страницы.
 
 **Память сервера (`src/lib/serverCache.ts`, `serverCached`)**
 
@@ -248,7 +248,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 - Когда выключено: в браузере, в режиме разработки (e2e меняют данные и сразу ждут их на странице) и при `SERVER_CACHE=off`.
 - Чего нет:
   - общих ожидающих запросов между посетителями: Worker не может завершить обещание одного запроса из другого;
-  - Cache API Cloudflare: на хостинге Lovable его кэш может быть общим с другими проектами.
+  - Cache API Cloudflare: на Cloudflare Workers его кэш может быть общим с другими проектами.
 - Замер (production-сборка на Node, та же база):
   - главная — 1,07 с на первом запросе, затем 15–30 мс;
   - каталог — 0,4 с, затем 22 мс.
@@ -256,7 +256,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 **Главная одним запросом (`get_home_page(p_lang)`, миграция `20261105120000_cc_home_page.sql`).**
 
 - Что делает: сервер главной (`loadHomePage` → `loadHomePageAtOnce`) читает все шесть частей одним вызовом — заголовки Hero, `get_hero_data`, партнёров, `get_home_feed`, `get_featured`, `get_world_collections`.
-- Зачем: на свежем процессе сервера каждый запрос к Supabase открывает своё соединение. Lovable запускает новый процесс почти на каждый запрос (13 из 18 в замере после PR #108), так что вместо шести соединений — одно. В базе вся функция занимает ~0,11 с.
+- Зачем: на свежем процессе сервера каждый запрос к Supabase открывает своё соединение. Хостинг Lovable (Cloudflare) запускал новый процесс почти на каждый запрос (13 из 18 в замере после PR #108), так что вместо шести соединений — одно. В базе вся функция занимает ~0,11 с.
 - Права: `SECURITY INVOKER` — заголовки и партнёры читаются с правами вызывающего, как отдельными запросами.
 - Через память сервера одним ключом `home-page:<язык>`.
 - Не успела за 2,5 с: страница без данных и дочитывает их сама. Опоздавший ответ в кэш React Query не попадает.
@@ -299,7 +299,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 - **Настоящие туры, организаторы и партнёры** индексируются сами, как только их опубликуют: пометки демо у них нет.
 - **Когда демо станет не нужно** — `purge_demo_data()` (`docs/i18n.md`, «Демо-контент») и удаление пробных партнёров (`docs/partners.md`). Их страницы станут 404.
 
-Сколько демо сейчас (в SQL-редакторе Lovable — от имени владельца; у роли инструмента прав на функцию нет):
+Сколько демо сейчас (в SQL Editor проекта Supabase — от имени владельца):
 
 ```sql
 select kind, count(*) filter (where is_demo) as demo, count(*) as total
@@ -356,12 +356,12 @@ from public.sitemap_entries() group by kind order by kind;
 
 ## Что сделать вручную
 
-### 1. Lovable: переменные, миграция, домен
+### 1. Переменные, миграция, домен
 
-1. **Миграция.** В чате Lovable: «Примени миграцию `supabase/migrations/20261026200000_cc_sitemap.sql`». Проверка — в SQL-редакторе: `select kind, count(*) from public.sitemap_entries() group by kind;` — должны быть строки `tour`, `organizer`, `partner`, `contest`. После этого `https://tourricon.com/sitemap-tours.xml` отвечает 200 со списком туров.
+1. **Миграция.** Применить `supabase/migrations/20261026200000_cc_sitemap.sql` к проекту Supabase (`docs/deploy.md`, «База»). Проверка — в SQL Editor проекта Supabase: `select kind, count(*) from public.sitemap_entries() group by kind;` — должны быть строки `tour`, `organizer`, `partner`, `contest`. После этого `https://tourricon.com/sitemap-tours.xml` отвечает 200 со списком туров.
 2. **Переменные окружения.** Два вида:
-   - **`VITE_*` попадают в код сайта при сборке.** Их значения не секретные (код подтверждения и так виден в HTML), поэтому это строки в файле `.env` в корне репозитория, рядом с `VITE_SUPABASE_URL`. В чате Lovable: «Добавь в `.env` строки `VITE_SITE_URL=https://tourricon.com` и `VITE_YANDEX_VERIFICATION=…`» — или пришлите коды Claude, он добавит их коммитом.
-   - **Переменные сервера** (`SITE_URL`, `INDEXNOW_KEY`) читаются при каждом запросе. В чате Lovable: «Добавь секрет `INDEXNOW_KEY`» — Lovable откроет форму для значения (их список — **Cloud** → **Secrets**).
+   - **`VITE_*` попадают в код сайта при сборке.** Их значения не секретные (код подтверждения и так виден в HTML), поэтому это строки в файле `.env` в корне репозитория, рядом с `VITE_SUPABASE_URL` (`docs/deploy.md`, «Переменные»). Добавьте в `.env` строки `VITE_SITE_URL=https://tourricon.com` и `VITE_YANDEX_VERIFICATION=…` — или пришлите коды Claude, он добавит их коммитом.
+   - **Переменные сервера** (`SITE_URL`, `INDEXNOW_KEY`) читаются при каждом запросе. Задаются в Cloudflare → воркер → Settings → Variables and Secrets (`docs/deploy.md`, «Переменные»).
 
    Что задать:
    - `SITE_URL=https://tourricon.com` и `VITE_SITE_URL=https://tourricon.com`. Необязательно: без них `tourricon.com` всё равно даёт адреса `https://tourricon.com`. С ними и превью пишут canonical на `tourricon.com` (превью всё равно `noindex`). Задавайте обе или ни одной: если сервер и браузер считают адрес сайта по-разному, после загрузки на странице окажется два canonical.
@@ -369,12 +369,12 @@ from public.sitemap_entries() group by kind order by kind;
    - `VITE_YANDEX_VERIFICATION=<код>` — то же для Яндекса (шаг 3).
    - `INDEXNOW_KEY=<ключ>` — придумать: 32 символа из латиницы и цифр (например, вывод `openssl rand -hex 16`). Скрывать его не нужно: файл ключа публичный.
 
-   После изменения — **Publish** → **Update**, чтобы сайт пересобрался.
+   После изменения `.env` — push/merge в `main`: сайт соберётся и выложится сам (`docs/deploy.md`, «Сборка и деплой»).
 
-3. **Домен.** **Settings** → **Domains**: у `tourricon.com` — **Primary** (если нет — меню «⋯» → **Set as primary**). `www.tourricon.com` должен быть подключён здесь же.
+3. **Домен.** `tourricon.com` — основной; `www.tourricon.com` должен быть привязан к тому же воркеру (`docs/deploy.md`, «Сборка и деплой», «Домены»).
 4. **Проверка** (в терминале или на [httpstatus.io](https://httpstatus.io)):
    - `curl -sI https://www.tourricon.com/tours` → `301`, `location: https://tourricon.com/tours`;
-   - `curl -sI https://tourricon.lovable.app/tours` → `301` на `https://tourricon.com/tours`;
+   - `curl -sI https://tourricon.app/tours` → `301` на `https://tourricon.com/tours`;
    - `curl -sI https://tourricon.com/tours/` → `301` на `/tours`;
    - `curl -sI https://tourricon.com/tours` → `200` и **нет** `x-robots-tag`;
    - `https://tourricon.com/robots.txt`, `https://tourricon.com/sitemap.xml` открываются;
@@ -386,7 +386,7 @@ from public.sitemap_entries() group by kind order by kind;
 2. **Доменный ресурс** (рекомендуется: охватывает `www`, `http` и все поддомены) → `tourricon.com` → **Продолжить**. Google покажет TXT-запись `google-site-verification=…` → скопируйте.
    - У регистратора домена: DNS → **Добавить запись** → тип `TXT`, имя `@` (или пусто), значение — скопированная строка → сохранить.
    - Вернитесь в Search Console → **Подтвердить**. Если DNS ещё не обновился — повторить через час.
-   - **Вместо DNS:** **Ресурс с префиксом в URL** → `https://tourricon.com/` → способ **HTML-тег** → из `<meta name="google-site-verification" content="XXXX">` взять `XXXX` → `VITE_GOOGLE_SITE_VERIFICATION=XXXX` в Lovable → **Publish → Update** → **Подтвердить**.
+   - **Вместо DNS:** **Ресурс с префиксом в URL** → `https://tourricon.com/` → способ **HTML-тег** → из `<meta name="google-site-verification" content="XXXX">` взять `XXXX` → `VITE_GOOGLE_SITE_VERIFICATION=XXXX` в `.env` → merge в `main` (автодеплой, `docs/deploy.md`) → **Подтвердить**.
 3. **Индекс → Файлы Sitemap** → в поле «Добавьте файл Sitemap» введите `sitemap.xml` → **Отправить**. Статус «Успешно» и число найденных страниц появятся через несколько минут или часов.
 4. **Проверка URL** (строка поиска вверху) → вставьте адрес → **Запросить индексирование**. По очереди:
    - `https://tourricon.com/`, `https://tourricon.com/en`, `https://tourricon.com/ky`;
@@ -405,7 +405,7 @@ from public.sitemap_entries() group by kind order by kind;
 
 1. Откройте [webmaster.yandex.ru](https://webmaster.yandex.ru) → **+** (Добавить сайт) → `https://tourricon.com` → **Добавить**.
 2. **Подтверждение:**
-   - вкладка **Мета-тег** → из `<meta name="yandex-verification" content="XXXX" />` взять `XXXX` → `VITE_YANDEX_VERIFICATION=XXXX` в Lovable → **Publish → Update** → **Проверить**;
+   - вкладка **Мета-тег** → из `<meta name="yandex-verification" content="XXXX" />` взять `XXXX` → `VITE_YANDEX_VERIFICATION=XXXX` в `.env` → merge в `main` (автодеплой, `docs/deploy.md`) → **Проверить**;
    - или вкладка **DNS-запись** → TXT-запись `yandex-verification: XXXX` у регистратора → **Проверить**.
 3. **Индексирование → Файлы Sitemap** → `https://tourricon.com/sitemap.xml` → **Добавить**.
 4. **Информация о сайте → Региональность** → **Указать регион** → «Кыргызстан» → в поле «Адрес страницы с информацией о регионе» — `https://tourricon.com/about` → **Сохранить**. Яндекс проверяет вручную, это может занять несколько дней.

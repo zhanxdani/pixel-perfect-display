@@ -19,14 +19,14 @@
 # Launch hardening
 
 - [x] Apply `supabase/migrations/20261101140000_cc_launch_hardening.sql` verbatim as 0025; copy verified byte-identical. Storage insert policies verified; generated types refreshed. No website code changes.
-- [ ] After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`; a Lovable preview shows `frame-ancestors 'self' https://lovable.dev …` and still opens in the editor.
+- [ ] After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`; a preview address (`*.workers.dev`) shows `frame-ancestors 'self' https://web.telegram.org`.
 
 # Booking emails and analytics
 
 - [x] Apply `supabase/migrations/20261101160000_cc_booking_emails.sql` verbatim as 0026; copy verified byte-identical. Generated types include `booking_emails_ping`; outbox empty, settings and trigger verified. No website code changes.
 - [x] Deploy the existing function `booking-emails` without source changes; `RESEND_API_KEY` and `EMAIL_FROM` confirmed configured. Authenticated cron invocation remains unverified: no secret-safe database-to-request handoff is available.
 - [ ] Check with a test tour: a request → the organizer's email; accept it → the tourist's email with the contacts. `select kind, to_email, status, last_error from public.booking_emails order by created_at desc`.
-- [ ] Analytics: create a PostHog project (EU), set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` if not `https://eu.i.posthog.com`) in the Lovable environment, redeploy; events from `src/lib/analytics.ts` and page views start arriving. Add a line about analytics to the privacy policy.
+- [ ] Analytics: create a PostHog project (EU), set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` if not `https://eu.i.posthog.com`) in the repository `.env` (docs/deploy.md, «Переменные»), push to `main` (autodeploy, docs/deploy.md, «Сборка и деплой»); events from `src/lib/analytics.ts` and page views start arriving. Add a line about analytics to the privacy policy.
 
 # Telegram (docs/telegram.md)
 
@@ -41,14 +41,14 @@
 
 - [x] Apply `supabase/migrations/20261101220000_cc_about.sql` verbatim as `0028_cc_about.sql`; SHA-256 matches the original, types regenerated automatically, build OK. Verified one settings row, seven done items, four hidden drafts and no team members; no function deploys.
 - [x] Publish requested for https://tourricon.app; deployment completion is not yet verified.
-- [ ] Apply `supabase/migrations/20261102100000_cc_about_texts.sql` verbatim (the mockup's hero and roadmap texts for the untouched seed rows); Publish.
+- [ ] Apply `supabase/migrations/20261102100000_cc_about_texts.sql` verbatim (the mockup's hero and roadmap texts for the untouched seed rows); merge to `main` (autodeploy, docs/deploy.md).
 - [ ] `/admin/about` → «Команда»: the founder with a photo; «Тексты и фото»: pick the founder, write the quote and the story; add the team.
 - [ ] «Roadmap»: review the four hidden planned items' dates and show them — from then on they are public promises.
 - [ ] Decide on «Инвесторам»: turn the block on, write the text, add metrics, upload the deck (PDF) if wanted.
 
 # Hero: still category rows, the most viewed first (docs/living-home.md)
 
-- [ ] Apply `supabase/migrations/20261107180000_cc_hero_rows_views.sql` verbatim (get_hero_data: `views_30d` per category and the order by it); Publish. Until it is applied the rows keep the admin's order and `views_30d` is missing from the response — the page does not need it.
+- [ ] Apply `supabase/migrations/20261107180000_cc_hero_rows_views.sql` verbatim (get_hero_data: `views_30d` per category and the order by it); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the rows keep the admin's order and `views_30d` is missing from the response — the page does not need it.
 
 # WhatsApp message login
 
