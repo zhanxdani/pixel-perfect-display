@@ -1,0 +1,102 @@
+# Сборка и деплой
+
+Сайт работает без Lovable: код в GitHub, сайт — воркер Cloudflare, база и всё серверное — свой проект Supabase.
+
+## Где что работает
+
+| Часть                | Где                                    | Откуда берётся                                         |
+| -------------------- | -------------------------------------- | ------------------------------------------------------ |
+| Сайт (SSR и статика) | Cloudflare Workers, воркер `tourricon` | сборка из ветки `main`                                 |
+| База, вход, файлы    | проект Supabase                        | миграции из `supabase/migrations`                      |
+| Edge-функции         | тот же проект Supabase                 | `supabase/functions`, настройки `supabase/config.toml` |
+| Письма               | Resend                                 | ключ в секретах функций                                |
+
+## Локально
+
+Нужны [bun](https://bun.sh) и Node.js 20+.
+
+```sh
+bun install
+bun run dev      # http://localhost:8080, работает с базой из .env
+bun run build    # .output/ — воркер и статика
+bun run lint
+```
+
+Тесты в браузере на локальной копии базы — `e2e/README.md`.
+
+## Сборка и деплой
+
+- **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
+- **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
+- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт (Cloudflare → Workers → `tourricon` → Settings → Builds). Команда сборки `bun run build`, команда деплоя `npx wrangler deploy`.
+- **Вручную:** `bun run build && npx wrangler deploy` (нужен вход `npx wrangler login`).
+- **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
+- **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
+- **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
+
+## Переменные
+
+### Сборка (`.env` в репозитории)
+
+Попадают в код сайта при сборке, значения не секретные.
+
+| Имя                                                         | Что                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                          |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                  |
+| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                      |
+| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                    |
+| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)          |
+| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                  |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)            |
+| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`) |
+
+### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
+
+Читаются при каждом запросе через `process.env`. Деплой их не стирает (`keep_vars`).
+
+| Имя                                   | Обязательна | Что                                                                                       |
+| ------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`                        | да          | адрес проекта Supabase                                                                    |
+| `SUPABASE_PUBLISHABLE_KEY`            | да          | публичный ключ                                                                            |
+| `SITE_URL`                            | нет         | адрес сайта для ссылок, если не `https://tourricon.com`                                   |
+| `INDEXNOW_KEY`                        | нет         | ключ IndexNow, сайт отдаёт файл `/<ключ>.txt` (`docs/seo.md`)                             |
+| `SERVER_CACHE`                        | нет         | `off` выключает кэш чтений на сервере                                                     |
+| `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | нет         | секрет для серверных маршрутов по расписанию (`cron-auth.ts`); сейчас таких маршрутов нет |
+
+### Edge-функции (Supabase → Edge Functions → Secrets)
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` и `SUPABASE_SERVICE_ROLE_KEY` Supabase подставляет сам.
+
+| Имя                                                                                                                           | Обязательна | Что                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `SITE_URL`                                                                                                                    | да          | `https://tourricon.com`: ссылки в письмах, возврат после входа                                 |
+| `RESEND_API_KEY`                                                                                                              | да          | ключ Resend                                                                                    |
+| `EMAIL_FROM`                                                                                                                  | да          | отправитель писем, домен подтверждён в Resend                                                  |
+| `TELEGRAM_BOT_TOKEN`                                                                                                          | да          | токен бота (BotFather)                                                                         |
+| `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`                                                                                | да          | вход через Telegram (`docs/telegram.md`)                                                       |
+| `TELEGRAM_WEBHOOK_SECRET`                                                                                                     | да          | случайная строка, та же в `setWebhook`                                                         |
+| `TRANSITPAY_API_KEY`                                                                                                          | да          | eSIM (`docs/extra.md`)                                                                         |
+| `ESIM_DATA_KEY`                                                                                                               | да          | ключ шифрования данных установки eSIM. **Менять нельзя:** выданные eSIM перестанут открываться |
+| `WHATSAPP_*`                                                                                                                  | нет         | вход через WhatsApp (`docs/whatsapp.md`)                                                       |
+| `TELEGRAM_REDIRECT_URI`, `TELEGRAM_ALLOWED_RETURN_ORIGINS`, `TELEGRAM_API_URL`, `TELEGRAM_OAUTH_URL`, `TELEGRAM_OAUTH_ISSUER` | нет         | по умолчанию — боевые адреса Telegram и `SITE_URL`                                             |
+| `RESEND_API_URL`, `RESEND_RPS`, `TRANSITPAY_BASE_URL`, `TRANSITPAY_TIMEOUT_MS`, `*_TIME_BUDGET_MS`                            | нет         | есть значения по умолчанию                                                                     |
+
+Секрет заданий pg_cron (`x-cron-secret`) и адрес функции лежат не здесь, а в таблицах настроек: `contest_email_settings`, `booking_email_settings`, `esim_settings`, `telegram_settings`.
+
+## База
+
+- Новые миграции кладутся в `supabase/migrations/` с именем `<время>_cc_<что>.sql`. Применённые файлы и `drizzle/migrations/` (копии времён Lovable) не меняются.
+- Порядок всех миграций с нуля — `node e2e/support/migrations.mjs .` (обе папки, без повторов).
+- Бакеты Storage миграциями не создаются: `avatars`, `organizer-logos`, `tour-media`, `contest-entries`, `site-media` (файлы открываются по публичной ссылке), `partner-requests` (приватный, 10 МБ на файл). Политики на файлы — в миграциях.
+- Расширения: `pg_cron`, `pg_net`, `pg_trgm` (в схеме `extensions`).
+
+## Вход через Google
+
+Свой OAuth-клиент в Google Cloud, вход ведёт Supabase Auth (`src/lib/oauth.ts`).
+
+1. Google Cloud → APIs & Services → Credentials → OAuth client ID, тип «Web application».
+2. **Authorized redirect URIs:** `https://<id проекта>.supabase.co/auth/v1/callback`.
+3. **Authorized JavaScript origins:** `https://tourricon.com` и превью-адрес.
+4. Supabase → Authentication → Sign In / Providers → Google: Client ID и Client Secret.
+5. Supabase → Authentication → URL Configuration: Site URL `https://tourricon.com`; в Redirect URLs — `https://tourricon.com/**` и превью-адрес.
