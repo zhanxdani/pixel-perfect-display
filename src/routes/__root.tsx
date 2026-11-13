@@ -14,7 +14,6 @@ import manropeCyrillic from "@/assets/fonts/manrope-cyrillic.woff2?url";
 import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { NotFoundPage } from "@/components/NotFoundPage";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
@@ -44,9 +43,6 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const lang = useLang();
   const t = useT();
   const text = t.common.pageError;
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">

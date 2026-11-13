@@ -362,7 +362,7 @@ test("catalog search and filter combinations: noindex,follow, canonical on /tour
 test("redirects: other hosts and trailing slashes are 301; previews are noindex", async ({
   request,
 }) => {
-  for (const host of ["www.tourricon.com", "tourricon.lovable.app"]) {
+  for (const host of ["www.tourricon.com", "tourricon.app", "www.tourricon.app"]) {
     const res = await request.get("/tours/burana-day?x=1", {
       headers: { "x-forwarded-host": host },
       maxRedirects: 0,
@@ -378,7 +378,7 @@ test("redirects: other hosts and trailing slashes are 301; previews are noindex"
   expect(preview.headers()["x-robots-tag"]).toBe("noindex, nofollow");
 });
 
-test("security headers: only Telegram's web client frames the site, nobody the admin; the Lovable editor's frame on previews", async ({
+test("security headers: only Telegram's web client frames the site, nobody the admin; the same and the page itself on previews", async ({
   request,
 }) => {
   // The Mini App in Telegram's web client is a frame (docs/telegram-mini-app.md).
@@ -395,8 +395,8 @@ test("security headers: only Telegram's web client frames the site, nobody the a
   expect(site.headers()["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
 
   const preview = await request.get("/tours", { maxRedirects: 0 });
-  expect(preview.headers()["content-security-policy"]).toContain(
-    "frame-ancestors 'self' https://lovable.dev",
+  expect(preview.headers()["content-security-policy"]).toBe(
+    "frame-ancestors 'self' https://web.telegram.org",
   );
   expect(preview.headers()["x-frame-options"]).toBeUndefined();
   expect(preview.headers()["strict-transport-security"]).toBeUndefined();

@@ -5,7 +5,7 @@
 //                   storage.objects (functions check that an upload exists), not the files
 //   /e2e/confirm  → the "link in the confirmation email"
 //   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
-//   /e2e/oauth/initiate → Lovable Cloud's OAuth broker (/~oauth/initiate on the site)
+//   /auth/v1/authorize → «Sign in with Google» (Supabase Auth's OAuth start)
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
 //   /auth/v1/admin/users, generate_link, /auth/v1/verify → what telegram-auth
@@ -138,6 +138,7 @@ async function handleAuth(req, res, url, raw) {
   const path = url.pathname.replace(/^\/auth\/v1/, "");
   const body = raw.length ? JSON.parse(raw.toString()) : {};
 
+  if (path === "/authorize" && req.method === "GET") return handleAuthorize(req, res, url);
   if (path === "/signup" && req.method === "POST") {
     const email = String(body.email ?? "").toLowerCase();
     if (findUser(`email = ${lit(email)}`)) {
@@ -254,22 +255,22 @@ async function handleAuth(req, res, url, raw) {
 
 let googleIdentity = null;
 
-// Lovable Cloud's OAuth broker. On the real site the browser goes to
-// /~oauth/initiate?provider=google&redirect_uri=…&state=… and comes back to
-// redirect_uri signed in; the tests send /~oauth/initiate here. Instead of
-// Google's consent screen it signs in the account set through /e2e/google
-// (created on the first sign-in with the email confirmed and the name in the
-// metadata) and returns the session in the URL like Supabase does.
-function handleOAuthInitiate(req, res, url) {
-  const back = url.searchParams.get("redirect_uri") ?? "/";
-  const state = url.searchParams.get("state") ?? "";
+// «Sign in with Google» through Supabase Auth. On the real site the browser
+// goes to /auth/v1/authorize?provider=google&redirect_to=… and, after Google,
+// comes back to redirect_to signed in. Instead of Google's consent screen this
+// signs in the account set through /e2e/google (created on the first sign-in
+// with the email confirmed and the name in the metadata) and returns the
+// session in the URL like Supabase does (the implicit flow). A refusal comes
+// back as Supabase sends it: the error in the query and in the fragment.
+function handleAuthorize(req, res, url) {
+  const back = url.searchParams.get("redirect_to") ?? "/";
   if (url.searchParams.get("provider") !== "google" || !googleIdentity || googleIdentity.cancel) {
     const err = new URLSearchParams({
       error: "access_denied",
+      error_code: "access_denied",
       error_description: "The user cancelled",
-      state,
     });
-    res.writeHead(303, { location: `${back}#${err}` });
+    res.writeHead(302, { location: `${back}?${err}#${err}` });
     return res.end();
   }
   const email = googleIdentity.email.toLowerCase();
@@ -289,7 +290,7 @@ function handleOAuthInitiate(req, res, url) {
     refresh_token: s.refresh_token,
     token_type: "bearer",
   });
-  res.writeHead(303, { location: `${back}#${hash}` });
+  res.writeHead(302, { location: `${back}#${hash}` });
   return res.end();
 }
 
@@ -738,7 +739,6 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith("/storage/v1/")) return handleStorage(req, res, url, raw);
     if (url.pathname.startsWith("/functions/v1/")) return await handleFunction(req, res, url, raw);
     if (url.pathname === "/e2e/confirm") return handleConfirm(req, res, url);
-    if (url.pathname === "/e2e/oauth/initiate") return handleOAuthInitiate(req, res, url);
     if (url.pathname === "/e2e/google" && req.method === "POST") {
       googleIdentity = raw.length ? JSON.parse(raw.toString()) : null;
       return send(req, res, 200, { ok: true });

@@ -49,7 +49,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
  * One host and one URL per page (docs/seo.md, «Один адрес»): the
  * production site's other names go to https://tourricon.com, and a path
  * with a trailing slash to the one without (the home page aside); both
- * 301, the query string kept. Lovable previews and localhost stay as they are.
+ * 301, the query string kept. Preview addresses and localhost stay as they are.
  */
 function canonicalRedirect(request: Request, host: string): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
@@ -97,15 +97,14 @@ function serverTiming(bootMs: number | null, appMs: number): string {
  * the phone and desktop apps use their own window, not a frame). Nobody
  * else: the cabinets act in one click, so a page under a foreign overlay is
  * clickjacking. The admin panel is in no frame at all, Telegram's included:
- * it is not what the Mini App is for. Previews and localhost: the Lovable
- * editor, which shows the preview in a frame; and the page itself
- * (previewAuthStorage.ts knows the same editor hosts).
+ * it is not what the Mini App is for. Previews and localhost: the page
+ * itself and Telegram's web client, so the Mini App can be tried on a preview
+ * address before a release.
  */
 const FRAME_ANCESTORS_PRODUCTION = "https://web.telegram.org";
 const FRAME_ANCESTORS_ADMIN = "'none'";
 const isAdminPath = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
-const FRAME_ANCESTORS_PREVIEW =
-  "'self' https://lovable.dev https://*.lovable.dev https://gptengineer.app https://*.gptengineer.app http://localhost:3000";
+const FRAME_ANCESTORS_PREVIEW = "'self' https://web.telegram.org";
 
 /**
  * Response headers every page gets. Not on tourricon.com (previews,

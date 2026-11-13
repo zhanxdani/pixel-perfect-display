@@ -1,0 +1,12 @@
+// The site's Cloudflare Worker (README.md, «Сборка и деплой»). The build
+// (nitro, vite.config.ts) adds the entry, the static assets and nodejs_compat
+// and writes the result to .output/server/wrangler.json.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tourricon",
+  // Variables and secrets are set in the Cloudflare dashboard: a deploy must
+  // not wipe them.
+  "keep_vars": true,
+  // Requests and console output in Workers → tourricon → Logs.
+  "observability": { "enabled": true },
+}

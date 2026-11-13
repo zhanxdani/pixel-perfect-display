@@ -7,20 +7,21 @@
 export const PRODUCTION_ORIGIN = "https://tourricon.com";
 export const PRODUCTION_HOST = "tourricon.com";
 
-/** Other hosts serving the production site: src/server.ts sends them to PRODUCTION_ORIGIN (301). */
-export const DUPLICATE_HOSTS: readonly string[] = ["www.tourricon.com", "tourricon.lovable.app"];
-
 /**
- * The site's address until November 2026. The hosting sends it to the primary
- * domain before the app sees the request, so the app does not redirect it
- * itself: were the primary domain ever set back, the two redirects would
- * chase each other. Its pages still name PRODUCTION_ORIGIN as their address.
+ * Other names of the production site, tourricon.app (its address until
+ * November 2026) among them: src/server.ts sends them to PRODUCTION_ORIGIN
+ * (301). All of them are custom domains of the same Worker, so no redirect
+ * is set up at the hosting.
  */
-export const FORMER_HOSTS: readonly string[] = ["tourricon.app", "www.tourricon.app"];
+export const DUPLICATE_HOSTS: readonly string[] = [
+  "www.tourricon.com",
+  "tourricon.app",
+  "www.tourricon.app",
+];
 
-/** The production site under any of its names (not a Lovable preview, not localhost). */
+/** The production site under any of its names (not a preview address, not localhost). */
 export const isProductionHost = (host: string) =>
-  host === PRODUCTION_HOST || DUPLICATE_HOSTS.includes(host) || FORMER_HOSTS.includes(host);
+  host === PRODUCTION_HOST || DUPLICATE_HOSTS.includes(host);
 
 /**
  * The host a request was made to: X-Forwarded-Host when a proxy in front of

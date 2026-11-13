@@ -117,18 +117,15 @@ export async function setGoogleAccount(
 }
 
 /**
- * Sends the site's /~oauth/initiate (Lovable Cloud's OAuth broker) to the local
- * stand-in. Returns the broker requests the page made, for checks.
+ * The «Sign in with Google» requests the page makes: Supabase Auth's
+ * /auth/v1/authorize on the local stand-in, which signs in the account set
+ * through setGoogleAccount(). Returns them for checks.
  */
-export async function useLocalOAuthBroker(page: Page) {
+export function watchGoogleSignIn(page: Page) {
   const requests: URL[] = [];
-  await page.route("**/~oauth/initiate**", async (route) => {
-    const from = new URL(route.request().url());
-    requests.push(from);
-    await route.fulfill({
-      status: 302,
-      headers: { location: `${SUPABASE_URL}/e2e/oauth/initiate${from.search}` },
-    });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/auth/v1/authorize") requests.push(url);
   });
   return requests;
 }
