@@ -2,19 +2,19 @@
 
 Как устроены адреса, мета-теги, языковые версии, структурированные данные и sitemap. Здесь же чеклист для новой страницы и шаги, которые нужно сделать руками в настройках сайта, Google и Яндексе. Что было до работ и что стало после, по каждому адресу, — в `docs/seo-audit.md`.
 
-| Что                                   | Где                                                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Хосты, слэш, `X-Robots-Tag`, IndexNow | `src/server.ts`, `src/lib/site.ts`                                                                                       |
-| Мета-теги, canonical, hreflang        | `src/lib/seo.ts` (`seo`, `alternates`, `noindex`, `notFoundHead`)                                                        |
-| head() страниц с данными              | `src/lib/pageSeo.ts` (`staticHead`, `tourHead`, `organizerHead`, `partnerHead`, `contestHead`, `entryHead`)              |
-| Языки страницы                        | `src/lib/pageLangs.ts` + SQL `public.sitemap_entries()`                                                                  |
-| JSON-LD                               | `src/lib/jsonld.ts`                                                                                                      |
-| Sitemap                               | `src/lib/sitemap.ts`, маршруты `src/routes/sitemap*.xml.ts`                                                              |
-| `robots.txt`                          | `public/robots.txt`                                                                                                      |
-| Тексты для поиска                     | `seo` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`                                                                               |
-| Миграция                              | `supabase/migrations/20261026200000_cc_sitemap.sql`, тест `supabase/tests/cc_sitemap_test.sql` |
-| Пинг IndexNow                         | `scripts/indexnow.mjs`                                                                                                   |
-| E2E                                   | `e2e/seo.spec.ts`                                                                                                        |
+| Что                                   | Где                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Хосты, слэш, `X-Robots-Tag`, IndexNow | `src/server.ts`, `src/lib/site.ts`                                                                          |
+| Мета-теги, canonical, hreflang        | `src/lib/seo.ts` (`seo`, `alternates`, `noindex`, `notFoundHead`)                                           |
+| head() страниц с данными              | `src/lib/pageSeo.ts` (`staticHead`, `tourHead`, `organizerHead`, `partnerHead`, `contestHead`, `entryHead`) |
+| Языки страницы                        | `src/lib/pageLangs.ts` + SQL `public.sitemap_entries()`                                                     |
+| JSON-LD                               | `src/lib/jsonld.ts`                                                                                         |
+| Sitemap                               | `src/lib/sitemap.ts`, маршруты `src/routes/sitemap*.xml.ts`                                                 |
+| `robots.txt`                          | `public/robots.txt`                                                                                         |
+| Тексты для поиска                     | `seo` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`                                                                  |
+| Миграция                              | `supabase/migrations/20261026200000_cc_sitemap.sql`, тест `supabase/tests/cc_sitemap_test.sql`              |
+| Пинг IndexNow                         | `scripts/indexnow.mjs`                                                                                      |
+| E2E                                   | `e2e/seo.spec.ts`                                                                                           |
 
 ## Коротко
 
