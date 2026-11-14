@@ -13,7 +13,7 @@ export const Route = createFileRoute("/auth/telegram/callback")({
         const base = (
           process.env["SUPABASE_URL"] ||
           process.env["VITE_SUPABASE_URL"] ||
-          "https://kjerylrrcryvcqzlcpac.supabase.co"
+          (import.meta.env["VITE_SUPABASE_URL"] as string)
         ).replace(/\/+$/, "");
         const { search } = new URL(request.url);
         return new Response(null, {

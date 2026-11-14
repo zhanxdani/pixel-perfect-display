@@ -5,23 +5,19 @@ Source code of [tourricon.com](https://tourricon.com) — a marketplace of tours
 **Copyright © 2026 Zhantai Daniiarov (Жантай Данияров). All rights reserved.**
 The code, database schema, migrations, functions, texts and design in this repository were created by Zhantai Daniiarov, founder of Tourricon, who holds the exclusive rights to them as the author. Highland Haven LLC (ОсОО «Хайленд Хэйвен») operates tourricon.app under a licence agreement with the author. The repository is proprietary and not open source: see [LICENSE](LICENSE). Keeping the code on GitHub does not grant anyone a licence to copy, fork, modify or run it.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/8bd2d496-f691-48b7-9048-72dba3e75a61).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+You need [bun](https://bun.sh) and Node.js 20+.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev      # http://localhost:8080
+bun run build    # .output/ — a Cloudflare Worker with static assets
+bun run lint
 ```
+
+- **Build, deploy, variables, database:** [docs/deploy.md](docs/deploy.md) (in Russian, like the rest of `docs/`).
+- **Browser tests on a local copy of the database:** [e2e/README.md](e2e/README.md).
+- **Rules for changes:** [AGENTS.md](AGENTS.md).
+
+Every push to `main` is built and deployed to tourricon.com.

@@ -28,3 +28,49 @@ export function renderErrorPage(): string {
   </body>
 </html>`;
 }
+
+const MAINTENANCE_TEXT = {
+  ru: {
+    title: "Обновляем сайт",
+    text: "Tourricon ненадолго закрыт на обновление. Обычно это занимает меньше часа — загляните чуть позже.",
+    retry: "Обновить страницу",
+  },
+  en: {
+    title: "We're updating the site",
+    text: "Tourricon is closed for a short update. It usually takes less than an hour — please come back a little later.",
+    retry: "Reload the page",
+  },
+  ky: {
+    title: "Сайт жаңыланууда",
+    text: "Tourricon жаңылоо үчүн убактылуу жабык. Адатта бул бир саатка жетпейт — бир аздан кийин кайра кириңиз.",
+    retry: "Баракты жаңылоо",
+  },
+} as const;
+
+/** The page shown while the site is in maintenance (src/server.ts, MAINTENANCE=on). */
+export function renderMaintenancePage(lang: keyof typeof MAINTENANCE_TEXT): string {
+  const t = MAINTENANCE_TEXT[lang];
+  return `<!doctype html>
+<html lang="${lang}">
+  <head>
+    <meta charset="utf-8" />
+    <title>${t.title} — Tourricon</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <style>
+      body { font: 16px/1.5 system-ui, -apple-system, sans-serif; background: #fafbf5; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
+      .card { max-width: 30rem; width: 100%; text-align: center; padding: 2rem; }
+      h1 { font-size: 1.5rem; margin: 0 0 0.75rem; }
+      p { color: #4b5563; margin: 0 0 1.5rem; }
+      button { padding: 0.625rem 1.25rem; border-radius: 0.75rem; font: inherit; cursor: pointer; border: 0; background: #111; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>${t.title}</h1>
+      <p>${t.text}</p>
+      <button onclick="location.reload()">${t.retry}</button>
+    </div>
+  </body>
+</html>`;
+}

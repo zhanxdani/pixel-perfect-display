@@ -7,7 +7,7 @@ import {
   signOut,
   sql,
   uniqueEmail,
-  useLocalOAuthBroker,
+  watchGoogleSignIn,
 } from "./support/helpers";
 
 const userByEmail = (email: string, column: string) =>
@@ -16,9 +16,9 @@ const userByEmail = (email: string, column: string) =>
   );
 
 test.describe("sign-in with Google", () => {
-  let broker: URL[] = [];
-  test.beforeEach(async ({ page }) => {
-    broker = await useLocalOAuthBroker(page);
+  let google: URL[] = [];
+  test.beforeEach(({ page }) => {
+    google = watchGoogleSignIn(page);
   });
   test("a new organizer signs up with Google and goes to the organizer setup", async ({ page }) => {
     const email = uniqueEmail("google-org");
@@ -33,9 +33,9 @@ test.describe("sign-in with Google", () => {
     await page.getByRole("button", { name: "Продолжить с Google" }).click();
 
     await expect(page).toHaveURL(/\/organizer\/onboarding$/);
-    // Lovable Cloud's broker was asked for Google, back to the site's home page.
-    expect(broker[0]?.searchParams.get("provider")).toBe("google");
-    expect(broker[0]?.searchParams.get("redirect_uri")).toBe(new URL(APP_URL).origin);
+    // Supabase Auth was asked for Google, back to the site's home page.
+    expect(google[0]?.searchParams.get("provider")).toBe("google");
+    expect(google[0]?.searchParams.get("redirect_to")).toBe(new URL(APP_URL).origin);
     // One account: the email is confirmed by Google, the name comes from it,
     // the account is a traveller until the organizer profile exists.
     expect(

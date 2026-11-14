@@ -1,0 +1,18 @@
+// The site's Cloudflare Worker (docs/deploy.md, «Сборка и деплой»). The build
+// (nitro, vite.config.ts) adds the entry, the static assets and nodejs_compat
+// and writes the result to .output/server/wrangler.json.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tourricon",
+  // Variables and secrets are set in the Cloudflare dashboard: a deploy must
+  // not wipe them.
+  "keep_vars": true,
+  // Requests and console output in Workers → tourricon → Logs.
+  "observability": { "enabled": true },
+  // What the server code reads from process.env: the same public values as in
+  // .env. Secrets are not kept here (docs/deploy.md, «Переменные»).
+  "vars": {
+    "SUPABASE_URL": "https://uetrlqujkjnmpfklrlwm.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_3G0juVFAYAGfmYn5CZBSLg__2ZMEVDr",
+  },
+}

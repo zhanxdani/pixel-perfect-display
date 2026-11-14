@@ -1,7 +1,7 @@
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
+import { renderErrorPage, renderMaintenancePage } from "./lib/error-page";
 import { DUPLICATE_HOSTS, PRODUCTION_HOST, PRODUCTION_ORIGIN, requestHost } from "./lib/site";
 
 type ServerEntry = {
@@ -49,7 +49,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
  * One host and one URL per page (docs/seo.md, «Один адрес»): the
  * production site's other names go to https://tourricon.com, and a path
  * with a trailing slash to the one without (the home page aside); both
- * 301, the query string kept. Lovable previews and localhost stay as they are.
+ * 301, the query string kept. Preview addresses and localhost stay as they are.
  */
 function canonicalRedirect(request: Request, host: string): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
@@ -63,6 +63,35 @@ function canonicalRedirect(request: Request, host: string): Response | null {
     return new Response(null, { status: 301, headers: { location: `${path}${url.search}` } });
   }
   return null;
+}
+
+/**
+ * Maintenance (docs/deploy.md, «Режим обслуживания»): with MAINTENANCE=on
+ * every request gets 503 and a «we are updating» page in the language of the
+ * address; nothing reaches the app or the database. Search engines read 503
+ * with Retry-After as «come back later» and keep the pages. The hosting's own
+ * *.workers.dev address stays open, so the site can be checked before the
+ * flag is taken off: it is told by the real address of the request, which a
+ * visitor cannot set, not by X-Forwarded-Host.
+ */
+function maintenanceResponse(request: Request): Response | null {
+  if (process.env["MAINTENANCE"]?.trim().toLowerCase() !== "on") return null;
+  const url = new URL(request.url);
+  if (url.hostname.endsWith(".workers.dev")) return null;
+  const lang = /^\/en(\/|$)/.test(url.pathname)
+    ? "en"
+    : /^\/ky(\/|$)/.test(url.pathname)
+      ? "ky"
+      : "ru";
+  return new Response(renderMaintenancePage(lang), {
+    status: 503,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "retry-after": "1800",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
 }
 
 /**
@@ -97,15 +126,14 @@ function serverTiming(bootMs: number | null, appMs: number): string {
  * the phone and desktop apps use their own window, not a frame). Nobody
  * else: the cabinets act in one click, so a page under a foreign overlay is
  * clickjacking. The admin panel is in no frame at all, Telegram's included:
- * it is not what the Mini App is for. Previews and localhost: the Lovable
- * editor, which shows the preview in a frame; and the page itself
- * (previewAuthStorage.ts knows the same editor hosts).
+ * it is not what the Mini App is for. Previews and localhost: the page
+ * itself and Telegram's web client, so the Mini App can be tried on a preview
+ * address before a release.
  */
 const FRAME_ANCESTORS_PRODUCTION = "https://web.telegram.org";
 const FRAME_ANCESTORS_ADMIN = "'none'";
 const isAdminPath = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
-const FRAME_ANCESTORS_PREVIEW =
-  "'self' https://lovable.dev https://*.lovable.dev https://gptengineer.app https://*.gptengineer.app http://localhost:3000";
+const FRAME_ANCESTORS_PREVIEW = "'self' https://web.telegram.org";
 
 /**
  * Response headers every page gets. Not on tourricon.com (previews,
@@ -158,6 +186,8 @@ export default {
     const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
     const redirect = canonicalRedirect(request, host);
     if (redirect) return redirect;
+    const maintenance = maintenanceResponse(request);
+    if (maintenance) return maintenance;
     const keyFile = indexNowKeyFile(request);
     if (keyFile) return keyFile;
     try {

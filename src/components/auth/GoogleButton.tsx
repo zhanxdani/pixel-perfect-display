@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { clearOAuthIntent, signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
+import { signInWithGoogle, type OAuthIntent } from "@/lib/oauth";
 import { useMiniApp } from "@/lib/tma";
 
 /** «Войти через Google» with an «или» divider below it. */
@@ -34,15 +34,7 @@ export function GoogleButton({
     // Redirected: the browser is on its way to Google.
     if (result.status === "redirected") return;
     setPending(false);
-    if (result.status === "signed_in") {
-      // Popup (Lovable preview): the page's own «already signed in» effect
-      // takes the user on, as after an email sign-in.
-      clearOAuthIntent();
-    } else {
-      setError(
-        result.status === "cancelled" ? dict.auth.google.cancelled : dict.auth.google.failed,
-      );
-    }
+    setError(result.status === "cancelled" ? dict.auth.google.cancelled : dict.auth.google.failed);
   };
 
   return (

@@ -114,7 +114,7 @@
 
 ## Фото
 
-- **Бакет** `contest-entries`, публичный, до 15 МБ (лимит задан инструментом хранилища Lovable). Типы файлов на самом бакете не ограничены: Lovable Cloud не даёт миграциям менять настройки бакетов, а у инструмента такой настройки нет. Поэтому только фото (JPG, PNG, WebP) пропускают две проверки из `0010_cc_contest_photos_only.sql`:
+- **Бакет** `contest-entries`, публичный, до 15 МБ (лимит задан в настройках бакета). Типы файлов на самом бакете не ограничены: в Lovable Cloud миграции не могли менять настройки бакетов, а у инструмента такой настройки не было. Поэтому только фото (JPG, PNG, WebP) пропускают две проверки из `0010_cc_contest_photos_only.sql`:
   - правило загрузки смотрит и на расширение имени, и на тип файла, который Storage записывает в `metadata.mimetype`. Если загрузить, например, HTML с именем `photo.jpg`, Storage его не сохранит;
   - `submit_contest_entry()` принимает только файл, записанный как JPG, PNG или WebP.
 - **Путь:** `{contest_id}/{user_id}/{uuid}.{jpg|jpeg|png|webp}`. Его строит `contestPhotoPath(contestId, userId, mimeType)`.
@@ -602,14 +602,14 @@ select cron.schedule('contests-advance-stages', '*/5 * * * *', 'select public.co
 - **Отписка.** В письме о новом конкурсе есть ссылка `/unsubscribe/contests?token=…` и заголовки `List-Unsubscribe` / `List-Unsubscribe-Post` (one-click `POST` на функцию). Токен — случайный uuid в `contest_news_tokens`, по нему `contest_news_unsubscribe()` выключает `contest_news_opt_in`.
 - **Шаблоны** — `supabase/functions/contest-emails/templates.ts`: HTML и текстовая версия, все пользовательские данные экранируются.
 
-## Настройка после миграции (Lovable)
+## Настройка после миграции
 
 Сделано (октябрь 2026): миграции применены (копии `drizzle/migrations/0007`–`0009`), бакет `contest-entries` создан (публичный, 15 МБ), функция `contest-emails` задеплоена, секреты добавлены, pg_cron и pg_net включены, оба расписания созданы, демо-конкурсы с английскими версиями есть. Если что-то придётся повторить:
 
-1. Миграции применяются по порядку, затем обновляются типы Supabase.
-2. Бакет `contest-entries` — публичный, 15 МБ (задаётся инструментом хранилища). Типы файлов ограничивают правило загрузки и `submit_contest_entry()` из `0010_cc_contest_photos_only.sql` — см. раздел [Фото](#фото).
+1. Миграции применяются по порядку к проекту Supabase (`docs/deploy.md`, «База»), затем обновляются типы Supabase.
+2. Бакет `contest-entries` — публичный, 15 МБ (задаётся в настройках бакета; `docs/deploy.md`, «База»). Типы файлов ограничивают правило загрузки и `submit_contest_entry()` из `0010_cc_contest_photos_only.sql` — см. раздел [Фото](#фото).
 3. Расписания: `select jobname, schedule from cron.job;` — должны быть `contests-advance-stages` (каждые 5 минут) и `contest-emails` (каждую минуту). Если их нет — включить pg_cron и pg_net и создать (разделы [Расписание](#расписание) и [Письма](#письма)).
-4. Функция `contest-emails` (`supabase/functions/contest-emails`, `verify_jwt = false` в `supabase/config.toml`: её вызывают pg_cron и почтовые клиенты). Секреты: `RESEND_API_KEY`, `EMAIL_FROM` (домен подтверждён в Resend, иначе Resend шлёт только на почту владельца аккаунта), по желанию `RESEND_RPS`.
+4. Функция `contest-emails` — деплой в проект Supabase, `docs/deploy.md` (`supabase/functions/contest-emails`, `verify_jwt = false` в `supabase/config.toml`: её вызывают pg_cron и почтовые клиенты). Секреты: `RESEND_API_KEY`, `EMAIL_FROM` (домен подтверждён в Resend, иначе Resend шлёт только на почту владельца аккаунта), по желанию `RESEND_RPS` (Supabase → Edge Functions → Secrets, `docs/deploy.md`, «Переменные»).
 5. `contest_email_settings`: `site_url` — адрес сайта (`https://tourricon.app`), `function_url` — адрес функции.
 6. Демо-конкурсы: если их нет — `select public.contests_seed_demo();` после появления демо-пользователей.
 

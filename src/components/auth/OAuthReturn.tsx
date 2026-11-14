@@ -13,7 +13,7 @@ export function oauthTarget(intent: OAuthIntent | null, profile: Profile) {
 }
 
 /**
- * Back from Google on the site: the broker returns to the home page with the
+ * Back from Google on the site: Supabase returns to the home page with the
  * session, and this sends the user on (see src/lib/oauth.ts). Does nothing on
  * ordinary page loads.
  */
@@ -34,6 +34,10 @@ export function OAuthReturn() {
       done.current = true;
       clearOAuthIntent();
       toast.error(dictionary(intent.lang ?? "ru").auth.google.cancelled);
+      // Supabase returns the refusal in the query and in the fragment: the
+      // address goes back to the plain page, so a reload or a shared link
+      // does not carry it.
+      void navigate({ href: window.location.pathname, replace: true });
     }
   }, [loading, user, profile, navigate]);
 

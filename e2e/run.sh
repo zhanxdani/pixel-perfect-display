@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the e2e tests against a local copy of the database:
 #   1. recreates the database, applies e2e/db/bootstrap.sql, every migration
-#      in supabase/migrations and drizzle/migrations (Lovable's copies) in the
+#      in supabase/migrations and drizzle/migrations (the older copies) in the
 #      order they were applied (support/migrations.mjs), and e2e/db/seed.sql;
 #   2. starts PostgREST, the local Supabase stand-in and the app (vite dev);
 #   3. runs Playwright; stops everything on exit.
@@ -53,7 +53,9 @@ trap cleanup EXIT
 echo "→ database ${DB_NAME}"
 psql "$E2E_PG_ADMIN_URL" -X -q -v ON_ERROR_STOP=1 -c "drop database if exists ${DB_NAME} with (force)" -c "create database ${DB_NAME}"
 psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/bootstrap.sql > /dev/null
-mapfile -t MIGRATIONS < <(node support/migrations.mjs "$ROOT")
+# No mapfile: macOS ships bash 3.2.
+MIGRATIONS=()
+while IFS= read -r f; do MIGRATIONS+=("$f"); done < <(node support/migrations.mjs "$ROOT")
 for f in "${MIGRATIONS[@]}"; do
   psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f" > /dev/null 2> "$LOGS/migration.err" \
     || { echo "migration failed: $f"; cat "$LOGS/migration.err"; exit 1; }

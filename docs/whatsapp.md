@@ -127,7 +127,7 @@
 1. **App secret.** `developers.facebook.com` → приложение → App settings → Basic → App secret → Show. Это секрет `WHATSAPP_APP_SECRET`.
 2. **Verify token.** Случайная строка от 32 символов. Это секрет `WHATSAPP_VERIFY_TOKEN`.
 3. **Номер для ссылки.** Номер Cloud API только цифрами, например `996505900800`. Это секрет `WHATSAPP_BUSINESS_NUMBER`.
-4. **Секреты Lovable Cloud** → Secrets: добавить три секрета выше (и, если есть, `WHATSAPP_TOKEN` с `WHATSAPP_PHONE_NUMBER_ID` для «прочитано»); задеплоить функцию `whatsapp-auth` и `telegram-notify`; применить миграцию `20261106090000_cc_whatsapp_message_login.sql`.
+4. **Секреты** (Supabase → Edge Functions → Secrets, `docs/deploy.md`, «Переменные»): добавить три секрета выше (и, если есть, `WHATSAPP_TOKEN` с `WHATSAPP_PHONE_NUMBER_ID` для «прочитано»); задеплоить функцию `whatsapp-auth` и `telegram-notify` в проект Supabase (`docs/deploy.md`); применить миграцию `20261106090000_cc_whatsapp_message_login.sql` к проекту Supabase (`docs/deploy.md`, «База»).
 5. **Webhook.** Приложение → WhatsApp → Configuration → Webhook → Edit:
    - Callback URL: `https://<проект>.supabase.co/functions/v1/whatsapp-auth/webhook`;
    - Verify token: строка из шага 2 → **Verify and save**;
@@ -140,7 +140,7 @@
 
 1. **Оплата.** WhatsApp Manager → **Payment settings** → карта. Сообщения категории Authentication платные, цена зависит от страны получателя: `https://developers.facebook.com/docs/whatsapp/pricing`.
 2. **Шаблон.** WhatsApp Manager → **Message templates** → **Create template** → категория **Authentication** → **One-time passcode** → **Copy code**. Имя `tourricon_code`, языки Russian (`ru`) и English (`en`); можно включить «Add security recommendation» и «Add expiration time» — 10 минут. Другой код языка — указать в `WHATSAPP_TEMPLATE_LANGS`, например `ru:ru,en:en_US,ky:ru`.
-3. **Секреты Lovable Cloud:** `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE` (`tourricon_code`); по желанию `WHATSAPP_TEMPLATE_LANGS`, `WHATSAPP_CODE_SECRET` (случайная строка 32+ символа — ключ HMAC кодов; без него service role key), `WHATSAPP_API_VERSION` (по умолчанию `v21.0`).
+3. **Секреты** (Supabase → Edge Functions → Secrets, `docs/deploy.md`, «Переменные»): `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE` (`tourricon_code`); по желанию `WHATSAPP_TEMPLATE_LANGS`, `WHATSAPP_CODE_SECRET` (случайная строка 32+ символа — ключ HMAC кодов; без него service role key), `WHATSAPP_API_VERSION` (по умолчанию `v21.0`).
 4. **Проверка** (одно платное сообщение): `/login` → «Войти через WhatsApp» → «Не получается? Получить код по номеру» → свой номер → код в WhatsApp → вход.
 
 Без секретов кода ссылки «Получить код по номеру» на сайте нет; без секретов сообщения сайт сразу показывает шаг с номером; без тех и других — «Вход через WhatsApp пока не настроен».

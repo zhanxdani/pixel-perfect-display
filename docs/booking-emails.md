@@ -24,14 +24,14 @@
 
 - Отмена администратором (`admin_change_booking_status`) — письма обеим сторонам.
 - **Язык.** Туристу — на языке заявки (`bookings.language`, то есть язык сайта в момент заявки), организатору — на его `profiles.preferred_language`. Кабинет организатора только русский, поэтому ссылка в его письме всегда `/organizer/bookings`; ссылки туристу — с префиксом языка.
-- **Адрес.** Туристу — email из формы заявки, а если его нет, email аккаунта; организатору — email аккаунта. Адреса копируются в очередь при постановке: связи с `auth.users` в таблице нет (Lovable её не принимает).
+- **Адрес.** Туристу — email из формы заявки, а если его нет, email аккаунта; организатору — email аккаунта. Адреса копируются в очередь при постановке: связи с `auth.users` в таблице нет (Lovable её не принимал).
 - **Демо** (`is_demo` у заявки, тура или организатора) писем не шлёт.
 - **Поездка вместе** (docs/social.md): в `booking_new` организатору — строка «Группа друзей: Айгерим, Айбек +1 без аккаунта». Это `group` в данных письма, его кладёт `booking_emails_queue()`: только имена участников, без их контактов. То же в сообщении Telegram.
 - **Один раз.** `dedupe_key = <вид>:<id заявки>`, а у Resend — `Idempotency-Key` с тем же значением: повтор после сбоя не доставит дважды. Ошибка возвращает письмо в очередь; после 5 попыток оно `failed`, застрявшее в `sending` на 15 минут уходит на повтор.
 
 ## Запуск
 
-Расписания нет (Lovable не принимает pg_cron и pg_net в миграциях), как у eSIM. Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
+Расписания нет (Lovable не принимал pg_cron и pg_net в миграциях), как у eSIM. Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
 
 Если понадобится отправка без действий на сайте (например, письмо застряло после ошибки Resend) — любой внешний планировщик:
 
@@ -44,7 +44,7 @@
 ## Что сделать вручную
 
 1. Миграция применена (копия Lovable — `drizzle/migrations/0026_cc_booking_emails.sql`). Новые таблицы `booking_emails` и `booking_email_settings` закрыты от клиента, в `src/integrations/supabase/types.ts` появится только `booking_emails_ping` (сайт вызывает функцию, не RPC, так что без обновления типов тоже работает).
-2. Задеплоить функцию `booking-emails` (`verify_jwt = false` в `supabase/config.toml`: её вызывает страница с сессией и планировщик с секретом). Секреты те же, что у `contest-emails` и `esim-orders`: `RESEND_API_KEY`, `EMAIL_FROM` с подтверждённым доменом.
+2. Задеплоить функцию `booking-emails` в проект Supabase (`docs/deploy.md`; `verify_jwt = false` в `supabase/config.toml`: её вызывает страница с сессией и планировщик с секретом). Секреты те же, что у `contest-emails` и `esim-orders`: `RESEND_API_KEY`, `EMAIL_FROM` с подтверждённым доменом (Supabase → Edge Functions → Secrets, `docs/deploy.md`, «Переменные»).
 3. Проверить: оставить заявку на тестовый тур, принять её в кабинете — организатор и турист получают по письму; `select kind, to_email, status, last_error from public.booking_emails order by created_at desc` показывает `sent`.
 
 ## Тесты

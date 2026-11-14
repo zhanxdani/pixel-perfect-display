@@ -1,12 +1,9 @@
-<!-- LOVABLE:BEGIN -->
+# Rules for changes
 
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-
-<!-- LOVABLE:END -->
+- **`main` is the live site.** Every push to it is built and deployed to tourricon.com (docs/deploy.md). Work in a branch, open a pull request, merge when the checks pass.
+- **Do not rewrite published history:** no force-push, no rebase or amend of pushed commits.
+- **Migrations.** New ones go to `supabase/migrations/` as `<timestamp>_cc_<what>.sql`. Applied files, `drizzle/migrations/` and the protected `cc` functions, triggers and policies are not edited: a change is a new migration.
+- **`src/integrations/supabase/types.ts` is generated** from the database. Do not edit it by hand.
+- **After `create table`:** `revoke all … from anon, authenticated`, then the explicit grants (docs/dual-mode.md); the grants it keeps are listed in `supabase/tests/cc_grants_test.sql`.
+- **Check before merging:** `bun run build`, `bun run lint`, the SQL tests in `supabase/tests/` and the e2e tests the change touches (e2e/README.md). Anything that runs inside Telegram or on iPhones is checked in WebKit too.
+- **The code is proprietary** (LICENSE): it is not published or sent to outside services.
