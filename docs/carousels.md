@@ -247,7 +247,7 @@ import { CARD_IMAGE_WIDTHS, GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from 
 | `trackHomeTabSelect(block, key)`                   | `home_tab_select` `{ block, key }`                | посетитель сам выбрал вкладку блока главной: `block` — `tours` или `life`, `key` — секция (`new`, `one_day`…) или `reviews` / `photos`. Не уходит для вкладки по умолчанию и для восстановленной из сессии |
 | `trackDestinationsExpand()`                        | `home_destinations_expand`                        | открыли «Показать все направления» — при каждом открытии                                                                                                                                                   |
 
-События Hero главной (`hero_category_select`, `hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной». События каталога (`catalog_filter`, `catalog_view_mode`) — в `docs/catalog.md`, «Аналитика».
+События Hero главной (`hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной». События каталога (`catalog_filter`, `catalog_view_mode`) — в `docs/catalog.md`, «Аналитика».
 
 - **`source`** — `"catalog"`, `"catalog:regions"` (туры под схемой регионов на телефоне), `"home"`, `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
 - **`position`** — номер карточки в списке, начиная с 1.

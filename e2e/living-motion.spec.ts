@@ -11,7 +11,6 @@ import { open, signIn, sql, uploadClip } from "./support/helpers";
 const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
 
 const LAKES = "82b6b7c4-a376-48a7-a066-45b8c9b20e9b";
-const SEED_ALT = "Заснеженные пики Тянь-Шаня в ущелье Ала-Арча";
 const TOP = "Категории туров";
 const FEED = "Что происходит на Tourricon";
 const POSTS = "Фото участников конкурсов";
@@ -90,10 +89,6 @@ async function setUp(page: Page, { strongDevice = false } = {}) {
 }
 
 const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
-
-/** The first chip of a category that keyboards and screen readers get. */
-const chip = (page: Page, name: string) =>
-  row(page, TOP).locator("button[data-chip]:not([tabindex='-1'])").filter({ hasText: name });
 
 /** The hero background on top: the only picture with this description. */
 const background = (page: Page, alt: string) =>
@@ -227,7 +222,7 @@ for (const screen of SCREENS) {
         await expect(s.getByRole("link")).toHaveCount(categories + 1);
         await expect(s.getByRole("link", { name: /^Озёра, \d+ тур/ })).toBeVisible();
         // It stands still and swipes sideways, snapping to a category near where it stops.
-        const list = s.getByRole("list");
+        const list = page.getByTestId("story-strip");
         // («proximity» is the default, so it reads back as plain "x").
         expect(await list.evaluate((el) => getComputedStyle(el).scrollSnapType)).toBe("x");
         const left = () => list.evaluate((el) => el.scrollLeft);
@@ -276,57 +271,78 @@ for (const screen of SCREENS) {
         await expect(added).toHaveCount(0, { timeout: 5_000 });
       });
     } else {
-      test("1) the category row stands still and scrolls sideways; no «Пауза» for it", async ({
+      test("1) a computer: no rows over the photo; the stories stand centred right under it", async ({
         page,
       }) => {
         await setUp(page);
         await open(page, "/");
-        const top = row(page, TOP);
-        await expect(top).toHaveAttribute("data-static", "true");
-        await expect(top).not.toHaveAttribute("data-running", "true");
-        expect(Math.abs(await trackShift(top, 1000))).toBeLessThan(1);
-        // A list that scrolls sideways (with few categories it fits the screen and has nowhere to scroll).
-        expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
-        await expect(page.getByRole("button", { name: "Остановить ленты категорий" })).toHaveCount(
-          0,
-        );
+        const s = strip(page);
+        await expect(s).toBeVisible();
+        await expect(row(page, TOP)).toHaveCount(0);
+        await expect(page.locator(".hero-exit [data-chip]")).toHaveCount(0);
+        const hero = (await page.locator(".hero-exit").boundingBox())!;
+        const box = (await s.boundingBox())!;
+        expect(Math.round(box.y)).toBe(Math.round(hero.y + hero.height));
+        // On the first screen, and centred.
+        expect(box.y + box.height).toBeLessThanOrEqual(900);
+        const list = (await s.getByRole("list").boundingBox())!;
+        expect(Math.abs(list.x + list.width / 2 - 720)).toBeLessThanOrEqual(1);
+        await expect(s.locator(".story-ring").first()).toHaveCSS("width", "84px");
+        const categories = Number(sql("select count(*) from public.categories where is_active"));
+        await expect(s.getByRole("link")).toHaveCount(categories + 1);
+        // Nothing moves by itself.
+        const x = () =>
+          s
+            .getByRole("link")
+            .nth(1)
+            .evaluate((el) => el.getBoundingClientRect().x);
+        const first = await x();
+        await page.waitForTimeout(1000);
+        expect(await x()).toBe(first);
       });
 
-      test("2) a category shows its photo and opens the catalog; «×» comes back; no photo → catalog", async ({
+      test("2) a computer: every story opens the catalog filtered by it", async ({ page }) => {
+        const events = await setUp(page);
+        const rows = sql(
+          "select name_ru || '|' || id || '|' || slug from public.categories where is_active",
+        ).split("\n");
+        expect(rows.length).toBeGreaterThan(1);
+        for (const line of rows) {
+          const [name, id, slug] = line.split("|") as [string, string, string];
+          await open(page, "/");
+          await strip(page)
+            .getByRole("link", { name: new RegExp(`^${name}(,|$)`) })
+            .click();
+          await expect(page).toHaveURL(new RegExp(`/tours\\?category=${id}$`));
+          expect((await events()).at(-1)).toEqual(["hero_category_click", { slug }]);
+        }
+        // No category photo on the way: straight to the catalog.
+        expect((await events()).filter(([e]) => e !== "hero_category_click")).toEqual([]);
+      });
+
+      test("3) a computer: a category added in the database grows into the centred row within 5 s", async ({
         page,
       }) => {
-        await setUp(page);
-        sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
-             values ('Без фото', 'No photo', 'e2e-motion-nophoto', 99)`);
-        await open(page, "/");
-        const pick = (name: string) => chip(page, name).click();
-
-        await pick("Озёра");
-        await expect(background(page, "Озеро для теста")).toBeVisible();
-        await page.getByRole("button", { name: "Убрать фото категории" }).click();
-        await expect(background(page, SEED_ALT)).toBeVisible();
-        await expect(background(page, "Озеро для теста")).toHaveCount(0);
-
-        await pick("Озёра");
-        await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
-        await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
-
-        await open(page, "/");
-        await pick("Без фото");
-        await expect(page).toHaveURL(/\/tours\?category=/);
-        sql(`delete from public.categories where slug = 'e2e-motion-nophoto'`);
-      });
-
-      test("3) a category added in the database appears in a row within 5 s", async ({ page }) => {
         await setUp(page);
         await open(page, "/");
         // Let the page subscribe first (after load and idle).
         await page.waitForTimeout(1500);
         sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
              values ('Новая категория', 'New category', 'e2e-motion-new', 0)`);
-        await expect(chip(page, "Новая категория")).toBeAttached({ timeout: 5_000 });
+        const added = strip(page).getByRole("link", {
+          name: "Новая категория, скоро",
+          exact: true,
+        });
+        await expect(added).toBeAttached({ timeout: 5_000 });
+        await expect(page.getByRole("listitem").filter({ has: added })).toHaveClass(/story-enter/);
+        await expect
+          .poll(async () => {
+            const b = (await strip(page).getByRole("list").boundingBox())!;
+            return Math.abs(b.x + b.width / 2 - 720);
+          })
+          .toBeLessThanOrEqual(1);
         sql(`delete from public.categories where slug = 'e2e-motion-new'`);
-        await expect(chip(page, "Новая категория")).toHaveCount(0, { timeout: 5_000 });
+        await expect(added).toHaveCount(0, { timeout: 5_000 });
       });
     }
 
@@ -456,7 +472,7 @@ for (const screen of SCREENS) {
       ]);
     });
 
-    test("6) reduced motion: rows stand still and scroll sideways, no parallax, a still ornament", async ({
+    test("6) reduced motion: the stories stand still, no parallax, a still ornament", async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -467,8 +483,7 @@ for (const screen of SCREENS) {
       const page = await context.newPage();
       await setUp(page, { strongDevice: true });
       await open(page, "/");
-      if (screen.phone) await expect(strip(page)).toBeVisible();
-      else await expect(row(page, TOP)).toHaveAttribute("data-static", "true");
+      await expect(strip(page)).toBeVisible();
       const media = page.locator(".hero-exit-media");
       const height = await page.locator(".hero-exit").evaluate((el) => el.clientHeight);
       await page.evaluate((y) => window.scrollTo(0, y), Math.round(height / 2));

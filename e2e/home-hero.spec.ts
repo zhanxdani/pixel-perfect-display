@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { open, signIn, sql, uploadClip } from "./support/helpers";
 
-// The home hero (docs/living-home.md): the admin's background, two moving rows
-// of categories, a category's photo and its button, the way back, the pause
-// buttons, live changes (the local Realtime stand-in), the video rules and
-// reduced motion; on phones the compact hero and the strip of categories.
+// The home hero (docs/living-home.md): the admin's background, the category
+// «stories» under it (centred on a computer, shrinking and then scrolling
+// when they do not fit; from the left edge on phones), live changes (the
+// local Realtime stand-in), the video rules and reduced motion; on phones the
+// compact hero.
 
 // Unsplash is not reachable from the test machine.
 const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
@@ -31,17 +32,19 @@ async function setUp(page: Page) {
     );
 }
 
-/** The first chip of a category that keyboards and screen readers get. */
-const chip = (page: Page, name: string) =>
-  page
-    .getByRole("group", { name: TOP, exact: true })
-    .locator("button[data-chip]:not([tabindex='-1'])")
-    .filter({ hasText: name });
-
-/** The rows stand still: a chip is clicked as it is. */
-async function clickChip(page: Page, name: string) {
-  await chip(page, name).click();
-}
+/** The category «stories» under the hero. */
+const stories = (page: Page) => page.getByRole("navigation", { name: TOP, exact: true });
+/** A story by its category's name («Озёра, 3 тура»). */
+const story = (page: Page, name: string) =>
+  stories(page).getByRole("link", { name: new RegExp(`^${name}(,|$)`) });
+/** How far the row's middle is from the window's. */
+const offCentre = (page: Page) =>
+  stories(page)
+    .getByRole("list")
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return Math.abs(r.left + r.width / 2 - window.innerWidth / 2);
+    });
 
 /** The hero background on top: the only picture with this description. */
 const background = (page: Page, alt: string) =>
@@ -65,9 +68,10 @@ test.describe("home hero", () => {
   });
   test.afterAll(resetHero);
 
-  test("desktop: still rows that scroll sideways, the most viewed first; a category shows its photo, then opens the catalog", async ({
+  test("desktop: the stories stand centred under the hero, the most viewed first; a story opens the catalog", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     const events = await setUp(page);
     // Views over the last 30 days put a category first; without any the admin's order holds.
     // Every seed tour has two categories, so the viewed tour's first category (by the admin's
@@ -93,97 +97,64 @@ test.describe("home hero", () => {
       page.getByRole("link", { name: "Ала-Арча, Чуйская область", exact: true }),
     ).toBeVisible();
 
-    const top = page.getByRole("group", { name: TOP, exact: true });
-    // One still row that scrolls sideways (fewer than 8 categories: no second row), nothing moves.
-    await expect(top).toHaveAttribute("data-static", "true");
-    await expect(top).not.toHaveAttribute("data-running", "true");
-    await expect(page.locator(".hero-exit .marquee")).toHaveCount(1);
-    expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+    // No rows of chips in the hero any more: title, slogan, search, the place and the video.
+    const hero = page.locator(".hero-exit");
+    await expect(hero.locator("[data-chip]")).toHaveCount(0);
+    await expect(hero.getByRole("group")).toHaveCount(0);
+
+    // The stories right under it, on the first screen, centred, 84px rings.
+    const strip = stories(page);
+    const heroBox = (await hero.boundingBox())!;
+    const box = (await strip.boundingBox())!;
+    expect(Math.round(box.y)).toBe(Math.round(heroBox.y + heroBox.height));
+    expect(box.y + box.height).toBeLessThanOrEqual(900);
+    await expect(strip.locator(".story-ring").first()).toHaveCSS("width", "84px");
+    expect(await offCentre(page)).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId("story-strip")).not.toHaveAttribute("data-overflow", "");
+    await expect(strip.getByRole("button")).toHaveCount(0);
+    // «Все», then every category once, the most viewed first.
     const categories = Number(sql("select count(*) from public.categories where is_active"));
-    await expect(top.locator("button[data-chip]")).toHaveCount(categories);
-    // The most viewed category comes first.
-    await expect(top.locator("button[data-chip]").first()).toContainText(viewedName);
+    const links = strip.getByRole("link");
+    await expect(links).toHaveCount(categories + 1);
+    await expect(links.first()).toHaveAccessibleName(/^Все(,|$)/);
+    await expect(links.nth(1)).toHaveAccessibleName(new RegExp(`^${viewedName},`));
     sql(
       `delete from public.tour_daily_stats where tour_id = '${viewedTour}' and day = current_date`,
     );
 
-    await clickChip(page, "Озёра");
-    await expect(chip(page, "Озёра")).toHaveAttribute("aria-pressed", "true");
-    await expect(background(page, "Озеро для теста")).toBeVisible();
-    await expect(background(page, "Озеро для теста")).toHaveCSS("object-position", "30% 60%");
-    await expect(page.getByRole("link", { name: /^Озёра · \d+ тур/ })).toBeVisible();
-    const cta = page.getByRole("link", { name: "Смотреть туры: Озёра" });
-    await expect(cta).toBeVisible();
-    // Esc: back to the admin's background; focus returns to the chip.
-    await page.keyboard.press("Escape");
-    await expect(cta).toHaveCount(0);
-    await expect(background(page, SEED_ALT)).toBeVisible();
-    await expect(chip(page, "Озёра")).toBeFocused();
-
-    // The same chip twice: the catalog with that category.
-    await clickChip(page, "Озёра");
-    await clickChip(page, "Озёра");
+    // A story opens the catalog at once, as on a phone.
+    await story(page, "Озёра").click();
     await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
-    expect(await events()).toEqual([
-      ["hero_category_select", { slug: "lakes", has_photo: true, photo_source: "category" }],
-      ["hero_category_select", { slug: "lakes", has_photo: true, photo_source: "category" }],
-      ["hero_category_click", { slug: "lakes" }],
-    ]);
+    expect(await events()).toEqual([["hero_category_click", { slug: "lakes" }]]);
   });
 
-  test("the button, «×», 15 s without touching, and a category without a photo", async ({
+  test("live: a new category grows in and the row stays centred; the background follows the admin", async ({
     page,
   }) => {
-    test.setTimeout(90_000);
-    const events = await setUp(page);
-    sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
-         values ('Без фото', 'No photo', 'e2e-live-nophoto', 99)`);
-    await open(page, "/");
-
-    await clickChip(page, "Озёра");
-    await page.getByRole("button", { name: "Убрать фото категории" }).click();
-    await expect(background(page, SEED_ALT)).toBeVisible();
-    await expect(chip(page, "Озёра")).toHaveAttribute("aria-pressed", "false");
-
-    // Without any interaction the admin's background comes back after 15 s.
-    await clickChip(page, "Озёра");
-    await expect(background(page, "Озеро для теста")).toBeVisible();
-    await page.mouse.move(5, 5);
-    await page.waitForTimeout(13_000);
-    await expect(background(page, "Озеро для теста")).toBeVisible();
-    await expect(background(page, SEED_ALT)).toBeVisible({ timeout: 5_000 });
-
-    // No photo (no tours, no own photo): straight to the catalog.
-    await clickChip(page, "Без фото");
-    await expect(page).toHaveURL(/\/tours\?category=/);
-    expect((await events()).at(-1)).toEqual(["hero_category_click", { slug: "e2e-live-nophoto" }]);
-
-    // «Смотреть туры: …» opens the catalog too.
-    await open(page, "/");
-    await clickChip(page, "Озёра");
-    await page.getByRole("link", { name: "Смотреть туры: Озёра" }).click();
-    await expect(page).toHaveURL(new RegExp(`/tours\\?category=${LAKES}$`));
-    sql(`delete from public.categories where slug = 'e2e-live-nophoto'`);
-  });
-
-  test("live: categories and the background follow the admin without a reload", async ({
-    page,
-  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await setUp(page);
     await open(page, "/");
     // Let the page subscribe (one channel for the hero).
     await page.waitForTimeout(1500);
+    const before = (await stories(page).getByRole("list").boundingBox())!.width;
 
     sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
          values ('Живая категория', 'Live category', 'e2e-live-new', 0)`);
-    await expect(chip(page, "Живая категория")).toBeAttached({ timeout: 5_000 });
+    const added = story(page, "Живая категория");
+    await expect(added).toBeAttached({ timeout: 5_000 });
+    // It grows into its place; the row is wider and still centred: it widened from the middle.
+    await expect(page.getByRole("listitem").filter({ has: added })).toHaveClass(/story-enter/);
+    await expect
+      .poll(async () => (await stories(page).getByRole("list").boundingBox())!.width)
+      .toBeGreaterThan(before);
+    expect(await offCentre(page)).toBeLessThanOrEqual(1);
 
     sql(`update public.categories set name_ru = 'Переименована' where slug = 'e2e-live-new'`);
-    await expect(chip(page, "Переименована")).toBeAttached({ timeout: 5_000 });
-    await expect(chip(page, "Живая категория")).toHaveCount(0);
+    await expect(story(page, "Переименована")).toBeAttached({ timeout: 5_000 });
+    await expect(story(page, "Живая категория")).toHaveCount(0);
 
     sql(`update public.categories set is_active = false where slug = 'e2e-live-new'`);
-    await expect(chip(page, "Переименована")).toHaveCount(0, { timeout: 5_000 });
+    await expect(story(page, "Переименована")).toHaveCount(0, { timeout: 5_000 });
 
     // A new active background: it fades in over the old one.
     sql(`update public.site_hero_media set is_active = false where is_active;
@@ -198,18 +169,75 @@ test.describe("home hero", () => {
          where id = '${LAKES}'`);
   });
 
-  test("reduced motion: one copy of the chips in a list that scrolls sideways", async ({
-    browser,
+  test("many categories: the row shrinks to fit, then scrolls with ‹ ›; a wide screen fits them", async ({
+    page,
   }) => {
-    const context = await browser.newContext({ reducedMotion: "reduce", locale: "ru-RU" });
+    const names = [
+      "Сафари",
+      "Рыбалка",
+      "Йога",
+      "Гастро",
+      "Пещеры",
+      "Каньоны",
+      "Ремёсла",
+      "Звёзды",
+      "Ночёвки",
+      "Бани",
+    ];
+    sql(`insert into public.categories (name_ru, name_en, slug, sort_order) values
+         ${names.map((n, i) => `('${n}', '${n}', 'e2e-live-many-${i}', ${200 + i})`).join(",")}`);
+    const strip = page.getByTestId("story-strip");
+    const ring = () =>
+      stories(page)
+        .locator(".story-ring")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().width);
+
+    // 1920 px: everything in one centred line, a little smaller, nothing to scroll.
+    await page.setViewportSize({ width: 1920, height: 1000 });
+    await open(page, "/");
+    await expect(stories(page).getByRole("link")).toHaveCount(
+      Number(sql("select count(*) from public.categories where is_active")) + 1,
+    );
+    await expect.poll(ring).toBeLessThan(84);
+    expect(await ring()).toBeGreaterThanOrEqual(65);
+    await expect(strip).not.toHaveAttribute("data-overflow", "");
+    expect(await offCentre(page)).toBeLessThanOrEqual(1);
+
+    // 1280 px: the smallest rings (66 px) still do not fit — the row scrolls, with arrows.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(strip).toHaveAttribute("data-overflow", "");
+    await expect.poll(ring).toBeLessThan(67);
+    const back = stories(page).getByRole("button", { name: "Назад" });
+    const next = stories(page).getByRole("button", { name: "Вперёд" });
+    await expect(next).toBeEnabled();
+    await expect(back).toBeDisabled();
+    await next.click();
+    await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
+    await expect(back).toBeEnabled();
+    // The first story is still there to come back to.
+    await back.click();
+    await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeLessThan(2);
+    sql(`delete from public.categories where slug like 'e2e-live-many-%'`);
+  });
+
+  test("reduced motion: a new category appears without growing", async ({ browser }) => {
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      locale: "ru-RU",
+      viewport: { width: 1440, height: 900 },
+    });
     const page = await context.newPage();
     await setUp(page);
     await open(page, "/");
-    const top = page.getByRole("group", { name: TOP, exact: true });
-    await expect(top).toHaveAttribute("data-static", "true");
-    const categories = Number(sql("select count(*) from public.categories where is_active"));
-    await expect(top.locator("button[data-chip]")).toHaveCount(categories);
-    expect(await top.evaluate((el) => getComputedStyle(el).overflowX)).toBe("auto");
+    await page.waitForTimeout(1500);
+    sql(`insert into public.categories (name_ru, name_en, slug, sort_order)
+         values ('Тихая категория', 'Quiet category', 'e2e-live-quiet', 0)`);
+    const added = story(page, "Тихая категория");
+    await expect(added).toBeAttached({ timeout: 5_000 });
+    const item = page.getByRole("listitem").filter({ has: added });
+    expect(await item.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    sql(`delete from public.categories where slug = 'e2e-live-quiet'`);
     await context.close();
   });
 
@@ -473,16 +501,6 @@ test.describe("home hero video", () => {
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-
-    // A category's photo pauses it too (and the video goes once the photo is in).
-    await clickChip(page, "Озёра");
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          [...document.querySelectorAll<HTMLVideoElement>("section video")].every((v) => v.paused),
-        ),
-      )
-      .toBe(true);
 
     // Save-Data, or a 3G connection: no video request at all.
     for (const connection of [

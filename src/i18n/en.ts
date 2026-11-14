@@ -133,12 +133,8 @@ export const en: Dict = {
     storyTop: "Top pick",
     storyTopSr: "has a top pick",
     storySoon: "soon",
-    categoriesMoreLabel: "Tour categories, second row",
     videoPause: "Pause video",
     videoPlay: "Play video",
-    categoryCaption: "{name} · {count}",
-    categoryCta: "Browse tours: {name}",
-    categoryClose: "Close the category photo",
     liveFeed: {
       title: "Happening on Tourricon",
       postsLabel: "Photos from contest entrants",

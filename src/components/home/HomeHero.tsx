@@ -1,37 +1,28 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, MapPin, Pause, Play, Search, X } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, MapPin, Pause, Play, Search } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { HeroBackground } from "@/components/home/hero/HeroBackground";
-import { preloadPhoto, type HeroBg } from "@/components/home/hero/heroMedia";
-import { HeroCategoryRows } from "@/components/home/hero/HeroCategoryRows";
-import { categoryCatalogHref } from "@/components/home/hero/rows";
+import type { HeroBg } from "@/components/home/hero/heroMedia";
 import { useHeroExit } from "@/components/home/hero/useHeroExit";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
-import { count, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
-import {
-  trackHeroCategoryClick,
-  trackHeroCategorySelect,
-  trackHeroVideoPause,
-} from "@/lib/analytics";
+import { localePath, routeTo, useLang, useT } from "@/i18n";
+import { trackHeroVideoPause } from "@/lib/analytics";
 import { DEFAULT_HERO, type HomeHeroData } from "@/lib/hero";
 import { defaultHeroMedia } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
-import type { HeroCategory, HeroData, HeroMedia } from "@/types/living";
+import type { HeroData, HeroMedia } from "@/types/living";
 import { keepWords } from "@/lib/typography";
-
-/** A category's photo stays this long without any interaction, then the hero's own comes back. */
-const CATEGORY_IDLE_MS = 15_000;
 
 /**
  * The home hero (docs/living-home.md): the admin's photo or video behind the
- * title and the search, and two moving rows of categories. Tapping a category
- * shows its photo and a button to its tours; tapping it again, or the button,
- * opens the catalog. Everything follows the admin panel live.
+ * title and the search; it follows the admin panel live. The categories are
+ * «stories» right under it on every screen (HeroCategoryStrip).
  *
  * Phones (below lg) get a compact hero: the title, the slogan and a search
- * pill at the bottom left, nothing else; the categories are a strip of icons
- * under it (HeroCategoryStrip). Each layout's own controls are display:none
- * in the other, so keyboards and screen readers meet every control once.
+ * pill at the bottom left. A computer: the title, the slogan and the search
+ * in the middle, the place of the photo bottom left. Each layout's own
+ * controls are display:none in the other, so keyboards and screen readers
+ * meet every control once.
  */
 export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; data: HeroData }) {
   const navigate = useNavigate();
@@ -42,92 +33,9 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   const [query, setQuery] = useState("");
 
   const media = useMemo<HeroMedia>(() => data.media ?? defaultHeroMedia(lang), [data.media, lang]);
-  const categories = data.categories;
-
-  /* ---- the chosen category ---- */
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = categories.find((c) => c.id === selectedId) ?? null;
-  // Hidden or without a photo now (a live change): back to the hero's own.
-  useEffect(() => {
-    if (selectedId && !selected?.photo_url) setSelectedId(null);
-  }, [selectedId, selected?.photo_url]);
-
-  const catalogHref = (c: HeroCategory) => categoryCatalogHref(lang, c);
-  const goToCatalog = (c: HeroCategory) => {
-    trackHeroCategoryClick(c.slug);
-    void navigate({ href: catalogHref(c) });
-  };
-
-  const pick = (c: HeroCategory) => {
-    if (!c.photo_url || c.id === selectedId) return goToCatalog(c);
-    preloadPhoto(c.photo_url);
-    setSelectedId(c.id);
-    trackHeroCategorySelect({
-      slug: c.slug,
-      hasPhoto: !!c.photo_url,
-      photoSource: c.photo_source,
-    });
-  };
-
-  const preload = useCallback((c: HeroCategory) => {
-    if (c.photo_url) preloadPhoto(c.photo_url);
-  }, []);
-
-  const selectedRef = useRef(selectedId);
-  selectedRef.current = selectedId;
-
-  /** Back to the hero's own background; keyboard focus goes to the chip. */
-  const unselect = useCallback((focusChip: boolean) => {
-    const id = selectedRef.current;
-    setSelectedId(null);
-    if (id && focusChip) {
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLElement>(`[data-chip="${id}"]:not([tabindex="-1"])`)
-          ?.focus({ preventScroll: true }),
-      );
-    }
-  }, []);
-
-  // Esc, or 15 s without touching the hero.
-  useEffect(() => {
-    if (!selectedId) return;
-    const section = sectionRef.current;
-    let timer = window.setTimeout(() => unselect(false), CATEGORY_IDLE_MS);
-    const activity = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => unselect(false), CATEGORY_IDLE_MS);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") unselect(true);
-      else activity();
-    };
-    document.addEventListener("keydown", onKey);
-    section?.addEventListener("pointerdown", activity);
-    section?.addEventListener("pointermove", activity);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("keydown", onKey);
-      section?.removeEventListener("pointerdown", activity);
-      section?.removeEventListener("pointermove", activity);
-    };
-  }, [selectedId, unselect]);
 
   /* ---- background and video ---- */
-  const bg = useMemo<HeroBg>(
-    () =>
-      selected?.photo_url
-        ? {
-            type: "photo",
-            id: selected.id,
-            url: selected.photo_url,
-            alt: selected.photo_alt ?? selected.name,
-            focalX: selected.photo_focal_x ?? 50,
-            focalY: selected.photo_focal_y ?? 50,
-          }
-        : { type: "media", media },
-    [selected, media],
-  );
+  const bg = useMemo<HeroBg>(() => ({ type: "media", media }), [media]);
 
   const [hasVideo, setHasVideo] = useState(false);
   const [videoPaused, setVideoPaused] = useState(false);
@@ -146,7 +54,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  const videoWanted = !videoPaused && !selected && onScreen && pageVisible;
+  const videoWanted = !videoPaused && onScreen && pageVisible;
 
   const toggleVideo = () => {
     if (!videoPaused) trackHeroVideoPause();
@@ -169,7 +77,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
   return (
     <section
       ref={sectionRef}
-      className="hero-exit relative isolate flex min-h-[max(400px,min(460px,58svh))] flex-col overflow-hidden lg:h-[88vh] lg:max-h-[860px] lg:min-h-[600px]"
+      className="hero-exit relative isolate flex min-h-[max(400px,min(460px,58svh))] flex-col overflow-hidden lg:h-[70vh] lg:max-h-[700px] lg:min-h-[480px]"
     >
       <HeroBackground
         bg={bg}
@@ -254,50 +162,12 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
             {t.home.cta}
           </button>
         </form>
-
-        {/* The chosen category's button; its place is kept so nothing below jumps. */}
-        <div className="mt-3 hidden h-12 w-full max-w-xl items-center justify-center gap-2 lg:flex">
-          {selected ? (
-            <>
-              <Link
-                to={catalogHref(selected) as "/tours"}
-                onClick={() => trackHeroCategoryClick(selected.slug)}
-                className="animate-hero-caption-in inline-flex h-12 min-w-0 items-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-              >
-                <span className="truncate">
-                  {t.home.categoryCta.replace("{name}", selected.name)}
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => unselect(true)}
-                aria-label={t.home.categoryClose}
-                title={t.home.categoryClose}
-                className="glass glass-dark animate-hero-caption-in relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </>
-          ) : null}
-        </div>
-
-        {/* Edge to edge: the chips come in from behind the screen's edges. */}
-        <div className="mt-3 hidden w-screen max-w-none lg:block">
-          <HeroCategoryRows
-            categories={categories}
-            selectedId={selectedId}
-            onPick={pick}
-            onPreload={preload}
-          />
-        </div>
       </div>
 
-      {/* The caption row: the place on the left; on the right the video's pause
-          (the rows stand still: nothing else moves by itself). */}
+      {/* The caption row: the place on the left; on the right the video's pause. */}
       <div className="container-page relative hidden h-14 lg:block">
-        <PlaceCaption media={media} selected={selected} catalogHref={catalogHref} />
-        {hasVideo && !selected ? (
+        <PlaceCaption media={media} />
+        {hasVideo ? (
           <VideoButton
             paused={videoPaused}
             onToggle={toggleVideo}
@@ -306,7 +176,7 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
         ) : null}
       </div>
       {/* Phones: the video's pause, top right under the header. */}
-      {hasVideo && !selected ? (
+      {hasVideo ? (
         <VideoButton
           paused={videoPaused}
           onToggle={toggleVideo}
@@ -344,32 +214,11 @@ function VideoButton({
   );
 }
 
-/** Bottom left: the place in the photo, or «Горы · 24 тура» for a chosen category. */
-function PlaceCaption({
-  media,
-  selected,
-  catalogHref,
-}: {
-  media: HeroMedia;
-  selected: HeroCategory | null;
-  catalogHref: (c: HeroCategory) => string;
-}) {
+/** Bottom left: the place in the photo, a link when the admin gave one. */
+function PlaceCaption({ media }: { media: HeroMedia }) {
   const lang = useLang();
-  const t = useT();
   const className =
     "animate-hero-caption-in absolute bottom-5 left-5 inline-flex max-w-[calc(100%-6rem)] items-center gap-1.5 text-[14px] text-card hover:underline";
-
-  if (selected) {
-    const label = t.home.categoryCaption
-      .replace("{name}", selected.name)
-      .replace("{count}", count(lang, selected.tours_count, UNITS.tour));
-    return (
-      <Link key={`c:${selected.id}`} to={catalogHref(selected) as "/tours"} className={className}>
-        <MapPin className="h-4 w-4 shrink-0" />
-        <span className="truncate">{label}</span>
-      </Link>
-    );
-  }
 
   const label = media.place_label;
   if (!label) return null;

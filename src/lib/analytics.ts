@@ -119,19 +119,6 @@ export function trackTourCardClick({
 
 /* ---------------- Home hero (docs/living-home.md) ---------------- */
 
-/** A category was chosen in the hero (its photo shows) — on every choice. */
-export function trackHeroCategorySelect({
-  slug,
-  hasPhoto,
-  photoSource,
-}: {
-  slug: string;
-  hasPhoto: boolean;
-  photoSource: string | null;
-}) {
-  track("hero_category_select", { slug, has_photo: hasPhoto, photo_source: photoSource });
-}
-
 /** The user went from a hero category to the catalog — on every click. */
 export function trackHeroCategoryClick(slug: string) {
   track("hero_category_click", { slug });
