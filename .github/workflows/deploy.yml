@@ -4,7 +4,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main, migrate/off-lovable]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

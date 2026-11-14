@@ -52,6 +52,10 @@ Discovery-документ `https://oauth.telegram.org/.well-known/openid-config
 
 Окна нет внутри Mini App (вход там не уходит из Telegram) и при привязке из профиля. Тексты — `auth.telegram.signIn` в словарях.
 
+![Окно с шагами на компьютере](images/telegram-sign-in-guide.png)
+
+![Окно с шагами на телефоне](images/telegram-sign-in-guide-phone.png)
+
 ### Профиль: имя, фамилия, никнейм, фото
 
 - `profiles.username` (уникален без учёта регистра, `^[a-z0-9_]{5,32}$` — правила Telegram в нижнем регистре), `first_name`, `last_name` (до 60), `bio` (до 500), `profile_completed_at`, `notify_email`. `name` остаётся отображаемым именем, которое читает всё остальное: `save_my_profile()` держит его как «Имя Фамилия». У существующих пользователей имя разделено на два поля только там, где оно из двух слов.
