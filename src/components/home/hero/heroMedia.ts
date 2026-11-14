@@ -59,17 +59,3 @@ export function heroPreloadLinks(data: HeroData | undefined, lang: SiteLang): Li
   if (!media.mobile_image_url) return [link(main)];
   return [link(media.mobile_image_url, PHONE_QUERY), link(main, "(min-width: 768px)")];
 }
-
-/** Loads one category photo ahead of a tap, at the size the hero will ask for. */
-const preloaded = new Set<string>();
-export function preloadPhoto(url: string) {
-  if (preloaded.has(url) || typeof window === "undefined") return;
-  preloaded.add(url);
-  const img = new Image();
-  const srcSet = getSrcSet(url, HERO_WIDTHS);
-  if (srcSet) {
-    img.sizes = "100vw";
-    img.srcset = srcSet;
-  }
-  img.src = getImageUrl(url, { width: 1600 });
-}

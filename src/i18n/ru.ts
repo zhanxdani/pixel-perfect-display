@@ -124,12 +124,8 @@ export const ru = {
     storyTop: "Топ-выбор",
     storyTopSr: "есть Топ-выбор",
     storySoon: "скоро",
-    categoriesMoreLabel: "Категории туров, второй ряд",
     videoPause: "Остановить видео",
     videoPlay: "Включить видео",
-    categoryCaption: "{name} · {count}",
-    categoryCta: "Смотреть туры: {name}",
-    categoryClose: "Убрать фото категории",
     liveFeed: {
       title: "Что происходит на Tourricon",
       postsLabel: "Фото участников конкурсов",

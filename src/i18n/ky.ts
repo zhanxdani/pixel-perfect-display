@@ -134,12 +134,8 @@ export const ky: Dict = {
     storyTop: "Топ тандоо",
     storyTopSr: "Топ тандоо бар",
     storySoon: "жакында",
-    categoriesMoreLabel: "Турлардын категориялары, экинчи катар",
     videoPause: "Видеону токтотуу",
     videoPlay: "Видеону күйгүзүү",
-    categoryCaption: "{name} · {count}",
-    categoryCta: "Турларды көрүү: {name}",
-    categoryClose: "Категориянын сүрөтүн жабуу",
     liveFeed: {
       title: "Tourricon'до эмне болуп жатат",
       postsLabel: "Сынак катышуучуларынын сүрөттөрү",

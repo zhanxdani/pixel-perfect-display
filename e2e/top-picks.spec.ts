@@ -4,8 +4,8 @@ import { open, PASSWORD, rpcAs, signIn, sql } from "./support/helpers";
 // «Топ-выбор» and golden categories, step 1 (docs/top-picks.md): a moderator
 // marks a category gold in /admin/featured and a tour as «Топ-выбор» on its
 // admin page; the site shows a gold ring, an orange ring with «ТОП-ВЫБОР» in
-// the phone's story strip, gold and orange rims on the hero's and the
-// catalog's chips, an orange mark on the tour's card. A tour page counts once.
+// the category stories under the hero (phone and computer), gold and
+// orange rims on the catalog's chips, an orange mark on the tour's card. A tour page counts once.
 
 const MOD = {
   id: "ef000000-0000-0000-0000-000000000001",
@@ -147,17 +147,20 @@ test.describe.serial("«Топ-выбор» and golden categories", () => {
     });
   });
 
-  test("desktop: gold and orange rims on the hero's chips", async ({ page }) => {
+  test("desktop: the stories under the hero have the same gold and orange rings", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, "/");
-    await expect(page.locator(`button[data-chip="${LAKES.id}"]`).first()).toHaveAttribute(
-      "data-gold",
-      "",
-    );
-    await expect(page.locator(`button[data-chip="${MOUNTAINS.id}"]`).first()).toHaveAttribute(
-      "data-top",
-      "",
-    );
+    const strip = page.getByRole("navigation", { name: "Категории туров" });
+    const ring = (name: string) =>
+      strip
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: new RegExp(`^${name},`) }) })
+        .locator(".story-ring");
+    await expect(ring(LAKES.name)).toHaveAttribute("data-gold", "");
+    await expect(ring(MOUNTAINS.name)).toHaveAttribute("data-top", "");
+    await expect(ring(MOUNTAINS.name)).toHaveCSS("width", "84px");
   });
 
   test("a tour page counts once a day; the moderator sees it", async ({ browser }) => {
