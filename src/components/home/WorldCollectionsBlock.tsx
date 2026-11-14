@@ -7,9 +7,10 @@ import { collectionSearch, useWorldCollections, type WorldCollection } from "@/l
 
 /**
  * «Подборки за границей» on the home page (docs/world-tours.md): the
- * collections a moderator made in /admin/world that have tours, as photo
- * tiles; a tile opens the catalog with «Вокруг света» and its rule. Nothing
- * when there are none.
+ * collections a moderator made in /admin/world that have tours, then a tile
+ * for each country of the tours abroad that no shown collection names, as
+ * photo tiles; a tile opens the catalog with «Вокруг света» and its rule.
+ * Nothing when there are none.
  */
 export function WorldCollectionsBlock({
   initial,
