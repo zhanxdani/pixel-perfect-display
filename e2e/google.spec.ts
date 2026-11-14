@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   APP_URL,
+  GOOGLE_DIRECT,
   open,
   rpcFromPage,
   setGoogleAccount,
@@ -33,9 +34,25 @@ test.describe("sign-in with Google", () => {
     await page.getByRole("button", { name: "Продолжить с Google" }).click();
 
     await expect(page).toHaveURL(/\/organizer\/onboarding$/);
-    // Supabase Auth was asked for Google, back to the site's home page.
-    expect(google[0]?.searchParams.get("provider")).toBe("google");
-    expect(google[0]?.searchParams.get("redirect_to")).toBe(new URL(APP_URL).origin);
+    if (GOOGLE_DIRECT) {
+      // Google itself was asked for an ID token, back to the site's own address: its
+      // screen names the site, not the Supabase project (src/lib/oauth.ts).
+      expect(google[0]?.pathname).toBe("/e2e/google/auth");
+      expect(google[0]?.searchParams.get("client_id")).toBe("e2e-google-client");
+      expect(google[0]?.searchParams.get("response_type")).toBe("id_token");
+      expect(google[0]?.searchParams.get("redirect_uri")).toBe(
+        `${new URL(APP_URL).origin}/auth/google`,
+      );
+      expect(google[0]?.searchParams.get("scope")).toBe("openid email profile");
+      // The hash of the nonce goes to Google; the nonce itself stays in the browser.
+      expect(google[0]?.searchParams.get("nonce")).toMatch(/^[0-9a-f]{64}$/);
+      expect(google[0]?.searchParams.get("state")).toMatch(/^[0-9a-f]{48}$/);
+    } else {
+      // Supabase Auth was asked for Google, back to the site's home page.
+      expect(google[0]?.pathname).toBe("/auth/v1/authorize");
+      expect(google[0]?.searchParams.get("provider")).toBe("google");
+      expect(google[0]?.searchParams.get("redirect_to")).toBe(new URL(APP_URL).origin);
+    }
     // One account: the email is confirmed by Google, the name comes from it,
     // the account is a traveller until the organizer profile exists.
     expect(
@@ -92,8 +109,53 @@ test.describe("sign-in with Google", () => {
     await open(page, "/login");
     await page.getByRole("button", { name: "Войти через Google" }).click();
     await expect(page.getByText("Вход через Google отменён.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Войти" }).first()).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`^${APP_URL}/?(#.*)?$`));
+    if (GOOGLE_DIRECT) {
+      // The return page says so and offers the way back; the refusal is not left in the address.
+      await expect(page).toHaveURL(`${APP_URL}/auth/google`);
+      await page.getByRole("link", { name: "Попробовать ещё раз" }).click();
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.getByRole("button", { name: "Войти через Google" })).toBeVisible();
+    } else {
+      await expect(page.getByRole("link", { name: "Войти" }).first()).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`^${APP_URL}/?(#.*)?$`));
+    }
+  });
+
+  test("the return page speaks the language the sign-in started in", async ({ page }) => {
+    test.skip(!GOOGLE_DIRECT, "the site's own return page: the direct way only");
+    await setGoogleAccount({ cancel: true });
+    await open(page, "/en/login");
+    await page.getByRole("button", { name: "Sign in with Google" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Google sign-in was cancelled.");
+    await page.getByRole("link", { name: "Try again" }).click();
+    await expect(page).toHaveURL(/\/en\/login$/);
+
+    await setGoogleAccount({ email: "aigul@e2e.kg", name: "Aigul Google" });
+    await page.getByRole("button", { name: "Sign in with Google" }).click();
+    await expect(page).toHaveURL(/\/en\/account$/);
+    await signOut(page);
+  });
+
+  test("an answer that is not for this browser's sign-in opens no session", async ({ page }) => {
+    test.skip(!GOOGLE_DIRECT, "the site's own return page: the direct way only");
+    // Nothing was started here: no nonce and no state to check the token against.
+    await setGoogleAccount({ email: "aigul@e2e.kg", name: "Aigul Google" });
+    await page.goto(`${APP_URL}/auth/google#id_token=e30.e30.x&state=someone-elses`);
+    await expect(page.getByRole("alert")).toHaveText(/Не удалось войти через Google/);
+    await expect(page).toHaveURL(`${APP_URL}/auth/google`);
+
+    // Started here, but the state in the answer is another one.
+    await open(page, "/login");
+    await page.route("**/e2e/google/auth**", async (route) => {
+      const url = new URL(route.request().url());
+      url.searchParams.set("state", "0".repeat(48));
+      await route.continue({ url: url.toString() });
+    });
+    await page.getByRole("button", { name: "Войти через Google" }).click();
+    await expect(page.getByRole("alert")).toHaveText(/Не удалось войти через Google/);
+    await page.unroute("**/e2e/google/auth**");
+    await open(page, "/account");
+    await expect(page).toHaveURL(/\/login/);
   });
 
   test("an ordinary visit to the home page is not taken for a Google return", async ({ page }) => {

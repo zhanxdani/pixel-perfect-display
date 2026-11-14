@@ -829,6 +829,9 @@ export const en: Dict = {
       privacy: "privacy policy",
       cancelled: "Google sign-in was cancelled.",
       failed: "Could not sign in with Google. Try again or sign in with email.",
+      returning: "Signing you in with Google…",
+      errorTitle: "Sign-in did not work",
+      retry: "Try again",
     },
     whatsapp: {
       login: "Sign in with WhatsApp",
@@ -908,6 +911,32 @@ export const en: Dict = {
       cancelled: "Telegram sign-in was cancelled.",
       failed: "Could not sign in with Telegram. Try again or sign in with email.",
       notConfigured: "Telegram sign-in is not set up yet.",
+      signIn: {
+        title: "Sign in with Telegram",
+        subtitle: "Three steps, about twenty seconds. No password needed.",
+        stepLabel: "Step {n}",
+        steps: {
+          open: {
+            title: "Tap “Continue with Telegram”",
+            text: "A Telegram page opens with a blue button — tap it.",
+          },
+          confirm: {
+            title: "Confirm the sign-in in Telegram",
+            text: "The messenger opens by itself. If the browser asks whether to open Telegram, allow it.",
+          },
+          back: {
+            title: "Come back to this tab",
+            text: "The site opens your account by itself — your profile will be ready.",
+          },
+        },
+        tip: "No Telegram on this device? On the Telegram page choose the QR code sign-in and scan it with your phone.",
+        botTitle: "Or right inside Telegram",
+        botText:
+          "Open the bot {bot} and tap the “Tourricon” button next to the message field — the site opens inside the messenger, no sign-in needed.",
+        openBot: "Open the bot",
+        continue: "Continue to Telegram",
+        cancel: "Cancel",
+      },
       miniApp: {
         title: "Tourricon in Telegram",
         text: "Send tour requests and get the operators' answers right here.",
