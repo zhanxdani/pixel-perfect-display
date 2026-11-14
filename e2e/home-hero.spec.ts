@@ -143,7 +143,11 @@ test.describe("home hero", () => {
     const added = story(page, "Живая категория");
     await expect(added).toBeAttached({ timeout: 5_000 });
     // It grows into its place; the row is wider and still centred: it widened from the middle.
-    await expect(page.getByRole("listitem").filter({ has: added })).toHaveClass(/story-enter/);
+    await expect(
+      stories(page)
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: /^Живая категория,/ }) }),
+    ).toHaveClass(/story-enter/);
     await expect
       .poll(async () => (await stories(page).getByRole("list").boundingBox())!.width)
       .toBeGreaterThan(before);
@@ -235,7 +239,9 @@ test.describe("home hero", () => {
          values ('Тихая категория', 'Quiet category', 'e2e-live-quiet', 0)`);
     const added = story(page, "Тихая категория");
     await expect(added).toBeAttached({ timeout: 5_000 });
-    const item = page.getByRole("listitem").filter({ has: added });
+    const item = stories(page)
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("link", { name: /^Тихая категория,/ }) });
     expect(await item.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     sql(`delete from public.categories where slug = 'e2e-live-quiet'`);
     await context.close();

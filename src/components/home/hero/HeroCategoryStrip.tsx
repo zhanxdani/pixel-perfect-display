@@ -51,13 +51,21 @@ export function HeroCategoryStrip({
   useEffect(() => setSeen({ map: readSeen(), now: Date.now() }), []);
   const featured = useFeatured();
   const fit = useFitRow(categories.length);
-  // Categories that arrive while the page is open (the admin's live change) grow in.
+  // Categories that arrive while the page is open (the admin's live change) grow in:
+  // marked from the very render they appear in, and for a second after it.
   const known = useRef<Set<string> | null>(null);
-  const entering = known.current
-    ? new Set(categories.filter((c) => !known.current!.has(c.id)).map((c) => c.id))
-    : new Set<string>();
+  const [growing, setGrowing] = useState<ReadonlySet<string>>(() => new Set());
+  const entering = new Set(growing);
+  if (known.current) for (const c of categories) if (!known.current.has(c.id)) entering.add(c.id);
   useEffect(() => {
-    known.current = new Set(categories.map((c) => c.id));
+    const ids = categories.map((c) => c.id);
+    const before = known.current;
+    known.current = new Set(ids);
+    const added = before ? ids.filter((id) => !before.has(id)) : [];
+    if (added.length === 0) return;
+    setGrowing(new Set(added));
+    const timer = window.setTimeout(() => setGrowing(new Set()), 1000);
+    return () => window.clearTimeout(timer);
   }, [categories]);
   if (categories.length === 0) return null;
 

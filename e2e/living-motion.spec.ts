@@ -334,7 +334,11 @@ for (const screen of SCREENS) {
           exact: true,
         });
         await expect(added).toBeAttached({ timeout: 5_000 });
-        await expect(page.getByRole("listitem").filter({ has: added })).toHaveClass(/story-enter/);
+        await expect(
+          strip(page)
+            .getByRole("listitem")
+            .filter({ has: page.getByRole("link", { name: /^Новая категория,/ }) }),
+        ).toHaveClass(/story-enter/);
         await expect
           .poll(async () => {
             const b = (await strip(page).getByRole("list").boundingBox())!;
