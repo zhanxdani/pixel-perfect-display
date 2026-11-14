@@ -224,6 +224,25 @@ test.describe("phone", () => {
     await expect(page).toHaveURL(new RegExp(`category=${worldId()}`));
     await expect(page.getByRole("link").filter({ hasText: TRIP.title }).first()).toBeVisible();
   });
+
+  test("home: a country without a collection gets its own tile", async ({ page }) => {
+    await open(page, "/");
+    const block = page.getByTestId("world-collections");
+    await block.scrollIntoViewIfNeeded();
+    // Турция is in «Турция e2e»: no tile of its own; Грузия is in none.
+    await expect(block.getByRole("link", { name: /^Турция\b/ })).toHaveCount(0);
+    const georgia = block.getByRole("link", { name: /Грузия/ });
+    await expect(georgia).toContainText("1 тур");
+    // After the moderator's collections.
+    const names = await block.getByRole("link").allInnerTexts();
+    expect(names.findIndex((n) => n.includes("Грузия"))).toBeGreaterThan(
+      names.findIndex((n) => n.includes("Турция e2e")),
+    );
+    await georgia.click();
+    await expect(page).toHaveURL(/\/tours\?.*country=GE/);
+    await expect(page).toHaveURL(new RegExp(`category=${worldId()}`));
+    await expect(page.getByRole("link").filter({ hasText: TRIP.title }).first()).toBeVisible();
+  });
 });
 
 test("a moderator adds an operator's own city to the reference", async ({ page }) => {
