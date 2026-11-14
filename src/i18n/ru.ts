@@ -341,6 +341,9 @@ export const ru = {
       privacy: "политику конфиденциальности",
       cancelled: "Вход через Google отменён.",
       failed: "Не удалось войти через Google. Попробуйте ещё раз или войдите по email.",
+      returning: "Входим через Google…",
+      errorTitle: "Не получилось войти",
+      retry: "Попробовать ещё раз",
     },
     /** Sign-in with WhatsApp (docs/whatsapp.md). */
     whatsapp: {
@@ -424,6 +427,33 @@ export const ru = {
       cancelled: "Вход через Telegram отменён.",
       failed: "Не удалось войти через Telegram. Попробуйте ещё раз или войдите по email.",
       notConfigured: "Вход через Telegram пока не настроен.",
+      /** The steps shown before the trip to Telegram (docs/telegram.md, «Подсказка перед входом»). */
+      signIn: {
+        title: "Вход через Telegram",
+        subtitle: "Три шага, около двадцати секунд. Пароль не нужен.",
+        stepLabel: "Шаг {n}",
+        steps: {
+          open: {
+            title: "Нажмите «Continue with Telegram»",
+            text: "Откроется страница Telegram с синей кнопкой — нажмите её.",
+          },
+          confirm: {
+            title: "Подтвердите вход в Telegram",
+            text: "Мессенджер откроется сам. Если браузер спросит, открыть ли Telegram, — разрешите.",
+          },
+          back: {
+            title: "Вернитесь на эту вкладку",
+            text: "Сайт сам откроет ваш кабинет — профиль уже будет готов.",
+          },
+        },
+        tip: "Telegram нет на этом устройстве? На странице Telegram выберите вход по QR-коду и отсканируйте его телефоном.",
+        botTitle: "Можно и прямо в Telegram",
+        botText:
+          "Откройте бота {bot} и нажмите кнопку «Tourricon» рядом с полем ввода — сайт откроется в мессенджере, входить не нужно.",
+        openBot: "Открыть бота",
+        continue: "Продолжить в Telegram",
+        cancel: "Отмена",
+      },
       /** Inside the Telegram Mini App (docs/telegram-mini-app.md). */
       miniApp: {
         title: "Tourricon в Telegram",

@@ -84,11 +84,19 @@ node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 # tested; E2E_WHATSAPP_LOGIN=off runs the site as it is now in production — the
 # «in development» stub (e2e/whatsapp.spec.ts runs the tests of the mode it gets).
 export E2E_WHATSAPP_LOGIN="${E2E_WHATSAPP_LOGIN:-on}"
+# Signing in with Google (src/lib/oauth.ts): by default the way of the production site —
+# straight to «Google» (the stand-in's /e2e/google/auth) and back to /auth/google;
+# E2E_GOOGLE_DIRECT=off runs the way of the previews, through Supabase Auth's callback
+# (e2e/google.spec.ts checks the way it gets).
+export E2E_GOOGLE_DIRECT="${E2E_GOOGLE_DIRECT:-on}"
+if [ "$E2E_GOOGLE_DIRECT" = "off" ]; then GOOGLE_CLIENT=""; else GOOGLE_CLIENT="e2e-google-client"; fi
 pkill -f "$APP_CMD" 2>/dev/null || true
 (cd "$ROOT" && \
   VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
   VITE_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
   VITE_WHATSAPP_LOGIN="$E2E_WHATSAPP_LOGIN" \
+  VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT" VITE_GOOGLE_AUTH_URL="$E2E_SUPABASE_URL/e2e/google/auth" \
+  VITE_GOOGLE_DIRECT_ORIGINS="$E2E_APP_URL" \
   npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
 
 wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }

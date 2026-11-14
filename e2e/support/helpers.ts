@@ -117,15 +117,24 @@ export async function setGoogleAccount(
 }
 
 /**
- * The «Sign in with Google» requests the page makes: Supabase Auth's
- * /auth/v1/authorize on the local stand-in, which signs in the account set
- * through setGoogleAccount(). Returns them for checks.
+ * Which way «Sign in with Google» goes on this stand (src/lib/oauth.ts): straight to Google
+ * and back to the site's own /auth/google (the default, as on tourricon.com), or through
+ * Supabase Auth's callback (E2E_GOOGLE_DIRECT=off, as on previews).
+ */
+export const GOOGLE_DIRECT = process.env["E2E_GOOGLE_DIRECT"] !== "off";
+
+/**
+ * The «Sign in with Google» requests the page makes: the stand-in for Google's own
+ * endpoint (/e2e/google/auth) or Supabase Auth's /auth/v1/authorize, which answer for the
+ * account set through setGoogleAccount(). Returns them for checks.
  */
 export function watchGoogleSignIn(page: Page) {
   const requests: URL[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname === "/auth/v1/authorize") requests.push(url);
+    if (url.pathname === "/auth/v1/authorize" || url.pathname === "/e2e/google/auth") {
+      requests.push(url);
+    }
   });
   return requests;
 }

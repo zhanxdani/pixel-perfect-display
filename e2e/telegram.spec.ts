@@ -76,6 +76,24 @@ test("a first sign-in with Telegram makes the account with the names, nickname a
   await setTelegramUser(TOURIST_TG);
   await open(page, "/login");
   await page.getByRole("button", { name: "Войти через Telegram" }).click();
+  // The site says what is about to happen before it sends the person away (docs/telegram.md,
+  // «Подсказка перед входом»): three steps with pictures, the QR way, the bot with the Mini App.
+  const guide = page.getByRole("dialog", { name: "Вход через Telegram" });
+  await expect(guide.getByRole("listitem")).toHaveCount(3);
+  await expect(guide.getByText("Нажмите «Continue with Telegram»")).toBeVisible();
+  await expect(guide.getByText("Подтвердите вход в Telegram")).toBeVisible();
+  await expect(guide.getByText("Вернитесь на эту вкладку")).toBeVisible();
+  await expect(guide.getByText(/вход по QR-коду/)).toBeVisible();
+  await expect(guide.getByRole("link", { name: "Открыть бота" })).toHaveAttribute(
+    "href",
+    "https://t.me/TourriconE2EBot",
+  );
+  // «Отмена» leaves the person on the login page; the button opens the steps again.
+  await guide.getByRole("button", { name: "Отмена" }).click();
+  await expect(guide).toBeHidden();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("button", { name: "Войти через Telegram" }).click();
+  await guide.getByRole("button", { name: "Продолжить в Telegram" }).click();
   // Through the stand-in's consent, the function's callback and /auth/telegram. Telegram gave
   // the names, the nickname and the photo, so the profile is complete: no «Расскажите о себе»
   // (docs/telegram.md; mvp.spec.ts and dual-mode.spec.ts go through that screen).
@@ -102,6 +120,7 @@ test("a second sign-in lands in the same account; a cancelled consent says so", 
   await signOut(page);
   await open(page, "/login");
   await page.getByRole("button", { name: "Войти через Telegram" }).click();
+  await page.getByRole("button", { name: "Продолжить в Telegram" }).click();
   await expect(page).toHaveURL(/\/account$/, { timeout: 20_000 });
   expect(sql(`select count(*) from auth.users where email = '${SYNTHETIC}'`)).toBe("1");
 
@@ -109,6 +128,7 @@ test("a second sign-in lands in the same account; a cancelled consent says so", 
   await setTelegramUser(null);
   await open(page, "/en/login");
   await page.getByRole("button", { name: "Sign in with Telegram" }).click();
+  await page.getByRole("button", { name: "Continue to Telegram" }).click();
   await expect(page).toHaveURL(/\/en\/auth\/telegram/, { timeout: 20_000 });
   await expect(page.getByRole("alert")).toHaveText("Telegram sign-in was cancelled.");
   await page.getByRole("link", { name: "Try again" }).click();
@@ -173,6 +193,7 @@ test("a booking: the organizer's message with buttons, «Подтвердить�
   await signOut(page);
   await open(page, "/login");
   await page.getByRole("button", { name: "Войти через Telegram" }).click();
+  await page.getByRole("button", { name: "Продолжить в Telegram" }).click();
   await expect(page).toHaveURL(/\/account$/, { timeout: 20_000 });
   await open(page, "/tours/ala-archa-hike");
   await sendBooking(page, { name: "Айгуль", phone: "+996 700 123 456" });

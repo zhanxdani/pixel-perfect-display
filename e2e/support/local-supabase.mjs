@@ -6,6 +6,9 @@
 //   /e2e/confirm  → the "link in the confirmation email"
 //   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
 //   /auth/v1/authorize → «Sign in with Google» (Supabase Auth's OAuth start)
+//   /e2e/google/auth, /auth/v1/token?grant_type=id_token → «Sign in with Google»
+//                   on the site's own address: Google's endpoint and what Supabase
+//                   Auth does with the ID token (src/lib/oauth.ts)
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
 //   /auth/v1/admin/users, generate_link, /auth/v1/verify → what telegram-auth
@@ -168,6 +171,18 @@ async function handleAuth(req, res, url, raw) {
       sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
       return send(req, res, 200, session(u));
     }
+    if (grant === "id_token") {
+      // The site's own Google return (src/lib/oauth.ts). Like Supabase Auth: the nonce the
+      // page kept must hash to the one inside the token, or the token is someone else's.
+      const claims = idTokenClaims(body.id_token);
+      const hashed = createHash("sha256")
+        .update(String(body.nonce ?? ""))
+        .digest("hex");
+      if (body.provider !== "google" || !claims?.email || claims.nonce !== hashed) {
+        return send(req, res, 400, { code: "bad_id_token", msg: "Bad ID token" });
+      }
+      return send(req, res, 200, session(googleUser(claims.email, claims.name)));
+    }
     if (grant === "refresh_token") {
       const id = String(body.refresh_token ?? "").slice(3, 39);
       const u = findUser(`id::text = ${lit(id)}`);
@@ -273,16 +288,7 @@ function handleAuthorize(req, res, url) {
     res.writeHead(302, { location: `${back}?${err}#${err}` });
     return res.end();
   }
-  const email = googleIdentity.email.toLowerCase();
-  let u = findUser(`email = ${lit(email)}`);
-  if (!u) {
-    const meta = { name: googleIdentity.name, full_name: googleIdentity.name, provider: "google" };
-    sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
-         values (${lit(randomUUID())}, ${lit(email)}, ${lit(JSON.stringify(meta))}::jsonb, now())`);
-    u = findUser(`email = ${lit(email)}`);
-  }
-  sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
-  const s = session(u);
+  const s = session(googleUser(googleIdentity.email, googleIdentity.name));
   const hash = new URLSearchParams({
     access_token: s.access_token,
     expires_at: String(s.expires_at),
@@ -292,6 +298,58 @@ function handleAuthorize(req, res, url) {
   });
   res.writeHead(302, { location: `${back}#${hash}` });
   return res.end();
+}
+
+// The account of a Google sign-in: made on the first one, with the email
+// confirmed and the name in the metadata.
+function googleUser(address, name) {
+  const email = String(address).toLowerCase();
+  let u = findUser(`email = ${lit(email)}`);
+  if (!u) {
+    const meta = { name, full_name: name, provider: "google" };
+    sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+         values (${lit(randomUUID())}, ${lit(email)}, ${lit(JSON.stringify(meta))}::jsonb, now())`);
+    u = findUser(`email = ${lit(email)}`);
+  }
+  sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
+  return u;
+}
+
+// Google's authorization endpoint for the site's own return (response_type=id_token).
+// Instead of the account chooser it answers for the account set through /e2e/google,
+// in the fragment of redirect_uri, as Google does: an ID token with the nonce it was
+// given, or a refusal. The token is not signed: the stand-in for Supabase Auth
+// (grant_type=id_token above) checks the nonce only.
+function handleGoogleAuth(req, res, url) {
+  const q = url.searchParams;
+  const back = q.get("redirect_uri") ?? "/";
+  const state = q.get("state") ?? "";
+  if (q.get("response_type") !== "id_token" || !googleIdentity || googleIdentity.cancel) {
+    const refusal = new URLSearchParams({ error: "access_denied", state });
+    res.writeHead(302, { location: `${back}#${refusal}` });
+    return res.end();
+  }
+  const claims = {
+    iss: "https://accounts.google.com",
+    aud: q.get("client_id"),
+    sub: createHash("sha256").update(googleIdentity.email).digest("hex").slice(0, 21),
+    email: googleIdentity.email,
+    email_verified: true,
+    name: googleIdentity.name,
+    nonce: q.get("nonce"),
+  };
+  const token = ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "e2e"].join(".");
+  const answer = new URLSearchParams({ id_token: token, state });
+  res.writeHead(302, { location: `${back}#${answer}` });
+  return res.end();
+}
+
+function idTokenClaims(token) {
+  try {
+    return JSON.parse(Buffer.from(String(token).split(".")[1], "base64url").toString());
+  } catch {
+    return null;
+  }
 }
 
 // The link from the confirmation email: confirm the address and send the
@@ -742,6 +800,9 @@ createServer(async (req, res) => {
     if (url.pathname === "/e2e/google" && req.method === "POST") {
       googleIdentity = raw.length ? JSON.parse(raw.toString()) : null;
       return send(req, res, 200, { ok: true });
+    }
+    if (url.pathname === "/e2e/google/auth" && req.method === "GET") {
+      return handleGoogleAuth(req, res, url);
     }
     if (url.pathname === "/e2e/anon-key") return send(req, res, 200, { key: ANON_JWT });
     return send(req, res, 404, { message: "not found" });

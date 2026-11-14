@@ -49,16 +49,18 @@ bun run lint
 
 Попадают в код сайта при сборке, значения не секретные.
 
-| Имя                                                         | Что                                                             |
-| ----------------------------------------------------------- | --------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                          |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                  |
-| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                      |
-| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                    |
-| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)          |
-| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                  |
-| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)            |
-| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`) |
+| Имя                                                         | Что                                                              |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                           |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                   |
+| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                       |
+| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                     |
+| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)           |
+| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)     |
+| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com` |
+| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)             |
+| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)  |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
@@ -103,10 +105,12 @@ bun run lint
 
 ## Вход через Google
 
-Свой OAuth-клиент в Google Cloud, вход ведёт Supabase Auth (`src/lib/oauth.ts`).
+Свой OAuth-клиент в Google Cloud (`src/lib/oauth.ts`, `docs/dual-mode.md`). На `tourricon.com` сайт идёт в Google сам и принимает ответ на `/auth/google` — на экране Google стоит `tourricon.com`. На превью и localhost вход ведёт Supabase Auth, и Google показывает адрес проекта `…supabase.co`.
 
 1. Google Cloud → APIs & Services → Credentials → OAuth client ID, тип «Web application».
-2. **Authorized redirect URIs:** `https://<id проекта>.supabase.co/auth/v1/callback`.
+2. **Authorized redirect URIs:** `https://<id проекта>.supabase.co/auth/v1/callback` и `https://tourricon.com/auth/google` (совпадение точное, без косой черты в конце).
 3. **Authorized JavaScript origins:** `https://tourricon.com` и превью-адрес.
 4. Supabase → Authentication → Sign In / Providers → Google: Client ID и Client Secret.
+   - Тот же Client ID — в `VITE_GOOGLE_CLIENT_ID` в `.env` репозитория (значение публичное). **Сначала адрес из пункта 2, потом переменная:** без адреса Google ответит `redirect_uri_mismatch`, и вход через Google на сайте перестанет работать. Пока переменной нет, вход идёт через Supabase Auth.
+   - Проверка без входа: `https://accounts.google.com/o/oauth2/v2/auth?client_id=<Client ID>&redirect_uri=https%3A%2F%2Ftourricon.com%2Fauth%2Fgoogle&response_type=id_token&scope=openid&nonce=x` открывает выбор аккаунта, а не ошибку 400.
 5. Supabase → Authentication → URL Configuration: Site URL `https://tourricon.com`; в Redirect URLs — `https://tourricon.com/**` и превью-адрес.
