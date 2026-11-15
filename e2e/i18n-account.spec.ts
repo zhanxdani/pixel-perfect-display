@@ -95,12 +95,16 @@ test.describe("traveller's cabinet in English, phone", () => {
     );
     await tabs.getByRole("link", { name: /^Profile/ }).click();
     await expect(page).toHaveURL(/\/en\/account$/);
-    const menu = page.getByRole("navigation", { name: "More" });
-    await expect(menu.getByRole("link", { name: "My reviews" })).toHaveAttribute(
+    // «Profile» (ProfileHub): the sections, then «Settings» (docs/app-shell.md).
+    const hub = page.getByTestId("profile-hub");
+    await expect(hub.getByRole("heading", { level: 1 })).toHaveText("Profile");
+    await expect(hub.getByRole("link", { name: "My reviews" })).toHaveAttribute(
       "href",
       "/en/account/reviews",
     );
-    await menu.getByRole("link", { name: "Personal details" }).click();
+    await hub.getByRole("link", { name: "Settings" }).click();
+    await expect(page).toHaveURL(/\/en\/account\/settings$/);
+    await page.getByRole("link", { name: "Personal details and photo" }).click();
     await expect(page).toHaveURL(/\/en\/account\/profile$/);
   });
 });

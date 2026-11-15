@@ -156,16 +156,17 @@ test.describe("App shell: the bottom tab bar", () => {
       await expect(tab(page, "Поездки")).toHaveAccessibleName("Поездки");
     });
 
-    await test.step("«Профиль»: the menu instead of the old cabinet tabs", async () => {
+    await test.step("«Профиль»: the account's two sides and the sections (ProfileHub)", async () => {
       await tab(page, "Профиль").click();
       await expect(page).toHaveURL(/\/account$/);
-      const menu = page.getByRole("navigation", { name: "Ещё" });
-      await expect(menu.getByRole("link", { name: "Завершённые туры" })).toBeVisible();
-      await expect(menu.getByRole("link", { name: "Стать организатором" })).toBeVisible();
-      await expect(menu.getByRole("button", { name: "Выйти" })).toBeVisible();
+      const hub = page.getByTestId("profile-hub");
+      await expect(hub.getByRole("link", { name: "Завершённые туры" })).toBeVisible();
+      await expect(hub.getByRole("link", { name: /^Стать организатором/ })).toBeVisible();
+      // «Выйти» is in «Настройки» now.
+      await expect(hub.getByRole("button", { name: "Выйти" })).toHaveCount(0);
       await expect(page.getByRole("navigation", { name: "Разделы кабинета" })).toBeHidden();
 
-      await menu.getByRole("link", { name: "Мои отзывы" }).click();
+      await hub.getByRole("link", { name: "Мои отзывы" }).click();
       await expect(page).toHaveURL(/\/account\/reviews$/);
       await expect(page.getByRole("banner")).toContainText("Мои отзывы");
       await expect(tab(page, "Профиль")).toHaveAttribute("aria-current", "page");
@@ -196,7 +197,7 @@ test.describe("App shell: the bottom tab bar", () => {
     });
   });
 
-  test("organizer: the organizer set, the requests badge, the long-press mode switch", async ({
+  test("organizer: the organizer set, the requests badge, switching sides in «Профиль»", async ({
     page,
   }) => {
     await signIn(page, ORGANIZER.email);
@@ -210,45 +211,51 @@ test.describe("App shell: the bottom tab bar", () => {
       await expect(page.getByRole("navigation", { name: "Разделы кабинета" })).toBeHidden();
     });
 
-    await test.step("«Профиль» → the organizer profile with «Тариф»; nested pages stay under it", async () => {
+    await test.step("«Профиль» → the two sides; the operator's form and «Тарифы» stay under it", async () => {
       await tab(page, /^Профиль/).click();
+      await expect(page).toHaveURL(/\/account$/);
+      const hub = page.getByTestId("profile-hub");
+      await expect(hub.locator('[aria-current="true"]')).toContainText("Организатор");
+      await hub.getByRole("link", { name: "Профиль организатора" }).click();
       await expect(page).toHaveURL(/\/organizer\/profile$/);
-      await page
-        .getByRole("navigation", { name: "Ещё" })
-        .getByRole("link", { name: "Тариф" })
-        .click();
+      await expect(tab(page, /^Профиль/)).toHaveAttribute("aria-current", "page");
+      await page.getByRole("button", { name: "Назад" }).click();
+      await expect(page).toHaveURL(/\/account$/);
+
+      await hub.getByRole("link", { name: "Настройки" }).click();
+      await expect(page).toHaveURL(/\/account\/settings$/);
+      await page.getByTestId("settings-plan").click();
       await expect(page).toHaveURL(/\/organizer\/plan$/);
       await expect(tab(page, /^Профиль/)).toHaveAttribute("aria-current", "page");
       await expect(tabBar(page).locator('[aria-current="page"]')).toHaveCount(1);
       await expect(page.getByRole("banner")).toContainText("Тариф");
     });
 
-    await test.step("long press on «Профиль» → «Путешествую»: traveller tabs from «Главная»", async () => {
+    await test.step("no mode sheet on a long press any more", async () => {
       await longPressProfile(page);
-      const sheet = page.getByRole("menu", { name: "Режим" });
-      await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole("menuitemradio", { name: "Организую туры" })).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
-      // The long press did not open the profile page.
-      await expect(page).toHaveURL(/\/organizer\/plan$/);
-      await sheet.getByRole("menuitemradio", { name: "Путешествую" }).click();
-      await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
-      await expect(tab(page, "Главная")).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("menu", { name: "Режим" })).toHaveCount(0);
+      await expect(page).toHaveURL(/\/account$/);
+    });
+
+    await test.step("the «Путешественник» card → traveller tabs, still on «Профиль»", async () => {
+      const hub = page.getByTestId("profile-hub");
+      await hub.getByRole("button", { name: /^Путешественник/ }).click();
+      await expect(tab(page, "Главная")).toBeVisible();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(tab(page, "Профиль")).toHaveAttribute("aria-current", "page");
+      await expect(hub.locator('[aria-current="true"]')).toContainText("Путешественник");
       expect(sql(`select active_mode from public.profiles where id = '${ORGANIZER.id}'`)).toBe(
         "tourist",
       );
     });
 
-    await test.step("and back to «Организую туры» → «Сводка»", async () => {
-      await longPressProfile(page);
+    await test.step("and back with the «Организатор» card → «Сводка» in the bar", async () => {
       await page
-        .getByRole("menu", { name: "Режим" })
-        .getByRole("menuitemradio", { name: "Организую туры" })
+        .getByTestId("profile-hub")
+        .getByRole("button", { name: /^Организатор/ })
         .click();
-      await expect(page).toHaveURL(/\/organizer$/);
-      await expect(tab(page, "Сводка")).toHaveAttribute("aria-current", "page");
+      await expect(tab(page, "Сводка")).toBeVisible();
+      await expect(page).toHaveURL(/\/account$/);
     });
 
     await test.step("the tour wizard has no bar", async () => {

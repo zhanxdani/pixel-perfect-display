@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarClock, Hourglass, MapPinned, Star, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { EmptyState } from "@/components/account/EmptyState";
-import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
+import { ProfileHub } from "@/components/account/ProfileHub";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
@@ -43,41 +43,49 @@ export function AccountHome() {
   const [reviewing, setReviewing] = useState<MyBooking | null>(null);
 
   return (
-    <div>
-      <h1 className="h2-display text-foreground">
-        {name ? t.greeting.replace("{name}", name) : t.greetingNoName}
-      </h1>
-      <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
+    <>
+      {/* Phones: «Профиль» — the two sides and the sections (docs/app-shell.md). */}
+      <ProfileHub className="md:hidden" />
+      <div className="hidden md:block">
+        <h1 className="h2-display text-foreground">
+          {name ? t.greeting.replace("{name}", name) : t.greetingNoName}
+        </h1>
+        <p className="mt-3 text-[17px] text-muted-foreground">{t.subtitle}</p>
 
-      <div className="mt-8">
-        {/* The traveller profile (docs/social.md): only when it is there. */}
-        <MyProfileCard className="mb-6" />
-        <MobileAccountMenu mode="tourist" className="mb-6" />
-        {bookings.isPending ? (
-          <ListSkeleton count={2} />
-        ) : bookings.isError ? (
-          <ErrorBlock onRetry={() => void bookings.refetch()} />
-        ) : (
-          <div className="grid gap-5 lg:grid-cols-3">
-            <Block
-              icon={CalendarClock}
-              title={t.upcoming.title}
-              text={t.upcoming.text}
-              items={upcoming}
-            />
-            <Block icon={Hourglass} title={t.pending.title} text={t.pending.text} items={pending} />
-            <Block
-              icon={Star}
-              title={t.awaitingReview.title}
-              text={t.awaitingReview.text}
-              items={awaitingReview}
-              onReview={setReviewing}
-            />
-          </div>
-        )}
+        <div className="mt-8">
+          {/* The traveller profile (docs/social.md): only when it is there. */}
+          <MyProfileCard className="mb-6" />
+          {bookings.isPending ? (
+            <ListSkeleton count={2} />
+          ) : bookings.isError ? (
+            <ErrorBlock onRetry={() => void bookings.refetch()} />
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-3">
+              <Block
+                icon={CalendarClock}
+                title={t.upcoming.title}
+                text={t.upcoming.text}
+                items={upcoming}
+              />
+              <Block
+                icon={Hourglass}
+                title={t.pending.title}
+                text={t.pending.text}
+                items={pending}
+              />
+              <Block
+                icon={Star}
+                title={t.awaitingReview.title}
+                text={t.awaitingReview.text}
+                items={awaitingReview}
+                onReview={setReviewing}
+              />
+            </div>
+          )}
+        </div>
+
+        {profile && !profile.organizer_id ? <BecomeOrganizerCard /> : null}
       </div>
-
-      {profile && !profile.organizer_id ? <BecomeOrganizerCard /> : null}
 
       {reviewing ? (
         <ReviewDialog
@@ -87,7 +95,7 @@ export function AccountHome() {
           tour={reviewing.tour}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

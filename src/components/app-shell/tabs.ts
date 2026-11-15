@@ -58,7 +58,14 @@ export const TABS: Record<ActiveMode, readonly TabDef[]> = {
     { id: "tours", path: "/organizer/tours", icon: MapIcon },
     { id: "requests", path: "/organizer/bookings", icon: Inbox, badge: "requests" },
     { id: "reviews", path: "/organizer/reviews", icon: Star },
-    { id: "profile", path: "/organizer/profile", also: ["/organizer/plan"], icon: null },
+    // «Профиль» is one page in both modes: the account's two sides (ProfileHub,
+    // docs/app-shell.md); the operator's form and plan open from it.
+    {
+      id: "profile",
+      path: "/account",
+      also: ["/organizer/profile", "/organizer/plan"],
+      icon: null,
+    },
   ],
 };
 

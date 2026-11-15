@@ -92,7 +92,7 @@ const TRANSLATED_PAGES = [
   // «Станьте партнёром» (docs/partners.md).
   /^\/partnership\/?$/,
   /^\/(esim|tickets)\/?$/,
-  /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications))?\/?$/,
+  /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
   // The traveller profile and a group trip (docs/social.md).
   /^\/u\/[^/]+\/?$/,
   /^\/trips\/[^/]+\/?$/,

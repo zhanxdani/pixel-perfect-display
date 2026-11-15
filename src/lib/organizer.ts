@@ -87,12 +87,13 @@ export function useRegions(initial?: RegionRow[] | null) {
   });
 }
 
-export function useOrganizerStats() {
+/** `enabled`: false for an account without an organizer profile (the profile's two sides). */
+export function useOrganizerStats(enabled = true) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   return useQuery({
     queryKey: keys.stats(uid),
-    enabled: !!uid,
+    enabled: !!uid && enabled,
     queryFn: async (): Promise<OrganizerStats | null> => {
       const { data, error } = await supabase.rpc("organizer_dashboard_stats");
       if (error) throw error;

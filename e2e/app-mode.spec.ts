@@ -28,14 +28,6 @@ async function barBox(page: Page) {
   return box;
 }
 
-async function longPressProfile(page: Page) {
-  const box = (await tab(page, /^Профиль/).boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.waitForTimeout(700);
-  await page.mouse.up();
-}
-
 /**
  * Collects analytics events: the app sends them to window.posthog when it is
  * there. Kept in sessionStorage, so events of earlier pages in the tab count
@@ -140,20 +132,21 @@ PHONES.forEach((phone, i) => {
       );
     });
 
-    test("2) long press on «Профиль» → organizer: new tabs, the bar stays put, «Заявки» counts new bookings", async ({
+    test("2) the «Организатор» card in «Профиль» → organizer: new tabs, the bar stays put, «Заявки» counts new bookings", async ({
       page,
     }) => {
       await signIn(page, DUAL.email);
-      await open(page, "/");
+      await open(page, "/account");
       const before = await barBox(page);
 
-      await longPressProfile(page);
+      // The two sides of the account (ProfileHub): the other one is a button.
       await page
-        .getByRole("menu", { name: "Режим" })
-        .getByRole("menuitemradio", { name: "Организую туры" })
+        .getByTestId("profile-hub")
+        .getByRole("button", { name: /^Организатор/ })
         .click();
-      await expect(page).toHaveURL(/\/organizer$/);
-      await expect(tab(page, "Сводка")).toHaveAttribute("aria-current", "page");
+      await expect(tab(page, "Сводка")).toBeVisible();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(tab(page, /^Профиль/)).toHaveAttribute("aria-current", "page");
       await expect(tab(page, "Туры")).toBeVisible();
       await expect(tab(page, /^Заявки/)).toHaveAccessibleName("Заявки, новых: 1");
       await expect(tab(page, /^Заявки/).locator(".app-tab-badge")).toHaveText("1");

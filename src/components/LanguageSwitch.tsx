@@ -38,15 +38,11 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
  * addresses without a language); signed-in people also get it saved as their
  * site language (profiles.preferred_language).
  */
-export function LanguageSwitch({
-  inverted = false,
-  className,
-}: {
-  inverted?: boolean;
-  className?: string;
-}) {
-  const lang = useLang();
-  const t = useT();
+/**
+ * The same page in another language (href) and the click that remembers the
+ * choice first (go): the globe's menu and «Язык» in «Настройки» use both.
+ */
+export function useLanguageLinks() {
   const { user } = useAuth();
   const location = useRouterState({ select: (s) => s.location });
   const path = stripLang(location.pathname);
@@ -73,6 +69,23 @@ export function LanguageSwitch({
     const timeout = new Promise((resolve) => setTimeout(resolve, 1500));
     void Promise.race([save, timeout]).finally(() => window.location.assign(to));
   };
+
+  return { path, href, go };
+}
+
+/** «RU», «EN», «KG» and each language named in itself. */
+export const LANGUAGE_LABELS = LABELS;
+
+export function LanguageSwitch({
+  inverted = false,
+  className,
+}: {
+  inverted?: boolean;
+  className?: string;
+}) {
+  const lang = useLang();
+  const t = useT();
+  const { path, href, go } = useLanguageLinks();
 
   if (isRussianOnly(path)) return null;
 

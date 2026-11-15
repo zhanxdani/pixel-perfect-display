@@ -1,5 +1,4 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
-import { Check, UserPlus } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -13,7 +12,6 @@ import {
 import {
   TABS,
   activeTabIndex,
-  firstTabPath,
   isTabRoot,
   pageHasTabBar,
   tabTo,
@@ -25,7 +23,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { stripLang, useLang, useT } from "@/i18n";
 import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount, useTripsUpdatesCount } from "@/lib/booking";
-import { useSwitchMode } from "@/lib/mode";
 import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 import { miniAppHaptic } from "@/lib/tma";
@@ -36,7 +33,6 @@ import { miniAppHaptic } from "@/lib/tma";
  * it with useTabBarHidden(). Styles: glass.css.
  */
 
-const LONG_PRESS_MS = 500;
 const CROSS_FADE_MS = 150;
 
 /** Scroll positions of the tab pages, restored when the person comes back by the tab. */
@@ -92,12 +88,9 @@ function TabBar() {
     (useTripsUpdatesCount(narrow && mode === "tourist").data ?? 0) +
     (mode === "tourist" ? (social?.invites ?? 0) : 0);
   const friendRequests = mode === "tourist" ? (social?.requests ?? 0) : 0;
-  const { switchTo, pending } = useSwitchMode();
   const navRef = useRef<HTMLElement>(null);
-  const profileRef = useRef<HTMLAnchorElement>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  // The tab under the finger (a press look); the mode is switched in «Профиль» (ProfileHub).
   const [pressed, setPressed] = useState<string | null>(null);
-  const press = useRef<{ timer: number; x: number; y: number; long: boolean } | null>(null);
   const restore = useRef<{ path: string; y: number } | null>(null);
   const fadingOut = useCrossFade(mode);
   const refraction = useRefraction(navRef);
@@ -126,10 +119,6 @@ function TabBar() {
     [router],
   );
 
-  useEffect(() => {
-    if (hidden) setSheetOpen(false);
-  }, [hidden]);
-
   const count = (tab: TabDef) =>
     tab.badge === "trips"
       ? trips
@@ -140,12 +129,6 @@ function TabBar() {
           : 0;
 
   const onTabClick = (e: MouseEvent<HTMLAnchorElement>, tab: TabDef, isActive: boolean) => {
-    if (press.current?.long) {
-      // The long press opened the mode sheet; this is its click.
-      e.preventDefault();
-      press.current = null;
-      return;
-    }
     if (isActive && path === tab.path) {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: reducedMotion() ? "instant" : "smooth" });
@@ -159,47 +142,8 @@ function TabBar() {
   const onPointerDown = (e: PointerEvent<HTMLAnchorElement>, tab: TabDef) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     setPressed(tab.id);
-    if (tab.id !== "profile") return;
-    const timer = window.setTimeout(() => {
-      if (press.current) press.current.long = true;
-      setPressed(null);
-      vibrate();
-      setSheetOpen(true);
-    }, LONG_PRESS_MS);
-    press.current = { timer, x: e.clientX, y: e.clientY, long: false };
   };
-
-  const onPointerMove = (e: PointerEvent<HTMLAnchorElement>) => {
-    const p = press.current;
-    if (!p || p.long) return;
-    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) {
-      window.clearTimeout(p.timer);
-      press.current = null;
-      setPressed(null);
-    }
-  };
-
-  const endPress = () => {
-    setPressed(null);
-    const p = press.current;
-    if (!p) return;
-    if (!p.long) {
-      window.clearTimeout(p.timer);
-      press.current = null;
-      return;
-    }
-    // After a long press some browsers send no click: forget it shortly.
-    window.setTimeout(() => {
-      if (press.current === p) press.current = null;
-    }, 400);
-  };
-
-  const pickMode = (next: ActiveMode) => {
-    setSheetOpen(false);
-    profileRef.current?.focus();
-    if (next === mode) return;
-    void switchTo(next, tabTo(lang, firstTabPath(next)));
-  };
+  const endPress = () => setPressed(null);
 
   const renderSet = (setMode: ActiveMode, phase: "in" | "out" | undefined) => {
     const setTabs = TABS[setMode];
@@ -229,7 +173,6 @@ function TabBar() {
           return (
             <li key={tab.id} className="min-w-0">
               <Link
-                ref={tab.id === "profile" && !out ? profileRef : undefined}
                 to={tabTo(lang, tab.path)}
                 // The router marks only the exact page; nested pages get aria-current from activeTabIndex.
                 activeOptions={{ exact: true, includeSearch: false }}
@@ -239,16 +182,9 @@ function TabBar() {
                 data-pressed={pressed === tab.id || undefined}
                 onClick={(e) => onTabClick(e, tab, isActive)}
                 onPointerDown={(e) => onPointerDown(e, tab)}
-                onPointerMove={onPointerMove}
                 onPointerUp={endPress}
                 onPointerCancel={endPress}
                 onPointerLeave={endPress}
-                onContextMenu={(e) => {
-                  // Long press (Android), right click, the menu key: the mode sheet.
-                  if (tab.id !== "profile") return;
-                  e.preventDefault();
-                  setSheetOpen(true);
-                }}
                 className="app-tab flex h-full min-h-12 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="app-tab-content flex flex-col items-center gap-1">
@@ -304,19 +240,7 @@ function TabBar() {
         {fadingOut ? renderSet(fadingOut, "out") : null}
         {renderSet(mode, fadingOut ? "in" : undefined)}
       </nav>
-      <InstallPrompt hidden={hidden || sheetOpen} />
-      {sheetOpen ? (
-        <ModeSheet
-          mode={mode}
-          isOrganizer={!!profile?.organizer_id}
-          pending={pending}
-          onPick={pickMode}
-          onClose={() => {
-            setSheetOpen(false);
-            profileRef.current?.focus();
-          }}
-        />
-      ) : null}
+      <InstallPrompt hidden={hidden} />
     </>
   );
 }
@@ -339,106 +263,6 @@ function ProfileAvatar({ active }: { active: boolean }) {
         {nameInitials(name)}
       </AvatarFallback>
     </Avatar>
-  );
-}
-
-/** «Путешествую» / «Организую туры» (or «Стать организатором»), above the bar. */
-function ModeSheet({
-  mode,
-  isOrganizer,
-  pending,
-  onPick,
-  onClose,
-}: {
-  mode: ActiveMode;
-  isOrganizer: boolean;
-  pending: boolean;
-  onPick: (mode: ActiveMode) => void;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    ref.current?.querySelector<HTMLElement>("[role^='menuitem']")?.focus();
-    const onDown = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    // Not the pointer that opened the sheet: listen from the next frame.
-    const frame = requestAnimationFrame(() => document.addEventListener("pointerdown", onDown));
-    document.addEventListener("keydown", onKey);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
-
-  const item =
-    "flex min-h-12 w-full items-center gap-2.5 rounded-[14px] px-3 text-left text-[15px] font-semibold text-foreground outline-none transition-colors duration-150 hover:bg-[var(--tab-pill)] focus-visible:bg-[var(--tab-pill)] disabled:opacity-60";
-
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label={t.appShell.modeSheet}
-      className="glass app-mode-sheet fixed z-40 w-[232px] rounded-[20px] p-1.5 lg:hidden"
-      style={{
-        bottom: "calc(var(--tabbar-gap) + var(--safe-bottom) + var(--vv-gap, 0px) + 64px + 8px)",
-        right: "max(12px, calc((100vw - 520px) / 2))",
-      }}
-    >
-      <ModeItem
-        className={item}
-        checked={mode === "tourist"}
-        disabled={pending}
-        label={t.nav.modeTourist}
-        onSelect={() => onPick("tourist")}
-      />
-      {isOrganizer ? (
-        <ModeItem
-          className={item}
-          checked={mode === "organizer"}
-          disabled={pending}
-          label={t.nav.modeOrganizer}
-          onSelect={() => onPick("organizer")}
-        />
-      ) : (
-        <Link role="menuitem" to="/organizer/onboarding" onClick={onClose} className={item}>
-          <UserPlus className="h-4 w-4 text-primary" aria-hidden />
-          {t.nav.becomeOrganizer}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function ModeItem({
-  className,
-  checked,
-  disabled,
-  label,
-  onSelect,
-}: {
-  className: string;
-  checked: boolean;
-  disabled: boolean;
-  label: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitemradio"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={onSelect}
-      className={className}
-    >
-      <Check className={cn("h-4 w-4 text-primary", !checked && "opacity-0")} aria-hidden />
-      <span className={cn(checked && "text-primary")}>{label}</span>
-    </button>
   );
 }
 

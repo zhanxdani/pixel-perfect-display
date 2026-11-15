@@ -26,9 +26,19 @@ export function AuthLayout({
   );
 }
 
-export function FormCard({ children, className }: { children: ReactNode; className?: string }) {
+export function FormCard({
+  children,
+  className,
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** An anchor: «Настройки» link straight to a section (/account/profile#password). */
+  id?: string;
+}) {
   return (
     <div
+      id={id}
       className={cn(
         "rounded-[16px] border border-border bg-card p-6 shadow-[var(--shadow-card)] md:p-8",
         className,
