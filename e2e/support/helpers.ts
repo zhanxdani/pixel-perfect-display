@@ -24,7 +24,17 @@ export async function open(page: Page, path: string) {
   await page.waitForLoadState("networkidle");
 }
 
+/**
+ * Forgets the remembered language (docs/i18n.md, «Запомненный язык»): a
+ * Russian address opens in Russian again, as for someone else in this browser.
+ */
+export async function forgetLanguage(page: Page) {
+  await page.context().clearCookies({ name: "tourricon_lang" });
+}
+
+/** Signs in on the Russian site (the remembered language is forgotten first). */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await forgetLanguage(page);
   await open(page, "/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Пароль", { exact: true }).fill(password);
