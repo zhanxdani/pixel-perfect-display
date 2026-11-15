@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { open, signIn, sql, pickLanguage } from "./support/helpers";
+import { forgetLanguage, open, signIn, sql, pickLanguage } from "./support/helpers";
 
 // Partners (docs/partners.md): the moving row of logos under the home hero
 // (desktop and iPhone), /partners and a page per partner in ru / en / ky, and
@@ -287,7 +287,8 @@ test.describe("partner pages", () => {
     await open(page, "/en/partners/nomad-tea");
     await expect(page.getByText(PARTNERS[1].ru)).toBeVisible();
 
-    // Hidden or unknown: not found.
+    // Hidden or unknown: not found (in Russian for someone who reads Russian).
+    await forgetLanguage(page);
     await open(page, `/partners/${HIDDEN.slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Партнёр не найден");
     await open(page, "/en/partners/no-such-partner");
