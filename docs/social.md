@@ -89,21 +89,21 @@
 
 ## Встраивание в существующие экраны
 
-| Экран                       | Что добавилось                                                                        | Файл                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Шапка                       | колокольчик (только путешественник после входа)                                       | `src/components/SiteHeader.tsx`, `social/Notifications.tsx`               |
-| Карточки туров              | «Дана и Нурлан тоже хотят» под ценой                                                  | `src/components/tours/TourCatalogCard.tsx`                                |
-| Страница тура               | плашка друзей у 👍, «Поехать с друзьями» в карточке заявки                            | `tours/TourView.tsx`, `booking/BookingCard.tsx`                           |
-| 👍                          | подсказка «Хочу поехать», окно совпадения                                             | `tours/LikeButton.tsx`, `social/WishMatchSheet.tsx`                       |
-| Главная                     | «У друзей» после туров, читается через 1,2 с после страницы, не на сервере            | `home/HomePage.tsx`, `social/HomeFriendsSection.tsx`                      |
-| «Мои заявки»                | «Поездки вместе», значок группы, «Позвать друзей»                                     | `account/pages/BookingsPage.tsx`, `booking/TouristBookingCard.tsx`        |
-| «Завершённые туры»          | поездки вместе с отзывом                                                              | `account/pages/CompletedPage.tsx`                                         |
-| Кабинет                     | карточка «Мой профиль путешественника», строки «Друзья» и «Уведомления» со счётчиками | `AccountHome.tsx`, `AccountLayout.tsx`, `app-shell/MobileAccountMenu.tsx` |
-| Панель вкладок              | значки «Поездки» и «Профиль»                                                          | `app-shell/AppTabBar.tsx`, `app-shell/tabs.ts`                            |
-| Профиль, Telegram           | переключатель «Друзья и поездки в Telegram»                                           | `account/TelegramSection.tsx`, `lib/telegram.ts`                          |
-| Организатор: заявки         | «Группа друзей · N чел.» в списке и имена участников в заявке                         | `organizer._cabinet.bookings.tsx`, `booking/OrganizerBookingSheet.tsx`    |
-| Админка: пользователи       | жалобы на профили                                                                     | `admin.users.tsx`, `admin/ProfileReports.tsx`                             |
-| Политика конфиденциальности | 👍, друзья, поездки вместе, что видят другие люди                                     | `src/i18n/legal/privacy.ru.ts`, `privacy.en.ts`                           |
+| Экран                       | Что добавилось                                                                        | Файл                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Шапка                       | колокольчик (только путешественник после входа)                                       | `src/components/SiteHeader.tsx`, `social/Notifications.tsx`            |
+| Карточки туров              | «Дана и Нурлан тоже хотят» под ценой                                                  | `src/components/tours/TourCatalogCard.tsx`                             |
+| Страница тура               | плашка друзей у 👍, «Поехать с друзьями» в карточке заявки                            | `tours/TourView.tsx`, `booking/BookingCard.tsx`                        |
+| 👍                          | подсказка «Хочу поехать», окно совпадения                                             | `tours/LikeButton.tsx`, `social/WishMatchSheet.tsx`                    |
+| Главная                     | «У друзей» после туров, читается через 1,2 с после страницы, не на сервере            | `home/HomePage.tsx`, `social/HomeFriendsSection.tsx`                   |
+| «Мои заявки»                | «Поездки вместе», значок группы, «Позвать друзей»                                     | `account/pages/BookingsPage.tsx`, `booking/TouristBookingCard.tsx`     |
+| «Завершённые туры»          | поездки вместе с отзывом                                                              | `account/pages/CompletedPage.tsx`                                      |
+| Кабинет                     | карточка «Мой профиль путешественника», строки «Друзья» и «Уведомления» со счётчиками | `AccountHome.tsx`, `AccountLayout.tsx`, `account/ProfileHub.tsx`       |
+| Панель вкладок              | значки «Поездки» и «Профиль»                                                          | `app-shell/AppTabBar.tsx`, `app-shell/tabs.ts`                         |
+| Профиль, Telegram           | переключатель «Друзья и поездки в Telegram»                                           | `account/TelegramSection.tsx`, `lib/telegram.ts`                       |
+| Организатор: заявки         | «Группа друзей · N чел.» в списке и имена участников в заявке                         | `organizer._cabinet.bookings.tsx`, `booking/OrganizerBookingSheet.tsx` |
+| Админка: пользователи       | жалобы на профили                                                                     | `admin.users.tsx`, `admin/ProfileReports.tsx`                          |
+| Политика конфиденциальности | 👍, друзья, поездки вместе, что видят другие люди                                     | `src/i18n/legal/privacy.ru.ts`, `privacy.en.ts`                        |
 
 - **До применения миграции сайт работает как раньше.** Каждый новый вызов мягкий (`soft()` в `src/lib/social.ts`): ошибка или 404 — `null`, и блок просто не появляется. Главный выключатель — `social_badge_counts`; для гостя — `useSocialInstalled`.
 - **Пустые состояния тихие:** нет друзей — нет строки на карточке, нет «У друзей» на главной, нет плашки на туре.

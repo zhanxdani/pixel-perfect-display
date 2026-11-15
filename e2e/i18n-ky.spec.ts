@@ -228,12 +228,16 @@ test.describe("traveller's cabinet in Kyrgyz, phone", () => {
     );
     await tabs.getByRole("link", { name: /^Профиль/ }).click();
     await expect(page).toHaveURL(/\/ky\/account$/);
-    const menu = page.getByRole("navigation", { name: "Дагы" });
-    await expect(menu.getByRole("link", { name: "Менин пикирлерим" })).toHaveAttribute(
+    const hub = page.getByTestId("profile-hub");
+    await expect(hub.locator('[aria-current="true"]')).toContainText("Саякатчы");
+    await expect(hub.getByRole("link", { name: "Менин пикирлерим" })).toHaveAttribute(
       "href",
       "/ky/account/reviews",
     );
-    await menu.getByRole("link", { name: "Жеке маалымат" }).click();
+    await hub.getByRole("link", { name: "Жөндөөлөр" }).click();
+    await expect(page).toHaveURL(/\/ky\/account\/settings$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Жөндөөлөр");
+    await page.getByRole("link", { name: "Жеке маалымат жана сүрөт" }).click();
     await expect(page).toHaveURL(/\/ky\/account\/profile$/);
     // The globe with the page's language fits in the top bar and opens the other two.
     await expect(languageButton(page)).toBeVisible();

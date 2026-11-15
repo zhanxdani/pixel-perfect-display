@@ -2,7 +2,7 @@ import { devices, expect, test } from "@playwright/test";
 import { open, signIn } from "./support/helpers";
 
 // «Купить eSIM» (docs/extra.md): «Сервисы» in the header on wide screens; on
-// phones the burger menu (guests) and «Профиль» (signed in) have the button.
+// phones the burger menu (guests) and «Профиль» (signed in) have the row.
 // Buy Tickets is not linked anywhere until the service exists: its page only
 // answers a typed address and stays out of search.
 
@@ -67,16 +67,16 @@ test.describe("services, phone", () => {
     await expect(page).toHaveURL(/\/ky\/esim$/);
   });
 
-  test("signed in: EXTRA in «Профиль»", async ({ page }) => {
+  test("signed in: «Купить eSIM» in «Профиль»", async ({ page }) => {
     // The install prompt of a new account would cover the menu.
     await page.addInitScript(() =>
       localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
     );
     await signIn(page, "aigul@e2e.kg");
     await open(page, "/account");
-    await expect(page.getByText("EXTRA", { exact: true })).toBeVisible();
+    const hub = page.getByTestId("profile-hub");
     await expect(page.getByRole("link", { name: "Buy Tickets" })).toHaveCount(0);
-    await page.getByRole("link", { name: "Купить eSIM" }).click();
+    await hub.getByRole("link", { name: "Купить eSIM" }).click();
     await expect(page).toHaveURL(/\/esim$/);
   });
 });

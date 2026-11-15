@@ -3,7 +3,10 @@ import { useAuth } from "@/lib/auth";
 import { useSwitchMode } from "@/lib/mode";
 import { useLang, useT } from "@/i18n";
 
-/** Small "current mode" badge with a switch link, shown at the top of cabinets. */
+/**
+ * Small "current mode" badge with a switch link, shown at the top of cabinets
+ * on a computer. Phones switch with the two cards in «Профиль» (ProfileHub).
+ */
 export function ModeBadge({ mode }: { mode: "tourist" | "organizer" }) {
   const dict = useT();
   const { profile } = useAuth();
@@ -11,7 +14,7 @@ export function ModeBadge({ mode }: { mode: "tourist" | "organizer" }) {
   const canSwitch = !!profile?.organizer_id;
 
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3">
+    <div className="mb-6 hidden flex-wrap items-center gap-3 md:flex">
       <span className="inline-flex h-7 items-center rounded-full bg-secondary px-3 text-[13px] font-semibold text-primary">
         {mode === "organizer" ? dict.nav.badgeOrganizer : dict.nav.badgeTourist}
       </span>

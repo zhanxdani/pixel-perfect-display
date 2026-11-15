@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
-import { MobileAccountMenu } from "@/components/app-shell/MobileAccountMenu";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
 import { TelegramSection } from "@/components/account/TelegramSection";
@@ -26,7 +25,6 @@ function OrganizerProfilePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MobileAccountMenu mode="organizer" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="h2-display text-foreground">{t.title}</h1>
         <Link

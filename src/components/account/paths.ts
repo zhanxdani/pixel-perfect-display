@@ -18,6 +18,7 @@ const PATHS = {
     complete: "/account/complete",
     friends: "/account/friends",
     notifications: "/account/notifications",
+    settings: "/account/settings",
   },
   en: {
     home: "/en/account",
@@ -30,6 +31,7 @@ const PATHS = {
     complete: "/en/account/complete",
     friends: "/en/account/friends",
     notifications: "/en/account/notifications",
+    settings: "/en/account/settings",
   },
   ky: {
     home: "/ky/account",
@@ -42,6 +44,7 @@ const PATHS = {
     complete: "/ky/account/complete",
     friends: "/ky/account/friends",
     notifications: "/ky/account/notifications",
+    settings: "/ky/account/settings",
   },
 } as const;
 

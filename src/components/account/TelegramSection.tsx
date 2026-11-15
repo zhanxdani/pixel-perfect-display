@@ -38,7 +38,7 @@ export function TelegramSection({ social = false }: { social?: boolean } = {}) {
     );
 
   return (
-    <FormCard className="flex flex-col gap-5">
+    <FormCard id="telegram" className="flex scroll-mt-24 flex-col gap-5">
       <h2 className="h3-display text-foreground">{t.title}</h2>
       {error ? <FormAlert>{error}</FormAlert> : null}
       <TelegramConnect returnTo={accountPath(lang, "profile")} />

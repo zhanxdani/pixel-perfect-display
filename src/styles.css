@@ -447,6 +447,16 @@ html {
       0 4px 16px rgb(0 0 0 / 0.18);
   }
 }
+/* «Тарифы» in «Настройки» (docs/app-shell.md): the site's gold, dark ink on it
+   (#3B2703 on #E0A526 is 7:1; white would be 2.2:1). */
+:root {
+  --plan-bg: #fff6e2;
+  --plan-bg-hover: #fdefcf;
+  --plan-border: #e9c46a;
+  --plan-accent: #e0a526;
+  --plan-ink: #5c3d06;
+  --plan-on-accent: #3b2703;
+}
 /* A solid chip (the chosen hero chip, the catalog's type chips): a 2 px rim and a soft glow. */
 .gold-rim {
   border-color: #e0a526;

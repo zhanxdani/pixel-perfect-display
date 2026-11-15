@@ -213,7 +213,7 @@ function PhotoSection() {
   };
 
   return (
-    <FormCard className="flex flex-col gap-5">
+    <FormCard id="photo" className="flex scroll-mt-24 flex-col gap-5">
       <SectionHeading>{t.photo.title}</SectionHeading>
       {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -312,7 +312,7 @@ function InfoSection() {
   };
 
   return (
-    <FormCard>
+    <FormCard id="info" className="scroll-mt-24">
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         <SectionHeading>{t.info.title}</SectionHeading>
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
@@ -426,7 +426,7 @@ function PasswordSection() {
   };
 
   return (
-    <FormCard>
+    <FormCard id="password" className="scroll-mt-24">
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
         <SectionHeading>{t.password.title}</SectionHeading>
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
