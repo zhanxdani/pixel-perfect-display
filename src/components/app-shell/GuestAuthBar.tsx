@@ -1,5 +1,4 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { routeTo, stripLang, useLang, useT } from "@/i18n";
 import { oncePerSession } from "@/lib/pwa";
@@ -9,18 +8,16 @@ import { isMiniApp } from "@/lib/tma";
 
 /*
  * «Войти» / «Регистрация» at the bottom of a phone for guests (docs/app-shell.md,
- * «Баннер входа»): a glass card where the signed-in get the tab bar. One tap
- * to sign in or sign up, and back to this page afterwards (?redirect=). The ×
- * hides it for 7 days; the burger menu keeps a line «Войти или
- * зарегистрироваться» for that time. Not on computers (the header has
+ * «Баннер входа»): a glass card where the signed-in get the tab bar, with no ×
+ * — it stays until the person signs in. One tap to sign in or sign up, and
+ * back to this page afterwards (?redirect=). Not on computers (the header has
  * «Войти»), not inside Telegram (the Mini App signs in with one tap of its
  * own), not on the pages with their own bar at the bottom (the catalog, a
- * tour), the sign-in pages and the cabinets, and not while a field is being
+ * tour — there the burger menu's line «Войти или зарегистрироваться» is the
+ * way in), the sign-in pages and the cabinets, and not while a field is being
  * typed into (the keyboard is up).
  */
 
-const DISMISSED_KEY = "tourricon:auth-bar-dismissed";
-const HIDE_DAYS = 7;
 const PHONE = "(width < 768px)";
 
 /** Pages where the bar is not shown (path without the language prefix). */
@@ -32,23 +29,6 @@ const NO_AUTH_BAR = [
 ];
 
 const pageHasAuthBar = (path: string) => !NO_AUTH_BAR.some((re) => re.test(path));
-
-function dismissedRecently(): boolean {
-  try {
-    const at = Date.parse(window.localStorage.getItem(DISMISSED_KEY) ?? "");
-    return Number.isFinite(at) && Date.now() - at < HIDE_DAYS * 24 * 60 * 60 * 1000;
-  } catch {
-    return false;
-  }
-}
-
-function remember() {
-  try {
-    window.localStorage.setItem(DISMISSED_KEY, new Date().toISOString());
-  } catch {
-    // Storage blocked: the bar simply comes back on the next page load.
-  }
-}
 
 /** A phone-sized screen, outside Telegram; false on the server and until known. */
 function usePhoneOutsideTelegram() {
@@ -95,12 +75,9 @@ export function GuestAuthBar() {
   const path = stripLang(location.pathname);
   const phone = usePhoneOutsideTelegram();
   const typing = useTyping();
-  const [dismissed, setDismissed] = useState(true);
   const barRef = useRef<HTMLElement>(null);
 
-  useEffect(() => setDismissed(dismissedRecently()), []);
-
-  const show = phone && !loading && !user && !dismissed && pageHasAuthBar(path);
+  const show = phone && !loading && !user && pageHasAuthBar(path);
   const visible = show && !typing;
 
   // The page ends above the card, and the other bottom cards sit over it
@@ -134,11 +111,6 @@ export function GuestAuthBar() {
   const a = t.appShell.authBar;
   // Back to this very page after signing in or up.
   const back = { redirect: `${location.pathname}${location.searchStr}` };
-  const close = () => {
-    remember();
-    setDismissed(true);
-    track("auth_bar_closed", { lang });
-  };
 
   return (
     <section
@@ -148,25 +120,14 @@ export function GuestAuthBar() {
       className="glass app-floating slide-up fixed z-40 rounded-[20px] p-3 md:hidden"
       style={{ bottom: "calc(12px + var(--safe-bottom))" }}
     >
-      <div className="flex items-start gap-2">
-        <p
-          id="auth-bar-title"
-          // In capitals by CSS: the text itself stays as written (screen readers read words).
-          className="min-w-0 flex-1 pl-1 pt-1.5 text-[14px] font-bold uppercase leading-snug tracking-[0.02em] text-foreground"
-        >
-          {a.title}
-        </p>
-        <button
-          type="button"
-          onClick={close}
-          aria-label={a.close}
-          title={a.close}
-          className="-mr-1 -mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <p
+        id="auth-bar-title"
+        // In capitals by CSS: the text itself stays as written (screen readers read words).
+        className="px-2 pt-1 text-center text-[14px] font-bold uppercase leading-snug tracking-[0.02em] text-foreground"
+      >
+        {a.title}
+      </p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
         <Link
           to={routeTo(lang, "/login")}
           search={back}

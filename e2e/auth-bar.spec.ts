@@ -15,7 +15,12 @@ test.describe("phone", () => {
   }) => {
     await open(page, "/partners");
     await expect(bar(page)).toBeVisible();
-    await expect(bar(page)).toContainText("Регистрация за 10 секунд");
+    await expect(bar(page)).toContainText("Твоё приключение начинается здесь");
+    // In capitals on screen, centred, and no ×: the card stays until the person signs in.
+    const title = bar(page).locator("#auth-bar-title");
+    await expect(title).toHaveCSS("text-transform", "uppercase");
+    await expect(title).toHaveCSS("text-align", "center");
+    await expect(bar(page).getByRole("button")).toHaveCount(0);
     // The page ends above the card: its bottom offset is the card's height and more.
     const card = await bar(page).boundingBox();
     const offset = await page.evaluate(() =>
@@ -40,13 +45,13 @@ test.describe("phone", () => {
 
   test("three languages", async ({ page }) => {
     await open(page, "/en");
-    await expect(bar(page)).toContainText("Sign up in 10 seconds");
+    await expect(bar(page)).toContainText("Your adventure starts here");
     await expect(bar(page).getByRole("link", { name: "Sign up" })).toHaveAttribute(
       "href",
       "/en/register?redirect=%2Fen",
     );
     await open(page, "/ky");
-    await expect(bar(page)).toContainText("10 секундада катталыңыз");
+    await expect(bar(page)).toContainText("Саякатың ушул жерден башталат");
     await expect(bar(page).getByRole("link", { name: "Кирүү" })).toHaveAttribute(
       "href",
       "/ky/login?redirect=%2Fky",
@@ -54,11 +59,8 @@ test.describe("phone", () => {
     await expect(bar(page).getByRole("link", { name: "Катталуу" })).toBeVisible();
   });
 
-  test("× hides it for days; the menu keeps a quiet line", async ({ page }) => {
-    await open(page, "/");
-    await bar(page).getByRole("button", { name: "Закрыть" }).click();
-    await expect(bar(page)).toHaveCount(0);
-    await open(page, "/contests");
+  test("where the card is not (a tour), the menu has the way in", async ({ page }) => {
+    await open(page, "/tours/burana-day");
     await expect(bar(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Открыть меню" }).click();
     const menuLink = page.locator("header nav").getByRole("link", {

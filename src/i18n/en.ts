@@ -81,8 +81,7 @@ export const en: Dict = {
       iosAdd: "Tap «Add»",
     },
     authBar: {
-      title: "Sign up in 10 seconds",
-      close: "Close",
+      title: "Your adventure starts here",
       menu: "Sign in or sign up",
     },
     update: {
