@@ -66,6 +66,13 @@ export const ru = {
       iosAddToHome: "Выберите «На экран „Домой“»",
       iosAdd: "Нажмите «Добавить»",
     },
+    /** Guests on a phone: the card at the bottom (GuestAuthBar). */
+    authBar: {
+      title: "Войдите — заявки и любимые туры будут под рукой",
+      close: "Закрыть",
+      /** The burger menu's line instead of the big «Войти». */
+      menu: "Войти или зарегистрироваться",
+    },
     update: {
       text: "Доступно обновление",
       button: "Обновить",

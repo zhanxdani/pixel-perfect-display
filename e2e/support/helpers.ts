@@ -116,7 +116,7 @@ export async function sendBooking(page: Page, { name, phone }: { name: string; p
     .first()
     .click();
   await dialog.getByRole("button", { name: "Отправить заявку" }).click();
-  await expect(dialog.getByText("Заявка отправлена!")).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Заявка отправлена" })).toBeVisible();
 }
 
 /** Who «signs in with Google» next in the local stand-in (`cancel: true` — the user cancels). */

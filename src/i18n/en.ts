@@ -79,6 +79,11 @@ export const en: Dict = {
       iosAddToHome: "Choose «Add to Home Screen»",
       iosAdd: "Tap «Add»",
     },
+    authBar: {
+      title: "Sign in to keep your requests and favourite tours at hand",
+      close: "Close",
+      menu: "Sign in or sign up",
+    },
     update: {
       text: "An update is available",
       button: "Update",

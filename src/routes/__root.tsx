@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import manropeCyrillic from "@/assets/fonts/manrope-cyrillic.woff2?url";
 import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { AppTabBar } from "@/components/app-shell/AppTabBar";
+import { GuestAuthBar } from "@/components/app-shell/GuestAuthBar";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -254,6 +255,7 @@ function RootComponent() {
           <SiteFooter />
         </div>
         <AppTabBar />
+        <GuestAuthBar />
         <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />

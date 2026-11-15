@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   LayoutDashboard,
+  LogIn,
   LogOut,
   Menu,
   Shield,
@@ -312,11 +313,14 @@ export function SiteHeader() {
             <Link to={routeTo(lang, "/esim")} className={cn(serviceButtonClass, "mt-3")}>
               {t.extra.esim}
             </Link>
+            {/* Signing in is the card at the bottom (GuestAuthBar); here a quiet line for
+                when it is closed (docs/app-shell.md, «Баннер входа»). */}
             <Link
               to={routeTo(lang, "/login")}
-              className="mt-2 inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
+              className="mt-3 inline-flex h-11 items-center gap-2 self-start text-[15px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
             >
-              {t.nav.login}
+              <LogIn className="h-[18px] w-[18px]" aria-hidden />
+              {t.appShell.authBar.menu}
             </Link>
           </nav>
         </div>
