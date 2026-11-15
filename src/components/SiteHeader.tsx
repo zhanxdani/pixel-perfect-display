@@ -309,7 +309,13 @@ export function SiteHeader() {
                   {"contests" in link && contestLive ? <LiveDot /> : null}
                 </Link>
               ))}
-            {/* eSIM Travel above «Войти» (docs/extra.md); Buy Tickets is hidden until it exists. */}
+            <Link
+              to={routeTo(lang, "/about")}
+              className="py-3 text-[17px] font-medium text-foreground transition-colors duration-150 hover:text-primary"
+            >
+              {t.nav.about}
+            </Link>
+            {/* «Купить eSIM» above «Войти» (docs/extra.md); Buy Tickets is hidden until it exists. */}
             <Link to={routeTo(lang, "/esim")} className={cn(serviceButtonClass, "mt-3")}>
               {t.extra.esim}
             </Link>

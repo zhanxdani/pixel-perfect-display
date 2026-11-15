@@ -26,6 +26,7 @@ export const en: Dict = {
     tours: "Tours",
     contests: "Contests",
     forOrganizers: "For tour operators",
+    about: "About us",
     login: "Sign in",
     register: "Sign up",
     openMenu: "Open menu",
@@ -2250,12 +2251,12 @@ export const en: Dict = {
   /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
   extra: {
     label: "EXTRA",
-    esim: "eSIM Travel",
+    esim: "Buy eSIM",
     tickets: "Buy Tickets",
     esimPage: {
-      title: "eSIM Travel",
+      title: "eSIM by TransitPay",
       lead: "Mobile internet for your trip: an eSIM for Kyrgyzstan and other countries — no SIM card, no roaming. Soon you will be able to pick a data plan here and get your eSIM right after buying it.",
-      seoTitle: "eSIM Travel — mobile internet for your trip | Tourricon",
+      seoTitle: "eSIM by TransitPay — mobile internet for your trip | Tourricon",
       seoDescription:
         "eSIM for travelling in Kyrgyzstan and around the world: pick a country and a data plan, pay and install it by QR code in minutes — no SIM card, no roaming.",
     },

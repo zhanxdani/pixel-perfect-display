@@ -13,6 +13,8 @@ export const ru = {
     tours: "Туры",
     contests: "Конкурсы",
     forOrganizers: "Организаторам",
+    /** The phone menu (the burger): «О нас» under «Организаторам». */
+    about: "О нас",
     login: "Войти",
     register: "Регистрация",
     openMenu: "Открыть меню",
@@ -4487,12 +4489,12 @@ export const ru = {
   /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
   extra: {
     label: "EXTRA",
-    esim: "eSIM Travel",
+    esim: "Купить eSIM",
     tickets: "Buy Tickets",
     esimPage: {
-      title: "eSIM Travel",
+      title: "eSIM от TransitPay",
       lead: "Мобильный интернет в поездке: eSIM для Кыргызстана и других стран — без сим-карты и роуминга. Скоро здесь можно будет выбрать пакет и получить eSIM сразу после покупки.",
-      seoTitle: "eSIM Travel — интернет в поездке | Tourricon",
+      seoTitle: "eSIM от TransitPay — интернет в поездке | Tourricon",
       seoDescription:
         "eSIM для путешествий по Кыргызстану и миру: выберите страну и пакет, оплатите и установите по QR-коду за пару минут — без сим-карты и роуминга.",
     },

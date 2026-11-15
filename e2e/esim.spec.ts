@@ -54,7 +54,7 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
 
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {
   await open(page, "/esim");
-  await expect(page.getByRole("heading", { level: 1, name: "eSIM Travel" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "eSIM от TransitPay" })).toBeVisible();
   // By continents, Asia first; packages for several countries have their own tab.
   const tabs = page.getByRole("tablist", { name: "Части света" });
   await expect(tabs.getByRole("tab")).toHaveText([/^Азия\s*1$/, /^Несколько стран\s*1$/]);
