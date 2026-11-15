@@ -37,11 +37,11 @@ test.describe("Kyrgyz site", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ky");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Кыргызстан боюнча турлар");
     await expect(page.getByRole("button", { name: "Турларды көрүү" })).toBeVisible();
-    // Hero categories: Kyrgyz names from names.ky (get_hero_data('ky')).
+    // The categories' stories: Kyrgyz names from names.ky (get_hero_data('ky')).
     await expect(
       page
-        .getByRole("group", { name: "Турлардын категориялары", exact: true })
-        .getByRole("button", { name: /Тоо турлары/ }),
+        .getByRole("navigation", { name: "Турлардын категориялары", exact: true })
+        .getByRole("link", { name: /^Тоо турлары,/ }),
     ).toBeVisible();
 
     // Blocks and tabs in Kyrgyz; the carousel keeps the section's full Kyrgyz title.
@@ -105,7 +105,9 @@ test.describe("Kyrgyz site", () => {
     await pickLanguage(page, KG);
     await expect(languageButton(page)).toHaveText("KG");
     await expect(page).toHaveURL(/\/ky\/tours\?sort=rating$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Кыргызстан боюнча турлар");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Кыргызстан боюнча жана чет өлкөгө турлар",
+    );
     await expect(page.getByLabel("Иреттөө")).toHaveValue("rating");
 
     // Kyrgyz → English directly, then back to Russian.
@@ -240,5 +242,62 @@ test.describe("traveller's cabinet in Kyrgyz, phone", () => {
     for (const name of ["Русский", "English"]) {
       await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
     }
+  });
+});
+
+// docs/i18n.md, «Запомненный язык»: the language last read is a cookie, and
+// an address without a language opens in it.
+test.describe("the remembered language", () => {
+  test("an address without a language opens in Kyrgyz after Kyrgyz pages; «Русский» brings Russian back", async ({
+    page,
+  }) => {
+    await noUnsplash(page);
+    // Nothing remembered: the address as it is.
+    await open(page, "/tours");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+
+    await open(page, "/ky");
+    const cookies = await page.context().cookies();
+    expect(cookies.find((c) => c.name === "tourricon_lang")?.value).toBe("ky");
+
+    // A link from a letter, a friend or the app's icon: the server answers with the Kyrgyz page.
+    const answer = await page.request.get("/tours?sort=new", { maxRedirects: 0 });
+    expect(answer.status()).toBe(307);
+    expect(answer.headers()["location"]).toMatch(/\/ky\/tours\?sort=new$/);
+    await open(page, "/tours?sort=new#top");
+    await expect(page).toHaveURL(/\/ky\/tours\?sort=new#top$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ky");
+    await open(page, "/?source=pwa");
+    await expect(page).toHaveURL(/\/ky\?source=pwa$/);
+
+    // Pages without translations stay where they are.
+    await open(page, "/no-such-page");
+    await expect(page).toHaveURL(/:\/\/[^/]+\/no-such-page$/);
+
+    // The person chooses Russian: it is remembered before the page changes.
+    await open(page, "/ky/tours");
+    await pickLanguage(page, "Русский");
+    await expect(page).toHaveURL(/:\/\/[^/]+\/tours$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+    await open(page, "/about");
+    await expect(page).toHaveURL(/:\/\/[^/]+\/about$/);
+  });
+
+  test("a link inside the site from the Russian-only cabinet comes back in Kyrgyz", async ({
+    page,
+  }) => {
+    await noUnsplash(page);
+    await signIn(page, "altyn@e2e.kg");
+    await open(page, "/ky/tours");
+    await open(page, "/organizer");
+    await expect(page).toHaveURL(/:\/\/[^/]+\/organizer$/);
+    // The logo leads to «/»: the router takes it to the Kyrgyz home page without a page load.
+    await page
+      .locator("header")
+      .getByRole("link", { name: "Tourricon", exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/ky$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ky");
   });
 });

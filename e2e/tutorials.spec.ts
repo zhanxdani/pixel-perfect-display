@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Page } from "@playwright/test";
-import { open, pickLanguage, rpcAs, signIn, sql } from "./support/helpers";
+import { forgetLanguage, open, pickLanguage, rpcAs, signIn, sql } from "./support/helpers";
 
 // The video guides (docs/tutorials.md): the skeleton page in three languages,
 // the admin filling a guide with a video and a poster, the page playing it,
@@ -243,6 +243,8 @@ test.describe("Video guides", () => {
     await expect(rows).toHaveCount(6);
     await expect.poll(files).toBe(before - 1);
 
+    // Russian again after /en/tutorials above (docs/i18n.md, «Запомненный язык»).
+    await forgetLanguage(page);
     await open(page, "/tutorials");
     await expect(page.getByRole("heading", { level: 3 })).toHaveCount(5);
     await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText(

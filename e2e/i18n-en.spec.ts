@@ -25,11 +25,11 @@ test.describe("English site", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tours in Kyrgyzstan");
     await expect(page.getByRole("button", { name: "Browse tours" })).toBeVisible();
-    // The hero's categories come in English from get_hero_data('en').
+    // The categories' stories under the hero come in English from get_hero_data('en').
     await expect(
       page
-        .getByRole("group", { name: "Tour categories", exact: true })
-        .getByRole("button", { name: /Mountain tours/ }),
+        .getByRole("navigation", { name: "Tour categories", exact: true })
+        .getByRole("link", { name: /^Mountain tours,/ }),
     ).toBeVisible();
 
     // Blocks and tabs in English; the carousel keeps the section's full title from get_home_feed('en').
@@ -97,7 +97,9 @@ test.describe("English site", () => {
     await open(page, "/tours?sort=rating");
     await pickLanguage(page, "English");
     await expect(page).toHaveURL(/\/en\/tours\?sort=rating$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tours in Kyrgyzstan");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Tours in Kyrgyzstan and abroad",
+    );
     await expect(page.getByLabel("Sort by")).toHaveValue("rating");
 
     await pickLanguage(page, "Русский");
@@ -173,13 +175,11 @@ test.describe("English site", () => {
   test("hero categories open the English catalog", async ({ page }) => {
     await noUnsplash(page);
     await open(page, "/en");
-    const row = page.getByRole("group", { name: "Tour categories", exact: true });
-    const lakes = row.getByRole("button", { name: /Lakes/ });
-    // The row stops under the mouse; the first tap shows the photo, the button opens the catalog.
-    await row.hover();
-    await lakes.click();
-    await expect(page.getByRole("link", { name: /^Lakes · \d+ tours?$/ })).toBeVisible();
-    await page.getByRole("link", { name: "Browse tours: Lakes" }).click();
+    // A category's story opens the English catalog with it (docs/living-home.md).
+    await page
+      .getByRole("navigation", { name: "Tour categories", exact: true })
+      .getByRole("link", { name: /^Lakes, \d+ tours?/ })
+      .click();
     await expect(page).toHaveURL(/\/en\/tours\?category=82b6b7c4-a376-48a7-a066-45b8c9b20e9b$/);
     await expect(page.locator(CARDS).first()).toBeVisible();
   });

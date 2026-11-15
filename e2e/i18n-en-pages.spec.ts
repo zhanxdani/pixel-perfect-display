@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { completeProfileSql, open, signIn, sql, pickLanguage } from "./support/helpers";
+import {
+  completeProfileSql,
+  forgetLanguage,
+  open,
+  signIn,
+  sql,
+  pickLanguage,
+} from "./support/helpers";
 
 // The English site, second step (docs/i18n.md): tour and organizer pages,
 // booking and sign-in in English.
@@ -55,6 +62,8 @@ test.describe("English pages", () => {
     await expect(page.getByText("Shown in the original language (Russian)")).toBeVisible();
 
     // The same tour in Russian: no notes.
+    // Someone who reads Russian (docs/i18n.md, «Запомненный язык»).
+    await forgetLanguage(page);
     await open(page, "/tours/burana-day");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Башня Бурана за один день");
     await expect(page.getByText("Automatically translated")).toHaveCount(0);
@@ -109,6 +118,7 @@ test.describe("English pages", () => {
     await expect(page.getByRole("heading", { name: "Reviews of their tours" })).toBeVisible();
     await expect(page.getByText("Review in Russian").first()).toBeVisible();
 
+    await forgetLanguage(page);
     await open(page, "/organizers/ala-too-trek");
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     await expect(page.getByText("Туристическая компания")).toBeVisible();
