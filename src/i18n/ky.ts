@@ -1390,7 +1390,7 @@ export const ky: Dict = {
         switchHint: "Карточканы басыңыз — төмөнкү меню да алмашат",
         pending: "Жооп күтүүдө: {count}",
         upcoming: "Алдыдагы сапарлар: {count}",
-        noBookings: "Азырынча өтүнмө жок",
+        noBookings: "Активдүү өтүнмө жок",
         newRequests: "Жаңы өтүнмөлөр: {count}",
         toursOnSite: "Сайттагы турлар: {count}",
         becomeTitle: "Уюштуруучу болуу",

@@ -1385,7 +1385,7 @@ export const en: Dict = {
         switchHint: "Tap a card — the bottom menu switches too",
         pending: "Awaiting reply: {count}",
         upcoming: "Trips ahead: {count}",
-        noBookings: "No requests yet",
+        noBookings: "No active requests",
         newRequests: "New requests: {count}",
         toursOnSite: "Tours on the site: {count}",
         becomeTitle: "Become a tour operator",

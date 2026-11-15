@@ -1599,7 +1599,7 @@ export const ru = {
         switchHint: "Нажмите на карточку — нижнее меню переключится",
         pending: "Ждут ответа: {count}",
         upcoming: "Поездок впереди: {count}",
-        noBookings: "Пока нет заявок",
+        noBookings: "Нет активных заявок",
         newRequests: "Новых заявок: {count}",
         toursOnSite: "Туров на сайте: {count}",
         becomeTitle: "Стать организатором",
