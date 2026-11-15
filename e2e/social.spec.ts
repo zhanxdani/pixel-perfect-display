@@ -425,14 +425,14 @@ test("Telegram: a friend request reaches the bot from its own queue", async () =
     method: string;
     chat_id?: number;
     text?: string;
-    reply_markup?: { inline_keyboard?: { url?: string }[][] };
+    reply_markup?: { inline_keyboard?: { url?: string; web_app?: { url: string } }[][] };
   };
   const calls = ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram;
   const sent = calls.find((c) => c.method === "sendMessage" && c.chat_id === CHAT);
   expect(sent?.text).toContain("Заявка в друзья");
   expect(sent?.text).toContain(A.name);
-  expect(sent?.reply_markup?.inline_keyboard?.[0]?.[0]?.url).toMatch(
-    /\/account\/friends\?tab=friends$/,
-  );
+  // A link on an http site, the Mini App (web_app) on https (appButton).
+  const button = sent?.reply_markup?.inline_keyboard?.[0]?.[0];
+  expect(button?.url ?? button?.web_app?.url).toMatch(/\/account\/friends\?tab=friends$/);
   expect(state()).toBe("sent");
 });
