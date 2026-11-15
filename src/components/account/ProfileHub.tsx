@@ -271,7 +271,11 @@ function SideCard({
   const body: ReactNode = (
     <>
       {badge > 0 ? (
-        <span className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+        // The number is in the card's own lines too («Новых заявок: 3»): the name starts with the side.
+        <span
+          aria-hidden
+          className="absolute right-3 top-3 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground"
+        >
           {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
