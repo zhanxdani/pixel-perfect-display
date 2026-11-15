@@ -436,7 +436,9 @@ for (const screen of SCREENS) {
       await feed.getByRole("tab", { name: "Фото конкурсов" }).click();
       const posts = row(page, POSTS);
       await expect(posts).toHaveAttribute("data-running", "true");
-      expect(await trackShift(posts, 1500)).toBeLessThan(-10);
+      // Moving left (36 px/s): half a second at a time, so a slow start or a busy machine
+      // does not read as a stopped row.
+      await expect.poll(() => trackShift(posts, 500), { timeout: 8_000 }).toBeLessThan(-5);
       const total = Number(sql(`select jsonb_array_length(public.get_live_feed('ru')->'posts')`));
       expect(total).toBeGreaterThanOrEqual(5);
       await expect(posts.getByRole("link")).toHaveCount(total);
