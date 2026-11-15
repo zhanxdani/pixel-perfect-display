@@ -11,6 +11,7 @@ import {
   hasTranslatedPage,
   isRussianOnly,
   localePath,
+  rememberLang,
   SITE_LANGS,
   stripLang,
   useLang,
@@ -33,8 +34,9 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
  * with its query string and anchor. Every public page and the traveller's
  * cabinet exist in all of them; a page that does not (an unknown address)
  * leads to that language's home page. Not shown in the Russian-only tour
- * operator's cabinet and admin panel. Signed-in people get the choice saved
- * as their site language (profiles.preferred_language).
+ * operator's cabinet and admin panel. The choice is remembered (a cookie, for
+ * addresses without a language); signed-in people also get it saved as their
+ * site language (profiles.preferred_language).
  */
 export function LanguageSwitch({
   inverted = false,
@@ -58,9 +60,12 @@ export function LanguageSwitch({
       : localePath(target, "/");
   };
 
-  // Signed in: save the choice first (a full page load would cancel the request),
-  // but never wait for it longer than a moment.
+  // The choice is remembered before the page changes (docs/i18n.md, «Запомненный
+  // язык»): Russian too, or the remembered language would take the person back.
+  // Signed in: also saved to the profile first (a full page load would cancel
+  // the request), but never waited for longer than a moment.
   const go = (e: MouseEvent<HTMLAnchorElement>, target: SiteLang) => {
+    rememberLang(target);
     if (!user || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     const to = e.currentTarget.href;

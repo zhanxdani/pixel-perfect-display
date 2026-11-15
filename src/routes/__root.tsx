@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
+  redirect,
   useRouter,
   useRouterState,
   HeadContent,
@@ -18,9 +19,13 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
   dictionary,
+  hasTranslatedPage,
   isHomePath,
   langFromPath,
+  rememberedLangPath,
+  rememberLang,
   routeTo,
+  stripLang,
   useLang,
   useT,
   type SiteLang,
@@ -34,6 +39,7 @@ import { startPwa } from "@/lib/pwa";
 import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
+import { rememberedLang } from "@/lib/langMemory";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
 
@@ -70,6 +76,17 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // An address without a language for a person who reads Kyrgyz or English:
+  // the same page in that language (docs/i18n.md, «Запомненный язык»). On
+  // the server for a page load, in the browser for a link inside the site.
+  beforeLoad: ({ location }) => {
+    const to = rememberedLangPath(location.pathname, rememberedLang());
+    if (!to) return;
+    throw redirect({
+      href: `${to}${location.searchStr}${location.hash ? `#${location.hash}` : ""}`,
+      replace: true,
+    });
+  },
   // Defaults in the page's language; every page sets its own. Only the root
   // matched: an unknown address — the 404 texts and noindex (docs/seo.md).
   head: ({ matches }) => {
@@ -197,6 +214,11 @@ function RootComponent() {
   const t = useT();
   // Analytics: each navigation is a new page view (src/lib/analytics.ts).
   useEffect(() => startPageView(pathname), [pathname]);
+  // The language this page is read in, for the next address without one
+  // (docs/i18n.md, «Запомненный язык»). Not on the Russian-only pages.
+  useEffect(() => {
+    if (hasTranslatedPage(stripLang(pathname))) rememberLang(langFromPath(pathname));
+  }, [pathname]);
   // Service worker, update checks, installed-mode analytics (src/lib/pwa.ts).
   useEffect(() => startPwa(), []);
   // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).

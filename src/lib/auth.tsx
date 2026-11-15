@@ -3,7 +3,7 @@ import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
-import { routeTo } from "@/i18n";
+import { localePath, routeTo } from "@/i18n";
 import { isMiniApp, miniAppMarkSignedOut, miniAppRememberOwner, miniAppSession } from "@/lib/tma";
 
 export type UserRole = "tourist" | "organizer" | "admin";
@@ -148,11 +148,12 @@ export function emailRedirectUrl(path: string) {
   return `${window.location.origin}${path}`;
 }
 
-export async function resendConfirmation(email: string) {
+/** The confirmation link opens the sign-in page in the language of the page it was asked on. */
+export async function resendConfirmation(email: string, lang: SiteLang = "ru") {
   return supabase.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: emailRedirectUrl("/login") },
+    options: { emailRedirectTo: emailRedirectUrl(localePath(lang, "/login")) },
   });
 }
 

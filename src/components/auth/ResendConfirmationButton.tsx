@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authErrorMessage } from "@/components/auth/AuthForm";
-import { useT } from "@/i18n";
+import { useLang, useT } from "@/i18n";
 import { resendConfirmation } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ export function ResendConfirmationButton({
   className?: string;
 }) {
   const dict = useT();
+  const lang = useLang();
   const resendLabel = label ?? dict.auth.checkEmail.resend;
   const resentLabel = sentLabel ?? dict.auth.checkEmail.resent;
   const [cooldown, setCooldown] = useState(initialCooldown);
@@ -37,7 +38,7 @@ export function ResendConfirmationButton({
   const onClick = async () => {
     setLoading(true);
     setMessage(null);
-    const { error } = await resendConfirmation(email);
+    const { error } = await resendConfirmation(email, lang);
     setLoading(false);
     if (error) {
       setMessage({ tone: "error", text: authErrorMessage(error, dict) });

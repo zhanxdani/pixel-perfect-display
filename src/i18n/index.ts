@@ -102,6 +102,50 @@ export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) =>
 /** The tour operator's cabinet and the admin panel are in Russian only: no language switch there. */
 export const isRussianOnly = (path: string) => /^\/(organizer|admin)(\/|$)/.test(path);
 
+/* ---------------- The remembered language ---------------- */
+
+/**
+ * The language the person last read the site's pages in (docs/i18n.md,
+ * «Запомненный язык»): a cookie, so the server knows it too. An address
+ * without a language — the installed app's icon, a link from a letter or a
+ * friend, the logo in the Russian-only tour operator's cabinet, the browser's
+ * «Назад» to the page before a switch — then opens in that language instead
+ * of Russian. Robots carry no cookies: they see every address as it is.
+ */
+export const LANG_COOKIE = "tourricon_lang";
+const LANG_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** The remembered language in a Cookie header (or document.cookie); null — none. */
+export function langFromCookie(cookies: string | null | undefined): SiteLang | null {
+  const m = new RegExp(`(?:^|;\\s*)${LANG_COOKIE}=([^;]*)`).exec(cookies ?? "");
+  const value = m?.[1]?.trim();
+  return isSiteLang(value) ? value : null;
+}
+
+/** Remembers the language (in the browser). Nothing when cookies are off. */
+export function rememberLang(lang: SiteLang) {
+  if (typeof document === "undefined") return;
+  try {
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${LANG_COOKIE}=${lang}; Path=/; Max-Age=${LANG_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+  } catch {
+    // Cookies blocked: the language simply is not remembered.
+  }
+}
+
+/**
+ * Where an address without a language goes for a person who reads another
+ * one: the same page under that language's prefix. null — the address stays:
+ * Russian is remembered (or nothing), the address has a language already, or
+ * the page has no translations (the tour operator's cabinet, the admin panel,
+ * the sign-in return pages, an unknown address).
+ */
+export function rememberedLangPath(pathname: string, remembered: SiteLang | null): string | null {
+  if (!remembered || remembered === "ru") return null;
+  if (langFromPath(pathname) !== "ru" || !hasTranslatedPage(pathname)) return null;
+  return localePath(remembered, pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
+}
+
 /**
  * A reference name (region, place, category) in a language: name_en for
  * English, names.ky for Kyrgyz, the Russian name when there is none.
