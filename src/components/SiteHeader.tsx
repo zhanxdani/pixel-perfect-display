@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  CardSim,
   Check,
   ChevronDown,
   LayoutDashboard,
@@ -315,8 +316,13 @@ export function SiteHeader() {
             >
               {t.nav.about}
             </Link>
-            {/* «Купить eSIM» above «Войти» (docs/extra.md); Buy Tickets is hidden until it exists. */}
-            <Link to={routeTo(lang, "/esim")} className={cn(serviceButtonClass, "mt-3")}>
+            {/* «Купить eSIM» (docs/extra.md): a row like the others, in the brand colour with
+                its icon, as «Войти» below. Buy Tickets is hidden until it exists. */}
+            <Link
+              to={routeTo(lang, "/esim")}
+              className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
+            >
+              <CardSim className="h-5 w-5" aria-hidden />
               {t.extra.esim}
             </Link>
             {/* Signing in is the card at the bottom (GuestAuthBar); here a quiet line for
@@ -458,10 +464,6 @@ function UserMenu({
     </DropdownMenu>
   );
 }
-
-/** eSIM Travel in the phone menu: the look of «Войти». */
-const serviceButtonClass =
-  "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-[12px] bg-primary px-3 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
 
 /** «Сервисы» in the header (docs/extra.md): opens eSIM Travel. */
 function ServicesMenu({ transparent }: { transparent: boolean }) {

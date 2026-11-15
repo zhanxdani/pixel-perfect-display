@@ -151,7 +151,8 @@ export function GuestAuthBar() {
       <div className="flex items-start gap-2">
         <p
           id="auth-bar-title"
-          className="min-w-0 flex-1 pl-1 pt-1 text-[14px] font-semibold leading-snug text-foreground"
+          // In capitals by CSS: the text itself stays as written (screen readers read words).
+          className="min-w-0 flex-1 pl-1 pt-1.5 text-[14px] font-bold uppercase leading-snug tracking-[0.02em] text-foreground"
         >
           {a.title}
         </p>
