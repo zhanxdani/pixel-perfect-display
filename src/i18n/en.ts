@@ -80,7 +80,7 @@ export const en: Dict = {
       iosAdd: "Tap «Add»",
     },
     authBar: {
-      title: "Sign in to keep your requests and favourite tours at hand",
+      title: "Sign up in 10 seconds",
       close: "Close",
       menu: "Sign in or sign up",
     },

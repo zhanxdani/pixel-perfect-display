@@ -15,7 +15,7 @@ test.describe("phone", () => {
   }) => {
     await open(page, "/partners");
     await expect(bar(page)).toBeVisible();
-    await expect(bar(page)).toContainText("Войдите — заявки и любимые туры будут под рукой");
+    await expect(bar(page)).toContainText("Регистрация за 10 секунд");
     // The page ends above the card: its bottom offset is the card's height and more.
     const card = await bar(page).boundingBox();
     const offset = await page.evaluate(() =>
@@ -40,15 +40,13 @@ test.describe("phone", () => {
 
   test("three languages", async ({ page }) => {
     await open(page, "/en");
-    await expect(bar(page)).toContainText(
-      "Sign in to keep your requests and favourite tours at hand",
-    );
+    await expect(bar(page)).toContainText("Sign up in 10 seconds");
     await expect(bar(page).getByRole("link", { name: "Sign up" })).toHaveAttribute(
       "href",
       "/en/register?redirect=%2Fen",
     );
     await open(page, "/ky");
-    await expect(bar(page)).toContainText("Кириңиз");
+    await expect(bar(page)).toContainText("10 секундада катталыңыз");
     await expect(bar(page).getByRole("link", { name: "Кирүү" })).toHaveAttribute(
       "href",
       "/ky/login?redirect=%2Fky",

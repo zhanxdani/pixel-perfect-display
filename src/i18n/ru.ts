@@ -68,7 +68,7 @@ export const ru = {
     },
     /** Guests on a phone: the card at the bottom (GuestAuthBar). */
     authBar: {
-      title: "Войдите — заявки и любимые туры будут под рукой",
+      title: "Регистрация за 10 секунд",
       close: "Закрыть",
       /** The burger menu's line instead of the big «Войти». */
       menu: "Войти или зарегистрироваться",
