@@ -17,7 +17,9 @@ type Call = {
   method: string;
   chat_id?: number;
   text?: string;
-  reply_markup?: { inline_keyboard?: { text: string; url?: string }[][] };
+  reply_markup?: {
+    inline_keyboard?: { text: string; url?: string; web_app?: { url: string } }[][];
+  };
 };
 const telegramCalls = async () =>
   ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram;
@@ -130,9 +132,9 @@ test("a moderator edits the tour but the price; it stays published; the organize
     "В туре «Поход к водопаду Кегеты» изменено: название, вид тура. Цена не менялась.",
   );
   expect(message?.text).toContain("Комментарий модератора: Это горный тур, а не поход.");
-  expect(message?.reply_markup?.inline_keyboard?.[0]?.[0]?.url).toMatch(
-    new RegExp(`/organizer/tours/${TOUR}/edit$`),
-  );
+  // A link on an http site, the Mini App (web_app) on https (appButton, docs/telegram-mini-app.md).
+  const button = message?.reply_markup?.inline_keyboard?.[0]?.[0];
+  expect(button?.url ?? button?.web_app?.url).toMatch(new RegExp(`/organizer/tours/${TOUR}/edit$`));
 
   // The tour's admin page: the latest edit, not seen yet.
   await page.getByRole("link", { name: "К туру" }).click();

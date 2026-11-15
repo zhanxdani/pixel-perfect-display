@@ -362,6 +362,14 @@
     --tabbar-offset: calc(64px + var(--tabbar-gap) + 12px + var(--safe-bottom));
   }
 }
+/* Guests on a phone: the «Войти / Регистрация» card at the bottom
+   (GuestAuthBar, docs/app-shell.md) takes the bar's place: its measured height,
+   12px to the edge, 12px of air. */
+@media (width < 768px) {
+  html.has-authbar {
+    --tabbar-offset: calc(var(--authbar-height, 104px) + 24px + var(--safe-bottom));
+  }
+}
 body {
   padding-bottom: var(--tabbar-offset);
 }

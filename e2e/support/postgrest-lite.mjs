@@ -672,8 +672,9 @@ async function rpc(tx, fn, method, url, body, pref) {
     });
   }
   let args = {};
-  if (method === "GET") for (const [k, v] of url.searchParams) args[k] = v;
-  else if (body) args = JSON.parse(body);
+  if (method === "GET") {
+    for (const [k, v] of url.searchParams) if (!RESERVED.has(k)) args[k] = v;
+  } else if (body) args = JSON.parse(body);
   // The signature whose named arguments cover the call.
   const sig =
     sigs.find((s) => Object.keys(args).every((k) => s.args.some((a) => a.name === k))) ?? sigs[0];
@@ -698,9 +699,19 @@ async function rpc(tx, fn, method, url, body, pref) {
   }
   const call = `public.${ident(fn)}(${parts.join(", ")})`;
   if (sig.composite) {
-    const rows = await tx.unsafe(`SELECT * FROM ${call}`, params).catch((e) => {
-      throw pgError(e);
-    });
+    // A set of rows takes ?order=, ?limit= and ?offset= as a table does
+    // (PostgREST applies them to the function's result).
+    const order = orderSql(url.searchParams.get("order"), (c) => `r.${ident(c)}`);
+    const limit = url.searchParams.get("limit");
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    const rows = await tx
+      .unsafe(
+        `SELECT * FROM ${call} r${order}${limit ? ` LIMIT ${Number(limit)}` : ""}${offset ? ` OFFSET ${offset}` : ""}`,
+        params,
+      )
+      .catch((e) => {
+        throw pgError(e);
+      });
     const list = rows.map((r) => ({ ...r }));
     const headers = {};
     if (pref.count === "exact")

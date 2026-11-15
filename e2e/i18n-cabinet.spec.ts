@@ -179,7 +179,7 @@ test.describe("Translations in the cabinet", () => {
       .click();
     await expect(dialog.locator("#bk-date")).toContainText(/\d{4}-ж\., \d{1,2}-/);
     await dialog.getByRole("button", { name: "Өтүнмө жөнөтүү" }).click();
-    await expect(dialog.getByText("Өтүнмө жөнөтүлдү!")).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Өтүнмө жөнөтүлдү" })).toBeVisible();
     expect(sql(`select language from public.bookings where tour_id = '${KARAKOL}'`)).toBe("ky");
     await signOut(page);
 
@@ -213,7 +213,7 @@ test.describe("Translations in the cabinet", () => {
       .first()
       .click();
     await dialog.getByRole("button", { name: "Send request" }).click();
-    await expect(dialog.getByText("Request sent!")).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Request sent" })).toBeVisible();
     expect(sql(`select language from public.bookings where tour_id = '${KARAKOL}'`)).toBe("en");
     await signOut(page);
 

@@ -6,6 +6,11 @@ import { completeProfile, open, signIn, signOut, sql } from "./support/helpers";
 // a tour from the moderation queue.
 test("catalog → booking → organizer accepts → contacts → moderation", async ({ page }) => {
   const tourUrl = "/tours/ala-archa-hike";
+  // Aigul as in the seed, whatever ran before (i18n-en-pages completes her profile):
+  // the booking first asks her to tell about herself.
+  sql(`update public.profiles set profile_completed_at = null, last_name = null, username = null,
+         avatar_url = null
+       where id = (select id from auth.users where email = 'aigul@e2e.kg')`);
 
   await test.step("a guest finds the tour and is asked to sign in to book", async () => {
     await open(page, "/tours");

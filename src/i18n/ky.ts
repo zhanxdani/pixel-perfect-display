@@ -27,6 +27,7 @@ export const ky: Dict = {
     tours: "Турлар",
     contests: "Сынактар",
     forOrganizers: "Уюштуруучуларга",
+    about: "Биз жөнүндө",
     login: "Кирүү",
     register: "Катталуу",
     openMenu: "Менюну ачуу",
@@ -79,6 +80,10 @@ export const ky: Dict = {
       iosShare: "«Поделиться» (Бөлүшүү) баскычын басыңыз",
       iosAddToHome: "«На экран „Домой“» дегенди тандаңыз",
       iosAdd: "«Добавить» баскычын басыңыз",
+    },
+    authBar: {
+      title: "Саякатың ушул жерден башталат",
+      menu: "Кирүү же катталуу",
     },
     update: {
       text: "Жаңы версия бар",
@@ -2281,12 +2286,12 @@ export const ky: Dict = {
   /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */
   extra: {
     label: "EXTRA",
-    esim: "eSIM Travel",
+    esim: "eSIM сатып алуу",
     tickets: "Buy Tickets",
     esimPage: {
-      title: "eSIM Travel",
+      title: "TransitPay'ден eSIM",
       lead: "Саякатта мобилдик интернет: Кыргызстан жана башка өлкөлөр үчүн eSIM — SIM-картасыз жана роумингсиз. Жакында бул жерден пакет тандап, сатып алгандан кийин дароо eSIM ала аласыз.",
-      seoTitle: "eSIM Travel — саякатта интернет | Tourricon",
+      seoTitle: "TransitPay'ден eSIM — саякатта интернет | Tourricon",
       seoDescription:
         "Кыргызстан жана дүйнө боюнча саякат үчүн eSIM: өлкөнү жана пакетти тандап, төлөп, QR-код менен бир нече мүнөттө орнотуңуз — SIM-картасыз жана роумингсиз.",
     },
