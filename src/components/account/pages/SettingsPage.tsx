@@ -43,9 +43,11 @@ export function SettingsPage() {
   const isOrganizer = !!profile?.organizer_id;
   const profilePage = accountPath(lang, "profile");
 
+  // Home first, then out: on a cabinet page the sign-in guard would otherwise
+  // send the person to /login before the home page.
   const onSignOut = async () => {
+    await navigate({ to: routeTo(lang, "/") });
     await signOut();
-    void navigate({ to: routeTo(lang, "/") });
   };
 
   return (

@@ -73,7 +73,9 @@ test.describe("phone", () => {
     page,
   }) => {
     await noInstallPrompt(page);
-    sql(`update public.profiles set active_mode = 'organizer' where id = 'e0000000-0000-0000-0000-000000000002'`);
+    sql(
+      `update public.profiles set active_mode = 'organizer' where id = 'e0000000-0000-0000-0000-000000000002'`,
+    );
     await signIn(page, "altyn@e2e.kg");
     await open(page, "/account");
     const sides = hub(page).getByRole("group", { name: "Режим аккаунта" });
@@ -95,7 +97,9 @@ test.describe("phone", () => {
     await expect(sides.locator('[aria-current="true"]')).toContainText("Путешественник");
     await expect(hub(page).getByRole("link", { name: /^Заявки и поездки/ })).toBeVisible();
     expect(
-      sql(`select active_mode from public.profiles where id = 'e0000000-0000-0000-0000-000000000002'`),
+      sql(
+        `select active_mode from public.profiles where id = 'e0000000-0000-0000-0000-000000000002'`,
+      ),
     ).toBe("tourist");
 
     await sides.getByRole("button", { name: /^Организатор/ }).click();
