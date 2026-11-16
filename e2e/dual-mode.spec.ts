@@ -20,11 +20,11 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
 
   await test.step("sign up as a traveller and confirm the email", async () => {
     await open(page, "/register");
-    await expect(page.getByText("С чего начнём?")).toBeVisible();
-    await expect(page.getByRole("radio", { name: /Хочу путешествовать/ })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    // No role cards before the form: a new account is a traveller, the
+    // organizer sign-up is one line under the form.
+    await expect(page.getByRole("heading", { name: "Создайте аккаунт" })).toBeVisible();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(page.getByTestId("register-role-switch")).toContainText("Проводите туры?");
     await page.getByLabel("Имя").fill(name);
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
@@ -153,4 +153,32 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
     // The organizer's own trip (the booking on Ala-Archa) is not among the tour's bookings.
     await expect(page.getByText("Поход в ущелье Ала-Арча")).toHaveCount(0);
   });
+});
+
+// The role is one line under the form, not two cards before it: «Регистрация
+// организатора» signs up into the organizer setup, «Обычная регистрация» goes back.
+test("the organizer sign-up is one line under the form", async ({ page }) => {
+  await open(page, "/register?redirect=%2Ftours");
+  const line = page.getByTestId("register-role-switch");
+  await page.getByLabel("Имя").fill("Нурбек");
+  await line.getByRole("link", { name: "Регистрация организатора" }).click();
+  await expect(page.getByRole("heading", { name: "Регистрация организатора" })).toBeVisible();
+  await expect(page).toHaveURL(/\/register\?(?=.*role=organizer)(?=.*redirect=%2Ftours)/);
+  // What was typed stays.
+  await expect(page.getByLabel("Имя")).toHaveValue("Нурбек");
+
+  await line.getByRole("link", { name: "Обычная регистрация" }).click();
+  await expect(page.getByRole("heading", { name: "Создайте аккаунт" })).toBeVisible();
+  await expect(page).not.toHaveURL(/role=/);
+  await line.getByRole("link", { name: "Регистрация организатора" }).click();
+
+  const email = uniqueEmail("org-line");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
+  await page.getByRole("checkbox").click();
+  await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  expect(
+    sql(`select raw_user_meta_data ->> 'initial_mode' from auth.users where email = '${email}'`),
+  ).toBe("organizer");
 });

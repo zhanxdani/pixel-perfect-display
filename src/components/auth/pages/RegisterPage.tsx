@@ -1,6 +1,10 @@
-/** Sign-up page (/register, /en/register). */
+/**
+ * Sign-up page (/register, /en/register). No role choice up front: a new
+ * account is a traveller, and «Стать организатором» is in the menu later.
+ * Links for organizers (`?role=organizer`) sign up straight into the setup.
+ */
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { Compass, MailCheck, MapPinned } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   AuthLayout,
@@ -19,30 +23,22 @@ import { WhatsAppButton } from "@/components/auth/WhatsAppSignIn";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { localePath, routeTo, useLang, useT, type Dict } from "@/i18n";
+import { localePath, routeTo, useLang, useT } from "@/i18n";
 import { cabinetPath, emailRedirectUrl, useAuth } from "@/lib/auth";
-import { cn } from "@/lib/utils";
 
 export type SignupRole = "tourist" | "organizer";
-
-const rolesFor = (
-  dict: Dict,
-): { value: SignupRole; icon: typeof Compass; title: string; text: string }[] => [
-  { value: "tourist", icon: Compass, ...dict.auth.register.tourist },
-  { value: "organizer", icon: MapPinned, ...dict.auth.register.organizer },
-];
 
 type Errors = Partial<Record<"name" | "email" | "password" | "terms", string>>;
 
 export function RegisterPage() {
   const dict = useT();
   const lang = useLang();
-  const roles = rolesFor(dict);
+  const t = dict.auth.register;
   const search = useSearch({ strict: false }) as { role?: SignupRole; redirect?: string };
   const navigate = useNavigate();
   const { user, profile, loading: authLoading } = useAuth();
 
-  const [role, setRole] = useState<SignupRole>(search.role ?? "tourist");
+  const role: SignupRole = search.role === "organizer" ? "organizer" : "tourist";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,10 +49,6 @@ export function RegisterPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   // Signing in with WhatsApp: its form decides where to go (the profile form for a new account).
   const [viaWhatsApp, setViaWhatsApp] = useState(false);
-
-  useEffect(() => {
-    if (search.role) setRole(search.role);
-  }, [search.role]);
 
   // Already signed in — nothing to register.
   useEffect(() => {
@@ -122,46 +114,11 @@ export function RegisterPage() {
   if (sentTo) return <CheckEmail email={sentTo} redirect={search.redirect} />;
 
   return (
-    <AuthLayout title={dict.auth.register.title} subtitle={dict.auth.register.subtitle} wide>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-8">
-        <fieldset>
-          <legend className="mb-3 text-[15px] font-semibold text-foreground">
-            {dict.auth.register.roleLegend}
-          </legend>
-          <div role="radiogroup" className="grid gap-4 sm:grid-cols-2">
-            {roles.map(({ value, icon: Icon, title, text }) => {
-              const selected = role === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setRole(value)}
-                  className={cn(
-                    "flex min-h-[148px] flex-col items-start gap-4 rounded-[16px] border bg-card p-6 text-left shadow-[var(--shadow-card)] transition-all duration-150 hover:shadow-[var(--shadow-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    selected ? "border-primary ring-1 ring-primary" : "border-border",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-[12px] transition-colors duration-150",
-                      selected ? "bg-primary text-primary-foreground" : "bg-secondary text-primary",
-                    )}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span>
-                    <span className="block text-[18px] font-bold text-foreground">{title}</span>
-                    <span className="mt-1 block text-[15px] text-muted-foreground">{text}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-[14px] text-muted-foreground">{dict.auth.register.roleHint}</p>
-        </fieldset>
-
+    <AuthLayout
+      title={role === "organizer" ? t.organizer.title : t.title}
+      subtitle={role === "organizer" ? t.organizer.subtitle : t.subtitle}
+    >
+      <form onSubmit={onSubmit} noValidate>
         <FormCard className="flex flex-col gap-5">
           <TelegramButton
             label={dict.auth.telegram.register}
@@ -264,6 +221,24 @@ export function RegisterPage() {
               className="font-semibold text-primary hover:underline"
             >
               {dict.auth.register.loginLink}
+            </Link>
+          </p>
+          {/* The one place the choice is left: a line, not two cards before the form. */}
+          <p
+            className="border-t border-border pt-5 text-center text-[15px] text-muted-foreground"
+            data-testid="register-role-switch"
+          >
+            {role === "organizer" ? t.toTourist.text : t.toOrganizer.text}{" "}
+            <Link
+              to={routeTo(lang, "/register")}
+              search={{
+                ...(role === "organizer" ? {} : { role: "organizer" as const }),
+                ...(search.redirect ? { redirect: search.redirect } : {}),
+              }}
+              replace
+              className="font-semibold text-primary hover:underline"
+            >
+              {role === "organizer" ? t.toTourist.link : t.toOrganizer.link}
             </Link>
           </p>
         </FormCard>

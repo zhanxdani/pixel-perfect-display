@@ -793,17 +793,14 @@ export const en: Dict = {
     },
     register: {
       title: "Create an account",
-      subtitle: "Choose how you will use Tourricon.",
-      roleLegend: "Where do we start?",
-      roleHint: "It's one account — you can switch at any time",
-      tourist: {
-        title: "I want to travel",
-        text: "Find tours, send requests and share reviews",
-      },
+      subtitle: "Find tours, send requests and save the ones you like.",
       organizer: {
-        title: "I want to run tours",
-        text: "List your tours and get requests from travellers",
+        title: "Sign up as a tour operator",
+        subtitle:
+          "After signing up, fill in your company profile and add your tours. You can travel with this account too.",
       },
+      toOrganizer: { text: "Do you run tours?", link: "Sign up as a tour operator" },
+      toTourist: { text: "Don't run tours?", link: "Regular sign-up" },
       termsPrefix: "I accept the ",
       termsLink: "terms of use",
       termsAnd: " and the ",

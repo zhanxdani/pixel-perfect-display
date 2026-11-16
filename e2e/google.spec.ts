@@ -26,10 +26,7 @@ test.describe("sign-in with Google", () => {
     await setGoogleAccount({ email, name: "Нурлан Гугл" });
 
     await open(page, "/register?role=organizer");
-    await expect(page.getByRole("radio", { name: /Хочу проводить туры/ })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    await expect(page.getByRole("heading", { name: "Регистрация организатора" })).toBeVisible();
     await expect(page.getByText(/Продолжая с Google, вы принимаете/)).toBeVisible();
     await page.getByRole("button", { name: "Продолжить с Google" }).click();
 

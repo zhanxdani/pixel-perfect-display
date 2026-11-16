@@ -116,10 +116,12 @@ export function LikeButton({
       title={own ? t.own : liked ? t.unlike : t.like}
       data-testid="like-button"
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150",
+        // Stands out before it is pressed too: brand tint, not a plain white pill
+        // like «Показать все фото». Pressed: solid brand colour, filled thumb.
+        "press inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold",
         liked
           ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-          : "border-border bg-card text-foreground hover:bg-secondary",
+          : "border-primary/45 bg-primary/15 text-primary hover:bg-primary/25",
         className,
       )}
     >
