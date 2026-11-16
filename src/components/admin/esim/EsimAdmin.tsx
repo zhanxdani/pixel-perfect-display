@@ -24,6 +24,8 @@ import ru from "@/i18n/ru";
 import { errorText } from "@/lib/errors";
 import {
   destinationName,
+  esimCustomerPrice,
+  esimDecimalInput,
   formatUsd,
   kickEsimWorker,
   uploadEsimQr,
@@ -593,6 +595,7 @@ function Settings({ o }: { o: AdminEsimOverview }) {
               className={cn(field, "mt-1 h-10")}
             />
             <span className="mt-1 block text-[12px] text-muted-foreground">{t.markupHint}</span>
+            <MarkupExample markup={form.markup_percent} />
           </label>
           <label className="block">
             <span className="text-[13px] font-semibold text-foreground">{t.lowBalance}</span>
@@ -725,5 +728,22 @@ function Settings({ o }: { o: AdminEsimOverview }) {
         </button>
       </div>
     </Card>
+  );
+}
+
+/** «Например: $10.00 у TransitPay → $14.00 на сайте» for the markup typed in the form. */
+function MarkupExample({ markup }: { markup: string }) {
+  const percent = Number(esimDecimalInput(markup));
+  if (!markup.trim() || !Number.isFinite(percent) || percent < 0 || percent > 500) return null;
+  const cost = 10;
+  return (
+    <span
+      data-testid="esim-markup-example"
+      className="mt-1 block text-[12px] font-semibold text-foreground tabular-nums"
+    >
+      {t.markupExample
+        .replace("{cost}", formatUsd(cost))
+        .replace("{price}", formatUsd(esimCustomerPrice(cost, percent)))}
+    </span>
   );
 }

@@ -413,8 +413,21 @@ function useAdminEsimMutation<A>(fn: (args: A) => Promise<unknown>, kick = false
   return useMutation({
     mutationFn: fn,
     ...(kick ? { onSuccess: kickEsimWorker } : {}),
-    onSettled: () => void qc.invalidateQueries({ queryKey: adminEsimKey }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: adminEsimKey });
+      // The shop's catalogue and prices too (a new markup, sales opened or closed):
+      // else this tab shows the old ones on /esim for up to 5 minutes.
+      void qc.invalidateQueries({ queryKey: ["esim"] });
+    },
   });
+}
+
+/** «40,5 %» → «40.5»: the database takes digits and a dot only. */
+export const esimDecimalInput = (v: string) => v.replace(/[%\s]/g, "").replace(",", ".");
+
+/** The customer's price for a TransitPay price: the database's esim_customer_price. */
+export function esimCustomerPrice(cost: number, markupPercent: number) {
+  return Math.ceil(Math.round(cost * (1 + markupPercent / 100) * 1e6) / 1e4) / 100;
 }
 
 export type EsimSettingsPayload = {
@@ -431,7 +444,15 @@ export type EsimSettingsPayload = {
 };
 
 export const useSaveEsimSettings = () =>
-  useAdminEsimMutation((p: EsimSettingsPayload) => rpc("admin_esim_save_settings", { p_data: p }));
+  useAdminEsimMutation((p: EsimSettingsPayload) =>
+    rpc("admin_esim_save_settings", {
+      p_data: {
+        ...p,
+        markup_percent: esimDecimalInput(p.markup_percent),
+        low_balance_usd: esimDecimalInput(p.low_balance_usd),
+      },
+    }),
+  );
 export const useMarkEsimPaid = () =>
   useAdminEsimMutation(
     (a: { id: string; note: string }) =>

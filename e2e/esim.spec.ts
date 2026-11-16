@@ -50,6 +50,31 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
   await expect(page.getByText("Сохранено")).toBeVisible();
   await shot(page, "admin-settings");
   expect(sql("select sales_enabled and markup_percent = 20 from public.esim_settings")).toBe("t");
+  await expect(page.getByTestId("esim-markup-example")).toHaveText(
+    "Например: $10.00 у TransitPay → $12.00 на сайте",
+  );
+
+  // The shop in this very tab (a link, no page load): Georgia's $1.95 + 20 %.
+  const toShop = async () => {
+    await page.locator("header").getByRole("button", { name: "Сервисы" }).click();
+    await page.getByRole("menuitem", { name: "Купить eSIM" }).click();
+    await expect(page).toHaveURL(/\/esim$/);
+  };
+  await toShop();
+  await expect(page.getByRole("link", { name: /Грузия/ })).toContainText("от $2.34");
+  // A new markup, written «25,5 %», shows on /esim at once — not after the 5-minute cache.
+  await page.goBack();
+  await page.getByLabel("Наценка, %").fill("25,5 %");
+  await expect(page.getByTestId("esim-markup-example")).toHaveText(
+    "Например: $10.00 у TransitPay → $12.55 на сайте",
+  );
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByText("Сохранено")).toBeVisible();
+  expect(sql("select markup_percent from public.esim_settings")).toBe("25.50");
+  await toShop();
+  await expect(page.getByRole("link", { name: /Грузия/ })).toContainText("от $2.45");
+  // 20 % for the specs below.
+  sql("update public.esim_settings set markup_percent = 20 where id");
 });
 
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {
