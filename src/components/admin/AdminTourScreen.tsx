@@ -29,6 +29,7 @@ import {
   timeAgo,
   useAdminTour,
   useAdminTourIn,
+  useCanEditTours,
   useAdminTours,
   useMarkTourReviewed,
   usePublishTour,
@@ -62,6 +63,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const translated = useAdminTourIn(tour.data?.page.slug, version, version !== "ru");
   // The latest edit by moderation and whether the organizer saw it (docs/moderators.md).
   const edits = useTourModerationEdits(tourId);
+  const canEdit = useCanEditTours();
   const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,7 +149,14 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 {t.openOnSite}
               </Link>
             ) : null}
-            {a.status !== "deleted" && a.status !== "draft" ? (
+            {a.status === "deleted" ||
+            a.status === "draft" ||
+            canEdit.loading ? null : !canEdit.allowed ? (
+              // A moderator without the right (docs/moderators.md, «Право править туры»).
+              <span className="text-[13px] text-muted-foreground" data-testid="tour-edit-no-right">
+                {t.editNoRight}
+              </span>
+            ) : (
               // Everything but the price (docs/moderators.md, «Правка тура модератором»).
               <Link
                 to="/admin/tours/$tourId/edit"
@@ -162,7 +171,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 <Pencil className="h-4 w-4" />
                 {t.edit}
               </Link>
-            ) : null}
+            )}
             {a.status !== "deleted" ? (
               // «Топ-выбор» (docs/top-picks.md): admins and moderators.
               <TopPickButton

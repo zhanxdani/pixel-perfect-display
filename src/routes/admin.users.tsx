@@ -3,6 +3,8 @@ import {
   Ban,
   Loader2,
   MoreHorizontal,
+  Pencil,
+  PencilOff,
   ShieldCheck,
   ShieldOff,
   UserCheck,
@@ -49,7 +51,9 @@ import {
   useAdminUsers,
   useSetAdmin,
   useSetModerator,
+  useSetTourEditor,
   useSetUserStatus,
+  useTourEditors,
   type AdminUser,
   type UserFilterRole,
   type UserStatus,
@@ -92,6 +96,8 @@ function UsersPage() {
   const [statusFor, setStatusFor] = useState<AdminUser | null>(null);
   const [roleFor, setRoleFor] = useState<AdminUser | null>(null);
   const [moderatorFor, setModeratorFor] = useState<AdminUser | null>(null);
+  const [tourEditFor, setTourEditFor] = useState<{ user: AdminUser; value: boolean } | null>(null);
+  const editors = useTourEditors();
 
   /** Change filters (back to the first page) or the page. */
   const set = (patch: Partial<Record<keyof Search, string | number | undefined>>) =>
@@ -194,6 +200,8 @@ function UsersPage() {
                       onStatus={() => setStatusFor(u)}
                       onRole={() => setRoleFor(u)}
                       onModerator={() => setModeratorFor(u)}
+                      tourEditor={editors.data?.has(u.id) ?? false}
+                      onTourEditor={(value) => setTourEditFor({ user: u, value })}
                     />
                   ))
                 )}
@@ -217,6 +225,7 @@ function UsersPage() {
       />
       <AdminDialog user={roleFor} onClose={() => setRoleFor(null)} />
       <ModeratorDialog user={moderatorFor} onClose={() => setModeratorFor(null)} />
+      <TourEditorDialog target={tourEditFor} onClose={() => setTourEditFor(null)} />
     </div>
   );
 }
@@ -230,6 +239,8 @@ function UserRow({
   onStatus,
   onRole,
   onModerator,
+  tourEditor,
+  onTourEditor,
 }: {
   user: AdminUser;
   isMe: boolean;
@@ -237,6 +248,9 @@ function UserRow({
   onStatus: () => void;
   onRole: () => void;
   onModerator: () => void;
+  /** The moderator may edit tours (docs/moderators.md, «Право править туры»). */
+  tourEditor: boolean;
+  onTourEditor: (value: boolean) => void;
 }) {
   const blocked = u.status === "blocked";
   const isAdmin = u.role === "admin";
@@ -245,6 +259,8 @@ function UserRow({
   // blocks only people who are neither admins nor moderators.
   const canRoles = viewerAdmin;
   const canModeratorRole = viewerAdmin && !isAdmin;
+  // An admin edits tours anyway; the right is a moderator's.
+  const canTourEditor = viewerAdmin && isModerator && !isAdmin;
   const canStatus = viewerAdmin || (!isAdmin && !isModerator);
   const hasActions = !isMe && (canRoles || canModeratorRole || canStatus);
   return (
@@ -284,6 +300,14 @@ function UserRow({
               {t.moderatorBadge}
             </span>
           ) : null}
+          {isModerator && !isAdmin && tourEditor ? (
+            <span
+              className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-[12px] font-semibold text-foreground"
+              data-testid="tour-editor-badge"
+            >
+              {t.tourEditorBadge}
+            </span>
+          ) : null}
         </div>
       </td>
       <td className={table.td}>
@@ -320,6 +344,15 @@ function UserRow({
                   <UserCheck className="h-4 w-4" />
                 )}
                 {isModerator ? t.revokeModerator : t.makeModerator}
+              </DropdownMenuItem>
+            ) : null}
+            {canTourEditor ? (
+              <DropdownMenuItem
+                onSelect={() => onTourEditor(!tourEditor)}
+                className="gap-2 text-[14px]"
+              >
+                {tourEditor ? <PencilOff className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+                {tourEditor ? t.denyTourEdit : t.allowTourEdit}
               </DropdownMenuItem>
             ) : null}
             {canStatus ? (
@@ -506,6 +539,76 @@ function AdminDialog({ user: open, onClose }: { user: AdminUser | null; onClose:
           >
             {setAdmin.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {granting ? t.makeAdmin : t.revokeAdmin}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** «Разрешить править туры» / «Запретить править туры» (docs/moderators.md), built like ModeratorDialog. */
+function TourEditorDialog({
+  target: open,
+  onClose,
+}: {
+  target: { user: AdminUser; value: boolean } | null;
+  onClose: () => void;
+}) {
+  // The last target, so a closing dialog keeps its text during the animation.
+  const [target, setTarget] = useState(open);
+  useEffect(() => {
+    if (open) setTarget(open);
+  }, [open]);
+  const setTourEditor = useSetTourEditor();
+  const [error, setError] = useState<string | null>(null);
+  const granting = target?.value ?? true;
+
+  useEffect(() => {
+    if (open) setError(null);
+  }, [open]);
+
+  const confirm = () => {
+    if (!target) return;
+    setError(null);
+    setTourEditor.mutate(
+      { id: target.user.id, value: target.value },
+      { onSuccess: onClose, onError: (e) => setError(adminErrorMessage(e)) },
+    );
+  };
+
+  const name = target ? displayName(target.user) : "";
+  return (
+    <AlertDialog open={!!open} onOpenChange={(v) => !v && !setTourEditor.isPending && onClose()}>
+      <AlertDialogContent className="max-w-[500px] rounded-[16px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[20px]">
+            {granting ? t.allowTourEditTitle : t.denyTourEditTitle}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[15px]">
+            {(granting ? t.allowTourEditText : t.denyTourEditText).replace("{name}", name)}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error ? <FormAlert>{error}</FormAlert> : null}
+        <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogCancel
+            disabled={setTourEditor.isPending}
+            className="h-10 rounded-[10px] px-4 text-[14px] font-semibold"
+          >
+            {t.cancel}
+          </AlertDialogCancel>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={setTourEditor.isPending}
+            className={cn(
+              buttonBase,
+              granting
+                ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                : "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+            )}
+          >
+            {setTourEditor.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {granting ? t.allowTourEdit : t.denyTourEdit}
           </button>
         </AlertDialogFooter>
       </AlertDialogContent>

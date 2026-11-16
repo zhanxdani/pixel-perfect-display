@@ -45,7 +45,8 @@ test.beforeAll(async () => {
       ('${MOD.id}', '${MOD.email}', '${PASSWORD}', '{"name": "Айгуль"}', now(), now() - interval '30 days'),
       ('${ORG_USER.id}', '${ORG_USER.email}', '${PASSWORD}', '{"name": "Бакыт", "initial_mode": "organizer"}',
         now(), now() - interval '30 days');
-    update public.profiles set is_moderator = true where id = '${MOD.id}';
+    -- The right to edit is given apart from the role (docs/moderators.md, «Право править туры»).
+    update public.profiles set is_moderator = true, can_edit_tours = true where id = '${MOD.id}';
     update public.profiles set first_name = 'Бакыт', last_name = 'Осмонов', username = 'bakyt_tours',
       avatar_url = '/demo/kyrgyzstan.jpg', active_mode = 'organizer' where id = '${ORG_USER.id}';
     insert into public.organizer_profiles (id, user_id, display_name, type, region_id, city, phone)

@@ -370,6 +370,48 @@ export const useSetModerator = () =>
     untypedSupabase.rpc("admin_set_moderator", { user_id: id, value }),
   );
 
+/*
+ * The right to edit tours (docs/moderators.md, «Право править туры»): an admin
+ * always has it, a moderator — when an admin gave it.
+ */
+
+/** Whether the viewer may open «Править» on a tour. The database checks the same in admin_save_tour. */
+export function useCanEditTours(): { allowed: boolean; loading: boolean } {
+  const { uid, key } = useAdminKey();
+  const { profile } = useAuth();
+  const admin = !!profile?.is_admin;
+  const own = useQuery({
+    queryKey: [...key, "tour-editor"],
+    enabled: !!uid && !admin,
+    queryFn: async (): Promise<boolean> => {
+      const { data, error } = await untypedSupabase.rpc("is_tour_editor");
+      if (error) throw error;
+      return data === true;
+    },
+  });
+  return { allowed: admin || own.data === true, loading: !admin && own.isPending };
+}
+
+/** The moderators who have the right, by account id (staff_tour_editors). */
+export function useTourEditors() {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "tour-editors"],
+    enabled: !!uid,
+    queryFn: async (): Promise<Set<string>> => {
+      const { data, error } = await untypedSupabase.rpc("staff_tour_editors");
+      if (error) throw error;
+      return new Set(((data as { id: string }[] | null) ?? []).map((row) => row.id));
+    },
+  });
+}
+
+/** admin_set_tour_editor: admins give the right to a moderator or take it back. */
+export const useSetTourEditor = () =>
+  useAdminAction(({ id, value }: { id: string; value: boolean }) =>
+    untypedSupabase.rpc("admin_set_tour_editor", { user_id: id, value }),
+  );
+
 /* ---------------- Bookings ---------------- */
 
 export type BookingFilters = {
