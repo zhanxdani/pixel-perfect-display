@@ -4,7 +4,7 @@ import { TourStatusBadge } from "@/components/admin/AdminUi";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { TourEditor } from "@/components/tours/TourEditor";
 import ru from "@/i18n/ru";
-import { useAdminTour } from "@/lib/admin";
+import { useAdminTour, useCanEditTours } from "@/lib/admin";
 import { noindex } from "@/lib/seo";
 import { useEditableTour } from "@/lib/tours";
 
@@ -31,6 +31,7 @@ function AdminEditTourPage() {
   const { from } = Route.useSearch();
   const tour = useEditableTour(tourId);
   const admin = useAdminTour(tourId);
+  const canEdit = useCanEditTours();
 
   const back =
     from === "queue" ? (
@@ -39,7 +40,7 @@ function AdminEditTourPage() {
       <BackLink to="/admin/tours/$tourId" tourId={tourId} />
     );
 
-  if (tour.isPending || admin.isPending) return <LoadingBlock />;
+  if (tour.isPending || admin.isPending || canEdit.loading) return <LoadingBlock />;
   if (tour.isError || admin.isError) {
     return (
       <ErrorBlock
@@ -76,7 +77,15 @@ function AdminEditTourPage() {
         <h1 className="h2-display mt-2 text-foreground">{t.title}</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">{a.page.title}</p>
       </div>
-      {a.status === "draft" ? (
+      {!canEdit.allowed ? (
+        // The admin has not given this moderator the right (docs/moderators.md, «Право править туры»).
+        <p
+          className="rounded-[12px] border border-border bg-card px-4 py-3 text-[15px] text-foreground"
+          data-testid="tour-edit-no-right"
+        >
+          {t.noRight}
+        </p>
+      ) : a.status === "draft" ? (
         <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[15px] text-foreground">
           {t.draftNote}
         </p>

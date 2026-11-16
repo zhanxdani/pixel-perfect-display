@@ -241,6 +241,7 @@ const fieldLabels: Record<string, string> = {
   role: "роль",
   is_admin: "администратор",
   is_moderator: "модератор",
+  can_edit_tours: "правка туров",
   deleted: "удалён",
   edited_after_review: "изменён после модерации",
   name_ru: "название",

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, PASSWORD, signIn, signOut, sql } from "./support/helpers";
+import { open, PASSWORD, rpcFromPage, signIn, signOut, sql } from "./support/helpers";
 
 // The moderator role (docs/moderators.md): the admin grants it in /admin/users;
 // the moderator gets the reduced panel and moderates tours, reviews, contest
@@ -288,7 +288,84 @@ test.describe("Moderators", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
-  test("7) the admin revokes the role; the panel is gone on the next load", async ({ page }) => {
+  test("7) editing tours is a right the admin gives and takes back", async ({ page }) => {
+    // A moderator made in 1) has the role, not the right (docs/moderators.md, «Право править
+    // туры»): no «Править» on the tour, no form on its address, and the database refuses.
+    await signIn(page, MOD.email);
+    await open(page, `/admin/tours/${PUBLISHED_TOUR}`);
+    await expect(page.getByTestId("tour-edit-no-right")).toContainText(
+      "это право даёт администратор",
+    );
+    await expect(page.getByRole("link", { name: "Править" })).toHaveCount(0);
+    await open(page, `/admin/tours/${PUBLISHED_TOUR}/edit`);
+    await expect(page.getByTestId("tour-edit-no-right")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Сохранить правки" })).toHaveCount(0);
+    const refused = await rpcFromPage(page, "admin_save_tour", {
+      _tour_id: PUBLISHED_TOUR,
+      _data: { title: "Правка без права" },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(refused.body)).toContain("tour_edit_forbidden");
+    expect(sql(`select title from public.tours where id = '${PUBLISHED_TOUR}'`)).toBe(
+      "Поход в ущелье Ала-Арча",
+    );
+    await signOut(page);
+
+    // The admin gives the right: a dialog that says what it allows, the badge, the log.
+    await signIn(page, "admin@e2e.kg");
+    await open(page, `/admin/users?q=${encodeURIComponent(MOD.email)}`);
+    await expect(page.getByTestId("moderator-badge")).toBeVisible();
+    await expect(page.getByTestId("tour-editor-badge")).toHaveCount(0);
+    await actionsOf(page, MOD.email).click();
+    await page.getByRole("menuitem", { name: "Разрешить править туры" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByRole("heading", { name: "Разрешить править туры?" })).toBeVisible();
+    await expect(dialog).toContainText("убирать фото");
+    await expect(dialog).toContainText("Цену меняет только организатор");
+    await dialog.getByRole("button", { name: "Разрешить править туры" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("tour-editor-badge")).toHaveText("Правит туры");
+    expect(sql(`select can_edit_tours from public.profiles where id = '${MOD.id}'`)).toBe("t");
+    expect(
+      sql(
+        `select new_value ->> 'can_edit_tours' from public.admin_audit_log where action = 'user.tour_editor' and entity_id = '${MOD.id}'`,
+      ),
+    ).toBe("true");
+    // Only a moderator can have it: a traveller's row offers nothing of the kind.
+    await open(page, "/admin/users?q=altyn");
+    await actionsOf(page, "altyn@e2e.kg").click();
+    await expect(page.getByRole("menuitem", { name: "Сделать модератором" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Разрешить править туры" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await signOut(page);
+
+    // Now the moderator has «Править» and the form.
+    await signIn(page, MOD.email);
+    await open(page, `/admin/tours/${PUBLISHED_TOUR}`);
+    await expect(page.getByTestId("tour-edit-no-right")).toHaveCount(0);
+    await page.getByRole("link", { name: "Править" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/tours/${PUBLISHED_TOUR}/edit`));
+    await expect(page.getByRole("button", { name: "Сохранить правки" })).toBeVisible();
+    await signOut(page);
+
+    // The admin takes it back; the role stays.
+    await signIn(page, "admin@e2e.kg");
+    await open(page, `/admin/users?q=${encodeURIComponent(MOD.email)}`);
+    await actionsOf(page, MOD.email).click();
+    await page.getByRole("menuitem", { name: "Запретить править туры" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Запретить править туры" })
+      .click();
+    await expect(page.getByTestId("tour-editor-badge")).toHaveCount(0);
+    await expect(page.getByTestId("moderator-badge")).toBeVisible();
+    expect(
+      sql(`select is_moderator, can_edit_tours from public.profiles where id = '${MOD.id}'`),
+    ).toBe("t|f");
+    await signOut(page);
+  });
+
+  test("8) the admin revokes the role; the panel is gone on the next load", async ({ page }) => {
     await signIn(page, "admin@e2e.kg");
     await open(page, `/admin/users?q=${encodeURIComponent(MOD.email)}`);
     await actionsOf(page, MOD.email).click();
