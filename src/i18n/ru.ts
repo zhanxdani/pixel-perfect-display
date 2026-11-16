@@ -2363,6 +2363,8 @@ export const ru = {
       salesHint: "Пока выключено, на /esim страница «в разработке».",
       markup: "Наценка, %",
       markupHint: "Цена покупателя = цена TransitPay + наценка, вверх до цента.",
+      /** Under «Наценка»: the formula on a round example, as the form stands. */
+      markupExample: "Например: {cost} у TransitPay → {price} на сайте",
       lowBalance: "Порог баланса, $",
       lowBalanceHint: "Ниже порога — письмо команде (одно, до пополнения).",
       alertEmails: "Кому писать",
