@@ -20,19 +20,29 @@ export function TourPackCard({ tour, className }: { tour: PublicTour; className?
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [inMiniApp, setInMiniApp] = useState(false);
   useEffect(() => setInMiniApp(isMiniApp()), []);
-  if (
-    tour.status !== "published" ||
-    inMiniApp ||
-    kochkorHiddenOn(pathname) ||
-    (tour.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG)
-  )
-    return null;
+  const available =
+    tour.status === "published" &&
+    !inMiniApp &&
+    !kochkorHiddenOn(pathname) &&
+    !(tour.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG);
   const start = () =>
     openKochkor({
       t: "tourPack",
       tour: { id: tour.id, title: tour.title, extra: tour.what_to_bring.slice(0, 30) },
       pack: tourPackGuess(tour),
     });
+  // The button «🎒 Что взять с собой» in Telegram opens the tour with ?pack=1:
+  // the list right away, and the address without it (a reload does not repeat it).
+  useEffect(() => {
+    if (!available) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("pack") !== "1") return;
+    url.searchParams.delete("pack");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [available, tour.id]);
+  if (!available) return null;
   return (
     <section
       className={`flex items-center gap-4 rounded-[16px] border border-primary/30 bg-primary/5 p-4 ${className ?? ""}`}

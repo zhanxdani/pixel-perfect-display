@@ -531,14 +531,16 @@ export function KochkorHelper() {
   };
   const requestRef = useRef(handleRequest);
   requestRef.current = handleRequest;
-  useEffect(
-    () =>
-      onKochkorRequest(() => {
-        const r = takeKochkorRequest();
-        if (r) requestRef.current(r);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const take = () => {
+      const r = takeKochkorRequest();
+      if (r) requestRef.current(r);
+    };
+    const off = onKochkorRequest(take);
+    // A page's effect may have asked before this one subscribed (?pack=1 on load).
+    take();
+    return off;
+  }, []);
 
   // The greeting the first time the window opens.
   useEffect(() => {
