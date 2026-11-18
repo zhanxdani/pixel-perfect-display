@@ -35,6 +35,7 @@ import {
   type CatalogTour,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { UsdPrice } from "@/components/UsdPrice";
 import {
   BUDGETS,
   DURATION_IDS,
@@ -898,6 +899,7 @@ function TourMini({
         </span>
         <span className="block text-[14px] font-bold text-foreground">
           {price.replace("{price}", formatNumberIn(lang, card.price))}
+          <UsdPrice som={card.price} className="ml-1.5 text-[12px] font-normal" />
         </span>
       </span>
     </a>
