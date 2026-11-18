@@ -24,6 +24,7 @@ import {
 } from "@/lib/social";
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
+import { UsdPrice } from "@/components/UsdPrice";
 
 const primaryButton =
   "press inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85";
@@ -171,6 +172,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       <div>
         <p className="text-[28px] font-bold leading-tight text-foreground">{price}</p>
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
+        {free ? null : <UsdPrice som={tour.price_kgs} long className="block text-[14px]" />}
       </div>
       {action}
       {/* «Поехать с друзьями»: one request for the whole group (docs/social.md).

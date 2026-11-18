@@ -61,6 +61,7 @@ import { Route as AdminTutorialsRouteImport } from './routes/admin.tutorials'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWhatsappRouteImport } from './routes/admin.whatsapp'
 import { Route as AdminWorldRouteImport } from './routes/admin.world'
+import { Route as ApiRatesRouteImport } from './routes/api.rates'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
@@ -434,6 +435,11 @@ const AdminWorldRoute = AdminWorldRouteImport.update({
   id: '/world',
   path: '/world',
   getParentRoute: () => AdminRoute,
+} as any)
+const ApiRatesRoute = ApiRatesRouteImport.update({
+  id: '/api/rates',
+  path: '/api/rates',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthGoogleRoute = AuthGoogleRouteImport.update({
   id: '/auth/google',
@@ -1060,6 +1066,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
@@ -1224,6 +1231,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
@@ -1388,6 +1396,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
@@ -1557,6 +1566,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
@@ -1721,6 +1731,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
@@ -1884,6 +1895,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
@@ -2027,6 +2039,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TicketsRoute: typeof TicketsRoute
   TutorialsRoute: typeof TutorialsRoute
+  ApiRatesRoute: typeof ApiRatesRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
@@ -2465,6 +2478,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/world'
       preLoaderRoute: typeof AdminWorldRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/api/rates': {
+      id: '/api/rates'
+      path: '/api/rates'
+      fullPath: '/api/rates'
+      preLoaderRoute: typeof ApiRatesRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth/google': {
       id: '/auth/google'
@@ -3490,6 +3510,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TicketsRoute: TicketsRoute,
   TutorialsRoute: TutorialsRoute,
+  ApiRatesRoute: ApiRatesRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,

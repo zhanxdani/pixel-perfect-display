@@ -237,6 +237,10 @@ export const en: Dict = {
     own: "This is your tour: you cannot like your own.",
     notFound: "The tour is not on the site now.",
   },
+  rates: {
+    short: "≈ ${usd}",
+    long: "≈ ${usd} at today's National Bank rate",
+  },
   ram: {
     name: "Tourricon",
     role: "Little ram helper",

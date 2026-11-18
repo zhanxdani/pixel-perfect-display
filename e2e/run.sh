@@ -98,6 +98,7 @@ pkill -f "$APP_CMD" 2>/dev/null || true
   VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT" VITE_GOOGLE_AUTH_URL="$E2E_SUPABASE_URL/e2e/google/auth" \
   VITE_GOOGLE_DIRECT_ORIGINS="$E2E_APP_URL" \
   WEATHER_API_URL="$E2E_TRANSITPAY_URL/met/locationforecast" \
+  RATES_API_URL="$E2E_TRANSITPAY_URL/nbkr/daily.xml" \
   npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
 
 wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }

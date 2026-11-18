@@ -599,6 +599,11 @@ export const ru = {
     own: "Это ваш тур: свой тур отметить нельзя.",
     notFound: "Тура сейчас нет на сайте.",
   },
+  /** «≈ $29» on the English site (src/lib/rates.ts); not shown in Russian. */
+  rates: {
+    short: "≈ ${usd}",
+    long: "≈ ${usd} по курсу Нацбанка на сегодня",
+  },
   /** The ram helper in the corner of the site (docs/kochkor-helper.md). */
   ram: {
     name: "Tourricon",
