@@ -45,6 +45,7 @@ import {
   PACK_KINDS,
   PACK_NIGHTS,
   PACK_SEASONS,
+  PHRASES,
   PLACE_IDS,
   catalogHref,
   detectIntent,
@@ -103,6 +104,8 @@ type Msg = {
   cards?: Card[];
   pack?: { kind: PackKind; season: PackSeason; night: PackNight; tour?: KochkorTour };
   link?: { label: string; href: string };
+  /** «Фразы на кыргызском» (PHRASES). */
+  phrases?: boolean;
   /** «Сравнить»: the tours side by side (./CompareTable.tsx), by their slugs. */
   compare?: string[];
   /** A small line under the bubble: whose data it is («Погода: MET Norway»). */
@@ -247,7 +250,10 @@ export function KochkorHelper() {
     setMsgs((m) => [...m, ...parts.map((p) => ({ ...p, from, id: seq.current++ }))]);
 
   const menuChips = (): Chip[] =>
-    FLOWS.map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
+    FLOWS
+      // Kyrgyz phrases are for guests of the country: not on the Kyrgyz site.
+      .filter((flow) => !(flow === "phrases" && lang === "ky"))
+      .map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
   const backChip: Chip = { label: t.menu, action: { t: "menu" } };
   /** «⚖️ Сравнить» under two or three tours. */
   const compareChips = (cards: Card[]): Chip[] =>
@@ -467,6 +473,8 @@ export function KochkorHelper() {
                 chips: [backChip],
               },
             ];
+          case "phrases":
+            return [{ text: t.phrases.intro, phrases: true, chips: [backChip] }];
         }
     }
   }
@@ -822,6 +830,7 @@ function Message({
           </ul>
         ) : null}
         {msg.pack ? <PackList pack={msg.pack} dict={dict} /> : null}
+        {msg.phrases ? <PhraseList dict={dict} latin={lang !== "ru"} /> : null}
         {msg.compare?.length ? (
           <CompareTable slugs={msg.compare} lang={lang} onLink={onLink} />
         ) : null}
@@ -1025,6 +1034,31 @@ function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }
           {canShare ? t.share : copied ? t.copied : t.copy}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** A few words of Kyrgyz: the phrase, how to say it (not on the Russian site), the meaning. */
+function PhraseList({ dict, latin }: { dict: Dict; latin: boolean }) {
+  const t = dict.ram.phrases;
+  return (
+    <div className="rounded-[14px] border border-border bg-card p-3" data-testid="kochkor-phrases">
+      <ul className="divide-y divide-border">
+        {PHRASES.map((p) => (
+          <li key={p.id} className="py-2 first:pt-0 last:pb-0">
+            <p className="text-[15px] font-bold text-foreground" lang="ky">
+              {p.ky}
+              {latin ? (
+                <span className="ml-2 text-[13px] font-normal italic text-muted-foreground">
+                  {p.lat}
+                </span>
+              ) : null}
+            </p>
+            <p className="text-[14px] text-muted-foreground">{t.items[p.id]}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 border-t border-border pt-3 text-[13px] text-foreground">{t.tip}</p>
     </div>
   );
 }
