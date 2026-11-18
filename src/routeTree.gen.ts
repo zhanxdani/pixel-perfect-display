@@ -111,6 +111,7 @@ import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderat
 import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
+import { Route as ApiWeatherPlaceRouteImport } from './routes/api.weather.$place'
 import { Route as AuthTelegramCallbackRouteImport } from './routes/auth.telegram.callback'
 import { Route as ContestsSlugSubmitRouteImport } from './routes/contests.$slug_.submit'
 import { Route as EnAccountIndexRouteImport } from './routes/en.account.index'
@@ -683,6 +684,11 @@ const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
   path: '/tours/$tourId',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiWeatherPlaceRoute = ApiWeatherPlaceRouteImport.update({
+  id: '/api/weather/$place',
+  path: '/api/weather/$place',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthTelegramCallbackRoute = AuthTelegramCallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
@@ -1102,6 +1108,7 @@ export interface FileRoutesByFullPath {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
@@ -1263,6 +1270,7 @@ export interface FileRoutesByTo {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
@@ -1429,6 +1437,7 @@ export interface FileRoutesById {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug_/submit': typeof ContestsSlugSubmitRoute
   '/en/account/bookings': typeof EnAccountBookingsRoute
@@ -1596,6 +1605,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
     | '/en/account/bookings'
@@ -1757,6 +1767,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
     | '/en/account/bookings'
@@ -1922,6 +1933,7 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug_/submit'
     | '/en/account/bookings'
@@ -2057,6 +2069,7 @@ export interface RootRouteChildren {
   KyIndexRoute: typeof KyIndexRoute
   PartnersIndexRoute: typeof PartnersIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
+  ApiWeatherPlaceRoute: typeof ApiWeatherPlaceRoute
   ContestsSlugSubmitRoute: typeof ContestsSlugSubmitRoute
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
@@ -2803,6 +2816,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminToursTourIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/weather/$place': {
+      id: '/api/weather/$place'
+      path: '/api/weather/$place'
+      fullPath: '/api/weather/$place'
+      preLoaderRoute: typeof ApiWeatherPlaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth/telegram/callback': {
       id: '/auth/telegram/callback'
       path: '/callback'
@@ -3512,6 +3532,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyIndexRoute: KyIndexRoute,
   PartnersIndexRoute: PartnersIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
+  ApiWeatherPlaceRoute: ApiWeatherPlaceRoute,
   ContestsSlugSubmitRoute: ContestsSlugSubmitRoute,
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,

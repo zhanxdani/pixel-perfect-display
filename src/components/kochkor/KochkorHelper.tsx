@@ -22,6 +22,7 @@ import {
   type SiteLang,
 } from "@/i18n";
 import { track, trackTourCardClick } from "@/lib/analytics";
+import { fetchPlaceWeather, formatTemp } from "@/lib/weather";
 import type { CatalogPopularity } from "@/lib/catalog";
 import { featuredKey, fetchFeatured } from "@/lib/featured";
 import { isMiniApp } from "@/lib/tma";
@@ -99,6 +100,8 @@ type Msg = {
   cards?: Card[];
   pack?: { kind: PackKind; season: PackSeason; night: PackNight; tour?: KochkorTour };
   link?: { label: string; href: string };
+  /** A small line under the bubble: whose data it is («Погода: MET Norway»). */
+  credit?: string;
 };
 type Reply = Omit<Msg, "id" | "from">;
 
@@ -381,8 +384,21 @@ export function KochkorHelper() {
               : null;
         return [{ text: t.help.items[action.id].a, ...(link ? { link } : {}), chips: [backChip] }];
       }
-      case "season":
-        return [{ text: t.season.places[action.id].text, chips: [backChip] }];
+      case "season": {
+        const place = t.season.places[action.id];
+        // «Погода сейчас» (src/lib/weather.ts): left out when it cannot be read.
+        const w = await fetchPlaceWeather(action.id);
+        if (!w) return [{ text: place.text, chips: [backChip] }];
+        const today = t.weather.today.charAt(0).toUpperCase() + t.weather.today.slice(1);
+        return [
+          { text: place.text },
+          {
+            text: `🌡 ${t.weather.now} · ${place.name}: ${formatTemp(w.temp)}°, ${t.weather.kinds[w.kind]}. ${today}: ${formatTemp(w.min)}…${formatTemp(w.max)}°.`,
+            credit: t.weather.credit,
+            chips: [backChip],
+          },
+        ];
+      }
       case "flow":
         track("kochkor_flow", { flow: action.flow });
         switch (action.flow) {
@@ -766,6 +782,11 @@ function Message({
         {msg.text ? (
           <p className="w-fit max-w-full rounded-[16px] rounded-tl-[6px] bg-secondary px-3.5 py-2.5 text-[15px] leading-snug text-foreground">
             {msg.text}
+          </p>
+        ) : null}
+        {msg.credit ? (
+          <p className="-mt-1 pl-1 text-[12px] text-muted-foreground" data-testid="kochkor-credit">
+            {msg.credit}
           </p>
         ) : null}
         {msg.cards?.length ? (

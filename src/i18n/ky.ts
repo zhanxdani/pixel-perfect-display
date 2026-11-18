@@ -332,6 +332,22 @@ export const ky: Dict = {
       fromOrganizer: "Уюштуруучудан",
       change: "Башка мезгил же түнөө",
     },
+    weather: {
+      now: "Азыр",
+      today: "бир суткада",
+      credit: "Аба ырайы: MET Norway",
+      kinds: {
+        clear: "ачык",
+        fair: "аз булуттуу",
+        partly: "өзгөрмө булуттуу",
+        cloudy: "булуттуу",
+        fog: "туман",
+        rain: "жамгыр",
+        sleet: "кар аралаш жамгыр",
+        snow: "кар",
+        thunder: "чагылган",
+      },
+    },
     popular: {
       text: "Азыр эң көп көрүп, «Жакты» коюп жатышат:",
       all: "Популярдуу турлардын баары",
