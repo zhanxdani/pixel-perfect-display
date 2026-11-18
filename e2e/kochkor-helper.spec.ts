@@ -270,3 +270,25 @@ test("the tour card is not on a trip abroad or in the admin's preview", async ({
     sql(`update public.tours set status = 'published' where slug = 'ala-archa-hike'`);
   }
 });
+
+test("the tour's kind of trip comes from its title when its category says nothing", async ({
+  page,
+}) => {
+  const hike = "e5000000-0000-0000-0000-000000000001";
+  sql(`update public.tours set title = 'Джип-тур по ущелью Ала-Арча', duration_hours = 72 where id = '${hike}';
+       delete from public.tour_categories where tour_id = '${hike}'`);
+  try {
+    await open(page, "/tours/ala-archa-hike");
+    await page
+      .getByTestId("tour-pack-card")
+      .getByRole("button", { name: "Собрать список" })
+      .click();
+    // Three days by jeep: not «по городу», a night in a yurt, pills for the road.
+    await expect(panel(page)).toContainText(/: на джипе, в юрте/);
+    await expect(pack(page)).toContainText("Таблетки от укачивания");
+  } finally {
+    sql(`update public.tours set title = 'Поход в ущелье Ала-Арча', duration_hours = 8 where id = '${hike}';
+         insert into public.tour_categories (tour_id, category_id)
+         values ('${hike}', 'e3000000-0000-0000-0000-000000000001') on conflict do nothing`);
+  }
+});
