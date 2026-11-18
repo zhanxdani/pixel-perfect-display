@@ -100,7 +100,13 @@ export function trackCatalogView(mode: "list" | "grid" | "regions") {
 
 /** Where a tour card was clicked: a page, or a home carousel («carousel:top_rated»). */
 export type TourCardClickSource =
-  "catalog" | "catalog:regions" | "home" | "similar" | "organizer" | `carousel:${HomeSectionKey}`;
+  | "catalog"
+  | "catalog:regions"
+  | "home"
+  | "similar"
+  | "organizer"
+  | "kochkor"
+  | `carousel:${HomeSectionKey}`;
 
 /** A click on a tour card; position is 1-based within its list or carousel. */
 export function trackTourCardClick({

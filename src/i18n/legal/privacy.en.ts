@@ -83,7 +83,7 @@ Marketing emails and messages are sent only with your separate consent. You can 
   },
   {
     title: "7. Cookies, local storage and analytics",
-    text: `We use no advertising or tracking cookies. For the site to work, the browser keeps data locally (localStorage): your sign-in session, the chosen language, catalogue display settings, marks of viewed collections and shown hints, service data of the installed web app. This data stays on your device, except for the sign-in session, which the browser sends to our server with every request.
+    text: `We use no advertising or tracking cookies. For the site to work, the browser keeps data locally (localStorage): your sign-in session, the chosen language, catalogue display settings, marks of viewed collections and shown hints, ticks in the ram helper's “What to bring” list, service data of the installed web app. This data stays on your device, except for the sign-in session, which the browser sends to our server with every request. Your chat with the ram helper is kept in the browser only until you close the tab (sessionStorage); if you type a question, the text goes to our server only to search the tours — the same as a catalogue search — and is not stored.
 
 PostHog analytics starts only once we configure a key and works without cookies: the identifier is kept locally, automatic capture of clicks and form contents is off, screen recording is off, and the browser's Do Not Track setting is respected. We see page views and events such as "opened a tour" or "sent a request" without form contents. You can block the analytics with Do Not Track or a blocker.
 

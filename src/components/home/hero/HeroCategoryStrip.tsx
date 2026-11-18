@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { CategoryIcon } from "@/components/home/hero/CategoryIcon";
+import { kochkorAvoid } from "@/components/kochkor/avoid";
 import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
@@ -77,6 +78,8 @@ export function HeroCategoryStrip({
 
   return (
     <nav
+      // On a phone the ram helper's button steps aside while the strip is on screen.
+      ref={kochkorAvoid}
       aria-label={t.categoriesLabel}
       className="relative border-b border-border lg:border-b-0 lg:px-4 lg:pt-7"
       style={{ "--story-scale": fit.scale } as CSSProperties}

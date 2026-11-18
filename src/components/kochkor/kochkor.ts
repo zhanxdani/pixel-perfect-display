@@ -1,0 +1,297 @@
+/**
+ * The ram helper's logic (docs/kochkor-helper.md): plain rules, no AI. Tour
+ * picking uses the catalog's own filters (src/lib/catalog.ts), so the ram and
+ * the catalog never disagree; the packing list and the answers are fixed rules
+ * and texts from the dictionary.
+ */
+import type { Dict } from "@/i18n";
+import {
+  DURATIONS,
+  durationPatch,
+  filterCatalogTours,
+  type CatalogPopularity,
+  type CatalogSearch,
+  type DurationId,
+} from "@/lib/catalog";
+import type { CatalogTour } from "@/lib/tours";
+import type { TourCardFormat } from "@/types/carousels";
+
+export const FLOWS = ["tour", "pack", "help", "popular", "season", "human"] as const;
+export type Flow = (typeof FLOWS)[number];
+
+/* ---------------- Picking a tour ---------------- */
+
+/** Price ceilings per person, in som («до 5 000 сом» …). */
+export const BUDGETS = [5000, 15000, 30000] as const;
+export const DURATION_IDS = DURATIONS.map((d) => d.id) as DurationId[];
+export const FORMATS: TourCardFormat[] = ["group", "individual"];
+
+/** The answers to «Что вам ближе / Сколько времени / Бюджет / Как ехать»; null: «Не важно». */
+export type TourAnswers = {
+  category: string | null;
+  duration: DurationId | null;
+  price: number | null;
+  format: TourCardFormat | null;
+};
+
+/** The catalog search for the answers: the same address the catalog opens with. */
+export function tourSearch(a: TourAnswers): CatalogSearch {
+  const s: CatalogSearch = { sort: "popular" };
+  if (a.category) s.category = a.category;
+  const d = durationPatch(a.duration);
+  if (d.min_hours) s.min_hours = d.min_hours;
+  if (d.max_hours) s.max_hours = d.max_hours;
+  if (a.price) s.price_max = a.price;
+  if (a.format) s.format = a.format;
+  return s;
+}
+
+/**
+ * The best tours for the answers: «Популярное» first, then 👍 and rating. With
+ * nothing exact, the answers are loosened one by one — budget, then format,
+ * then duration (the kind of tour stays) — and `relaxed` says so.
+ */
+export function pickTours(
+  tours: readonly CatalogTour[],
+  a: TourAnswers,
+  popularity?: CatalogPopularity,
+): { list: CatalogTour[]; search: CatalogSearch; relaxed: boolean } {
+  const tries: TourAnswers[] = [
+    a,
+    { ...a, price: null },
+    { ...a, price: null, format: null },
+    { ...a, price: null, format: null, duration: null },
+  ];
+  for (const [i, t] of tries.entries()) {
+    const search = tourSearch(t);
+    const list = filterCatalogTours(tours, search, popularity);
+    if (list.length) return { list, search, relaxed: i > 0 };
+  }
+  return { list: [], search: tourSearch(a), relaxed: false };
+}
+
+/** A catalog address for a search: /tours?category=…&sort=popular, in the page's language. */
+export function catalogHref(base: string, s: CatalogSearch): string {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(s)) if (v !== undefined && v !== "") params.set(k, String(v));
+  const q = params.toString();
+  return q ? `${base}?${q}` : base;
+}
+
+/* ---------------- What to bring ---------------- */
+
+export const PACK_KINDS = ["hike", "horse", "jeep", "city"] as const;
+export const PACK_SEASONS = ["summer", "shoulder", "winter"] as const;
+export const PACK_NIGHTS = ["none", "yurt", "tent", "hotel"] as const;
+export type PackKind = (typeof PACK_KINDS)[number];
+export type PackSeason = (typeof PACK_SEASONS)[number];
+export type PackNight = (typeof PACK_NIGHTS)[number];
+export type PackItem = keyof Dict["ram"]["pack"]["items"];
+export type PackGroup = keyof Dict["ram"]["pack"]["groups"];
+
+/** The list for a kind of trip, a season and a night: fixed rules, reviewed by people. */
+export function packingList(
+  kind: PackKind,
+  season: PackSeason,
+  night: PackNight,
+): { group: PackGroup; items: PackItem[] }[] {
+  const hike = kind === "hike";
+  const outdoors = kind !== "city";
+  const coldNight = night === "yurt" || night === "tent";
+  const cold = season !== "summer" || coldNight;
+  const when = (on: boolean, item: PackItem): PackItem[] => (on ? [item] : []);
+  const groups: { group: PackGroup; items: PackItem[] }[] = [
+    {
+      group: "docs",
+      items: [
+        "passport",
+        ...when(outdoors, "cash"),
+        ...when(hike || kind === "horse", "insurance"),
+      ],
+    },
+    {
+      group: "clothes",
+      items: [
+        hike ? "boots" : "shoes",
+        ...when(kind === "horse", "pants"),
+        ...when(season === "winter", "thermal"),
+        "fleece",
+        ...when(cold, "jacket"),
+        ...when(cold, "hat"),
+        "rain",
+        "sun",
+      ],
+    },
+    {
+      group: "gear",
+      items: [
+        ...when(hike, "backpack"),
+        ...when(night === "tent", "sleeping"),
+        ...when(outdoors || coldNight, "torch"),
+        "bottle",
+        "power",
+      ],
+    },
+    {
+      group: "care",
+      items: [
+        "sunscreen",
+        "meds",
+        "plasters",
+        ...when(kind === "jeep", "motion"),
+        ...when(season === "summer" && outdoors, "mosquito"),
+      ],
+    },
+  ];
+  return groups.filter((g) => g.items.length > 0);
+}
+
+/* ---------------- Answers and places ---------------- */
+
+export const HELP_IDS = ["book", "pay", "cancel", "wish", "organizer"] as const;
+export type HelpId = (typeof HELP_IDS)[number];
+
+export const PLACE_IDS = [
+  "sonkul",
+  "issykkul",
+  "alaarcha",
+  "karakol",
+  "arslanbob",
+  "tashrabat",
+  "bishkek",
+] as const;
+export type PlaceId = (typeof PLACE_IDS)[number];
+
+/* ---------------- Typed questions ---------------- */
+
+export type Intent =
+  | { kind: "flow"; flow: Flow }
+  | { kind: "help"; id: HelpId }
+  | { kind: "season"; place: PlaceId }
+  | { kind: "search" };
+
+/** Word beginnings in Russian, English and Kyrgyz: whoever types in whichever language. */
+const STEMS: { intent: Intent; words: string[] }[] = [
+  {
+    intent: { kind: "flow", flow: "human" },
+    words: [
+      "человек",
+      "оператор",
+      "поддержк",
+      "менеджер",
+      "позвон",
+      "human",
+      "support",
+      "operator",
+      "manager",
+      "адам",
+      "колдоо",
+    ],
+  },
+  { intent: { kind: "help", id: "cancel" }, words: ["отмен", "cancel", "жокко"] },
+  { intent: { kind: "help", id: "pay" }, words: ["оплат", "заплат", "предоплат", "pay", "төлө"] },
+  { intent: { kind: "help", id: "book" }, words: ["заявк", "заброн", "бронир", "book", "өтүнмө"] },
+  {
+    intent: { kind: "help", id: "wish" },
+    words: ["хочу поехать", "нравится", "wishlist", "want to go", "баргым келет"],
+  },
+  {
+    intent: { kind: "help", id: "organizer" },
+    words: [
+      "стать организатор",
+      "свой тур",
+      "свои тур",
+      "разместить тур",
+      "become a tour operator",
+      "list my tour",
+      "уюштуруучу бол",
+    ],
+  },
+  {
+    intent: { kind: "flow", flow: "pack" },
+    words: [
+      "взять",
+      "вещи",
+      "вещей",
+      "собрать",
+      "собраться",
+      "рюкзак",
+      "одеть",
+      "одежд",
+      "надеть",
+      "pack",
+      "bring",
+      "wear",
+      "clothes",
+      "алып",
+      "кийим",
+    ],
+  },
+  {
+    intent: { kind: "flow", flow: "popular" },
+    words: ["популярн", "лучшие тур", "топ", "popular", "best tour", "top tour", "популярдуу"],
+  },
+  {
+    intent: { kind: "flow", flow: "season" },
+    words: [
+      "когда",
+      "сезон",
+      "погод",
+      "холодн",
+      "тепл",
+      "when",
+      "season",
+      "weather",
+      "качан",
+      "аба ырайы",
+    ],
+  },
+  {
+    intent: { kind: "flow", flow: "tour" },
+    words: [
+      "подобр",
+      "посовет",
+      "выбрать тур",
+      "куда поехать",
+      "pick a tour",
+      "recommend",
+      "suggest",
+      "where to go",
+      "тандап",
+    ],
+  },
+];
+
+const PLACES: Record<PlaceId, string[]> = {
+  sonkul: [
+    "сон-кул",
+    "сонкул",
+    "сон кул",
+    "son-kul",
+    "son kul",
+    "songkol",
+    "song-kol",
+    "соң-көл",
+    "соңкөл",
+  ],
+  issykkul: ["иссык", "issyk", "ысык", "ыссык"],
+  alaarcha: ["ала-арч", "алаарч", "ала арч", "ala-archa", "ala archa", "alaarcha"],
+  karakol: ["каракол", "karakol"],
+  arslanbob: ["арсланбоб", "arslanbob"],
+  tashrabat: ["таш-рабат", "ташрабат", "таш рабат", "tash-rabat", "tash rabat"],
+  bishkek: ["бишкек", "bishkek"],
+};
+
+/**
+ * What a typed question is about. A place with «когда/сезон» is its season; a
+ * known topic opens its button; anything else is a tour search.
+ */
+export function detectIntent(text: string): Intent {
+  const t = text.toLowerCase().replace(/ё/g, "е");
+  const has = (words: string[]) => words.some((w) => t.includes(w.replace(/ё/g, "е")));
+  const place = (Object.keys(PLACES) as PlaceId[]).find((id) => has(PLACES[id]));
+  const seasonWords = STEMS.find((s) => s.intent.kind === "flow" && s.intent.flow === "season")!;
+  if (place && has(seasonWords.words)) return { kind: "season", place };
+  for (const s of STEMS) if (has(s.words)) return s.intent;
+  return { kind: "search" };
+}
