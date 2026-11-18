@@ -347,6 +347,23 @@ export const en: Dict = {
         thunder: "thunderstorm",
       },
     },
+    compare: {
+      button: "⚖️ Compare",
+      title: "Side by side — the better value in green:",
+      unavailable: "Couldn't load the tours to compare.",
+      noReviews: "no reviews",
+      groupUpTo: "group up to {n}",
+      best: "better",
+      rows: {
+        price: "Price",
+        duration: "Length",
+        rating: "Rating",
+        format: "Format",
+        difficulty: "Difficulty",
+        region: "Region",
+        included: "Included",
+      },
+    },
     popular: {
       text: "What people view and like most right now:",
       all: "All popular tours",
