@@ -22,6 +22,7 @@ import {
   type SiteLang,
 } from "@/i18n";
 import { track, trackTourCardClick } from "@/lib/analytics";
+import { submitTourRequest } from "@/lib/tourDemand";
 import { fetchPlaceWeather, formatTemp } from "@/lib/weather";
 import type { CatalogPopularity } from "@/lib/catalog";
 import { featuredKey, fetchFeatured } from "@/lib/featured";
@@ -89,6 +90,7 @@ type Action =
   | { t: "flow"; flow: Flow }
   | { t: "tour"; answers: string[] }
   | { t: "pack"; answers: string[]; tour?: KochkorTour }
+  | { t: "request"; answers: string[] }
   | { t: "compare"; slugs: string[] }
   | { t: "help"; id: HelpId }
   | { t: "season"; id: PlaceId };
@@ -322,12 +324,17 @@ export function KochkorHelper() {
       popularity,
     );
     track("kochkor_result", { flow: "tour", count: pick.list.length, relaxed: pick.relaxed });
+    // Nothing exact: the traveller may leave what they look for (docs/kochkor-helper.md).
+    const requestChip: Chip = {
+      label: t.request.button,
+      action: { t: "request", answers: [category, duration, price, format] },
+    };
     if (!pick.list.length)
       return [
         {
           text: t.tour.none,
           link: { label: t.tour.catalog, href: catalogBase },
-          chips: [backChip],
+          chips: [requestChip, backChip],
         },
       ];
     return [
@@ -341,6 +348,7 @@ export function KochkorHelper() {
         cards: pick.list.slice(0, 3).map(toCard),
         link: { label: t.tour.all, href: catalogHref(catalogBase, pick.search) },
         chips: [
+          ...(pick.relaxed ? [requestChip] : []),
           ...compareChips(pick.list.slice(0, 3).map(toCard)),
           { label: t.commands.pack, action: { t: "flow", flow: "pack" } },
           backChip,
@@ -387,6 +395,48 @@ export function KochkorHelper() {
     ];
   }
 
+  /** «Оставить запрос»: the month, then the request is saved, without the person. */
+  async function requestStep(answers: string[]): Promise<Reply[]> {
+    const [category, duration, price, format, month] = answers;
+    if (month === undefined) {
+      const now = new Date();
+      const name = new Intl.DateTimeFormat(
+        lang === "en" ? "en-US" : lang === "ky" ? "ky-KG" : "ru-RU",
+        {
+          month: "long",
+        },
+      );
+      const months = Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 15));
+        const label = name.format(d);
+        return {
+          value: String(d.getUTCMonth() + 1),
+          label: label.charAt(0).toUpperCase() + label.slice(1),
+        };
+      });
+      return [
+        {
+          text: t.request.month,
+          chips: [...months, { value: "any", label: t.request.unknown }].map((m) => ({
+            label: m.label,
+            action: { t: "request", answers: [...answers, m.value] } as Action,
+          })),
+        },
+      ];
+    }
+    const none = (v: string | undefined) => (!v || v === "any" ? null : v);
+    const saved = await submitTourRequest({
+      category: none(category),
+      duration: none(duration) as (typeof DURATION_IDS)[number] | null,
+      price: none(price) ? Number(price) : null,
+      format: none(format) as (typeof FORMATS)[number] | null,
+      month: none(month) ? Number(month) : null,
+      lang,
+    });
+    track("kochkor_request", { saved });
+    return [{ text: saved ? t.request.done : t.request.limit, chips: [backChip] }];
+  }
+
   async function reply(action: Action): Promise<Reply[]> {
     switch (action.t) {
       case "menu":
@@ -398,6 +448,8 @@ export function KochkorHelper() {
         return tourStep(action.answers);
       case "pack":
         return packStep(action.answers, action.tour);
+      case "request":
+        return requestStep(action.answers);
       case "help": {
         const link =
           action.id === "cancel"

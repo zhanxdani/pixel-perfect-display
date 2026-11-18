@@ -3,6 +3,7 @@ import { Flag, Inbox, Map, MessageSquareText, Trophy, Users } from "lucide-react
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
+import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAdminStats, useModeratorQueue } from "@/lib/admin";
@@ -184,6 +185,10 @@ function AdminOverview() {
         </Card>
 
         <TelegramSetupCard />
+      </div>
+      {/* What travellers asked the ram for and did not find (docs/kochkor-helper.md). */}
+      <div className="mt-4">
+        <TourDemandCard limit={10} />
       </div>
     </div>
   );
