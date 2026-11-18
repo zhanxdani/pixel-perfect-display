@@ -307,6 +307,8 @@ export function seasonNow(now: Date = new Date()): PackSeason {
 }
 
 export type TourForPack = {
+  title: string;
+  short_description?: string | null;
   duration_hours: number | null;
   categories?: { slug?: string }[] | undefined;
   included: string[];
@@ -316,8 +318,8 @@ export type TourForPack = {
 
 /**
  * The kind of trip and the night from the tour itself: its kinds of tour
- * (catalog categories) and the words of its texts. A guess the person can
- * change in the chat.
+ * (catalog categories), then the words of its title and texts. A guess the
+ * person can change in the chat.
  */
 export function tourPackGuess(
   t: TourForPack,
@@ -328,22 +330,39 @@ export function tourPackGuess(
   night: PackNight;
 } {
   const slugs = new Set((t.categories ?? []).map((c) => c.slug ?? ""));
-  const kind: PackKind = slugs.has("horseback-tours")
-    ? "horse"
-    : slugs.has("hiking") || slugs.has("mountain-tours") || slugs.has("type-snow")
-      ? "hike"
-      : slugs.has("excursions") && slugs.size === 1
-        ? "city"
-        : "jeep";
+  const oneDay = !!t.duration_hours && t.duration_hours <= 24;
   const text = [
+    t.title,
+    t.short_description ?? "",
     ...t.included,
     t.description ?? "",
     ...t.days.flatMap((d) => [d.title ?? "", d.description ?? ""]),
   ]
     .join(" ")
     .toLowerCase();
+  const byCategory: PackKind | null = slugs.has("horseback-tours")
+    ? "horse"
+    : slugs.has("hiking") || slugs.has("mountain-tours") || slugs.has("type-snow")
+      ? "hike"
+      : slugs.has("road-trips") || slugs.has("type-moto")
+        ? "jeep"
+        : null;
+  /** The title first, then the short description: «Джип-тур» wins over «треккинг» below it. */
+  const byWords = (s: string | null | undefined): PackKind | null => {
+    const w = (s ?? "").toLowerCase();
+    if (/джип|jeep|авто|внедорож|4x4|road ?trip|мото|moto/.test(w)) return "jeep";
+    if (/верхом|конн|horse|ат менен/.test(w)) return "horse";
+    if (/поход|трек|trek|hik|жөө/.test(w)) return "hike";
+    if (oneDay && /экскурс|excursion|city|город|шаар/.test(w)) return "city";
+    return null;
+  };
+  const kind: PackKind =
+    byCategory ??
+    byWords(t.title) ??
+    byWords(t.short_description) ??
+    (oneDay && slugs.has("excursions") ? "city" : "jeep");
   const night: PackNight =
-    !t.duration_hours || t.duration_hours <= 24
+    !t.duration_hours || oneDay
       ? "none"
       : /палат|tent|чатыр/.test(text)
         ? "tent"
