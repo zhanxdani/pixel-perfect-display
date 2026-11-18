@@ -142,6 +142,12 @@ test("help, seasons, a person and «Популярное»", async ({ page }) =>
 
   await pick(page, "↺ В начало", "🌤 Когда лучше ехать", "Сон-Куль");
   await expect(panel(page)).toContainText("около 3000 м");
+  // «Погода сейчас» from MET Norway (the stand-in's forecast), with the credit.
+  await expect(panel(page)).toContainText(
+    "🌡 Сейчас · Сон-Куль: +7°, переменная облачность. За сутки: +2…+14°.",
+  );
+  await expect(panel(page).getByTestId("kochkor-credit")).toHaveText("Погода: MET Norway");
+  expect((await page.request.get("/api/weather/atlantis")).status()).toBe(404);
 
   await pick(page, "↺ В начало", "🙋 Позвать человека");
   await expect(panel(page).getByRole("link", { name: /Контакты Tourricon/ })).toHaveAttribute(

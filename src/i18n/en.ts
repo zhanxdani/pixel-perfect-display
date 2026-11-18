@@ -331,6 +331,22 @@ export const en: Dict = {
       fromOrganizer: "From the operator",
       change: "Another season or night",
     },
+    weather: {
+      now: "Now",
+      today: "next 24 h",
+      credit: "Weather: MET Norway",
+      kinds: {
+        clear: "clear",
+        fair: "fair",
+        partly: "partly cloudy",
+        cloudy: "cloudy",
+        fog: "fog",
+        rain: "rain",
+        sleet: "sleet",
+        snow: "snow",
+        thunder: "thunderstorm",
+      },
+    },
     popular: {
       text: "What people view and like most right now:",
       all: "All popular tours",

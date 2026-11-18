@@ -532,6 +532,28 @@ createServer(async (req, res) => {
       return send(res, 200, { id: `re_${state.emails.length}` });
     }
 
+    // MET Norway's Locationforecast for «Погода сейчас» (src/routes/api.weather.$place.ts).
+    if (url.pathname === "/met/locationforecast") {
+      const now = Date.parse("2026-07-10T06:00:00Z");
+      const at = (h) => new Date(now + h * 3600_000).toISOString();
+      const temps = [7, 9, 12, 14, 11, 4, 2];
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(
+        JSON.stringify({
+          properties: {
+            timeseries: temps.map((t, i) => ({
+              time: at(i * 4),
+              data: {
+                instant: { details: { air_temperature: t + 0.3 } },
+                ...(i === 0
+                  ? { next_1_hours: { summary: { symbol_code: "partlycloudy_day" } } }
+                  : {}),
+              },
+            })),
+          },
+        }),
+      );
+    }
     if (url.pathname.startsWith("/telegram-oauth/")) return telegramOauth(req, res, url, raw);
     if (url.pathname.startsWith("/telegram-api/")) return telegramApi(req, res, url, raw);
     if (url.pathname.startsWith("/whatsapp-api/")) return whatsappApi(req, res, url, raw);
