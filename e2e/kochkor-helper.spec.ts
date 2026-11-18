@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("a guest opens the ram: a greeting and six buttons; Esc closes it", async ({ page }) => {
+test("a guest opens the ram: a greeting and seven buttons; Esc closes it", async ({ page }) => {
   await open(page, "/");
   await openRam(page);
   await expect(panel(page)).toContainText("Я барашек Tourricon");
@@ -46,6 +46,7 @@ test("a guest opens the ram: a greeting and six buttons; Esc closes it", async (
     "🔥 Популярное сейчас",
     "🌤 Когда лучше ехать",
     "🙋 Позвать человека",
+    "🗣 Фразы на кыргызском",
   ]);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
@@ -324,4 +325,32 @@ test("«⚖️ Сравнить»: the tours of a list side by side, the cheapes
   // A title opens its tour.
   await table.getByRole("columnheader").first().getByRole("link").click();
   await expect(page).toHaveURL(/\/tours\/[^/?]+$/);
+});
+
+test("«🗣 Фразы на кыргызском»: the phrases with their meaning; Latin letters for foreigners; not on the Kyrgyz site", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🗣 Фразы на кыргызском");
+  const list = panel(page).getByTestId("kochkor-phrases");
+  await expect(list).toContainText("Рахмат!");
+  await expect(list).toContainText("Спасибо!");
+  await expect(list).toContainText("Канча турат?");
+  await expect(list).not.toContainText("Rakhmat!");
+
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page, "/en");
+  await button(page).click();
+  await chips(page).getByRole("button", { name: "🗣 Kyrgyz phrases", exact: true }).click();
+  await expect(panel(page).getByTestId("kochkor-phrases")).toContainText("Rakhmat!");
+  await expect(panel(page).getByTestId("kochkor-phrases")).toContainText("How much is it?");
+
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page, "/ky");
+  await button(page).click();
+  await expect(
+    chips(page).getByRole("button", { name: "🧭 Тур тандоо", exact: true }),
+  ).toBeVisible();
+  await expect(chips(page).getByRole("button", { name: /Кыргызча сөз/ })).toHaveCount(0);
 });
