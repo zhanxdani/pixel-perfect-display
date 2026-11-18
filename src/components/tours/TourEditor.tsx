@@ -1,5 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  AlertTriangle,
+  CheckCircle2,
+  Lightbulb,
   ArrowLeft,
   ChevronDown,
   ChevronLeft,
@@ -41,6 +44,7 @@ import {
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 import { isWorldCategory } from "@/lib/world";
+import { tourQuality, type TourForQuality } from "@/lib/tourQuality";
 
 const t = ru.tourEditor;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -463,6 +467,9 @@ export function TourEditor({
           ))}
         </div>
       </Section>
+
+      {/* Hints before the submit (src/lib/tourQuality.ts): never a block. */}
+      <TourQualityCheck draft={draft} abroad={isWorld} moderator={moderator} />
 
       {/* The action bar. Phones: at the end of the form, the buttons one under another, never
           over the fields. From 768 px: glass, pinned to the bottom, out of the way while typing. */}
@@ -1021,5 +1028,63 @@ function IconButton({
     >
       {children}
     </button>
+  );
+}
+
+/** «Проверка перед модерацией»: what a moderator would send back, what sells better. */
+export function TourQualityCheck({
+  draft,
+  abroad,
+  moderator = false,
+}: {
+  draft: TourForQuality;
+  abroad: boolean;
+  moderator?: boolean;
+}) {
+  const q = t.quality;
+  const hints = tourQuality(draft, { abroad });
+  return (
+    <section
+      aria-label={moderator ? q.moderatorTitle : q.title}
+      data-testid="tour-quality"
+      className="rounded-[16px] border border-border bg-card p-4 md:p-5"
+    >
+      <h2 className="text-[17px] font-bold text-foreground">
+        {moderator ? q.moderatorTitle : q.title}
+      </h2>
+      {hints.length === 0 ? (
+        <p
+          className="mt-2 flex items-center gap-2 text-[15px] text-success"
+          data-testid="tour-quality-ok"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+          {q.ok}
+        </p>
+      ) : (
+        <>
+          {moderator ? null : <p className="mt-1 text-[14px] text-muted-foreground">{q.intro}</p>}
+          <ul className="mt-3 space-y-2">
+            {hints.map((h) => (
+              <li
+                key={h.id}
+                data-hint={h.id}
+                data-level={h.level}
+                className="flex items-start gap-2.5 text-[15px] text-foreground"
+              >
+                {h.level === "warn" ? (
+                  <AlertTriangle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                    aria-label={q.warn}
+                  />
+                ) : (
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label={q.tip} />
+                )}
+                <span>{q.hints[h.id]}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
