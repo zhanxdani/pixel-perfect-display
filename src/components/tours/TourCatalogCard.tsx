@@ -6,6 +6,7 @@ import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, use
 import { useFeatured } from "@/lib/featured";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { UsdPrice } from "@/components/UsdPrice";
 import { keepWords } from "@/lib/typography";
 import { countryFlag, routeByCountry, type TourWorld } from "@/lib/world";
 
@@ -260,6 +261,8 @@ export function TourCatalogCard({
                     {t.perPersonShort}
                   </span>
                 ) : null}
+                {/* «≈ $29» on the English site (src/lib/rates.ts). */}
+                <UsdPrice som={tour.price_kgs} className="ml-1.5 text-[13px]" />
               </>
             ) : null}
           </p>

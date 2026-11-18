@@ -23,6 +23,7 @@ import {
 } from "@/i18n";
 import { track, trackTourCardClick } from "@/lib/analytics";
 import { submitTourRequest } from "@/lib/tourDemand";
+import { fetchPlaceWeather, formatTemp } from "@/lib/weather";
 import type { CatalogPopularity } from "@/lib/catalog";
 import { featuredKey, fetchFeatured } from "@/lib/featured";
 import { isMiniApp } from "@/lib/tma";
@@ -35,6 +36,7 @@ import {
   type CatalogTour,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { UsdPrice } from "@/components/UsdPrice";
 import {
   BUDGETS,
   DURATION_IDS,
@@ -44,6 +46,7 @@ import {
   PACK_KINDS,
   PACK_NIGHTS,
   PACK_SEASONS,
+  PHRASES,
   PLACE_IDS,
   catalogHref,
   detectIntent,
@@ -57,6 +60,7 @@ import {
   type PackSeason,
   type PlaceId,
 } from "./kochkor";
+import { CompareTable } from "./CompareTable";
 import { useKochkorAvoided } from "./avoid";
 import {
   onKochkorRequest,
@@ -87,6 +91,7 @@ type Action =
   | { t: "tour"; answers: string[] }
   | { t: "pack"; answers: string[]; tour?: KochkorTour }
   | { t: "request"; answers: string[] }
+  | { t: "compare"; slugs: string[] }
   | { t: "help"; id: HelpId }
   | { t: "season"; id: PlaceId };
 
@@ -101,6 +106,12 @@ type Msg = {
   cards?: Card[];
   pack?: { kind: PackKind; season: PackSeason; night: PackNight; tour?: KochkorTour };
   link?: { label: string; href: string };
+  /** «Фразы на кыргызском» (PHRASES). */
+  phrases?: boolean;
+  /** «Сравнить»: the tours side by side (./CompareTable.tsx), by their slugs. */
+  compare?: string[];
+  /** A small line under the bubble: whose data it is («Погода: MET Norway»). */
+  credit?: string;
 };
 type Reply = Omit<Msg, "id" | "from">;
 
@@ -241,8 +252,16 @@ export function KochkorHelper() {
     setMsgs((m) => [...m, ...parts.map((p) => ({ ...p, from, id: seq.current++ }))]);
 
   const menuChips = (): Chip[] =>
-    FLOWS.map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
+    FLOWS
+      // Kyrgyz phrases are for guests of the country: not on the Kyrgyz site.
+      .filter((flow) => !(flow === "phrases" && lang === "ky"))
+      .map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
   const backChip: Chip = { label: t.menu, action: { t: "menu" } };
+  /** «⚖️ Сравнить» under two or three tours. */
+  const compareChips = (cards: Card[]): Chip[] =>
+    cards.length >= 2
+      ? [{ label: t.compare.button, action: { t: "compare", slugs: cards.map((c) => c.slug) } }]
+      : [];
 
   const catalogBase = localePath(lang, "/tours");
 
@@ -330,6 +349,7 @@ export function KochkorHelper() {
         link: { label: t.tour.all, href: catalogHref(catalogBase, pick.search) },
         chips: [
           ...(pick.relaxed ? [requestChip] : []),
+          ...compareChips(pick.list.slice(0, 3).map(toCard)),
           { label: t.commands.pack, action: { t: "flow", flow: "pack" } },
           backChip,
         ],
@@ -421,6 +441,9 @@ export function KochkorHelper() {
     switch (action.t) {
       case "menu":
         return [{ text: t.again, chips: menuChips() }];
+      case "compare":
+        track("kochkor_flow", { flow: "compare" });
+        return [{ text: t.compare.title, compare: action.slugs.slice(0, 3), chips: [backChip] }];
       case "tour":
         return tourStep(action.answers);
       case "pack":
@@ -436,8 +459,21 @@ export function KochkorHelper() {
               : null;
         return [{ text: t.help.items[action.id].a, ...(link ? { link } : {}), chips: [backChip] }];
       }
-      case "season":
-        return [{ text: t.season.places[action.id].text, chips: [backChip] }];
+      case "season": {
+        const place = t.season.places[action.id];
+        // «Погода сейчас» (src/lib/weather.ts): left out when it cannot be read.
+        const w = await fetchPlaceWeather(action.id);
+        if (!w) return [{ text: place.text, chips: [backChip] }];
+        const today = t.weather.today.charAt(0).toUpperCase() + t.weather.today.slice(1);
+        return [
+          { text: place.text },
+          {
+            text: `🌡 ${t.weather.now} · ${place.name}: ${formatTemp(w.temp)}°, ${t.weather.kinds[w.kind]}. ${today}: ${formatTemp(w.min)}…${formatTemp(w.max)}°.`,
+            credit: t.weather.credit,
+            chips: [backChip],
+          },
+        ];
+      }
       case "flow":
         track("kochkor_flow", { flow: action.flow });
         switch (action.flow) {
@@ -477,7 +513,7 @@ export function KochkorHelper() {
                 text: t.popular.text,
                 cards: pick.list.slice(0, 3).map(toCard),
                 link: { label: t.popular.all, href: catalogHref(catalogBase, { sort: "popular" }) },
-                chips: [backChip],
+                chips: [...compareChips(pick.list.slice(0, 3).map(toCard)), backChip],
               },
             ];
           }
@@ -486,6 +522,16 @@ export function KochkorHelper() {
               {
                 text: t.human.text,
                 link: { label: t.human.link, href: `${localePath(lang, "/about")}#contacts` },
+                chips: [backChip],
+              },
+            ];
+          case "phrases":
+            return [{ text: t.phrases.intro, phrases: true, chips: [backChip] }];
+          case "quiz":
+            return [
+              {
+                text: t.quizInvite,
+                link: { label: t.quizOpen, href: localePath(lang, "/quiz") },
                 chips: [backChip],
               },
             ];
@@ -554,7 +600,7 @@ export function KochkorHelper() {
           text: t.search.found.replace("{q}", text),
           cards: found.slice(0, 3).map(toCard),
           link: { label: t.search.all, href: catalogHref(catalogBase, { q: text }) },
-          chips: [backChip],
+          chips: [...compareChips(found.slice(0, 3).map(toCard)), backChip],
         },
       ];
     });
@@ -823,6 +869,11 @@ function Message({
             {msg.text}
           </p>
         ) : null}
+        {msg.credit ? (
+          <p className="-mt-1 pl-1 text-[12px] text-muted-foreground" data-testid="kochkor-credit">
+            {msg.credit}
+          </p>
+        ) : null}
         {msg.cards?.length ? (
           <ul className="space-y-2">
             {msg.cards.map((c, i) => (
@@ -839,6 +890,10 @@ function Message({
           </ul>
         ) : null}
         {msg.pack ? <PackList pack={msg.pack} dict={dict} /> : null}
+        {msg.phrases ? <PhraseList dict={dict} latin={lang !== "ru"} /> : null}
+        {msg.compare?.length ? (
+          <CompareTable slugs={msg.compare} lang={lang} onLink={onLink} />
+        ) : null}
         {msg.link ? (
           <a
             href={msg.link.href}
@@ -913,6 +968,7 @@ function TourMini({
         </span>
         <span className="block text-[14px] font-bold text-foreground">
           {price.replace("{price}", formatNumberIn(lang, card.price))}
+          <UsdPrice som={card.price} className="ml-1.5 text-[12px] font-normal" />
         </span>
       </span>
     </a>
@@ -1038,6 +1094,31 @@ function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }
           {canShare ? t.share : copied ? t.copied : t.copy}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** A few words of Kyrgyz: the phrase, how to say it (not on the Russian site), the meaning. */
+function PhraseList({ dict, latin }: { dict: Dict; latin: boolean }) {
+  const t = dict.ram.phrases;
+  return (
+    <div className="rounded-[14px] border border-border bg-card p-3" data-testid="kochkor-phrases">
+      <ul className="divide-y divide-border">
+        {PHRASES.map((p) => (
+          <li key={p.id} className="py-2 first:pt-0 last:pb-0">
+            <p className="text-[15px] font-bold text-foreground" lang="ky">
+              {p.ky}
+              {latin ? (
+                <span className="ml-2 text-[13px] font-normal italic text-muted-foreground">
+                  {p.lat}
+                </span>
+              ) : null}
+            </p>
+            <p className="text-[14px] text-muted-foreground">{t.items[p.id]}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 border-t border-border pt-3 text-[13px] text-foreground">{t.tip}</p>
     </div>
   );
 }

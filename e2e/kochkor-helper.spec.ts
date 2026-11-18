@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("a guest opens the ram: a greeting and six buttons; Esc closes it", async ({ page }) => {
+test("a guest opens the ram: a greeting and eight buttons; Esc closes it", async ({ page }) => {
   await open(page, "/");
   await openRam(page);
   await expect(panel(page)).toContainText("Я барашек Tourricon");
@@ -46,6 +46,8 @@ test("a guest opens the ram: a greeting and six buttons; Esc closes it", async (
     "🔥 Популярное сейчас",
     "🌤 Когда лучше ехать",
     "🙋 Позвать человека",
+    "🗣 Фразы на кыргызском",
+    "🎲 Какой вы путешественник?",
   ]);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
@@ -162,6 +164,12 @@ test("help, seasons, a person and «Популярное»", async ({ page }) =>
 
   await pick(page, "↺ В начало", "🌤 Когда лучше ехать", "Сон-Куль");
   await expect(panel(page)).toContainText("около 3000 м");
+  // «Погода сейчас» from MET Norway (the stand-in's forecast), with the credit.
+  await expect(panel(page)).toContainText(
+    "🌡 Сейчас · Сон-Куль: +7°, переменная облачность. За сутки: +2…+14°.",
+  );
+  await expect(panel(page).getByTestId("kochkor-credit")).toHaveText("Погода: MET Norway");
+  expect((await page.request.get("/api/weather/atlantis")).status()).toBe(404);
 
   await pick(page, "↺ В начало", "🙋 Позвать человека");
   await expect(panel(page).getByRole("link", { name: /Контакты Tourricon/ })).toHaveAttribute(
@@ -311,4 +319,59 @@ test("the tour's kind of trip comes from its title when its category says nothin
          insert into public.tour_categories (tour_id, category_id)
          values ('${hike}', 'e3000000-0000-0000-0000-000000000001') on conflict do nothing`);
   }
+});
+
+test("«⚖️ Сравнить»: the tours of a list side by side, the cheapest marked", async ({ page }) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🔥 Популярное сейчас");
+  await expect(chip(page, "⚖️ Сравнить")).toBeVisible();
+  const shown = await panel(page).getByTestId("kochkor-tour").count();
+  expect(shown).toBeGreaterThanOrEqual(2);
+  await pick(page, "⚖️ Сравнить");
+  const table = panel(page).getByTestId("kochkor-compare");
+  // One column per tour (the empty corner is not a header).
+  await expect(table.getByRole("columnheader")).toHaveCount(shown);
+  for (const row of ["Цена", "Длится", "Рейтинг", "Формат", "Сложность", "Регион", "Включено"])
+    await expect(table.getByRole("rowheader", { name: row })).toBeVisible();
+  // The cheapest price is marked: the lowest of the prices in the row.
+  const prices = await table
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Цена" }) })
+    .getByRole("cell")
+    .allInnerTexts();
+  const numbers = prices.map((p) => Number(p.replace(/\D/g, "")));
+  const best = await table.locator("[data-best]").first().innerText();
+  expect(Number(best.replace(/\D/g, ""))).toBe(Math.min(...numbers));
+  // A title opens its tour.
+  await table.getByRole("columnheader").first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/tours\/[^/?]+$/);
+});
+
+test("«🗣 Фразы на кыргызском»: the phrases with their meaning; Latin letters for foreigners; not on the Kyrgyz site", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🗣 Фразы на кыргызском");
+  const list = panel(page).getByTestId("kochkor-phrases");
+  await expect(list).toContainText("Рахмат!");
+  await expect(list).toContainText("Спасибо!");
+  await expect(list).toContainText("Канча турат?");
+  await expect(list).not.toContainText("Rakhmat!");
+
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page, "/en");
+  await button(page).click();
+  await chips(page).getByRole("button", { name: "🗣 Kyrgyz phrases", exact: true }).click();
+  await expect(panel(page).getByTestId("kochkor-phrases")).toContainText("Rakhmat!");
+  await expect(panel(page).getByTestId("kochkor-phrases")).toContainText("How much is it?");
+
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page, "/ky");
+  await button(page).click();
+  await expect(
+    chips(page).getByRole("button", { name: "🧭 Тур тандоо", exact: true }),
+  ).toBeVisible();
+  await expect(chips(page).getByRole("button", { name: /Кыргызча сөз/ })).toHaveCount(0);
 });

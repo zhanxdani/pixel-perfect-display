@@ -16,7 +16,16 @@ import {
 import type { CatalogTour } from "@/lib/tours";
 import type { TourCardFormat } from "@/types/carousels";
 
-export const FLOWS = ["tour", "pack", "help", "popular", "season", "human"] as const;
+export const FLOWS = [
+  "tour",
+  "pack",
+  "help",
+  "popular",
+  "season",
+  "human",
+  "phrases",
+  "quiz",
+] as const;
 export type Flow = (typeof FLOWS)[number];
 
 /* ---------------- Picking a tour ---------------- */
@@ -381,3 +390,24 @@ export function kochkorHiddenOn(pathname: string) {
     /^\/organizer\/(onboarding|tours\/new|tours\/[^/]+\/edit)(\/|$)/.test(p)
   );
 }
+
+/* ---------------- A few words of Kyrgyz (docs/kochkor-helper.md, «Фразы на кыргызском») ---------------- */
+
+/** The phrase in Kyrgyz and how to say it in Latin letters; the meaning is in the dictionary. */
+export const PHRASES = [
+  { id: "hello", ky: "Саламатсызбы!", lat: "Salamatsyzby!" },
+  { id: "hi", ky: "Салам!", lat: "Salam!" },
+  { id: "thanks", ky: "Рахмат!", lat: "Rakhmat!" },
+  { id: "bigThanks", ky: "Чоң рахмат!", lat: "Chong rakhmat!" },
+  { id: "yesNo", ky: "Ооба / Жок", lat: "Ooba / Zhok" },
+  { id: "howMuch", ky: "Канча турат?", lat: "Kancha turat?" },
+  { id: "sorry", ky: "Кечиресиз", lat: "Kechiresiz" },
+  { id: "dontUnderstand", ky: "Мен түшүнбөйм", lat: "Men tüshünböym" },
+  { id: "toilet", ky: "Даараткана кайда?", lat: "Daaratkana kayda?" },
+  { id: "tasty", ky: "Абдан даамдуу!", lat: "Abdan daamduu!" },
+  { id: "welcome", ky: "Кош келиңиз!", lat: "Kosh keliñiz!" },
+  { id: "bye", ky: "Жакшы калыңыз!", lat: "Zhakshy kalyñyz!" },
+  { id: "kymyz", ky: "Кымыз", lat: "Kymyz" },
+  { id: "yurt", ky: "Боз үй", lat: "Boz üy" },
+] as const;
+export type PhraseId = (typeof PHRASES)[number]["id"];

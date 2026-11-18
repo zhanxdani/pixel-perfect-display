@@ -237,6 +237,98 @@ export const en: Dict = {
     own: "This is your tour: you cannot like your own.",
     notFound: "The tour is not on the site now.",
   },
+  quiz: {
+    title: "What kind of traveller are you?",
+    intro:
+      "Five questions — and the Tourricon ram will tell you which trip across Kyrgyzstan is made for you.",
+    start: "Start",
+    progress: "Question {n} of 5",
+    result: "You are a {type}!",
+    places: "Your places",
+    pick: "Find a tour",
+    again: "Take it again",
+    share: "Share to stories",
+    download: "Download the picture",
+    shareText: "I'm a {type}! What kind of traveller are you? Take the Tourricon quiz:",
+    footer: "Take the quiz: tourricon.com/quiz",
+    questions: [
+      {
+        q: "Your perfect morning on a trip?",
+        answers: {
+          nomad: "Tea by a yurt at sunrise",
+          peak: "Up at 5 for the pass",
+          lake: "Breakfast by the water, no rush",
+          culture: "A walk through a busy bazaar",
+        },
+      },
+      {
+        q: "What goes into your backpack first?",
+        answers: {
+          nomad: "A warm hat and a thermos",
+          peak: "Trekking poles",
+          lake: "A swimsuit and a book",
+          culture: "A camera and a notebook",
+        },
+      },
+      {
+        q: "The best way to get around?",
+        answers: {
+          nomad: "On horseback",
+          peak: "On my own feet",
+          lake: "By bike along the shore",
+          culture: "By jeep on old caravan roads",
+        },
+      },
+      {
+        q: "Your dream dinner?",
+        answers: {
+          nomad: "Beshbarmak in a yurt",
+          peak: "Soup by the fire after the climb",
+          lake: "Fish on the shore at sunset",
+          culture: "Plov and lagman in a teahouse",
+        },
+      },
+      {
+        q: "What will you bring home?",
+        answers: {
+          nomad: "A felt shyrdak rug",
+          peak: "A photo from the top",
+          lake: "A tan and a calm mind",
+          culture: "A story everyone will listen to all evening",
+        },
+      },
+    ],
+    types: {
+      nomad: {
+        name: "Nomad",
+        emoji: "🐎",
+        text: "You need space: steppe to the horizon, a horse under the saddle and a night in a yurt under the stars.",
+        places: "Son-Kul, Kochkor, Tash-Rabat",
+      },
+      peak: {
+        name: "Peak hunter",
+        emoji: "🏔",
+        text: "The higher the better: passes, glaciers and a sunrise above the clouds. Your backpack is packed in advance.",
+        places: "Ala-Archa, Karakol, Ala-Kul",
+      },
+      lake: {
+        name: "Lake lover",
+        emoji: "🌊",
+        text: "You're about calm and water: warm Issyk-Kul, hot springs and sunsets with no rush.",
+        places: "Issyk-Kul, Altyn-Arashan, Cholpon-Ata",
+      },
+      culture: {
+        name: "Story seeker",
+        emoji: "🏺",
+        text: "People and stories excite you: the Great Silk Road, bazaars, crafts and beshbarmak as a guest.",
+        places: "Burana, Osh, Bishkek",
+      },
+    },
+  },
+  rates: {
+    short: "≈ ${usd}",
+    long: "≈ ${usd} at today's National Bank rate",
+  },
   ram: {
     name: "Tourricon",
     role: "Little ram helper",
@@ -261,6 +353,8 @@ export const en: Dict = {
       popular: "🔥 Popular now",
       season: "🌤 When to go",
       human: "🙋 Talk to a person",
+      phrases: "🗣 Kyrgyz phrases",
+      quiz: "🎲 What kind of traveller are you?",
     },
     any: "Doesn't matter",
     tour: {
@@ -339,6 +433,62 @@ export const en: Dict = {
       limit:
         "That's enough requests for today — thank you! Tour operators already see what travellers look for.",
     },
+    weather: {
+      now: "Now",
+      today: "next 24 h",
+      credit: "Weather: MET Norway",
+      kinds: {
+        clear: "clear",
+        fair: "fair",
+        partly: "partly cloudy",
+        cloudy: "cloudy",
+        fog: "fog",
+        rain: "rain",
+        sleet: "sleet",
+        snow: "snow",
+        thunder: "thunderstorm",
+      },
+    },
+    compare: {
+      button: "⚖️ Compare",
+      title: "Side by side — the better value in green:",
+      unavailable: "Couldn't load the tours to compare.",
+      noReviews: "no reviews",
+      groupUpTo: "group up to {n}",
+      best: "better",
+      rows: {
+        price: "Price",
+        duration: "Length",
+        rating: "Rating",
+        format: "Format",
+        difficulty: "Difficulty",
+        region: "Region",
+        included: "Included",
+      },
+    },
+    phrases: {
+      intro: "A few words in Kyrgyz — and you'll be welcomed like family:",
+      tip: "Even a «Rakhmat» from a guest is valued here. And sip kymyz slowly — it's stronger than it looks 🐏",
+      items: {
+        hello: "Hello! (polite)",
+        hi: "Hi!",
+        thanks: "Thank you!",
+        bigThanks: "Thank you very much!",
+        yesNo: "Yes / No",
+        howMuch: "How much is it?",
+        sorry: "Excuse me / Sorry",
+        dontUnderstand: "I don't understand",
+        toilet: "Where is the toilet?",
+        tasty: "Very tasty!",
+        welcome: "Welcome!",
+        bye: "Goodbye! (said by the one leaving)",
+        kymyz: "Kymyz — fermented mare's milk, the summer drink",
+        yurt: "Yurt",
+      },
+    },
+    quizInvite:
+      "Five questions — and I'll tell you which trip is made for you. You can share the result to your stories 🐏",
+    quizOpen: "Take the quiz",
     popular: {
       text: "What people view and like most right now:",
       all: "All popular tours",
@@ -933,6 +1083,11 @@ export const en: Dict = {
         title: "For Investors — Tourricon: more than a tour marketplace",
         description:
           "Tourricon connects travellers with local guides in Kyrgyzstan directly. What already works, how we make money, where we are going and how to reach the founder.",
+      },
+      quiz: {
+        title: "What kind of traveller are you? Quiz — Tourricon",
+        description:
+          "Five questions to find the trip across Kyrgyzstan made for you: nomad, peak hunter, lake lover or story seeker.",
       },
       tutorials: {
         title: "How to use Tourricon: video guides",
