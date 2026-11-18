@@ -77,7 +77,8 @@ export type StaticPage =
   | "partners"
   | "partnership"
   | "contests"
-  | "tutorials";
+  | "tutorials"
+  | "quiz";
 
 /**
  * head() of the home page, the catalog, «О проекте», «Организаторам», «Инвесторам» and

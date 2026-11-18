@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("a guest opens the ram: a greeting and seven buttons; Esc closes it", async ({ page }) => {
+test("a guest opens the ram: a greeting and eight buttons; Esc closes it", async ({ page }) => {
   await open(page, "/");
   await openRam(page);
   await expect(panel(page)).toContainText("Я барашек Tourricon");
@@ -47,6 +47,7 @@ test("a guest opens the ram: a greeting and seven buttons; Esc closes it", async
     "🌤 Когда лучше ехать",
     "🙋 Позвать человека",
     "🗣 Фразы на кыргызском",
+    "🎲 Какой вы путешественник?",
   ]);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);

@@ -193,6 +193,8 @@ const PAGES: { name: string; path: string; types: string[]; langs: Lang[]; ours?
   { name: "partner", path: `/partners/${PARTNER}`, types: ["Organization"], langs: ["ru", "en"] },
   // No JSON-LD until a guide has a video (docs/tutorials.md).
   { name: "tutorials", path: "/tutorials", types: [], langs: [...LANGS], ours: true },
+  // «Какой вы путешественник?» (docs/quiz.md).
+  { name: "quiz", path: "/quiz", types: [], langs: [...LANGS], ours: true },
 ];
 
 for (const p of PAGES) {
