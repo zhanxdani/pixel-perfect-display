@@ -475,6 +475,14 @@ export function KochkorHelper() {
             ];
           case "phrases":
             return [{ text: t.phrases.intro, phrases: true, chips: [backChip] }];
+          case "quiz":
+            return [
+              {
+                text: t.quizInvite,
+                link: { label: t.quizOpen, href: localePath(lang, "/quiz") },
+                chips: [backChip],
+              },
+            ];
         }
     }
   }

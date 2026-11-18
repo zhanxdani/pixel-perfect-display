@@ -16,7 +16,16 @@ import {
 import type { CatalogTour } from "@/lib/tours";
 import type { TourCardFormat } from "@/types/carousels";
 
-export const FLOWS = ["tour", "pack", "help", "popular", "season", "human", "phrases"] as const;
+export const FLOWS = [
+  "tour",
+  "pack",
+  "help",
+  "popular",
+  "season",
+  "human",
+  "phrases",
+  "quiz",
+] as const;
 export type Flow = (typeof FLOWS)[number];
 
 /* ---------------- Picking a tour ---------------- */

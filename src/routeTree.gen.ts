@@ -23,6 +23,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrganizerRouteImport } from './routes/organizer'
 import { Route as PartnershipRouteImport } from './routes/partnership'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapContestsDotxmlRouteImport } from './routes/sitemap-contests[.]xml'
@@ -76,6 +77,7 @@ import { Route as EnInvestorsRouteImport } from './routes/en.investors'
 import { Route as EnLoginRouteImport } from './routes/en.login'
 import { Route as EnPartnershipRouteImport } from './routes/en.partnership'
 import { Route as EnPrivacyRouteImport } from './routes/en.privacy'
+import { Route as EnQuizRouteImport } from './routes/en.quiz'
 import { Route as EnRegisterRouteImport } from './routes/en.register'
 import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
@@ -91,6 +93,7 @@ import { Route as KyInvestorsRouteImport } from './routes/ky.investors'
 import { Route as KyLoginRouteImport } from './routes/ky.login'
 import { Route as KyPartnershipRouteImport } from './routes/ky.partnership'
 import { Route as KyPrivacyRouteImport } from './routes/ky.privacy'
+import { Route as KyQuizRouteImport } from './routes/ky.quiz'
 import { Route as KyRegisterRouteImport } from './routes/ky.register'
 import { Route as KyResetPasswordRouteImport } from './routes/ky.reset-password'
 import { Route as KyTermsRouteImport } from './routes/ky.terms'
@@ -244,6 +247,11 @@ const PartnershipRoute = PartnershipRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizRoute = QuizRouteImport.update({
+  id: '/quiz',
+  path: '/quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -511,6 +519,11 @@ const EnPrivacyRoute = EnPrivacyRouteImport.update({
   path: '/en/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnQuizRoute = EnQuizRouteImport.update({
+  id: '/en/quiz',
+  path: '/en/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnRegisterRoute = EnRegisterRouteImport.update({
   id: '/en/register',
   path: '/en/register',
@@ -584,6 +597,11 @@ const KyPartnershipRoute = KyPartnershipRouteImport.update({
 const KyPrivacyRoute = KyPrivacyRouteImport.update({
   id: '/ky/privacy',
   path: '/ky/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyQuizRoute = KyQuizRouteImport.update({
+  id: '/ky/quiz',
+  path: '/ky/quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyRegisterRoute = KyRegisterRouteImport.update({
@@ -1030,6 +1048,7 @@ export interface FileRoutesByFullPath {
   '/organizer': typeof OrganizerRouteWithChildren
   '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
@@ -1079,6 +1098,7 @@ export interface FileRoutesByFullPath {
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
+  '/en/quiz': typeof EnQuizRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
@@ -1093,6 +1113,7 @@ export interface FileRoutesByFullPath {
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/quiz': typeof KyQuizRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
@@ -1195,6 +1216,7 @@ export interface FileRoutesByTo {
   '/organizer': typeof OrganizerCabinetIndexRoute
   '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
@@ -1243,6 +1265,7 @@ export interface FileRoutesByTo {
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
+  '/en/quiz': typeof EnQuizRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
@@ -1256,6 +1279,7 @@ export interface FileRoutesByTo {
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/quiz': typeof KyQuizRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
@@ -1360,6 +1384,7 @@ export interface FileRoutesById {
   '/organizer': typeof OrganizerRouteWithChildren
   '/partnership': typeof PartnershipRoute
   '/privacy': typeof PrivacyRoute
+  '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
@@ -1409,6 +1434,7 @@ export interface FileRoutesById {
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
   '/en/privacy': typeof EnPrivacyRoute
+  '/en/quiz': typeof EnQuizRoute
   '/en/register': typeof EnRegisterRoute
   '/en/reset-password': typeof EnResetPasswordRoute
   '/en/terms': typeof EnTermsRoute
@@ -1423,6 +1449,7 @@ export interface FileRoutesById {
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
   '/ky/privacy': typeof KyPrivacyRoute
+  '/ky/quiz': typeof KyQuizRoute
   '/ky/register': typeof KyRegisterRoute
   '/ky/reset-password': typeof KyResetPasswordRoute
   '/ky/terms': typeof KyTermsRoute
@@ -1530,6 +1557,7 @@ export interface FileRouteTypes {
     | '/organizer'
     | '/partnership'
     | '/privacy'
+    | '/quiz'
     | '/register'
     | '/reset-password'
     | '/sitemap-contests.xml'
@@ -1579,6 +1607,7 @@ export interface FileRouteTypes {
     | '/en/login'
     | '/en/partnership'
     | '/en/privacy'
+    | '/en/quiz'
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
@@ -1593,6 +1622,7 @@ export interface FileRouteTypes {
     | '/ky/login'
     | '/ky/partnership'
     | '/ky/privacy'
+    | '/ky/quiz'
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
@@ -1695,6 +1725,7 @@ export interface FileRouteTypes {
     | '/organizer'
     | '/partnership'
     | '/privacy'
+    | '/quiz'
     | '/register'
     | '/reset-password'
     | '/sitemap-contests.xml'
@@ -1743,6 +1774,7 @@ export interface FileRouteTypes {
     | '/en/login'
     | '/en/partnership'
     | '/en/privacy'
+    | '/en/quiz'
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
@@ -1756,6 +1788,7 @@ export interface FileRouteTypes {
     | '/ky/login'
     | '/ky/partnership'
     | '/ky/privacy'
+    | '/ky/quiz'
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
@@ -1859,6 +1892,7 @@ export interface FileRouteTypes {
     | '/organizer'
     | '/partnership'
     | '/privacy'
+    | '/quiz'
     | '/register'
     | '/reset-password'
     | '/sitemap-contests.xml'
@@ -1908,6 +1942,7 @@ export interface FileRouteTypes {
     | '/en/login'
     | '/en/partnership'
     | '/en/privacy'
+    | '/en/quiz'
     | '/en/register'
     | '/en/reset-password'
     | '/en/terms'
@@ -1922,6 +1957,7 @@ export interface FileRouteTypes {
     | '/ky/login'
     | '/ky/partnership'
     | '/ky/privacy'
+    | '/ky/quiz'
     | '/ky/register'
     | '/ky/reset-password'
     | '/ky/terms'
@@ -2028,6 +2064,7 @@ export interface RootRouteChildren {
   OrganizerRoute: typeof OrganizerRouteWithChildren
   PartnershipRoute: typeof PartnershipRoute
   PrivacyRoute: typeof PrivacyRoute
+  QuizRoute: typeof QuizRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapContestsDotxmlRoute: typeof SitemapContestsDotxmlRoute
@@ -2052,6 +2089,7 @@ export interface RootRouteChildren {
   EnLoginRoute: typeof EnLoginRoute
   EnPartnershipRoute: typeof EnPartnershipRoute
   EnPrivacyRoute: typeof EnPrivacyRoute
+  EnQuizRoute: typeof EnQuizRoute
   EnRegisterRoute: typeof EnRegisterRoute
   EnResetPasswordRoute: typeof EnResetPasswordRoute
   EnTermsRoute: typeof EnTermsRoute
@@ -2066,6 +2104,7 @@ export interface RootRouteChildren {
   KyLoginRoute: typeof KyLoginRoute
   KyPartnershipRoute: typeof KyPartnershipRoute
   KyPrivacyRoute: typeof KyPrivacyRoute
+  KyQuizRoute: typeof KyQuizRoute
   KyRegisterRoute: typeof KyRegisterRoute
   KyResetPasswordRoute: typeof KyResetPasswordRoute
   KyTermsRoute: typeof KyTermsRoute
@@ -2211,6 +2250,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz': {
+      id: '/quiz'
+      path: '/quiz'
+      fullPath: '/quiz'
+      preLoaderRoute: typeof QuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -2584,6 +2630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnPrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/quiz': {
+      id: '/en/quiz'
+      path: '/en/quiz'
+      fullPath: '/en/quiz'
+      preLoaderRoute: typeof EnQuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/register': {
       id: '/en/register'
       path: '/en/register'
@@ -2687,6 +2740,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/privacy'
       fullPath: '/ky/privacy'
       preLoaderRoute: typeof KyPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/quiz': {
+      id: '/ky/quiz'
+      path: '/ky/quiz'
+      fullPath: '/ky/quiz'
+      preLoaderRoute: typeof KyQuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/register': {
@@ -3499,6 +3559,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizerRoute: OrganizerRouteWithChildren,
   PartnershipRoute: PartnershipRoute,
   PrivacyRoute: PrivacyRoute,
+  QuizRoute: QuizRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapContestsDotxmlRoute: SitemapContestsDotxmlRoute,
@@ -3523,6 +3584,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnLoginRoute: EnLoginRoute,
   EnPartnershipRoute: EnPartnershipRoute,
   EnPrivacyRoute: EnPrivacyRoute,
+  EnQuizRoute: EnQuizRoute,
   EnRegisterRoute: EnRegisterRoute,
   EnResetPasswordRoute: EnResetPasswordRoute,
   EnTermsRoute: EnTermsRoute,
@@ -3537,6 +3599,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyLoginRoute: KyLoginRoute,
   KyPartnershipRoute: KyPartnershipRoute,
   KyPrivacyRoute: KyPrivacyRoute,
+  KyQuizRoute: KyQuizRoute,
   KyRegisterRoute: KyRegisterRoute,
   KyResetPasswordRoute: KyResetPasswordRoute,
   KyTermsRoute: KyTermsRoute,
