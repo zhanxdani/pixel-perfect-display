@@ -95,4 +95,13 @@ select pg_temp.check(
     and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean)', 'execute'),
   'telegram_notifications_claim: service_role only');
 
+-- The daily run: the same rights; without function_url it only queues.
+select pg_temp.check(
+  not has_function_privilege('authenticated', 'public.telegram_trip_reminders_kick()', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_trip_reminders_kick()', 'execute'),
+  'telegram_trip_reminders_kick: service_role only');
+update public.telegram_settings set function_url = null where id;
+select public.telegram_trip_reminders_kick();
+select pg_temp.check(true, 'telegram_trip_reminders_kick runs without function_url');
+
 rollback;

@@ -86,8 +86,11 @@ grant all on ids to authenticated, anon, service_role;
 -- ---------- 0) the migration ----------
 select pg_temp.check(not exists (select 1 from pg_proc p
     where p.pronamespace = 'public'::regnamespace and (p.proname like 'telegram%' or p.proname like '%booking_status')
+      -- The one exception: the daily «Завтра поездка» run starts telegram-notify itself,
+      -- as contest_emails_kick() does (20261118120000_cc_telegram_trip_reminder.sql).
+      and p.proname <> 'telegram_trip_reminders_kick'
       and (p.prosrc ~ 'net\.http' or p.prosrc ~ 'cron\.')),
-  '0) no function makes HTTP calls or touches pg_cron');
+  '0) no function makes HTTP calls or touches pg_cron (but the daily reminder run)');
 select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.telegram_accounts'::regclass, 'public.telegram_auth_requests'::regclass,

@@ -118,3 +118,50 @@ $function$;
 
 revoke all on function public.telegram_trip_reminders_enqueue() from public, anon, authenticated;
 grant execute on function public.telegram_trip_reminders_enqueue() to service_role;
+
+-- 4) The daily run (as contest_emails_kick, 0008_cc_contests_admin_emails.sql):
+--    queue tomorrow's reminders and start telegram-notify right away with the
+--    cron secret. The function's address is per project: set
+--    telegram_settings.function_url in the live database (docs/deploy.md);
+--    without it (or pg_net) the reminders wait for the next run from the site.
+alter table public.telegram_settings add column if not exists function_url text;
+
+create or replace function public.telegram_trip_reminders_kick()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  _s public.telegram_settings%rowtype;
+begin
+  perform public.telegram_trip_reminders_enqueue();
+  if not exists (
+    select 1 from public.telegram_notifications where status = 'pending' and kind = 'trip_reminder'
+  ) then
+    return;
+  end if;
+  select * into _s from public.telegram_settings where id;
+  if _s.function_url is null or not exists (select 1 from pg_extension where extname = 'pg_net') then
+    return;
+  end if;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
+    using _s.function_url, '{}'::jsonb,
+      jsonb_build_object('content-type', 'application/json', 'x-cron-secret', _s.cron_secret::text);
+end
+$function$;
+
+revoke all on function public.telegram_trip_reminders_kick() from public, anon, authenticated;
+grant execute on function public.telegram_trip_reminders_kick() to service_role;
+
+-- 19:00 in Bishkek (13:00 UTC), where pg_cron and pg_net are there (not in the e2e stand).
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron')
+    and exists (select 1 from pg_extension where extname = 'pg_net') then
+    execute $cron$
+      select cron.schedule('telegram-trip-reminders', '0 13 * * *', 'select public.telegram_trip_reminders_kick()')
+    $cron$;
+  end if;
+end
+$$;
