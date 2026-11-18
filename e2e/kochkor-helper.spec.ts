@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open, sql } from "./support/helpers";
+import { open, signIn, sql } from "./support/helpers";
 
 // The ram helper in the corner (docs/kochkor-helper.md): rules only, no AI.
 // Picking a tour uses the catalog's filters, the packing list follows the
@@ -97,6 +97,26 @@ test("nothing exact: the answers are loosened and the ram says so", async ({ pag
   await pick(page, "🧭 Подобрать тур", "Походы", "4 дня и больше", "Не важно", "Не важно");
   await expect(panel(page)).toContainText("Точно под все ответы туров пока нет");
   await expect(panel(page).getByTestId("kochkor-tour").filter({ hasText: HIKE })).toBeVisible();
+
+  // «Оставить запрос»: the month, then a request without the person.
+  sql("delete from public.tour_requests where true");
+  await pick(page, "📝 Оставить запрос");
+  await expect(panel(page)).toContainText("Когда хотите поехать?");
+  await pick(page, "Пока не знаю");
+  await expect(panel(page)).toContainText("Записал запрос");
+  expect(
+    sql(`select c.slug || '|' || r.duration || '|' || coalesce(r.month::text, '-') || '|' || r.lang
+         from public.tour_requests r join public.categories c on c.id = r.category_id`),
+  ).toBe("hiking|long|-|ru");
+
+  // The staff and tour operators see what is looked for.
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin");
+  const demand = page.getByTestId("tour-demand");
+  await expect(demand).toContainText("Что ищут туристы");
+  await expect(demand).toContainText("Походы · 4 дня и больше");
+  await expect(demand).toContainText("1 запрос");
+  sql("delete from public.tour_requests where true");
 });
 
 test("«Что взять с собой»: the list follows the answers and keeps its ticks after a reload", async ({

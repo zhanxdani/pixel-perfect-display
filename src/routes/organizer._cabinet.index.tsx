@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
+import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
@@ -60,6 +61,9 @@ function OrganizerHome() {
           }
         />
       </div>
+
+      {/* What travellers asked the ram for and did not find (docs/kochkor-helper.md). */}
+      <TourDemandCard />
 
       <section>
         <div className="flex items-center justify-between gap-4">

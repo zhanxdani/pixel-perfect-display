@@ -331,6 +331,14 @@ export const en: Dict = {
       fromOrganizer: "From the operator",
       change: "Another season or night",
     },
+    request: {
+      button: "📝 Leave a request",
+      month: "When would you like to go?",
+      unknown: "Not sure yet",
+      done: "Request saved 📝 Tour operators will see that such a tour is wanted, and new tours keep coming to the catalog. I don't keep your name or contacts.",
+      limit:
+        "That's enough requests for today — thank you! Tour operators already see what travellers look for.",
+    },
     popular: {
       text: "What people view and like most right now:",
       all: "All popular tours",
