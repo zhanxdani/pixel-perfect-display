@@ -46,6 +46,7 @@ import {
   PLACE_IDS,
   catalogHref,
   detectIntent,
+  kochkorHiddenOn,
   packingList,
   pickTours,
   type Flow,
@@ -56,6 +57,12 @@ import {
   type PlaceId,
 } from "./kochkor";
 import { useKochkorAvoided } from "./avoid";
+import {
+  onKochkorRequest,
+  takeKochkorRequest,
+  type KochkorRequest,
+  type KochkorTour,
+} from "./open";
 
 /** A placeholder until the owner's own pictures of the ram (docs/kochkor-helper.md). */
 const RAM_IMAGE = "/partners/become-partner-ram-360.webp";
@@ -77,7 +84,7 @@ type Action =
   | { t: "menu" }
   | { t: "flow"; flow: Flow }
   | { t: "tour"; answers: string[] }
-  | { t: "pack"; answers: string[] }
+  | { t: "pack"; answers: string[]; tour?: KochkorTour }
   | { t: "help"; id: HelpId }
   | { t: "season"; id: PlaceId };
 
@@ -90,20 +97,10 @@ type Msg = {
   text?: string;
   chips?: Chip[];
   cards?: Card[];
-  pack?: { kind: PackKind; season: PackSeason; night: PackNight };
+  pack?: { kind: PackKind; season: PackSeason; night: PackNight; tour?: KochkorTour };
   link?: { label: string; href: string };
 };
 type Reply = Omit<Msg, "id" | "from">;
-
-/** Pages where the ram stays out of the way. */
-function hiddenOn(pathname: string) {
-  const p = stripLang(pathname);
-  return (
-    /^\/(login|register|forgot-password|reset-password|auth)(\/|$)/.test(p) ||
-    /^\/admin(\/|$)/.test(p) ||
-    /^\/organizer\/(onboarding|tours\/new|tours\/[^/]+\/edit)(\/|$)/.test(p)
-  );
-}
 
 /** On a phone the catalog and the tour page have their own bar at the bottom. */
 const hasBottomBar = (pathname: string) => /^\/tours(\/[^/]+)?\/?$/.test(stripLang(pathname));
@@ -330,24 +327,39 @@ export function KochkorHelper() {
   }
 
   /** The next question of «Что взять с собой», or the list. */
-  function packStep(answers: string[]): Reply[] {
+  function packStep(answers: string[], tour?: KochkorTour): Reply[] {
     const [kind, season, night] = answers;
     const next = <V extends string>(values: readonly V[], labels: Record<V, string>) =>
       values.map((v) => ({
         label: labels[v],
-        action: { t: "pack", answers: [...answers, v] } as Action,
+        action: { t: "pack", answers: [...answers, v], ...(tour ? { tour } : {}) } as Action,
       }));
     if (kind === undefined) return [{ text: t.pack.kind, chips: next(PACK_KINDS, t.pack.kinds) }];
     if (season === undefined)
       return [{ text: t.pack.season, chips: next(PACK_SEASONS, t.pack.seasons) }];
     if (night === undefined)
       return [{ text: t.pack.night, chips: next(PACK_NIGHTS, t.pack.nights) }];
-    track("kochkor_result", { flow: "pack", count: 1, relaxed: false });
+    track("kochkor_result", { flow: tour ? "tour_pack" : "pack", count: 1, relaxed: false });
+    const pack = {
+      kind: kind as PackKind,
+      season: season as PackSeason,
+      night: night as PackNight,
+      ...(tour ? { tour } : {}),
+    };
+    if (!tour) return [{ text: t.pack.ready, pack, chips: [backChip] }];
     return [
       {
-        text: t.pack.ready,
-        pack: { kind: kind as PackKind, season: season as PackSeason, night: night as PackNight },
-        chips: [backChip],
+        text: t.tourPack.ready
+          .replace("{title}", tour.title)
+          .replace("{kind}", t.pack.kinds[pack.kind].toLowerCase())
+          .replace("{night}", t.pack.nights[pack.night].toLowerCase())
+          .replace("{season}", t.pack.seasons[pack.season].toLowerCase()),
+        pack,
+        chips: [
+          // Another season or night: the kind stays, the organizer's items too.
+          { label: t.tourPack.change, action: { t: "pack", answers: [pack.kind], tour } },
+          backChip,
+        ],
       },
     ];
   }
@@ -359,7 +371,7 @@ export function KochkorHelper() {
       case "tour":
         return tourStep(action.answers);
       case "pack":
-        return packStep(action.answers);
+        return packStep(action.answers, action.tour);
       case "help": {
         const link =
           action.id === "cancel"
@@ -508,9 +520,29 @@ export function KochkorHelper() {
     greet();
   };
 
+  /** The tour page asked for its list (./open.ts): open with it, no greeting first. */
+  const handleRequest = (r: KochkorRequest) => {
+    setOpen(true);
+    hideTeaser();
+    track("kochkor_open", { lang, from: "tour" });
+    add("user", [{ text: t.tourPack.ask.replace("{title}", r.tour.title) }]);
+    const { kind, season, night } = r.pack;
+    void answer(() => packStep([kind, season, night], r.tour));
+  };
+  const requestRef = useRef(handleRequest);
+  requestRef.current = handleRequest;
+  useEffect(
+    () =>
+      onKochkorRequest(() => {
+        const r = takeKochkorRequest();
+        if (r) requestRef.current(r);
+      }),
+    [],
+  );
+
   // The greeting the first time the window opens.
   useEffect(() => {
-    if (open && msgs.length === 0 && !busy.current) greet();
+    if (open && msgs.length === 0 && !busy.current && !typing) greet();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -548,7 +580,7 @@ export function KochkorHelper() {
     void navigate({ href });
   };
 
-  if (!mounted || isMiniApp() || hiddenOn(pathname)) return null;
+  if (!mounted || isMiniApp() || kochkorHiddenOn(pathname)) return null;
   // A phone: out of the way of the home page's strip of categories (./avoid.ts).
   const stepAside = !open && avoided && isPhone();
 
@@ -830,11 +862,26 @@ function TourMini({
   );
 }
 
-/** The packing list: ticks kept in this browser per kind of trip. */
+/** The packing list: the organizer's items first, then the rules; ticks kept in this browser. */
 function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }) {
   const t = dict.ram.pack;
-  const key = `tourricon:kochkor:pack:${pack.kind}-${pack.season}-${pack.night}`;
-  const groups = packingList(pack.kind, pack.season, pack.night);
+  const key = `tourricon:kochkor:pack:${pack.tour ? `${pack.tour.id}:` : ""}${pack.kind}-${pack.season}-${pack.night}`;
+  const groups: { id: string; title: string; items: { id: string; text: string }[] }[] = [
+    ...(pack.tour?.extra.length
+      ? [
+          {
+            id: "organizer",
+            title: dict.ram.tourPack.fromOrganizer,
+            items: pack.tour.extra.map((text, i) => ({ id: `org${i}`, text })),
+          },
+        ]
+      : []),
+    ...packingList(pack.kind, pack.season, pack.night).map((g) => ({
+      id: g.group,
+      title: t.groups[g.group],
+      items: g.items.map((i) => ({ id: i, text: t.items[i] })),
+    })),
+  ];
   const [done, setDone] = useState<Set<string>>(() => {
     try {
       const raw = window.localStorage.getItem(key);
@@ -859,22 +906,20 @@ function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }
       return n;
     });
 
+  const title = pack.tour ? `${t.listTitle}: ${pack.tour.title}` : t.listTitle;
   const text = [
-    t.listTitle,
-    ...groups.map(
-      (g) => `${t.groups[g.group]}:\n${g.items.map((i) => `— ${t.items[i]}`).join("\n")}`,
-    ),
+    title,
+    ...groups.map((g) => `${g.title}:\n${g.items.map((i) => `— ${i.text}`).join("\n")}`),
   ].join("\n\n");
 
   const share = async () => {
     if (canShare) {
       try {
-        await navigator.share({ title: t.listTitle, text });
-        return;
+        await navigator.share({ title, text });
       } catch {
         // Closed or refused: nothing to do.
-        return;
       }
+      return;
     }
     try {
       await navigator.clipboard.writeText(text);
@@ -887,20 +932,20 @@ function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }
   return (
     <div className="rounded-[14px] border border-border bg-card p-3" data-testid="kochkor-pack">
       {groups.map((g) => (
-        <div key={g.group} className="mb-2.5 last:mb-0">
+        <div key={g.id} className="mb-2.5 last:mb-0">
           <p className="mb-1 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
-            {t.groups[g.group]}
+            {g.title}
           </p>
           <ul className="space-y-0.5">
             {g.items.map((item) => {
-              const on = done.has(item);
+              const on = done.has(item.id);
               return (
-                <li key={item}>
+                <li key={item.id}>
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={on}
-                    onClick={() => toggle(item)}
+                    onClick={() => toggle(item.id)}
                     className="flex min-h-9 w-full items-start gap-2.5 rounded-[8px] px-1 py-1 text-left text-[14px] text-foreground hover:bg-secondary"
                   >
                     <span
@@ -911,8 +956,13 @@ function PackList({ pack, dict }: { pack: NonNullable<Msg["pack"]>; dict: Dict }
                     >
                       {on ? <Check className="h-3 w-3" /> : null}
                     </span>
-                    <span className={cn(on && "text-muted-foreground line-through")}>
-                      {t.items[item]}
+                    <span
+                      className={cn(
+                        "[overflow-wrap:anywhere]",
+                        on && "text-muted-foreground line-through",
+                      )}
+                    >
+                      {item.text}
                     </span>
                   </button>
                 </li>

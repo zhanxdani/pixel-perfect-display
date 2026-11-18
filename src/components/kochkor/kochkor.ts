@@ -4,7 +4,7 @@
  * the catalog never disagree; the packing list and the answers are fixed rules
  * and texts from the dictionary.
  */
-import type { Dict } from "@/i18n";
+import { stripLang, type Dict } from "@/i18n";
 import {
   DURATIONS,
   durationPatch,
@@ -294,4 +294,71 @@ export function detectIntent(text: string): Intent {
   if (place && has(seasonWords.words)) return { kind: "season", place };
   for (const s of STEMS) if (has(s.words)) return s.intent;
   return { kind: "search" };
+}
+
+/* ---------------- A tour's own list (docs/kochkor-helper.md, «Что взять в этот тур») ---------------- */
+
+/** The season now, by the month in Bishkek. */
+export function seasonNow(now: Date = new Date()): PackSeason {
+  const month = new Date(now.getTime() + 6 * 3600_000).getUTCMonth(); // UTC+6
+  if (month >= 5 && month <= 7) return "summer";
+  if (month === 11 || month <= 1) return "winter";
+  return "shoulder";
+}
+
+export type TourForPack = {
+  duration_hours: number | null;
+  categories?: { slug?: string }[] | undefined;
+  included: string[];
+  description: string | null;
+  days: { title: string | null; description: string | null }[];
+};
+
+/**
+ * The kind of trip and the night from the tour itself: its kinds of tour
+ * (catalog categories) and the words of its texts. A guess the person can
+ * change in the chat.
+ */
+export function tourPackGuess(
+  t: TourForPack,
+  now?: Date,
+): {
+  kind: PackKind;
+  season: PackSeason;
+  night: PackNight;
+} {
+  const slugs = new Set((t.categories ?? []).map((c) => c.slug ?? ""));
+  const kind: PackKind = slugs.has("horseback-tours")
+    ? "horse"
+    : slugs.has("hiking") || slugs.has("mountain-tours") || slugs.has("type-snow")
+      ? "hike"
+      : slugs.has("excursions") && slugs.size === 1
+        ? "city"
+        : "jeep";
+  const text = [
+    ...t.included,
+    t.description ?? "",
+    ...t.days.flatMap((d) => [d.title ?? "", d.description ?? ""]),
+  ]
+    .join(" ")
+    .toLowerCase();
+  const night: PackNight =
+    !t.duration_hours || t.duration_hours <= 24
+      ? "none"
+      : /палат|tent|чатыр/.test(text)
+        ? "tent"
+        : /гостиниц|гостев|отел|hotel|guest ?house|мейманкана/.test(text)
+          ? "hotel"
+          : "yurt";
+  return { kind, season: seasonNow(now), night };
+}
+
+/** Pages where the ram stays out of the way (docs/kochkor-helper.md, «Где барашка нет»). */
+export function kochkorHiddenOn(pathname: string) {
+  const p = stripLang(pathname);
+  return (
+    /^\/(login|register|forgot-password|reset-password|auth)(\/|$)/.test(p) ||
+    /^\/admin(\/|$)/.test(p) ||
+    /^\/organizer\/(onboarding|tours\/new|tours\/[^/]+\/edit)(\/|$)/.test(p)
+  );
 }

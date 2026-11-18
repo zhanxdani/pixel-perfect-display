@@ -1,0 +1,57 @@
+import { useRouterState } from "@tanstack/react-router";
+import { Backpack } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
+import type { PublicTour } from "@/lib/booking";
+import { isMiniApp } from "@/lib/tma";
+import { WORLD_CATEGORY_SLUG } from "@/lib/world";
+import { kochkorHiddenOn, tourPackGuess } from "./kochkor";
+import { openKochkor } from "./open";
+
+/**
+ * «Что взять в этот тур» on the tour page (docs/kochkor-helper.md): the ram
+ * opens with the tour's own list, no questions — the kind of trip and the
+ * night are guessed from the tour, the season is now. Not for trips abroad,
+ * and only where the ram itself is (not in previews in the admin or the
+ * tour wizard, not inside the Telegram Mini App).
+ */
+export function TourPackCard({ tour, className }: { tour: PublicTour; className?: string }) {
+  const t = useT().ram.tourPack;
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [inMiniApp, setInMiniApp] = useState(false);
+  useEffect(() => setInMiniApp(isMiniApp()), []);
+  if (
+    tour.status !== "published" ||
+    inMiniApp ||
+    kochkorHiddenOn(pathname) ||
+    (tour.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG)
+  )
+    return null;
+  const start = () =>
+    openKochkor({
+      t: "tourPack",
+      tour: { id: tour.id, title: tour.title, extra: tour.what_to_bring.slice(0, 30) },
+      pack: tourPackGuess(tour),
+    });
+  return (
+    <section
+      className={`flex items-center gap-4 rounded-[16px] border border-primary/30 bg-primary/5 p-4 ${className ?? ""}`}
+      data-testid="tour-pack-card"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary/15 text-primary">
+        <Backpack className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[16px] font-bold text-foreground">{t.title}</h2>
+        <p className="text-[14px] text-muted-foreground">{t.text}</p>
+      </div>
+      <button
+        type="button"
+        onClick={start}
+        className="press shrink-0 rounded-full bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
+      >
+        {t.button}
+      </button>
+    </section>
+  );
+}

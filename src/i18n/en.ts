@@ -321,6 +321,16 @@ export const en: Dict = {
       copied: "Copied",
       listTitle: "What to bring — Tourricon",
     },
+    tourPack: {
+      title: "What to bring on this tour",
+      text: "The ram will make a list: the operator's items and what such a trip needs.",
+      button: "Make the list",
+      ask: "🎒 What to bring on “{title}”?",
+      ready:
+        "Here is the list for “{title}”: {kind}, {night}, {season} — the season right now. The ticks stay in this browser.",
+      fromOrganizer: "From the operator",
+      change: "Another season or night",
+    },
     popular: {
       text: "What people view and like most right now:",
       all: "All popular tours",
