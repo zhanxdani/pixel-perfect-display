@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Backpack, Check, ImageOff, Languages, MapPin, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { TourPackCard } from "@/components/kochkor/TourPackCard";
 import { LikeButton } from "@/components/tours/LikeButton";
 import { TourFriendsPill } from "@/components/social/SocialBits";
 import { TourGallery } from "@/components/tours/TourGallery";
@@ -202,6 +203,9 @@ export function TourView({
               />
             </section>
           ) : null}
+
+          {/* The ram's packing list for this tour (docs/kochkor-helper.md). */}
+          <TourPackCard tour={t} className="mt-8" />
 
           {t.requirements ? (
             <section className="mt-10">

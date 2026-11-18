@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { open, sql } from "./support/helpers";
 
 // The ram helper in the corner (docs/kochkor-helper.md): rules only, no AI.
 // Picking a tour uses the catalog's filters, the packing list follows the
@@ -225,4 +225,48 @@ test("stays out of the way: not on sign-in pages; on a phone it sits above the b
   await card.click();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
   await expect(panel(page)).toHaveCount(0);
+});
+
+test("the tour page: «Что взять в этот тур» opens the ram with the organizer's items and a list for this tour", async ({
+  page,
+}) => {
+  sql(`update public.tours set what_to_bring = array['Налобный фонарик', 'Перекус на день']
+       where slug = 'ala-archa-hike'`);
+  try {
+    await open(page, "/tours/ala-archa-hike");
+    const card = page.getByTestId("tour-pack-card");
+    await expect(card).toContainText("Что взять в этот тур");
+    await card.getByRole("button", { name: "Собрать список" }).click();
+
+    // No questions: a hike of 8 hours, no night, the season now.
+    await expect(panel(page)).toContainText("Что взять в «Поход в ущелье Ала-Арча»?");
+    await expect(panel(page)).toContainText(
+      /Собрал список для «Поход в ущелье Ала-Арча»: поход, без ночёвки/,
+    );
+    await expect(pack(page)).toContainText("От организатора");
+    await expect(pack(page)).toContainText("Налобный фонарик");
+    await expect(pack(page)).toContainText("Перекус на день");
+    await expect(pack(page)).toContainText("Треккинговые ботинки");
+    await expect(pack(page)).not.toContainText("Спальник");
+
+    // Another night: the kind and the organizer's items stay.
+    await pick(page, "Другой сезон или ночёвка", "Лето", "В палатке");
+    await expect(pack(page)).toContainText("Налобный фонарик");
+    await expect(pack(page)).toContainText("Спальник");
+  } finally {
+    sql(`update public.tours set what_to_bring = '{}' where slug = 'ala-archa-hike'`);
+  }
+});
+
+test("the tour card is not on a trip abroad or in the admin's preview", async ({ page }) => {
+  await open(page, "/tours/ala-archa-hike");
+  await expect(page.getByTestId("tour-pack-card")).toBeVisible();
+  // A preview of an unpublished tour (the same TourView) has no card.
+  sql(`update public.tours set status = 'hidden' where slug = 'ala-archa-hike'`);
+  try {
+    await open(page, "/tours/ala-archa-hike");
+    await expect(page.getByTestId("tour-pack-card")).toHaveCount(0);
+  } finally {
+    sql(`update public.tours set status = 'published' where slug = 'ala-archa-hike'`);
+  }
 });
