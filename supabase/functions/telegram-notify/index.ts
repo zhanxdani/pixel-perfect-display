@@ -62,10 +62,12 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
 /**
  * The next messages. p_tour_edits: this version renders «Модератор поправил
  * тур» (tour_edited, docs/moderators.md); p_whatsapp_login: «Новый вход
- * через WhatsApp» (docs/whatsapp.md). A database without an argument yet (the
- * migration not applied) answers 404 — then the messages it has, as before.
+ * через WhatsApp» (docs/whatsapp.md); p_trip_reminders: «Завтра поездка»
+ * (docs/kochkor-helper.md). A database without an argument yet (the migration
+ * not applied) answers 404 — then the messages it has, as before.
  */
 const CLAIMS: Record<string, unknown>[] = [
+  { p_limit: 20, p_tour_edits: true, p_whatsapp_login: true, p_trip_reminders: true },
   { p_limit: 20, p_tour_edits: true, p_whatsapp_login: true },
   { p_limit: 20, p_tour_edits: true },
   { p_limit: 20 },
@@ -82,6 +84,32 @@ async function claim(): Promise<TelegramJob[]> {
   }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * «Заявка подтверждена» gets the tour's «Что взять с собой» (the booking
+ * trigger does not put it into the data): read by the booking, once. A failure
+ * only leaves the list out.
+ */
+async function withPackList(job: TelegramJob): Promise<TelegramJob> {
+  if (job.kind !== "booking_accepted" || !job.booking_id || job.data.what_to_bring) return job;
+  try {
+    const rows = (await db(
+      `bookings?select=tour:tours(slug,what_to_bring)&id=eq.${encodeURIComponent(job.booking_id)}`,
+    )) as { tour: { slug: string; what_to_bring: string[] | null } | null }[];
+    const tour = rows[0]?.tour;
+    if (!tour) return job;
+    return {
+      ...job,
+      data: {
+        ...job.data,
+        tour_slug: job.data.tour_slug ?? tour.slug,
+        what_to_bring: (tour.what_to_bring ?? []).slice(0, 8),
+      },
+    };
+  } catch {
+    return job;
+  }
+}
 
 async function run() {
   const deadline = Date.now() + TIME_BUDGET_MS;
@@ -100,7 +128,7 @@ async function run() {
       const t0 = Date.now();
       const social = isSocialJob(job);
       const mark = social ? "telegram_social_mark" : "telegram_notifications_mark";
-      const message = social ? renderSocialMessage(job) : renderMessage(job);
+      const message = social ? renderSocialMessage(job) : renderMessage(await withPackList(job));
       const res = await bot.sendMessage(
         job.chat_id,
         message.text,

@@ -17,6 +17,8 @@ begin;
 -- one this migration brings back, and a call could not choose between them.
 -- These checks are about this migration's version.
 drop function if exists public.telegram_notifications_claim(integer, boolean, boolean);
+-- …and 20261118120000_cc_telegram_trip_reminder.sql's four-argument one.
+drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean);
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
