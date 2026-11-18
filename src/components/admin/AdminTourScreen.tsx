@@ -1,4 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { TourQualityCheck } from "@/components/tours/TourEditor";
+import { qualityOfPublicTour } from "@/lib/tourQuality";
+import { WORLD_CATEGORY_SLUG } from "@/lib/world";
 import {
   ArrowLeft,
   ArrowRight,
@@ -360,6 +363,15 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
           ) : null}
         </div>
       ) : null}
+
+      {/* The same hints the organizer saw (src/lib/tourQuality.ts). */}
+      <div className="mt-6">
+        <TourQualityCheck
+          draft={qualityOfPublicTour(a.page)}
+          abroad={(a.page.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG)}
+          moderator
+        />
+      </div>
 
       <div className="mt-6">
         {version !== "ru" && translated.isPending ? (
