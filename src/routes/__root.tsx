@@ -15,6 +15,7 @@ import manropeCyrillic from "@/assets/fonts/manrope-cyrillic.woff2?url";
 import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { GuestAuthBar } from "@/components/app-shell/GuestAuthBar";
+import { KochkorHelper } from "@/components/kochkor/KochkorHelper";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -256,6 +257,8 @@ function RootComponent() {
         </div>
         <AppTabBar />
         <GuestAuthBar />
+        {/* The ram helper in the corner (docs/kochkor-helper.md). */}
+        <KochkorHelper />
         <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />

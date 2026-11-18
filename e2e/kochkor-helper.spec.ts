@@ -1,0 +1,228 @@
+import { expect, test, type Page } from "@playwright/test";
+import { open } from "./support/helpers";
+
+// The ram helper in the corner (docs/kochkor-helper.md): rules only, no AI.
+// Picking a tour uses the catalog's filters, the packing list follows the
+// answers and keeps its ticks, typed questions open a button or search tours.
+
+const HORSE = { id: "e3000000-0000-0000-0000-000000000002", tour: "Конный тур в Чон-Кемин" };
+const HIKE = "Поход в ущелье Ала-Арча";
+
+const button = (page: Page) => page.getByTestId("kochkor-button");
+const panel = (page: Page) => page.getByTestId("kochkor-panel");
+const chips = (page: Page) => panel(page).getByTestId("kochkor-chips");
+const chip = (page: Page, name: string) => chips(page).getByRole("button", { name, exact: true });
+const pack = (page: Page) => panel(page).getByTestId("kochkor-pack").last();
+
+async function openRam(page: Page) {
+  await button(page).click();
+  await expect(chip(page, "🧭 Подобрать тур")).toBeVisible();
+}
+
+async function pick(page: Page, ...names: string[]) {
+  for (const name of names) await chip(page, name).click();
+}
+
+async function ask(page: Page, text: string) {
+  const input = panel(page).getByRole("textbox");
+  await input.fill(text);
+  await input.press("Enter");
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+  );
+});
+
+test("a guest opens the ram: a greeting and six buttons; Esc closes it", async ({ page }) => {
+  await open(page, "/");
+  await openRam(page);
+  await expect(panel(page)).toContainText("Я барашек Tourricon");
+  await expect(chips(page).getByRole("button")).toHaveText([
+    "🧭 Подобрать тур",
+    "🎒 Что взять с собой",
+    "❓ Помощь по сайту",
+    "🔥 Популярное сейчас",
+    "🌤 Когда лучше ехать",
+    "🙋 Позвать человека",
+  ]);
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toHaveCount(0);
+  await expect(button(page)).toBeFocused();
+});
+
+test("«Подобрать тур»: four questions, tours by the catalog's filters, the same address in the catalog", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🧭 Подобрать тур");
+  await expect(panel(page)).toContainText("Что вам ближе?");
+  // Only kinds of tours that have tours on the site, plus «Не важно».
+  await expect(chip(page, "Походы")).toBeVisible();
+  await expect(chip(page, "Не важно")).toBeVisible();
+  await pick(page, "Конные туры");
+  await expect(panel(page)).toContainText("Сколько времени в запасе?");
+  await pick(page, "Один день");
+  await expect(panel(page)).toContainText("Какой бюджет на человека?");
+  await pick(page, "до 15 000 сом");
+  await expect(panel(page)).toContainText("Как хотите ехать?");
+  await pick(page, "В группе с другими");
+
+  await expect(panel(page)).toContainText(/Подходящих туров: \d+\./);
+  await expect(
+    panel(page).getByTestId("kochkor-tour").filter({ hasText: HORSE.tour }),
+  ).toBeVisible();
+  await expect(panel(page).getByTestId("kochkor-tour").filter({ hasText: HIKE })).toHaveCount(0);
+
+  const all = panel(page).getByRole("link", { name: /Все подходящие туры в каталоге/ });
+  const href = new URL((await all.getAttribute("href"))!, "http://x");
+  expect(href.pathname).toBe("/tours");
+  expect(Object.fromEntries(href.searchParams)).toEqual({
+    sort: "popular",
+    category: HORSE.id,
+    max_hours: "24",
+    price_max: "15000",
+    format: "group",
+  });
+  await all.click();
+  await expect(page).toHaveURL(/\/tours\?.*category=/);
+  await expect(page.getByRole("link").filter({ hasText: HORSE.tour }).first()).toBeVisible();
+});
+
+test("nothing exact: the answers are loosened and the ram says so", async ({ page }) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🧭 Подобрать тур", "Походы", "4 дня и больше", "Не важно", "Не важно");
+  await expect(panel(page)).toContainText("Точно под все ответы туров пока нет");
+  await expect(panel(page).getByTestId("kochkor-tour").filter({ hasText: HIKE })).toBeVisible();
+});
+
+test("«Что взять с собой»: the list follows the answers and keeps its ticks after a reload", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "🎒 Что взять с собой", "Поход", "Лето", "В палатке");
+  await expect(pack(page)).toContainText("Спальник");
+  await expect(pack(page)).toContainText("Рюкзак на 20–30 литров");
+  await expect(pack(page)).toContainText("Средство от комаров");
+  await expect(pack(page)).not.toContainText("Таблетки от укачивания");
+  await expect(pack(page)).not.toContainText("Термобельё");
+
+  const passport = pack(page).getByRole("checkbox", { name: "Паспорт или ID-карта" });
+  await passport.click();
+  await expect(passport).toHaveAttribute("aria-checked", "true");
+
+  // The chat stays for the tab, the ticks stay in the browser.
+  await page.reload();
+  await button(page).click();
+  await expect(pack(page).getByRole("checkbox", { name: "Паспорт или ID-карта" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+
+  await pick(page, "↺ В начало", "🎒 Что взять с собой", "На джипе", "Зима", "Без ночёвки");
+  await expect(pack(page)).toContainText("Таблетки от укачивания");
+  await expect(pack(page)).toContainText("Термобельё");
+  await expect(pack(page)).not.toContainText("Спальник");
+  await expect(pack(page)).not.toContainText("Средство от комаров");
+});
+
+test("help, seasons, a person and «Популярное»", async ({ page }) => {
+  await open(page, "/");
+  await openRam(page);
+  await pick(page, "❓ Помощь по сайту", "Как отменить заявку");
+  await expect(panel(page)).toContainText("нажмите «Отменить заявку»");
+  await expect(panel(page).getByRole("link", { name: /Мои заявки/ })).toHaveAttribute(
+    "href",
+    "/account/bookings",
+  );
+
+  await pick(page, "↺ В начало", "🌤 Когда лучше ехать", "Сон-Куль");
+  await expect(panel(page)).toContainText("около 3000 м");
+
+  await pick(page, "↺ В начало", "🙋 Позвать человека");
+  await expect(panel(page).getByRole("link", { name: /Контакты Tourricon/ })).toHaveAttribute(
+    "href",
+    "/about#contacts",
+  );
+
+  await pick(page, "↺ В начало", "🔥 Популярное сейчас");
+  await expect(panel(page)).toContainText("Сейчас чаще всего смотрят");
+  await expect(panel(page).getByTestId("kochkor-tour").first()).toBeVisible();
+});
+
+test("typed questions: a topic opens its button, a place with «когда» its season, the rest is a tour search", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await ask(page, "Что взять в горы?");
+  await expect(panel(page)).toContainText("Какой будет тур?");
+  await ask(page, "когда лучше ехать на Сон-Куль");
+  await expect(panel(page)).toContainText("Юрточные лагеря работают только летом");
+  await ask(page, "Ала-Арча");
+  await expect(panel(page)).toContainText("Вот что нашёл по запросу «Ала-Арча»");
+  await expect(panel(page).getByTestId("kochkor-tour").filter({ hasText: HIKE })).toBeVisible();
+  await ask(page, "щщщзз");
+  await expect(panel(page)).toContainText("Пока не понял вопрос");
+  await expect(chip(page, "🙋 Позвать человека")).toBeVisible();
+});
+
+test("speaks the page's language: English and Kyrgyz", async ({ page }) => {
+  await open(page, "/en");
+  await button(page).click();
+  await expect(panel(page)).toContainText("I'm the Tourricon ram");
+  await chips(page).getByRole("button", { name: "🧭 Pick a tour", exact: true }).click();
+  await expect(panel(page)).toContainText("What do you like most?");
+  await expect(chips(page).getByRole("button", { name: "Horse tours", exact: true })).toBeVisible();
+
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page, "/ky");
+  await button(page).click();
+  await expect(panel(page)).toContainText("Мен Tourricon козусумун");
+  await expect(
+    chips(page).getByRole("button", { name: "🧭 Тур тандоо", exact: true }),
+  ).toBeVisible();
+});
+
+test("stays out of the way: not on sign-in pages; on a phone it sits above the bottom bars", async ({
+  page,
+}) => {
+  await open(page, "/login");
+  await expect(button(page)).toHaveCount(0);
+  await open(page, "/register");
+  await expect(button(page)).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The home page's strip of categories is swiped from its right edge: the
+  // ram steps aside while it is on screen and comes back below it.
+  await open(page, "/");
+  await expect(page.getByTestId("story-strip")).toBeVisible();
+  await expect(button(page)).toHaveCount(0);
+  await page.mouse.wheel(0, 900);
+  await expect(button(page)).toBeVisible();
+
+  await open(page, "/tours/ala-archa-hike");
+  const ram = await button(page).boundingBox();
+  const book = await page
+    .getByRole("button", { name: "Оставить заявку" })
+    .or(page.getByRole("link", { name: "Оставить заявку" }))
+    .last()
+    .boundingBox();
+  expect(ram && book && ram.y + ram.height <= book.y).toBe(true);
+
+  // Full screen on a phone; a tour from the chat opens and the window gets out of the way.
+  await button(page).click();
+  const box = await panel(page).boundingBox();
+  expect(box?.width).toBe(390);
+  await pick(page, "🔥 Популярное сейчас");
+  const card = panel(page).getByTestId("kochkor-tour").first();
+  await expect(card).toBeVisible();
+  const href = await card.getAttribute("href");
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(panel(page)).toHaveCount(0);
+});
