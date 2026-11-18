@@ -10,6 +10,7 @@ import { TeamRow } from "@/components/about/TeamRow";
 import { MissionAndValues } from "@/components/about/ValuesRow";
 import { PartnersRow } from "@/components/partners/PartnersRow";
 import { routeTo, useT, type SiteLang } from "@/i18n";
+import { ContactPhone } from "@/components/pages/ContactPhone";
 import { aboutPageOf, useAboutPage, type AboutPageData } from "@/lib/about";
 
 const howIcons = [Mountain, Compass, Send, MessageSquareText];
@@ -98,12 +99,7 @@ export function AboutPage({ lang, initial }: { lang: SiteLang; initial: AboutPag
               </a>
             </ContactCard>
             <ContactCard icon={Phone} label={t.phoneLabel}>
-              <a
-                href={`tel:${c.phone.replace(/\s/g, "")}`}
-                className="font-bold text-foreground hover:text-primary"
-              >
-                {c.phone}
-              </a>
+              <ContactPhone contacts={c} />
             </ContactCard>
             <ContactCard icon={Building2} label={t.companyLabel}>
               <span className="font-bold text-foreground">{c.company}</span>

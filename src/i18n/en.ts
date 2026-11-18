@@ -2358,7 +2358,10 @@ export const en: Dict = {
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
     contacts: {
       email: "support@tourricon.app",
-      phone: "+996 505 900 800",
+      phone: "+996 222 900 800",
+      /** Digits only, for the wa.me link under the phone. */
+      whatsapp: "996222900800",
+      whatsappCta: "Message us on WhatsApp",
       street: "Logvinenko Street 55/239",
       cityName: "Bishkek",
       postalCode: "720040",

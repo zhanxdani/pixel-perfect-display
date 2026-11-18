@@ -2365,7 +2365,10 @@ export const ky: Dict = {
       "Суроолор, идеялар же кызматташтык боюнча жазыңыз — бир иш күнүнүн ичинде жооп беребиз.",
     contacts: {
       email: "support@tourricon.app",
-      phone: "+996 505 900 800",
+      phone: "+996 222 900 800",
+      /** Digits only, for the wa.me link under the phone. */
+      whatsapp: "996222900800",
+      whatsappCta: "WhatsApp аркылуу жазыңыз",
       street: "Логвиненко көч., 55/239",
       cityName: "Бишкек",
       postalCode: "720040",

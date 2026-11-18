@@ -17,6 +17,7 @@ import {
 import { Eyebrow } from "@/components/about/Eyebrow";
 import { InvestorBlock } from "@/components/about/InvestorBlock";
 import { pluralWord, routeTo, UNITS, useT, type SiteLang } from "@/i18n";
+import { ContactPhone } from "@/components/pages/ContactPhone";
 import {
   aboutPageOf,
   monthLabel,
@@ -255,12 +256,7 @@ export function InvestorsPage({
             </a>
           </ContactCard>
           <ContactCard icon={Phone} label={t.phoneLabel}>
-            <a
-              href={`tel:${c.phone.replace(/\s/g, "")}`}
-              className="font-bold text-foreground hover:text-primary"
-            >
-              {c.phone}
-            </a>
+            <ContactPhone contacts={c} />
           </ContactCard>
           <ContactCard icon={Building2} label={t.companyLabel}>
             <span className="font-bold text-foreground">{c.company}</span>

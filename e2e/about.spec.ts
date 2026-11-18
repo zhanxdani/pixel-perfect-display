@@ -61,9 +61,15 @@ test.describe("About page", () => {
       "href",
       "mailto:support@tourricon.app",
     );
-    await expect(page.getByRole("link", { name: "+996 505 900 800" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "+996 222 900 800" })).toHaveAttribute(
       "href",
-      "tel:+996505900800",
+      "tel:+996222900800",
+    );
+    // …and the line people should use: a WhatsApp chat with the same number.
+    await expect(page.getByTestId("contact-whatsapp")).toHaveText("Пишите нам в WhatsApp");
+    await expect(page.getByTestId("contact-whatsapp")).toHaveAttribute(
+      "href",
+      "https://wa.me/996222900800",
     );
     await expect(page.getByText("ИНН 02508202610112")).toBeVisible();
     await expect(page.getByText("ОсОО «Хайленд Хэйвен» (Highland Haven LLC)")).toBeVisible();

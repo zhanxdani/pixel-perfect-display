@@ -4444,7 +4444,10 @@ export const ru = {
       "Вопросы, предложения и сотрудничество\u00a0— пишите нам, ответим в течение рабочего дня.",
     contacts: {
       email: "support@tourricon.app",
-      phone: "+996 505 900 800",
+      phone: "+996 222 900 800",
+      /** Digits only, for the wa.me link under the phone. */
+      whatsapp: "996222900800",
+      whatsappCta: "Пишите нам в WhatsApp",
       street: "ул. Логвиненко, 55/239",
       cityName: "Бишкек",
       postalCode: "720040",
