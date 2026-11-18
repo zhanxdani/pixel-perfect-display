@@ -57,6 +57,7 @@ import {
   type PackSeason,
   type PlaceId,
 } from "./kochkor";
+import { CompareTable } from "./CompareTable";
 import { useKochkorAvoided } from "./avoid";
 import {
   onKochkorRequest,
@@ -86,6 +87,7 @@ type Action =
   | { t: "flow"; flow: Flow }
   | { t: "tour"; answers: string[] }
   | { t: "pack"; answers: string[]; tour?: KochkorTour }
+  | { t: "compare"; slugs: string[] }
   | { t: "help"; id: HelpId }
   | { t: "season"; id: PlaceId };
 
@@ -100,6 +102,8 @@ type Msg = {
   cards?: Card[];
   pack?: { kind: PackKind; season: PackSeason; night: PackNight; tour?: KochkorTour };
   link?: { label: string; href: string };
+  /** «Сравнить»: the tours side by side (./CompareTable.tsx), by their slugs. */
+  compare?: string[];
   /** A small line under the bubble: whose data it is («Погода: MET Norway»). */
   credit?: string;
 };
@@ -244,6 +248,11 @@ export function KochkorHelper() {
   const menuChips = (): Chip[] =>
     FLOWS.map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
   const backChip: Chip = { label: t.menu, action: { t: "menu" } };
+  /** «⚖️ Сравнить» under two or three tours. */
+  const compareChips = (cards: Card[]): Chip[] =>
+    cards.length >= 2
+      ? [{ label: t.compare.button, action: { t: "compare", slugs: cards.map((c) => c.slug) } }]
+      : [];
 
   const catalogBase = localePath(lang, "/tours");
 
@@ -324,7 +333,11 @@ export function KochkorHelper() {
             ].join(" "),
         cards: pick.list.slice(0, 3).map(toCard),
         link: { label: t.tour.all, href: catalogHref(catalogBase, pick.search) },
-        chips: [{ label: t.commands.pack, action: { t: "flow", flow: "pack" } }, backChip],
+        chips: [
+          ...compareChips(pick.list.slice(0, 3).map(toCard)),
+          { label: t.commands.pack, action: { t: "flow", flow: "pack" } },
+          backChip,
+        ],
       },
     ];
   }
@@ -371,6 +384,9 @@ export function KochkorHelper() {
     switch (action.t) {
       case "menu":
         return [{ text: t.again, chips: menuChips() }];
+      case "compare":
+        track("kochkor_flow", { flow: "compare" });
+        return [{ text: t.compare.title, compare: action.slugs.slice(0, 3), chips: [backChip] }];
       case "tour":
         return tourStep(action.answers);
       case "pack":
@@ -438,7 +454,7 @@ export function KochkorHelper() {
                 text: t.popular.text,
                 cards: pick.list.slice(0, 3).map(toCard),
                 link: { label: t.popular.all, href: catalogHref(catalogBase, { sort: "popular" }) },
-                chips: [backChip],
+                chips: [...compareChips(pick.list.slice(0, 3).map(toCard)), backChip],
               },
             ];
           }
@@ -515,7 +531,7 @@ export function KochkorHelper() {
           text: t.search.found.replace("{q}", text),
           cards: found.slice(0, 3).map(toCard),
           link: { label: t.search.all, href: catalogHref(catalogBase, { q: text }) },
-          chips: [backChip],
+          chips: [...compareChips(found.slice(0, 3).map(toCard)), backChip],
         },
       ];
     });
@@ -805,6 +821,9 @@ function Message({
           </ul>
         ) : null}
         {msg.pack ? <PackList pack={msg.pack} dict={dict} /> : null}
+        {msg.compare?.length ? (
+          <CompareTable slugs={msg.compare} lang={lang} onLink={onLink} />
+        ) : null}
         {msg.link ? (
           <a
             href={msg.link.href}
