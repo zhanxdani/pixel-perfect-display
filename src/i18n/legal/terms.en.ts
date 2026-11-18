@@ -13,7 +13,7 @@ We operate the website https://tourricon.app (the "Site"), the Tourricon mobile 
 
 Tourricon is an online marketplace for tours in Kyrgyzstan. Independent tour organizers publish their tours, and travellers browse the catalogue, send booking requests and leave reviews. Tourricon also sells eSIM data plans for travellers. Tours are provided by the organizers, not by Tourricon.
 
-You can contact us by phone at +996 505 900800, by email at support@tourricon.app, or by mail at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
+You can contact us by phone at +996 222 900 800, by email at support@tourricon.app, or by mail at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
 
 These terms are a legally binding agreement between you, personally or on behalf of an entity ("you", the "User"), and the Company concerning your access to and use of the Services. By using the Services you confirm that you have read, understood and agree to be bound by all of these terms. If you do not agree with any of them, you may not use the Services and must stop using them immediately.
 
@@ -351,7 +351,7 @@ The rules of each contest (dates, eligibility, prizes, how winners are chosen) a
 Highland Haven LLC (ОсОО «Хайленд Хэйвен»)
 Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
 INN 02508202610112
-Phone: +996 505 900800
+Phone: +996 222 900 800
 Email: support@tourricon.app`,
   },
 ];
