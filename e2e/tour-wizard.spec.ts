@@ -53,6 +53,10 @@ test("a template, the ram's answer, the browser keeps the draft, «Далее» 
   await open(page, "/organizer/tours/new");
   await expect(page.getByRole("heading", { name: "Как начнём?" })).toBeVisible();
   await expect(page.getByTestId("step-start")).toHaveAttribute("aria-current", "step");
+  // «Начать с нуля» comes first, above the templates.
+  const empty = (await page.getByTestId("start-empty").boundingBox())!;
+  const firstTemplate = (await page.locator('[data-testid^="template-"]').first().boundingBox())!;
+  expect(empty.y).toBeLessThan(firstTemplate.y);
 
   // «Конный тур»: the kind, three days and the lists are filled.
   await page.getByTestId("template-horse").click();

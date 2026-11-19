@@ -1548,9 +1548,12 @@ export const ru = {
       start: {
         title: "Как начнём?",
         text: "Шаблон заполнит половину тура за вас.",
-        templates: "Из шаблона",
-        copy: "Копия моего тура",
+        templates: "Популярные шаблоны",
+        copy: "Ваши последние туры",
+        copyAction: "Копия",
         empty: "Начать с нуля",
+        emptyHint: "Пустая форма: заполните тур по шагам",
+        onSite: "Туров на сайте: {n}",
       },
     },
     /** «Написать в WhatsApp» on the tour page (docs/whatsapp-button.md). */

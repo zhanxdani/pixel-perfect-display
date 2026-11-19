@@ -1,12 +1,12 @@
 import { Camera, Check, ChevronRight, Copy, Eye, FilePlus2, MapPin, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
 import { formatDurationIn } from "@/i18n";
 import { formatPrice, type OrganizerTour } from "@/lib/organizer";
 import type { RamTip, WizardStep } from "@/lib/ramTips";
 import { TOUR_TEMPLATES, type TourTemplate } from "@/lib/tourTemplates";
-import type { TourDraft } from "@/lib/tours";
+import { useCatalogTours, useCategories, type TourDraft } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
 /**
@@ -323,7 +323,34 @@ export function RamBox({
   );
 }
 
-/** Step 1 «Как начнём?»: a template, a copy of one's tour, or an empty form. */
+/**
+ * How many tours on the site are of a template's kind: the most popular
+ * templates go first (docs/tour-wizard.md, «Шаблоны»).
+ */
+function useTemplatePopularity() {
+  const tours = useCatalogTours();
+  const categories = useCategories();
+  return useMemo(() => {
+    const counts = new Map<TourTemplate["id"], number>();
+    for (const tpl of TOUR_TEMPLATES) {
+      const category = tpl.categorySlugs
+        .map((slug) => categories.data?.find((c) => c.slug === slug))
+        .find((c) => !!c);
+      counts.set(
+        tpl.id,
+        category
+          ? (tours.data ?? []).filter((x) => x.category_ids.includes(category.id)).length
+          : 0,
+      );
+    }
+    return counts;
+  }, [tours.data, categories.data]);
+}
+
+/**
+ * Step 1 «Как начнём?»: «Начать с нуля» first and in colour, then a copy of
+ * one of the organizer's latest tours, then the templates, most popular first.
+ */
 export function StartStep({
   myTours,
   copying,
@@ -337,41 +364,38 @@ export function StartStep({
   onCopy: (tourId: string) => void;
   onEmpty: () => void;
 }) {
+  const popularity = useTemplatePopularity();
+  const templates = [...TOUR_TEMPLATES].sort(
+    (a, b) => (popularity.get(b.id) ?? 0) - (popularity.get(a.id) ?? 0),
+  );
   return (
     <div className="flex flex-col gap-6" data-testid="wizard-start">
       <div>
         <h2 className="h3-display text-foreground">{t.start.title}</h2>
         <p className="mt-1 text-[15px] text-muted-foreground">{t.start.text}</p>
       </div>
-      <div>
-        <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
-          {t.start.templates}
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {TOUR_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.id}
-              type="button"
-              onClick={() => onTemplate(tpl)}
-              data-testid={`template-${tpl.id}`}
-              className="flex flex-col items-start gap-1 rounded-[14px] border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-primary hover:bg-secondary/50"
-            >
-              <span className="text-[26px] leading-none" aria-hidden>
-                {tpl.emoji}
-              </span>
-              <span className="mt-1 text-[15px] font-bold text-foreground">{tpl.title}</span>
-              <span className="text-[13px] text-muted-foreground">{tpl.hint}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <button
+        type="button"
+        onClick={onEmpty}
+        data-testid="start-empty"
+        className="press flex items-center gap-4 rounded-[16px] bg-primary p-5 text-left text-primary-foreground shadow-[var(--shadow-card)] transition-colors duration-150 hover:bg-primary/90"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] bg-primary-foreground/15">
+          <FilePlus2 className="h-6 w-6" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-bold">{t.start.empty}</span>
+          <span className="block text-[14px] text-primary-foreground/80">{t.start.emptyHint}</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0" aria-hidden />
+      </button>
       {myTours.length > 0 ? (
         <div>
           <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
             {t.start.copy}
           </p>
           <ul className="mt-3 divide-y divide-border overflow-hidden rounded-[14px] border border-border bg-card">
-            {myTours.slice(0, 5).map((tour) => (
+            {myTours.slice(0, 3).map((tour) => (
               <li key={tour.id}>
                 <button
                   type="button"
@@ -387,21 +411,46 @@ export function StartStep({
                   <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-foreground">
                     {tour.title}
                   </span>
-                  <Copy className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-primary">
+                    <Copy className="h-4 w-4" aria-hidden />
+                    {t.start.copyAction}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-      <button
-        type="button"
-        onClick={onEmpty}
-        className="inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground hover:bg-secondary"
-      >
-        <FilePlus2 className="h-4 w-4" aria-hidden />
-        {t.start.empty}
-      </button>
+      <div>
+        <p className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t.start.templates}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {templates.map((tpl) => {
+            const n = popularity.get(tpl.id) ?? 0;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => onTemplate(tpl)}
+                data-testid={`template-${tpl.id}`}
+                className="flex flex-col items-start gap-1 rounded-[14px] border border-border bg-card p-4 text-left transition-colors duration-150 hover:border-primary hover:bg-secondary/50"
+              >
+                <span className="text-[26px] leading-none" aria-hidden>
+                  {tpl.emoji}
+                </span>
+                <span className="mt-1 text-[15px] font-bold text-foreground">{tpl.title}</span>
+                <span className="text-[13px] text-muted-foreground">{tpl.hint}</span>
+                {n > 0 ? (
+                  <span className="mt-1 text-[12px] font-semibold text-primary">
+                    {t.start.onSite.replace("{n}", String(n))}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
