@@ -1,9 +1,8 @@
 import { Minus, Plus } from "lucide-react";
-import ru from "@/i18n/ru";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { count, UNITS } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-const t = ru.tourEditor;
 const MAX_DAYS = 60;
 
 /**
@@ -24,6 +23,8 @@ export function DurationField({
   error?: string | undefined;
   onChange: (hours: string) => void;
 }) {
+  const lang = useCabinetLang();
+  const t = useCabinetT().tourEditor;
   const total = Number(value) > 0 ? Number(value) : 0;
   const days = Math.floor(total / 24);
   const hours = total % 24;
@@ -33,7 +34,7 @@ export function DurationField({
   };
   const summary =
     total > 0
-      ? [days ? count("ru", days, UNITS.day) : "", hours ? count("ru", hours, UNITS.hour) : ""]
+      ? [days ? count(lang, days, UNITS.day) : "", hours ? count(lang, hours, UNITS.hour) : ""]
           .filter(Boolean)
           .join(" ")
       : "";
@@ -101,6 +102,7 @@ function Stepper({
   lessDisabled: boolean;
   moreDisabled: boolean;
 }) {
+  const t = useCabinetT().tourEditor;
   const button =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] text-primary transition-colors duration-150 hover:bg-secondary disabled:text-muted-foreground disabled:opacity-40 disabled:hover:bg-transparent";
   return (

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Field, FormAlert, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { Section, textareaClass } from "@/components/tours/TourEditor";
-import ru from "@/i18n/ru";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { useEditableTour } from "@/lib/tours";
 import {
   translationErrorMessage,
@@ -14,9 +14,6 @@ import {
   type TourTranslationDraft,
 } from "@/lib/translations";
 import type { Lang } from "@/types/i18n";
-
-const t = ru.tourEditor;
-const tr = ru.tourEditor.translation;
 
 /**
  * The tour's texts in another site language (upsert_tour_translation): one
@@ -55,6 +52,9 @@ function TranslationForm({
   status: string;
   data: TourTranslationData;
 }) {
+  const ui = useCabinetLang();
+  const t = useCabinetT().tourEditor;
+  const tr = t.translation;
   const save = useSaveTourTranslation();
   const remove = useDeleteTourTranslation();
   const originals = useOriginals(tourId);
@@ -94,7 +94,7 @@ function TranslationForm({
       { tourId, lang, draft },
       {
         onSuccess: () => setNotice({ tone: "success", text: tr.saved }),
-        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err) }),
+        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err, ui) }),
       },
     );
   };
@@ -119,7 +119,7 @@ function TranslationForm({
           }));
           setNotice({ tone: "success", text: tr.removed });
         },
-        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err) }),
+        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err, ui) }),
       },
     );
   };
@@ -128,7 +128,7 @@ function TranslationForm({
 
   return (
     <form onSubmit={onSave} noValidate lang={lang} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3" lang="ru">
+      <div className="flex flex-col gap-3" lang={ui}>
         <p className="text-[15px] text-muted-foreground">
           {tr.intro} {tr.emptyHint}
         </p>
@@ -187,7 +187,7 @@ function TranslationForm({
       </Section>
 
       <Section title={t.sections.program}>
-        <p className="text-[14px] text-muted-foreground" lang="ru">
+        <p className="text-[14px] text-muted-foreground" lang={ui}>
           {draft.days.length > 0 ? tr.daysHint : tr.noDays}
         </p>
         {draft.days.map((day, i) => (
@@ -195,7 +195,7 @@ function TranslationForm({
             key={day.id}
             className="flex flex-col gap-4 rounded-[12px] border border-border p-4"
           >
-            <legend className="px-1 text-[15px] font-semibold text-foreground" lang="ru">
+            <legend className="px-1 text-[15px] font-semibold text-foreground" lang={ui}>
               {tr.day.replace("{n}", String(day.day_number))}
             </legend>
             <Field id={id(`day-${day.id}-title`)} label={t.dayTitle}>
@@ -246,7 +246,7 @@ function TranslationForm({
       </Section>
 
       <div
-        lang="ru"
+        lang={ui}
         className="sticky bottom-[var(--tabbar-offset)] z-10 -mx-5 flex flex-col gap-3 border-t border-border bg-background/95 px-5 py-4 backdrop-blur md:mx-0 md:rounded-[16px] md:border md:bg-card md:px-6"
       >
         {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
@@ -281,7 +281,7 @@ function TranslationForm({
                 disabled={busy}
                 className="inline-flex h-10 items-center rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground hover:bg-secondary disabled:opacity-60"
               >
-                {ru.admin.tours.cancel}
+                {tr.cancel}
               </button>
               <button
                 type="button"
@@ -290,7 +290,7 @@ function TranslationForm({
                 className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
               >
                 {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {ru.admin.tours.deleteConfirm}
+                {tr.removeYes}
               </button>
             </div>
           </div>
@@ -311,10 +311,13 @@ function Note({ children }: { children: string }) {
 
 /** The main version's text under a field. */
 function Original({ lang, text }: { lang: Lang; text: string | undefined }) {
+  const ui = useCabinetLang();
+  const t = useCabinetT().tourEditor;
+  const tr = t.translation;
   if (!text?.trim()) return null;
   return (
     <p className="line-clamp-4 whitespace-pre-line rounded-[10px] bg-muted px-3 py-2 text-[14px] text-muted-foreground">
-      <span className="font-semibold" lang="ru">
+      <span className="font-semibold" lang={ui}>
         {tr.original}:{" "}
       </span>
       <span lang={lang}>{text}</span>

@@ -5,6 +5,7 @@ import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
 import ru from "@/i18n/ru";
+import { useCabinetT } from "@/i18n/cabinet";
 import { useMyOrganizer } from "@/lib/organizer";
 import { noindex } from "@/lib/seo";
 
@@ -15,9 +16,8 @@ export const Route = createFileRoute("/organizer/onboarding")({
   component: OnboardingPage,
 });
 
-const t = ru.cabinet.organizer.onboarding;
-
 function OnboardingPage() {
+  const t = useCabinetT().cabinet.organizer.onboarding;
   const navigate = useNavigate();
   const organizer = useMyOrganizer();
 

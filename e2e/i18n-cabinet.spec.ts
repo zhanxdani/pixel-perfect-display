@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeProfileSql, open, signIn, signOut, sql } from "./support/helpers";
+import { completeProfileSql, forgetLanguage, open, signIn, signOut, sql } from "./support/helpers";
 
 // The English site, third step (docs/i18n.md): translations in the organizer
 // cabinet (English and Kyrgyz), the tourist's language in bookings, "Mark
@@ -82,6 +82,9 @@ test.describe("Translations in the cabinet", () => {
     await expect(page.getByText("The Dungan mosque and the pier", { exact: true })).toBeVisible();
 
     // The profile description in English (a card per language).
+    // The English and Kyrgyz pages above set the remembered language, and the
+    // profile follows it (docs/i18n.md, «Кабинет организатора на трёх языках»).
+    await forgetLanguage(page);
     await open(page, "/organizer/profile");
     const enCard = page
       .locator("form")
@@ -136,6 +139,9 @@ test.describe("Translations in the cabinet", () => {
     await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Каракол бир күндө");
 
     // The profile description in Kyrgyz.
+    // The English and Kyrgyz pages above set the remembered language, and the
+    // profile follows it (docs/i18n.md, «Кабинет организатора на трёх языках»).
+    await forgetLanguage(page);
     await open(page, "/organizer/profile");
     const kyCard = page
       .locator("form")

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Bus, Plane, Plus, ShieldCheck, X } from "lucide-react";
 import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ActivityIcon } from "@/components/world/ActivityIcon";
-import ru from "@/i18n/ru";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import {
   countryFlag,
   fold,
@@ -14,8 +14,6 @@ import {
   type WorldDraftCountry,
 } from "@/lib/world";
 import { cn } from "@/lib/utils";
-
-const t = ru.tourEditor.world;
 
 /** Kyrgyzstan is not «abroad»: its places are chosen in «Места». */
 const HOME_COUNTRY = "KG";
@@ -38,7 +36,10 @@ export function WorldFields({
   value: WorldDraft;
   onChange: (v: WorldDraft) => void;
 }) {
-  const ref = useWorldReference("ru");
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.tourEditor.world;
+  const ref = useWorldReference(lang);
   const countries = useMemo(
     () => (ref.data?.countries ?? []).filter((c) => c.code !== HOME_COUNTRY),
     [ref.data],
@@ -255,7 +256,7 @@ export function WorldFields({
               <option value="">{t.notSaid}</option>
               {MEAL_PLANS.map((m) => (
                 <option key={m} value={m}>
-                  {ru.world.meals[m]}
+                  {dict.world.meals[m]}
                 </option>
               ))}
             </select>
@@ -290,6 +291,8 @@ function CountryBlock({
   onRemove: () => void;
   onMove: (by: -1 | 1) => void;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor.world;
   const name = country?.name ?? draft.code;
   const free = cities.filter((c) => !draft.cities.some((x) => x.id === c.id));
   const iconButton =
@@ -416,6 +419,8 @@ function PlacePicker({
   loading: boolean;
   onPick: (code: string, city?: WorldCity) => void;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor.world;
   const popular = useMemo(
     () =>
       countries
@@ -445,7 +450,7 @@ function PlacePicker({
     <div className="flex flex-col gap-2">
       <SuggestInput
         label={t.addPlace}
-        placeholder={loading ? ru.common.loading : t.addPlacePlaceholder}
+        placeholder={loading ? dict.common.loading : t.addPlacePlaceholder}
         disabled={loading}
         options={options}
         onPick={(o) =>
@@ -681,6 +686,8 @@ function SuggestInput<V>({
 
 /** «Своя активность»: a box and «Добавить»; Enter adds too. */
 function OwnActivity({ onAdd }: { onAdd: (name: string) => void }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor.world;
   const id = useId();
   const [text, setText] = useState("");
   const add = () => {

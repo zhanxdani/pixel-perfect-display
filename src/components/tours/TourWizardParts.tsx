@@ -1,11 +1,11 @@
 import { Camera, Check, ChevronRight, Copy, Eye, FilePlus2, MapPin, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
-import { formatDurationIn } from "@/i18n";
-import { formatPrice, type OrganizerTour } from "@/lib/organizer";
+import { formatDurationIn, formatNumberIn, type SiteLang } from "@/i18n";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
+import type { OrganizerTour } from "@/lib/organizer";
 import type { RamTip, WizardStep } from "@/lib/ramTips";
-import { TOUR_TEMPLATES, type TourTemplate } from "@/lib/tourTemplates";
+import { tourTemplates, type TourTemplate } from "@/lib/tourTemplates";
 import { useCatalogTours, useCategories, type TourDraft } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +14,6 @@ import { cn } from "@/lib/utils";
  * увидят туристы», the ram's tips and the start screen. TourEditor puts them
  * together.
  */
-const t = ru.tourEditor.wizard;
-
-export const STEP_LABELS: Record<WizardStep, string> = t.steps;
-
 /** «1. Старт · 2. Основное …»: done steps ticked, any step can be opened. */
 export function StepPills({
   steps,
@@ -33,6 +29,7 @@ export function StepPills({
   /** false: the tabs of a published tour, no numbers. */
   numbered?: boolean;
 }) {
+  const t = useCabinetT().tourEditor.wizard;
   return (
     <nav aria-label={t.stepsLabel} className="-mx-1 overflow-x-auto px-1 pb-1">
       <ol className="flex w-max gap-2">
@@ -57,7 +54,7 @@ export function StepPills({
               >
                 {ok ? <Check className="h-4 w-4" aria-hidden /> : null}
                 {numbered ? `${i + 1}. ` : ""}
-                {STEP_LABELS[s]}
+                {t.steps[s]}
               </button>
             </li>
           );
@@ -91,20 +88,22 @@ export type PreviewData = {
   placeNames: string[];
 };
 
-function previewFacts({ draft, categoryName }: PreviewData) {
+function previewFacts({ draft, categoryName }: PreviewData, lang: SiteLang) {
   const hours = Number(draft.duration_hours || 0);
-  return [categoryName, hours > 0 ? formatDurationIn("ru", hours) : null]
+  return [categoryName, hours > 0 ? formatDurationIn(lang, hours) : null]
     .filter(Boolean)
     .join(" · ");
 }
 
 /** «Так тур увидят туристы»: the catalog card from the form, placeholders until filled. */
 export function TourPreviewCard(p: PreviewData) {
+  const lang = useCabinetLang();
+  const t = useCabinetT().tourEditor.wizard;
   const { draft, placeNames } = p;
   const cover = draft.photos[0];
   const price = Number(draft.price_kgs || 0);
   const max = Number(draft.max_participants || 0);
-  const facts = previewFacts(p);
+  const facts = previewFacts(p, lang);
   return (
     <article
       data-testid="tour-preview"
@@ -143,7 +142,7 @@ export function TourPreviewCard(p: PreviewData) {
         <div className="mt-1 flex items-baseline justify-between gap-3">
           {price > 0 ? (
             <p className="text-[17px] font-bold text-foreground">
-              {formatPrice(price)}{" "}
+              {formatNumberIn(lang, price)}{" "}
               <span className="text-[14px] font-semibold text-muted-foreground">
                 {t.preview.perPerson}
               </span>
@@ -164,13 +163,15 @@ export function TourPreviewCard(p: PreviewData) {
 
 /** Phones: the tour in one line over the step; «Превью» opens the card. */
 export function TourPreviewStrip(p: PreviewData) {
+  const lang = useCabinetLang();
+  const t = useCabinetT().tourEditor.wizard;
   const [open, setOpen] = useState(false);
   const cover = p.draft.photos[0];
   const price = Number(p.draft.price_kgs || 0);
   const meta = [
-    previewFacts({ ...p, categoryName: null }),
+    previewFacts({ ...p, categoryName: null }, lang),
     p.placeNames[0],
-    price > 0 ? `${formatPrice(price)} ${t.preview.perPerson}` : t.preview.priceLater,
+    price > 0 ? `${formatNumberIn(lang, price)} ${t.preview.perPerson}` : t.preview.priceLater,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -244,6 +245,7 @@ export function RamBox({
   onClose: () => void;
   className?: string;
 }) {
+  const t = useCabinetT().tourEditor.wizard;
   const [at, setAt] = useState(0);
   const tip = tips[at % Math.max(tips.length, 1)];
   if (!tip) return null;
@@ -265,7 +267,7 @@ export function RamBox({
             {t.ram.counter
               .replace("{i}", String(i + 1))
               .replace("{n}", String(tips.length))
-              .replace("{step}", STEP_LABELS[step])}
+              .replace("{step}", t.steps[step])}
           </p>
         </div>
         <button
@@ -332,7 +334,7 @@ function useTemplatePopularity() {
   const categories = useCategories();
   return useMemo(() => {
     const counts = new Map<TourTemplate["id"], number>();
-    for (const tpl of TOUR_TEMPLATES) {
+    for (const tpl of tourTemplates("ru")) {
       const category = tpl.categorySlugs
         .map((slug) => categories.data?.find((c) => c.slug === slug))
         .find((c) => !!c);
@@ -364,8 +366,10 @@ export function StartStep({
   onCopy: (tourId: string) => void;
   onEmpty: () => void;
 }) {
+  const lang = useCabinetLang();
+  const t = useCabinetT().tourEditor.wizard;
   const popularity = useTemplatePopularity();
-  const templates = [...TOUR_TEMPLATES].sort(
+  const templates = [...tourTemplates(lang)].sort(
     (a, b) => (popularity.get(b.id) ?? 0) - (popularity.get(a.id) ?? 0),
   );
   return (

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import ru from "@/i18n/ru";
+import { dictionary, type SiteLang } from "@/i18n";
+import { dbErrorByCode } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import { errorText } from "@/lib/errors";
 import type { Lang, TranslationSource } from "@/types/i18n";
@@ -24,8 +25,8 @@ export function translationTargets(original: string | null | undefined): Lang[] 
 }
 
 /** Cabinet errors: the Russian text of the error code, or a generic message. */
-export function translationErrorMessage(error: unknown): string {
-  return errorText(error) || ru.auth.errors.generic;
+export function translationErrorMessage(error: unknown, lang: SiteLang = "ru"): string {
+  return dbErrorByCode(lang, error) || errorText(error) || dictionary(lang).auth.errors.generic;
 }
 
 /* ---------------- Tour ---------------- */
