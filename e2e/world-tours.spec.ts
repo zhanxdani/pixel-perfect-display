@@ -93,8 +93,9 @@ async function tap(target: Locator) {
 test("an operator fills «Куда едем» and copies the tour", async ({ page }) => {
   await signIn(page, USER.email);
   await open(page, "/organizer/tours/new");
+  // The wizard (docs/tour-wizard.md): «Куда едем» is on «Основное», the price on its step.
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
   await page.locator("#tr-title").fill("Анталья и Стамбул");
-  await page.locator("#tr-price").fill("70000");
   await expect(page.getByTestId("world-fields")).toHaveCount(0);
   const region = page.getByRole("combobox", { name: "Регион", exact: true });
   await expect(region).toBeVisible();
@@ -133,8 +134,10 @@ test("an operator fills «Куда едем» and copies the tour", async ({ pag
   await tap(world.getByRole("checkbox", { name: "Перелёт" }));
   await world.getByLabel("Питание").selectOption("ai");
 
-  await page.getByRole("button", { name: "Черновик" }).click();
-  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]+\/edit/);
+  await page.getByTestId("step-price").click();
+  await page.locator("#tr-price").fill("70000");
+  await page.getByTestId("wizard-next").click();
+  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]+\/edit\?step=program$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]+)\/edit/)![1]!;
   expect(
     sql(`select string_agg(concat_ws('/', s.country_code, coalesce(c.slug, s.custom_city), s.nights), ' '
@@ -149,6 +152,7 @@ test("an operator fills «Куда едем» and copies the tour", async ({ pag
   // The saved route is back in the form.
   await page.reload();
   await page.waitForLoadState("networkidle");
+  await page.getByTestId("step-main").click();
   await expect(page.getByLabel("Ночей в городе Стамбул")).toHaveValue("3");
 
   // «Копировать» in the cabinet: a draft with the route opens.

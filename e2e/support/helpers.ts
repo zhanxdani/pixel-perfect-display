@@ -245,3 +245,23 @@ export function completeProfileSql(email: string, username: string) {
          avatar_url = coalesce(avatar_url, '/demo/kyrgyzstan.jpg')
        where id = (select id from auth.users where email = '${email}')`);
 }
+
+/**
+ * A new tour through the wizard (docs/tour-wizard.md) on /organizer/tours/new:
+ * «Начать с нуля», the title on «Основное», the price on «Цена и группа»,
+ * then «Далее» saves it and opens its page at «Программа». Returns its id.
+ * `onMain` fills more of «Основное» before moving on.
+ */
+export async function createDraftTour(
+  page: Page,
+  { title, price, onMain }: { title: string; price: string; onMain?: () => Promise<void> },
+) {
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
+  await page.locator("#tr-title").fill(title);
+  if (onMain) await onMain();
+  await page.getByTestId("step-price").click();
+  await page.locator("#tr-price").fill(price);
+  await page.getByTestId("wizard-next").click();
+  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=program$/);
+  return page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
+}

@@ -68,8 +68,9 @@ test("duration in days and hours with − and +, the bar at the end of the form,
   // Nothing about Telegram while the tour is filled in.
   await expect(page.locator("form").getByText(/Telegram/)).toHaveCount(0);
 
+  // The wizard (docs/tour-wizard.md): «Начать с нуля», the duration is on «Основное».
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
   await page.locator("#tr-title").fill("Ночь в юрте у Сон-Куля");
-  await page.locator("#tr-price").fill("6500");
 
   // Not set yet: zeros and the hint; «−» is off.
   await expect(days(page)).toHaveValue("0");
@@ -102,6 +103,11 @@ test("duration in days and hours with − and +, the bar at the end of the form,
   await page.getByRole("button", { name: "Больше, часы" }).click();
   await expect(page.getByText("Итого: 4 дня")).toBeVisible();
 
+  await page.getByTestId("step-price").click();
+  await page.locator("#tr-price").fill("6500");
+  // «Связь», the last step: «Черновик» and «Опубликовать».
+  await page.getByTestId("step-contact").click();
+
   // The action bar is a part of the page at the end of the form: off the first screen, never sticky.
   const draft = page.getByRole("button", { name: "Черновик" });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -117,10 +123,11 @@ test("duration in days and hours with − and +, the bar at the end of the form,
   expect(Math.round(b.width)).toBe(Math.round(a.width));
 
   await draft.click();
-  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit$/);
+  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=contact$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
   expect(sql(`select duration_hours from public.tours where id = '${tourId}'`)).toBe("96");
   // An existing tour's hours open as days and hours.
+  await page.getByTestId("step-main").click();
   await expect(days(page)).toHaveValue("4");
   await expect(hours(page)).toHaveValue("0");
 });
@@ -144,8 +151,11 @@ test("«Опубликовать» without the bot saves the draft and asks for 
 
   // A new tour: saved, opened on its edit page with the window.
   await open(page, "/organizer/tours/new");
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
   await page.locator("#tr-title").fill("Конная прогулка у Иссык-Куля");
+  await page.getByTestId("step-price").click();
   await page.locator("#tr-price").fill("3500");
+  await page.getByTestId("step-contact").click();
   await publish(page).click();
   await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?telegram=connect$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
@@ -160,6 +170,7 @@ test("«Опубликовать» without the bot saves the draft and asks for 
   // An existing draft: saved, the window right there.
   await open(page, `/organizer/tours/${READY}/edit`);
   await page.locator("#tr-title").fill("Готовый черновик, правка");
+  await page.getByTestId("step-contact").click();
   await publish(page).click();
   await expect(telegramWindow(page)).toBeVisible();
   await expect
@@ -210,6 +221,7 @@ test("one kind per tour, and a chosen place is not shown twice", async ({ page }
   await signIn(page, USER.email);
 
   await open(page, "/organizer/tours/new");
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
   const kinds = page.getByRole("radiogroup", { name: "Вид тура" });
   await expect(page.getByText("Один тур — один вид.", { exact: false })).toBeVisible();
   await kinds.getByRole("radio", { name: "Походы" }).click();
@@ -249,7 +261,8 @@ test("one kind per tour, and a chosen place is not shown twice", async ({ page }
   await legacyKinds.getByRole("radio", { name: "Походы" }).click();
   await expect(legacyKinds.getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(page.getByText("Выберите один вид тура", { exact: false })).toHaveCount(0);
-  await page.getByRole("button", { name: "Сохранить изменения" }).click();
+  // A draft goes step by step: «Далее» saves it.
+  await page.getByTestId("wizard-next").click();
   await expect
     .poll(() =>
       sql(`select string_agg(c.slug, ',') from public.tour_categories tc

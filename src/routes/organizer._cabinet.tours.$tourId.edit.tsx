@@ -8,12 +8,22 @@ import { translationTargets } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 import { LANGS, type Lang } from "@/types/i18n";
 import { noindex } from "@/lib/seo";
+import type { WizardStep } from "@/lib/ramTips";
+
+const STEPS: readonly WizardStep[] = ["start", "main", "photos", "price", "program", "contact"];
 
 /**
  * tab=translation&lang=ky: the Kyrgyz version; without lang — the first translation.
  * telegram=connect: «Подключите Telegram» opens (the tour was saved on its way to moderation).
+ * step=price: the step (tab) of the form to open (docs/tour-wizard.md).
  */
-type Search = { submitError?: string; tab?: "translation"; lang?: Lang; telegram?: "connect" };
+type Search = {
+  submitError?: string;
+  tab?: "translation";
+  lang?: Lang;
+  telegram?: "connect";
+  step?: WizardStep;
+};
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
   validateSearch: (search: Record<string, unknown>): Search => ({
@@ -21,6 +31,7 @@ export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
     ...(search["tab"] === "translation" ? { tab: "translation" as const } : {}),
     ...(LANGS.includes(search["lang"] as Lang) ? { lang: search["lang"] as Lang } : {}),
     ...(search["telegram"] === "connect" ? { telegram: "connect" as const } : {}),
+    ...(STEPS.includes(search["step"] as WizardStep) ? { step: search["step"] as WizardStep } : {}),
   }),
   head: () => ({
     meta: [{ title: `${ru.tourEditor.editTitle} — Tourricon` }, noindex()],
@@ -32,7 +43,7 @@ const t = ru.tourEditor;
 
 function EditTourPage() {
   const { tourId } = Route.useParams();
-  const { submitError, tab, lang, telegram } = Route.useSearch();
+  const { submitError, tab, lang, telegram, step } = Route.useSearch();
   const navigate = Route.useNavigate();
   const tour = useEditableTour(tourId);
 
@@ -111,6 +122,7 @@ function EditTourPage() {
           key={tour.data.id}
           tour={tour.data}
           header={false}
+          initialStep={step}
           initialError={submitError ? tourErrorMessage({ hint: submitError }) : undefined}
           openTelegram={telegram === "connect"}
           // The address forgets it, so a reload does not open the window again.

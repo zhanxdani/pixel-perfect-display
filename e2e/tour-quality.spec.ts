@@ -34,20 +34,28 @@ test("the organizer's form: «Day 3: …» and a test title are flagged as they 
 }) => {
   await signIn(page, USER.email);
   await open(page, "/organizer/tours/new");
+  // The wizard (docs/tour-wizard.md): the check is on «Связь», the title on «Основное».
+  await page.getByRole("button", { name: "Начать с нуля" }).click();
+  const title = async (value: string) => {
+    await page.getByTestId("step-main").click();
+    await page.locator("#tr-title").fill(value);
+    await page.getByTestId("step-contact").click();
+  };
+  await page.getByTestId("step-contact").click();
   await expect(quality(page)).toContainText("Проверка перед модерацией");
   // An empty form: no photos, no short description, no places.
   for (const id of ["fewPhotos", "noShort", "noPlaces"])
     await expect(hint(page, id)).toHaveAttribute("data-level", "warn");
   await expect(hint(page, "noBring")).toHaveAttribute("data-level", "tip");
 
-  await page.locator("#tr-title").fill("Day 3: Sunrise over the lake, breakfast");
+  await title("Day 3: Sunrise over the lake, breakfast");
   await expect(hint(page, "dayTitle")).toContainText("похоже на день программы");
-  await page.locator("#tr-title").fill("Бангкок тестовый вариант.");
+  await title("Бангкок тестовый вариант.");
   await expect(hint(page, "dayTitle")).toHaveCount(0);
   await expect(hint(page, "testTitle")).toContainText("похоже на тестовый тур");
-  await page.locator("#tr-title").fill("КОННЫЙ ТУР НА СОН-КУЛЬ");
+  await title("КОННЫЙ ТУР НА СОН-КУЛЬ");
   await expect(hint(page, "titleCaps")).toBeVisible();
-  await page.locator("#tr-title").fill("Конный тур на Сон-Куль");
+  await title("Конный тур на Сон-Куль");
   await expect(hint(page, "testTitle")).toHaveCount(0);
   await expect(hint(page, "titleCaps")).toHaveCount(0);
 
