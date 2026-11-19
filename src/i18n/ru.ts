@@ -2524,8 +2524,8 @@ export const ru = {
       reviews: {
         hint: "Жалобы на отзывы о магазинах. Скрытый отзыв пропадает с сайта и из рейтинга магазина; автор видит, что он скрыт.",
         filtersLabel: "Какие жалобы",
-        filters: { new: "Новые", resolved: "Отзыв скрыт", dismissed: "Отклонённые", all: "Все" },
-        status: { new: "Новая", resolved: "Отзыв скрыт", dismissed: "Отклонена" },
+        filters: { new: "Новые", resolved: "Принятые", dismissed: "Отклонённые", all: "Все" },
+        status: { new: "Новая", resolved: "Принята", dismissed: "Отклонена" },
         empty: "Жалоб нет.",
         emptyNew: "Новых жалоб на отзывы нет.",
         reasons: {

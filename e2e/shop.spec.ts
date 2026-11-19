@@ -168,7 +168,10 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   // A card: the title, the price, the shop and its city; hidden things are not there.
   const bag = cards(page).filter({ hasText: "Спальник −10°" });
   await expect(bag).toContainText(/от 300 сом\/день/);
-  await expect(bag).toContainText("Перевал · Бишкек");
+  // The shop, then its rating (nobody has rated it yet) and its city.
+  await expect(bag).toContainText("Перевал");
+  await expect(bag.getByTestId("shop-rating")).toHaveText("Новый продавец");
+  await expect(bag).toContainText("· Бишкек");
   await expect(page.getByText("Старая палатка")).toHaveCount(0);
   expect(await page.content()).not.toContain("312 909");
 
