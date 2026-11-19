@@ -712,5 +712,15 @@ test.describe("phone 390", () => {
       "/shop/sell",
     );
     await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
+    // An application that waits has its own row instead.
+    sql(`insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about)
+      values ('${TOURIST.id}', 'Проба', 'shop', 'Ош', 'ул. Ленина, 1', '9–18', '996555000303', 'Продаём снаряжение туристам.')`);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("link", { name: "Заявка продавца" })).toHaveAttribute(
+      "href",
+      "/shop/sell",
+    );
+    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
   });
 });

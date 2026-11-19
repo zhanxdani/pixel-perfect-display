@@ -30,6 +30,7 @@ export const ru = {
     /** «Всё для туристов», the shop mode (docs/shop.md). */
     myShop: "Мой магазин",
     becomeSeller: "Стать продавцом",
+    sellerApplication: "Заявка продавца",
     toOrganizerMode: "Режим организатора",
     toTouristMode: "Режим путешественника",
     modeTourist: "Путешествую",

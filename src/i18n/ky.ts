@@ -42,6 +42,7 @@ export const ky: Dict = {
     becomeOrganizer: "Уюштуруучу болуу",
     myShop: "Менин дүкөнүм",
     becomeSeller: "Сатуучу болуу",
+    sellerApplication: "Сатуучунун өтүнмөсү",
     toOrganizerMode: "Уюштуруучу режими",
     toTouristMode: "Саякатчы режими",
     modeTourist: "Саякат кылам",

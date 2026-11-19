@@ -71,8 +71,12 @@ export function ProfileHub({ className }: { className?: string }) {
   const organizer = useMyOrganizer().data;
   const stats = useOrganizerStats(isOrganizer).data;
   const hasEsims = (useMyEsimOrders().data?.orders.length ?? 0) > 0;
-  // «Мой магазин» (docs/shop.md, «Режим магазина»): for an account with a shop.
-  const hasShop = !!useMyShopState().data?.seller;
+  // «Мой магазин» (docs/shop.md, «Режим магазина»): for an account with a shop;
+  // an application that waits or was rejected keeps its own row, so its state
+  // is one tap away even while the section is not switched on.
+  const shopState = useMyShopState().data;
+  const hasShop = !!shopState?.seller;
+  const hasApplication = !hasShop && !!shopState?.application;
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -237,6 +241,10 @@ export function ProfileHub({ className }: { className?: string }) {
         {hasShop ? (
           <Row to="/shop-cabinet" icon={Store}>
             {dict.nav.myShop}
+          </Row>
+        ) : hasApplication ? (
+          <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
+            {dict.nav.sellerApplication}
           </Row>
         ) : SHOP_ON ? (
           <Row to={routeTo(lang, "/shop/sell")} icon={Store}>

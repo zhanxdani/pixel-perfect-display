@@ -41,6 +41,7 @@ export const en: Dict = {
     becomeOrganizer: "Become a tour operator",
     myShop: "My shop",
     becomeSeller: "Become a seller",
+    sellerApplication: "Seller application",
     toOrganizerMode: "Tour operator mode",
     toTouristMode: "Traveller mode",
     modeTourist: "I travel",
