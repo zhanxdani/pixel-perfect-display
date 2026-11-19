@@ -148,13 +148,14 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 
 ## Переменные
 
-| Переменная                                                | По умолчанию             | Назначение                                                                 |
-| --------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
-| `E2E_PG_ADMIN_URL`                                        | —                        | суперпользователь локального PostgreSQL                                    |
-| `E2E_DB_NAME`                                             | `tourricon_e2e`          | имя тестовой базы                                                          |
-| `E2E_POSTGREST_BIN`                                       | `postgrest`              | путь к PostgREST                                                           |
-| `E2E_CHROMIUM`                                            | —                        | путь к своему Chromium вместо скачанного Playwright                        |
-| `E2E_APP_PORT`, `E2E_SUPABASE_PORT`, `E2E_POSTGREST_PORT` | `5188`, `54321`, `54322` | порты                                                                      |
-| `E2E_LOGS`                                                | временная папка          | куда писать логи PostgREST, эмулятора и сайта                              |
-| `E2E_WHATSAPP_LOGIN`                                      | `on`                     | вход через WhatsApp; `off` — заглушка, как в продакшне (docs/whatsapp.md)  |
-| `E2E_GOOGLE_DIRECT`                                       | `on`                     | вход через Google прямо, как на tourricon.com; `off` — через Supabase Auth |
+| Переменная                                                | По умолчанию             | Назначение                                                                                        |
+| --------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `E2E_PG_ADMIN_URL`                                        | —                        | суперпользователь локального PostgreSQL                                                           |
+| `E2E_DB_NAME`                                             | `tourricon_e2e`          | имя тестовой базы                                                                                 |
+| `E2E_POSTGREST_BIN`                                       | `postgrest`              | путь к PostgREST                                                                                  |
+| `E2E_CHROMIUM`                                            | —                        | путь к своему Chromium вместо скачанного Playwright                                               |
+| `E2E_APP_PORT`, `E2E_SUPABASE_PORT`, `E2E_POSTGREST_PORT` | `5188`, `54321`, `54322` | порты                                                                                             |
+| `E2E_LOGS`                                                | временная папка          | куда писать логи PostgREST, эмулятора и сайта                                                     |
+| `E2E_WHATSAPP_LOGIN`                                      | `on`                     | вход через WhatsApp; `off` — заглушка, как в продакшне (docs/whatsapp.md)                         |
+| `E2E_SHOP`                                                | `on`                     | раздел «Всё для туристов» включён; `off` — как до запуска: без ссылок и вне поиска (docs/shop.md) |
+| `E2E_GOOGLE_DIRECT`                                       | `on`                     | вход через Google прямо, как на tourricon.com; `off` — через Supabase Auth                        |

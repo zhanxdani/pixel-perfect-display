@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
+import { SHOP_ON } from "@/lib/shop";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
@@ -10,6 +11,8 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
       title: t.footer.forTourists,
       links: [
         { to: routeTo(lang, "/tours"), label: t.footer.links.tours },
+        // «Всё для туристов» (docs/shop.md), once the section is switched on.
+        ...(SHOP_ON ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }] : []),
         { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },

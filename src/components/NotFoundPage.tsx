@@ -3,7 +3,8 @@ import { MountainsImage } from "@/components/MountainsImage";
 import { routeTo, useLang, useT, type Dict } from "@/i18n";
 
 /** What was not found: its own heading and text («Тур не найден»); none — any page. */
-export type NotFoundKind = "tour" | "organizer" | "partner" | "contest" | "entry";
+export type NotFoundKind =
+  "tour" | "organizer" | "partner" | "contest" | "entry" | "shopItem" | "shopSeller";
 
 const KIND_TEXTS: Record<NotFoundKind, (d: Dict) => { title: string; text: string }> = {
   tour: (d) => ({ title: d.pages.tourDetail.notFound, text: d.pages.tourDetail.notFoundText }),
@@ -11,6 +12,8 @@ const KIND_TEXTS: Record<NotFoundKind, (d: Dict) => { title: string; text: strin
   partner: (d) => ({ title: d.partners.notFound, text: d.partners.notFoundText }),
   contest: (d) => ({ title: d.contests.notFound.title, text: d.contests.notFound.text }),
   entry: (d) => ({ title: d.contests.entry.notFound, text: d.contests.entry.notFoundText }),
+  shopItem: (d) => ({ title: d.shop.item.notFound, text: d.shop.item.notFoundText }),
+  shopSeller: (d) => ({ title: d.shop.sellers.notFound, text: d.shop.sellers.notFoundText }),
 };
 
 /**

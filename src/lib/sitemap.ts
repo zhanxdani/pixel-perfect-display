@@ -1,6 +1,8 @@
 import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
 import { siteOrigin } from "@/lib/seo";
+import { SHOP_ON } from "@/lib/shop";
+import { untypedSupabase } from "@/lib/tours";
 
 /*
  * Sitemaps (docs/seo.md, «Sitemap»): /sitemap.xml lists the files below,
@@ -10,7 +12,7 @@ import { siteOrigin } from "@/lib/seo";
  * src/routes/sitemap*.xml.ts.
  */
 
-export const SITEMAPS = ["pages", "tours", "organizers", "partners", "contests"] as const;
+export const SITEMAPS = ["pages", "tours", "organizers", "partners", "contests", "shop"] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 /** Pages without a slug, in every language. */
@@ -93,12 +95,31 @@ const entityPages = (kind: PageKind, facts: PageFacts[]): Page[] =>
     lastmod: f.updatedAt,
   }));
 
-const KINDS: Record<Exclude<SitemapName, "pages">, PageKind> = {
+const KINDS: Record<Exclude<SitemapName, "pages" | "shop">, PageKind> = {
   tours: "tour",
   organizers: "organizer",
   partners: "partner",
   contests: "contest",
 };
+
+/**
+ * «Всё для туристов» (docs/shop.md): the section's page, the shops and the
+ * things, each in the languages it exists in (shop_sitemap() in the
+ * database). Empty until the section is switched on (SHOP_ON).
+ */
+async function shopPages(): Promise<Page[]> {
+  if (!SHOP_ON) return [];
+  const { data, error } = await untypedSupabase.rpc("shop_sitemap");
+  if (error) throw error;
+  const rows = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
+  return [
+    { path: "/shop", langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null },
+    ...rows.map((r) => {
+      const langs = SITE_LANGS.filter((l) => r.langs.includes(l));
+      return { path: r.path, langs, listed: langs, lastmod: r.updated_at };
+    }),
+  ];
+}
 
 /** The XML of one sitemap. */
 export async function buildSitemap(name: SitemapName): Promise<string> {
@@ -107,6 +128,7 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
       STATIC_PAGES.map((path) => ({ path, langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null })),
     );
   }
+  if (name === "shop") return urlset(await shopPages());
   const kind = KINDS[name];
   return urlset(entityPages(kind, await listPageFacts(kind)));
 }
@@ -117,7 +139,10 @@ export function buildSitemapIndex(): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...SITEMAPS.map((n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`),
+    // The shop's file joins the index once the section is switched on.
+    ...SITEMAPS.filter((n) => n !== "shop" || SHOP_ON).map(
+      (n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`,
+    ),
     "</sitemapindex>",
     "",
   ].join("\n");

@@ -41,6 +41,7 @@ export type AdminSection = {
     | "hero"
     | "partners"
     | "partnerRequests"
+    | "shop"
     | "about"
     | "tutorials"
     | "esim"
@@ -67,6 +68,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/partners", key: "partners", access: "admin", exact: false },
   // Requests from /partnership (docs/partners.md, «Стать партнёром»): moderators too.
   { to: "/admin/partner-requests", key: "partnerRequests", access: "moderator", exact: false },
+  // «Всё для туристов» (docs/shop.md): requests, things, shops.
+  { to: "/admin/shop", key: "shop", access: "admin", exact: false },
   { to: "/admin/about", key: "about", access: "admin", exact: false },
   { to: "/admin/tutorials", key: "tutorials", access: "admin", exact: false },
   { to: "/admin/esim", key: "esim", access: "admin", exact: false },

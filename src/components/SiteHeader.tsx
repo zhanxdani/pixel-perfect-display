@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  Backpack,
   CardSim,
   Check,
   ChevronDown,
@@ -34,6 +35,7 @@ import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
+import { SHOP_ON, shopIsNew } from "@/lib/shop";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
 import { useMiniApp } from "@/lib/tma";
@@ -43,11 +45,23 @@ import { cn, nameInitials } from "@/lib/utils";
 const navLinks = (t: Dict, lang: SiteLang) =>
   [
     { to: routeTo(lang, "/tours"), label: t.nav.tours },
+    // «Всё для туристов» (docs/shop.md): set apart by its fill, the backpack and «Новое».
+    ...(SHOP_ON ? [{ to: routeTo(lang, "/shop"), label: t.nav.gear, gear: true } as const] : []),
     // «Сервисы» opens eSIM Travel (docs/extra.md); on phones it is in the menu.
     { to: routeTo(lang, "/esim"), label: t.nav.services, services: true },
     { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
     { to: routeTo(lang, "/for-organizers"), label: t.nav.forOrganizers },
   ] as const;
+
+/** «Новое» by «Всё для туристов» (until SHOP_NEW_UNTIL, src/lib/shop.ts). */
+function NewMark() {
+  const t = useT();
+  return (
+    <span className="rounded-full bg-rating px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide text-foreground">
+      {t.shop.new}
+    </span>
+  );
+}
 
 function LiveDot() {
   return (
@@ -212,6 +226,22 @@ export function SiteHeader() {
             {links.map((link) =>
               "services" in link ? (
                 <ServicesMenu key={link.label} transparent={transparent} />
+              ) : "gear" in link ? (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  data-testid="nav-shop"
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold transition-colors duration-150 lg:text-[15px]",
+                    transparent
+                      ? "bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25"
+                      : "bg-secondary text-primary hover:bg-secondary/70",
+                  )}
+                >
+                  <Backpack className="h-4 w-4" aria-hidden />
+                  {link.label}
+                  {shopIsNew() ? <NewMark /> : null}
+                </Link>
               ) : (
                 <Link
                   key={link.label}
@@ -299,7 +329,7 @@ export function SiteHeader() {
         <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
             {links
-              .filter((link) => !("services" in link))
+              .filter((link) => !("services" in link) && !("gear" in link))
               .map((link) => (
                 <Link
                   key={link.label}
@@ -316,6 +346,18 @@ export function SiteHeader() {
             >
               {t.nav.about}
             </Link>
+            {/* «Всё для туристов» (docs/shop.md): its own row with the backpack. */}
+            {SHOP_ON ? (
+              <Link
+                to={routeTo(lang, "/shop")}
+                data-testid="menu-shop"
+                className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
+              >
+                <Backpack className="h-5 w-5" aria-hidden />
+                {t.nav.gear}
+                {shopIsNew() ? <NewMark /> : null}
+              </Link>
+            ) : null}
             {/* «Купить eSIM» (docs/extra.md): a row like the others, in the brand colour with
                 its icon, as «Войти» below. Buy Tickets is hidden until it exists. */}
             <Link

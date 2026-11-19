@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  Backpack,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -31,6 +32,7 @@ import { useSwitchMode } from "@/lib/mode";
 import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
+import { SHOP_ON } from "@/lib/shop";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 
@@ -222,6 +224,12 @@ export function ProfileHub({ className }: { className?: string }) {
       )}
 
       <Group label={t.settings}>
+        {/* «Всё для туристов» (docs/shop.md): on phones the tab bar has no place for it. */}
+        {SHOP_ON ? (
+          <Row to={routeTo(lang, "/shop")} icon={Backpack} accent>
+            {dict.nav.gear}
+          </Row>
+        ) : null}
         <Row to={routeTo(lang, "/esim")} icon={CardSim} accent>
           {dict.extra.esim}
         </Row>

@@ -115,8 +115,12 @@ type Msg = {
 };
 type Reply = Omit<Msg, "id" | "from">;
 
-/** On a phone the catalog and the tour page have their own bar at the bottom. */
-const hasBottomBar = (pathname: string) => /^\/tours(\/[^/]+)?\/?$/.test(stripLang(pathname));
+/**
+ * On a phone the catalog and the tour page have their own bar at the bottom;
+ * so has a thing's page of «Всё для туристов» (docs/shop.md).
+ */
+const hasBottomBar = (pathname: string) =>
+  /^\/(tours(\/[^/]+)?|shop\/(?!sellers\/)[^/]+\/[^/]+)\/?$/.test(stripLang(pathname));
 
 const isPhone = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;

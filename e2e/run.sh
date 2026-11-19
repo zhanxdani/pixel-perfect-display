@@ -84,6 +84,10 @@ node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 # tested; E2E_WHATSAPP_LOGIN=off runs the site as it is now in production — the
 # «in development» stub (e2e/whatsapp.spec.ts runs the tests of the mode it gets).
 export E2E_WHATSAPP_LOGIN="${E2E_WHATSAPP_LOGIN:-on}"
+# «Всё для туристов» (docs/shop.md): on here, so the header link, the sitemap and
+# the pages' robots are tested; E2E_SHOP=off runs the site with the section
+# not yet switched on.
+export E2E_SHOP="${E2E_SHOP:-on}"
 # Signing in with Google (src/lib/oauth.ts): by default the way of the production site —
 # straight to «Google» (the stand-in's /e2e/google/auth) and back to /auth/google;
 # E2E_GOOGLE_DIRECT=off runs the way of the previews, through Supabase Auth's callback
@@ -94,7 +98,7 @@ pkill -f "$APP_CMD" 2>/dev/null || true
 (cd "$ROOT" && \
   VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
   VITE_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
-  VITE_WHATSAPP_LOGIN="$E2E_WHATSAPP_LOGIN" \
+  VITE_WHATSAPP_LOGIN="$E2E_WHATSAPP_LOGIN" VITE_SHOP="$E2E_SHOP" \
   VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT" VITE_GOOGLE_AUTH_URL="$E2E_SUPABASE_URL/e2e/google/auth" \
   VITE_GOOGLE_DIRECT_ORIGINS="$E2E_APP_URL" \
   WEATHER_API_URL="$E2E_TRANSITPAY_URL/met/locationforecast" \

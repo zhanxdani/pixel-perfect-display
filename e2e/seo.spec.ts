@@ -440,6 +440,8 @@ test("sitemaps: valid XML, every URL answers 200, languages as on the pages", as
     "/sitemap-organizers.xml",
     "/sitemap-pages.xml",
     "/sitemap-partners.xml",
+    // «Всё для туристов» (docs/shop.md): the stand runs with the section on.
+    "/sitemap-shop.xml",
     "/sitemap-tours.xml",
   ]);
   const all: string[] = [];
