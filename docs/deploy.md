@@ -101,7 +101,7 @@ bun run lint
 
 - Новые миграции кладутся в `supabase/migrations/` с именем `<время>_cc_<что>.sql`. Применённые файлы и `drizzle/migrations/` (копии времён Lovable) не меняются.
 - Порядок всех миграций с нуля — `node e2e/support/migrations.mjs .` (обе папки, без повторов).
-- Бакеты Storage миграциями не создаются: `avatars`, `organizer-logos`, `tour-media`, `contest-entries`, `site-media` (файлы открываются по публичной ссылке), `partner-requests` (приватный, 10 МБ на файл). Политики на файлы — в миграциях.
+- Бакеты Storage: `avatars`, `organizer-logos`, `tour-media`, `contest-entries`, `site-media`, `shop-media` (файлы открываются по публичной ссылке), `partner-requests` и `shop-documents` (приватные, 10 МБ на файл). Старые бакеты миграциями не создаются. `shop-media` и `shop-documents` создаёт миграция `20261120100100_cc_shop_sellers_storage.sql`, если в базе есть `storage.buckets` (docs/shop.md, «Хранилище»). Политики на файлы — в миграциях.
 - Расширения: `pg_cron`, `pg_net`, `pg_trgm` (в схеме `extensions`).
 
 ## Вход через Google

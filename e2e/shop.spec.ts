@@ -56,7 +56,7 @@ function clean() {
     delete from public.shop_items;
     delete from public.shop_sellers;
     delete from public.shop_categories where slug = 'velosipedy';
-    delete from storage.objects where bucket_id = 'site-media' and name like 'shop/%';
+    delete from storage.objects where bucket_id in ('shop-media', 'site-media');
     delete from public.admin_audit_log where action like 'shop.%';
     delete from public.telegram_accounts where telegram_id in (${TOURIST.chat}, ${OWNER.chat}, ${ADMIN.chat});
     delete from auth.users where id in ('${TOURIST.id}', '${OWNER.id}');
@@ -211,9 +211,10 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   });
   await expect(shops.getByRole("link")).toHaveCount(2);
   await expect(shops).not.toContainText("Скрытый магазин");
-  await expect(page.getByRole("link", { name: "Стать партнёром" }).first()).toHaveAttribute(
+  // «Есть прокат или магазин?» leads to «Стать продавцом» (e2e/shop-cabinet.spec.ts).
+  await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveAttribute(
     "href",
-    "/partnership",
+    "/shop/sell",
   );
   await shops.getByRole("link", { name: /Перевал/ }).click();
   await expect(page).toHaveURL(/\/shop\/sellers\/pereval$/);
@@ -440,7 +441,11 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await dialog.getByLabel("Аккаунт магазина на Tourricon").fill("nobody@e2e.kg");
   await dialog.getByRole("button", { name: "Добавить" }).click();
   await expect(dialog.getByText("Аккаунт не найден. Проверьте email или никнейм")).toBeVisible();
+  // One account — one shop: the owner of «Перевал» cannot get a second one.
   await dialog.getByLabel("Аккаунт магазина на Tourricon").fill(OWNER.email);
+  await dialog.getByRole("button", { name: "Добавить" }).click();
+  await expect(dialog.getByText("У этого аккаунта уже есть магазин")).toBeVisible();
+  await dialog.getByLabel("Аккаунт магазина на Tourricon").fill(TOURIST.email);
   await dialog.getByRole("button", { name: "Добавить" }).click();
   await expect(page.getByText("Добавлено")).toBeVisible();
   const shopRow = page.getByTestId("admin-shop-seller").filter({ hasText: "Ала-Тоо Прокат" });
@@ -463,7 +468,8 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
     mimeType: "image/jpeg",
     buffer: PHOTO,
   });
-  await expect(dialog.locator("img[src*='/site-media/shop/']")).toBeVisible();
+  // The photo goes to the staff member's own folder of shop-media.
+  await expect(dialog.locator(`img[src*='/shop-media/${ADMIN.id}/']`)).toBeVisible();
   await dialog.getByLabel("Прокат: сом за день").fill("800");
   await dialog.getByLabel("Слова для «Что взять»").fill("палатка, tent");
   await dialog.getByRole("button", { name: "Рюкзак" }).click();
@@ -471,11 +477,7 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await expect(page.getByText("Добавлено")).toBeVisible();
   const itemRow = page.getByTestId("admin-shop-item").filter({ hasText: "Палатка двухместная" });
   await expect(itemRow).toContainText(/800 сом\/день/);
-  expect(
-    sql(
-      `select count(*) from storage.objects where bucket_id = 'site-media' and name like 'shop/%'`,
-    ),
-  ).toBe("1");
+  expect(sql(`select count(*) from storage.objects where bucket_id = 'shop-media'`)).toBe("1");
   expect(
     sql(`select slug || ':' || array_to_string(match_words, ',') || ':' || array_to_string(pack_items, ',')
          from public.shop_items where title_ru = 'Палатка двухместная'`),
@@ -484,7 +486,7 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   // On the site: the list, the search, the shop's page, the sitemap.
   await open(page, "/shop?q=палатка");
   await expect(cards(page)).toHaveCount(1);
-  await expect(cards(page).locator("img")).toHaveAttribute("src", /\/site-media\/shop\//);
+  await expect(cards(page).locator("img")).toHaveAttribute("src", /\/shop-media\//);
   await open(page, "/shop/sellers/ala-too-prokat");
   await expect(cards(page)).toContainText("Палатка двухместная");
   const sitemap = await (await request.get("/sitemap-shop.xml")).text();
@@ -511,11 +513,7 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await page.getByRole("alertdialog").getByRole("button", { name: "Удалить" }).click();
   await expect(page.getByText("Товар удалён")).toBeVisible();
   await expect
-    .poll(() =>
-      sql(
-        `select count(*) from storage.objects where bucket_id = 'site-media' and name like 'shop/%'`,
-      ),
-    )
+    .poll(() => sql(`select count(*) from storage.objects where bucket_id = 'shop-media'`))
     .toBe("0");
 
   // A category.
