@@ -107,8 +107,12 @@ const item = (column: string) =>
     `select ${column} from public.shop_items where seller_id = (select id from public.shop_sellers where slug = 'pereval')`,
   );
 
+/** A document: a photo (the browser shows it in a tab) or a PDF. */
+const SCAN = { name: "Патент.jpg", mimeType: "image/jpeg", buffer: PHOTO };
+const PATENT = { name: "Патент.pdf", mimeType: "application/pdf", buffer: PDF };
+
 /** Fills «Стать продавцом» and attaches the document. */
-async function fillApplication(page: Page) {
+async function fillApplication(page: Page, file: typeof SCAN = PATENT) {
   const form = page.locator("#seller-form");
   await form.getByLabel("Название магазина или проката").fill("Перевал");
   await form.getByText("Прокат", { exact: true }).click();
@@ -119,10 +123,8 @@ async function fillApplication(page: Page) {
   await form
     .getByLabel("Что продаёте или сдаёте")
     .fill("Палатки, спальники и рюкзаки напрокат для походов.");
-  await form
-    .getByTestId("seller-document-input")
-    .setInputFiles({ name: "Патент.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(form.getByTestId("seller-document")).toContainText("Патент.pdf");
+  await form.getByTestId("seller-document-input").setInputFiles(file);
+  await expect(form.getByTestId("seller-document")).toContainText(file.name);
   await expect(form.getByTestId("seller-document")).not.toContainText("Загружаем");
   await form.getByRole("checkbox").check();
 }
@@ -183,7 +185,7 @@ test.describe("desktop 1440", () => {
     await expect(form.getByText("Подойдёт JPG, PNG или PDF.")).toBeVisible();
     expect(documents()).toBe("");
 
-    await fillApplication(page);
+    await fillApplication(page, SCAN);
     await form.getByRole("button", { name: "Отправить заявку" }).click();
     const pending = page.getByTestId("seller-pending");
     await expect(pending).toContainText("Заявка на рассмотрении");
@@ -195,7 +197,7 @@ test.describe("desktop 1440", () => {
     ).toBe("new:996555000301:ru");
     // The document is in the applicant's own folder of the private bucket.
     const path = documents();
-    expect(path).toMatch(new RegExp(`^${SELLER.id}/[0-9a-f-]{36}\\.pdf$`));
+    expect(path).toMatch(new RegExp(`^${SELLER.id}/[0-9a-f-]{36}\\.jpg$`));
     // No shop yet: the cabinet sends to the application.
     await open(page, "/shop-cabinet");
     await expect(page.getByTestId("shop-cabinet-none")).toContainText("У вас пока нет магазина");
@@ -230,7 +232,7 @@ test.describe("desktop 1440", () => {
       page.waitForEvent("popup"),
       card.getByTestId("shop-application-document").click(),
     ]);
-    await popup.waitForURL(/\/storage\/v1\/object\/sign\/shop-documents\/.+\.pdf\?token=/);
+    await popup.waitForURL(/\/storage\/v1\/object\/sign\/shop-documents\/.+\.jpg\?token=/);
     await popup.close();
 
     // A rejection needs a reason; the file goes with it.

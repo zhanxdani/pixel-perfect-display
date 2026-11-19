@@ -1765,7 +1765,8 @@ begin
   if p_approve is null or not (_i.status = 'pending' or _is_edit) then
     raise exception 'shop_item_transition: Товар уже проверен. Обновите страницу' using errcode = '22023', hint = 'item_transition';
   end if;
-  if p_seen is not null and _i.updated_at > p_seen then
+  -- To the millisecond: a time that went through JSON and a browser may have lost the rest.
+  if p_seen is not null and date_trunc('milliseconds', _i.updated_at) > p_seen then
     raise exception 'shop_item_changed: Магазин изменил товар. Обновите страницу и посмотрите ещё раз'
       using errcode = '40001', hint = 'item_changed';
   end if;

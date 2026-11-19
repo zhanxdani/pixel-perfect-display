@@ -439,13 +439,17 @@ select pg_temp.check(
   '2) a thing that waits can still be changed; it keeps waiting');
 select pg_temp.owner();
 -- One transaction has one now(): the change is made later than the look.
-update public.shop_items set updated_at = clock_timestamp() where id = (select id from ids where name = 'bag');
+update public.shop_items set updated_at = clock_timestamp() + interval '1 second'
+where id = (select id from ids where name = 'bag');
 select pg_temp.act_as(pg_temp.u(2));
 select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_item(%L, true, null, %L)',
   (select id from ids where name = 'bag'), (select at from seen)), 'shop_item_changed'),
   '2) a thing changed since the moderator looked is not judged unseen');
-select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_item(%L, false)',
-  (select id from ids where name = 'bag')), 'shop_reason_required'), '2) a rejection needs a reason');
+-- The time the page sends back went through JSON: milliseconds are all that is left of it.
+select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_item(%L, false, null, %L)',
+  (select id from ids where name = 'bag'),
+  (select date_trunc('milliseconds', i.updated_at) from public.shop_items i where i.id = (select id from ids where name = 'bag'))),
+  'shop_reason_required'), '2) the thing as the moderator saw it (to the millisecond) is judged; a rejection needs a reason');
 select public.staff_review_shop_item((select id from ids where name = 'bag'), false, 'Уберите «лучший» из названия');
 select pg_temp.owner();
 select pg_temp.check(
