@@ -941,11 +941,11 @@ function ItemForm({
             toast.success(
               submit
                 ? c.sent
-                : saved.status === "published"
-                  ? saved.edit_status === "pending"
+                : saved.status === "draft" || saved.status === "rejected"
+                  ? c.savedDraft
+                  : saved.edit_status === "pending"
                     ? c.savedEdit
-                    : t.saved
-                  : c.savedDraft,
+                    : t.saved,
             );
           }
           done();
