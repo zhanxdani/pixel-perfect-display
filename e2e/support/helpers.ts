@@ -46,8 +46,17 @@ export async function forgetLanguage(page: Page) {
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await forgetLanguage(page);
   await open(page, "/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Пароль", { exact: true }).fill(password);
+  // WebKit: a field filled before the page comes alive is emptied when it does —
+  // the fields are filled until both keep what was typed.
+  const emailField = page.getByLabel("Email");
+  const passwordField = page.getByLabel("Пароль", { exact: true });
+  await expect(async () => {
+    await emailField.fill(email);
+    await passwordField.fill(password);
+    await page.waitForTimeout(150);
+    await expect(emailField).toHaveValue(email, { timeout: 1000 });
+    await expect(passwordField).toHaveValue(password, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.locator("form button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/login/);
   await page.waitForLoadState("networkidle");
