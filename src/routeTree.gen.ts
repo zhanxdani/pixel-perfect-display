@@ -26,6 +26,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ShopCabinetRouteImport } from './routes/shop-cabinet'
 import { Route as SitemapContestsDotxmlRouteImport } from './routes/sitemap-contests[.]xml'
 import { Route as SitemapOrganizersDotxmlRouteImport } from './routes/sitemap-organizers[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
@@ -107,6 +108,7 @@ import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
 import { Route as PartnersIndexRouteImport } from './routes/partners.index'
 import { Route as PartnersSlugRouteImport } from './routes/partners.$slug'
 import { Route as ShopIndexRouteImport } from './routes/shop.index'
+import { Route as ShopSellRouteImport } from './routes/shop.sell'
 import { Route as ToursIndexRouteImport } from './routes/tours.index'
 import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
 import { Route as TripsCodeRouteImport } from './routes/trips.$code'
@@ -139,6 +141,7 @@ import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$sl
 import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
 import { Route as EnShopIndexRouteImport } from './routes/en.shop.index'
+import { Route as EnShopSellRouteImport } from './routes/en.shop.sell'
 import { Route as EnToursIndexRouteImport } from './routes/en.tours.index'
 import { Route as EnToursSlugRouteImport } from './routes/en.tours.$slug'
 import { Route as EnTripsCodeRouteImport } from './routes/en.trips.$code'
@@ -162,6 +165,7 @@ import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$sl
 import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
 import { Route as KyShopIndexRouteImport } from './routes/ky.shop.index'
+import { Route as KyShopSellRouteImport } from './routes/ky.shop.sell'
 import { Route as KyToursIndexRouteImport } from './routes/ky.tours.index'
 import { Route as KyToursSlugRouteImport } from './routes/ky.tours.$slug'
 import { Route as KyTripsCodeRouteImport } from './routes/ky.trips.$code'
@@ -273,6 +277,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopCabinetRoute = ShopCabinetRouteImport.update({
+  id: '/shop-cabinet',
+  path: '/shop-cabinet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapContestsDotxmlRoute = SitemapContestsDotxmlRouteImport.update({
@@ -679,6 +688,11 @@ const ShopIndexRoute = ShopIndexRouteImport.update({
   path: '/shop/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopSellRoute = ShopSellRouteImport.update({
+  id: '/shop/sell',
+  path: '/shop/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToursIndexRoute = ToursIndexRouteImport.update({
   id: '/tours/',
   path: '/tours/',
@@ -839,6 +853,11 @@ const EnShopIndexRoute = EnShopIndexRouteImport.update({
   path: '/en/shop/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnShopSellRoute = EnShopSellRouteImport.update({
+  id: '/en/shop/sell',
+  path: '/en/shop/sell',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnToursIndexRoute = EnToursIndexRouteImport.update({
   id: '/en/tours/',
   path: '/en/tours/',
@@ -952,6 +971,11 @@ const KyPartnersSlugRoute = KyPartnersSlugRouteImport.update({
 const KyShopIndexRoute = KyShopIndexRouteImport.update({
   id: '/ky/shop/',
   path: '/ky/shop/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyShopSellRoute = KyShopSellRouteImport.update({
+  id: '/ky/shop/sell',
+  path: '/ky/shop/sell',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyToursIndexRoute = KyToursIndexRouteImport.update({
@@ -1117,6 +1141,7 @@ export interface FileRoutesByFullPath {
   '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
@@ -1190,6 +1215,7 @@ export interface FileRoutesByFullPath {
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
+  '/shop/sell': typeof ShopSellRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/trips/$code': typeof TripsCodeRoute
   '/u/$username': typeof UUsernameRoute
@@ -1222,6 +1248,7 @@ export interface FileRoutesByFullPath {
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
+  '/en/shop/sell': typeof EnShopSellRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/trips/$code': typeof EnTripsCodeRoute
   '/en/u/$username': typeof EnUUsernameRoute
@@ -1240,6 +1267,7 @@ export interface FileRoutesByFullPath {
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
+  '/ky/shop/sell': typeof KyShopSellRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
   '/ky/trips/$code': typeof KyTripsCodeRoute
   '/ky/u/$username': typeof KyUUsernameRoute
@@ -1296,6 +1324,7 @@ export interface FileRoutesByTo {
   '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
@@ -1367,6 +1396,7 @@ export interface FileRoutesByTo {
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
+  '/shop/sell': typeof ShopSellRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/trips/$code': typeof TripsCodeRoute
   '/u/$username': typeof UUsernameRoute
@@ -1399,6 +1429,7 @@ export interface FileRoutesByTo {
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
+  '/en/shop/sell': typeof EnShopSellRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/trips/$code': typeof EnTripsCodeRoute
   '/en/u/$username': typeof EnUUsernameRoute
@@ -1417,6 +1448,7 @@ export interface FileRoutesByTo {
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
+  '/ky/shop/sell': typeof KyShopSellRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
   '/ky/trips/$code': typeof KyTripsCodeRoute
   '/ky/u/$username': typeof KyUUsernameRoute
@@ -1475,6 +1507,7 @@ export interface FileRoutesById {
   '/quiz': typeof QuizRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
@@ -1549,6 +1582,7 @@ export interface FileRoutesById {
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
+  '/shop/sell': typeof ShopSellRoute
   '/tours/$slug': typeof ToursSlugRoute
   '/trips/$code': typeof TripsCodeRoute
   '/u/$username': typeof UUsernameRoute
@@ -1581,6 +1615,7 @@ export interface FileRoutesById {
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
+  '/en/shop/sell': typeof EnShopSellRoute
   '/en/tours/$slug': typeof EnToursSlugRoute
   '/en/trips/$code': typeof EnTripsCodeRoute
   '/en/u/$username': typeof EnUUsernameRoute
@@ -1599,6 +1634,7 @@ export interface FileRoutesById {
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
+  '/ky/shop/sell': typeof KyShopSellRoute
   '/ky/tours/$slug': typeof KyToursSlugRoute
   '/ky/trips/$code': typeof KyTripsCodeRoute
   '/ky/u/$username': typeof KyUUsernameRoute
@@ -1659,6 +1695,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/register'
     | '/reset-password'
+    | '/shop-cabinet'
     | '/sitemap-contests.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
@@ -1732,6 +1769,7 @@ export interface FileRouteTypes {
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
+    | '/shop/sell'
     | '/tours/$slug'
     | '/trips/$code'
     | '/u/$username'
@@ -1764,6 +1802,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
+    | '/en/shop/sell'
     | '/en/tours/$slug'
     | '/en/trips/$code'
     | '/en/u/$username'
@@ -1782,6 +1821,7 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
+    | '/ky/shop/sell'
     | '/ky/tours/$slug'
     | '/ky/trips/$code'
     | '/ky/u/$username'
@@ -1838,6 +1878,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/register'
     | '/reset-password'
+    | '/shop-cabinet'
     | '/sitemap-contests.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
@@ -1909,6 +1950,7 @@ export interface FileRouteTypes {
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
+    | '/shop/sell'
     | '/tours/$slug'
     | '/trips/$code'
     | '/u/$username'
@@ -1941,6 +1983,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
+    | '/en/shop/sell'
     | '/en/tours/$slug'
     | '/en/trips/$code'
     | '/en/u/$username'
@@ -1959,6 +2002,7 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
+    | '/ky/shop/sell'
     | '/ky/tours/$slug'
     | '/ky/trips/$code'
     | '/ky/u/$username'
@@ -2016,6 +2060,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/register'
     | '/reset-password'
+    | '/shop-cabinet'
     | '/sitemap-contests.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
@@ -2090,6 +2135,7 @@ export interface FileRouteTypes {
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
+    | '/shop/sell'
     | '/tours/$slug'
     | '/trips/$code'
     | '/u/$username'
@@ -2122,6 +2168,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
+    | '/en/shop/sell'
     | '/en/tours/$slug'
     | '/en/trips/$code'
     | '/en/u/$username'
@@ -2140,6 +2187,7 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
+    | '/ky/shop/sell'
     | '/ky/tours/$slug'
     | '/ky/trips/$code'
     | '/ky/u/$username'
@@ -2199,6 +2247,7 @@ export interface RootRouteChildren {
   QuizRoute: typeof QuizRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ShopCabinetRoute: typeof ShopCabinetRoute
   SitemapContestsDotxmlRoute: typeof SitemapContestsDotxmlRoute
   SitemapOrganizersDotxmlRoute: typeof SitemapOrganizersDotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
@@ -2245,6 +2294,7 @@ export interface RootRouteChildren {
   KyTutorialsRoute: typeof KyTutorialsRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   PartnersSlugRoute: typeof PartnersSlugRoute
+  ShopSellRoute: typeof ShopSellRoute
   ToursSlugRoute: typeof ToursSlugRoute
   TripsCodeRoute: typeof TripsCodeRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -2261,6 +2311,7 @@ export interface RootRouteChildren {
   EnContestsSlugRoute: typeof EnContestsSlugRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
+  EnShopSellRoute: typeof EnShopSellRoute
   EnToursSlugRoute: typeof EnToursSlugRoute
   EnTripsCodeRoute: typeof EnTripsCodeRoute
   EnUUsernameRoute: typeof EnUUsernameRoute
@@ -2269,6 +2320,7 @@ export interface RootRouteChildren {
   KyContestsSlugRoute: typeof KyContestsSlugRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
+  KyShopSellRoute: typeof KyShopSellRoute
   KyToursSlugRoute: typeof KyToursSlugRoute
   KyTripsCodeRoute: typeof KyTripsCodeRoute
   KyUUsernameRoute: typeof KyUUsernameRoute
@@ -2413,6 +2465,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop-cabinet': {
+      id: '/shop-cabinet'
+      path: '/shop-cabinet'
+      fullPath: '/shop-cabinet'
+      preLoaderRoute: typeof ShopCabinetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap-contests.xml': {
@@ -2982,6 +3041,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shop/sell': {
+      id: '/shop/sell'
+      path: '/shop/sell'
+      fullPath: '/shop/sell'
+      preLoaderRoute: typeof ShopSellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tours/': {
       id: '/tours/'
       path: '/tours'
@@ -3206,6 +3272,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnShopIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/shop/sell': {
+      id: '/en/shop/sell'
+      path: '/en/shop/sell'
+      fullPath: '/en/shop/sell'
+      preLoaderRoute: typeof EnShopSellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/tours/': {
       id: '/en/tours/'
       path: '/en/tours'
@@ -3365,6 +3438,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/shop'
       fullPath: '/ky/shop/'
       preLoaderRoute: typeof KyShopIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/shop/sell': {
+      id: '/ky/shop/sell'
+      path: '/ky/shop/sell'
+      fullPath: '/ky/shop/sell'
+      preLoaderRoute: typeof KyShopSellRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/tours/': {
@@ -3783,6 +3863,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuizRoute: QuizRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ShopCabinetRoute: ShopCabinetRoute,
   SitemapContestsDotxmlRoute: SitemapContestsDotxmlRoute,
   SitemapOrganizersDotxmlRoute: SitemapOrganizersDotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
@@ -3829,6 +3910,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyTutorialsRoute: KyTutorialsRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   PartnersSlugRoute: PartnersSlugRoute,
+  ShopSellRoute: ShopSellRoute,
   ToursSlugRoute: ToursSlugRoute,
   TripsCodeRoute: TripsCodeRoute,
   UUsernameRoute: UUsernameRoute,
@@ -3845,6 +3927,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnContestsSlugRoute: EnContestsSlugRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
+  EnShopSellRoute: EnShopSellRoute,
   EnToursSlugRoute: EnToursSlugRoute,
   EnTripsCodeRoute: EnTripsCodeRoute,
   EnUUsernameRoute: EnUUsernameRoute,
@@ -3853,6 +3936,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyContestsSlugRoute: KyContestsSlugRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
+  KyShopSellRoute: KyShopSellRoute,
   KyToursSlugRoute: KyToursSlugRoute,
   KyTripsCodeRoute: KyTripsCodeRoute,
   KyUUsernameRoute: KyUUsernameRoute,

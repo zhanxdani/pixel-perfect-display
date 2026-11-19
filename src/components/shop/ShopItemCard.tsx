@@ -29,6 +29,30 @@ export function ShopBadges({
   );
 }
 
+/** «@pereval_kg»: the account that keeps the shop; leads to its profile. */
+export function SellerNickname({
+  username,
+  className,
+}: {
+  username: string | null | undefined;
+  className?: string;
+}) {
+  const lang = useLang();
+  const t = useT().shop.sellers;
+  if (!username) return null;
+  return (
+    <Link
+      to={routeTo(lang, "/u/$username")}
+      params={{ username }}
+      aria-label={t.profile.replace("{name}", username)}
+      data-testid="shop-seller-nickname"
+      className={cn("inline-block font-semibold text-primary hover:underline", className)}
+    >
+      @{username}
+    </Link>
+  );
+}
+
 /**
  * An item of «Всё для туристов» in a list (docs/shop.md): the photo, the
  * title, «от 300 сом/день» or «2 500 сом», the shop and its city. `mode`
@@ -78,8 +102,11 @@ export function ShopItemCard({
         <p className="mt-1.5 text-[16px] font-bold text-foreground sm:text-[17px]">
           {shopPriceLabel(lang, item, mode)}
         </p>
+        {/* «Перевал · @pereval_kg · Бишкек»: the shop, its account's nickname, its city. */}
         <p className="mt-auto truncate pt-2 text-[13px] text-muted-foreground">
-          {[item.seller_name, item.city].filter(Boolean).join(" · ")}
+          {[item.seller_name, item.seller_username ? `@${item.seller_username}` : null, item.city]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
     </Link>

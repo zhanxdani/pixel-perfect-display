@@ -79,7 +79,8 @@ export type StaticPage =
   | "contests"
   | "tutorials"
   | "quiz"
-  | "shop";
+  | "shop"
+  | "shopSell";
 
 /**
  * head() of the home page, the catalog, «О проекте», «Организаторам», «Инвесторам» and

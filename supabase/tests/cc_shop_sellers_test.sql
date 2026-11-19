@@ -60,7 +60,7 @@ create function pg_temp.url(_n integer, _file integer) returns text language sql
 create function pg_temp.form(_doc text, _patch jsonb default '{}') returns jsonb language sql immutable as $$
   select jsonb_build_object('name', 'Перевал', 'kind', 'rental', 'city', 'Бишкек', 'address', 'ул. Киевская, 77',
     'hours', '10:00–19:00', 'whatsapp', '0555 000 003', 'about', 'Палатки, спальники и рюкзаки напрокат.',
-    'document', _doc, 'lang', 'en') || _patch $$;
+    'consent', true, 'document', _doc, 'lang', 'en') || _patch $$;
 
 delete from public.telegram_shop_notifications;
 delete from public.shop_requests;
@@ -131,7 +131,7 @@ exception when insufficient_privilege then
   perform pg_temp.check(true, '1) a signed-in person cannot read the table either');
 end $$;
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"name": " "}')), 'shop_invalid_name'), '1) no name: refused');
+  pg_temp.form(pg_temp.doc(3, 1), '{"name": " "}')), 'shop_invalid_seller_name'), '1) no name: refused');
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
   pg_temp.form(pg_temp.doc(3, 1), '{"kind": "person"}')), 'shop_invalid_kind'), '1) a private person is not a kind');
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
@@ -144,6 +144,8 @@ select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_appl
   pg_temp.form(pg_temp.doc(3, 1), '{"whatsapp": "12"}')), 'shop_invalid_whatsapp'), '1) a wrong WhatsApp: refused');
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
   pg_temp.form(pg_temp.doc(3, 1), '{"about": "Вещи"}')), 'shop_invalid_about'), '1) a too short «about»: refused');
+select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
+  pg_temp.form(pg_temp.doc(3, 1), '{"consent": false}')), 'shop_consent_required'), '1) no consent: refused');
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
   pg_temp.form('')), 'shop_invalid_document'), '1) no document: refused');
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',

@@ -114,6 +114,8 @@ async function shopPages(): Promise<Page[]> {
   const rows = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
   return [
     { path: "/shop", langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null },
+    // «Стать продавцом» (docs/shop.md, «Режим магазина»).
+    { path: "/shop/sell", langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null },
     ...rows.map((r) => {
       const langs = SITE_LANGS.filter((l) => r.langs.includes(l));
       return { path: r.path, langs, listed: langs, lastmod: r.updated_at };

@@ -11,6 +11,7 @@ import {
   Menu,
   Shield,
   Smartphone,
+  Store,
   UserPlus,
   X,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { SHOP_ON, shopIsNew } from "@/lib/shop";
+import { useMyShopState } from "@/lib/shopCabinet";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
 import { useMiniApp } from "@/lib/tma";
@@ -155,6 +157,7 @@ export function SiteHeader() {
   const nested = !!user && !isTabRoot(stripLang(pathname));
   const isAdmin = isAdminProfile(profile);
   const staff = isStaff(profile);
+  const hasShop = !!useMyShopState().data?.seller;
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const { switchTo, pending } = useSwitchMode();
 
@@ -302,6 +305,7 @@ export function SiteHeader() {
                 isOrganizer={isOrganizer}
                 isAdmin={isAdmin}
                 staff={staff}
+                hasShop={hasShop}
                 mode={mode}
                 newCount={newCount}
                 switching={pending}
@@ -392,6 +396,7 @@ function UserMenu({
   isOrganizer,
   isAdmin,
   staff,
+  hasShop,
   mode,
   newCount,
   switching,
@@ -407,6 +412,8 @@ function UserMenu({
   isAdmin: boolean;
   /** An admin or a moderator: the panel link (docs/moderators.md). */
   staff: boolean;
+  /** The account has a shop: «Мой магазин» (docs/shop.md, «Режим магазина»). */
+  hasShop: boolean;
   mode: ActiveMode;
   newCount: number;
   switching: boolean;
@@ -484,6 +491,14 @@ function UserMenu({
             <Link to={cabinet}>
               <LayoutDashboard className="h-4 w-4" />
               {t.nav.cabinet}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {hasShop ? (
+          <DropdownMenuItem asChild className={item}>
+            <Link to="/shop-cabinet" data-testid="menu-my-shop">
+              <Store className="h-4 w-4" />
+              {t.nav.myShop}
             </Link>
           </DropdownMenuItem>
         ) : null}

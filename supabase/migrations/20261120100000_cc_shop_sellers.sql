@@ -623,7 +623,8 @@ as $$
 $$;
 
 -- p_data: name, kind (shop | rental | both), city, address, hours, whatsapp,
--- about, document (the path of the uploaded file in shop-documents), lang.
+-- about, consent (true: the applicant agrees to the processing of the data),
+-- document (the path of the uploaded file in shop-documents), lang.
 -- One open application an account, three a day; an account with a shop needs
 -- none. Returns the application's id.
 create or replace function public.submit_shop_seller_application(p_data jsonb)
@@ -664,7 +665,7 @@ begin
   end if;
 
   if char_length(_name) < 1 or char_length(_name) > 80 then
-    raise exception 'shop_invalid_name: Название — от 1 до 80 символов' using errcode = '22023', hint = 'invalid_shop_name';
+    raise exception 'shop_invalid_seller_name: Название — от 1 до 80 символов' using errcode = '22023', hint = 'invalid_shop_name';
   end if;
   if _kind not in ('shop', 'rental', 'both') then
     raise exception 'shop_invalid_kind: Выберите: магазин, прокат или оба' using errcode = '22023', hint = 'invalid_kind';
@@ -685,6 +686,11 @@ begin
   if char_length(_about) < 10 or char_length(_about) > 1000 then
     raise exception 'shop_invalid_about: Расскажите, что продаёте или сдаёте: от 10 до 1000 символов'
       using errcode = '22023', hint = 'invalid_about';
+  end if;
+
+  if coalesce(_d ->> 'consent', '') <> 'true' then
+    raise exception 'shop_consent_required: Нужно согласие на обработку данных'
+      using errcode = '22023', hint = 'consent_required';
   end if;
 
   -- The document: the applicant's own upload, a JPG, PNG or PDF up to 10 MB,

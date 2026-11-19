@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ExternalLink, Loader2, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
   AdminPageHeader,
-  dialogButton,
-  dialogField,
   rowButton,
   SelectField,
   table,
@@ -15,9 +13,17 @@ import {
   Thumb,
 } from "@/components/admin/AdminUi";
 import { CategoryDialog, ItemDialog, SellerDialog } from "@/components/admin/shop/ShopDialogs";
-import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
+import {
+  ApplicationsTab,
+  ItemStatusTag,
+  ModerationTab,
+} from "@/components/admin/shop/ShopModeration";
+import {
+  ShopRequestNoteDialog,
+  ShopRequestRow,
+  type ShopRequestAction,
+} from "@/components/admin/shop/ShopRequestCards";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { ShopStatusBadge } from "@/components/shop/ShopRequests";
 import { shopIcon } from "@/components/shop/shopIcons";
 import { TableSkeleton } from "@/components/Skeletons";
 import {
@@ -29,24 +35,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
-import { formatDateTime } from "@/lib/admin";
-import { formatWa, waDigits, waLink } from "@/lib/contactLinks";
+import { formatWa } from "@/lib/contactLinks";
 import { errorText } from "@/lib/errors";
 import { noindex } from "@/lib/seo";
 import {
   SHOP_ON,
   shopCategoryPayload,
-  shopDay,
   shopItemPayload,
   shopSellerPayload,
   useAdminShop,
@@ -55,40 +51,52 @@ import {
   useSaveShopCategory,
   useSaveShopItem,
   useSaveShopSeller,
-  useSetShopRequestStatus,
   type AdminShopCategory,
   type AdminShopItem,
   type AdminShopOverview,
-  type AdminShopRequest,
   type AdminShopSeller,
+  type ShopApplicationStatus,
   type ShopRequestStatus,
 } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 /*
- * /admin/shop (docs/shop.md): «Всё для туристов» for the admin — the
- * travellers' requests, the things, the shops and the categories. Every
- * change goes through an admin_* function and to the journal.
+ * /admin/shop (docs/shop.md): «Всё для туристов» for the staff —
+ * administrators and moderators, with the same rights: the travellers'
+ * requests, sellers' applications, the moderation of things, the things, the
+ * shops and the categories. Every change goes through an admin_* or staff_*
+ * function and to the journal.
  */
 
 const t = ru.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
-const TABS = ["requests", "items", "sellers", "categories"] as const;
+const TABS = ["requests", "applications", "moderation", "items", "sellers", "categories"] as const;
 type Tab = (typeof TABS)[number];
 const STATUSES = ["new", "accepted", "done", "rejected", "cancelled"] as const;
 type StatusFilter = ShopRequestStatus | "all";
-type Search = { tab?: Exclude<Tab, "requests">; status?: StatusFilter };
+const APPLICATION_STATUSES = ["new", "approved", "rejected", "all"] as const;
+type ApplicationFilter = ShopApplicationStatus | "all";
+type Search = {
+  tab?: Exclude<Tab, "requests">;
+  status?: StatusFilter;
+  /** «Продавцы: заявки»: which ones. */
+  applications?: Exclude<ApplicationFilter, "new">;
+};
 
 export const Route = createFileRoute("/admin/shop")({
   head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
-    ...(s["tab"] === "items" || s["tab"] === "sellers" || s["tab"] === "categories"
-      ? { tab: s["tab"] }
+    ...(TABS.includes(s["tab"] as Tab) && s["tab"] !== "requests"
+      ? { tab: s["tab"] as Exclude<Tab, "requests"> }
       : {}),
     ...(s["status"] === "all" || STATUSES.includes(s["status"] as ShopRequestStatus)
       ? { status: s["status"] as StatusFilter }
+      : {}),
+    ...(APPLICATION_STATUSES.includes(s["applications"] as ApplicationFilter) &&
+    s["applications"] !== "new"
+      ? { applications: s["applications"] as Exclude<ApplicationFilter, "new"> }
       : {}),
   }),
   component: ShopAdminPage,
@@ -131,6 +139,8 @@ function ShopAdminPage() {
         }
         items={[
           { value: "requests", label: t.tabs.requests, count: data?.new_requests },
+          { value: "applications", label: t.tabs.applications, count: data?.new_applications },
+          { value: "moderation", label: t.tabs.moderation, count: data?.pending_items },
           { value: "items", label: t.tabs.items, count: data?.items.length },
           { value: "sellers", label: t.tabs.sellers, count: data?.sellers.length },
           { value: "categories", label: t.tabs.categories },
@@ -144,6 +154,21 @@ function ShopAdminPage() {
             void navigate({ search: status === "new" ? {} : { status }, replace: true })
           }
         />
+      ) : tab === "applications" ? (
+        <ApplicationsTab
+          status={search.applications ?? "new"}
+          onStatus={(status) =>
+            void navigate({
+              search:
+                status === "new"
+                  ? { tab: "applications" }
+                  : { tab: "applications", applications: status },
+              replace: true,
+            })
+          }
+        />
+      ) : tab === "moderation" ? (
+        <ModerationTab />
       ) : shop.isPending ? (
         <TableSkeleton />
       ) : shop.isError ? (
@@ -164,8 +189,6 @@ const addButton =
 
 /* ---------------- Requests ---------------- */
 
-type Action = { request: AdminShopRequest; status: "accepted" | "rejected" | "done" };
-
 function RequestsTab({
   status,
   onStatus,
@@ -175,7 +198,7 @@ function RequestsTab({
 }) {
   const r = t.requests;
   const list = useAdminShopRequests(status);
-  const [action, setAction] = useState<Action | null>(null);
+  const [action, setAction] = useState<ShopRequestAction | null>(null);
 
   return (
     <div>
@@ -210,258 +233,13 @@ function RequestsTab({
         <ul className="flex flex-col gap-3">
           {list.data.map((x) => (
             <li key={x.id}>
-              <RequestRow request={x} onAction={(s) => setAction({ request: x, status: s })} />
+              <ShopRequestRow request={x} onAction={(s) => setAction({ request: x, status: s })} />
             </li>
           ))}
         </ul>
       )}
-      <NoteDialog action={action} onClose={() => setAction(null)} />
+      <ShopRequestNoteDialog action={action} onClose={() => setAction(null)} />
     </div>
-  );
-}
-
-function RequestRow({
-  request: x,
-  onAction,
-}: {
-  request: AdminShopRequest;
-  onAction: (status: Action["status"]) => void;
-}) {
-  const r = t.requests;
-  const wa = waDigits(x.phone);
-  const facts = [
-    x.mode === "rent" && x.date_from && x.date_to
-      ? r.rent
-          .replace("{from}", shopDay("ru", x.date_from))
-          .replace("{to}", shopDay("ru", x.date_to))
-      : r.buy,
-    r.pieces.replace("{n}", String(x.quantity)),
-    x.size ? r.size.replace("{size}", x.size) : null,
-  ].filter(Boolean);
-  return (
-    <article
-      data-testid="admin-shop-request"
-      className="rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[16px] font-semibold text-foreground">
-            {x.item.slug ? (
-              <a
-                href={`/shop/${x.seller.slug}/${x.item.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-primary hover:underline"
-              >
-                {x.item.title}
-              </a>
-            ) : (
-              <>
-                {x.item.title} <Tag>{r.removed}</Tag>
-              </>
-            )}
-          </h2>
-          <p className="mt-0.5 text-[14px] text-muted-foreground">
-            {x.seller.name}
-            {x.seller_phone ? ` · ${x.seller_phone}` : ""}
-          </p>
-        </div>
-        <ShopStatusBadge status={x.status} />
-      </div>
-
-      <div className="mt-3 grid gap-3 text-[14px] sm:grid-cols-2">
-        <div>
-          <p className="font-semibold text-foreground">{x.name}</p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <a
-              href={`tel:${x.phone.replace(/[^\d+]/g, "")}`}
-              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-            >
-              <Phone className="h-3.5 w-3.5" />
-              {x.phone}
-            </a>
-            {wa ? (
-              <a
-                href={waLink(wa)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={r.whatsapp}
-                title={r.whatsapp}
-                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-              >
-                <WhatsAppLogo className="h-4 w-4" />
-                WhatsApp
-              </a>
-            ) : null}
-          </p>
-          {x.tour ? (
-            <p className="mt-1 text-muted-foreground">
-              {r.fromTour.replace("{title}", x.tour.title)}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <p className="text-foreground">{facts.join(" · ")}</p>
-          <p className="mt-1 font-semibold text-foreground">
-            {r.total.replace("{total}", n(x.total))}
-            {x.deposit ? (
-              <span className="ml-2 font-normal text-muted-foreground">
-                + {r.deposit.replace("{price}", n(x.deposit))}
-              </span>
-            ) : null}
-          </p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            {r.sentAt.replace("{date}", formatDateTime(x.created_at))}
-          </p>
-        </div>
-      </div>
-      {x.comment ? (
-        <p className="mt-3 whitespace-pre-line rounded-[10px] bg-muted/60 px-3 py-2 text-[14px] text-foreground">
-          {x.comment}
-        </p>
-      ) : null}
-      {x.seller_note ? (
-        <p className="mt-2 text-[13px] text-muted-foreground">
-          {ru.shop.my.note.replace("{note}", x.seller_note)}
-        </p>
-      ) : null}
-
-      {x.status === "new" || x.status === "accepted" ? (
-        <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-          {x.status === "new" ? (
-            <button
-              type="button"
-              onClick={() => onAction("accepted")}
-              className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
-            >
-              {r.accept}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onAction("done")}
-              className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
-            >
-              {r.done}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onAction("rejected")}
-            className={cn(
-              dialogButton,
-              "border border-border bg-card text-destructive hover:bg-destructive/10",
-            )}
-          >
-            {r.reject}
-          </button>
-        </div>
-      ) : null}
-    </article>
-  );
-}
-
-/** Confirms a change of status with a message for the traveller. */
-function NoteDialog({ action, onClose }: { action: Action | null; onClose: () => void }) {
-  const r = t.requests;
-  const change = useSetShopRequestStatus();
-  const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [last, setLast] = useState(action);
-  if (action && action !== last) {
-    setLast(action);
-    setNote("");
-    setError(null);
-  }
-  const shown = action ?? last;
-
-  const confirm = () => {
-    if (!action) return;
-    setError(null);
-    change.mutate(
-      {
-        id: action.request.id,
-        status: action.status,
-        ...(note.trim() ? { note: note.trim() } : {}),
-      },
-      {
-        onSuccess: () => {
-          toast.success(r.changed[action.status]);
-          onClose();
-        },
-        onError: (e) => setError(message(e)),
-      },
-    );
-  };
-
-  return (
-    <Dialog open={!!action} onOpenChange={(v) => !v && !change.isPending && onClose()}>
-      <DialogContent className="max-w-[480px] rounded-[16px]">
-        <DialogHeader>
-          <DialogTitle className="text-[20px]">
-            {shown ? r.noteTitle[shown.status] : ""}
-          </DialogTitle>
-          <DialogDescription className="text-[14px]">
-            {shown ? `${shown.request.item.title} · ${shown.request.name}` : ""}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="shop-note" className="text-[14px] font-semibold text-foreground">
-            {r.noteLabel}
-          </label>
-          <textarea
-            id="shop-note"
-            rows={3}
-            maxLength={500}
-            value={note}
-            placeholder={shown ? r.notePlaceholder[shown.status] : ""}
-            onChange={(e) => setNote(e.target.value)}
-            className={cn(dialogField, "resize-y")}
-          />
-          <p className="text-[13px] text-muted-foreground">{r.noteHint}</p>
-          {error ? (
-            <p role="alert" className="text-[13px] text-destructive">
-              {error}
-            </p>
-          ) : null}
-        </div>
-        <DialogFooter className="gap-2 sm:gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={change.isPending}
-            className={cn(
-              dialogButton,
-              "border border-border bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            {t.cancel}
-          </button>
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={change.isPending}
-            className={cn(
-              dialogButton,
-              shown?.status === "rejected"
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                : "bg-primary text-primary-foreground hover:bg-primary/90",
-            )}
-          >
-            {change.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {shown
-              ? r[
-                  shown.status === "accepted"
-                    ? "accept"
-                    : shown.status === "done"
-                      ? "done"
-                      : "reject"
-                ]
-              : ""}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -546,6 +324,7 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
                       {x.title_ru}
                     </a>
                     <p className="text-[13px] text-muted-foreground">{x.category_name}</p>
+                    <ItemStatusTag item={x} className="mt-1" />
                   </td>
                   <td className={cn(table.td, "hidden md:table-cell")}>{x.seller_name}</td>
                   <td className={cn(table.td, "whitespace-nowrap")}>
@@ -570,7 +349,7 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
                   <td className={table.td}>
                     <Switch
                       checked={x.is_active}
-                      disabled={save.isPending}
+                      disabled={save.isPending || (x.status ?? "published") !== "published"}
                       aria-label={t.showLabel.replace("{name}", x.title_ru)}
                       onCheckedChange={(v) => toggle(x, v)}
                     />

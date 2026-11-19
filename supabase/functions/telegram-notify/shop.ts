@@ -3,6 +3,9 @@
 // without these templates never gets them, and the common queue (templates.ts)
 // stays as it is. «Новая заявка» goes to the shop and to the admins;
 // «Статус заявки» to the traveller, in the language of their request.
+// The shop mode (docs/shop.md, «Режим магазина»): the result of «Стать
+// продавцом» goes to the applicant in the language of the form, the result of
+// a thing's moderation — to the shop's account, in Russian like its cabinet.
 
 import {
   appButton,
@@ -14,11 +17,20 @@ import { formatDate } from "./templates.ts";
 
 type Lang = "ru" | "en" | "ky";
 
+/** The messages this version can write: telegram_shop_claim gives only these. */
+export const SHOP_KINDS = [
+  "shop_request_new",
+  "shop_request_status",
+  "shop_application_result",
+  "shop_item_reviewed",
+] as const;
+type ShopKind = (typeof SHOP_KINDS)[number];
+
 export type ShopJob = {
   id: string;
   /** Set by telegram_shop_claim: marked with telegram_shop_mark. */
   shop: true;
-  kind: "shop_request_new" | "shop_request_status";
+  kind: ShopKind;
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -46,7 +58,95 @@ export type ShopJob = {
     address?: string | null;
     hours?: string | null;
     whatsapp?: string | null;
+    /** shop_application_result: the shop's name in the form; the shop it became. */
+    approved?: boolean;
+    reason?: string | null;
+    seller_slug?: string | null;
+    /** shop_item_reviewed: a new thing or the changes (`edit`) of a published one. */
+    edit?: boolean;
+    item_slug?: string | null;
   };
+};
+
+/** The shop mode's messages. */
+const M: Record<
+  Lang,
+  {
+    appApproved: string;
+    appApprovedText: (name: string) => string;
+    appRejected: string;
+    appRejectedText: string;
+    reason: string;
+    openCabinet: string;
+    openApplication: string;
+    itemApproved: string;
+    itemApprovedText: string;
+    itemRejected: string;
+    itemRejectedText: string;
+    editApproved: string;
+    editApprovedText: string;
+    editRejected: string;
+    editRejectedText: string;
+    openItem: string;
+  }
+> = {
+  ru: {
+    appApproved: "🏪 <b>Заявка одобрена: у вас есть магазин</b>",
+    appApprovedText: (name) =>
+      `«${name}» теперь на Tourricon. Добавьте товары в разделе «Мой магазин»: после проверки они появятся на сайте.`,
+    appRejected: "❌ <b>Заявку «Стать продавцом» не приняли</b>",
+    appRejectedText: "Исправьте и отправьте заявку ещё раз.",
+    reason: "Причина",
+    openCabinet: "Мой магазин",
+    openApplication: "Открыть заявку",
+    itemApproved: "✅ <b>Товар опубликован</b>",
+    itemApprovedText: "Он на сайте: туристы могут оставлять заявки.",
+    itemRejected: "❌ <b>Товар не прошёл проверку</b>",
+    itemRejectedText: "Исправьте его в «Моём магазине» и отправьте снова.",
+    editApproved: "✅ <b>Правки приняты</b>",
+    editApprovedText: "Сайт показывает новую версию товара.",
+    editRejected: "❌ <b>Правки отклонены</b>",
+    editRejectedText: "На сайте осталась прежняя версия.",
+    openItem: "Открыть товар",
+  },
+  en: {
+    appApproved: "🏪 <b>Your application is approved: you have a shop</b>",
+    appApprovedText: (name) =>
+      `“${name}” is on Tourricon now. Add items in “My shop”: they appear on the site after a review.`,
+    appRejected: "❌ <b>Your seller application was not accepted</b>",
+    appRejectedText: "Correct it and send the application again.",
+    reason: "Reason",
+    openCabinet: "My shop",
+    openApplication: "Open the application",
+    itemApproved: "✅ <b>The item is published</b>",
+    itemApprovedText: "It is on the site: travellers can send requests.",
+    itemRejected: "❌ <b>The item did not pass the review</b>",
+    itemRejectedText: "Correct it in “My shop” and send it again.",
+    editApproved: "✅ <b>The changes are accepted</b>",
+    editApprovedText: "The site shows the new version of the item.",
+    editRejected: "❌ <b>The changes were rejected</b>",
+    editRejectedText: "The site keeps the previous version.",
+    openItem: "Open the item",
+  },
+  ky: {
+    appApproved: "🏪 <b>Өтүнмө жактырылды: сизде дүкөн бар</b>",
+    appApprovedText: (name) =>
+      `«${name}» эми Tourricon'до. «Менин дүкөнүм» бөлүмүнө товарларды кошуңуз: текшерүүдөн кийин алар сайтка чыгат.`,
+    appRejected: "❌ <b>«Сатуучу болуу» өтүнмөсү кабыл алынган жок</b>",
+    appRejectedText: "Оңдоп, өтүнмөнү кайра жөнөтүңүз.",
+    reason: "Себеби",
+    openCabinet: "Менин дүкөнүм",
+    openApplication: "Өтүнмөнү ачуу",
+    itemApproved: "✅ <b>Товар жарыяланды</b>",
+    itemApprovedText: "Ал сайтта: туристтер өтүнмө калтыра алышат.",
+    itemRejected: "❌ <b>Товар текшерүүдөн өткөн жок</b>",
+    itemRejectedText: "Аны «Менин дүкөнүм» бөлүмүнөн оңдоп, кайра жөнөтүңүз.",
+    editApproved: "✅ <b>Өзгөртүүлөр кабыл алынды</b>",
+    editApprovedText: "Сайт товардын жаңы версиясын көрсөтөт.",
+    editRejected: "❌ <b>Өзгөртүүлөр четке кагылды</b>",
+    editRejectedText: "Сайтта мурунку версия калды.",
+    openItem: "Товарды ачуу",
+  },
 };
 
 const S: Record<
@@ -175,6 +275,77 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
   const t = S[lang];
   const d = job.data ?? {};
   const e = (v: string | number | null | undefined) => escapeHtml(String(v ?? "—"));
+
+  if (job.kind === "shop_application_result") {
+    const m = M[lang];
+    if (d.approved) {
+      return {
+        text: [m.appApproved, m.appApprovedText(e(d.name))].join("\n"),
+        reply_markup: {
+          inline_keyboard: [[pageButton(job, m.openCabinet, `${base(job.site_url)}/shop-cabinet`)]],
+        },
+      };
+    }
+    return {
+      text: [
+        m.appRejected,
+        `«${e(d.name)}»`,
+        d.reason ? `${m.reason}: ${e(d.reason)}` : null,
+        m.appRejectedText,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
+        ],
+      },
+    };
+  }
+
+  if (job.kind === "shop_item_reviewed") {
+    const m = M[lang];
+    const title = d.edit
+      ? d.approved
+        ? m.editApproved
+        : m.editRejected
+      : d.approved
+        ? m.itemApproved
+        : m.itemRejected;
+    const text = d.edit
+      ? d.approved
+        ? m.editApprovedText
+        : m.editRejectedText
+      : d.approved
+        ? m.itemApprovedText
+        : m.itemRejectedText;
+    // A thing on the site opens its page; one that is not — the cabinet.
+    const onSite = (d.approved || d.edit) && d.seller_slug && d.item_slug;
+    return {
+      text: [
+        title,
+        `«${e(d.item_title)}»`,
+        !d.approved && d.reason ? `${m.reason}: ${e(d.reason)}` : null,
+        text,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [
+            d.approved && onSite
+              ? pageButton(
+                  job,
+                  m.openItem,
+                  `${base(job.site_url)}${prefix(lang)}/shop/${d.seller_slug}/${d.item_slug}`,
+                )
+              : pageButton(job, m.openCabinet, `${base(job.site_url)}/shop-cabinet`),
+          ],
+        ],
+      },
+    };
+  }
+
   const what = [
     d.mode === "rent"
       ? t.rent(
@@ -229,19 +400,31 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
 type Rpc = <T = unknown>(fn: string, args?: Record<string, unknown>) => Promise<T>;
 
 /**
- * The next messages of the shop. A database without its migration answers
- * 404: then none, for as long as this instance lives. Any other error: none
+ * The next messages of the shop. p_kinds: what this version can write — a
+ * database with the shop mode gives the applications' and the moderation's
+ * results too. One without that migration answers 404 to the argument: then
+ * the requests' messages, as before. One without the shop at all answers 404
+ * again: then none, for as long as this instance lives. Any other error: none
  * this time, so the bookings' messages still go.
  */
-let shopQueue = true;
+const SHOP_CLAIMS: Record<string, unknown>[] = [
+  { p_limit: 20, p_kinds: SHOP_KINDS },
+  { p_limit: 20 },
+];
+let shopClaim = 0;
 export async function claimShop(rpc: Rpc): Promise<ShopJob[]> {
-  if (!shopQueue) return [];
-  try {
-    return await rpc<ShopJob[]>("telegram_shop_claim", { p_limit: 20 });
-  } catch (e) {
-    const message = String((e as Error).message);
-    if (/: 404 /.test(message)) shopQueue = false;
-    else console.error(`[telegram-notify] shop claim failed: ${message.slice(0, 300)}`);
-    return [];
+  for (;;) {
+    if (shopClaim >= SHOP_CLAIMS.length) return [];
+    try {
+      return await rpc<ShopJob[]>("telegram_shop_claim", SHOP_CLAIMS[shopClaim]);
+    } catch (e) {
+      const message = String((e as Error).message);
+      if (/: 404 /.test(message)) {
+        shopClaim++;
+        continue;
+      }
+      console.error(`[telegram-notify] shop claim failed: ${message.slice(0, 300)}`);
+      return [];
+    }
   }
 }

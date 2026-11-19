@@ -94,6 +94,7 @@ const TRANSLATED_PAGES = [
   /^\/(esim|tickets)\/?$/,
   // «Всё для туристов» (docs/shop.md): the list, a shop, a thing.
   /^\/shop\/?$/,
+  /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
   // The traveller profile and a group trip (docs/social.md).
