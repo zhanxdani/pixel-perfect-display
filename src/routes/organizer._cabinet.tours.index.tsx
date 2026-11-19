@@ -6,6 +6,7 @@ import {
   ImageOff,
   Loader2,
   Map,
+  MessageCircle,
   Pencil,
   Plus,
   Send,
@@ -31,6 +32,7 @@ import {
   formatPrice,
   useMyOrganizer,
   useOrganizerTours,
+  useMyWhatsappStats,
   useTourActions,
   type OrganizerTour,
 } from "@/lib/organizer";
@@ -250,6 +252,7 @@ function TourCard({
     !tour.admin_hidden_reason;
   const canToggle = tour.status === "published" || canShow;
   const likes = useFeatured().likes.get(tour.id) ?? 0;
+  const whatsapp = useMyWhatsappStats().data?.get(tour.id);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
@@ -282,6 +285,18 @@ function TourCard({
           <p className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
             <ThumbsUp className="h-4 w-4" aria-hidden />
             {ru.likes.count.replace("{n}", String(likes))}
+          </p>
+        ) : null}
+        {whatsapp ? (
+          // «Написать в WhatsApp» presses (docs/whatsapp-button.md).
+          <p
+            className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground"
+            data-testid="tour-whatsapp-clicks"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden />
+            {t.whatsappClicks
+              .replace("{n}", String(whatsapp.last_30))
+              .replace("{total}", String(whatsapp.total))}
           </p>
         ) : null}
         {tour.status === "rejected" && tour.rejection_reason ? (

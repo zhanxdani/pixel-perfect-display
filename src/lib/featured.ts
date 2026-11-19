@@ -119,12 +119,13 @@ function doNotTrack(): boolean {
 }
 
 /**
- * A tour page was opened (`view`) or its card clicked (`click`): track_tour
+ * A tour page was opened (`view`), its card clicked (`click`) or «Написать в
+ * WhatsApp» pressed (`whatsapp`, docs/whatsapp-button.md): track_tour
  * counts it once a day per visitor (docs/top-picks.md, «Счётчик»). Nothing
  * with «Do Not Track»; once per tab session per tour (the server would not
  * count it again anyway). Never waits and never fails the page.
  */
-export function countTour(tourId: string, kind: "view" | "click") {
+export function countTour(tourId: string, kind: "view" | "click" | "whatsapp") {
   if (typeof window === "undefined" || !tourId || doNotTrack()) return;
   const key = `${kind}:${tourId}`;
   try {

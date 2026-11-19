@@ -1,4 +1,4 @@
-import { Building2, Camera, ChevronDown, UserRound, X } from "lucide-react";
+import { Building2, Camera, Check, ChevronDown, Copy, UserRound, X } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -31,6 +31,14 @@ import {
   type OrganizerProfileInput,
 } from "@/lib/organizer";
 import { isPhone } from "@/lib/phone";
+import {
+  normalizeFacebook,
+  normalizeInstagram,
+  normalizeTiktok,
+  normalizeWebsite,
+} from "@/lib/contactLinks";
+import { Switch } from "@/components/ui/switch";
+import { absolute } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const t = ru.cabinet.organizer.form;
@@ -43,7 +51,19 @@ const TELEGRAM_RE = /^[a-zA-Z0-9_]{5,32}$/;
 
 type OrgType = "individual" | "company";
 type Errors = Partial<
-  Record<"display_name" | "region_id" | "description" | "phone" | "whatsapp" | "telegram", string>
+  Record<
+    | "display_name"
+    | "region_id"
+    | "description"
+    | "phone"
+    | "whatsapp"
+    | "telegram"
+    | "instagram"
+    | "tiktok"
+    | "facebook"
+    | "website",
+    string
+  >
 >;
 
 /** "@name", "name", "t.me/name" or "https://t.me/name" → "@name"; null if invalid. */
@@ -98,6 +118,11 @@ export function OrganizerProfileForm({
   const [phone, setPhone] = useState(initial?.phone ?? "");
   const [whatsapp, setWhatsapp] = useState(initial?.whatsapp ?? "");
   const [telegram, setTelegram] = useState(initial?.telegram ?? "");
+  const [whatsappPublic, setWhatsappPublic] = useState(initial?.whatsapp_public ?? false);
+  const [instagram, setInstagram] = useState(initial?.instagram ? `@${initial.instagram}` : "");
+  const [tiktok, setTiktok] = useState(initial?.tiktok ? `@${initial.tiktok}` : "");
+  const [facebook, setFacebook] = useState(initial?.facebook ?? "");
+  const [website, setWebsite] = useState(initial?.website ?? "");
   // The public Telegram contact: the linked account's @username, until the person types their own.
   const telegramStatus = useMyTelegramStatus();
   useEffect(() => {
@@ -160,6 +185,15 @@ export function OrganizerProfileForm({
     if (cleanWhatsapp && !isPhone(cleanWhatsapp))
       next.whatsapp = ru.cabinet.account.profile.info.phoneInvalid;
     if (cleanTelegram && !tg) next.telegram = t.telegramInvalid;
+    if (whatsappPublic && !cleanWhatsapp) next.whatsapp = t.whatsappPublicNeedsNumber;
+    const insta = normalizeInstagram(instagram);
+    const tt = normalizeTiktok(tiktok);
+    const fb = normalizeFacebook(facebook);
+    const site = normalizeWebsite(website);
+    if (insta === null) next.instagram = t.instagramInvalid;
+    if (tt === null) next.tiktok = t.tiktokInvalid;
+    if (fb === null) next.facebook = t.facebookInvalid;
+    if (site === null) next.website = t.websiteInvalid;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -173,6 +207,11 @@ export function OrganizerProfileForm({
       phone: cleanPhone,
       whatsapp: cleanWhatsapp || null,
       telegram: tg,
+      whatsapp_public: whatsappPublic && !!cleanWhatsapp,
+      instagram: insta || null,
+      tiktok: tt || null,
+      facebook: fb || null,
+      website: site || null,
     };
 
     try {
@@ -182,6 +221,10 @@ export function OrganizerProfileForm({
       return;
     }
     if (tg) setTelegram(tg);
+    setInstagram(insta ? `@${insta}` : "");
+    setTiktok(tt ? `@${tt}` : "");
+    setFacebook(fb ?? "");
+    setWebsite(site ?? "");
     void removeOrganizerLogos(user.id, logoPathFromUrl(logoUrl));
     setNotice({ tone: "success", text: t.saved });
     onSaved?.();
@@ -379,6 +422,80 @@ export function OrganizerProfileForm({
             />
           </Field>
         </div>
+        <label
+          htmlFor="org-whatsapp-public"
+          className="flex cursor-pointer items-start gap-3 rounded-[12px] bg-secondary/60 p-4"
+        >
+          <Switch
+            id="org-whatsapp-public"
+            checked={whatsappPublic}
+            onCheckedChange={setWhatsappPublic}
+            className="mt-0.5 shrink-0"
+            data-testid="org-whatsapp-public"
+          />
+          <span>
+            <span className="block text-[15px] font-semibold text-foreground">
+              {t.whatsappPublic}
+            </span>
+            <span className="block text-[14px] text-muted-foreground">{t.whatsappPublicHint}</span>
+          </span>
+        </label>
+      </FormCard>
+
+      <FormCard className="flex flex-col gap-5">
+        <div>
+          <h2 className="h3-display text-foreground">{t.links}</h2>
+          <p className="mt-1 text-[14px] text-muted-foreground">{t.linksHint}</p>
+        </div>
+        {initial?.slug ? <PageLink slug={initial.slug} /> : null}
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field id="org-instagram" label={t.instagram} error={errors.instagram}>
+            <TextInput
+              id="org-instagram"
+              placeholder={t.instagramPlaceholder}
+              value={instagram}
+              maxLength={120}
+              autoCapitalize="off"
+              onChange={(e) => setInstagram(e.target.value)}
+              aria-invalid={!!errors.instagram}
+            />
+          </Field>
+          <Field id="org-tiktok" label={t.tiktok} error={errors.tiktok}>
+            <TextInput
+              id="org-tiktok"
+              placeholder={t.tiktokPlaceholder}
+              value={tiktok}
+              maxLength={120}
+              autoCapitalize="off"
+              onChange={(e) => setTiktok(e.target.value)}
+              aria-invalid={!!errors.tiktok}
+            />
+          </Field>
+          <Field id="org-facebook" label={t.facebook} error={errors.facebook}>
+            <TextInput
+              id="org-facebook"
+              placeholder={t.facebookPlaceholder}
+              value={facebook}
+              maxLength={200}
+              autoCapitalize="off"
+              onChange={(e) => setFacebook(e.target.value)}
+              aria-invalid={!!errors.facebook}
+            />
+          </Field>
+          <Field id="org-website" label={t.website} error={errors.website}>
+            <TextInput
+              id="org-website"
+              type="url"
+              inputMode="url"
+              placeholder={t.websitePlaceholder}
+              value={website}
+              maxLength={200}
+              autoCapitalize="off"
+              onChange={(e) => setWebsite(e.target.value)}
+              aria-invalid={!!errors.website}
+            />
+          </Field>
+        </div>
       </FormCard>
 
       <SubmitButton loading={save.isPending} className="sm:w-auto sm:self-start sm:px-8">
@@ -425,5 +542,42 @@ function TypeCard({
         <span className="block text-[14px] text-muted-foreground">{text}</span>
       </span>
     </button>
+  );
+}
+
+/** «Ваша страница на Tourricon» with a copy button: for the Instagram bio. */
+function PageLink({ slug }: { slug: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = absolute(`/organizers/${slug}`);
+  const copy = () => {
+    void navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return (
+    <div className="rounded-[12px] border border-border p-4">
+      <p className="text-[14px] font-semibold text-foreground">{t.pageLink}</p>
+      <div className="mt-2 flex items-center gap-2">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="min-w-0 truncate text-[15px] font-semibold text-primary hover:underline"
+          data-testid="org-page-link"
+        >
+          {url.replace(/^https?:\/\//, "")}
+        </a>
+        <button
+          type="button"
+          onClick={copy}
+          className="press ml-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-secondary px-3 text-[14px] font-semibold text-primary hover:bg-secondary/80"
+        >
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copied ? t.copied : t.copyLink}
+        </button>
+      </div>
+      <p className="mt-2 text-[13px] text-muted-foreground">{t.pageLinkHint}</p>
+    </div>
   );
 }

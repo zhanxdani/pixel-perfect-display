@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, MailWarning, UsersRound } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
@@ -25,6 +25,7 @@ import {
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
 import { UsdPrice } from "@/components/UsdPrice";
+import { TourWhatsAppButton } from "@/components/tours/WhatsAppButton";
 
 const primaryButton =
   "press inline-flex h-12 w-full items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 active:bg-primary/85";
@@ -175,6 +176,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         {free ? null : <UsdPrice som={tour.price_kgs} long className="block text-[14px]" />}
       </div>
       {action}
+      {/* «Написать в WhatsApp» (docs/whatsapp-button.md): not on one's own tour. */}
+      {isOwnTour ? null : <TourWhatsAppButton tour={tour} />}
       {/* «Поехать с друзьями»: one request for the whole group (docs/social.md).
           A guest signs in first and comes back here. */}
       {!loading &&
@@ -250,6 +253,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
           perPerson={free ? null : t.perPerson}
           label={t.cta}
           onBook={book}
+          whatsapp={isOwnTour ? null : <TourWhatsAppButton tour={tour} compact />}
         />
       ) : null}
     </div>
@@ -280,11 +284,14 @@ function BookingBar({
   perPerson,
   label,
   onBook,
+  whatsapp,
 }: {
   price: string;
   perPerson: string | null;
   label: string;
   onBook: () => void;
+  /** The WhatsApp icon button next to «Оставить заявку», when the tour has a number. */
+  whatsapp?: ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -302,6 +309,7 @@ function BookingBar({
         </p>
         {perPerson ? <p className="text-[13px] text-muted-foreground">{perPerson}</p> : null}
       </div>
+      {whatsapp ? <div className="ml-auto">{whatsapp}</div> : null}
       <button
         type="button"
         onClick={onBook}

@@ -112,6 +112,8 @@ export type TourPage = {
     /** As written by the organizer; not translated. */
     start_point: string | null;
     end_point: string | null;
+    /** «Написать в WhatsApp»: digits with the country code; null — no button. */
+    whatsapp?: string | null;
     published_at: string | null;
     is_promoted: boolean;
     /** True when the texts come from a translation into `lang`. */
@@ -188,6 +190,13 @@ export type OrganizerPage = {
     is_public: boolean;
     completed_tours_count: number;
     created_at: string;
+    /** Links the organizer shows (docs/whatsapp-button.md); absent before the migration. */
+    instagram?: string | null;
+    tiktok?: string | null;
+    facebook?: string | null;
+    website?: string | null;
+    /** «Написать в WhatsApp» when the organizer shows it: digits with the country code. */
+    whatsapp?: string | null;
   };
   rating: RatingStats;
   /** Public tours, newest first. */
@@ -264,6 +273,7 @@ export type DbErrorCode =
   | "tour_no_locations"
   | "tour_one_category"
   | "tour_invalid_world"
+  | "tour_invalid_whatsapp"
   | "tour_hide_not_allowed"
   | "tour_show_not_allowed"
   | "tour_not_pending"

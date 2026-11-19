@@ -1420,6 +1420,8 @@ export const en: Dict = {
     originalNote: "Shown in the original language ({lang})",
     organizer: "Tour operator",
     organizerLink: "All tours by this operator",
+    whatsapp: "Message on WhatsApp",
+    whatsappMessage: "Hello! I found your tour «{title}» on Tourricon: {url}",
   },
   langNames: { ru: "Russian", en: "English", ky: "Kyrgyz" },
   organizerPage: {
@@ -1433,6 +1435,11 @@ export const en: Dict = {
     since: "On Tourricon since {date}",
     notFound: "Tour operator not found",
     notFoundText: "The profile may have been removed, or the link is out of date.",
+    whatsapp: "Message on WhatsApp",
+    whatsappMessage: "Hello! I found you on Tourricon: {url}",
+    links: "Social media and website",
+    share: "Share",
+    shareCopied: "Link copied",
   },
   /** Trips abroad on the site: card, tour page, catalog, home (docs/world-tours.md). */
   world: {
