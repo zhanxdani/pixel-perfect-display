@@ -16,6 +16,7 @@ import {
   Shield,
   Smartphone,
   Star,
+  Store,
   Ticket,
   Trophy,
   UsersRound,
@@ -33,6 +34,7 @@ import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { SHOP_ON } from "@/lib/shop";
+import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 
@@ -69,6 +71,12 @@ export function ProfileHub({ className }: { className?: string }) {
   const organizer = useMyOrganizer().data;
   const stats = useOrganizerStats(isOrganizer).data;
   const hasEsims = (useMyEsimOrders().data?.orders.length ?? 0) > 0;
+  // «Мой магазин» (docs/shop.md, «Режим магазина»): for an account with a shop;
+  // an application that waits or was rejected keeps its own row, so its state
+  // is one tap away even while the section is not switched on.
+  const shopState = useMyShopState().data;
+  const hasShop = !!shopState?.seller;
+  const hasApplication = !hasShop && !!shopState?.application;
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -228,6 +236,19 @@ export function ProfileHub({ className }: { className?: string }) {
         {SHOP_ON ? (
           <Row to={routeTo(lang, "/shop")} icon={Backpack} accent>
             {dict.nav.gear}
+          </Row>
+        ) : null}
+        {hasShop ? (
+          <Row to="/shop-cabinet" icon={Store}>
+            {dict.nav.myShop}
+          </Row>
+        ) : hasApplication ? (
+          <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
+            {dict.nav.sellerApplication}
+          </Row>
+        ) : SHOP_ON ? (
+          <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
+            {dict.nav.becomeSeller}
           </Row>
         ) : null}
         <Row to={routeTo(lang, "/esim")} icon={CardSim} accent>

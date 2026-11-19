@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import { ShopBadges, ShopGrid } from "@/components/shop/ShopItemCard";
+import { SellerNickname, ShopBadges, ShopGrid } from "@/components/shop/ShopItemCard";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { ShopRequestForm } from "@/components/shop/ShopRequestForm";
 import { shopIcon } from "@/components/shop/shopIcons";
@@ -100,9 +100,15 @@ export function ShopItemPage({
     <div className="container-page section-y">
       {back}
       {item.hidden ? (
-        <p className="mt-4 flex items-center gap-2 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
+        <p
+          data-testid="shop-item-hidden"
+          className="mt-4 flex items-center gap-2 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground"
+        >
           <EyeOff className="h-4 w-4 shrink-0 text-warning" />
-          {t.item.hidden}
+          {/* A shop's thing the staff have not published yet says why it is not on the site. */}
+          {item.status && item.status !== "published"
+            ? t.item.notPublished[item.status]
+            : t.item.hidden}
         </p>
       ) : null}
 
@@ -332,7 +338,11 @@ function SellerBlock({
           >
             {s.name}
           </Link>
-          <p className="text-[14px] text-muted-foreground">{t.sellers.kind[s.kind]}</p>
+          <p className="text-[14px] text-muted-foreground">
+            {t.sellers.kind[s.kind]}
+            {s.username ? " · " : null}
+            <SellerNickname username={s.username} />
+          </p>
         </div>
       </div>
       <ul className="mt-4 flex flex-col gap-2 text-[15px] text-foreground">

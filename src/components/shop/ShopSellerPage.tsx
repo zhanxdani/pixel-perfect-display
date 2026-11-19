@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Clock, EyeOff, Handshake, MapPin } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import { ShopGrid } from "@/components/shop/ShopItemCard";
+import { SellerNickname, ShopGrid } from "@/components/shop/ShopItemCard";
 import { ShopWhatsAppButton } from "@/components/shop/ShopItemPage";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -74,6 +74,7 @@ export function ShopSellerPage({
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold text-primary">{t.sellers.kind[s.kind]}</p>
             <h1 className="h1-display mt-1 text-foreground">{keepWords(s.name)}</h1>
+            <SellerNickname username={s.username} className="mt-1.5 text-[16px]" />
             {s.description ? (
               <p className="mt-4 max-w-2xl whitespace-pre-line text-[16px] leading-relaxed text-foreground">
                 {s.description}

@@ -18,9 +18,19 @@ export function sql(query: string): string {
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@e2e.kg`;
 
-/** The page is loaded and hydrated (the dev server compiles routes on first visit). */
+/**
+ * The page is loaded and hydrated (the dev server compiles routes on first
+ * visit). WebKit: the site's own redirect after signing in may still be on its
+ * way and interrupts this navigation — then it is let finish, and we go again.
+ */
 export async function open(page: Page, path: string) {
-  await page.goto(path);
+  try {
+    await page.goto(path);
+  } catch (e) {
+    if (!/interrupted by another navigation|Frame load interrupted/.test(String(e))) throw e;
+    await page.waitForLoadState("networkidle");
+    await page.goto(path);
+  }
   await page.waitForLoadState("networkidle");
 }
 
@@ -36,8 +46,17 @@ export async function forgetLanguage(page: Page) {
 export async function signIn(page: Page, email: string, password = PASSWORD) {
   await forgetLanguage(page);
   await open(page, "/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Пароль", { exact: true }).fill(password);
+  // WebKit: a field filled before the page comes alive is emptied when it does —
+  // the fields are filled until both keep what was typed.
+  const emailField = page.getByLabel("Email");
+  const passwordField = page.getByLabel("Пароль", { exact: true });
+  await expect(async () => {
+    await emailField.fill(email);
+    await passwordField.fill(password);
+    await page.waitForTimeout(150);
+    await expect(emailField).toHaveValue(email, { timeout: 1000 });
+    await expect(passwordField).toHaveValue(password, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await page.locator("form button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/login/);
   await page.waitForLoadState("networkidle");

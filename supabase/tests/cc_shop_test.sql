@@ -1,5 +1,8 @@
 -- Tests for «Всё для туристов» —
--- supabase/migrations/20261119180000_cc_shop.sql (docs/shop.md).
+-- supabase/migrations/20261119180000_cc_shop.sql (docs/shop.md), as it is
+-- after the shop mode (20261120100000_cc_shop_sellers.sql: the staff are
+-- administrators and moderators, one account has one shop). The shop mode
+-- itself is tested by cc_shop_sellers_test.sql.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_shop_test.sql
 --
@@ -9,6 +12,8 @@ begin;
 
 \ir ../migrations/20261119180000_cc_shop.sql
 \ir ../migrations/20261119180000_cc_shop.sql
+\ir ../migrations/20261120100000_cc_shop_sellers.sql
+\ir ../migrations/20261120100100_cc_shop_sellers_storage.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -263,8 +268,8 @@ select pg_temp.act_as('00000000-0000-4000-8000-00000000a003');
 select pg_temp.check(public.my_shop_requests('ru') = '[]'::jsonb, 'another traveller: no requests of others');
 select pg_temp.check(pg_temp.fails(format('select public.cancel_shop_request(%L)',
   (select id from shop_test_ids where name = 'rent')), 'shop_request_not_found'), 'another traveller cannot cancel it');
-select pg_temp.check(pg_temp.fails($$select public.admin_shop_requests()$$, 'admin_only'), 'a traveller is not an admin');
-select pg_temp.check(pg_temp.fails($$select public.admin_save_shop_seller(null, '{"name": "X"}')$$, 'admin_only'),
+select pg_temp.check(pg_temp.fails($$select public.admin_shop_requests()$$, 'moderator_only'), 'a traveller is not the staff');
+select pg_temp.check(pg_temp.fails($$select public.admin_save_shop_seller(null, '{"name": "X"}')$$, 'moderator_only'),
   'a traveller cannot add a shop');
 select pg_temp.check(public.admin_shop_new_count() = 0, 'a traveller gets no count');
 
@@ -323,14 +328,16 @@ select pg_temp.check(pg_temp.fails(format('select public.cancel_shop_request(%L)
 select pg_temp.act_as('00000000-0000-4000-8000-00000000a001');
 insert into shop_test_ids values ('seller', public.admin_save_shop_seller(null, jsonb_build_object(
   'name', 'Тундук Аренда', 'kind', 'rental', 'city', 'Каракол', 'whatsapp', '0555 123 456',
-  'account', 'SHOP-OWNER@test.kg', 'telegram_chat_id', '-1001234')));
+  'account', 'SHOP-OTHER@test.kg', 'telegram_chat_id', '-1001234')));
 select pg_temp.owner();
 select pg_temp.check(
   (select slug = 'tunduk-arenda' and whatsapp = '996555123456' and telegram_chat_id = -1001234
-      and user_id = '00000000-0000-4000-8000-00000000a004' and is_active
+      and user_id = '00000000-0000-4000-8000-00000000a003' and is_active
     from public.shop_sellers where id = (select id from shop_test_ids where name = 'seller')),
   'a new shop: the slug from the name, WhatsApp as digits, the account found by email');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000a001');
+select pg_temp.check(pg_temp.fails($$select public.admin_save_shop_seller(null, '{"name": "Y", "account": "shop-owner@test.kg"}')$$,
+  'shop_account_taken'), 'an account that has a shop cannot get a second one');
 select pg_temp.check(pg_temp.fails($$select public.admin_save_shop_seller(null, '{"name": "Y", "slug": "sellers"}')$$,
   'shop_invalid_slug'), 'the slug «sellers» is taken by the address of the shops');
 select pg_temp.check(pg_temp.fails($$select public.admin_save_shop_seller(null, '{"name": "Y", "whatsapp": "12"}')$$,

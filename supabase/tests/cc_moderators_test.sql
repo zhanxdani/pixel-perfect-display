@@ -379,9 +379,13 @@ declare
     'admin_moderate_entry', 'admin_moderate_comment', 'admin_resolve_report', 'admin_ban_from_contests',
     'admin_list_users', 'admin_set_user_status',
     -- Edits an organizer's tour but the price (20261105180000_cc_moderator_edits.sql).
-    'admin_save_tour'];
-  -- Answers 0 instead of an error to anyone who is not an admin (the eSIM badge, 0022_cc_esim_functions.sql).
-  _silent text[] := array['admin_esim_waiting'];
+    'admin_save_tour',
+    -- «Всё для туристов»: the staff are administrators and moderators (20261120100000_cc_shop_sellers.sql).
+    'admin_shop_overview', 'admin_save_shop_seller', 'admin_save_shop_category', 'admin_save_shop_item',
+    'admin_delete_shop_item', 'admin_shop_requests', 'admin_set_shop_request_status'];
+  -- Answer 0 instead of an error to anyone who is not an admin: the eSIM badge (0022_cc_esim_functions.sql)
+  -- and the shop's first badge (20261119180000_cc_shop.sql; the panel now asks staff_shop_counts()).
+  _silent text[] := array['admin_esim_waiting', 'admin_shop_new_count'];
   _msg text;
   _n integer := 0;
 begin

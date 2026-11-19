@@ -2,6 +2,7 @@ import { ArrowLeftToLine, ImagePlus, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { dialogButton, dialogField } from "@/components/admin/AdminUi";
+import { ItemStatusTag } from "@/components/admin/shop/ShopModeration";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { SHOP_ICON_NAMES, SHOP_ICONS, shopIcon } from "@/components/shop/shopIcons";
 import {
@@ -37,6 +38,7 @@ import {
   type ShopSellerKind,
   type ShopSellerPayload,
 } from "@/lib/shop";
+import { useSellerSaveItem, type SellerItem } from "@/lib/shopCabinet";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.shop;
@@ -728,17 +730,34 @@ const EMPTY_ITEM: ShopItemPayload = {
 const packLabel = (key: (typeof SHOP_PACK_KEYS)[number]) =>
   ru.ram.pack.items[key].split(/[:(]/)[0]!.trim();
 
+/**
+ * «Мой магазин»: the shop fills in the same form for its own thing. There is
+ * no shop to choose and no address of the page; a new thing is a draft the
+ * shop sends to the staff, and of a published one the title, texts, photos,
+ * category and words wait for them (docs/shop.md, «Режим магазина»).
+ */
+export type ItemCabinet = {
+  /** Requests reach the shop in Telegram: without it a thing is not sent. */
+  telegramReady: boolean;
+  /** The thing is saved as a draft; the shop connects Telegram, then sends it. */
+  onNeedTelegram: () => void;
+};
+
+type ItemValue = AdminShopItem | SellerItem;
+
 export function ItemDialog({
   value,
-  sellers,
+  sellers = [],
   categories,
   defaultSeller,
+  cabinet,
   onClose,
 }: {
-  value: AdminShopItem | "new" | null;
-  sellers: AdminShopSeller[];
-  categories: AdminShopCategory[];
+  value: ItemValue | "new" | null;
+  sellers?: AdminShopSeller[];
+  categories: Pick<AdminShopCategory, "id" | "name_ru">[];
   defaultSeller?: string | undefined;
+  cabinet?: ItemCabinet | undefined;
   onClose: () => void;
 }) {
   return (
@@ -750,6 +769,7 @@ export function ItemDialog({
           sellers={sellers}
           categories={categories}
           defaultSeller={defaultSeller}
+          cabinet={cabinet}
           onClose={onClose}
           registerClose={registerClose}
         />
@@ -760,30 +780,60 @@ export function ItemDialog({
 
 type ItemErrors = Partial<Record<"title" | "seller" | "category" | "price" | "photos", string>>;
 
+/** The form's start: a shop goes on from the changes it has already sent. */
+function itemStart(item: ItemValue, cabinet: boolean): ShopItemPayload {
+  const base = shopItemPayload(item as AdminShopItem);
+  const e = cabinet ? item.pending_edit : null;
+  if (!e) return base;
+  return {
+    ...base,
+    category_id: e.category_id,
+    title_ru: e.title_ru,
+    title_en: e.title_en ?? "",
+    title_ky: e.title_ky ?? "",
+    description_ru: e.description_ru ?? "",
+    description_en: e.description_en ?? "",
+    description_ky: e.description_ky ?? "",
+    photos: e.photos,
+    match_words: e.match_words,
+    pack_items: e.pack_items,
+  };
+}
+
 function ItemForm({
   item,
   sellers,
   categories,
   defaultSeller,
+  cabinet,
   onClose,
   registerClose,
 }: {
-  item: AdminShopItem | null;
+  item: ItemValue | null;
   sellers: AdminShopSeller[];
-  categories: AdminShopCategory[];
+  categories: Pick<AdminShopCategory, "id" | "name_ru">[];
   defaultSeller?: string | undefined;
+  cabinet?: ItemCabinet | undefined;
   onClose: () => void;
   registerClose: (fn: () => void) => void;
 }) {
   const f = t.items.form;
-  const save = useSaveShopItem();
-  const [form, setForm] = useState<ShopItemPayload>(
+  const c = ru.shopCabinet.form;
+  const staffSave = useSaveShopItem();
+  const shopSave = useSellerSaveItem();
+  const save = cabinet ? shopSave : staffSave;
+  const status = item?.status ?? (cabinet ? "draft" : "published");
+  /** A shop sends a new, a draft or a rejected thing to the staff. */
+  const canSubmit = !!cabinet && status !== "published" && status !== "pending";
+  const [form, setForm] = useState<ShopItemPayload>(() =>
     item
-      ? shopItemPayload(item)
+      ? itemStart(item, !!cabinet)
       : { ...EMPTY_ITEM, seller_id: defaultSeller ?? (sellers.length === 1 ? sellers[0]!.id : "") },
   );
   const [sizes, setSizes] = useState(item ? item.sizes.join(", ") : "");
-  const [words, setWords] = useState(item ? item.match_words.join(", ") : "");
+  const [words, setWords] = useState(() =>
+    (item ? itemStart(item, !!cabinet).match_words : []).join(", "),
+  );
   const [errors, setErrors] = useState<ItemErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -841,8 +891,8 @@ function ItemForm({
     );
   };
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  /** `send`: a shop's «Сохранить и отправить на проверку». */
+  const submitForm = (send: boolean) => {
     setFormError(null);
     const payload: ShopItemPayload = {
       ...form,
@@ -852,24 +902,61 @@ function ItemForm({
       match_words: list(words),
     };
     const next: ItemErrors = {};
-    if (!payload.seller_id) next.seller = f.sellerRequired;
+    if (!cabinet && !payload.seller_id) next.seller = f.sellerRequired;
     if (!payload.category_id) next.category = f.categoryRequired;
     if (payload.title_ru.length < 2 || payload.title_ru.length > 120) next.title = f.titleRequired;
     if (!payload.rent_price_day.trim() && !payload.sale_price.trim()) next.price = f.priceRequired;
+    if (send && payload.photos.length === 0) next.photos = c.photoRequired;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    save.mutate(
-      { id: item?.id ?? null, payload, previousPhotos: item?.photos ?? [] },
-      {
-        onSuccess: () => {
-          void removeShopMedia(uploaded.current.filter((u) => !payload.photos.includes(u)));
-          uploaded.current = [];
-          toast.success(item ? t.saved : t.created);
-          onClose();
+    const done = () => {
+      void removeShopMedia(uploaded.current.filter((u) => !payload.photos.includes(u)));
+      uploaded.current = [];
+      onClose();
+    };
+    const onError = (err: unknown) => setFormError(message(err));
+    if (!cabinet) {
+      staffSave.mutate(
+        { id: item?.id ?? null, payload, previousPhotos: item?.photos ?? [] },
+        {
+          onSuccess: () => {
+            toast.success(item ? t.saved : t.created);
+            done();
+          },
+          onError,
         },
-        onError: (err) => setFormError(message(err)),
+      );
+      return;
+    }
+    // Without Telegram the thing is kept as a draft, and the shop is asked to connect the bot.
+    const submit = send && cabinet.telegramReady;
+    shopSave.mutate(
+      { id: item?.id ?? null, payload, submit },
+      {
+        onSuccess: (saved) => {
+          if (send && !submit) {
+            toast.message(c.savedNeedTelegram);
+            cabinet.onNeedTelegram();
+          } else {
+            toast.success(
+              submit
+                ? c.sent
+                : saved.status === "draft" || saved.status === "rejected"
+                  ? c.savedDraft
+                  : saved.edit_status === "pending"
+                    ? c.savedEdit
+                    : t.saved,
+            );
+          }
+          done();
+        },
+        onError,
       },
     );
+  };
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submitForm(false);
   };
 
   const busy = save.isPending || uploading;
@@ -897,29 +984,50 @@ function ItemForm({
         <DialogTitle className="text-[20px]">
           {item ? f.editTitle.replace("{name}", item.title_ru) : f.createTitle}
         </DialogTitle>
-        <DialogDescription className="sr-only">{t.hint}</DialogDescription>
+        <DialogDescription className={cabinet ? "text-[14px]" : "sr-only"}>
+          {cabinet ? (status === "published" ? c.hintPublished : c.hintNew) : t.hint}
+        </DialogDescription>
       </DialogHeader>
+      {item ? <ItemStatusTag item={item} /> : null}
+      {item?.reject_reason && (status === "rejected" || item.edit_status === "rejected") ? (
+        <p
+          data-testid="shop-item-reason"
+          className="rounded-[12px] border border-destructive/30 bg-destructive/5 px-4 py-3 text-[14px] text-foreground"
+        >
+          <span className="font-semibold">
+            {status === "rejected" ? c.rejectedReason : c.editRejectedReason}
+          </span>{" "}
+          {item.reject_reason}
+        </p>
+      ) : null}
+      {!cabinet && item?.edit_status === "pending" ? (
+        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[14px] text-foreground">
+          {f.hasPendingEdit}
+        </p>
+      ) : null}
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="si-seller" label={`${f.seller} *`} error={errors.seller}>
-          <select
-            id="si-seller"
-            value={form.seller_id}
-            onChange={(e) => {
-              set("seller_id", e.target.value);
-              clear("seller");
-            }}
-            className={input10}
-          >
-            <option value="">{f.pick}</option>
-            {sellers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </Field>
+        {cabinet ? null : (
+          <Field id="si-seller" label={`${f.seller} *`} error={errors.seller}>
+            <select
+              id="si-seller"
+              value={form.seller_id}
+              onChange={(e) => {
+                set("seller_id", e.target.value);
+                clear("seller");
+              }}
+              className={input10}
+            >
+              <option value="">{f.pick}</option>
+              {sellers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field id="si-category" label={`${f.category} *`} error={errors.category}>
           <select
             id="si-category"
@@ -1149,24 +1257,66 @@ function ItemForm({
         <p className="text-[13px] text-muted-foreground">{f.packHint}</p>
       </fieldset>
 
-      <Field id="si-slug" label={f.slug} hint={f.slugHint}>
-        <input
-          id="si-slug"
-          value={form.slug}
-          maxLength={60}
-          autoCapitalize="none"
-          spellCheck={false}
-          onChange={(e) => set("slug", e.target.value.toLowerCase())}
-          className={input10}
-        />
-      </Field>
+      {cabinet ? null : (
+        <Field id="si-slug" label={f.slug} hint={f.slugHint}>
+          <input
+            id="si-slug"
+            value={form.slug}
+            maxLength={60}
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(e) => set("slug", e.target.value.toLowerCase())}
+            className={input10}
+          />
+        </Field>
+      )}
 
-      <ActiveSwitch
-        label={f.active}
-        checked={form.is_active}
-        onChange={(v) => set("is_active", v)}
-      />
-      <Footer busy={busy} saving={save.isPending} isNew={!item} onCancel={cancel} />
+      {/* «Show» is for a thing the staff have published. */}
+      {status === "published" ? (
+        <ActiveSwitch
+          label={f.active}
+          checked={form.is_active}
+          onChange={(v) => set("is_active", v)}
+        />
+      ) : null}
+      {canSubmit ? (
+        <DialogFooter className="gap-2 sm:gap-2">
+          <button
+            type="button"
+            onClick={cancel}
+            disabled={busy}
+            className={cn(
+              dialogButton,
+              "border border-border bg-card text-foreground hover:bg-secondary",
+            )}
+          >
+            {t.cancel}
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            data-testid="shop-item-save-draft"
+            className={cn(
+              dialogButton,
+              "border border-border bg-card text-foreground hover:bg-secondary",
+            )}
+          >
+            {c.saveDraft}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => submitForm(true)}
+            data-testid="shop-item-send"
+            className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
+          >
+            {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {c.send}
+          </button>
+        </DialogFooter>
+      ) : (
+        <Footer busy={busy} saving={save.isPending} isNew={!item && !cabinet} onCancel={cancel} />
+      )}
     </form>
   );
 }

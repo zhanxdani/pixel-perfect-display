@@ -4,7 +4,6 @@ import { dictionary, formatDate, formatNumberIn, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
-import { uploadSiteMedia } from "@/lib/livingHome";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
 
@@ -12,8 +11,11 @@ import { preparePhoto, untypedSupabase } from "@/lib/tours";
  * «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner
  * shops. Everything is read through database functions that return only what
  * is public (supabase/migrations/20261119180000_cc_shop.sql); a traveller
- * writes through submit_shop_request / cancel_shop_request, an admin through
- * the admin_* functions. Photos and logos live in site-media under shop/.
+ * writes through submit_shop_request / cancel_shop_request, the staff
+ * (administrators and moderators) through the admin_* and staff_* functions,
+ * a shop through its cabinet (src/lib/shopCabinet.ts). Photos and logos live
+ * in the shop-media bucket, each account in its own folder; the first ones
+ * are in site-media under shop/.
  */
 
 /**
@@ -30,6 +32,8 @@ export const shopIsNew = (now = new Date()) => now.toISOString().slice(0, 10) <=
 export type ShopMode = "rent" | "buy";
 export type ShopSellerKind = "shop" | "rental" | "both";
 export type ShopRequestStatus = "new" | "accepted" | "rejected" | "done" | "cancelled";
+/** A thing of a shop waits for the staff before the site shows it. */
+export type ShopItemStatus = "draft" | "pending" | "published" | "rejected";
 
 /** An item in a list. */
 export type ShopCard = {
@@ -42,6 +46,8 @@ export type ShopCard = {
   category: string;
   seller_slug: string;
   seller_name: string;
+  /** The @nickname of the shop's account: «Перевал · @pereval_kg». */
+  seller_username?: string | null;
   city: string | null;
 };
 
@@ -50,6 +56,8 @@ export type ShopSeller = {
   id: string;
   slug: string;
   name: string;
+  /** The @nickname of the shop's account; a shop the staff keep has none. */
+  username?: string | null;
   kind: ShopSellerKind;
   city: string | null;
   address: string | null;
@@ -84,8 +92,9 @@ export type ShopItem = {
   quantity: number | null;
   category: { slug: string; name: string };
   seller: ShopSeller;
-  /** Hidden from the site: only an admin gets the page. */
+  /** Not on the site: only the staff and the thing's own shop get the page. */
   hidden: boolean;
+  status?: ShopItemStatus;
   langs: SiteLang[];
   updated_at: string;
   similar: ShopCard[];
@@ -182,7 +191,9 @@ const keys = {
   mine: (uid: string | null, lang: SiteLang) => ["shop", "mine", uid, lang] as const,
   admin: ["admin", "shop"] as const,
   adminRequests: (status: string) => ["admin", "shop", "requests", status] as const,
-  adminNew: ["admin", "shop", "new"] as const,
+  adminCounts: ["admin", "shop", "counts"] as const,
+  adminApplications: (status: string) => ["admin", "shop", "applications", status] as const,
+  adminModeration: ["admin", "shop", "moderation"] as const,
 };
 
 const STALE = 60_000;
@@ -441,6 +452,15 @@ export type AdminShopItem = {
   match_words: string[];
   is_active: boolean;
   sort_order: number;
+  /** A database without the shop mode yet has no status: every thing is published. */
+  status?: ShopItemStatus;
+  /** Why the thing (rejected) or its changes (edit_status rejected) were not accepted. */
+  reject_reason?: string | null;
+  /** The changes of a published thing that wait for the staff. */
+  pending_edit?: ShopItemEdit | null;
+  edit_status?: "pending" | "rejected" | null;
+  submitted_at?: string | null;
+  updated_at?: string;
   seller_name: string;
   seller_slug: string;
   category_name: string;
@@ -449,11 +469,27 @@ export type AdminShopItem = {
   whatsapp_30: number;
 };
 
+/** What of a thing the staff check: the rest changes at once. */
+export type ShopItemEdit = {
+  title_ru: string;
+  title_en: string | null;
+  title_ky: string | null;
+  description_ru: string | null;
+  description_en: string | null;
+  description_ky: string | null;
+  photos: string[];
+  category_id: string;
+  match_words: string[];
+  pack_items: string[];
+};
+
 export type AdminShopOverview = {
   sellers: AdminShopSeller[];
   categories: AdminShopCategory[];
   items: AdminShopItem[];
   new_requests: number;
+  new_applications?: number;
+  pending_items?: number;
 };
 
 export type AdminShopRequest = ShopRequest & {
@@ -481,17 +517,28 @@ export function useAdminShopRequests(status: ShopRequestStatus | "all") {
   });
 }
 
-/** The badge in the panel's menu; a database without the migration yet: none. */
-export function useAdminShopNew(enabled: boolean) {
+export type StaffShopCounts = { requests: number; applications: number; items: number };
+
+/**
+ * What waits in /admin/shop — travellers' requests, sellers' applications,
+ * things for moderation — for the badge in the panel's menu. A database
+ * without the migration yet: nothing.
+ */
+export function useStaffShopCounts(enabled: boolean) {
   return useQuery({
-    queryKey: keys.adminNew,
+    queryKey: keys.adminCounts,
     enabled,
     staleTime: STALE,
-    queryFn: () => rpc<number>("admin_shop_new_count").catch(() => 0),
+    queryFn: () =>
+      rpc<StaffShopCounts>("staff_shop_counts").catch((): StaffShopCounts => ({
+        requests: 0,
+        applications: 0,
+        items: 0,
+      })),
   });
 }
 
-function useInvalidateShop() {
+export function useInvalidateShop() {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: keys.admin });
@@ -499,18 +546,38 @@ function useInvalidateShop() {
   };
 }
 
-/** The path inside site-media of a shop file's URL; null for any other URL. */
-export function shopMediaPath(url: string | null | undefined): string | null {
-  const m = /\/storage\/v1\/object\/public\/site-media\/(shop\/[^?#]+)/.exec(url ?? "");
-  return m ? decodeURIComponent(m[1]!) : null;
+/** Photos of things and logos: each account uploads to its own folder. */
+export const SHOP_MEDIA_BUCKET = "shop-media";
+
+/**
+ * Where a shop file's URL lives: shop-media («<user id>/…») or, for the first
+ * files the admins uploaded, site-media under shop/. null for any other URL.
+ */
+export function shopMediaPath(
+  url: string | null | undefined,
+): { bucket: string; path: string } | null {
+  const own = /\/storage\/v1\/object\/public\/shop-media\/([^?#]+)/.exec(url ?? "");
+  if (own) return { bucket: SHOP_MEDIA_BUCKET, path: decodeURIComponent(own[1]!) };
+  const old = /\/storage\/v1\/object\/public\/site-media\/(shop\/[^?#]+)/.exec(url ?? "");
+  return old ? { bucket: SITE_MEDIA_BUCKET, path: decodeURIComponent(old[1]!) } : null;
 }
 
-/** Removes shop files from site-media; a file left behind is harmless, so this never fails. */
+/**
+ * Removes shop files. Storage itself keeps a file that a thing or a shop
+ * still carries (the bucket's policy), so asking for too much is safe; a file
+ * left behind is harmless, so this never fails.
+ */
 export async function removeShopMedia(urls: readonly (string | null | undefined)[]) {
-  const paths = [...new Set(urls.map(shopMediaPath).filter((p): p is string => !!p))];
-  if (paths.length === 0) return;
-  const { error } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove(paths);
-  if (error) console.warn("[shop] could not remove files", paths, error);
+  const byBucket = new Map<string, Set<string>>();
+  for (const url of urls) {
+    const file = shopMediaPath(url);
+    if (!file) continue;
+    byBucket.set(file.bucket, (byBucket.get(file.bucket) ?? new Set()).add(file.path));
+  }
+  for (const [bucket, paths] of byBucket) {
+    const { error } = await supabase.storage.from(bucket).remove([...paths]);
+    if (error) console.warn("[shop] could not remove files", bucket, [...paths], error);
+  }
 }
 
 export const SHOP_PHOTO_LIMITS = {
@@ -523,7 +590,11 @@ export const SHOP_PHOTO_LIMITS = {
 /** A friendly Russian message for a file that does not fit. */
 export class ShopFileError extends Error {}
 
-/** Checks a photo or a logo, resizes it to 1600 px and uploads it to site-media/shop/. Returns its URL. */
+/**
+ * Checks a photo or a logo, resizes it to 1600 px and uploads it to the
+ * person's own folder of shop-media (a shop's account or a staff member's).
+ * Returns its URL.
+ */
 export async function uploadShopPhoto(file: File): Promise<string> {
   if (!SHOP_PHOTO_LIMITS.types.includes(file.type)) {
     throw new ShopFileError("Фото — только JPG, PNG или WebP.");
@@ -532,8 +603,30 @@ export async function uploadShopPhoto(file: File): Promise<string> {
     throw new ShopFileError("Фото весит больше 10 МБ — уменьшите файл.");
   }
   try {
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
+    if (!session) throw new Error("auth_required");
     const blob = await preparePhoto(file, SHOP_PHOTO_LIMITS.maxSide);
-    return await uploadSiteMedia(blob, "shop");
+    const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+    const path = `${session.user.id}/${crypto.randomUUID()}.${ext}`;
+    // The file itself as the body, its type in the header: Storage records the
+    // type the database then checks (shop_media_check), as with site-media.
+    const res = await fetch(
+      `${import.meta.env["VITE_SUPABASE_URL"] as string}/storage/v1/object/${SHOP_MEDIA_BUCKET}/${path}`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string,
+          "content-type": blob.type,
+          "cache-control": "max-age=31536000",
+          "x-upsert": "false",
+        },
+        body: blob,
+      },
+    );
+    if (!res.ok) throw new Error(await res.text());
+    return supabase.storage.from(SHOP_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
   } catch {
     throw new ShopFileError("Фото не загрузилось. Попробуйте ещё раз.");
   }
@@ -715,6 +808,128 @@ export function useSetShopRequestStatus() {
       }),
     onSuccess: kickTelegramNotifications,
     onSettled: () => qc.invalidateQueries({ queryKey: keys.admin }),
+  });
+}
+
+/* ---------------- Staff: sellers' applications and moderation ---------------- */
+
+export type ShopApplicationStatus = "new" | "approved" | "rejected";
+
+/** «Стать продавцом» as the staff see it. */
+export type StaffShopApplication = {
+  id: string;
+  user_id: string;
+  name: string;
+  kind: ShopSellerKind;
+  city: string;
+  address: string;
+  hours: string;
+  whatsapp: string;
+  about: string;
+  /** The document in the private bucket; opened by a signed link. */
+  document_path: string | null;
+  /** The file is still there (a rejected application's is removed). */
+  document_exists: boolean;
+  lang: SiteLang;
+  status: ShopApplicationStatus;
+  reject_reason: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+  applicant_name: string | null;
+  username: string | null;
+  /** «@nickname» or the email of the applicant's account. */
+  account: string | null;
+  reviewer: string | null;
+  seller_slug: string | null;
+};
+
+/** The documents of «Стать продавцом»: private, personal data. */
+export const SHOP_DOCUMENTS_BUCKET = "shop-documents";
+
+export function useStaffShopApplications(status: ShopApplicationStatus | "all") {
+  return useQuery({
+    queryKey: keys.adminApplications(status),
+    queryFn: () =>
+      rpc<StaffShopApplication[]>("staff_shop_applications", {
+        p_status: status === "all" ? null : status,
+      }),
+  });
+}
+
+/** A link to an application's document for the staff, valid for 10 minutes. */
+export async function shopDocumentLink(path: string): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from(SHOP_DOCUMENTS_BUCKET)
+    .createSignedUrl(path, 600);
+  if (error || !data?.signedUrl) throw error ?? new Error("no link");
+  return data.signedUrl;
+}
+
+/**
+ * Removes documents: the staff — of rejected applications (personal data is
+ * not kept), an applicant — a file no application carries yet. Storage keeps
+ * any other file; never fails.
+ */
+export async function removeShopDocuments(paths: readonly (string | null | undefined)[]) {
+  const list = [...new Set(paths.filter((p): p is string => !!p))];
+  if (list.length === 0) return;
+  const { error } = await supabase.storage.from(SHOP_DOCUMENTS_BUCKET).remove(list);
+  if (error) console.warn("[shop] could not remove documents", error);
+}
+
+/** Approves an application (the account gets a shop) or rejects it with a reason; a rejected one loses its document. */
+export function useReviewShopApplication() {
+  const invalidate = useInvalidateShop();
+  return useMutation({
+    mutationFn: async (input: { id: string; approve: boolean; reason?: string }) => {
+      const out = await rpc<{ document?: string | null; seller_id?: string; slug?: string }>(
+        "staff_review_shop_application",
+        { p_id: input.id, p_approve: input.approve, p_reason: input.reason ?? null },
+      );
+      await removeShopDocuments([out.document]);
+      return out;
+    },
+    onSuccess: kickTelegramNotifications,
+    onSettled: invalidate,
+  });
+}
+
+/** A thing that waits for the staff: a new one or the changes of a published one. */
+export type StaffShopModerationItem = AdminShopItem & {
+  status: ShopItemStatus;
+  updated_at: string;
+  seller_username: string | null;
+  /** The category the changes move the thing to. */
+  edit_category_name: string | null;
+};
+
+export function useStaffShopModeration() {
+  return useQuery({
+    queryKey: keys.adminModeration,
+    queryFn: () => rpc<StaffShopModerationItem[]>("staff_shop_moderation"),
+  });
+}
+
+/**
+ * Approves or rejects a thing or its changes. `seen`: the thing's updated_at
+ * on the screen — a thing its shop changed since is not judged unseen. Photos
+ * the thing does not carry any more are removed.
+ */
+export function useReviewShopItem() {
+  const invalidate = useInvalidateShop();
+  return useMutation({
+    mutationFn: async (input: { id: string; approve: boolean; reason?: string; seen: string }) => {
+      const out = await rpc<{ removed?: string[] }>("staff_review_shop_item", {
+        p_id: input.id,
+        p_approve: input.approve,
+        p_reason: input.reason ?? null,
+        p_seen: input.seen,
+      });
+      await removeShopMedia(out.removed ?? []);
+      return out;
+    },
+    onSuccess: kickTelegramNotifications,
+    onSettled: invalidate,
   });
 }
 
