@@ -604,15 +604,28 @@ export async function uploadShopPhoto(file: File): Promise<string> {
   }
   try {
     const { data } = await supabase.auth.getSession();
-    const uid = data.session?.user.id;
-    if (!uid) throw new Error("auth_required");
+    const session = data.session;
+    if (!session) throw new Error("auth_required");
     const blob = await preparePhoto(file, SHOP_PHOTO_LIMITS.maxSide);
     const ext = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
-    const path = `${uid}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage
-      .from(SHOP_MEDIA_BUCKET)
-      .upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false });
-    if (error) throw error;
+    const path = `${session.user.id}/${crypto.randomUUID()}.${ext}`;
+    // The file itself as the body, its type in the header: Storage records the
+    // type the database then checks (shop_media_check), as with site-media.
+    const res = await fetch(
+      `${import.meta.env["VITE_SUPABASE_URL"] as string}/storage/v1/object/${SHOP_MEDIA_BUCKET}/${path}`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${session.access_token}`,
+          apikey: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string,
+          "content-type": blob.type,
+          "cache-control": "max-age=31536000",
+          "x-upsert": "false",
+        },
+        body: blob,
+      },
+    );
+    if (!res.ok) throw new Error(await res.text());
     return supabase.storage.from(SHOP_MEDIA_BUCKET).getPublicUrl(path).data.publicUrl;
   } catch {
     throw new ShopFileError("Фото не загрузилось. Попробуйте ещё раз.");

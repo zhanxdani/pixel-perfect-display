@@ -141,7 +141,7 @@ test.describe("Moderators", () => {
       // Requests from /partnership (docs/partners.md, «Стать партнёром»).
       /Партнёрство/,
       // «Всё для туристов»: the staff are moderators too (docs/shop.md, «Режим магазина»).
-      /Всё для туристов/,
+      /Магазин/,
     ]);
     await expect(page.getByTestId("moderator-overview")).toContainText("Туры на модерации");
     await expect(page.getByText("Telegram-бот")).toHaveCount(0);

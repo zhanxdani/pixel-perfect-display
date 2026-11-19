@@ -215,7 +215,8 @@ test.describe("desktop 1440", () => {
     await signIn(page, MOD.email);
     await open(page, "/admin/shop?tab=applications");
     const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
-    await expect(nav.getByRole("link", { name: /Всё для туристов/ })).toContainText("1");
+    // One thing waits in the section: the application.
+    await expect(nav.getByRole("link", { name: /Магазин/ })).toContainText("1");
     const card = page.getByTestId("admin-shop-application");
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("Перевал");
