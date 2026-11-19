@@ -18,9 +18,19 @@ export function sql(query: string): string {
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@e2e.kg`;
 
-/** The page is loaded and hydrated (the dev server compiles routes on first visit). */
+/**
+ * The page is loaded and hydrated (the dev server compiles routes on first
+ * visit). WebKit: the site's own redirect after signing in may still be on its
+ * way and interrupts this navigation — then it is let finish, and we go again.
+ */
 export async function open(page: Page, path: string) {
-  await page.goto(path);
+  try {
+    await page.goto(path);
+  } catch (e) {
+    if (!/interrupted by another navigation|Frame load interrupted/.test(String(e))) throw e;
+    await page.waitForLoadState("networkidle");
+    await page.goto(path);
+  }
   await page.waitForLoadState("networkidle");
 }
 
