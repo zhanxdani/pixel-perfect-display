@@ -1,3 +1,4 @@
+import type { SiteLang } from "@/i18n";
 import type { TourDraft } from "@/lib/tours";
 
 /**
@@ -5,7 +6,9 @@ import type { TourDraft } from "@/lib/tours";
  * every tour of a kind repeats — what is included, what to bring, the
  * difficulty, the length and the frame of the program. The organizer edits
  * it to their own; nothing here is sent anywhere until they save.
- * In Russian, like the rest of the organizer's cabinet.
+ * In the editor's language (src/i18n/cabinet.ts): the texts go into the tour,
+ * so an English tour gets English lists. TOUR_TEMPLATES is Russian,
+ * TEMPLATE_TEXTS has English and Kyrgyz.
  */
 export type TourTemplateId = "horse" | "trek" | "jeep" | "city" | "ethno" | "winter";
 
@@ -25,7 +28,7 @@ export type TourTemplate = {
 
 const lines = (...items: string[]) => items.join("\n");
 
-export const TOUR_TEMPLATES: readonly TourTemplate[] = [
+const TOUR_TEMPLATES: readonly TourTemplate[] = [
   {
     id: "horse",
     emoji: "🐎",
@@ -159,8 +162,207 @@ export const TOUR_TEMPLATES: readonly TourTemplate[] = [
   },
 ];
 
-export function tourTemplate(id: string | null | undefined): TourTemplate | undefined {
-  return TOUR_TEMPLATES.find((t) => t.id === id);
+/** A template's texts in another language: the lists line by line, the program's day titles. */
+type TemplateText = {
+  title: string;
+  hint: string;
+  included: string[];
+  not_included: string[];
+  what_to_bring: string[];
+  days?: string[];
+};
+
+const TEMPLATE_TEXTS: Record<Exclude<SiteLang, "ru">, Record<TourTemplateId, TemplateText>> = {
+  en: {
+    horse: {
+      title: "Horse riding tour",
+      hint: "What to bring, day-by-day program",
+      included: [
+        "Horse and riding gear",
+        "Guide",
+        "Nights in a yurt",
+        "Meals as per the program",
+        "Transfer from Bishkek and back",
+      ],
+      not_included: ["Personal expenses", "Alcohol"],
+      what_to_bring: [
+        "Comfortable riding trousers",
+        "Warm jacket and hat",
+        "Raincoat",
+        "Sunscreen and sunglasses",
+        "Sun hat",
+        "Headlamp",
+        "Personal first aid kit",
+        "Cash",
+      ],
+      days: ["Drive and meeting the horses", "Crossing the pass", "Return"],
+    },
+    trek: {
+      title: "Trekking",
+      hint: "Gear, difficulty",
+      included: ["Guide", "Transfer", "Snacks on the trail"],
+      not_included: ["Personal expenses"],
+      what_to_bring: [
+        "Hiking boots",
+        "Backpack, 20–30 L",
+        "Water, 1.5 L",
+        "Windbreaker",
+        "Sun hat",
+        "Sunscreen",
+        "Snacks",
+      ],
+    },
+    jeep: {
+      title: "Jeep tour",
+      hint: "Route, stops",
+      included: ["4x4 with a driver", "Fuel", "Guide"],
+      not_included: ["Lunch", "Personal expenses"],
+      what_to_bring: [
+        "Comfortable clothes",
+        "Warm sweater",
+        "Sunglasses",
+        "Water",
+        "Cash for snacks",
+      ],
+    },
+    city: {
+      title: "City tour",
+      hint: "How the day goes",
+      included: ["Guide", "Entrance tickets"],
+      not_included: ["Lunch", "Taxi"],
+      what_to_bring: ["Comfortable shoes", "Water", "Sun hat"],
+    },
+    ethno: {
+      title: "Ethno and culture",
+      hint: "Workshops, yurts",
+      included: ["Guide", "Workshop", "Traditional lunch", "Transfer"],
+      not_included: ["Souvenirs"],
+      what_to_bring: ["Comfortable clothes", "Camera", "Cash for souvenirs"],
+    },
+    winter: {
+      title: "Winter tour",
+      hint: "Warm clothes, skis",
+      included: ["Guide", "Transfer", "Hot tea"],
+      not_included: ["Gear rental", "Personal expenses"],
+      what_to_bring: [
+        "Thermal underwear",
+        "Warm jacket and trousers",
+        "Warm gloves and hat",
+        "Winter boots",
+        "Sunglasses",
+        "Thermos",
+      ],
+    },
+  },
+  ky: {
+    horse: {
+      title: "Ат менен тур",
+      hint: "Эмне алуу керек, күн сайын программа",
+      included: [
+        "Ат жана ат жабдыктары",
+        "Гид-жол көрсөтүүчү",
+        "Боз үйдө түнөө",
+        "Программа боюнча тамак",
+        "Бишкектен барып-келүү трансфери",
+      ],
+      not_included: ["Жеке чыгымдар", "Алкоголь"],
+      what_to_bring: [
+        "Ат минүүгө ыңгайлуу шым",
+        "Жылуу куртка жана баш кийим",
+        "Жамгырдан сактоочу плащ",
+        "Күндөн коргоочу крем жана көз айнек",
+        "Баш кийим",
+        "Маңдайга тагылуучу фонарь",
+        "Жеке дары кутуча",
+        "Накталай акча",
+      ],
+      days: ["Жол жана аттар менен таанышуу", "Ашуудан өтүү", "Кайтуу"],
+    },
+    trek: {
+      title: "Треккинг",
+      hint: "Жабдыктар, татаалдыгы",
+      included: ["Гид", "Трансфер", "Жолдо жеңил тамак"],
+      not_included: ["Жеке чыгымдар"],
+      what_to_bring: [
+        "Треккинг бут кийими",
+        "Рюкзак 20–30 л",
+        "Суу, 1,5 л",
+        "Шамалдан сактоочу куртка",
+        "Баш кийим",
+        "Күндөн коргоочу крем",
+        "Жеңил тамак",
+      ],
+    },
+    jeep: {
+      title: "Джип-тур",
+      hint: "Маршрут, токтоочу жерлер",
+      included: ["Айдоочусу менен жол тандабас унаа", "Күйүүчү май", "Гид"],
+      not_included: ["Түшкү тамак", "Жеке чыгымдар"],
+      what_to_bring: [
+        "Ыңгайлуу кийим",
+        "Жылуу свитер",
+        "Күндөн коргоочу көз айнек",
+        "Суу",
+        "Жеңил тамакка накталай акча",
+      ],
+    },
+    city: {
+      title: "Шаар боюнча",
+      hint: "Күн кандай өтөт",
+      included: ["Гид", "Кирүү билеттери"],
+      not_included: ["Түшкү тамак", "Такси"],
+      what_to_bring: ["Ыңгайлуу бут кийим", "Суу", "Баш кийим"],
+    },
+    ethno: {
+      title: "Этно жана маданият",
+      hint: "Мастер-класстар, боз үйлөр",
+      included: ["Гид", "Мастер-класс", "Улуттук түшкү тамак", "Трансфер"],
+      not_included: ["Сувенирлер"],
+      what_to_bring: ["Ыңгайлуу кийим", "Фотоаппарат", "Сувенирлерге накталай акча"],
+    },
+    winter: {
+      title: "Кышкы тур",
+      hint: "Жылуу кийим, лыжа",
+      included: ["Гид", "Трансфер", "Ысык чай"],
+      not_included: ["Жабдыктарды ижарага алуу", "Жеке чыгымдар"],
+      what_to_bring: [
+        "Термо ич кийим",
+        "Жылуу куртка жана шым",
+        "Жылуу кол кап жана баш кийим",
+        "Кышкы бут кийим",
+        "Күндөн коргоочу көз айнек",
+        "Термос",
+      ],
+    },
+  },
+};
+
+/** The templates in a language: the same kinds, lengths and difficulty, the texts translated. */
+export function tourTemplates(lang: SiteLang): readonly TourTemplate[] {
+  if (lang === "ru") return TOUR_TEMPLATES;
+  const texts = TEMPLATE_TEXTS[lang];
+  return TOUR_TEMPLATES.map((tpl) => {
+    const x = texts[tpl.id];
+    return {
+      ...tpl,
+      title: x.title,
+      hint: x.hint,
+      draft: {
+        ...tpl.draft,
+        included: lines(...x.included),
+        not_included: lines(...x.not_included),
+        what_to_bring: lines(...x.what_to_bring),
+        ...(x.days ? { days: x.days.map((title) => ({ title, description: "" })) } : {}),
+      },
+    };
+  });
+}
+
+export function tourTemplate(
+  id: string | null | undefined,
+  lang: SiteLang = "ru",
+): TourTemplate | undefined {
+  return tourTemplates(lang).find((t) => t.id === id);
 }
 
 /**

@@ -18,7 +18,9 @@ import {
   authErrorMessage,
 } from "@/components/auth/AuthForm";
 import { supabase } from "@/integrations/supabase/client";
-import ru from "@/i18n/ru";
+import { dictionary, refName, type SiteLang } from "@/i18n";
+import { dbErrorByCode } from "@/i18n/errors";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import { useMyTelegramStatus } from "@/lib/telegram";
 import {
@@ -40,9 +42,6 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { absolute } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-
-const t = ru.cabinet.organizer.form;
-const photo = ru.cabinet.account.profile.photo;
 
 const DESCRIPTION_MAX = 1000;
 const LOGO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -90,10 +89,12 @@ const USER_FACING_HINTS = new Set([
   "not_authenticated",
 ]);
 
-function saveErrorMessage(err: unknown) {
+function saveErrorMessage(err: unknown, lang: SiteLang) {
   const e = (err ?? {}) as { message?: string; hint?: string };
-  if (e.hint && USER_FACING_HINTS.has(e.hint) && e.message) return errorText(e);
-  return authErrorMessage(e);
+  if (e.hint && USER_FACING_HINTS.has(e.hint) && e.message) {
+    return dbErrorByCode(lang, e) || errorText(e);
+  }
+  return authErrorMessage(e, dictionary(lang));
 }
 
 export function OrganizerProfileForm({
@@ -105,6 +106,10 @@ export function OrganizerProfileForm({
   submitLabel: string;
   onSaved?: () => void;
 }) {
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.cabinet.organizer.form;
+  const photo = dict.cabinet.account.profile.photo;
   const { user } = useAuth();
   const regions = useRegions();
   const save = useSaveOrganizerProfile();
@@ -159,7 +164,7 @@ export function OrganizerProfileForm({
       .upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false });
     setCropFile(null);
     if (error) {
-      setLogoError(ru.auth.errors.generic);
+      setLogoError(dict.auth.errors.generic);
       return;
     }
     setLogoUrl(supabase.storage.from(LOGO_BUCKET).getPublicUrl(path).data.publicUrl);
@@ -181,9 +186,9 @@ export function OrganizerProfileForm({
     if (!regionId) next.region_id = t.regionRequired;
     if (desc.length > DESCRIPTION_MAX) next.description = t.descriptionTooLong;
     if (!cleanPhone) next.phone = t.phoneRequired;
-    else if (!isPhone(cleanPhone)) next.phone = ru.cabinet.account.profile.info.phoneInvalid;
+    else if (!isPhone(cleanPhone)) next.phone = dict.cabinet.account.profile.info.phoneInvalid;
     if (cleanWhatsapp && !isPhone(cleanWhatsapp))
-      next.whatsapp = ru.cabinet.account.profile.info.phoneInvalid;
+      next.whatsapp = dict.cabinet.account.profile.info.phoneInvalid;
     if (cleanTelegram && !tg) next.telegram = t.telegramInvalid;
     if (whatsappPublic && !cleanWhatsapp) next.whatsapp = t.whatsappPublicNeedsNumber;
     const insta = normalizeInstagram(instagram);
@@ -217,7 +222,7 @@ export function OrganizerProfileForm({
     try {
       await save.mutateAsync({ existingId: initial?.id ?? null, values });
     } catch (err) {
-      setNotice({ tone: "error", text: saveErrorMessage(err) });
+      setNotice({ tone: "error", text: saveErrorMessage(err, lang) });
       return;
     }
     if (tg) setTelegram(tg);
@@ -281,7 +286,7 @@ export function OrganizerProfileForm({
                 </option>
                 {(regions.data ?? []).map((r) => (
                   <option key={r.id} value={r.id} className="text-foreground">
-                    {r.name_ru}
+                    {refName(lang, r)}
                   </option>
                 ))}
               </select>
@@ -390,7 +395,7 @@ export function OrganizerProfileForm({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder={ru.cabinet.account.profile.info.phonePlaceholder}
+            placeholder={dict.cabinet.account.profile.info.phonePlaceholder}
             value={phone}
             maxLength={24}
             onChange={(e) => setPhone(e.target.value)}
@@ -547,6 +552,8 @@ function TypeCard({
 
 /** «Ваша страница на Tourricon» with a copy button: for the Instagram bio. */
 function PageLink({ slug }: { slug: string }) {
+  const dict = useCabinetT();
+  const t = dict.cabinet.organizer.form;
   const [copied, setCopied] = useState(false);
   const url = absolute(`/organizers/${slug}`);
   const copy = () => {

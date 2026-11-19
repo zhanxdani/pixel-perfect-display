@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { SiteLang } from "@/i18n";
+import type { Dict, SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
 import { kickTelegramNotifications } from "@/lib/telegram";
@@ -204,7 +204,7 @@ export function useLocations() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("locations")
-        .select("id, name_ru, region_id")
+        .select("id, name_ru, name_en, names, region_id")
         .order("name_ru");
       if (error) throw error;
       return data;
@@ -388,6 +388,7 @@ export function useSaveTour() {
       draft,
       world = null,
       whatsapp,
+      originalLanguage,
     }: {
       id: string | null;
       draft: TourDraft;
@@ -395,11 +396,19 @@ export function useSaveTour() {
       world?: boolean | null;
       /** The tour's WhatsApp as typed ("" clears it); undefined — left as it is. */
       whatsapp?: string | undefined;
+      /**
+       * The language the tour is written in (tours.original_language): a new
+       * tour gets the language of the editor; undefined — left as it is.
+       */
+      originalLanguage?: Lang | undefined;
     }) => {
       const { data, error } = await supabase.rpc("save_tour", {
         // null creates a new tour; the generated type says string.
         _tour_id: id as string,
-        _data: draftToPayload(draft, world),
+        _data: {
+          ...draftToPayload(draft, world),
+          ...(originalLanguage ? { original_language: originalLanguage } : {}),
+        },
       });
       if (error) throw error;
       // Not moderated: the organizer's own contact (set_tour_whatsapp, docs/whatsapp-button.md).
@@ -449,10 +458,10 @@ export function useSubmitTour() {
 }
 
 /** save_tour / submit_tour_for_review raise errors with a machine-readable `hint`. */
-export function tourErrorMessage(error: unknown): string {
+export function tourErrorMessage(error: unknown, dict: Dict = ru): string {
   const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const messages: Record<string, string> = ru.tourEditor.errors;
-  return messages[hint] ?? ru.auth.errors.generic;
+  const messages: Record<string, string> = dict.tourEditor.errors;
+  return messages[hint] ?? dict.auth.errors.generic;
 }
 
 /* ---------------- A moderator's edit (docs/moderators.md) ---------------- */
@@ -473,8 +482,8 @@ export const TOUR_EDIT_FIELDS = [
 export type TourEditField = (typeof TOUR_EDIT_FIELDS)[number];
 
 /** «название, вид тура, фото» */
-export function editFieldNames(fields: readonly string[]): string {
-  const names: Record<string, string> = ru.tourEditor.editFields;
+export function editFieldNames(fields: readonly string[], dict: Dict = ru): string {
+  const names: Record<string, string> = dict.tourEditor.editFields;
   return fields
     .map((f) => names[f])
     .filter(Boolean)

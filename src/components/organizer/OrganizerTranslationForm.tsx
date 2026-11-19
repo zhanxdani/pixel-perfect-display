@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Field, FormAlert, FormCard, SubmitButton } from "@/components/auth/AuthForm";
 import { LoadingBlock } from "@/components/LoadingBlock";
 import { textareaClass } from "@/components/tours/TourEditor";
-import ru from "@/i18n/ru";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import type { OrganizerProfile } from "@/lib/organizer";
 import {
   translationErrorMessage,
@@ -13,7 +13,6 @@ import {
 } from "@/lib/translations";
 import type { Lang } from "@/types/i18n";
 
-const t = ru.cabinet.organizer.profile.translation;
 const DESCRIPTION_MAX = 1000;
 
 /**
@@ -42,6 +41,9 @@ function Form({
   organizer: OrganizerProfile;
   data: OrganizerTranslationData;
 }) {
+  const ui = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.cabinet.organizer.profile.translation;
   const save = useSaveOrganizerTranslation();
   const [description, setDescription] = useState(data.description);
   const [isAuto, setIsAuto] = useState(data.is_auto);
@@ -59,7 +61,7 @@ function Form({
           setIsAuto(false);
           setNotice({ tone: "success", text: text ? t.saved : t.removed });
         },
-        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err) }),
+        onError: (err) => setNotice({ tone: "error", text: translationErrorMessage(err, ui) }),
       },
     );
   };
@@ -78,7 +80,7 @@ function Form({
         ) : null}
         <Field
           id={id}
-          label={ru.cabinet.organizer.form.description}
+          label={dict.cabinet.organizer.form.description}
           hint={`${t.hint} ${description.length}/${DESCRIPTION_MAX}`}
         >
           <textarea

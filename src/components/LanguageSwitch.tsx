@@ -18,6 +18,7 @@ import {
   useT,
   type SiteLang,
 } from "@/i18n";
+import { hasCabinetLang, setCabinetLang, useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import { untypedSupabase } from "@/lib/tours";
 import { cn } from "@/lib/utils";
@@ -33,10 +34,12 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
  * opens the three languages. Each leads to the same page in that language,
  * with its query string and anchor. Every public page and the traveller's
  * cabinet exist in all of them; a page that does not (an unknown address)
- * leads to that language's home page. Not shown in the Russian-only tour
- * operator's cabinet and admin panel. The choice is remembered (a cookie, for
- * addresses without a language); signed-in people also get it saved as their
- * site language (profiles.preferred_language).
+ * leads to that language's home page. Not shown in the Russian-only parts of
+ * the tour operator's cabinet and in the admin panel; on the cabinet's tour
+ * editor and profile it switches the page in place (src/i18n/cabinet.ts). The
+ * choice is remembered (a cookie, for addresses without a language);
+ * signed-in people also get it saved as their site language
+ * (profiles.preferred_language).
  */
 /**
  * The same page in another language (href) and the click that remembers the
@@ -83,11 +86,24 @@ export function LanguageSwitch({
   inverted?: boolean;
   className?: string;
 }) {
-  const lang = useLang();
-  const t = useT();
+  const pageLang = useLang();
+  const cabinetLang = useCabinetLang();
+  const pageT = useT();
+  const cabinetT = useCabinetT();
+  const { user } = useAuth();
   const { path, href, go } = useLanguageLinks();
+  // The tour editor and the profile of the tour operator's cabinet (src/i18n/cabinet.ts):
+  // one address for every language, so the choice changes the page in place.
+  const inCabinet = hasCabinetLang(path);
+  const lang = inCabinet ? cabinetLang : pageLang;
+  const t = inCabinet ? cabinetT : pageT;
 
-  if (isRussianOnly(path)) return null;
+  if (isRussianOnly(path) && !inCabinet) return null;
+
+  const switchCabinet = (target: SiteLang) => {
+    setCabinetLang(target);
+    if (user) void untypedSupabase.rpc("set_preferred_language", { p_lang: target });
+  };
 
   return (
     <DropdownMenu modal={false}>
@@ -116,6 +132,15 @@ export function LanguageSwitch({
             >
               {LABELS[target].name}
               <Check className="h-4 w-4" />
+            </DropdownMenuItem>
+          ) : inCabinet ? (
+            <DropdownMenuItem
+              key={target}
+              lang={target}
+              onSelect={() => switchCabinet(target)}
+              className="flex items-center rounded-[8px] px-2.5 py-2 text-[15px] text-foreground"
+            >
+              {LABELS[target].name}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem key={target} asChild>

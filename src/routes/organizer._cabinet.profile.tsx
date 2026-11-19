@@ -5,6 +5,7 @@ import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTransl
 import { TelegramSection } from "@/components/account/TelegramSection";
 import { WhatsAppSection } from "@/components/account/WhatsAppSection";
 import ru from "@/i18n/ru";
+import { useCabinetT } from "@/i18n/cabinet";
 import { useMyOrganizer } from "@/lib/organizer";
 import { translationTargets } from "@/lib/translations";
 import { noindex } from "@/lib/seo";
@@ -16,9 +17,9 @@ export const Route = createFileRoute("/organizer/_cabinet/profile")({
   component: OrganizerProfilePage,
 });
 
-const t = ru.cabinet.organizer.profile;
-
 function OrganizerProfilePage() {
+  const dict = useCabinetT();
+  const t = dict.cabinet.organizer.profile;
   // The cabinet layout renders children only once the profile is loaded.
   const { data: organizer } = useMyOrganizer();
   if (!organizer) return null;
@@ -42,7 +43,7 @@ function OrganizerProfilePage() {
       <OrganizerProfileForm
         key={organizer.id}
         initial={organizer}
-        submitLabel={ru.cabinet.organizer.form.save}
+        submitLabel={dict.cabinet.organizer.form.save}
       />
       {translationTargets(organizer.original_language).map((lang) => (
         <OrganizerTranslationForm

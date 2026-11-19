@@ -3,6 +3,7 @@ import { TourEditor, TourEditorHeader } from "@/components/tours/TourEditor";
 import { TourTranslationEditor } from "@/components/tours/TourTranslationEditor";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import { useCabinetT } from "@/i18n/cabinet";
 import { tourErrorMessage, useEditableTour } from "@/lib/tours";
 import { translationTargets } from "@/lib/translations";
 import { cn } from "@/lib/utils";
@@ -39,9 +40,8 @@ export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
   component: EditTourPage,
 });
 
-const t = ru.tourEditor;
-
 function EditTourPage() {
+  const t = useCabinetT().tourEditor;
   const { tourId } = Route.useParams();
   const { submitError, tab, lang, telegram, step } = Route.useSearch();
   const navigate = Route.useNavigate();

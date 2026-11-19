@@ -9,10 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import { useCabinetT } from "@/i18n/cabinet";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
-
-const t = ru.tourEditor.telegram;
 
 /**
  * «Подключите Telegram» in a window (docs/telegram.md): the same steps as on
@@ -36,6 +34,7 @@ export function TelegramConnectDialog({
   reason?: string | undefined;
   onReady?: (() => void) | undefined;
 }) {
+  const t = useCabinetT().tourEditor.telegram;
   const status = useMyTelegramStatus();
   const connected = telegramConnected(status.data);
   return (
@@ -76,6 +75,7 @@ export function TelegramConnectDialog({
  * the bot can write, and nothing while the status loads.
  */
 export function TelegramNudge({ returnTo }: { returnTo: string }) {
+  const t = useCabinetT().tourEditor.telegram;
   const status = useMyTelegramStatus();
   const [open, setOpen] = useState(false);
   if (!status.data) return null;

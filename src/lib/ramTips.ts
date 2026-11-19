@@ -1,3 +1,4 @@
+import type { Dict } from "@/i18n";
 import ru from "@/i18n/ru";
 import type { TourDraft } from "@/lib/tours";
 import { tourQuality, type QualityHintId } from "@/lib/tourQuality";
@@ -12,9 +13,6 @@ export type WizardStep = "start" | "main" | "photos" | "price" | "program" | "co
 
 export type RamAction = { label: string; apply: (d: TourDraft) => TourDraft };
 export type RamTip = { id: string; text: string; actions?: RamAction[] };
-
-const t = ru.tourEditor.wizard.ram;
-const q = ru.tourEditor.quality.hints;
 
 /** Which «Проверка перед модерацией» hints belong to which step. */
 const QUALITY_STEP: Record<QualityHintId, WizardStep> = {
@@ -40,8 +38,11 @@ const addLine = (text: string, line: string) =>
 export function ramTips(
   step: WizardStep,
   d: TourDraft,
-  ctx: { horse: boolean; abroad: boolean; whatsapp: boolean },
+  ctx: { horse: boolean; abroad: boolean; whatsapp: boolean; dict?: Dict },
 ): RamTip[] {
+  // The editor's language (src/i18n/cabinet.ts): the answers go into the tour in it too.
+  const t = (ctx.dict ?? ru).tourEditor.wizard.ram;
+  const q = (ctx.dict ?? ru).tourEditor.quality.hints;
   const tips: RamTip[] = [];
   const hours = Number(d.duration_hours || 0);
   const days = hours > 24 ? Math.ceil(hours / 24) : 1;

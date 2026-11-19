@@ -31,7 +31,8 @@ import { WorldFields } from "@/components/tours/WorldFields";
 import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
-import ru from "@/i18n/ru";
+import { formatDate, refName } from "@/i18n";
+import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import { useMyOrganizer, useOrganizerTours, useRegions } from "@/lib/organizer";
 import { ramTips, type RamTip, type WizardStep } from "@/lib/ramTips";
@@ -43,7 +44,6 @@ import {
 } from "@/lib/tourTemplates";
 import {
   RamBox,
-  STEP_LABELS,
   StartStep,
   StepPills,
   TourPreviewCard,
@@ -73,7 +73,6 @@ import { cn } from "@/lib/utils";
 import { isWorldCategory } from "@/lib/world";
 import { tourQuality, type TourForQuality } from "@/lib/tourQuality";
 
-const t = ru.tourEditor;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -135,6 +134,9 @@ export function TourEditor({
   /** The step to open (?step= on the edit page, docs/tour-wizard.md). */
   initialStep?: WizardStep | undefined;
 }) {
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const { user } = useAuth();
   const navigate = useNavigate();
   const save = useSaveTour();
@@ -306,12 +308,14 @@ export function TourEditor({
         draft,
         world,
         ...(wa === savedWhatsapp ? {} : { whatsapp: wa ?? "" }),
+        // A new tour is written in the editor's language (src/i18n/cabinet.ts).
+        ...(tour ? {} : { originalLanguage: lang }),
       });
       setSavedWhatsapp(wa);
       if (wa) setWhatsapp(formatWa(wa));
       return id;
     } catch (err) {
-      setNotice({ tone: "error", text: tourErrorMessage(err) });
+      setNotice({ tone: "error", text: tourErrorMessage(err, dict) });
       return null;
     }
   };
@@ -393,7 +397,7 @@ export function TourEditor({
         });
         return;
       }
-      setNotice({ tone: "error", text: tourErrorMessage(err) });
+      setNotice({ tone: "error", text: tourErrorMessage(err, dict) });
     }
   };
 
@@ -482,7 +486,7 @@ export function TourEditor({
         search: { step: "main" },
       });
     } catch (err) {
-      setNotice({ tone: "error", text: tourErrorMessage(err) });
+      setNotice({ tone: "error", text: tourErrorMessage(err, dict) });
     }
   };
   const restart = () => {
@@ -498,10 +502,11 @@ export function TourEditor({
   const category = categories.data?.find((c) => c.id === draft.category_ids[0]);
   const preview: PreviewData = {
     draft,
-    categoryName: category?.name_ru ?? null,
+    categoryName: category ? refName(lang, category) : null,
     placeNames: draft.location_ids
-      .map((id) => locations.data?.find((l) => l.id === id)?.name_ru)
-      .filter((n): n is string => !!n),
+      .map((id) => locations.data?.find((l) => l.id === id))
+      .filter((l) => !!l)
+      .map((l) => refName(lang, l)),
   };
   const multiDay = Number(draft.duration_hours || 0) > 24;
   const hasProgram = draft.days.some((d) => d.title.trim() || d.description.trim());
@@ -512,6 +517,7 @@ export function TourEditor({
           horse: templateId === "horse" || (category?.slug ?? "").startsWith("horse"),
           abroad: isWorld,
           whatsapp: !!waDigits(whatsapp) || !!organizer.data?.public_whatsapp,
+          dict,
         }).filter((tip) => !dismissed.includes(tip.id));
   const applyTip = (tip: RamTip, index: number) => {
     const action = tip.actions?.[index];
@@ -529,7 +535,7 @@ export function TourEditor({
         {...(className ? { className } : {})}
       />
     );
-  const template = tourTemplate(templateId);
+  const template = tourTemplate(templateId, lang);
 
   const mainSection = (
     <Section title={t.sections.main}>
@@ -602,9 +608,9 @@ export function TourEditor({
           value={draft.difficulty}
           onChange={(v) => set("difficulty", v as TourDraft["difficulty"])}
           options={[
-            ["easy", ru.tourPage.difficulty.easy],
-            ["medium", ru.tourPage.difficulty.medium],
-            ["hard", ru.tourPage.difficulty.hard],
+            ["easy", dict.tourPage.difficulty.easy],
+            ["medium", dict.tourPage.difficulty.medium],
+            ["hard", dict.tourPage.difficulty.hard],
           ]}
         />
       </div>
@@ -815,7 +821,7 @@ export function TourEditor({
             >
               {save.isPending ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : null}
               <span className="truncate">
-                {t.wizard.next.replace("{step}", STEP_LABELS[nextStep].toLowerCase())}
+                {t.wizard.next.replace("{step}", t.wizard.steps[nextStep].toLowerCase())}
               </span>
               <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
@@ -948,7 +954,7 @@ export function TourEditor({
                 {t.wizard.stepOf
                   .replace("{i}", String(at + 1))
                   .replace("{n}", String(steps.length))
-                  .replace("{step}", STEP_LABELS[step])}
+                  .replace("{step}", t.wizard.steps[step])}
               </span>
               {savedText ? (
                 <span className="text-success" data-testid="wizard-saved">
@@ -1025,6 +1031,8 @@ export function TourEditor({
 }
 
 export function TourEditorHeader({ title }: { title: string }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   return (
     <div>
       <Link
@@ -1051,6 +1059,8 @@ function ContactFields({
   title: string;
   onChange: (value: string) => void;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const profile = useMyOrganizer().data;
   const fromProfile = profile?.public_whatsapp ?? null;
   return (
@@ -1133,6 +1143,9 @@ function NumberField({
  * as always, so they can undo an edit they do not agree with.
  */
 function ModerationEditsNotice({ tourId }: { tourId: string }) {
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const edits = useMyTourModerationEdits();
   const seen = useMarkModerationEditsSeen();
   const mine = (edits.data ?? []).filter((e) => e.tour_id === tourId);
@@ -1148,8 +1161,8 @@ function ModerationEditsNotice({ tourId }: { tourId: string }) {
         {mine.slice(0, 3).map((e) => (
           <li key={e.id}>
             {t.moderatorEdits.line
-              .replace("{date}", editDate.format(new Date(e.created_at)))
-              .replace("{fields}", editFieldNames(e.fields))}
+              .replace("{date}", formatDate(lang, new Date(e.created_at), EDIT_DATE))
+              .replace("{fields}", editFieldNames(e.fields, dict))}
             {e.note ? <> {t.moderatorEdits.note.replace("{note}", e.note)}</> : null}
           </li>
         ))}
@@ -1167,12 +1180,7 @@ function ModerationEditsNotice({ tourId }: { tourId: string }) {
   );
 }
 
-const editDate = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+const EDIT_DATE = { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" } as const;
 
 function SelectField({
   id,
@@ -1255,6 +1263,9 @@ function CategoriesPicker({
   onChange: (v: string[]) => void;
   error?: string | undefined;
 }) {
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const categories = useCategories();
   if (!categories.data?.length) return null;
   const several = value.length > 1;
@@ -1274,7 +1285,7 @@ function CategoriesPicker({
             selected={value.includes(c.id)}
             onClick={() => onChange(value.length === 1 && value[0] === c.id ? [] : [c.id])}
           >
-            {c.name_ru}
+            {refName(lang, c)}
           </Chip>
         ))}
       </div>
@@ -1294,6 +1305,9 @@ function LocationsPicker({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  const lang = useCabinetLang();
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const regions = useRegions();
   const locations = useLocations();
   const [region, setRegion] = useState("");
@@ -1301,6 +1315,10 @@ function LocationsPicker({
     () => new Map((locations.data ?? []).map((l) => [l.id, l])),
     [locations.data],
   );
+  const placeName = (id: string) => {
+    const l = byId.get(id);
+    return l ? refName(lang, l) : "…";
+  };
   const inRegion = (locations.data ?? []).filter((l) => l.region_id === region);
   const elsewhere = value.filter((id) => !region || byId.get(id)?.region_id !== region);
 
@@ -1315,7 +1333,7 @@ function LocationsPicker({
         <div className="flex flex-wrap gap-2">
           {elsewhere.map((id) => (
             <Chip key={id} selected onClick={() => onChange(toggle(value, id))}>
-              {byId.get(id)?.name_ru ?? "…"} ×
+              {placeName(id)} ×
             </Chip>
           ))}
         </div>
@@ -1330,7 +1348,7 @@ function LocationsPicker({
           <option value="">{t.pickRegion}</option>
           {(regions.data ?? []).map((r) => (
             <option key={r.id} value={r.id} className="text-foreground">
-              {r.name_ru}
+              {refName(lang, r)}
             </option>
           ))}
         </select>
@@ -1344,7 +1362,7 @@ function LocationsPicker({
               selected={value.includes(l.id)}
               onClick={() => onChange(toggle(value, l.id))}
             >
-              {l.name_ru}
+              {refName(lang, l)}
             </Chip>
           ))}
         </div>
@@ -1360,6 +1378,8 @@ function DaysEditor({
   value: TourDraft["days"];
   onChange: (v: TourDraft["days"]) => void;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const update = (i: number, patch: Partial<TourDraft["days"][number]>) =>
     onChange(value.map((d, j) => (j === i ? { ...d, ...patch } : d)));
   return (
@@ -1368,7 +1388,7 @@ function DaysEditor({
         <div key={i} className="flex flex-col gap-3 rounded-[12px] border border-border p-4">
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-semibold uppercase tracking-wide text-primary">
-              {ru.tourPage.day.replace("{n}", String(i + 1))}
+              {dict.tourPage.day.replace("{n}", String(i + 1))}
             </span>
             {value.length > 1 ? (
               <button
@@ -1422,6 +1442,8 @@ function PhotosEditor({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -1433,7 +1455,7 @@ function PhotosEditor({
     e.target.value = "";
     setError(null);
     const room = MAX_PHOTOS - latest.current.length;
-    const photo = ru.cabinet.account.profile.photo;
+    const photo = dict.cabinet.account.profile.photo;
     const badType = files.some((f) => !PHOTO_TYPES.includes(f.type));
     const tooBig = files.some((f) => PHOTO_TYPES.includes(f.type) && f.size > PHOTO_MAX_BYTES);
     const accepted = files.filter((f) => PHOTO_TYPES.includes(f.type) && f.size <= PHOTO_MAX_BYTES);
@@ -1447,7 +1469,7 @@ function PhotosEditor({
         onChange([...latest.current, url]);
         latest.current = [...latest.current, url];
       } catch {
-        setError(ru.auth.errors.generic);
+        setError(dict.auth.errors.generic);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -1576,6 +1598,8 @@ export function TourQualityCheck({
   abroad: boolean;
   moderator?: boolean;
 }) {
+  const dict = useCabinetT();
+  const t = dict.tourEditor;
   const q = t.quality;
   const hints = tourQuality(draft, { abroad });
   return (
