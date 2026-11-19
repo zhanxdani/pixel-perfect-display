@@ -24,7 +24,8 @@ import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
-import { useRegions } from "@/lib/organizer";
+import { useMyOrganizer, useRegions } from "@/lib/organizer";
+import { formatWa, waDigits } from "@/lib/contactLinks";
 import {
   MAX_PHOTOS,
   editFieldNames,
@@ -94,6 +95,10 @@ export function TourEditor({
   const worldId = categories.data?.find(isWorldCategory)?.id;
   const isWorld = !!worldId && draft.category_ids.includes(worldId);
   const [errors, setErrors] = useState<Errors>({});
+  // «Написать в WhatsApp» (docs/whatsapp-button.md): saved by set_tour_whatsapp, when changed.
+  const [whatsapp, setWhatsapp] = useState(tour?.whatsapp ? formatWa(tour.whatsapp) : "");
+  const [whatsappError, setWhatsappError] = useState<string | undefined>();
+  const [savedWhatsapp, setSavedWhatsapp] = useState<string | null>(tour?.whatsapp ?? null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(
     initialError ? { tone: "error", text: initialError } : null,
   );
@@ -147,10 +152,23 @@ export function TourEditor({
       setNotice({ tone: "error", text: Object.values(e)[0]! });
       return null;
     }
+    const wa = whatsapp.trim() ? waDigits(whatsapp) : null;
+    if (whatsapp.trim() && !wa) {
+      setWhatsappError(t.whatsapp.invalid);
+      setNotice({ tone: "error", text: t.whatsapp.invalid });
+      return null;
+    }
     try {
       // Until the tour types load, «Куда едем» is left as it was saved.
       const world = categories.data ? isWorld : null;
-      const id = await save.mutateAsync({ id: tour?.id ?? null, draft, world });
+      const id = await save.mutateAsync({
+        id: tour?.id ?? null,
+        draft,
+        world,
+        ...(wa === savedWhatsapp ? {} : { whatsapp: wa ?? "" }),
+      });
+      setSavedWhatsapp(wa);
+      if (wa) setWhatsapp(formatWa(wa));
       return id;
     } catch (err) {
       setNotice({ tone: "error", text: tourErrorMessage(err) });
@@ -468,6 +486,20 @@ export function TourEditor({
         </div>
       </Section>
 
+      {moderator ? null : (
+        <Section title={t.sections.contact}>
+          <ContactFields
+            value={whatsapp}
+            error={whatsappError}
+            title={draft.title.trim()}
+            onChange={(v) => {
+              setWhatsapp(v);
+              setWhatsappError(undefined);
+            }}
+          />
+        </Section>
+      )}
+
       {/* Hints before the submit (src/lib/tourQuality.ts): never a block. */}
       <TourQualityCheck draft={draft} abroad={isWorld} moderator={moderator} />
 
@@ -549,6 +581,54 @@ export function TourEditorHeader({ title }: { title: string }) {
       </Link>
       <h1 className="h2-display mt-3 text-foreground">{title}</h1>
     </div>
+  );
+}
+
+/** «Связь с туристами»: this tour's WhatsApp, or the profile's public number when empty. */
+function ContactFields({
+  value,
+  error,
+  title,
+  onChange,
+}: {
+  value: string;
+  error: string | undefined;
+  title: string;
+  onChange: (value: string) => void;
+}) {
+  const profile = useMyOrganizer().data;
+  const fromProfile = profile?.public_whatsapp ?? null;
+  return (
+    <>
+      <Field
+        id="tr-whatsapp"
+        label={t.whatsapp.label}
+        error={error}
+        hint={
+          fromProfile
+            ? t.whatsapp.fromProfile.replace("{number}", formatWa(fromProfile))
+            : t.whatsapp.none
+        }
+      >
+        <TextInput
+          id="tr-whatsapp"
+          type="tel"
+          inputMode="tel"
+          placeholder={fromProfile ? formatWa(fromProfile) : t.whatsapp.placeholder}
+          value={value}
+          maxLength={24}
+          onChange={(e) => onChange(e.target.value)}
+          aria-invalid={!!error}
+          data-testid="tour-whatsapp"
+        />
+      </Field>
+      <p className="text-[14px] text-muted-foreground">
+        {t.whatsapp.hint.replace("{title}", title || "…")}{" "}
+        <Link to="/organizer/profile" className="font-semibold text-primary hover:underline">
+          {t.whatsapp.profileLink}
+        </Link>
+      </p>
+    </>
   );
 }
 

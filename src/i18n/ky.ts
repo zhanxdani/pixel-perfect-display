@@ -1427,6 +1427,8 @@ export const ky: Dict = {
     originalNote: "Түп нускасы көрсөтүлдү ({lang})",
     organizer: "Уюштуруучу",
     organizerLink: "Уюштуруучунун бардык турлары",
+    whatsapp: "WhatsApp аркылуу жазуу",
+    whatsappMessage: "Саламатсызбы! Tourricon'дон «{title}» туру боюнча жазып жатам: {url}",
   },
   // Adverbs: «Пикир орусча жазылган», «Түп нускасы көрсөтүлдү (орусча)».
   langNames: { ru: "орусча", en: "англисче", ky: "кыргызча" },
@@ -1441,6 +1443,11 @@ export const ky: Dict = {
     since: "Tourricon'го катталган: {date}",
     notFound: "Уюштуруучу табылган жок",
     notFoundText: "Профиль өчүрүлгөн же шилтеме эскирген болушу мүмкүн.",
+    whatsapp: "WhatsApp аркылуу жазуу",
+    whatsappMessage: "Саламатсызбы! Tourricon'дон жазып жатам: {url}",
+    links: "Соцтармактар жана сайт",
+    share: "Бөлүшүү",
+    shareCopied: "Шилтеме көчүрүлдү",
   },
   /** Trips abroad on the site: card, tour page, catalog, home (docs/world-tours.md). */
   world: {

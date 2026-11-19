@@ -18,6 +18,11 @@ export type OrganizerProfileInput = Pick<
   | "phone"
   | "whatsapp"
   | "telegram"
+  | "whatsapp_public"
+  | "instagram"
+  | "tiktok"
+  | "facebook"
+  | "website"
 >;
 export type TourStatus = "draft" | "pending_review" | "published" | "rejected" | "hidden";
 export type OrganizerTour = {
@@ -189,6 +194,18 @@ export function useSaveOrganizerProfile() {
         ...(values.telegram ? { telegram: values.telegram } : {}),
       });
       if (error) throw error;
+      // become_organizer() takes the basics; the links and the WhatsApp button follow.
+      const { error: linksError } = await supabase
+        .from("organizer_profiles")
+        .update({
+          whatsapp_public: values.whatsapp_public,
+          instagram: values.instagram,
+          tiktok: values.tiktok,
+          facebook: values.facebook,
+          website: values.website,
+        })
+        .eq("user_id", uid);
+      if (linksError) throw linksError;
       await refreshProfile();
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.all(uid) }),
@@ -237,6 +254,27 @@ export function logoPathFromUrl(url: string | null): string | undefined {
 
 export function formatPrice(kgs: number) {
   return new Intl.NumberFormat("ru-RU").format(kgs);
+}
+
+/**
+ * Clicks on «Написать в WhatsApp» per tour (my_tour_whatsapp_stats,
+ * docs/whatsapp-button.md): last 30 days and in all. Empty when the function
+ * is not there yet — the list shows no counter then.
+ */
+export function useMyWhatsappStats() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: ["organizer", uid, "whatsapp-stats"],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await untypedSupabase.rpc("my_tour_whatsapp_stats");
+      const rows = error
+        ? []
+        : ((data ?? []) as { tour_id: string; last_30: number; total: number }[]);
+      return new Map(rows.map((r) => [r.tour_id, r]));
+    },
+  });
 }
 
 /* ---------------- Public organizer page ---------------- */

@@ -3,6 +3,7 @@ import type { AboutPageData } from "@/lib/about";
 import { youtubeId } from "@/lib/esim";
 import { tutorialText, type TutorialVideo } from "@/lib/tutorials";
 import { absolute } from "@/lib/seo";
+import { instagramUrl, tiktokUrl } from "@/lib/contactLinks";
 
 /*
  * Structured data (JSON-LD, schema.org) for search engines (docs/seo.md,
@@ -358,6 +359,11 @@ export type JsonLdOrganizer = {
   logo_url: string | null;
   city: string | null;
   region_name: string | null;
+  /** Their pages elsewhere (docs/whatsapp-button.md): sameAs. */
+  instagram?: string | null | undefined;
+  tiktok?: string | null | undefined;
+  facebook?: string | null | undefined;
+  website?: string | null | undefined;
 };
 
 /** An organizer: a TravelAgency with its rating (when shown) and its tours as offers. */
@@ -368,6 +374,12 @@ export function organizerNode(
   tours: readonly { slug: string; title: string; price_kgs: number }[],
 ): JsonLdNode {
   const pageUrl = url(lang, `/organizers/${o.slug}`);
+  const sameAs = [
+    o.instagram ? instagramUrl(o.instagram) : null,
+    o.tiktok ? tiktokUrl(o.tiktok) : null,
+    o.facebook ?? null,
+    o.website ?? null,
+  ].filter((l): l is string => !!l);
   return {
     "@type": "TravelAgency",
     "@id": `${pageUrl}#organization`,
@@ -375,6 +387,7 @@ export function organizerNode(
     url: pageUrl,
     description: o.description,
     ...(o.logo_url ? { logo: absolute(o.logo_url), image: absolute(o.logo_url) } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
     address: {
       "@type": "PostalAddress",
       addressCountry: "KG",

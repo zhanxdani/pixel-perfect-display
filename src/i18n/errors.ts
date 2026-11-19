@@ -78,6 +78,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   tour_no_locations: "Add at least one place or country.",
   tour_one_category: "Choose one kind of tour: a tour can have only one.",
   tour_invalid_world: "Check «Where to»: countries, cities, nights and the package.",
+  tour_invalid_whatsapp: "Check the WhatsApp number.",
   tour_hide_not_allowed: "Only a published tour can be hidden.",
   tour_show_not_allowed: "This tour cannot be shown without review.",
   tour_not_pending: "This tour is not waiting for review.",
@@ -288,6 +289,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   moderator_only: "Модераторлор жана администраторлор үчүн гана.",
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
+  tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",
   moderator_target_forbidden:
     "Модератор администратордун же башка модератордун абалын өзгөртө албайт.",

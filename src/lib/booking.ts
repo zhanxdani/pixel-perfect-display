@@ -25,6 +25,8 @@ export type PublicTour = {
   cover_url: string | null;
   photos: string[];
   organizer: { id: string; display_name: string; slug: string; logo_url: string | null } | null;
+  /** «Написать в WhatsApp» (docs/whatsapp-button.md): digits with the country code; null — no button. */
+  whatsapp?: string | null;
   format: string;
   min_participants: number | null;
   difficulty: string;
@@ -132,7 +134,7 @@ export async function fetchPublicTour(
   let query = supabase
     .from("tours")
     .select(
-      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, organizer_profiles(id, display_name, slug, logo_url), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru, regions(id, name_ru))), tour_categories(categories(id, name_ru, slug))",
+      "id, slug, title, short_description, description, price_kgs, min_participants, max_participants, duration_hours, status, format, difficulty, min_age, start_point, end_point, requirements, included, not_included, what_to_bring, whatsapp, organizer_profiles(id, display_name, slug, logo_url, public_whatsapp), tour_media(url, is_cover, sort_order), tour_days(day_number, title, description), tour_locations(locations(name_ru, regions(id, name_ru))), tour_categories(categories(id, name_ru, slug))",
     );
   query = "slug" in match ? query.eq("slug", match.slug) : query.eq("id", match.id);
   if (!includeDeleted) query = query.is("deleted_at", null);
@@ -159,7 +161,16 @@ export async function fetchPublicTour(
     status: data.status,
     cover_url: media[0]?.url ?? null,
     photos: media.map((m) => m.url),
-    organizer: data.organizer_profiles ?? null,
+    organizer: data.organizer_profiles
+      ? {
+          id: data.organizer_profiles.id,
+          display_name: data.organizer_profiles.display_name,
+          slug: data.organizer_profiles.slug,
+          logo_url: data.organizer_profiles.logo_url,
+        }
+      : null,
+    // The tour's own number, else the one the organizer shows on the profile.
+    whatsapp: data.whatsapp ?? data.organizer_profiles?.public_whatsapp ?? null,
     format: data.format,
     min_participants: data.min_participants,
     difficulty: data.difficulty,
@@ -227,6 +238,7 @@ export async function fetchTourPage(slug: string, lang: SiteLang): Promise<Publi
       slug: page.organizer.slug,
       logo_url: page.organizer.logo_url,
     },
+    whatsapp: t.whatsapp ?? null,
     format: t.format,
     min_participants: t.min_participants,
     difficulty: t.difficulty,

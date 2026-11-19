@@ -2008,6 +2008,12 @@ export type Database = {
           updated_at: string
           user_id: string
           whatsapp: string | null
+          facebook: string | null
+          instagram: string | null
+          tiktok: string | null
+          website: string | null
+          whatsapp_public: boolean
+          public_whatsapp: string | null
         }
         Insert: {
           average_rating?: number
@@ -2035,6 +2041,12 @@ export type Database = {
           updated_at?: string
           user_id: string
           whatsapp?: string | null
+          facebook?: string | null
+          instagram?: string | null
+          tiktok?: string | null
+          website?: string | null
+          whatsapp_public?: boolean
+          public_whatsapp?: string | null
         }
         Update: {
           average_rating?: number
@@ -2062,6 +2074,12 @@ export type Database = {
           updated_at?: string
           user_id?: string
           whatsapp?: string | null
+          facebook?: string | null
+          instagram?: string | null
+          tiktok?: string | null
+          website?: string | null
+          whatsapp_public?: boolean
+          public_whatsapp?: string | null
         }
         Relationships: [
           {
@@ -3266,18 +3284,21 @@ export type Database = {
           day: string
           tour_id: string
           views: number
+          whatsapp: number
         }
         Insert: {
           clicks?: number
           day: string
           tour_id: string
           views?: number
+          whatsapp?: number
         }
         Update: {
           clicks?: number
           day?: string
           tour_id?: string
           views?: number
+          whatsapp?: number
         }
         Relationships: [
           {
@@ -3713,6 +3734,7 @@ export type Database = {
           total_reviews: number
           updated_at: string
           what_to_bring: string[]
+          whatsapp: string | null
         }
         Insert: {
           admin_hidden_reason?: string | null
@@ -3762,6 +3784,7 @@ export type Database = {
           total_reviews?: number
           updated_at?: string
           what_to_bring?: string[]
+          whatsapp?: string | null
         }
         Update: {
           admin_hidden_reason?: string | null
@@ -3811,6 +3834,7 @@ export type Database = {
           total_reviews?: number
           updated_at?: string
           what_to_bring?: string[]
+          whatsapp?: string | null
         }
         Relationships: [
           {
@@ -5457,6 +5481,12 @@ export type Database = {
           updated_at: string
           user_id: string
           whatsapp: string | null
+          facebook: string | null
+          instagram: string | null
+          tiktok: string | null
+          website: string | null
+          whatsapp_public: boolean
+          public_whatsapp: string | null
         }[]
         SetofOptions: {
           from: "*"

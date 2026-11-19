@@ -1,6 +1,18 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Building2, Languages, MapPin, Star, UserRound } from "lucide-react";
+import {
+  Building2,
+  Facebook,
+  Globe,
+  Instagram,
+  Languages,
+  MapPin,
+  Music2,
+  Share2,
+  Star,
+  UserRound,
+} from "lucide-react";
+import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { CardGridSkeleton, ListSkeleton } from "@/components/Skeletons";
 import { Stars } from "@/components/organizer/ReviewCard";
@@ -10,6 +22,10 @@ import { trackTourCardClick } from "@/lib/analytics";
 import type { OrganizerPage } from "@/types/i18n";
 import { PageBreadcrumbs } from "@/components/PageBreadcrumbs";
 import { keepWords } from "@/lib/typography";
+import { WhatsAppButton } from "@/components/tours/WhatsAppButton";
+import { instagramUrl, siteLabel, tiktokUrl } from "@/lib/contactLinks";
+import { absolute } from "@/lib/seo";
+import { localePath } from "@/i18n";
 
 const REVIEW_UNIT = {
   ru: ["отзыв", "отзыва", "отзывов"],
@@ -121,6 +137,7 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
               {t.tourPage.originalNote.replace("{lang}", t.langNames[o.original_language])}
             </p>
           ) : null}
+          <OrganizerContacts organizer={o} />
         </div>
       </header>
 
@@ -203,6 +220,75 @@ export function OrganizerPageView({ page }: { page: UseQueryResult<OrganizerPage
             ))}
           </ul>
         </section>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * What the organizer shows everyone (docs/whatsapp-button.md): «Написать в
+ * WhatsApp», «Поделиться» and the links to Instagram, TikTok, Facebook, the site.
+ */
+function OrganizerContacts({ organizer: o }: { organizer: OrganizerPage["organizer"] }) {
+  const lang = useLang();
+  const op = useT().organizerPage;
+  const url = absolute(localePath(lang, `/organizers/${o.slug}`));
+  const links = [
+    o.instagram
+      ? { href: instagramUrl(o.instagram), icon: Instagram, label: `@${o.instagram}` }
+      : null,
+    o.tiktok ? { href: tiktokUrl(o.tiktok), icon: Music2, label: `TikTok @${o.tiktok}` } : null,
+    o.facebook ? { href: o.facebook, icon: Facebook, label: "Facebook" } : null,
+    o.website ? { href: o.website, icon: Globe, label: siteLabel(o.website) } : null,
+  ].filter((l) => l !== null);
+
+  const share = async () => {
+    const nav = navigator as Navigator & { share?: (d: ShareData) => Promise<void> };
+    if (nav.share) {
+      await nav.share({ title: o.display_name, url }).catch(() => undefined);
+      return;
+    }
+    await navigator.clipboard?.writeText(url).then(
+      () => toast.success(op.shareCopied),
+      () => undefined,
+    );
+  };
+
+  return (
+    <div className="mt-5 flex flex-col gap-4">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {o.whatsapp ? (
+          <WhatsAppButton
+            digits={o.whatsapp}
+            message={op.whatsappMessage.replace("{url}", url)}
+            className="sm:w-auto"
+          />
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void share()}
+          className="press inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground hover:bg-secondary active:bg-secondary sm:w-auto"
+        >
+          <Share2 className="h-5 w-5 text-primary" aria-hidden />
+          {op.share}
+        </button>
+      </div>
+      {links.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label={op.links} data-testid="organizer-links">
+          {links.map(({ href, icon: Icon, label }) => (
+            <li key={href}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-[14px] font-semibold text-primary hover:bg-secondary/80"
+              >
+                <Icon className="h-4 w-4" aria-hidden />
+                <span className="max-w-[220px] truncate">{label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );

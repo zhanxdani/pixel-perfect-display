@@ -250,6 +250,8 @@ export type EditableTour = TourDraft & {
   original_language: Lang;
   rejection_reason: string | null;
   admin_hidden_reason: string | null;
+  /** «Написать в WhatsApp»: this tour's own number (digits); null — the profile's public one. */
+  whatsapp: string | null;
 };
 
 export const emptyDraft: TourDraft = {
@@ -315,6 +317,7 @@ export function useEditableTour(tourId: string | undefined) {
           : "ru") as Lang,
         rejection_reason: t.rejection_reason,
         admin_hidden_reason: t.admin_hidden_reason ?? null,
+        whatsapp: t.whatsapp ?? null,
         title: t.title,
         short_description: t.short_description ?? "",
         description: t.description ?? "",
@@ -384,11 +387,14 @@ export function useSaveTour() {
       id,
       draft,
       world = null,
+      whatsapp,
     }: {
       id: string | null;
       draft: TourDraft;
       /** The tour is «Вокруг света»; null — not known yet (see draftToPayload). */
       world?: boolean | null;
+      /** The tour's WhatsApp as typed ("" clears it); undefined — left as it is. */
+      whatsapp?: string | undefined;
     }) => {
       const { data, error } = await supabase.rpc("save_tour", {
         // null creates a new tour; the generated type says string.
@@ -396,6 +402,14 @@ export function useSaveTour() {
         _data: draftToPayload(draft, world),
       });
       if (error) throw error;
+      // Not moderated: the organizer's own contact (set_tour_whatsapp, docs/whatsapp-button.md).
+      if (whatsapp !== undefined && data) {
+        const { error: waError } = await untypedSupabase.rpc("set_tour_whatsapp", {
+          _tour_id: data,
+          _whatsapp: whatsapp,
+        });
+        if (waError) throw waError;
+      }
       return data;
     },
     onSettled: () => {
