@@ -12,6 +12,7 @@ import {
   type ShopItemPayload,
   type ShopItemStatus,
   type ShopRequestStatus,
+  type ShopReview,
   type ShopSellerKind,
 } from "@/lib/shop";
 import { kickTelegramNotifications } from "@/lib/telegram";
@@ -324,6 +325,35 @@ export function useSellerSaveProfile() {
       });
       await removeShopMedia(out.removed ?? []);
     },
+    onSettled: invalidate,
+  });
+}
+
+/* ---------------- Reviews ---------------- */
+
+export type SellerReviews = {
+  rating_avg: number;
+  rating_count: number;
+  /** The shop's reviews that are on the site; `reported`: this account has reported it. */
+  reviews: (ShopReview & { reported: boolean })[];
+};
+
+export function useSellerReviews(enabled = true) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: [...keys.cabinet(uid), "reviews"] as const,
+    enabled: !!uid && enabled,
+    queryFn: () => rpc<SellerReviews>("seller_shop_reviews"),
+  });
+}
+
+/** The shop answers a review: once. */
+export function useSellerReplyReview() {
+  const invalidate = useInvalidateCabinet();
+  return useMutation({
+    mutationFn: (input: { id: string; reply: string }) =>
+      rpc<null>("seller_reply_shop_review", { p_id: input.id, p_reply: input.reply }),
     onSettled: invalidate,
   });
 }

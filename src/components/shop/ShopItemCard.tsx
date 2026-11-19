@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { shopIcon } from "@/components/shop/shopIcons";
+import { ShopRating } from "@/components/shop/ShopReviews";
 import { routeTo, useLang, useT } from "@/i18n";
 import { shopPriceLabel, type ShopCard, type ShopMode } from "@/lib/shop";
 import { cn } from "@/lib/utils";
@@ -102,11 +103,19 @@ export function ShopItemCard({
         <p className="mt-1.5 text-[16px] font-bold text-foreground sm:text-[17px]">
           {shopPriceLabel(lang, item, mode)}
         </p>
-        {/* «Перевал · @pereval_kg · Бишкек»: the shop, its account's nickname, its city. */}
+        {/* «Перевал · @pereval_kg», then the shop's rating and its city: «★ 4,8 (12) · Бишкек». */}
         <p className="mt-auto truncate pt-2 text-[13px] text-muted-foreground">
-          {[item.seller_name, item.seller_username ? `@${item.seller_username}` : null, item.city]
+          {[item.seller_name, item.seller_username ? `@${item.seller_username}` : null]
             .filter(Boolean)
             .join(" · ")}
+        </p>
+        <p className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-muted-foreground">
+          <ShopRating
+            rating={item.seller_rating}
+            reviews={item.seller_reviews}
+            className="shrink-0"
+          />
+          {item.city ? <span className="truncate">· {item.city}</span> : null}
         </p>
       </div>
     </Link>

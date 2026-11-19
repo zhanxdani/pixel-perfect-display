@@ -6,6 +6,7 @@
 // The shop mode (docs/shop.md, «Режим магазина»): the result of «Стать
 // продавцом» goes to the applicant in the language of the form, the result of
 // a thing's moderation — to the shop's account, in Russian like its cabinet.
+// «Новый отзыв» (docs/shop.md, «Рейтинг и отзывы») goes to the shop too.
 
 import {
   appButton,
@@ -23,6 +24,7 @@ export const SHOP_KINDS = [
   "shop_request_status",
   "shop_application_result",
   "shop_item_reviewed",
+  "shop_review_new",
 ] as const;
 type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -65,6 +67,9 @@ export type ShopJob = {
     /** shop_item_reviewed: a new thing or the changes (`edit`) of a published one. */
     edit?: boolean;
     item_slug?: string | null;
+    /** shop_review_new: the stars (1–5) and the text, if there is one. */
+    rating?: number;
+    text?: string | null;
   };
 };
 
@@ -298,6 +303,27 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
       reply_markup: {
         inline_keyboard: [
           [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
+        ],
+      },
+    };
+  }
+
+  if (job.kind === "shop_review_new") {
+    const stars = Math.min(Math.max(Math.round(Number(d.rating ?? 0)), 1), 5);
+    // A long review is cut: the whole of it is in the cabinet.
+    const body = (d.text ?? "").length > 600 ? `${(d.text ?? "").slice(0, 600)}…` : (d.text ?? "");
+    return {
+      text: [
+        "⭐ <b>Новый отзыв о магазине</b>",
+        `${"★".repeat(stars)}${"☆".repeat(5 - stars)} · «${e(d.item_title)}»`,
+        body ? e(body) : null,
+        "Ответить на отзыв можно один раз.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [pageButton(job, "Открыть отзывы", `${base(job.site_url)}/shop-cabinet?tab=reviews`)],
         ],
       },
     };

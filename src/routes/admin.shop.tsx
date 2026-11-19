@@ -17,6 +17,7 @@ import {
   ApplicationsTab,
   ItemStatusTag,
   ModerationTab,
+  ReviewReportsTab,
 } from "@/components/admin/shop/ShopModeration";
 import {
   ShopRequestNoteDialog,
@@ -56,6 +57,7 @@ import {
   type AdminShopOverview,
   type AdminShopSeller,
   type ShopApplicationStatus,
+  type ShopReportStatus,
   type ShopRequestStatus,
 } from "@/lib/shop";
 import { cn } from "@/lib/utils";
@@ -72,17 +74,29 @@ const t = ru.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
-const TABS = ["requests", "applications", "moderation", "items", "sellers", "categories"] as const;
+const TABS = [
+  "requests",
+  "applications",
+  "moderation",
+  "reviews",
+  "items",
+  "sellers",
+  "categories",
+] as const;
 type Tab = (typeof TABS)[number];
 const STATUSES = ["new", "accepted", "done", "rejected", "cancelled"] as const;
 type StatusFilter = ShopRequestStatus | "all";
 const APPLICATION_STATUSES = ["new", "approved", "rejected", "all"] as const;
 type ApplicationFilter = ShopApplicationStatus | "all";
+const REPORT_STATUSES = ["new", "resolved", "dismissed", "all"] as const;
+type ReportFilter = ShopReportStatus | "all";
 type Search = {
   tab?: Exclude<Tab, "requests">;
   status?: StatusFilter;
   /** «Продавцы: заявки»: which ones. */
   applications?: Exclude<ApplicationFilter, "new">;
+  /** «Отзывы»: which reports. */
+  reports?: Exclude<ReportFilter, "new">;
 };
 
 export const Route = createFileRoute("/admin/shop")({
@@ -97,6 +111,9 @@ export const Route = createFileRoute("/admin/shop")({
     ...(APPLICATION_STATUSES.includes(s["applications"] as ApplicationFilter) &&
     s["applications"] !== "new"
       ? { applications: s["applications"] as Exclude<ApplicationFilter, "new"> }
+      : {}),
+    ...(REPORT_STATUSES.includes(s["reports"] as ReportFilter) && s["reports"] !== "new"
+      ? { reports: s["reports"] as Exclude<ReportFilter, "new"> }
       : {}),
   }),
   component: ShopAdminPage,
@@ -141,6 +158,7 @@ function ShopAdminPage() {
           { value: "requests", label: t.tabs.requests, count: data?.new_requests },
           { value: "applications", label: t.tabs.applications, count: data?.new_applications },
           { value: "moderation", label: t.tabs.moderation, count: data?.pending_items },
+          { value: "reviews", label: t.tabs.reviews, count: data?.new_reports },
           { value: "items", label: t.tabs.items, count: data?.items.length },
           { value: "sellers", label: t.tabs.sellers, count: data?.sellers.length },
           { value: "categories", label: t.tabs.categories },
@@ -169,6 +187,16 @@ function ShopAdminPage() {
         />
       ) : tab === "moderation" ? (
         <ModerationTab />
+      ) : tab === "reviews" ? (
+        <ReviewReportsTab
+          status={search.reports ?? "new"}
+          onStatus={(status) =>
+            void navigate({
+              search: status === "new" ? { tab: "reviews" } : { tab: "reviews", reports: status },
+              replace: true,
+            })
+          }
+        />
       ) : shop.isPending ? (
         <TableSkeleton />
       ) : shop.isError ? (

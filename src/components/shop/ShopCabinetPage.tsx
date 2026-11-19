@@ -1,5 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, EyeOff, ImagePlus, Loader2, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  EyeOff,
+  ImagePlus,
+  Loader2,
+  MessageSquareReply,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -20,6 +30,12 @@ import {
 import { FormAlert } from "@/components/auth/AuthForm";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import {
+  ShopRating,
+  ShopReportButton,
+  ShopReportDialog,
+  ShopReviewCard,
+} from "@/components/shop/ShopReviews";
 import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
 import {
   AlertDialog,
@@ -35,6 +51,7 @@ import ru from "@/i18n/ru";
 import { errorText } from "@/lib/errors";
 import {
   removeShopMedia,
+  SHOP_REPLY_MAX,
   ShopFileError,
   uploadShopPhoto,
   type ShopRequestStatus,
@@ -43,7 +60,9 @@ import {
   sellerProfilePayload,
   useMyShopState,
   useSellerDeleteItem,
+  useSellerReplyReview,
   useSellerRequests,
+  useSellerReviews,
   useSellerSaveProfile,
   useSellerSetItemActive,
   useSellerShop,
@@ -67,7 +86,7 @@ const t = ru.shopCabinet;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
-export const SHOP_CABINET_TABS = ["items", "requests", "profile", "stats"] as const;
+export const SHOP_CABINET_TABS = ["items", "requests", "reviews", "profile", "stats"] as const;
 export type ShopCabinetTab = (typeof SHOP_CABINET_TABS)[number];
 export type ShopCabinetStatus = ShopRequestStatus | "all";
 
@@ -168,6 +187,7 @@ export function ShopCabinetPage({
           items={[
             { value: "items", label: t.tabs.items, count: data.items.length },
             { value: "requests", label: t.tabs.requests, count: data.new_requests },
+            { value: "reviews", label: t.tabs.reviews },
             { value: "profile", label: t.tabs.profile },
             { value: "stats", label: t.tabs.stats },
           ]}
@@ -178,6 +198,8 @@ export function ShopCabinetPage({
         <ItemsTab data={data} onNeedTelegram={() => setTelegram("saved")} />
       ) : tab === "requests" ? (
         <RequestsTab status={status} onStatus={onStatus} />
+      ) : tab === "reviews" ? (
+        <ReviewsTab active={s.is_active} />
       ) : tab === "profile" ? (
         <ProfileTab key={s.id} seller={s} />
       ) : (
@@ -469,6 +491,124 @@ function RequestsTab({
       )}
       <ShopRequestNoteDialog own action={action} onClose={() => setAction(null)} />
     </div>
+  );
+}
+
+/* ---------------- Reviews ---------------- */
+
+/** The shop's reviews: its rating, an answer to each (once), a report to the staff. */
+function ReviewsTab({ active }: { active: boolean }) {
+  const r = t.reviews;
+  const list = useSellerReviews();
+  const [replying, setReplying] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
+  if (list.isPending) return <LoadingBlock />;
+  if (list.isError) return <ErrorBlock onRetry={() => void list.refetch()} />;
+  const data = list.data;
+  return (
+    <div>
+      <p className="mb-4 flex flex-wrap items-center gap-x-3 text-[16px] text-muted-foreground">
+        <ShopRating rating={data.rating_avg} reviews={data.rating_count} words />
+      </p>
+      {data.reviews.length === 0 ? (
+        <p className={dashed}>{r.empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {data.reviews.map((x) => (
+            <li key={x.id}>
+              <ShopReviewCard
+                review={x}
+                action={
+                  <ShopReportButton reported={x.reported} onClick={() => setReporting(x.id)} />
+                }
+              >
+                {x.reply ? null : replying === x.id ? (
+                  <ReplyForm id={x.id} onDone={() => setReplying(null)} />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!active}
+                    onClick={() => setReplying(x.id)}
+                    className={cn(rowButton, "mt-3 text-primary hover:bg-secondary")}
+                  >
+                    <MessageSquareReply className="h-3.5 w-3.5" />
+                    {r.replyAction}
+                  </button>
+                )}
+              </ShopReviewCard>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ShopReportDialog reviewId={reporting} onClose={() => setReporting(null)} />
+    </div>
+  );
+}
+
+function ReplyForm({ id, onDone }: { id: string; onDone: () => void }) {
+  const r = t.reviews;
+  const reply = useSellerReplyReview();
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!text.trim()) return setError(r.replyRequired);
+    reply.mutate(
+      { id, reply: text.trim() },
+      {
+        onSuccess: () => {
+          toast.success(r.replied);
+          onDone();
+        },
+        onError: (err) => setError(message(err)),
+      },
+    );
+  };
+  return (
+    <form onSubmit={onSubmit} noValidate className="mt-3 flex flex-col gap-2">
+      <label htmlFor={`reply-${id}`} className="sr-only">
+        {r.replyAction}
+      </label>
+      <textarea
+        id={`reply-${id}`}
+        rows={3}
+        maxLength={SHOP_REPLY_MAX}
+        autoFocus
+        value={text}
+        placeholder={r.replyPlaceholder}
+        onChange={(e) => setText(e.target.value)}
+        className={cn(dialogField, "resize-y")}
+      />
+      <span className="flex justify-between gap-3 text-[13px] text-muted-foreground">
+        <span>{r.replyHint.replace("{max}", String(SHOP_REPLY_MAX))}</span>
+        <span>
+          {text.trim().length} / {SHOP_REPLY_MAX}
+        </span>
+      </span>
+      {error ? (
+        <p role="alert" className="text-[13px] text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <span className="flex flex-wrap gap-2">
+        <button type="submit" disabled={reply.isPending} className={primary}>
+          {reply.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {r.replySubmit}
+        </button>
+        <button
+          type="button"
+          onClick={onDone}
+          disabled={reply.isPending}
+          className={cn(
+            dialogButton,
+            "border border-border bg-card text-foreground hover:bg-secondary",
+          )}
+        >
+          {ru.admin.shop.cancel}
+        </button>
+      </span>
+    </form>
   );
 }
 

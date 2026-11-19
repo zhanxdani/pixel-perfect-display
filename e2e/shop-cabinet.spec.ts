@@ -450,7 +450,8 @@ test.describe("desktop 1440", () => {
     await open(page, "/shop");
     const cards = page.getByTestId("shop-card");
     await expect(cards).toHaveCount(1);
-    await expect(cards).toContainText("Перевал · @pereval_kg · Бишкек");
+    await expect(cards).toContainText("Перевал · @pereval_kg");
+    await expect(cards).toContainText("· Бишкек");
     await cards.click();
     await expect(page.getByTestId("shop-item-title")).toHaveText("Спальник −10°");
     await expect(

@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { Backpack, Clock, Loader2, MapPin, Package } from "lucide-react";
+import { Backpack, Clock, Loader2, MapPin, Package, Pencil, Star } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock } from "@/components/LoadingBlock";
+import { Stars } from "@/components/organizer/ReviewCard";
+import { ShopReviewDialog } from "@/components/shop/ShopReviews";
 import { ListSkeleton } from "@/components/Skeletons";
 import {
   AlertDialog,
@@ -53,7 +55,9 @@ export function ShopStatusBadge({ status }: { status: ShopRequestStatus }) {
 /**
  * «Мои заявки» → «Снаряжение» (docs/shop.md): the traveller's requests to the
  * shops with their status, where to pick the thing up and the shop's
- * WhatsApp. A request the shop has not answered yet can be taken back.
+ * WhatsApp. A request the shop has not answered yet can be taken back. Once
+ * the thing is handed over, the traveller rates the shop («Оставить отзыв»,
+ * 60 days) and may change the review for a week.
  */
 export function ShopRequests() {
   const lang = useLang();
@@ -101,6 +105,8 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
   const lang = useLang();
   const t = useT().shop;
   const n = (v: number) => formatNumberIn(lang, v);
+  const [reviewing, setReviewing] = useState(false);
+  const review = r.review ?? null;
   const facts = [
     r.mode === "rent" && r.date_from && r.date_to
       ? t.my.rent
@@ -174,6 +180,44 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
         </p>
       ) : null}
 
+      {review ? (
+        <div
+          data-testid="shop-my-review"
+          className="mt-4 rounded-[12px] border border-border px-4 py-3"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {t.reviews.yours}
+            </span>
+            <Stars value={review.rating} />
+            {review.status === "hidden" ? (
+              <span className="text-[13px] font-semibold text-destructive">{t.reviews.hidden}</span>
+            ) : null}
+            {review.can_edit ? (
+              <button
+                type="button"
+                onClick={() => setReviewing(true)}
+                className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[14px] font-semibold text-primary hover:bg-secondary"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                {t.reviews.edit}
+              </button>
+            ) : null}
+          </div>
+          {review.text ? (
+            <p className="mt-2 wrap-anywhere whitespace-pre-line text-[15px] text-foreground">
+              {review.text}
+            </p>
+          ) : null}
+          {review.reply ? (
+            <p className="mt-2 rounded-[10px] bg-secondary px-3 py-2 text-[14px] text-foreground">
+              <span className="font-semibold text-primary">{t.reviews.reply}: </span>
+              {review.reply}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-4 border-t border-border pt-4">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">
           {t.my.pickup}
@@ -222,11 +266,33 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
               {t.my.cancel}
             </button>
           ) : null}
+          {r.can_review ? (
+            <button
+              type="button"
+              onClick={() => setReviewing(true)}
+              className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            >
+              <Star className="h-4 w-4" />
+              {t.reviews.leave}
+            </button>
+          ) : null}
           <span className="ml-auto text-[13px] text-muted-foreground">
             {t.my.sentAt.replace("{date}", shopDay(lang, r.created_at.slice(0, 10)))}
           </span>
         </div>
       </div>
+      {r.can_review || review?.can_edit ? (
+        <ShopReviewDialog
+          open={reviewing}
+          onOpenChange={setReviewing}
+          target={
+            review
+              ? { mode: "edit", id: review.id, rating: review.rating, text: review.text ?? "" }
+              : { mode: "create", request: r.id }
+          }
+          about={`${r.item.title} · ${r.seller.name}`}
+        />
+      ) : null}
     </article>
   );
 }
