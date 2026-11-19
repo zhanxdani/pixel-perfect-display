@@ -164,7 +164,7 @@ test.describe("desktop 1440", () => {
     await expect(page.getByTestId("shop-seller").getByTestId("shop-rating")).toContainText("5,0");
     await open(page, "/shop/sellers/pereval");
     await expect(page.getByTestId("shop-reviews").getByTestId("shop-rating")).toContainText(
-      "5,0 · 1 отзыв",
+      /5,0\s*· 1 отзыв/,
     );
     await expect(reviews(page)).toHaveCount(1);
     // The author by the first name only.
@@ -192,7 +192,7 @@ test.describe("desktop 1440", () => {
     );
     await dialog.getByRole("radio", { name: /^4/ }).click();
     await dialog.getByRole("button", { name: "Сохранить" }).click();
-    await expect(dialog.getByText("Отзыв обновлён")).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Отзыв обновлён" })).toBeVisible();
     expect(rating()).toBe("4.0 / 1");
 
     // Эрмек only puts stars.
@@ -211,7 +211,7 @@ test.describe("desktop 1440", () => {
     await signOut(page);
     await open(page, "/shop/sellers/pereval");
     await expect(page.getByTestId("shop-reviews").getByTestId("shop-rating")).toContainText(
-      "3,5 · 2 отзыва",
+      /3,5\s*· 2 отзыва/,
     );
     await expect(reviews(page)).toHaveCount(2);
   });
@@ -219,7 +219,7 @@ test.describe("desktop 1440", () => {
   test("the shop answers a review once, in «Мой магазин» → «Отзывы»", async ({ page }) => {
     await signIn(page, SELLER.email);
     await open(page, "/shop-cabinet?tab=reviews");
-    await expect(page.getByTestId("shop-rating").first()).toContainText("3,5 · 2 отзыва");
+    await expect(page.getByTestId("shop-rating").first()).toContainText(/3,5\s*· 2 отзыва/);
     await expect(reviews(page)).toHaveCount(2);
     const review = reviews(page).filter({ hasText: "Спальник тёплый и чистый" });
     await review.getByRole("button", { name: "Ответить" }).click();
@@ -259,13 +259,15 @@ test.describe("desktop 1440", () => {
     await stars.getByRole("button", { name: "Пожаловаться" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
-    await expect(dialog.getByText("Выберите причину")).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveText("Выберите причину");
     await dialog.getByRole("radio", { name: "Другое" }).click();
     await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
-    await expect(dialog.getByText("Опишите, что не так")).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveText("Опишите, что не так");
     await dialog.locator("textarea").fill("Похоже на ошибку");
     await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
-    await expect(dialog.getByText("Спасибо! Мы проверим отзыв.")).toBeVisible();
+    await expect(
+      dialog.getByRole("heading", { name: "Спасибо! Мы проверим отзыв." }),
+    ).toBeVisible();
     await dialog.getByRole("button", { name: "Закрыть" }).click();
     await expect(stars.getByRole("button", { name: "Жалоба отправлена" })).toBeDisabled();
 
@@ -296,7 +298,9 @@ test.describe("desktop 1440", () => {
       .click();
     await dialog.getByRole("radio", { name: "Не относится к магазину" }).click();
     await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
-    await expect(dialog.getByText("Спасибо! Мы проверим отзыв.")).toBeVisible();
+    await expect(
+      dialog.getByRole("heading", { name: "Спасибо! Мы проверим отзыв." }),
+    ).toBeVisible();
     await dialog.getByRole("button", { name: "Закрыть" }).click();
 
     // This time the moderator hides the review.
@@ -321,7 +325,7 @@ test.describe("desktop 1440", () => {
     await open(page, "/shop/sellers/pereval");
     await expect(reviews(page)).toHaveCount(1);
     await expect(page.getByTestId("shop-reviews").getByTestId("shop-rating")).toContainText(
-      "4,0 · 1 отзыв",
+      /4,0\s*· 1 отзыв/,
     );
     await signIn(page, ERMEK.email);
     await open(page, "/account/bookings?tab=gear");
@@ -342,7 +346,7 @@ test.describe("desktop 1440", () => {
     await open(page, "/en/shop/sellers/pereval");
     const block = page.getByTestId("shop-reviews");
     await expect(block.getByRole("heading", { name: "Reviews" })).toBeVisible();
-    await expect(block.getByTestId("shop-rating")).toContainText("3.5 · 2 reviews");
+    await expect(block.getByTestId("shop-rating")).toContainText(/3\.5\s*· 2 reviews/);
     await expect(page.getByTestId("shop-review-reply")).toContainText("The shop's reply");
     await open(page, "/ky/shop");
     await expect(page.getByTestId("shop-card").getByTestId("shop-rating")).toContainText("3,5");

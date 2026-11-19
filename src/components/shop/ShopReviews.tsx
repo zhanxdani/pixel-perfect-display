@@ -255,7 +255,9 @@ export function ShopReviewDialog({
   const [text, setText] = useState(initialText);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
-  const [done, setDone] = useState(false);
+  // What was done: once a review is sent, the request has one, and the target
+  // turns into «edit» while the thanks are still on the screen.
+  const [done, setDone] = useState<ShopReviewTarget["mode"] | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -263,7 +265,7 @@ export function ShopReviewDialog({
     setText(initialText);
     setError(null);
     setTouched(false);
-    setDone(false);
+    setDone(null);
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -287,7 +289,7 @@ export function ShopReviewDialog({
       } else {
         await update.mutateAsync({ id: target.id, rating, text });
       }
-      setDone(true);
+      setDone(target.mode);
     } catch (err) {
       // Shown in the dialog itself: a toast over it could not be dismissed.
       setError(shopErrorMessage(err, lang));
@@ -304,10 +306,10 @@ export function ShopReviewDialog({
             </span>
             <DialogHeader className="items-center space-y-2 text-center">
               <DialogTitle className="text-[22px]">
-                {target.mode === "create" ? t.thanks : t.saved}
+                {done === "create" ? t.thanks : t.saved}
               </DialogTitle>
-              <DialogDescription className={target.mode === "create" ? "text-[15px]" : "sr-only"}>
-                {target.mode === "create" ? t.thanksText : t.saved}
+              <DialogDescription className={done === "create" ? "text-[15px]" : "sr-only"}>
+                {done === "create" ? t.thanksText : t.saved}
               </DialogDescription>
             </DialogHeader>
             <button
