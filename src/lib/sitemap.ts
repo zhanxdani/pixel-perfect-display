@@ -1,7 +1,7 @@
 import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
-import { siteOrigin } from "@/lib/seo";
-import { SHOP_ON } from "@/lib/shop";
+import { INDEX_DEMO_CONTENT, siteOrigin } from "@/lib/seo";
+import { isSampleShop, SHOP_ON } from "@/lib/shop";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -111,7 +111,14 @@ async function shopPages(): Promise<Page[]> {
   if (!SHOP_ON) return [];
   const { data, error } = await untypedSupabase.rpc("shop_sitemap");
   if (error) throw error;
-  const rows = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
+  const all = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
+  // «/shop/sellers/<shop>» and «/shop/<shop>/<thing>»: a sample shop's pages are
+  // noindex (shopSeo.ts), so the sitemap does not name them either.
+  const shopOf = (path: string) => {
+    const [, , a, b] = path.split("/");
+    return a === "sellers" ? b : a;
+  };
+  const rows = INDEX_DEMO_CONTENT ? all : all.filter((r) => !isSampleShop(shopOf(r.path)));
   return [
     { path: "/shop", langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null },
     // «Стать продавцом» (docs/shop.md, «Режим магазина»).

@@ -2,18 +2,24 @@ import { Link } from "@tanstack/react-router";
 import { shopIcon } from "@/components/shop/shopIcons";
 import { ShopRating } from "@/components/shop/ShopReviews";
 import { routeTo, useLang, useT } from "@/i18n";
-import { shopPriceLabel, type ShopCard, type ShopMode } from "@/lib/shop";
+import { isSampleShop, shopPriceLabel, type ShopCard, type ShopMode } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
-/** «Прокат» and «Продажа» marks: what the shop does with the item. */
+/**
+ * «Прокат» and «Продажа» marks: what the shop does with the item. `sample`
+ * adds «Пример»: a thing of a sample shop (isSampleShop).
+ */
 export function ShopBadges({
   item,
+  sample = false,
   className,
 }: {
   item: { rent_price_day: number | null; sale_price: number | null };
+  sample?: boolean;
   className?: string;
 }) {
   const t = useT().shop.badge;
+  const sampleLabel = useT().shop.sample.badge;
   const badge =
     "inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-semibold leading-none";
   return (
@@ -24,6 +30,11 @@ export function ShopBadges({
       {item.sale_price != null ? (
         <span className={cn(badge, "bg-card text-foreground shadow-[var(--shadow-card)]")}>
           {t.buy}
+        </span>
+      ) : null}
+      {sample ? (
+        <span className={cn(badge, "bg-foreground text-background")} data-testid="shop-sample">
+          {sampleLabel}
         </span>
       ) : null}
     </span>
@@ -94,7 +105,11 @@ export function ShopItemCard({
             <Icon className="h-10 w-10" aria-hidden />
           </span>
         )}
-        <ShopBadges item={item} className="absolute left-2.5 top-2.5" />
+        <ShopBadges
+          item={item}
+          sample={isSampleShop(item.seller_slug)}
+          className="absolute left-2.5 top-2.5"
+        />
       </div>
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground sm:text-[16px]">

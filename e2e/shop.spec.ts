@@ -15,7 +15,8 @@ import {
 // «Всё для туристов» (docs/shop.md), stage 1: the shop window (/shop, a
 // thing, a shop) in ru / en / ky, a traveller's request with dates and no
 // payment, «Мои заявки» → «Снаряжение», the admin panel /admin/shop, the
-// Telegram messages to the shop, the admins and the traveller, the sitemap.
+// Telegram messages to the shop, the admins and the traveller, the sitemap,
+// a sample shop (slug demo-…).
 
 const TOURIST = {
   id: "e9a00000-0000-0000-0000-000000000001",
@@ -35,6 +36,9 @@ const BAG = "e9a00000-0000-0000-0000-0000000000b1";
 const BOOTS = "e9a00000-0000-0000-0000-0000000000b2";
 const LAMP = "e9a00000-0000-0000-0000-0000000000b3";
 const HIDDEN_ITEM = "e9a00000-0000-0000-0000-0000000000b4";
+/** A sample shop and its thing (docs/shop.md, «Пробные магазины»): the last test adds them. */
+const SAMPLE_SHOP = "e9a00000-0000-0000-0000-0000000000a9";
+const SAMPLE_ITEM = "e9a00000-0000-0000-0000-0000000000b9";
 /** Only the staff see it. */
 const SHOP_PHONE = "+996 312 909 090";
 const PHOTO = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
@@ -641,4 +645,59 @@ test("the pages answer search engines: the list's head, a shop's Store, an unkno
   expect((await request.get("/shop/sellers/hidden-shop")).status()).toBe(404);
   expect((await request.get("/shop/pereval/old-tent")).status()).toBe(404);
   expect((await request.get(`${APP_URL}/shop/pereval/boots`)).status()).toBe(200);
+});
+
+test("a sample shop (slug demo-…): «Пример» on the card and the pages, no request form, out of search", async ({
+  page,
+  request,
+}) => {
+  sql(`
+    insert into public.shop_sellers (id, slug, name, kind, city, description_ru, is_active, sort_order) values
+      ('${SAMPLE_SHOP}', 'demo-jailoo', 'Джайлоо', 'rental', 'Нарын', 'Пример магазина. Прокат снаряжения.',
+        true, 1000);
+    insert into public.shop_items (id, seller_id, category_id, slug, title_ru, description_ru, photos,
+      rent_price_day, rent_deposit, is_active, sort_order) values
+      ('${SAMPLE_ITEM}', '${SAMPLE_SHOP}', ${category("tents")}, 'palatka-2', 'Палатка двухместная',
+        'Пример товара. Палатка на двоих.', '{/demo/kyrgyzstan.jpg?tent}', 400, 5000, true, 1000);
+  `);
+  // The list: the sample thing carries «Пример» and stands after the real ones.
+  await open(page, "/shop");
+  const card = cards(page).filter({ hasText: "Палатка двухместная" });
+  await expect(card.getByTestId("shop-sample")).toHaveText("Пример");
+  await expect(
+    cards(page).filter({ hasText: "Спальник −10°" }).getByTestId("shop-sample"),
+  ).toHaveCount(0);
+  await expect(cards(page).last()).toContainText("Палатка двухместная");
+  // Search engines get the list without it.
+  const listed = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(listed.join("")).toContain("/shop/pereval/sleeping-bag");
+  expect(listed.join("")).not.toContain("demo-jailoo");
+
+  // The thing's page: a note, no form and no bar with «Оставить заявку», not for search.
+  await card.click();
+  await expect(page).toHaveURL(/\/shop\/demo-jailoo\/palatka-2$/);
+  await expect(page.getByTestId("shop-item-title")).toHaveText("Палатка двухместная");
+  await expect(page.getByTestId("shop-sample-note")).toContainText("Это пример товара");
+  await expect(page.getByTestId("shop-sample")).toHaveText("Пример");
+  await expect(page.getByRole("heading", { name: "Заявку оставить нельзя" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Оставить заявку" })).toHaveCount(0);
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex,follow");
+  // A real thing keeps its form.
+  await open(page, "/shop/pereval/sleeping-bag");
+  await expect(page.getByTestId("shop-sample-note")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Оставить заявку" }).first()).toBeVisible();
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /^index,follow/);
+
+  // The shop's page and the sitemap.
+  await open(page, "/shop/sellers/demo-jailoo");
+  await expect(page.getByTestId("shop-sample-note")).toContainText("Это пример магазина");
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", "noindex,follow");
+  const sitemap = await (await request.get("/sitemap-shop.xml")).text();
+  expect(sitemap).toContain("/shop/sellers/pereval</loc>");
+  expect(sitemap).not.toContain("demo-jailoo");
+
+  // English: the mark is translated.
+  await open(page, "/en/shop/sellers/demo-jailoo");
+  await expect(page.getByTestId("shop-sample-note")).toContainText("This is a sample shop");
+  await expect(page.getByTestId("shop-sample").first()).toHaveText("Sample");
 });

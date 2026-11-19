@@ -1,8 +1,16 @@
 import { dictionary, formatNumberIn, localePath, type SiteLang } from "@/i18n";
 import { breadcrumbs, itemList, jsonLd, type JsonLdNode } from "@/lib/jsonld";
 import { staticHead } from "@/lib/pageSeo";
-import { absolute, alternates, notFoundHead, seo, type Robots } from "@/lib/seo";
 import {
+  absolute,
+  alternates,
+  INDEX_DEMO_CONTENT,
+  notFoundHead,
+  seo,
+  type Robots,
+} from "@/lib/seo";
+import {
+  isSampleShop,
   SHOP_ON,
   type ShopItem,
   type ShopItems,
@@ -14,8 +22,13 @@ import {
  * head() of the pages of «Всё для туристов» (docs/shop.md, docs/seo.md): the
  * search title and description, hreflang for the languages a page exists in,
  * Product / Offer structured data. Until the section is switched on
- * (SHOP_ON) every page is noindex.
+ * (SHOP_ON) every page is noindex. The pages of a sample shop (isSampleShop)
+ * are noindex while INDEX_DEMO_CONTENT is off, and the section's own list
+ * names no sample thing.
  */
+
+/** A sample shop's page, kept out of search like the rest of the demo content. */
+const sampleHidden = (sellerSlug: string) => !INDEX_DEMO_CONTENT && isSampleShop(sellerSlug);
 
 const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
@@ -44,7 +57,10 @@ export function shopHead(
   data: { items: ShopItems | null } | undefined,
 ) {
   const robots: Robots = !SHOP_ON || filtered(search) ? "noindex,follow" : "index,follow";
-  const items = robots === "index,follow" ? (data?.items?.items ?? []) : [];
+  const items =
+    robots === "index,follow"
+      ? (data?.items?.items ?? []).filter((i) => !sampleHidden(i.seller_slug))
+      : [];
   return staticHead(lang, "shop", "/shop", {
     robots,
     nodes: [
@@ -159,7 +175,7 @@ export function shopItemHead(
       image: item.photos[0] ?? null,
       imageAlt: item.title,
       lang,
-      robots: robotsFor(item.langs, lang, item.hidden),
+      robots: robotsFor(item.langs, lang, item.hidden || sampleHidden(params.seller)),
     }),
     links: alternates(path, lang, item.langs),
     scripts: [
@@ -205,7 +221,9 @@ export function shopSellerHead(
       imageAlt: s.name,
       lang,
       // A shop without things is not worth a search result.
-      robots: s.items.length ? robotsFor(s.langs, lang, s.hidden) : "noindex,follow",
+      robots: s.items.length
+        ? robotsFor(s.langs, lang, s.hidden || sampleHidden(slug))
+        : "noindex,follow",
     }),
     links: alternates(path, lang, s.langs),
     scripts: [

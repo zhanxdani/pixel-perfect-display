@@ -26,8 +26,15 @@ import { preparePhoto, untypedSupabase } from "@/lib/tours";
 export const SHOP_ON = import.meta.env["VITE_SHOP"] === "on";
 
 /** The «Новое» mark by the header link is shown until this day. */
-export const SHOP_NEW_UNTIL = "2026-12-31";
+export const SHOP_NEW_UNTIL = "2026-12-19";
 export const shopIsNew = (now = new Date()) => now.toISOString().slice(0, 10) <= SHOP_NEW_UNTIL;
+
+/**
+ * A sample shop (docs/shop.md, «Пробные магазины»): its slug starts with
+ * demo-. The site marks it and its things «Пример», takes no requests for
+ * them and keeps their pages out of search (INDEX_DEMO_CONTENT in seo.ts).
+ */
+export const isSampleShop = (slug: string | null | undefined) => !!slug && slug.startsWith("demo-");
 
 export type ShopMode = "rent" | "buy";
 export type ShopSellerKind = "shop" | "rental" | "both";

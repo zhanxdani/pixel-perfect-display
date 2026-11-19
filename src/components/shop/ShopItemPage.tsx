@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Clock, EyeOff, MapPin } from "lucide-react";
+import { ArrowLeft, Clock, EyeOff, Info, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
@@ -13,6 +13,7 @@ import { count, formatNumberIn, localePath, routeTo, UNITS, useLang, useT } from
 import { waLink } from "@/lib/contactLinks";
 import { absolute } from "@/lib/seo";
 import {
+  isSampleShop,
   shopPriceLabel,
   trackShop,
   useShopItem,
@@ -94,6 +95,8 @@ export function ShopItemPage({
     );
   }
 
+  // A thing of a sample shop: marked «Пример», no requests (docs/shop.md, «Пробные магазины»).
+  const sample = isSampleShop(seller);
   const days = (n: number) => count(lang, n, UNITS.day);
   const n = (v: number) => formatNumberIn(lang, v);
 
@@ -110,6 +113,16 @@ export function ShopItemPage({
           {item.status && item.status !== "published"
             ? t.item.notPublished[item.status]
             : t.item.hidden}
+        </p>
+      ) : null}
+
+      {sample ? (
+        <p
+          data-testid="shop-sample-note"
+          className="mt-4 flex items-start gap-2 rounded-[12px] border border-border bg-secondary px-4 py-3 text-[15px] text-foreground"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          {t.sample.item}
         </p>
       ) : null}
 
@@ -130,7 +143,7 @@ export function ShopItemPage({
             <h1 className="h1-display mt-1 text-foreground" data-testid="shop-item-title">
               {keepWords(item.title)}
             </h1>
-            <ShopBadges item={item} className="mt-3" />
+            <ShopBadges item={item} sample={sample} className="mt-3" />
           </div>
 
           <dl className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -189,11 +202,20 @@ export function ShopItemPage({
             id="shop-request"
             className="scroll-mt-28 rounded-[16px] border border-border bg-card p-5 shadow-[var(--shadow-card)] sm:p-6 lg:sticky lg:top-28"
           >
-            <h2 className="text-[20px] font-bold text-foreground">{t.request.title}</h2>
-            <p className="mb-4 mt-1 text-[15px] text-muted-foreground">
-              {shopPriceLabel(lang, item, mode)}
-            </p>
-            <ShopRequestForm key={item.id} item={item} initialMode={mode} fromTour={from} />
+            {sample ? (
+              <>
+                <h2 className="text-[20px] font-bold text-foreground">{t.sample.requestTitle}</h2>
+                <p className="mt-1 text-[15px] text-muted-foreground">{t.sample.request}</p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-[20px] font-bold text-foreground">{t.request.title}</h2>
+                <p className="mb-4 mt-1 text-[15px] text-muted-foreground">
+                  {shopPriceLabel(lang, item, mode)}
+                </p>
+                <ShopRequestForm key={item.id} item={item} initialMode={mode} fromTour={from} />
+              </>
+            )}
           </div>
         </aside>
 
@@ -223,7 +245,7 @@ export function ShopItemPage({
         </section>
       ) : null}
 
-      <RequestBar item={item} mode={mode} />
+      {sample ? null : <RequestBar item={item} mode={mode} />}
     </div>
   );
 }

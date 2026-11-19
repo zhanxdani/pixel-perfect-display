@@ -8,6 +8,7 @@ import { shopIcon } from "@/components/shop/shopIcons";
 import { RamFace } from "@/components/tours/TourWizardParts";
 import { routeTo, useLang, useT } from "@/i18n";
 import {
+  isSampleShop,
   SHOP_MAX_ITEMS,
   SHOP_PAGE_SIZE,
   useShopHome,
@@ -319,6 +320,7 @@ function ModeSwitch({
 export function SellerCard({ seller: s, items }: { seller: ShopSeller; items?: number }) {
   const lang = useLang();
   const t = useT().shop.sellers;
+  const sample = useT().shop.sample.badge;
   return (
     <Link
       to={routeTo(lang, "/shop/sellers/$slug")}
@@ -327,7 +329,18 @@ export function SellerCard({ seller: s, items }: { seller: ShopSeller; items?: n
     >
       <SellerLogo seller={s} className="h-14 w-14" />
       <span className="min-w-0">
-        <span className="block truncate text-[16px] font-semibold text-foreground">{s.name}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-[16px] font-semibold text-foreground">{s.name}</span>
+          {/* A sample shop (docs/shop.md, «Пробные магазины»). */}
+          {isSampleShop(s.slug) ? (
+            <span
+              data-testid="shop-sample"
+              className="inline-flex h-5 shrink-0 items-center rounded-full bg-foreground px-2 text-[11px] font-semibold leading-none text-background"
+            >
+              {sample}
+            </span>
+          ) : null}
+        </span>
         <span className="block truncate text-[14px] text-muted-foreground">
           {[t.kind[s.kind], s.city].filter(Boolean).join(" · ")}
         </span>
