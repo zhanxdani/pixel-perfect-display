@@ -3,6 +3,7 @@ import { ArrowRight, LayoutGrid, MapPin, Search, Store } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ShopGrid } from "@/components/shop/ShopItemCard";
+import { ShopRating } from "@/components/shop/ShopReviews";
 import { shopIcon } from "@/components/shop/shopIcons";
 import { RamFace } from "@/components/tours/TourWizardParts";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -330,6 +331,11 @@ export function SellerCard({ seller: s, items }: { seller: ShopSeller; items?: n
         <span className="block truncate text-[14px] text-muted-foreground">
           {[t.kind[s.kind], s.city].filter(Boolean).join(" · ")}
         </span>
+        <ShopRating
+          rating={s.rating_avg}
+          reviews={s.rating_count}
+          className="text-[13px] text-muted-foreground"
+        />
         {items !== undefined ? (
           <span className="block text-[13px] text-muted-foreground">
             {t.items.replace("{n}", String(items))}

@@ -120,8 +120,8 @@ function AdminLayout() {
     "/admin/contests": contestsWaiting ?? 0,
     "/admin/esim": esimWaiting ?? 0,
     "/admin/partner-requests": partnerRequestsNew ?? 0,
-    // Travellers' requests, sellers' applications and things for moderation.
-    "/admin/shop": shop ? shop.requests + shop.applications + shop.items : 0,
+    // Travellers' requests, sellers' applications, things for moderation and reports on reviews.
+    "/admin/shop": shop ? shop.requests + shop.applications + shop.items + (shop.reports ?? 0) : 0,
   };
   const title = admin ? ru.admin.panel.admin : ru.admin.panel.moderator;
 

@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, FileText, Loader2, X } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, FileText, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { dialogButton, dialogField, Tag } from "@/components/admin/AdminUi";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock } from "@/components/LoadingBlock";
+import { Stars } from "@/components/organizer/ReviewCard";
 import { TableSkeleton } from "@/components/Skeletons";
 import {
   Dialog,
@@ -21,15 +22,20 @@ import { errorText } from "@/lib/errors";
 import {
   removeShopDocuments,
   shopDocumentLink,
+  useDismissShopReviewReport,
   useReviewShopApplication,
   useReviewShopItem,
+  useSetShopReviewHidden,
   useStaffShopApplications,
   useStaffShopModeration,
+  useStaffShopReviewReports,
   type AdminShopItem,
   type ShopApplicationStatus,
   type ShopItemEdit,
+  type ShopReportStatus,
   type StaffShopApplication,
   type StaffShopModerationItem,
+  type StaffShopReviewReport,
 } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
@@ -750,5 +756,265 @@ function EditDiff({ item: x, edit }: { item: StaffShopModerationItem; edit: Shop
         </li>
       ))}
     </ul>
+  );
+}
+
+/* ---------------- Reports on reviews ---------------- */
+
+type ReportFilter = ShopReportStatus | "all";
+
+/**
+ * «Отзывы»: reports on reviews of shops (docs/shop.md, «Рейтинг и отзывы»).
+ * The staff hide the review — it leaves the site and the shop's rating — or
+ * dismiss the report; a hidden review can be shown again.
+ */
+export function ReviewReportsTab({
+  status,
+  onStatus,
+}: {
+  status: ReportFilter;
+  onStatus: (status: ReportFilter) => void;
+}) {
+  const r = t.reviews;
+  const list = useStaffShopReviewReports(status);
+  const hide = useSetShopReviewHidden();
+  const dismiss = useDismissShopReviewReport();
+  const [hiding, setHiding] = useState<StaffShopReviewReport | null>(null);
+  const [last, setLast] = useState(hiding);
+  if (hiding && hiding !== last) setLast(hiding);
+  const shown = hiding ?? last;
+  const [comment, setComment] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const busy = hide.isPending || dismiss.isPending;
+
+  const show = (x: StaffShopReviewReport) =>
+    hide.mutate(
+      { id: x.review.id, hidden: false },
+      { onSuccess: () => toast.success(r.shownNow), onError: (e) => toast.error(message(e)) },
+    );
+  const reject = (x: StaffShopReviewReport) =>
+    dismiss.mutate(x.id, {
+      onSuccess: () => toast.success(r.dismissedNow),
+      onError: (e) => toast.error(message(e)),
+    });
+  const confirmHide = () => {
+    if (!hiding) return;
+    setError(null);
+    hide.mutate(
+      {
+        id: hiding.review.id,
+        hidden: true,
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
+      },
+      {
+        onSuccess: () => {
+          toast.success(r.hiddenNow);
+          setHiding(null);
+        },
+        onError: (e) => setError(message(e)),
+      },
+    );
+  };
+
+  return (
+    <div>
+      <p className="mb-4 max-w-3xl text-[14px] text-muted-foreground">{r.hint}</p>
+      <div role="group" aria-label={r.filtersLabel} className="mb-4 flex flex-wrap gap-1.5">
+        {(["new", "resolved", "dismissed", "all"] as const).map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={status === x}
+            onClick={() => onStatus(x)}
+            className={cn(
+              pill,
+              status === x
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground hover:bg-secondary",
+            )}
+          >
+            {r.filters[x]}
+          </button>
+        ))}
+      </div>
+
+      {list.isPending ? (
+        <TableSkeleton />
+      ) : list.isError ? (
+        <ErrorBlock onRetry={() => void list.refetch()} />
+      ) : list.data.length === 0 ? (
+        <p className={empty}>{status === "new" ? r.emptyNew : r.empty}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {list.data.map((x) => (
+            <li key={x.id}>
+              <article data-testid="admin-shop-report" className={card}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[16px] font-semibold text-foreground">
+                      {r.reasons[x.reason]}
+                    </h2>
+                    <p className="mt-0.5 text-[14px] text-muted-foreground">
+                      {r.reporter.replace("{name}", x.reporter ?? "—")} ·{" "}
+                      {formatDateTime(x.created_at)}
+                    </p>
+                  </div>
+                  <Tag
+                    tone={
+                      x.status === "new"
+                        ? "warning"
+                        : x.status === "resolved"
+                          ? "destructive"
+                          : "muted"
+                    }
+                  >
+                    {r.status[x.status]}
+                  </Tag>
+                </div>
+                {x.comment ? (
+                  <p className="mt-2 whitespace-pre-line text-[14px] text-foreground">
+                    {x.comment}
+                  </p>
+                ) : null}
+
+                <div className="mt-3 rounded-[10px] bg-muted/60 px-3 py-2 text-[14px]">
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Stars value={x.review.rating} />
+                    <span className="font-semibold text-foreground">{x.review.author ?? "—"}</span>
+                    <span className="text-muted-foreground">
+                      {formatDateTime(x.review.created_at)}
+                    </span>
+                    {x.review.status === "hidden" ? (
+                      <Tag tone="destructive">{r.reviewHidden}</Tag>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    <a
+                      href={`/shop/sellers/${x.seller_slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {x.seller_name}
+                    </a>{" "}
+                    · {x.review.item_title}
+                  </p>
+                  {x.review.text ? (
+                    <p className="mt-2 whitespace-pre-line text-foreground">{x.review.text}</p>
+                  ) : null}
+                  {x.review.reply ? (
+                    <p className="mt-2 text-foreground">
+                      <span className="font-semibold">{ru.shop.reviews.reply}:</span>{" "}
+                      {x.review.reply}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                  {x.review.status === "hidden" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => show(x)}
+                      className={primary}
+                    >
+                      <Eye className="h-4 w-4" />
+                      {r.show}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setComment("");
+                        setError(null);
+                        setHiding(x);
+                      }}
+                      className={danger}
+                    >
+                      <EyeOff className="h-4 w-4" />
+                      {r.hide}
+                    </button>
+                  )}
+                  {x.status === "new" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => reject(x)}
+                      className={cn(
+                        dialogButton,
+                        "border border-border bg-card text-foreground hover:bg-secondary",
+                      )}
+                    >
+                      {r.dismiss}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={!!hiding} onOpenChange={(v) => !v && !hide.isPending && setHiding(null)}>
+        <DialogContent className="max-w-[480px] rounded-[16px]">
+          <DialogHeader>
+            <DialogTitle className="text-[20px]">{r.hideTitle}</DialogTitle>
+            <DialogDescription className="text-[14px]">{r.hideText}</DialogDescription>
+          </DialogHeader>
+          {shown?.review.text ? (
+            <p className="max-h-32 overflow-y-auto whitespace-pre-line rounded-[10px] bg-muted/60 px-3 py-2 text-[14px] text-foreground">
+              {shown.review.text}
+            </p>
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="shop-hide-comment"
+              className="text-[14px] font-semibold text-foreground"
+            >
+              {r.hideComment}
+            </label>
+            <textarea
+              id="shop-hide-comment"
+              rows={2}
+              maxLength={500}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              className={cn(dialogField, "resize-y")}
+            />
+            {error ? (
+              <p role="alert" className="text-[13px] text-destructive">
+                {error}
+              </p>
+            ) : null}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setHiding(null)}
+              disabled={hide.isPending}
+              className={cn(
+                dialogButton,
+                "border border-border bg-card text-foreground hover:bg-secondary",
+              )}
+            >
+              {t.cancel}
+            </button>
+            <button
+              type="button"
+              onClick={confirmHide}
+              disabled={hide.isPending}
+              className={cn(
+                dialogButton,
+                "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+              )}
+            >
+              {hide.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {r.hideConfirm}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

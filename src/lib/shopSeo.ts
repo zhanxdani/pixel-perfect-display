@@ -225,6 +225,18 @@ export function shopSellerHead(
               }
             : null,
           openingHours: s.hours,
+          // The shop's rating, once somebody has rated it (docs/shop.md, «Рейтинг и отзывы»).
+          ...(Number(s.rating_count ?? 0) > 0
+            ? {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: Math.round(Number(s.rating_avg ?? 0) * 10) / 10,
+                  reviewCount: Number(s.rating_count),
+                  bestRating: 5,
+                  worstRating: 1,
+                },
+              }
+            : {}),
         },
         breadcrumbs(lang, shopTrail(lang, { name: s.name, path })),
       ),

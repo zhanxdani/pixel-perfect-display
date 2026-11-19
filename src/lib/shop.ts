@@ -48,6 +48,9 @@ export type ShopCard = {
   seller_name: string;
   /** The @nickname of the shop's account: «Перевал · @pereval_kg». */
   seller_username?: string | null;
+  /** The shop's rating: the average of its reviews and how many there are («★ 4,8»). */
+  seller_rating?: number | null;
+  seller_reviews?: number | null;
   city: string | null;
 };
 
@@ -66,7 +69,26 @@ export type ShopSeller = {
   /** Digits for wa.me. */
   whatsapp: string | null;
   hours: string | null;
+  /** The average of the reviews on the site and their number; none yet — «Новый продавец». */
+  rating_avg?: number | null;
+  rating_count?: number | null;
   partner_slug: string | null;
+};
+
+/** A traveller's review of a shop, as the site shows it. */
+export type ShopReview = {
+  id: string;
+  rating: number;
+  text: string | null;
+  /** The shop's answer: written once. */
+  reply: string | null;
+  replied_at: string | null;
+  created_at: string;
+  /** The thing the request was for. */
+  item_title: string;
+  lang: SiteLang;
+  /** The author's first name. */
+  author: string | null;
 };
 
 export type ShopCategory = { slug: string; name: string; icon: string; items: number };
@@ -105,6 +127,8 @@ export type ShopSellerPage = ShopSeller & {
   langs: SiteLang[];
   updated_at: string;
   items: ShopCard[];
+  /** The newest first, up to 100. */
+  reviews?: ShopReview[];
 };
 
 /** What /shop is filtered by; all of it is in the address. */
@@ -194,6 +218,7 @@ const keys = {
   adminCounts: ["admin", "shop", "counts"] as const,
   adminApplications: (status: string) => ["admin", "shop", "applications", status] as const,
   adminModeration: ["admin", "shop", "moderation"] as const,
+  adminReports: (status: string) => ["admin", "shop", "reports", status] as const,
 };
 
 const STALE = 60_000;
@@ -325,6 +350,19 @@ export type ShopRequest = {
     hours: string | null;
     whatsapp: string | null;
   };
+  /** The traveller's review by this request. */
+  review?: {
+    id: string;
+    rating: number;
+    text: string | null;
+    reply: string | null;
+    status: "published" | "hidden";
+    created_at: string;
+    /** For 7 days after it was written. */
+    can_edit: boolean;
+  } | null;
+  /** «Выдано» not more than 60 days ago and no review yet. */
+  can_review?: boolean;
 };
 
 export function useMyShopRequests(lang: SiteLang, enabled = true) {
@@ -380,6 +418,70 @@ export function useCancelShopRequest() {
   return useMutation({
     mutationFn: (id: string) => rpc<null>("cancel_shop_request", { p_id: id }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["shop", "mine"] }),
+  });
+}
+
+/* ---------------- Reviews of a shop ---------------- */
+
+export const SHOP_REVIEW_MIN = 20;
+export const SHOP_REVIEW_MAX = 2000;
+export const SHOP_REPLY_MAX = 1000;
+export type ShopReportReason = "insult" | "spam" | "off_topic" | "other";
+export const SHOP_REPORT_REASONS: readonly ShopReportReason[] = [
+  "insult",
+  "spam",
+  "off_topic",
+  "other",
+];
+
+/** A review changes the shop's rating everywhere it is shown. */
+function useInvalidateReviews() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["shop"] });
+    void qc.invalidateQueries({ queryKey: keys.admin });
+  };
+}
+
+/** Stars (1–5) and, if the traveller wishes, a text of 20–2000 characters. */
+export function useSubmitShopReview() {
+  const invalidate = useInvalidateReviews();
+  return useMutation({
+    mutationFn: (input: { request: string; rating: number; text: string; lang: SiteLang }) =>
+      rpc<string>("submit_shop_review", {
+        p_request: input.request,
+        p_rating: input.rating,
+        p_text: input.text.trim() || null,
+        p_lang: input.lang,
+      }),
+    onSuccess: kickTelegramNotifications,
+    onSettled: invalidate,
+  });
+}
+
+export function useUpdateShopReview() {
+  const invalidate = useInvalidateReviews();
+  return useMutation({
+    mutationFn: (input: { id: string; rating: number; text: string }) =>
+      rpc<null>("update_shop_review", {
+        p_id: input.id,
+        p_rating: input.rating,
+        p_text: input.text.trim() || null,
+      }),
+    onSettled: invalidate,
+  });
+}
+
+export function useReportShopReview() {
+  const invalidate = useInvalidateReviews();
+  return useMutation({
+    mutationFn: (input: { id: string; reason: ShopReportReason; comment: string }) =>
+      rpc<null>("report_shop_review", {
+        p_id: input.id,
+        p_reason: input.reason,
+        p_comment: input.comment.trim() || null,
+      }),
+    onSettled: invalidate,
   });
 }
 
@@ -490,6 +592,7 @@ export type AdminShopOverview = {
   new_requests: number;
   new_applications?: number;
   pending_items?: number;
+  new_reports?: number;
 };
 
 export type AdminShopRequest = ShopRequest & {
@@ -517,7 +620,13 @@ export function useAdminShopRequests(status: ShopRequestStatus | "all") {
   });
 }
 
-export type StaffShopCounts = { requests: number; applications: number; items: number };
+export type StaffShopCounts = {
+  requests: number;
+  applications: number;
+  items: number;
+  /** Reports on reviews; a database without the rating yet has none. */
+  reports?: number;
+};
 
 /**
  * What waits in /admin/shop — travellers' requests, sellers' applications,
@@ -929,6 +1038,55 @@ export function useReviewShopItem() {
       return out;
     },
     onSuccess: kickTelegramNotifications,
+    onSettled: invalidate,
+  });
+}
+
+/* ---------------- Staff: reports on reviews ---------------- */
+
+export type ShopReportStatus = "new" | "resolved" | "dismissed";
+
+export type StaffShopReviewReport = {
+  id: string;
+  status: ShopReportStatus;
+  reason: ShopReportReason;
+  comment: string | null;
+  created_at: string;
+  reporter: string | null;
+  review: ShopReview & { status: "published" | "hidden" };
+  seller_name: string;
+  seller_slug: string;
+};
+
+export function useStaffShopReviewReports(status: ShopReportStatus | "all") {
+  return useQuery({
+    queryKey: keys.adminReports(status),
+    queryFn: () =>
+      rpc<StaffShopReviewReport[]>("staff_shop_review_reports", {
+        p_status: status === "all" ? null : status,
+      }),
+  });
+}
+
+/** Hides a review (it leaves the site and the rating; its reports are resolved) or shows it again. */
+export function useSetShopReviewHidden() {
+  const invalidate = useInvalidateReviews();
+  return useMutation({
+    mutationFn: (input: { id: string; hidden: boolean; comment?: string }) =>
+      rpc<null>("staff_set_shop_review_hidden", {
+        p_id: input.id,
+        p_hidden: input.hidden,
+        p_comment: input.comment ?? null,
+      }),
+    onSettled: invalidate,
+  });
+}
+
+/** Dismisses a report: the review stays. */
+export function useDismissShopReviewReport() {
+  const invalidate = useInvalidateReviews();
+  return useMutation({
+    mutationFn: (id: string) => rpc<null>("staff_dismiss_shop_review_report", { p_id: id }),
     onSettled: invalidate,
   });
 }

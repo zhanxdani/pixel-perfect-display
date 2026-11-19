@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, EyeOff, Handshake, MapPin } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { SellerNickname, ShopGrid } from "@/components/shop/ShopItemCard";
 import { ShopWhatsAppButton } from "@/components/shop/ShopItemPage";
+import { ShopRating, ShopSellerReviews } from "@/components/shop/ShopReviews";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { routeTo, useLang, useT } from "@/i18n";
 import { useShopSeller, type ShopSellerPage as SellerData } from "@/lib/shop";
@@ -74,7 +75,10 @@ export function ShopSellerPage({
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold text-primary">{t.sellers.kind[s.kind]}</p>
             <h1 className="h1-display mt-1 text-foreground">{keepWords(s.name)}</h1>
-            <SellerNickname username={s.username} className="mt-1.5 text-[16px]" />
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[16px] text-muted-foreground">
+              <SellerNickname username={s.username} />
+              <ShopRating rating={s.rating_avg} reviews={s.rating_count} words />
+            </p>
             {s.description ? (
               <p className="mt-4 max-w-2xl whitespace-pre-line text-[16px] leading-relaxed text-foreground">
                 {s.description}
@@ -126,6 +130,8 @@ export function ShopSellerPage({
           )}
         </div>
       </section>
+
+      <ShopSellerReviews rating={s.rating_avg} reviews={s.reviews ?? []} />
     </div>
   );
 }

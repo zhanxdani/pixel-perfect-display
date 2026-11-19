@@ -6,6 +6,7 @@ import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { SellerNickname, ShopBadges, ShopGrid } from "@/components/shop/ShopItemCard";
 import { SellerLogo } from "@/components/shop/ShopPage";
+import { ShopRating } from "@/components/shop/ShopReviews";
 import { ShopRequestForm } from "@/components/shop/ShopRequestForm";
 import { shopIcon } from "@/components/shop/shopIcons";
 import { count, formatNumberIn, localePath, routeTo, UNITS, useLang, useT } from "@/i18n";
@@ -343,6 +344,11 @@ function SellerBlock({
             {s.username ? " · " : null}
             <SellerNickname username={s.username} />
           </p>
+          <ShopRating
+            rating={s.rating_avg}
+            reviews={s.rating_count}
+            className="text-[14px] text-muted-foreground"
+          />
         </div>
       </div>
       <ul className="mt-4 flex flex-col gap-2 text-[15px] text-foreground">
