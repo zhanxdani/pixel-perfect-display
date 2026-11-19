@@ -166,9 +166,12 @@ export function ShopReportButton({
  */
 export function ShopSellerReviews({
   rating,
+  total,
   reviews,
 }: {
   rating: number | null | undefined;
+  /** How many reviews the shop has: the list holds the newest hundred. */
+  total: number | null | undefined;
   reviews: ShopReview[];
 }) {
   const t = useT().shop.reviews;
@@ -184,7 +187,7 @@ export function ShopSellerReviews({
         </h2>
         <ShopRating
           rating={rating}
-          reviews={reviews.length}
+          reviews={total ?? reviews.length}
           words
           className="text-[17px] text-muted-foreground"
         />

@@ -131,7 +131,7 @@ export function ShopSellerPage({
         </div>
       </section>
 
-      <ShopSellerReviews rating={s.rating_avg} reviews={s.reviews ?? []} />
+      <ShopSellerReviews rating={s.rating_avg} total={s.rating_count} reviews={s.reviews ?? []} />
     </div>
   );
 }
