@@ -7,6 +7,7 @@ import {
   signIn,
   signOut,
   sql,
+  SUPABASE_URL,
 } from "./support/helpers";
 
 // Chromium: let Playwright see (and take offline) the service worker's own requests.
@@ -318,7 +319,7 @@ PHONES.forEach((phone, i) => {
       await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
       const supabaseRequests: string[] = [];
       page.on("request", (r) => {
-        if (r.url().startsWith("http://127.0.0.1:54321")) supabaseRequests.push(r.url());
+        if (r.url().startsWith(SUPABASE_URL)) supabaseRequests.push(r.url());
       });
       await open(page, "/");
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
