@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Джайлоо (demo)</title>
+  <rect width="200" height="200" fill="#e7f1ee"/>
+  <path d="M30 150 L100 48 L170 150 Z" fill="#1f6f6b"/>
+  <path d="M100 48 L100 150 L78 150 Z" fill="#17524f"/>
+  <path d="M100 96 L118 150 L82 150 Z" fill="#e7f1ee"/>
+  <rect x="24" y="150" width="152" height="6" rx="3" fill="#1d2a2b"/>
+</svg>

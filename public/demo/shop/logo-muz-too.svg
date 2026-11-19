@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Муз-Тоо (demo)</title>
+  <rect width="200" height="200" fill="#e6eef6"/>
+  <path d="M20 156 L76 60 L104 106 L126 72 L180 156 Z" fill="#2b4c7e"/>
+  <path d="M76 60 L92 86 L80 82 L72 92 L62 84 Z" fill="#ffffff"/>
+  <path d="M126 72 L140 94 L130 90 L122 98 L114 90 Z" fill="#ffffff"/>
+  <rect x="20" y="156" width="160" height="6" rx="3" fill="#1d2a2b"/>
+</svg>

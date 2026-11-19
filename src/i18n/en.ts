@@ -3084,6 +3084,15 @@ export const en: Dict = {
       logoAlt: "{name} logo",
       profile: "Profile of @{name}",
     },
+    /** A sample shop, slug demo-… (docs/shop.md, «Пробные магазины»). */
+    sample: {
+      badge: "Sample",
+      item: "This is a sample item: it shows what a card in this section looks like. It cannot be ordered.",
+      seller:
+        "This is a sample shop: it shows what a seller's page looks like. Its items are samples.",
+      requestTitle: "No requests for this item",
+      request: "This card is a sample. Real items from shops and rentals have no “Sample” mark.",
+    },
     partner: {
       title: "Do you run a rental or a shop?",
       text: "Become a seller on Tourricon: we will show your gear to travellers getting ready for a trip. It is free for now.",

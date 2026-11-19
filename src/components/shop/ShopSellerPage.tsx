@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Clock, EyeOff, Handshake, MapPin } from "lucide-react";
+import { ArrowLeft, Clock, EyeOff, Handshake, Info, MapPin } from "lucide-react";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { SellerNickname, ShopGrid } from "@/components/shop/ShopItemCard";
 import { ShopWhatsAppButton } from "@/components/shop/ShopItemPage";
 import { ShopRating, ShopSellerReviews } from "@/components/shop/ShopReviews";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { routeTo, useLang, useT } from "@/i18n";
-import { useShopSeller, type ShopSellerPage as SellerData } from "@/lib/shop";
+import { isSampleShop, useShopSeller, type ShopSellerPage as SellerData } from "@/lib/shop";
 import { keepWords } from "@/lib/typography";
 
 /**
@@ -66,6 +66,16 @@ export function ShopSellerPage({
         <p className="mt-4 flex items-center gap-2 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
           <EyeOff className="h-4 w-4 shrink-0 text-warning" />
           {t.sellers.hidden}
+        </p>
+      ) : null}
+
+      {isSampleShop(slug) ? (
+        <p
+          data-testid="shop-sample-note"
+          className="mt-4 flex items-start gap-2 rounded-[12px] border border-border bg-secondary px-4 py-3 text-[15px] text-foreground"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+          {t.sample.seller}
         </p>
       ) : null}
 

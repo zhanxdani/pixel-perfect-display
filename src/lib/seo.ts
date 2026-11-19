@@ -8,7 +8,8 @@ export { PRODUCTION_ORIGIN } from "@/lib/site";
 
 /**
  * Whether demo content — tours, organizers and contests marked is_demo, the
- * sample partners (slug demo-…) — is indexed and listed in the sitemaps.
+ * sample partners and the sample shops of «Всё для туристов» (slug demo-…) —
+ * is indexed and listed in the sitemaps.
  * false: their pages get noindex,follow and leave the sitemaps, so made-up
  * tours and reviews never show in search (docs/seo.md, «Демо-контент»).
  */
