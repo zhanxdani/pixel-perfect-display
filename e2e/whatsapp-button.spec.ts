@@ -147,7 +147,7 @@ test.describe.serial("«Написать в WhatsApp» and links", () => {
 
   test("a tour's own number; the organizer sees the clicks", async ({ page }) => {
     await signIn(page, ORGANIZER);
-    await open(page, `/organizer/tours/${DRAFT.id}/edit`);
+    await open(page, `/organizer/tours/${DRAFT.id}/edit?step=contact`);
     const field = page.getByTestId("tour-whatsapp");
     await expect(
       page.getByText("Пусто — кнопка с номером из профиля: +996 555 123 456"),

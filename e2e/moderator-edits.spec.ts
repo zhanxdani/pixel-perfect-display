@@ -156,6 +156,8 @@ test("the organizer sees what moderation changed and presses «Понятно»"
   await expect(notice).toContainText("название, вид тура.");
   await expect(notice).toContainText("Комментарий: «Это горный тур, а не поход.»");
   // The organizer's own form: the price is theirs to change.
+  // A published tour opens its steps as tabs (docs/tour-wizard.md): the price is on its own.
+  await page.getByTestId("step-price").click();
   await expect(page.locator("#tr-price")).toBeEnabled();
 
   await notice.getByRole("button", { name: "Понятно" }).click();

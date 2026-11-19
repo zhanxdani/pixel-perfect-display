@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 import {
-  PASSWORD,
   completeProfile,
   confirmEmail,
+  createDraftTour,
   open,
+  PASSWORD,
   rpcAs,
   rpcFromPage,
   sendBooking,
@@ -69,11 +70,7 @@ test("traveller → organizer → traveller → organizer", async ({ page }) => 
       username: `dual_${Date.now().toString(36)}`,
     });
     await expect(page).toHaveURL(/\/organizer\/tours\/new$/);
-    await page.locator("#tr-title").fill("Конная прогулка по Суусамыру");
-    await page.locator("#tr-price").fill("4500");
-    await page.getByRole("button", { name: "Черновик" }).click();
-    await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit$/);
-    tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
+    tourId = await createDraftTour(page, { title: "Конная прогулка по Суусамыру", price: "4500" });
     // Moderation is the admin's part (covered by the MVP scenario): publish it here.
     sql(`update public.tours set status = 'published', published_at = now(), max_participants = 10,
          slug = 'suusamyr-${tourId.slice(0, 8)}' where id = '${tourId}'`);

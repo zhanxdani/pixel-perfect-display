@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Eye,
   ImagePlus,
   Loader2,
   Plus,
@@ -15,7 +16,15 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { DurationField } from "@/components/tours/DurationField";
 import { WorldFields } from "@/components/tours/WorldFields";
@@ -24,7 +33,23 @@ import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
-import { useMyOrganizer, useRegions } from "@/lib/organizer";
+import { useMyOrganizer, useOrganizerTours, useRegions } from "@/lib/organizer";
+import { ramTips, type RamTip, type WizardStep } from "@/lib/ramTips";
+import {
+  applyTemplate,
+  tourTemplate,
+  type TourTemplate,
+  type TourTemplateId,
+} from "@/lib/tourTemplates";
+import {
+  RamBox,
+  STEP_LABELS,
+  StartStep,
+  StepPills,
+  TourPreviewCard,
+  TourPreviewStrip,
+  type PreviewData,
+} from "@/components/tours/TourWizardParts";
 import { formatWa, waDigits } from "@/lib/contactLinks";
 import {
   MAX_PHOTOS,
@@ -35,6 +60,7 @@ import {
   uploadTourPhoto,
   useAdminSaveTour,
   useCategories,
+  useDuplicateTour,
   useLocations,
   useMarkModerationEditsSeen,
   useMyTourModerationEdits,
@@ -53,6 +79,29 @@ const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
 type Errors = Partial<Record<keyof TourDraft, string>>;
 
+/** A new tour and a draft: step by step, from «Старт». */
+const WIZARD_STEPS: readonly WizardStep[] = [
+  "start",
+  "main",
+  "photos",
+  "price",
+  "program",
+  "contact",
+];
+/** A tour that went to moderation: the same steps as tabs. */
+const TAB_STEPS: readonly WizardStep[] = ["main", "photos", "price", "program", "contact"];
+/** The step of a field with an error: a save that fails opens it. */
+const FIELD_STEP: Partial<Record<keyof TourDraft, WizardStep>> = {
+  title: "main",
+  category_ids: "main",
+  duration_hours: "main",
+  price_kgs: "price",
+  min_participants: "price",
+  max_participants: "price",
+  min_age: "price",
+};
+const stepOfField = (key: string): WizardStep => FIELD_STEP[key as keyof TourDraft] ?? "main";
+
 export const textareaClass =
   "w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
 const selectClass =
@@ -67,6 +116,7 @@ export function TourEditor({
   openTelegram = false,
   onTelegramClose,
   moderator = false,
+  initialStep,
 }: {
   tour: EditableTour | null;
   /** Error to show on mount (a failed submit right after the first save of a new tour). */
@@ -82,6 +132,8 @@ export function TourEditor({
    * moderation buttons.
    */
   moderator?: boolean;
+  /** The step to open (?step= on the edit page, docs/tour-wizard.md). */
+  initialStep?: WizardStep | undefined;
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -105,6 +157,92 @@ export function TourEditor({
 
   const status = tour?.status ?? "draft";
   const canSubmit = !moderator && (status === "draft" || status === "rejected");
+
+  // The wizard (docs/tour-wizard.md): a new tour and a draft go step by step; a tour that
+  // went to moderation opens the same steps as tabs; a moderator sees the whole form.
+  const mode: "wizard" | "tabs" | "all" = moderator
+    ? "all"
+    : !tour || status === "draft"
+      ? "wizard"
+      : "tabs";
+  const steps = mode === "wizard" ? WIZARD_STEPS : TAB_STEPS;
+  const [step, setStep] = useState<WizardStep>(() =>
+    initialStep && steps.includes(initialStep)
+      ? initialStep
+      : mode === "wizard" && !tour
+        ? "start"
+        : "main",
+  );
+  const [templateId, setTemplateId] = useState<TourTemplateId | null>(null);
+  const [ramOff, setRamOff] = useState(false);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  // Opened at a step right after a save (?step=, docs/tour-wizard.md): the draft is saved.
+  const [savedNote, setSavedNote] = useState<"server" | "local" | null>(
+    initialStep && tour ? "server" : null,
+  );
+  const [restored, setRestored] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(
+    () =>
+      !!tour &&
+      [
+        tour.min_participants,
+        tour.min_age,
+        tour.start_point,
+        tour.end_point,
+        tour.requirements,
+      ].some((v) => v.trim() !== ""),
+  );
+  const organizer = useMyOrganizer();
+  const locations = useLocations();
+  const myTours = useOrganizerTours(mode === "wizard" && !tour ? organizer.data?.id : undefined);
+  const duplicate = useDuplicateTour();
+
+  // A new tour lives in this browser until it has a title and a price (the database needs
+  // both): nothing is lost when the tab closes. Cleared on the first save.
+  const localKey = !tour && user ? `tourricon:new-tour:${user.id}` : null;
+  useEffect(() => {
+    if (!localKey) return;
+    try {
+      const raw = window.localStorage.getItem(localKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        draft?: Partial<TourDraft>;
+        step?: WizardStep;
+        whatsapp?: string;
+        template?: TourTemplateId | null;
+      };
+      if (!saved.draft) return;
+      setDraft({ ...emptyDraft, ...saved.draft });
+      if (saved.step && WIZARD_STEPS.includes(saved.step)) setStep(saved.step);
+      if (typeof saved.whatsapp === "string") setWhatsapp(saved.whatsapp);
+      if (saved.template) setTemplateId(saved.template);
+      setRestored(true);
+    } catch {
+      // Unreadable or no storage: an empty form.
+    }
+  }, [localKey]);
+  useEffect(() => {
+    if (!localKey || step === "start") return;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          localKey,
+          JSON.stringify({ draft, step, whatsapp, template: templateId }),
+        );
+      } catch {
+        // No storage (a private window): the form still works, it is not kept.
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [localKey, draft, step, whatsapp, templateId]);
+  const clearLocal = () => {
+    if (!localKey) return;
+    try {
+      window.localStorage.removeItem(localKey);
+    } catch {
+      // Nothing kept.
+    }
+  };
   // Requests arrive in Telegram (docs/telegram.md): without the bot the database refuses the
   // review. Nothing about it while the tour is being filled in: «Опубликовать» saves the draft
   // and asks for the bot then, in a window that continues the submit once it is connected.
@@ -150,12 +288,14 @@ export function TourEditor({
     setErrors(e);
     if (Object.keys(e).length > 0) {
       setNotice({ tone: "error", text: Object.values(e)[0]! });
+      if (mode !== "all") setStep(stepOfField(Object.keys(e)[0]!));
       return null;
     }
     const wa = whatsapp.trim() ? waDigits(whatsapp) : null;
     if (whatsapp.trim() && !wa) {
       setWhatsappError(t.whatsapp.invalid);
       setNotice({ tone: "error", text: t.whatsapp.invalid });
+      if (mode !== "all") setStep("contact");
       return null;
     }
     try {
@@ -212,10 +352,17 @@ export function TourEditor({
     const id = await persist();
     if (!id) return;
     if (!tour) {
-      void navigate({ to: "/organizer/tours/$tourId/edit", params: { tourId: id }, replace: true });
+      clearLocal();
+      void navigate({
+        to: "/organizer/tours/$tourId/edit",
+        params: { tourId: id },
+        search: { step: step === "start" ? "main" : step },
+        replace: true,
+      });
       return;
     }
     setNotice({ tone: "success", text: t.saved });
+    setSavedNote("server");
   };
 
   /** A trip abroad needs a country (it has no places in Kyrgyzstan). */
@@ -275,197 +422,288 @@ export function TourEditor({
   };
 
   if (!user) return null;
-  const busy = save.isPending || submit.isPending || adminSave.isPending;
+  const busy = save.isPending || submit.isPending || adminSave.isPending || duplicate.isPending;
 
-  return (
-    <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
-      {header ? <TourEditorHeader title={tour ? t.editTitle : t.newTitle} /> : null}
-      {tour && canSubmit ? (
-        <TelegramConnectDialog
-          open={telegramOpen}
-          onOpenChange={closeTelegram}
-          returnTo={`/organizer/tours/${tour.id}/edit?telegram=connect`}
-          reason={t.telegram.savedReason}
-          onReady={() => void onSubmitForReview()}
-        />
-      ) : null}
+  const at = Math.max(steps.indexOf(step), 0);
+  const prevStep = steps[at - 1];
+  const nextStep = steps[at + 1];
+  const goTo = (next: WizardStep) => {
+    setStep(next);
+    setNotice(null);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-      {moderator ? (
-        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
-          {t.moderator.intro}
+  /** «Далее»: this step's checks, then a save — or, before the tour has a price, this browser. */
+  const onNext = async () => {
+    if (!nextStep) return;
+    if (step === "start") return goTo(nextStep);
+    const all = validate();
+    const here = Object.fromEntries(
+      Object.entries(all).filter(([key]) => stepOfField(key) === step),
+    ) as Errors;
+    if (Object.keys(here).length > 0) {
+      setErrors(here);
+      setNotice({ tone: "error", text: Object.values(here)[0]! });
+      return;
+    }
+    setErrors({});
+    if (!tour && Object.keys(all).length > 0) {
+      setSavedNote("local");
+      return goTo(nextStep);
+    }
+    const id = await persist();
+    if (!id) return;
+    if (!tour) {
+      clearLocal();
+      void navigate({
+        to: "/organizer/tours/$tourId/edit",
+        params: { tourId: id },
+        search: { step: nextStep },
+        replace: true,
+      });
+      return;
+    }
+    setSavedNote("server");
+    goTo(nextStep);
+  };
+
+  const chooseTemplate = (tpl: TourTemplate) => {
+    setDraft((d) => applyTemplate(d, tpl, categories.data ?? []));
+    setTemplateId(tpl.id);
+    goTo("main");
+  };
+  const copyTour = async (id: string) => {
+    try {
+      const copyId = (await duplicate.mutateAsync(id)) as string;
+      clearLocal();
+      void navigate({
+        to: "/organizer/tours/$tourId/edit",
+        params: { tourId: copyId },
+        search: { step: "main" },
+      });
+    } catch (err) {
+      setNotice({ tone: "error", text: tourErrorMessage(err) });
+    }
+  };
+  const restart = () => {
+    clearLocal();
+    setDraft(emptyDraft);
+    setWhatsapp("");
+    setTemplateId(null);
+    setRestored(false);
+    setSavedNote(null);
+    goTo("start");
+  };
+
+  const category = categories.data?.find((c) => c.id === draft.category_ids[0]);
+  const preview: PreviewData = {
+    draft,
+    categoryName: category?.name_ru ?? null,
+    placeNames: draft.location_ids
+      .map((id) => locations.data?.find((l) => l.id === id)?.name_ru)
+      .filter((n): n is string => !!n),
+  };
+  const multiDay = Number(draft.duration_hours || 0) > 24;
+  const hasProgram = draft.days.some((d) => d.title.trim() || d.description.trim());
+  const tips =
+    mode === "all" || step === "start"
+      ? []
+      : ramTips(step, draft, {
+          horse: templateId === "horse" || (category?.slug ?? "").startsWith("horse"),
+          abroad: isWorld,
+          whatsapp: !!waDigits(whatsapp) || !!organizer.data?.public_whatsapp,
+        }).filter((tip) => !dismissed.includes(tip.id));
+  const applyTip = (tip: RamTip, index: number) => {
+    const action = tip.actions?.[index];
+    if (action) setDraft((d) => action.apply(d));
+    setDismissed((d) => [...d, tip.id]);
+  };
+  const ram = (className?: string) =>
+    ramOff || tips.length === 0 ? null : (
+      <RamBox
+        tips={tips}
+        step={step}
+        onApply={applyTip}
+        onDismiss={(tip) => setDismissed((d) => [...d, tip.id])}
+        onClose={() => setRamOff(true)}
+        {...(className ? { className } : {})}
+      />
+    );
+  const template = tourTemplate(templateId);
+
+  const mainSection = (
+    <Section title={t.sections.main}>
+      {template && mode === "wizard" ? (
+        <p className="rounded-[12px] bg-secondary px-4 py-3 text-[14px] text-primary">
+          {t.wizard.templateNote.replace("{name}", template.title)}
         </p>
-      ) : tour ? (
-        <ModerationEditsNotice tourId={tour.id} />
       ) : null}
-
-      {moderator ? null : status === "hidden" && tour?.admin_hidden_reason ? (
-        <FormAlert tone="error">
-          {t.hiddenByAdminNote.replace("{reason}", tour.admin_hidden_reason)}
-        </FormAlert>
-      ) : status === "published" || status === "hidden" ? (
-        <FormAlert tone="error">{t.republishWarning}</FormAlert>
-      ) : status === "pending_review" ? (
-        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
-          {t.pendingNote}
-        </p>
-      ) : status === "rejected" && tour?.rejection_reason ? (
-        <FormAlert tone="error">
-          {t.rejectedNote.replace("{reason}", tour.rejection_reason)}
-        </FormAlert>
-      ) : null}
-
-      <Section title={t.sections.main}>
-        <Field id="tr-title" label={t.title} error={errors.title}>
-          <TextInput
-            id="tr-title"
-            placeholder={t.titlePlaceholder}
-            value={draft.title}
-            maxLength={120}
-            onChange={(e) => set("title", e.target.value)}
-            aria-invalid={!!errors.title}
-          />
-        </Field>
-        <Field id="tr-short" label={t.shortDescription} hint={t.shortDescriptionHint}>
-          <textarea
-            id="tr-short"
-            rows={2}
-            maxLength={300}
-            value={draft.short_description}
-            onChange={(e) => set("short_description", e.target.value)}
-            className={textareaClass}
-          />
-        </Field>
-        <Field id="tr-descr" label={t.description}>
-          <textarea
-            id="tr-descr"
-            rows={7}
-            maxLength={5000}
-            value={draft.description}
-            onChange={(e) => set("description", e.target.value)}
-            className={textareaClass}
-          />
-        </Field>
-        <CategoriesPicker
-          value={draft.category_ids}
-          onChange={(v) => set("category_ids", v)}
-          error={errors.category_ids}
+      <Field id="tr-title" label={t.title} error={errors.title}>
+        <TextInput
+          id="tr-title"
+          placeholder={t.titlePlaceholder}
+          value={draft.title}
+          maxLength={120}
+          onChange={(e) => set("title", e.target.value)}
+          aria-invalid={!!errors.title}
         />
-        {/* «Вокруг света»: the route is countries and cities in «Куда едем», no places here. */}
-        {isWorld ? null : (
-          <LocationsPicker value={draft.location_ids} onChange={(v) => set("location_ids", v)} />
-        )}
-      </Section>
-
-      {isWorld ? (
-        <Section title={t.sections.world}>
-          {draft.world ? (
-            <WorldFields value={draft.world} onChange={(v) => set("world", v)} />
-          ) : (
-            <FormAlert tone="error">{t.world.routeLoadError}</FormAlert>
-          )}
+      </Field>
+      <CategoriesPicker
+        value={draft.category_ids}
+        onChange={(v) => set("category_ids", v)}
+        error={errors.category_ids}
+      />
+      {/* «Вокруг света»: the route is countries and cities in «Куда едем», no places here. */}
+      {isWorld ? null : (
+        <LocationsPicker value={draft.location_ids} onChange={(v) => set("location_ids", v)} />
+      )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <DurationField
+          id="tr-duration"
+          value={draft.duration_hours}
+          error={errors.duration_hours}
+          onChange={(v) => set("duration_hours", v)}
+        />
+        <SelectField
+          id="tr-format"
+          label={t.format}
+          value={draft.format}
+          onChange={(v) => set("format", v as TourDraft["format"])}
+          options={[
+            ["group", t.formatGroup],
+            ["individual", t.formatIndividual],
+          ]}
+        />
+      </div>
+    </Section>
+  );
+  const priceSection = (
+    <Section title={t.sections.price}>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <NumberField
+          id="tr-price"
+          label={t.price}
+          value={draft.price_kgs}
+          error={errors.price_kgs}
+          onChange={(v) => set("price_kgs", v)}
+          // The price is agreed with the organizer: only they change it.
+          {...(moderator ? { disabled: true, hint: t.moderator.priceLocked } : {})}
+        />
+        <NumberField
+          id="tr-max"
+          label={t.maxParticipants}
+          value={draft.max_participants}
+          error={errors.max_participants}
+          onChange={(v) => set("max_participants", v)}
+        />
+        <SelectField
+          id="tr-difficulty"
+          label={t.difficulty}
+          value={draft.difficulty}
+          onChange={(v) => set("difficulty", v as TourDraft["difficulty"])}
+          options={[
+            ["easy", ru.tourPage.difficulty.easy],
+            ["medium", ru.tourPage.difficulty.medium],
+            ["hard", ru.tourPage.difficulty.hard],
+          ]}
+        />
+      </div>
+      <details
+        open={moreOpen || mode === "all"}
+        onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+        className="group rounded-[12px] border border-border"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[15px] font-semibold text-foreground">
+          {t.wizard.more}
+          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-5 border-t border-border p-4">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <NumberField
+              id="tr-min"
+              label={t.minParticipants}
+              value={draft.min_participants}
+              error={errors.min_participants}
+              onChange={(v) => set("min_participants", v)}
+            />
+            <NumberField
+              id="tr-age"
+              label={t.minAge}
+              value={draft.min_age}
+              error={errors.min_age}
+              onChange={(v) => set("min_age", v)}
+            />
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field id="tr-start" label={t.startPoint}>
+              <TextInput
+                id="tr-start"
+                value={draft.start_point}
+                maxLength={200}
+                onChange={(e) => set("start_point", e.target.value)}
+              />
+            </Field>
+            <Field id="tr-end" label={t.endPoint}>
+              <TextInput
+                id="tr-end"
+                value={draft.end_point}
+                maxLength={200}
+                onChange={(e) => set("end_point", e.target.value)}
+              />
+            </Field>
+          </div>
+          <Field id="tr-req" label={t.requirements}>
+            <textarea
+              id="tr-req"
+              rows={3}
+              maxLength={2000}
+              value={draft.requirements}
+              onChange={(e) => set("requirements", e.target.value)}
+              className={textareaClass}
+            />
+          </Field>
+        </div>
+      </details>
+    </Section>
+  );
+  const descriptionSection = (
+    <Section title={t.sections.description}>
+      <Field id="tr-short" label={t.shortDescription} hint={t.shortDescriptionHint}>
+        <textarea
+          id="tr-short"
+          rows={2}
+          maxLength={300}
+          value={draft.short_description}
+          onChange={(e) => set("short_description", e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+      <Field
+        id="tr-descr"
+        label={multiDay || mode === "all" ? t.description : t.wizard.oneDay}
+        hint={multiDay || mode === "all" ? undefined : t.wizard.oneDayHint}
+      >
+        <textarea
+          id="tr-descr"
+          rows={7}
+          maxLength={5000}
+          value={draft.description}
+          onChange={(e) => set("description", e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+    </Section>
+  );
+  const programPart = (
+    <>
+      {multiDay || hasProgram || mode === "all" ? (
+        <Section title={t.sections.program}>
+          <DaysEditor value={draft.days} onChange={(v) => set("days", v)} />
         </Section>
       ) : null}
-
-      <Section title={t.sections.photos}>
-        <PhotosEditor userId={user.id} value={draft.photos} onChange={(v) => set("photos", v)} />
-      </Section>
-
-      <Section title={t.sections.logistics}>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField
-            id="tr-format"
-            label={t.format}
-            value={draft.format}
-            onChange={(v) => set("format", v as TourDraft["format"])}
-            options={[
-              ["group", t.formatGroup],
-              ["individual", t.formatIndividual],
-            ]}
-          />
-          <SelectField
-            id="tr-difficulty"
-            label={t.difficulty}
-            value={draft.difficulty}
-            onChange={(v) => set("difficulty", v as TourDraft["difficulty"])}
-            options={[
-              ["easy", ru.tourPage.difficulty.easy],
-              ["medium", ru.tourPage.difficulty.medium],
-              ["hard", ru.tourPage.difficulty.hard],
-            ]}
-          />
-          <NumberField
-            id="tr-price"
-            label={t.price}
-            value={draft.price_kgs}
-            error={errors.price_kgs}
-            onChange={(v) => set("price_kgs", v)}
-            // The price is agreed with the organizer: only they change it.
-            {...(moderator ? { disabled: true, hint: t.moderator.priceLocked } : {})}
-          />
-          <DurationField
-            id="tr-duration"
-            value={draft.duration_hours}
-            error={errors.duration_hours}
-            onChange={(v) => set("duration_hours", v)}
-          />
-          <NumberField
-            id="tr-min"
-            label={t.minParticipants}
-            value={draft.min_participants}
-            error={errors.min_participants}
-            onChange={(v) => set("min_participants", v)}
-          />
-          <NumberField
-            id="tr-max"
-            label={t.maxParticipants}
-            value={draft.max_participants}
-            error={errors.max_participants}
-            onChange={(v) => set("max_participants", v)}
-          />
-          <NumberField
-            id="tr-age"
-            label={t.minAge}
-            value={draft.min_age}
-            error={errors.min_age}
-            onChange={(v) => set("min_age", v)}
-          />
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field id="tr-start" label={t.startPoint}>
-            <TextInput
-              id="tr-start"
-              value={draft.start_point}
-              maxLength={200}
-              onChange={(e) => set("start_point", e.target.value)}
-            />
-          </Field>
-          <Field id="tr-end" label={t.endPoint}>
-            <TextInput
-              id="tr-end"
-              value={draft.end_point}
-              maxLength={200}
-              onChange={(e) => set("end_point", e.target.value)}
-            />
-          </Field>
-        </div>
-        <Field id="tr-req" label={t.requirements}>
-          <textarea
-            id="tr-req"
-            rows={3}
-            maxLength={2000}
-            value={draft.requirements}
-            onChange={(e) => set("requirements", e.target.value)}
-            className={textareaClass}
-          />
-        </Field>
-      </Section>
-
-      <Section title={t.sections.program}>
-        <DaysEditor value={draft.days} onChange={(v) => set("days", v)} />
-      </Section>
-
+      {descriptionSection}
       <Section title={t.sections.details}>
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className={cn("grid gap-5 md:grid-cols-3", mode !== "all" && "xl:grid-cols-1")}>
           {(
             [
               ["included", t.included],
@@ -485,85 +723,302 @@ export function TourEditor({
           ))}
         </div>
       </Section>
-
-      {moderator ? null : (
-        <Section title={t.sections.contact}>
-          <ContactFields
-            value={whatsapp}
-            error={whatsappError}
-            title={draft.title.trim()}
-            onChange={(v) => {
-              setWhatsapp(v);
-              setWhatsappError(undefined);
-            }}
-          />
-        </Section>
-      )}
-
-      {/* Hints before the submit (src/lib/tourQuality.ts): never a block. */}
-      <TourQualityCheck draft={draft} abroad={isWorld} moderator={moderator} />
-
-      {/* The action bar. Phones: at the end of the form, the buttons one under another, never
-          over the fields. From 768 px: glass, pinned to the bottom, out of the way while typing. */}
-      <div
-        className={cn(
-          "glass z-10 flex flex-col gap-2 rounded-[20px] border border-border/60 p-3 shadow-[var(--shadow-card)] transition-[transform,opacity] duration-200 md:sticky md:bottom-4 md:gap-3 md:p-4",
-          keyboardOpen && "md:pointer-events-none md:translate-y-[calc(100%+16px)] md:opacity-0",
-        )}
-      >
-        {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
-        {moderator ? (
-          <Field id="tr-moderator-note" label={t.moderator.note} hint={t.moderator.noteHint}>
-            <textarea
-              id="tr-moderator-note"
-              rows={2}
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className={textareaClass}
-            />
-          </Field>
+    </>
+  );
+  const quality = <TourQualityCheck draft={draft} abroad={isWorld} moderator={moderator} />;
+  const content: Record<WizardStep, ReactNode> = {
+    start: (
+      <StartStep
+        myTours={myTours.data ?? []}
+        copying={duplicate.isPending ? (duplicate.variables ?? null) : null}
+        onTemplate={chooseTemplate}
+        onCopy={(id) => void copyTour(id)}
+        onEmpty={() => goTo("main")}
+      />
+    ),
+    main: (
+      <>
+        {mainSection}
+        {isWorld ? (
+          <Section title={t.sections.world}>
+            {draft.world ? (
+              <WorldFields value={draft.world} onChange={(v) => set("world", v)} />
+            ) : (
+              <FormAlert tone="error">{t.world.routeLoadError}</FormAlert>
+            )}
+          </Section>
         ) : null}
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-          <SubmitButton
-            loading={(save.isPending && !submit.isPending) || adminSave.isPending}
-            disabled={busy}
-            className="w-full md:w-auto md:px-6"
-          >
-            {moderator ? t.moderator.save : tour ? t.saveChanges : t.save}
-          </SubmitButton>
-          {canSubmit ? (
+      </>
+    ),
+    photos: (
+      <Section title={t.sections.photos}>
+        <PhotosEditor userId={user.id} value={draft.photos} onChange={(v) => set("photos", v)} />
+      </Section>
+    ),
+    price: priceSection,
+    program: programPart,
+    contact: (
+      <>
+        {moderator ? null : (
+          <Section title={t.sections.contact}>
+            <ContactFields
+              value={whatsapp}
+              error={whatsappError}
+              title={draft.title.trim()}
+              onChange={(v) => {
+                setWhatsapp(v);
+                setWhatsappError(undefined);
+              }}
+            />
+          </Section>
+        )}
+        {quality}
+      </>
+    ),
+  };
+
+  const stepped = mode !== "all";
+  const withSide = stepped && step !== "start";
+  const outlineButton =
+    "inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60";
+  const primaryButton =
+    "inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60";
+
+  const actionBar = (
+    <div
+      className={cn(
+        "glass z-10 flex flex-col gap-2 rounded-[20px] border border-border/60 p-3 shadow-[var(--shadow-card)] transition-[transform,opacity] duration-200 md:sticky md:bottom-4 md:gap-3 md:p-4",
+        keyboardOpen && "md:pointer-events-none md:translate-y-[calc(100%+16px)] md:opacity-0",
+      )}
+    >
+      {mode === "wizard" && nextStep ? (
+        <>
+          {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+          <div className="flex items-center gap-2 md:gap-3">
+            {prevStep ? (
+              <button
+                type="button"
+                onClick={() => goTo(prevStep)}
+                aria-label={t.wizard.back}
+                className={cn(outlineButton, "w-12 shrink-0 px-0 md:w-auto md:px-5")}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span className="hidden md:inline">{t.wizard.back}</span>
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => void onPublish()}
+              onClick={() => void onNext()}
               disabled={busy}
-              title={t.submitHint}
-              aria-label={t.submit}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:w-auto md:px-6"
+              data-testid="wizard-next"
+              className={cn(primaryButton, "flex-1 md:ml-auto md:flex-none md:px-6")}
             >
-              {submit.isPending ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4 shrink-0" />
-              )}
-              <span className="truncate">{t.submit}</span>
+              {save.isPending ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : null}
+              <span className="truncate">
+                {t.wizard.next.replace("{step}", STEP_LABELS[nextStep].toLowerCase())}
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
             </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
+          {moderator ? (
+            <Field id="tr-moderator-note" label={t.moderator.note} hint={t.moderator.noteHint}>
+              <textarea
+                id="tr-moderator-note"
+                rows={2}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className={textareaClass}
+              />
+            </Field>
           ) : null}
-          {tour ? (
-            <Link
-              to="/tours/$slug"
-              params={{ slug: tour.slug }}
-              target="_blank"
-              aria-label={t.preview}
-              title={t.preview}
-              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary md:ml-auto md:h-12 md:w-auto"
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+            <SubmitButton
+              loading={(save.isPending && !submit.isPending) || adminSave.isPending}
+              disabled={busy}
+              className="w-full md:w-auto md:px-6"
             >
-              {t.preview}
-              <ExternalLink className="h-4 w-4" />
-            </Link>
+              {moderator ? t.moderator.save : tour ? t.saveChanges : t.save}
+            </SubmitButton>
+            {canSubmit ? (
+              <button
+                type="button"
+                onClick={() => void onPublish()}
+                disabled={busy}
+                title={t.submitHint}
+                aria-label={t.submit}
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:w-auto md:px-6"
+              >
+                {submit.isPending ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4 shrink-0" />
+                )}
+                <span className="truncate">{t.submit}</span>
+              </button>
+            ) : null}
+            {tour ? (
+              <Link
+                to="/tours/$slug"
+                params={{ slug: tour.slug }}
+                target="_blank"
+                aria-label={t.preview}
+                title={t.preview}
+                className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary md:ml-auto md:h-12 md:w-auto"
+              >
+                {t.preview}
+                <ExternalLink className="h-4 w-4" />
+              </Link>
+            ) : null}
+          </div>
+          {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
+        </>
+      )}
+    </div>
+  );
+
+  const savedText =
+    savedNote === "server" ? t.wizard.saved : savedNote === "local" ? t.wizard.savedLocal : null;
+
+  return (
+    <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
+      {header ? <TourEditorHeader title={tour ? t.editTitle : t.newTitle} /> : null}
+      {tour && canSubmit ? (
+        <TelegramConnectDialog
+          open={telegramOpen}
+          onOpenChange={closeTelegram}
+          returnTo={`/organizer/tours/${tour.id}/edit?telegram=connect`}
+          reason={t.telegram.savedReason}
+          onReady={() => void onSubmitForReview()}
+        />
+      ) : null}
+      {moderator ? (
+        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
+          {t.moderator.intro}
+        </p>
+      ) : tour ? (
+        <ModerationEditsNotice tourId={tour.id} />
+      ) : null}
+      {moderator ? null : status === "hidden" && tour?.admin_hidden_reason ? (
+        <FormAlert tone="error">
+          {t.hiddenByAdminNote.replace("{reason}", tour.admin_hidden_reason)}
+        </FormAlert>
+      ) : status === "published" || status === "hidden" ? (
+        <FormAlert tone="error">{t.republishWarning}</FormAlert>
+      ) : status === "pending_review" ? (
+        <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
+          {t.pendingNote}
+        </p>
+      ) : status === "rejected" && tour?.rejection_reason ? (
+        <FormAlert tone="error">
+          {t.rejectedNote.replace("{reason}", tour.rejection_reason)}
+        </FormAlert>
+      ) : null}
+      {restored && mode === "wizard" ? (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] bg-secondary px-4 py-3 text-[14px] text-foreground">
+          {t.wizard.restored}
+          <button
+            type="button"
+            onClick={restart}
+            className="font-semibold text-primary hover:underline"
+          >
+            {t.wizard.restart}
+          </button>
+        </p>
+      ) : null}
+      {stepped ? (
+        <div className="flex flex-col gap-2">
+          <StepPills
+            steps={steps}
+            current={step}
+            numbered={mode === "wizard"}
+            done={(s) =>
+              mode === "wizard" &&
+              (steps.indexOf(s) < at || (s === "start" && (!!tour || !!templateId)))
+            }
+            onPick={goTo}
+          />
+          {mode === "wizard" && step !== "start" ? (
+            <p className="flex flex-wrap items-center justify-between gap-2 text-[14px] font-semibold text-muted-foreground">
+              <span>
+                {t.wizard.stepOf
+                  .replace("{i}", String(at + 1))
+                  .replace("{n}", String(steps.length))
+                  .replace("{step}", STEP_LABELS[step])}
+              </span>
+              {savedText ? (
+                <span className="text-success" data-testid="wizard-saved">
+                  {savedText}
+                </span>
+              ) : null}
+            </p>
           ) : null}
         </div>
-        {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
+      ) : null}
+      {withSide ? (
+        <div className="xl:hidden">
+          <TourPreviewStrip {...preview} />
+        </div>
+      ) : null}
+      <div
+        className={cn(
+          "flex flex-col gap-6",
+          withSide && "xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-8",
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-6">
+          {stepped ? (
+            content[step]
+          ) : (
+            <>
+              {mainSection}
+              {isWorld ? (
+                <Section title={t.sections.world}>
+                  {draft.world ? (
+                    <WorldFields value={draft.world} onChange={(v) => set("world", v)} />
+                  ) : (
+                    <FormAlert tone="error">{t.world.routeLoadError}</FormAlert>
+                  )}
+                </Section>
+              ) : null}
+              <Section title={t.sections.photos}>
+                <PhotosEditor
+                  userId={user.id}
+                  value={draft.photos}
+                  onChange={(v) => set("photos", v)}
+                />
+              </Section>
+              {priceSection}
+              {programPart}
+              {quality}
+            </>
+          )}
+          {withSide ? ram("xl:hidden") : null}
+          {step === "start" && stepped ? null : actionBar}
+        </div>
+        {withSide ? (
+          <aside className="hidden xl:sticky xl:top-24 xl:flex xl:flex-col xl:gap-4">
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-muted-foreground">
+              <Eye className="h-4 w-4" aria-hidden />
+              {t.wizard.preview.title}
+            </p>
+            <TourPreviewCard {...preview} />
+            {ram()}
+            {ramOff ? (
+              <button
+                type="button"
+                onClick={() => setRamOff(false)}
+                className="self-start text-[14px] font-semibold text-primary hover:underline"
+              >
+                {t.wizard.ram.show}
+              </button>
+            ) : null}
+          </aside>
+        ) : null}
       </div>
     </form>
   );
