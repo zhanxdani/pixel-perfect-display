@@ -63,6 +63,25 @@ const target = (c: Call | undefined, text: string) => {
   return b?.url ?? b?.web_app?.url;
 };
 
+/**
+ * The message with this text in a chat. Waited for: the site starts
+ * telegram-notify itself after an action, and two messages to one chat go a
+ * second apart, so a message may still be on its way.
+ */
+async function message(chat: number, part: string): Promise<Call> {
+  let found: Call | undefined;
+  await expect
+    .poll(
+      async () => {
+        found = (await sentTo(chat)).find((c) => c.text?.includes(part));
+        return !!found;
+      },
+      { message: `Telegram: «${part}»`, timeout: 15_000 },
+    )
+    .toBe(true);
+  return found!;
+}
+
 /** One run of telegram-notify, as a scheduler calls it. */
 async function runNotify() {
   const secret = sql("select cron_secret from public.telegram_settings");
@@ -251,8 +270,8 @@ test.describe("desktop 1440", () => {
     await expect(card).toContainText("Рассмотрел(а): Модератор Магазина");
 
     await runNotify();
-    const rejected = (await sentTo(SELLER.chat)).find((c) => c.text?.includes("не приняли"));
-    expect(rejected?.text).toContain("Причина: Документ не читается");
+    const rejected = await message(SELLER.chat, "не приняли");
+    expect(rejected.text).toContain("Причина: Документ не читается");
     expect(target(rejected, "Открыть заявку")).toMatch(/\/shop\/sell$/);
 
     // The applicant sees the reason and sends the application again.
@@ -290,8 +309,8 @@ test.describe("desktop 1440", () => {
     ).toBe("2");
 
     await runNotify();
-    const approved = (await sentTo(SELLER.chat)).find((c) => c.text?.includes("Заявка одобрена"));
-    expect(approved?.text).toContain("«Перевал» теперь на Tourricon");
+    const approved = await message(SELLER.chat, "Заявка одобрена");
+    expect(approved.text).toContain("«Перевал» теперь на Tourricon");
     expect(target(approved, "Мой магазин")).toMatch(/\/shop-cabinet$/);
   });
 
@@ -392,10 +411,8 @@ test.describe("desktop 1440", () => {
     await expect(page.getByText("На модерации ничего нет.")).toBeVisible();
 
     await runNotify();
-    const rejected = (await sentTo(SELLER.chat)).find((c) =>
-      c.text?.includes("Товар не прошёл проверку"),
-    );
-    expect(rejected?.text).toContain("Причина: Добавьте описание");
+    const rejected = await message(SELLER.chat, "Товар не прошёл проверку");
+    expect(rejected.text).toContain("Причина: Добавьте описание");
     expect(target(rejected, "Мой магазин")).toMatch(/\/shop-cabinet$/);
 
     // The shop sees the reason, adds the description and sends the thing again.
@@ -425,9 +442,7 @@ test.describe("desktop 1440", () => {
     expect(item("status || ':' || is_active")).toBe("published:true");
 
     await runNotify();
-    const published = (await sentTo(SELLER.chat)).find((c) =>
-      c.text?.includes("Товар опубликован"),
-    );
+    const published = await message(SELLER.chat, "Товар опубликован");
     expect(target(published, "Открыть товар")).toMatch(new RegExp(`/shop/pereval/${slug}$`));
 
     // A guest: the card with the shop's @nickname, the page, the shop, the sitemap.
@@ -513,11 +528,8 @@ test.describe("desktop 1440", () => {
     await expect(page.getByText("На модерации ничего нет.")).toBeVisible();
 
     await runNotify();
-    const texts = (await sentTo(SELLER.chat)).map((c) => c.text ?? "");
-    expect(
-      texts.some((x) => x.includes("Правки отклонены") && x.includes("Без «самый лучший»")),
-    ).toBe(true);
-    expect(texts.some((x) => x.includes("Правки приняты"))).toBe(true);
+    expect((await message(SELLER.chat, "Правки отклонены")).text).toContain("Без «самый лучший»");
+    await message(SELLER.chat, "Правки приняты");
 
     // The site shows the new title at the same address.
     await signOut(page);
@@ -585,9 +597,8 @@ test.describe("desktop 1440", () => {
     await expect(stats.getByRole("row").nth(1).getByRole("cell").nth(2)).toHaveText("1");
 
     await runNotify();
-    const toTourist = (await sentTo(TOURIST.chat)).map((c) => c.text ?? "");
-    expect(toTourist.some((x) => x.includes("Заявка на снаряжение подтверждена"))).toBe(true);
-    expect(toTourist.some((x) => x.includes("Вещь выдана"))).toBe(true);
+    await message(TOURIST.chat, "Заявка на снаряжение подтверждена");
+    await message(TOURIST.chat, "Вещь выдана");
 
     // The traveller sees «Выдано».
     await signOut(page);
