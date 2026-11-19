@@ -109,8 +109,7 @@ export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) =>
  * the tour editor and the profile follow the remembered language
  * (src/i18n/cabinet.ts).
  */
-export const isRussianOnly = (path: string) =>
-  /^\/(organizer|admin|shop-cabinet)(\/|$)/.test(path);
+export const isRussianOnly = (path: string) => /^\/(organizer|admin|shop-cabinet)(\/|$)/.test(path);
 
 /* ---------------- The remembered language ---------------- */
 
