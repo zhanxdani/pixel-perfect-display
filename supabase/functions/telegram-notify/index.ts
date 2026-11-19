@@ -13,6 +13,8 @@ import { telegramApi } from "../_shared/telegram-api.ts";
 import { renderMessage, type TelegramJob } from "./templates.ts";
 // Friends and group trips (docs/social.md): their own queue and templates.
 import { claimSocial, isSocialJob, renderSocialMessage, type SocialJob } from "./social.ts";
+// «Всё для туристов» (docs/shop.md): its own queue and templates.
+import { claimShop, isShopJob, renderShopMessage, type ShopJob } from "./shop.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -120,15 +122,26 @@ async function run() {
   }
   const lastPerChat = new Map<number, number>();
   while (Date.now() < deadline) {
-    const jobs: (TelegramJob | SocialJob)[] = [...(await claim()), ...(await claimSocial(rpc))];
+    const jobs: (TelegramJob | SocialJob | ShopJob)[] = [
+      ...(await claim()),
+      ...(await claimSocial(rpc)),
+      ...(await claimShop(rpc)),
+    ];
     if (!jobs.length) break;
     for (const job of jobs) {
       const waitChat = 1000 - (Date.now() - (lastPerChat.get(job.chat_id) ?? 0));
       if (waitChat > 0) await sleep(waitChat);
       const t0 = Date.now();
-      const social = isSocialJob(job);
-      const mark = social ? "telegram_social_mark" : "telegram_notifications_mark";
-      const message = social ? renderSocialMessage(job) : renderMessage(await withPackList(job));
+      const mark = isSocialJob(job)
+        ? "telegram_social_mark"
+        : isShopJob(job)
+          ? "telegram_shop_mark"
+          : "telegram_notifications_mark";
+      const message = isSocialJob(job)
+        ? renderSocialMessage(job)
+        : isShopJob(job)
+          ? renderShopMessage(job)
+          : renderMessage(await withPackList(job));
       const res = await bot.sendMessage(
         job.chat_id,
         message.text,
@@ -146,7 +159,8 @@ async function run() {
         const blocked =
           res.error_code === 403 ||
           (res.error_code === 400 && /chat not found|deactivated/i.test(res.description));
-        if (blocked) {
+        // A shop's group chat is not a person's: nothing to mark blocked.
+        if (blocked && job.chat_id > 0) {
           // A private chat's id is the person's Telegram id.
           await rpc("telegram_chat_state", {
             _telegram_id: job.chat_id,

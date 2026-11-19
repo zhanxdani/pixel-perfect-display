@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
@@ -14,6 +14,10 @@ import {
   type BookingStatus,
 } from "@/lib/booking";
 import { ListSkeleton } from "@/components/Skeletons";
+import { accountPath } from "@/components/account/paths";
+import { ShopRequests } from "@/components/shop/ShopRequests";
+import { SHOP_ON, useMyShopRequests } from "@/lib/shop";
+import { cn } from "@/lib/utils";
 import { routeTo, useLang, useT } from "@/i18n";
 import { TripsTogetherSection, useOpenGroupTrips } from "@/components/social/TripsTogether";
 import {
@@ -25,16 +29,24 @@ import {
 } from "@/lib/social";
 import { toast } from "sonner";
 
-/** «Мои заявки» / My requests: /account/bookings and /en/account/bookings (?id= highlights one). */
+/**
+ * «Мои заявки» / My requests: /account/bookings and /en/account/bookings
+ * (?id= highlights one). «Туры | Снаряжение»: the requests to the shops of
+ * «Всё для туристов» are the second tab (?tab=gear, docs/shop.md).
+ */
 export function BookingsPage() {
-  const t = useT().cabinet.account.bookings;
-  const { id } = useSearch({ strict: false }) as { id?: string };
+  const dict = useT();
+  const t = dict.cabinet.account.bookings;
+  const { id, tab } = useSearch({ strict: false }) as { id?: string; tab?: "gear" };
   const bookings = useMyBookings();
   const contacts = useMyBookingContacts();
   const reviewed = useMyReviewedBookingIds();
   const [filter, setFilter] = useState<BookingStatus | "all">("all");
   // «Поездки вместе» (docs/social.md): above the bookings, as they were.
   const lang = useLang();
+  // The tabs appear with the section, or with the first request to a shop.
+  const gear = useMyShopRequests(lang, SHOP_ON || tab === "gear");
+  const showTabs = SHOP_ON || tab === "gear" || !!gear.data?.length;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
@@ -77,48 +89,94 @@ export function BookingsPage() {
   return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
-      {groupTrips.open.length ? (
-        <div className="mt-8">
-          <TripsTogetherSection trips={groupTrips.open} />
-        </div>
+      {showTabs ? (
+        <nav
+          aria-label={dict.shop.my.tabs.label}
+          className="mt-5 inline-flex rounded-[12px] border border-border bg-card p-1"
+        >
+          {(
+            [
+              { key: "tours", label: dict.shop.my.tabs.tours, search: {} },
+              { key: "gear", label: dict.shop.my.tabs.gear, search: { tab: "gear" as const } },
+            ] as const
+          ).map((x) => {
+            const active = (x.key === "gear") === (tab === "gear");
+            return (
+              <Link
+                key={x.key}
+                to={accountPath(lang, "bookings")}
+                search={x.search}
+                replace
+                aria-current={active ? "page" : undefined}
+                data-testid={`requests-tab-${x.key}`}
+                className={cn(
+                  "inline-flex h-10 items-center rounded-[9px] px-4 text-[15px] font-semibold transition-colors duration-150",
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {x.label}
+                {x.key === "gear" && gear.data?.length ? (
+                  <span className="ml-1.5 text-[13px] font-medium opacity-80">
+                    {gear.data.length}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
       ) : null}
-      <div className="mt-8">
-        {bookings.isPending ? (
-          <ListSkeleton />
-        ) : bookings.isError ? (
-          <ErrorBlock onRetry={() => void bookings.refetch()} />
-        ) : bookings.data.length === 0 ? (
-          <EmptyState icon={ClipboardList} title={t.emptyTitle} text={t.emptyText} />
-        ) : (
-          <div className="flex flex-col gap-5">
-            <StatusFilter value={filter} onChange={setFilter} counts={counts} />
-            {visible.length === 0 ? (
-              <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
-                {t.emptyFiltered}
-              </p>
+      {tab === "gear" ? (
+        <div className="mt-8">
+          <ShopRequests />
+        </div>
+      ) : (
+        <>
+          {groupTrips.open.length ? (
+            <div className="mt-8">
+              <TripsTogetherSection trips={groupTrips.open} />
+            </div>
+          ) : null}
+          <div className="mt-8">
+            {bookings.isPending ? (
+              <ListSkeleton />
+            ) : bookings.isError ? (
+              <ErrorBlock onRetry={() => void bookings.refetch()} />
+            ) : bookings.data.length === 0 ? (
+              <EmptyState icon={ClipboardList} title={t.emptyTitle} text={t.emptyText} />
             ) : (
-              <ul className="flex flex-col gap-4">
-                {visible.map((b) => (
-                  <li key={b.id}>
-                    <TouristBookingCard
-                      booking={b}
-                      contacts={contacts.data?.get(b.id)}
-                      reviewable={!additions.has(b.id) && canReview(b, reviewed.data)}
-                      highlighted={b.id === id}
-                      group={groups.get(b.id) ?? null}
-                      onInvite={
-                        socialOn && b.tour && canGoTogether(b.tour, b.participants_count)
-                          ? () => inviteFriends(b.id, b.tour!.id)
-                          : undefined
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-5">
+                <StatusFilter value={filter} onChange={setFilter} counts={counts} />
+                {visible.length === 0 ? (
+                  <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
+                    {t.emptyFiltered}
+                  </p>
+                ) : (
+                  <ul className="flex flex-col gap-4">
+                    {visible.map((b) => (
+                      <li key={b.id}>
+                        <TouristBookingCard
+                          booking={b}
+                          contacts={contacts.data?.get(b.id)}
+                          reviewable={!additions.has(b.id) && canReview(b, reviewed.data)}
+                          highlighted={b.id === id}
+                          group={groups.get(b.id) ?? null}
+                          onInvite={
+                            socialOn && b.tour && canGoTogether(b.tour, b.participants_count)
+                              ? () => inviteFriends(b.id, b.tour!.id)
+                              : undefined
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

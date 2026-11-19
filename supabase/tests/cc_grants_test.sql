@@ -203,7 +203,9 @@ select pg_temp.check_error(
   'permission denied', '2) …nor the slug and the demo flag');
 select pg_temp.check(
   pg_temp.updatable('organizer_profiles')
-    = array['city', 'description', 'display_name', 'logo_url', 'phone', 'region_id', 'telegram', 'type', 'whatsapp'],
+    -- With the links and the «show the WhatsApp button» switch of 20261119120000_cc_whatsapp_links.sql.
+    = array['city', 'description', 'display_name', 'facebook', 'instagram', 'logo_url', 'phone', 'region_id',
+        'telegram', 'tiktok', 'type', 'website', 'whatsapp', 'whatsapp_public'],
   '2) the profile form fields are the only columns an organizer can update');
 select pg_temp.check_error(
   $$insert into public.organizer_profiles (user_id, display_name) values (auth.uid(), 'Второй профиль')$$,
@@ -234,9 +236,12 @@ select pg_temp.check_error($$select * from public.organizer_profiles$$, 'permiss
 select pg_temp.check(
   pg_temp.readable('organizer_profiles')
     = array['average_rating', 'city', 'completed_tours_count', 'created_at', 'description',
-            'display_name', 'id', 'is_demo', 'logo_url', 'rating_1', 'rating_2', 'rating_3',
-            'rating_4', 'rating_5', 'region_id', 'slug', 'subscription_plan', 'total_reviews',
-            'type', 'updated_at', 'user_id'],
+            'display_name', 'facebook', 'id', 'instagram', 'is_demo', 'logo_url', 'public_whatsapp',
+            'rating_1', 'rating_2', 'rating_3', 'rating_4', 'rating_5', 'region_id', 'slug',
+            'subscription_plan', 'tiktok', 'total_reviews', 'type', 'updated_at', 'user_id',
+            'website', 'whatsapp_public'],
+  -- With the links and the public WhatsApp of 20261119120000_cc_whatsapp_links.sql
+  -- (public_whatsapp is filled only while the organizer shows the button).
   '3) a guest reads exactly the public columns');
 -- The tour page and booking form embed the organizer card (src/lib/booking.ts).
 select pg_temp.check(
@@ -251,9 +256,10 @@ select pg_temp.check_error($$select phone, whatsapp, telegram from public.organi
 select pg_temp.check(
   pg_temp.readable('organizer_profiles')
     = array['average_rating', 'city', 'completed_tours_count', 'created_at', 'description',
-            'display_name', 'id', 'is_demo', 'logo_url', 'rating_1', 'rating_2', 'rating_3',
-            'rating_4', 'rating_5', 'region_id', 'slug', 'subscription_plan', 'total_reviews',
-            'type', 'updated_at', 'user_id'],
+            'display_name', 'facebook', 'id', 'instagram', 'is_demo', 'logo_url', 'public_whatsapp',
+            'rating_1', 'rating_2', 'rating_3', 'rating_4', 'rating_5', 'region_id', 'slug',
+            'subscription_plan', 'tiktok', 'total_reviews', 'type', 'updated_at', 'user_id',
+            'website', 'whatsapp_public'],
   '3) …and reads the same public columns');
 
 select pg_temp.act_as(pg_temp.u(2));
@@ -335,10 +341,12 @@ from (values
     array['id', 'user_id', 'slug', 'display_name', 'type', 'description', 'logo_url', 'region_id',
           'city', 'subscription_plan', 'average_rating', 'total_reviews', 'rating_1', 'rating_2',
           'rating_3', 'rating_4', 'rating_5', 'completed_tours_count', 'is_demo', 'created_at',
-          'updated_at']),
+          'updated_at',
+          -- 20261119120000_cc_whatsapp_links.sql: the links and the public WhatsApp.
+          'instagram', 'tiktok', 'facebook', 'website', 'whatsapp_public', 'public_whatsapp']),
   ('organizer_profiles', array['authenticated'], 'UPDATE',
     array['display_name', 'type', 'description', 'logo_url', 'region_id', 'city', 'phone',
-          'whatsapp', 'telegram']),
+          'whatsapp', 'telegram', 'instagram', 'tiktok', 'facebook', 'website', 'whatsapp_public']),
   ('profiles', array['authenticated'], 'UPDATE',
     array['name', 'avatar_url', 'phone', 'preferred_language']),
   ('contest_entries', array['anon', 'authenticated'], 'SELECT',

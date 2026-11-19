@@ -92,6 +92,9 @@ const TRANSLATED_PAGES = [
   // «Станьте партнёром» (docs/partners.md).
   /^\/partnership\/?$/,
   /^\/(esim|tickets)\/?$/,
+  // «Всё для туристов» (docs/shop.md): the list, a shop, a thing.
+  /^\/shop\/?$/,
+  /^\/shop\/[^/]+\/[^/]+\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
   // The traveller profile and a group trip (docs/social.md).
   /^\/u\/[^/]+\/?$/,

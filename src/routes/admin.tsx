@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
+  Backpack,
   BookOpen,
   Flame,
   Globe2,
@@ -29,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
+import { useAdminShopNew } from "@/lib/shop";
 import {
   canOpen,
   isAdminProfile,
@@ -67,6 +69,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   hero: PanelsTopLeft,
   partners: Handshake,
   partnerRequests: MailOpen,
+  shop: Backpack,
   about: Info,
   tutorials: Clapperboard,
   esim: Smartphone,
@@ -110,12 +113,14 @@ function AdminLayout() {
   const contestsWaiting = useAdminContestsWaiting().data;
   const esimWaiting = useAdminEsimWaiting(admin).data;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data;
+  const shopNew = useAdminShopNew(admin).data;
   const counts: Partial<Record<string, number>> = {
     "/admin/moderation": (admin ? stats?.pending_tours : queue?.pending_tours) ?? 0,
     "/admin/reviews": (admin ? stats?.reports_new : queue?.reports_new) ?? 0,
     "/admin/contests": contestsWaiting ?? 0,
     "/admin/esim": esimWaiting ?? 0,
     "/admin/partner-requests": partnerRequestsNew ?? 0,
+    "/admin/shop": shopNew ?? 0,
   };
   const title = admin ? ru.admin.panel.admin : ru.admin.panel.moderator;
 
