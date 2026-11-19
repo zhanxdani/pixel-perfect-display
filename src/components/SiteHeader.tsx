@@ -225,7 +225,12 @@ export function SiteHeader() {
             </button>
           ) : null}
           <Logo inverted={transparent} className="hidden md:inline-flex" />
-          <nav className="hidden items-center gap-5 md:flex lg:gap-8">
+          {/* One line of links: what does not fit beside the buttons on the right
+              wraps to a second line that is cut off — the last link leaves quietly
+              instead of running under the bell (a signed-in traveller has the bell,
+              the language and «Стать организатором» there). The padding keeps
+              the focus ring of the «Всё для туристов» pill whole. */}
+          <nav className="hidden min-w-0 flex-1 flex-wrap content-start items-center gap-x-5 gap-y-10 overflow-hidden md:-my-1 md:flex md:h-11 md:py-1 lg:gap-x-8">
             {links.map((link) =>
               "services" in link ? (
                 <ServicesMenu key={link.label} transparent={transparent} />

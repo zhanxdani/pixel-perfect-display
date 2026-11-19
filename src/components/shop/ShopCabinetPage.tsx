@@ -123,7 +123,7 @@ export function ShopCabinetPage({
           href={`/shop/sellers/${s.slug}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary sm:w-auto"
         >
           <ExternalLink className="h-4 w-4" />
           {t.openPage}
