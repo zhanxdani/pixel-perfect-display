@@ -45,7 +45,7 @@ export function BookingsPage() {
   // «Поездки вместе» (docs/social.md): above the bookings, as they were.
   const lang = useLang();
   // The tabs appear with the section, or with the first request to a shop.
-  const gear = useMyShopRequests(lang, SHOP_ON || tab === "gear");
+  const gear = useMyShopRequests(lang);
   const showTabs = SHOP_ON || tab === "gear" || !!gear.data?.length;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();

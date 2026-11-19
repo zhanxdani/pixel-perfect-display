@@ -135,6 +135,8 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 /* ---------------- Public reads ---------------- */
 
 export const SHOP_PAGE_SIZE = 24;
+/** search_shop_items never returns more at once. */
+export const SHOP_MAX_ITEMS = 240;
 
 export const fetchShopHome = (lang: SiteLang) => rpc<ShopHome>("get_shop_home", { p_lang: lang });
 

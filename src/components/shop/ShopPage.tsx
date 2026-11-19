@@ -7,6 +7,7 @@ import { shopIcon } from "@/components/shop/shopIcons";
 import { RamFace } from "@/components/tours/TourWizardParts";
 import { routeTo, useLang, useT } from "@/i18n";
 import {
+  SHOP_MAX_ITEMS,
   SHOP_PAGE_SIZE,
   useShopHome,
   useShopItems,
@@ -185,7 +186,7 @@ export function ShopPage({
         ) : (
           <>
             <ShopGrid items={items.data.items} mode={search.mode} from={search.from} />
-            {total > items.data.items.length ? (
+            {total > items.data.items.length && limit < SHOP_MAX_ITEMS ? (
               <div className="mt-8 flex justify-center">
                 <button
                   type="button"
