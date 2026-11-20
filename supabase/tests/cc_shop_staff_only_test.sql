@@ -1,4 +1,5 @@
--- Tests for supabase/migrations/20261121100000_cc_shop_staff_only.sql
+-- Tests for supabase/migrations/20261121100000_cc_shop_staff_only.sql and
+-- 20261121120000_cc_shop_rent_where.sql
 -- (docs/shop.md): shops are made by the staff only; rent is switched off for
 -- a thing, a shop and the whole site; the site's flags.
 --
@@ -10,6 +11,8 @@ begin;
 
 \ir ../migrations/20261121100000_cc_shop_staff_only.sql
 \ir ../migrations/20261121100000_cc_shop_staff_only.sql
+\ir ../migrations/20261121120000_cc_shop_rent_where.sql
+\ir ../migrations/20261121120000_cc_shop_rent_where.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -209,5 +212,14 @@ select pg_temp.check((select count(*) from public.shop_items where rent_price_da
   and (select count(*) from public.shop_items where is_active) = 5, '5) rent on again: things and prices are back');
 select pg_temp.check((select rent_price_day is null and rent_price_saved = 450 from pg_temp.item(2)),
   '5) the thing blocked on its own stays without rent');
+
+-- The live database refuses an UPDATE without WHERE (pg-safeupdate): the
+-- switch of the whole site must not carry one (20261121120000_cc_shop_rent_where.sql).
+select pg_temp.check(
+  (select prosrc !~* 'update[^;]*set[^;]*;' or not exists (
+     select 1 from regexp_matches(prosrc, 'update\s+public\.\w+\s+set[^;]*;', 'gi') m
+     where m[1] !~* '\swhere\s')
+   from pg_proc where proname = 'staff_set_shop_rent'),
+  '5) every UPDATE of staff_set_shop_rent has a WHERE');
 
 rollback;
