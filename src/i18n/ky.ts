@@ -26,7 +26,7 @@ export const ky: Dict = {
     /** eSIM Travel and Buy Tickets (docs/extra.md). */
     services: "Кызматтар",
     tours: "Турлар",
-    gear: "Туристтер үчүн баары",
+    gear: "Туристтер үчүн дүкөн",
     contests: "Сынактар",
     forOrganizers: "Уюштуруучуларга",
     about: "Биз жөнүндө",
@@ -3065,7 +3065,7 @@ export const ky: Dict = {
     },
     links: {
       tours: "Бардык турлар",
-      gear: "Туристтер үчүн баары",
+      gear: "Туристтер үчүн дүкөн",
       destinations: "Багыттар",
       contests: "Сынактар",
       how: "Бул кантип иштейт",
@@ -3081,7 +3081,7 @@ export const ky: Dict = {
   },
   /** «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner shops. */
   shop: {
-    title: "Туристтер үчүн баары",
+    title: "Туристтер үчүн дүкөн",
     subtitle: "Кыргызстандын дүкөндөрүнөн ижарага жана сатыкка жабдуулар",
     new: "Жаңы",
     searchLabel: "Жабдуу издөө",
@@ -3105,7 +3105,7 @@ export const ky: Dict = {
       items: "Буюмдар: {n}",
       kind: { shop: "Дүкөн", rental: "Ижара", both: "Дүкөн жана ижара" },
       open: "Буюмдарды көрүү",
-      back: "Туристтер үчүн баары",
+      back: "Туристтер үчүн дүкөн",
       itemsTitle: "Дүкөндө эмне бар",
       noItems: "Бул дүкөндүн витринада азырынча буюмдары жок.",
       partner: "Tourricon өнөктөшү",
@@ -3125,8 +3125,8 @@ export const ky: Dict = {
     },
     partner: {
       title: "Ижара пунктуңуз же дүкөнүңүз барбы?",
-      text: "Tourricon'до сатуучу болуңуз: жабдууларыңызды сапарга даярданып жаткан туристтерге көрсөтөбүз. Азыр бул акысыз.",
-      cta: "Сатуучу болуу",
+      text: "Бизге жазып, Tourricon'догу @никнеймиңизди көрсөтүңүз: дүкөнүңүздү өзүбүз ачып, жабдууларыңызды туристтерге көрсөтөбүз. Азыр бул акысыз.",
+      cta: "Бизге жазуу",
     },
     sell: {
       title: "Tourricon'до сатуучу болуңуз",
@@ -3195,7 +3195,7 @@ export const ky: Dict = {
       },
     },
     item: {
-      back: "Туристтер үчүн баары",
+      back: "Туристтер үчүн дүкөн",
       rentTitle: "Ижарага",
       buyTitle: "Сатып алуу",
       deposit: "Күрөө: {price} сом",

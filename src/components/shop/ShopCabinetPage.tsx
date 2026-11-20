@@ -54,6 +54,7 @@ import {
   SHOP_REPLY_MAX,
   ShopFileError,
   uploadShopPhoto,
+  useSiteFlags,
   type ShopRequestStatus,
 } from "@/lib/shop";
 import {
@@ -221,13 +222,17 @@ export function ShopCabinetPage({
   );
 }
 
-/** No shop on this account: the way to it is «Стать продавцом». */
+/** No shop on this account: the staff make shops, the way to it is to write to us. */
 function NoShop() {
   return (
     <section className="container-page section-y" data-testid="shop-cabinet-none">
       <h1 className="h2-display text-foreground">{t.noShop.title}</h1>
       <p className="mt-3 max-w-xl text-[17px] text-muted-foreground">{t.noShop.text}</p>
-      <Link to="/shop/sell" className={cn(primary, "mt-6 h-12 rounded-full px-6 text-[16px]")}>
+      <Link
+        to="/about"
+        hash="contacts"
+        className={cn(primary, "mt-6 h-12 rounded-full px-6 text-[16px]")}
+      >
         {t.noShop.cta}
       </Link>
     </section>
@@ -238,6 +243,7 @@ function NoShop() {
 
 function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: () => void }) {
   const i = t.items;
+  const rentOn = useSiteFlags().shop_rent;
   const active = data.seller.is_active;
   const [editing, setEditing] = useState<SellerItem | "new" | null>(null);
   const [deleting, setDeleting] = useState<SellerItem | null>(null);
@@ -280,6 +286,15 @@ function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: 
           {i.add}
         </button>
       </div>
+
+      {!rentOn || data.items.some((x) => x.rent_blocked || x.rent_price_saved != null) ? (
+        <p
+          data-testid="shop-cabinet-rent-off"
+          className="mb-4 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[14px] text-foreground"
+        >
+          {rentOn ? i.rentOffSome : i.rentOffSite}
+        </p>
+      ) : null}
 
       {data.items.length === 0 ? (
         <p className={dashed}>{i.empty}</p>

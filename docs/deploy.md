@@ -56,7 +56,7 @@ bun run lint
 | `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                       |
 | `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                     |
 | `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)           |
-| `VITE_SHOP`                                                 | `on` открывает раздел «Всё для туристов» (`docs/shop.md`)        |
+| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)    |
 | `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)     |
 | `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com` |
 | `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |

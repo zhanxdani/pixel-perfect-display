@@ -505,6 +505,8 @@ export type AdminShopSeller = {
   slug: string;
   name: string;
   kind: ShopSellerKind;
+  /** false: the staff switched rent off for the whole shop. A database without the switch: on. */
+  rent_allowed?: boolean;
   city: string | null;
   address: string | null;
   region_id: string | null;
@@ -544,6 +546,10 @@ export type AdminShopItem = {
   seller_id: string;
   category_id: string;
   slug: string;
+  /** The staff switched rent off for this thing. */
+  rent_blocked?: boolean;
+  /** The rent price kept aside while rent is off (for the thing, its shop or the site). */
+  rent_price_saved?: number | null;
   title_ru: string;
   title_en: string | null;
   title_ky: string | null;
@@ -651,6 +657,49 @@ export function useStaffShopCounts(enabled: boolean) {
         applications: 0,
         items: 0,
       })),
+  });
+}
+
+/* ---------------- The site's switches ---------------- */
+
+/** Yes/no switches of the site everyone reads (get_site_flags). */
+export type SiteFlags = { shop_rent: boolean; investors_link: boolean };
+const FLAGS_ON: SiteFlags = { shop_rent: true, investors_link: true };
+
+/**
+ * The switches the staff keep: rent in «Магазин для туристов», the footer's
+ * «Инвесторам» link. Everything is on until the answer comes, and on a
+ * database without the switches.
+ */
+export function useSiteFlags(): SiteFlags {
+  const q = useQuery({
+    queryKey: ["site-flags"],
+    staleTime: STALE,
+    queryFn: () => rpc<Partial<SiteFlags>>("get_site_flags").catch(() => ({})),
+  });
+  return { ...FLAGS_ON, ...(q.data ?? {}) };
+}
+
+/** Rent on or off: for a thing, for a shop (with its id) or for the whole site. */
+export function useSetShopRent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { scope: "item" | "seller" | "site"; id?: string; on: boolean }) =>
+      rpc<number>("staff_set_shop_rent", { p_scope: v.scope, p_id: v.id ?? null, p_on: v.on }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["site-flags"] });
+      void qc.invalidateQueries({ queryKey: keys.admin });
+      void qc.invalidateQueries({ queryKey: ["shop"] });
+    },
+  });
+}
+
+/** The footer's «Инвесторам» link: shown or hidden (administrators). */
+export function useSetInvestorsLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => rpc<boolean>("admin_set_investors_link", { p_on: on }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["site-flags"] }),
   });
 }
 

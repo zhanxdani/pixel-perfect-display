@@ -12,11 +12,11 @@ import {
   sql,
 } from "./support/helpers";
 
-// «Всё для туристов» (docs/shop.md), stage 1: the shop window (/shop, a
+// «Магазин для туристов» (docs/shop.md), stage 1: the shop window (/shop, a
 // thing, a shop) in ru / en / ky, a traveller's request with dates and no
 // payment, «Мои заявки» → «Снаряжение», the admin panel /admin/shop, the
 // Telegram messages to the shop, the admins and the traveller, the sitemap,
-// a sample shop (slug demo-…).
+// rent switched off by the staff, a sample shop (slug demo-…).
 
 const TOURIST = {
   id: "e9a00000-0000-0000-0000-000000000001",
@@ -60,6 +60,7 @@ function clean() {
     delete from public.shop_items;
     delete from public.shop_sellers;
     delete from public.shop_categories where slug = 'velosipedy';
+    update public.site_flags set is_on = true;
     delete from storage.objects where bucket_id in ('shop-media', 'site-media');
     delete from public.admin_audit_log where action like 'shop.%';
     delete from public.telegram_accounts where telegram_id in (${TOURIST.chat}, ${OWNER.chat}, ${ADMIN.chat});
@@ -163,7 +164,7 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   await open(page, "/");
   await page.getByTestId("nav-shop").click();
   await expect(page).toHaveURL(/\/shop$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Всё для туристов" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Магазин для туристов" })).toBeVisible();
   await expect(
     page.getByText("Снаряжение напрокат и в продажу от магазинов Кыргызстана"),
   ).toBeVisible();
@@ -218,11 +219,8 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   });
   await expect(shops.getByRole("link")).toHaveCount(2);
   await expect(shops).not.toContainText("Скрытый магазин");
-  // «Есть прокат или магазин?» leads to «Стать продавцом» (e2e/shop-cabinet.spec.ts).
-  await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveAttribute(
-    "href",
-    "/shop/sell",
-  );
+  // «Есть прокат или магазин?»: a shop writes to us (e2e/shop-cabinet.spec.ts).
+  await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/about#contacts");
   await shops.getByRole("link", { name: /Перевал/ }).click();
   await expect(page).toHaveURL(/\/shop\/sellers\/pereval$/);
   await expect(page.getByRole("heading", { level: 1, name: "Перевал" })).toBeVisible();
@@ -368,7 +366,7 @@ test("the admin confirms the request; the traveller sees «Подтвержде�
 }) => {
   await signIn(page, ADMIN.email);
   await open(page, "/admin/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Всё для туристов" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Магазин для туристов" })).toBeVisible();
   const row = page.getByTestId("admin-shop-request");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Спальник −10°");
@@ -558,7 +556,7 @@ test("English and Kyrgyz: the texts, the titles in the page's language, robots b
   page,
 }) => {
   await open(page, "/en/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Travel gear" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Shop for travellers" })).toBeVisible();
   await expect(page.getByText("Gear to rent and to buy from shops in Kyrgyzstan")).toBeVisible();
   const bag = cards(page).filter({ hasText: "Sleeping bag −10°" });
   await expect(bag).toContainText("from 300 som/day");
@@ -575,7 +573,7 @@ test("English and Kyrgyz: the texts, the titles in the page's language, robots b
   );
 
   await open(page, "/ky/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Туристтер үчүн баары" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Туристтер үчүн дүкөн" })).toBeVisible();
   await expect(cards(page).filter({ hasText: "Спальник −10°" })).toContainText("күнүнө 300 сомдон");
   // No Kyrgyz title: the page shows the Russian one and stays out of search.
   await open(page, "/ky/shop/pereval/sleeping-bag");
@@ -645,6 +643,75 @@ test("the pages answer search engines: the list's head, a shop's Store, an unkno
   expect((await request.get("/shop/sellers/hidden-shop")).status()).toBe(404);
   expect((await request.get("/shop/pereval/old-tent")).status()).toBe(404);
   expect((await request.get(`${APP_URL}/shop/pereval/boots`)).status()).toBe(200);
+});
+
+test("the staff switch rent off: a thing, a shop, the whole site; an admin hides the footer's «Инвесторам»", async ({
+  page,
+  request,
+}) => {
+  const html = async (path: string) => (await request.get(path)).text();
+  const bootsRow = (column: string) =>
+    sql(`select (${column})::text from public.shop_items where id = '${BOOTS}'`);
+  await signIn(page, ADMIN.email);
+
+  // One thing: it stays for sale, the rent price is kept aside.
+  await open(page, "/admin/shop?tab=items");
+  const boots = page.getByTestId("admin-shop-item").filter({ hasText: "Ботинки треккинговые" });
+  await boots.getByRole("button", { name: "Выключить прокат" }).click();
+  await expect(page.getByText("Прокат выключен: Ботинки треккинговые")).toBeVisible();
+  await expect(boots.getByTestId("shop-rent-off")).toContainText("было 400 сом/день");
+  expect(bootsRow("rent_price_day is null and rent_price_saved = 400 and is_active")).toBe("true");
+  const off = await html("/shop/pereval/boots");
+  expect(off).toContain("shop-sale-price");
+  expect(off).not.toContain("shop-rent-price");
+  await boots.getByRole("button", { name: "Включить прокат" }).click();
+  await expect(page.getByText("Прокат включён: Ботинки треккинговые")).toBeVisible();
+  expect(bootsRow("rent_price_day = 400 and rent_price_saved is null")).toBe("true");
+  expect(await html("/shop/pereval/boots")).toContain("shop-rent-price");
+
+  // A shop: its rent-only thing leaves the site, the other is for sale only.
+  await page.getByRole("tab", { name: /Магазины/ }).click();
+  const pereval = page.getByTestId("admin-shop-seller").filter({ hasText: "Перевал" });
+  await pereval.getByTestId("shop-rent-seller").click();
+  await expect(page.getByText("Прокат выключен: Перевал")).toBeVisible();
+  expect((await request.get("/shop/pereval/sleeping-bag")).status()).toBe(404);
+  expect(await html("/shop/pereval/boots")).not.toContain("shop-rent-price");
+  await pereval.getByTestId("shop-rent-seller").click();
+  await expect(page.getByText("Прокат включён: Перевал")).toBeVisible();
+  expect((await request.get("/shop/pereval/sleeping-bag")).status()).toBe(200);
+
+  // The whole site: no «Напрокат | Купить», every shop reads as a shop.
+  await page.getByTestId("shop-rent-site").getByRole("switch").click();
+  await expect(page.getByText("Прокат на сайте выключен")).toBeVisible();
+  await open(page, "/shop");
+  await expect(cards(page).filter({ hasText: "Ботинки треккинговые" })).toContainText("9 500 сом");
+  await expect(cards(page).filter({ hasText: "Спальник −10°" })).toHaveCount(0);
+  await expect(page.getByTestId("shop-mode-rent")).toHaveCount(0);
+  const shops = page.locator("section", {
+    has: page.getByRole("heading", { name: "Магазины и прокаты" }),
+  });
+  await expect(shops.getByRole("link", { name: /Перевал/ })).toContainText("Магазин · Бишкек");
+  await open(page, "/admin/shop");
+  await page.getByTestId("shop-rent-site").getByRole("switch").click();
+  await expect(page.getByText("Прокат на сайте включён")).toBeVisible();
+  await open(page, "/shop");
+  await expect(page.getByTestId("shop-mode-rent")).toBeVisible();
+  await expect(cards(page).filter({ hasText: "Спальник −10°" })).toContainText(/от 300 сом\/день/);
+
+  // «Инвесторам» in the footer: an administrator hides it, the page itself stays.
+  const investors = page.locator("footer").getByRole("link", { name: "Инвесторам" });
+  await expect(investors).toBeVisible();
+  await open(page, "/admin/about");
+  await page.getByRole("tab", { name: "Инвесторам" }).click();
+  await page.getByLabel(/Ссылка «Инвесторам» в подвале сайта/).click();
+  await expect(page.getByText("Ссылка «Инвесторам» скрыта")).toBeVisible();
+  await open(page, "/");
+  await expect(page.locator("footer").getByRole("link", { name: "О нас" })).toBeVisible();
+  await expect(investors).toHaveCount(0);
+  expect((await request.get("/investors")).status()).toBe(200);
+  sql(`update public.site_flags set is_on = true where key = 'investors_link'`);
+  await open(page, "/");
+  await expect(investors).toBeVisible();
 });
 
 test("a sample shop (slug demo-…): «Пример» on the card and the pages, no request form, out of search", async ({

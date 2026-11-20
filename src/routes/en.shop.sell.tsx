@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ShopSellPage } from "@/components/shop/ShopSellPage";
-import { shopSellHead } from "@/lib/shopSeo";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// «Стать продавцом» in English (docs/shop.md, «Режим магазина»).
+// A shop does not apply by itself any more (docs/shop.md, «Как магазин появляется»):
+// it writes to us and the staff make it. The old address of «Стать продавцом»
+// leads to the contacts.
 export const Route = createFileRoute("/en/shop/sell")({
-  head: () => shopSellHead("en"),
-  component: ShopSellPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/en/about", hash: "contacts", statusCode: 301 });
+  },
 });

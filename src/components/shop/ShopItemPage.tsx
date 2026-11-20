@@ -17,6 +17,7 @@ import {
   shopPriceLabel,
   trackShop,
   useShopItem,
+  useSiteFlags,
   type ShopItem,
   type ShopMode,
   type ShopSeller,
@@ -342,6 +343,7 @@ function SellerBlock({
   className?: string;
 }) {
   const lang = useLang();
+  const rentOn = useSiteFlags().shop_rent;
   const t = useT().shop;
   return (
     <div
@@ -362,7 +364,7 @@ function SellerBlock({
             {s.name}
           </Link>
           <p className="text-[14px] text-muted-foreground">
-            {t.sellers.kind[s.kind]}
+            {t.sellers.kind[rentOn ? s.kind : "shop"]}
             {s.username ? " · " : null}
             <SellerNickname username={s.username} />
           </p>
