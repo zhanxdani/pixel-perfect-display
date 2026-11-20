@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { rowButton } from "@/components/admin/AdminUi";
 import {
   Field,
@@ -17,7 +18,9 @@ import {
   type AboutMetricRow,
   type AboutSettingsPayload,
 } from "@/lib/about";
+import { errorText } from "@/lib/errors";
 import { MediaFileError } from "@/lib/livingHome";
+import { useSetInvestorsLink, useSiteFlags } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.about.investors;
@@ -34,6 +37,9 @@ export function InvestorsTab({
   set: DraftSetter;
   onUploaded: (url: string) => void;
 }) {
+  // The footer's link is a switch of its own: it works at once, not with the draft.
+  const flags = useSiteFlags();
+  const setLink = useSetInvestorsLink();
   const [uploading, setUploading] = useState(false);
   const [deckError, setDeckError] = useState<string | null>(null);
   const metrics = draft.investor_metrics;
@@ -61,6 +67,17 @@ export function InvestorsTab({
   return (
     <div className="flex flex-col gap-5">
       <Section title={t.title} hint={t.hint}>
+        <Toggle
+          label={t.footerLink}
+          hint={t.footerLinkHint}
+          checked={flags.investors_link}
+          onChange={(v) =>
+            setLink.mutate(v, {
+              onSuccess: () => toast.success(v ? t.footerLinkOn : t.footerLinkOff),
+              onError: (e) => toast.error(errorText(e) || ru.auth.errors.generic),
+            })
+          }
+        />
         <Toggle
           label={t.enabled}
           checked={draft.investor_enabled}

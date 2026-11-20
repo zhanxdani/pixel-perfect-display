@@ -6,7 +6,12 @@ import { ShopWhatsAppButton } from "@/components/shop/ShopItemPage";
 import { ShopRating, ShopSellerReviews } from "@/components/shop/ShopReviews";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { routeTo, useLang, useT } from "@/i18n";
-import { isSampleShop, useShopSeller, type ShopSellerPage as SellerData } from "@/lib/shop";
+import {
+  isSampleShop,
+  useShopSeller,
+  useSiteFlags,
+  type ShopSellerPage as SellerData,
+} from "@/lib/shop";
 import { keepWords } from "@/lib/typography";
 
 /**
@@ -24,6 +29,7 @@ export function ShopSellerPage({
   const t = useT().shop;
   const query = useShopSeller(slug, lang, initial);
   const s = query.data;
+  const rentOn = useSiteFlags().shop_rent;
 
   const back = (
     <Link
@@ -83,7 +89,9 @@ export function ShopSellerPage({
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-8">
           <SellerLogo seller={s} className="h-24 w-24 md:h-28 md:w-28" />
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-primary">{t.sellers.kind[s.kind]}</p>
+            <p className="text-[14px] font-semibold text-primary">
+              {t.sellers.kind[rentOn ? s.kind : "shop"]}
+            </p>
             <h1 className="h1-display mt-1 text-foreground">{keepWords(s.name)}</h1>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[16px] text-muted-foreground">
               <SellerNickname username={s.username} />

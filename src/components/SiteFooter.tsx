@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
-import { SHOP_ON } from "@/lib/shop";
+import { SHOP_ON, useSiteFlags } from "@/lib/shop";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
-const footerColumns = (t: Dict, lang: SiteLang) =>
+const footerColumns = (t: Dict, lang: SiteLang, investors: boolean) =>
   [
     {
       title: t.footer.forTourists,
@@ -44,7 +44,10 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
         { to: routeTo(lang, "/about"), label: t.footer.links.aboutUs },
         { to: routeTo(lang, "/partners"), label: t.footer.links.partners },
         { to: routeTo(lang, "/partnership"), label: t.footer.links.becomePartner },
-        { to: routeTo(lang, "/investors"), label: t.footer.links.investors },
+        // «Инвесторам»: an administrator hides and shows it (/admin/about → «Инвесторам»).
+        ...(investors
+          ? [{ to: routeTo(lang, "/investors"), label: t.footer.links.investors }]
+          : []),
         {
           to: routeTo(lang, "/about"),
           label: t.footer.links.contacts,
@@ -57,7 +60,7 @@ const footerColumns = (t: Dict, lang: SiteLang) =>
 export function SiteFooter() {
   const lang = useLang();
   const t = useT();
-  const columns = footerColumns(t, lang);
+  const columns = footerColumns(t, lang, useSiteFlags().investors_link);
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">

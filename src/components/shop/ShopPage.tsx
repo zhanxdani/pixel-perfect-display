@@ -13,6 +13,7 @@ import {
   SHOP_PAGE_SIZE,
   useShopHome,
   useShopItems,
+  useSiteFlags,
   type ShopHome,
   type ShopItems,
   type ShopMode,
@@ -40,6 +41,8 @@ export function ShopPage({
   const lang = useLang();
   const t = useT().shop;
   const home = useShopHome(lang, initial.home);
+  // Rent switched off for the whole site: no «Напрокат | Купить».
+  const flags = useSiteFlags();
   // «Показать ещё» holds for the filters it was pressed with; new filters start from the first page.
   const filterKey = [search.category, search.mode, search.city, search.q].join("|");
   const [more, setMore] = useState({ key: filterKey, limit: SHOP_PAGE_SIZE });
@@ -121,7 +124,9 @@ export function ShopPage({
       ) : null}
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <ModeSwitch value={search.mode} onChange={(mode) => onSearch({ mode })} />
+        {flags.shop_rent ? (
+          <ModeSwitch value={search.mode} onChange={(mode) => onSearch({ mode })} />
+        ) : null}
         {cities.length > 1 || search.city ? (
           <label className="relative">
             <span className="sr-only">{t.city.label}</span>
@@ -225,7 +230,8 @@ export function ShopPage({
           <p className="mt-1.5 max-w-2xl text-[15px] text-muted-foreground">{t.partner.text}</p>
         </div>
         <Link
-          to={routeTo(lang, "/shop/sell")}
+          to={routeTo(lang, "/about")}
+          hash="contacts"
           data-testid="shop-sell-link"
           className="press inline-flex h-12 shrink-0 items-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90"
         >
@@ -321,6 +327,8 @@ export function SellerCard({ seller: s, items }: { seller: ShopSeller; items?: n
   const lang = useLang();
   const t = useT().shop.sellers;
   const sample = useT().shop.sample.badge;
+  // Rent switched off for the whole site: every shop reads as a shop.
+  const rentOn = useSiteFlags().shop_rent;
   return (
     <Link
       to={routeTo(lang, "/shop/sellers/$slug")}
@@ -342,7 +350,7 @@ export function SellerCard({ seller: s, items }: { seller: ShopSeller; items?: n
           ) : null}
         </span>
         <span className="block truncate text-[14px] text-muted-foreground">
-          {[t.kind[s.kind], s.city].filter(Boolean).join(" · ")}
+          {[t.kind[rentOn ? s.kind : "shop"], s.city].filter(Boolean).join(" · ")}
         </span>
         <ShopRating
           rating={s.rating_avg}

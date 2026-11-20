@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
 import { open, PASSWORD, rpcAs, signIn, signOut, sql, SUPABASE_URL } from "./support/helpers";
 
-// «Всё для туристов», the shop mode (docs/shop.md, «Режим магазина»): «Стать
-// продавцом» with a document only the staff open, a moderator (not an admin)
-// approves the shop, «Мой магазин» — a thing goes through moderation, a price
-// changes at once and a title waits, the shop answers a traveller's request —
-// and the staff switch a shop off.
+// «Магазин для туристов», the shop mode (docs/shop.md, «Режим магазина»):
+// nobody becomes a shop by themselves — a moderator (not an admin) makes the
+// shop for an account by its @nickname; «Мой магазин» — a thing goes through
+// moderation, a price changes at once and a title waits, the shop answers a
+// traveller's request — and the staff switch a shop off.
 
 const SELLER = {
   id: "e9b00000-0000-0000-0000-000000000001",
@@ -22,7 +22,6 @@ const TOURIST = {
 };
 const ADMIN = { id: "e0000000-0000-0000-0000-000000000001", email: "admin@e2e.kg" };
 const PHOTO = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
-const PDF = Buffer.from("%PDF-1.4\n% seller document\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n");
 
 function day(plus: number) {
   const d = new Date();
@@ -93,60 +92,10 @@ async function runNotify() {
   expect(res.status).toBe(200);
 }
 
-/** Asks Storage for a signed link to a document with the page's session (none for a guest): the answer's status. */
-const signDocument = (page: Page, path: string) =>
-  page.evaluate(
-    async ({ base, path }) => {
-      const key = Object.keys(localStorage).find(
-        (k) => k.startsWith("sb-") && k.endsWith("-auth-token"),
-      );
-      const token = key
-        ? (JSON.parse(localStorage.getItem(key)!) as { access_token: string }).access_token
-        : "";
-      const res = await fetch(`${base}/storage/v1/object/sign/shop-documents/${path}`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          apikey: "e2e",
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ expiresIn: 60 }),
-      });
-      return res.status;
-    },
-    { base: SUPABASE_URL, path },
-  );
-
-const documents = () =>
-  sql(
-    `select coalesce(string_agg(name, ','), '') from storage.objects where bucket_id = 'shop-documents'`,
-  );
 const item = (column: string) =>
   sql(
     `select ${column} from public.shop_items where seller_id = (select id from public.shop_sellers where slug = 'pereval')`,
   );
-
-/** A document: a photo (the browser shows it in a tab) or a PDF. */
-const SCAN = { name: "Патент.jpg", mimeType: "image/jpeg", buffer: PHOTO };
-const PATENT = { name: "Патент.pdf", mimeType: "application/pdf", buffer: PDF };
-
-/** Fills «Стать продавцом» and attaches the document. */
-async function fillApplication(page: Page, file: typeof SCAN = PATENT) {
-  const form = page.locator("#seller-form");
-  await form.getByLabel("Название магазина или проката").fill("Перевал");
-  await form.getByText("Прокат", { exact: true }).click();
-  await form.getByLabel("Город").fill("Бишкек");
-  await form.getByLabel("Адрес").fill("ул. Киевская, 77");
-  await form.getByLabel("Часы работы").fill("Ежедневно 10:00–19:00");
-  await form.getByLabel("WhatsApp").fill("0555 000 301");
-  await form
-    .getByLabel("Что продаёте или сдаёте")
-    .fill("Палатки, спальники и рюкзаки напрокат для походов.");
-  await form.getByTestId("seller-document-input").setInputFiles(file);
-  await expect(form.getByTestId("seller-document")).toContainText(file.name);
-  await expect(form.getByTestId("seller-document")).not.toContainText("Загружаем");
-  await form.getByRole("checkbox").check();
-}
 
 test.describe.configure({ mode: "serial" });
 
@@ -172,146 +121,75 @@ test.afterAll(clean);
 test.describe("desktop 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("«Стать продавцом»: a guest is asked to sign in; the form with a document; nobody else opens the document", async ({
+  test("nobody becomes a shop by themselves: «Написать нам», the old address, the closed function", async ({
     page,
   }) => {
-    // The section's banner leads here.
+    // The section's banner leads to the contacts, and so does the old address of «Стать продавцом».
     await open(page, "/shop");
-    await page.getByTestId("shop-sell-link").click();
-    await expect(page).toHaveURL(/\/shop\/sell$/);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Станьте продавцом на Tourricon" }),
-    ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Как это работает" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Войдите, чтобы подать заявку" })).toBeVisible();
-    await expect(page.locator("#seller-form form")).toHaveCount(0);
-    await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /^index,follow/);
-
-    await signIn(page, SELLER.email);
+    const link = page.getByTestId("shop-sell-link");
+    await expect(link).toHaveText(/Написать нам/);
+    await expect(link).toHaveAttribute("href", "/about#contacts");
+    await expect(page.getByText("укажите свой @никнейм на Tourricon")).toBeVisible();
     await open(page, "/shop/sell");
-    const form = page.locator("#seller-form");
-    // Nothing filled in: each field says so, nothing is sent.
-    await form.getByRole("button", { name: "Отправить заявку" }).click();
-    await expect(form.getByText("Заполните поле").first()).toBeVisible();
-    await expect(form.getByText("Приложите фото документа")).toBeVisible();
-    await expect(form.getByText("Нужно согласие на обработку данных")).toBeVisible();
-    // A Word file is not a document.
-    await form.getByTestId("seller-document-input").setInputFiles({
-      name: "patent.docx",
-      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      buffer: PDF,
-    });
-    await expect(form.getByText("Подойдёт JPG, PNG или PDF.")).toBeVisible();
-    expect(documents()).toBe("");
+    await expect(page).toHaveURL(/\/about#contacts$/);
+    await open(page, "/en/shop/sell");
+    await expect(page).toHaveURL(/\/en\/about#contacts$/);
 
-    await fillApplication(page, SCAN);
-    await form.getByRole("button", { name: "Отправить заявку" }).click();
-    const pending = page.getByTestId("seller-pending");
-    await expect(pending).toContainText("Заявка на рассмотрении");
-    await expect(pending).toContainText("«Перевал»");
-    expect(
-      sql(
-        `select status || ':' || whatsapp || ':' || lang from public.shop_seller_applications where user_id = '${SELLER.id}'`,
-      ),
-    ).toBe("new:996555000301:ru");
-    // The document is in the applicant's own folder of the private bucket.
-    const path = documents();
-    expect(path).toMatch(new RegExp(`^${SELLER.id}/[0-9a-f-]{36}\\.jpg$`));
-    // No shop yet: the cabinet sends to the application.
+    // A signed-in person: no row in the profile, no cabinet, and the function refuses.
+    await signIn(page, SELLER.email);
+    await open(page, "/account");
+    await expect(page.getByRole("link", { name: "Магазин для туристов" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
     await open(page, "/shop-cabinet");
-    await expect(page.getByTestId("shop-cabinet-none")).toContainText("У вас пока нет магазина");
-
-    // Storage gives a link to the applicant, and to nobody else.
-    expect(await signDocument(page, path)).toBe(200);
-    await signOut(page);
-    await open(page, "/");
-    expect(await signDocument(page, path)).toBe(400);
-    await signIn(page, TOURIST.email);
-    expect(await signDocument(page, path)).toBe(400);
+    const none = page.getByTestId("shop-cabinet-none");
+    await expect(none).toContainText("У вас пока нет магазина");
+    await expect(none.getByRole("link", { name: "Написать нам" })).toHaveAttribute(
+      "href",
+      "/about#contacts",
+    );
+    const refused = await rpcAs(SELLER.email, "submit_shop_seller_application", {
+      p_data: { name: "Перевал", kind: "rental", consent: true },
+    });
+    expect(refused.status).not.toBe(200);
+    expect(sql(`select count(*) from public.shop_seller_applications`)).toBe("0");
+    expect(sql(`select count(*) from public.shop_sellers`)).toBe("0");
   });
 
-  test("a moderator rejects the application with a reason (the document is deleted), then approves a new one", async ({
-    page,
-  }) => {
+  test("a moderator makes the shop for an account by its @nickname", async ({ page }) => {
     await signIn(page, MOD.email);
-    await open(page, "/admin/shop?tab=applications");
-    const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
-    // One thing waits in the section: the application.
-    await expect(nav.getByRole("link", { name: /Магазин/ })).toContainText("1");
-    const card = page.getByTestId("admin-shop-application");
-    await expect(card).toHaveCount(1);
-    await expect(card).toContainText("Перевал");
-    await expect(card).toContainText("Прокат · Бишкек");
-    await expect(card).toContainText("@pereval_kg");
-    await expect(card).toContainText("ул. Киевская, 77");
-    await expect(card).toContainText("Палатки, спальники и рюкзаки напрокат для походов.");
-
-    // The document opens by a signed link in a new tab.
-    const [popup] = await Promise.all([
-      page.waitForEvent("popup"),
-      card.getByTestId("shop-application-document").click(),
-    ]);
-    await popup.waitForURL(/\/storage\/v1\/object\/sign\/shop-documents\/.+\.jpg\?token=/);
-    await popup.close();
-
-    // A rejection needs a reason; the file goes with it.
-    await card.getByRole("button", { name: "Отклонить" }).click();
+    await open(page, "/admin/shop?tab=sellers");
+    // «Продавцы: заявки» is gone from the tabs.
+    await expect(page.getByRole("tab", { name: /Продавцы: заявки/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Добавить магазин" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Отклонить" }).click();
-    await expect(dialog.getByText("Укажите причину")).toBeVisible();
-    await dialog.getByLabel("Причина").fill("Документ не читается");
-    await dialog.getByRole("button", { name: "Отклонить" }).click();
-    await expect(page.getByText("«Перевал»: заявка отклонена")).toBeVisible();
-    await expect(page.getByText("Новых заявок от продавцов нет.")).toBeVisible();
-    await expect.poll(documents).toBe("");
-    await page.getByRole("button", { name: "Отклонённые" }).click();
-    await expect(card).toContainText("Документ удалён");
-    await expect(card).toContainText("Причина: Документ не читается");
-    await expect(card).toContainText("Рассмотрел(а): Модератор Магазина");
-
-    await runNotify();
-    const rejected = await message(SELLER.chat, "не приняли");
-    expect(rejected.text).toContain("Причина: Документ не читается");
-    expect(target(rejected, "Открыть заявку")).toMatch(/\/shop\/sell$/);
-
-    // The applicant sees the reason and sends the application again.
-    await signOut(page);
-    await signIn(page, SELLER.email);
-    await open(page, "/shop/sell");
-    await expect(page.getByTestId("seller-rejected")).toContainText(
-      "Причина: Документ не читается",
-    );
-    await fillApplication(page);
-    await page.locator("#seller-form").getByRole("button", { name: "Отправить заявку" }).click();
-    await expect(page.getByTestId("seller-pending")).toBeVisible();
-
-    await signOut(page);
-    await signIn(page, MOD.email);
-    await open(page, "/admin/shop?tab=applications");
-    await card.getByRole("button", { name: "Одобрить" }).click();
-    await expect(dialog).toContainText("Одобрить заявку «Перевал»?");
-    await dialog.getByRole("button", { name: "Одобрить" }).click();
-    await expect(page.getByText("«Перевал»: заявка одобрена, магазин создан")).toBeVisible();
+    await dialog.getByLabel("Название").fill("Перевал");
+    await dialog.locator("#ss-city").fill("Бишкек");
+    await dialog.locator("#ss-address").fill("ул. Киевская, 77");
+    await dialog.locator("#ss-hours").fill("Ежедневно 10:00–19:00");
+    await dialog.locator("#ss-whatsapp").fill("0555 000 301");
+    // An unknown nickname is said so; the shop is not made.
+    await dialog.locator("#ss-account").fill("@nobody_here");
+    await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
+    await expect(page.getByText("Аккаунт не найден").first()).toBeVisible();
+    expect(sql(`select count(*) from public.shop_sellers`)).toBe("0");
+    await dialog.locator("#ss-account").fill("@pereval_kg");
+    await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
+    await expect(page.getByText("Добавлено")).toBeVisible();
+    const row = page.getByTestId("admin-shop-seller");
+    await expect(row).toContainText("Перевал");
+    await expect(row).toContainText("@pereval_kg");
+    sql(`update public.shop_sellers set kind = 'rental' where slug = 'pereval'`);
     expect(
       sql(
-        `select slug || ':' || kind || ':' || whatsapp || ':' || is_active from public.shop_sellers where user_id = '${SELLER.id}'`,
+        `select slug || ':' || whatsapp || ':' || is_active || ':' || rent_allowed from public.shop_sellers where user_id = '${SELLER.id}'`,
       ),
-    ).toBe("pereval:rental:996555000301:true");
-    // The document of an approved application stays.
-    expect(documents()).toMatch(/\.pdf$/);
-    // The shop is in the staff's list, with its account.
-    await page.getByRole("tab", { name: /Магазины/ }).click();
-    await expect(page.getByTestId("admin-shop-seller")).toContainText("@pereval_kg");
+    ).toBe("pereval:996555000301:true:true");
     expect(
       sql(
-        `select count(*) from public.admin_audit_log where action like 'shop.application.%' and admin_id = '${MOD.id}'`,
+        `select count(*) from public.admin_audit_log where action = 'shop.seller.create' and admin_id = '${MOD.id}'`,
       ),
-    ).toBe("2");
-
-    await runNotify();
-    const approved = await message(SELLER.chat, "Заявка одобрена");
-    expect(approved.text).toContain("«Перевал» теперь на Tourricon");
-    expect(target(approved, "Мой магазин")).toMatch(/\/shop-cabinet$/);
+    ).toBe("1");
   });
 
   test("«Мой магазин»: a thing is a draft until Telegram is connected, then waits for a moderator; guests do not see it", async ({
@@ -322,8 +200,7 @@ test.describe("desktop 1440", () => {
       `update public.telegram_accounts set bot_can_message = false where user_id = '${SELLER.id}'`,
     );
     await signIn(page, SELLER.email);
-    await open(page, "/shop/sell");
-    await expect(page.getByTestId("seller-approved")).toContainText("У вас уже есть магазин");
+    await open(page, "/");
     // The menu has «Мой магазин» now.
     await page.getByRole("button", { name: "Меню пользователя" }).click();
     await page.getByTestId("menu-my-shop").click();
@@ -461,7 +338,7 @@ test.describe("desktop 1440", () => {
     await expect(page.getByTestId("shop-seller-nickname")).toHaveText("@pereval_kg");
     const sitemap = await (await request.get("/sitemap-shop.xml")).text();
     expect(sitemap).toContain(`/shop/pereval/${slug}</loc>`);
-    expect(sitemap).toContain("/shop/sell</loc>");
+    expect(sitemap).not.toContain("/shop/sell</loc>");
   });
 
   test("a new price is on the site at once; a new title waits: «было / стало», rejected, fixed, accepted", async ({
@@ -639,7 +516,10 @@ test.describe("desktop 1440", () => {
     await signOut(page);
     await signIn(page, ADMIN.email);
     await open(page, "/admin/shop?tab=sellers");
-    await page.getByTestId("admin-shop-seller").getByRole("switch").click();
+    await page
+      .getByTestId("admin-shop-seller")
+      .getByRole("switch", { name: /Показывать на сайте/ })
+      .click();
     await expect(page.getByText("«Перевал» скрыт с сайта")).toBeVisible();
     expect((await request.get(`/shop/pereval/${slug}`)).status()).toBe(404);
 
@@ -662,27 +542,26 @@ test.describe("desktop 1440", () => {
     sql(`update public.shop_sellers set is_active = true where slug = 'pereval'`);
   });
 
-  test("English and Kyrgyz: «Become a seller», the state of the application", async ({ page }) => {
-    await open(page, "/en/shop/sell");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Become a seller on Tourricon" }),
-    ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Sign in to apply" })).toBeVisible();
-    await expect(page).toHaveTitle(/Become a seller on Tourricon/);
-    await open(page, "/ky/shop/sell");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Tourricon'до сатуучу болуңуз" }),
-    ).toBeVisible();
+  test("English and Kyrgyz: «Write to us», the shop's @nickname on a card", async ({ page }) => {
     await open(page, "/en/shop");
-    await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/en/shop/sell");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Shop for travellers" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("shop-sell-link")).toHaveText(/Write to us/);
+    await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/en/about#contacts");
     await expect(page.getByTestId("shop-card")).toContainText("@pereval_kg");
+    await open(page, "/ky/shop");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Туристтер үчүн дүкөн" }),
+    ).toBeVisible();
+    await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/ky/about#contacts");
   });
 });
 
 test.describe("phone 390", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("«Мой магазин» from the profile; the cabinet and «Стать продавцом» have no sideways scroll", async ({
+  test("«Мой магазин» from the profile; the cabinet has no sideways scroll; a traveller has no shop row", async ({
     page,
   }) => {
     const noScroll = () =>
@@ -701,27 +580,13 @@ test.describe("phone 390", () => {
     await page.getByRole("tab", { name: "Статистика" }).click();
     expect(await noScroll()).toBe(true);
 
+    // A traveller has no shop and no way to become one from the profile.
     await signOut(page);
     await signIn(page, TOURIST.email);
-    await open(page, "/shop/sell");
-    await expect(page.locator("#seller-form form")).toBeVisible();
-    expect(await noScroll()).toBe(true);
-    // A traveller has no shop: the profile offers to become a seller.
     await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveAttribute(
-      "href",
-      "/shop/sell",
-    );
+    await expect(page.getByRole("link", { name: "Магазин для туристов" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
-    // An application that waits has its own row instead.
-    sql(`insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about)
-      values ('${TOURIST.id}', 'Проба', 'shop', 'Ош', 'ул. Ленина, 1', '9–18', '996555000303', 'Продаём снаряжение туристам.')`);
-    await page.reload();
-    await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("link", { name: "Заявка продавца" })).toHaveAttribute(
-      "href",
-      "/shop/sell",
-    );
     await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Заявка продавца" })).toHaveCount(0);
   });
 });

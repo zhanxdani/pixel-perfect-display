@@ -51,8 +51,8 @@ test.describe("services, phone", () => {
       "Сынактар",
       "Уюштуруучуларга",
       "Биз жөнүндө",
-      // «Всё для туристов» (docs/shop.md): the stand runs with the section on; «Жаңы» by it for a month.
-      /^Туристтер үчүн баары/,
+      // «Магазин для туристов» (docs/shop.md): the stand runs with the section on; «Жаңы» by it for a month.
+      /^Туристтер үчүн дүкөн/,
       "eSIM сатып алуу",
       "Кирүү же катталуу",
     ]);

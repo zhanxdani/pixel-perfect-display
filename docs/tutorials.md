@@ -2,32 +2,32 @@
 
 Страница `/tutorials` показывает короткие вертикальные видео о том, как пользоваться сайтом: регистрация, поиск тура, страница тура, заявка организатору, добавление тура, работа с заявками. Ролики снимает и загружает админ в `/admin/tutorials`; страница — это каркас из уроков, который он заполняет. Урок без видео показывается как «Скоро».
 
-| Что       | Где                                                                                     |
-| --------- | --------------------------------------------------------------------------------------- |
-| Миграция  | `supabase/migrations/20261102150000_cc_tutorials.sql` (защищённая cc-миграция, не менять) |
-| SQL-тесты | `supabase/tests/cc_tutorials_test.sql`                                                   |
-| Данные    | `src/lib/tutorials.ts`                                                                   |
+| Что       | Где                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| Миграция  | `supabase/migrations/20261102150000_cc_tutorials.sql` (защищённая cc-миграция, не менять)          |
+| SQL-тесты | `supabase/tests/cc_tutorials_test.sql`                                                             |
+| Данные    | `src/lib/tutorials.ts`                                                                             |
 | Страница  | `src/components/tutorials/TutorialsPage.tsx`; маршруты `tutorials`, `en.tutorials`, `ky.tutorials` |
-| Админка   | `src/routes/admin.tutorials.tsx`, `src/components/admin/tutorials/TutorialDialog.tsx`    |
-| JSON-LD   | `tutorialNodes()` в `src/lib/jsonld.ts`                                                  |
-| E2E       | `e2e/tutorials.spec.ts`                                                                  |
+| Админка   | `src/routes/admin.tutorials.tsx`, `src/components/admin/tutorials/TutorialDialog.tsx`              |
+| JSON-LD   | `tutorialNodes()` в `src/lib/jsonld.ts`                                                            |
+| E2E       | `e2e/tutorials.spec.ts`                                                                            |
 
 ## База
 
 **Таблица `public.tutorial_videos`**
 
-| Колонка                                              | Что значит                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `slug`                                               | якорь на странице `/tutorials#<slug>`: `^[a-z0-9][a-z0-9-]{0,59}$`, уникальный                                |
-| `audience`                                           | раздел: `tourist` («Туристам») или `organizer` («Организаторам»)                                             |
-| `title_ru`, `title_en`, `title_ky`                   | название, до 120 символов; русское обязательно, пустое EN/KY — показывается русское                           |
-| `description_ru`, `description_en`, `description_ky` | описание, до 600 символов                                                                                    |
-| `video_url`                                          | MP4 (H.264) в `site-media/tutorials/`, до 15 МБ — предел бакета (docs/living-home.md)                          |
+| Колонка                                              | Что значит                                                                                                                                          |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug`                                               | якорь на странице `/tutorials#<slug>`: `^[a-z0-9][a-z0-9-]{0,59}$`, уникальный                                                                      |
+| `audience`                                           | раздел: `tourist` («Туристам») или `organizer` («Организаторам»)                                                                                    |
+| `title_ru`, `title_en`, `title_ky`                   | название, до 120 символов; русское обязательно, пустое EN/KY — показывается русское                                                                 |
+| `description_ru`, `description_en`, `description_ky` | описание, до 600 символов                                                                                                                           |
+| `video_url`                                          | MP4 (H.264) в `site-media/tutorials/`, до 15 МБ — предел бакета (docs/living-home.md)                                                               |
 | `youtube_url`                                        | ссылка на YouTube (`youtu.be/…`, `youtube.com/watch?v=…`, `shorts/…`, `embed/…`) — для роликов тяжелее 15 МБ. Если загружен файл, показывается файл |
-| `poster_url`                                         | постер (JPG, PNG, WebP до 10 МБ) в той же папке                                                              |
-| `duration_seconds`                                   | длительность 1–3600 с: для файла считается в браузере при загрузке, для YouTube вводится вручную              |
-| `is_active`                                          | показывать на сайте                                                                                          |
-| `sort_order`                                         | место в списке                                                                                               |
+| `poster_url`                                         | постер (JPG, PNG, WebP до 10 МБ) в той же папке                                                                                                     |
+| `duration_seconds`                                   | длительность 1–3600 с: для файла считается в браузере при загрузке, для YouTube вводится вручную                                                    |
+| `is_active`                                          | показывать на сайте                                                                                                                                 |
+| `sort_order`                                         | место в списке                                                                                                                                      |
 
 - **Проверки в таблице (CHECK):** длины, раздел, ссылка на YouTube (`tutorial_youtube_ok`: только `https://` и домены YouTube — `javascript:` и чужие сайты не попадут даже в обход функций).
 - **Чтение (RLS).** Гость видит показанные уроки (`is_active`). Вошедший — показанные, админ ещё и скрытые (`is_active or (select is_admin())`). Для `anon` `is_admin()` не вызывается.

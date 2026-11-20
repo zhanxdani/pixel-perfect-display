@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
 import { open, PASSWORD, rpcAs, signIn, signOut, sql, SUPABASE_URL } from "./support/helpers";
 
-// «Всё для туристов», the rating of a shop (docs/shop.md, «Рейтинг и отзывы»):
+// «Магазин для туристов», the rating of a shop (docs/shop.md, «Рейтинг и отзывы»):
 // a traveller rates the shop after «Выдано» and may change the review, the
 // shop answers once, a review is reported, a moderator dismisses the report
 // or hides the review — and the rating on cards and pages follows.

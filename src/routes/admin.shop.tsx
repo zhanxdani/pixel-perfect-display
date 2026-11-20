@@ -52,6 +52,8 @@ import {
   useSaveShopCategory,
   useSaveShopItem,
   useSaveShopSeller,
+  useSetShopRent,
+  useSiteFlags,
   type AdminShopCategory,
   type AdminShopItem,
   type AdminShopOverview,
@@ -65,8 +67,10 @@ import { cn } from "@/lib/utils";
 /*
  * /admin/shop (docs/shop.md): «Всё для туристов» for the staff —
  * administrators and moderators, with the same rights: the travellers'
- * requests, sellers' applications, the moderation of things, the things, the
- * shops and the categories. Every change goes through an admin_* or staff_*
+ * requests, the moderation of things, the things, the shops and the
+ * categories; rent switched off for the site, a shop or a thing. Shops are
+ * made here only («Магазины» → the account's @nickname): nobody applies by
+ * themselves any more, the old applications open by ?tab=applications. Every change goes through an admin_* or staff_*
  * function and to the journal.
  */
 
@@ -149,6 +153,8 @@ function ShopAdminPage() {
         </p>
       )}
 
+      <SiteRentSwitch />
+
       <Tabs<Tab>
         value={tab}
         onChange={(v) =>
@@ -156,7 +162,6 @@ function ShopAdminPage() {
         }
         items={[
           { value: "requests", label: t.tabs.requests, count: data?.new_requests },
-          { value: "applications", label: t.tabs.applications, count: data?.new_applications },
           { value: "moderation", label: t.tabs.moderation, count: data?.pending_items },
           { value: "reviews", label: t.tabs.reviews, count: data?.new_reports },
           { value: "items", label: t.tabs.items, count: data?.items.length },
@@ -279,7 +284,17 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
   const [editing, setEditing] = useState<AdminShopItem | "new" | null>(null);
   const [deleting, setDeleting] = useState<AdminShopItem | null>(null);
   const save = useSaveShopItem();
+  const rent = useSetShopRent();
   const rows = data.items.filter((x) => !seller || x.seller_id === seller);
+  const setRent = (x: AdminShopItem, on: boolean) =>
+    rent.mutate(
+      { scope: "item", id: x.id, on },
+      {
+        onSuccess: () =>
+          toast.success((on ? t.rent.onNow : t.rent.offNow).replace("{name}", x.title_ru)),
+        onError: (e) => toast.error(message(e)),
+      },
+    );
 
   const toggle = (x: AdminShopItem, v: boolean) =>
     save.mutate(
@@ -362,6 +377,13 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
                     {x.sale_price != null ? (
                       <p>{i.sale.replace("{price}", n(x.sale_price))}</p>
                     ) : null}
+                    {x.rent_blocked || x.rent_price_saved != null ? (
+                      <p className="text-[13px] text-warning" data-testid="shop-rent-off">
+                        {x.rent_price_saved != null
+                          ? t.rent.offSaved.replace("{price}", n(x.rent_price_saved))
+                          : t.rent.off}
+                      </p>
+                    ) : null}
                   </td>
                   <td
                     className={cn(
@@ -383,7 +405,18 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
                     />
                   </td>
                   <td className={cn(table.td, "text-right")}>
-                    <span className="inline-flex gap-1">
+                    <span className="inline-flex flex-wrap justify-end gap-1">
+                      {x.rent_blocked || x.rent_price_day != null || x.rent_price_saved != null ? (
+                        <button
+                          type="button"
+                          disabled={rent.isPending}
+                          onClick={() => setRent(x, !!x.rent_blocked)}
+                          className={cn(rowButton, "text-foreground hover:bg-secondary")}
+                          data-testid="shop-rent-item"
+                        >
+                          {x.rent_blocked ? t.rent.turnOn : t.rent.turnOff}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => setEditing(x)}
@@ -417,6 +450,38 @@ function ItemsTab({ data }: { data: AdminShopOverview }) {
         onClose={() => setEditing(null)}
       />
       <DeleteItemDialog item={deleting} onClose={() => setDeleting(null)} />
+    </div>
+  );
+}
+
+/** «Прокат на сайте»: off — the section is a shop only (docs/shop.md, «Прокат выключен»). */
+function SiteRentSwitch() {
+  const r = t.rent;
+  const flags = useSiteFlags();
+  const set = useSetShopRent();
+  return (
+    <div
+      className="mb-5 flex max-w-3xl items-start justify-between gap-4 rounded-[12px] border border-border bg-card px-4 py-3"
+      data-testid="shop-rent-site"
+    >
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold text-foreground">{r.siteTitle}</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">{r.siteHint}</p>
+      </div>
+      <Switch
+        checked={flags.shop_rent}
+        disabled={set.isPending}
+        aria-label={r.siteLabel}
+        onCheckedChange={(on) =>
+          set.mutate(
+            { scope: "site", on },
+            {
+              onSuccess: () => toast.success(on ? r.siteOnNow : r.siteOffNow),
+              onError: (e) => toast.error(message(e)),
+            },
+          )
+        }
+      />
     </div>
   );
 }
@@ -474,6 +539,7 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
   const s = t.sellers;
   const [editing, setEditing] = useState<AdminShopSeller | "new" | null>(null);
   const save = useSaveShopSeller();
+  const rent = useSetShopRent();
   const toggle = (x: AdminShopSeller, v: boolean) =>
     save.mutate(
       { id: x.id, payload: { ...shopSellerPayload(x), is_active: v }, previousLogo: x.logo_url },
@@ -499,6 +565,7 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
               <th className={cn(table.th, "hidden lg:table-cell")}>{s.columns.contacts}</th>
               <th className={table.th}>{s.columns.items}</th>
               <th className={cn(table.th, "hidden md:table-cell")}>{s.columns.telegram}</th>
+              <th className={table.th}>{t.rent.column}</th>
               <th className={table.th}>{s.columns.shown}</th>
               <th className={table.th}>
                 <span className="sr-only">{s.columns.actions}</span>
@@ -507,7 +574,7 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
           </thead>
           <tbody>
             {data.sellers.length === 0 ? (
-              <TableMessage colSpan={7}>{s.empty}</TableMessage>
+              <TableMessage colSpan={8}>{s.empty}</TableMessage>
             ) : (
               data.sellers.map((x) => (
                 <tr key={x.id} className={table.row} data-testid="admin-shop-seller">
@@ -540,6 +607,26 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
                     <Tag tone={x.telegram_ready ? "success" : "muted"}>
                       {x.telegram_ready ? s.telegramReady : s.telegramOff}
                     </Tag>
+                  </td>
+                  <td className={table.td}>
+                    <Switch
+                      checked={x.rent_allowed !== false}
+                      disabled={rent.isPending}
+                      aria-label={t.rent.sellerLabel.replace("{name}", x.name)}
+                      data-testid="shop-rent-seller"
+                      onCheckedChange={(on) =>
+                        rent.mutate(
+                          { scope: "seller", id: x.id, on },
+                          {
+                            onSuccess: () =>
+                              toast.success(
+                                (on ? t.rent.onNow : t.rent.offNow).replace("{name}", x.name),
+                              ),
+                            onError: (e) => toast.error(message(e)),
+                          },
+                        )
+                      }
+                    />
                   </td>
                   <td className={table.td}>
                     <Switch

@@ -25,7 +25,7 @@ export const en: Dict = {
     /** eSIM Travel and Buy Tickets (docs/extra.md). */
     services: "Services",
     tours: "Tours",
-    gear: "Travel gear",
+    gear: "Shop for travellers",
     contests: "Contests",
     forOrganizers: "For tour operators",
     about: "About us",
@@ -3034,7 +3034,7 @@ export const en: Dict = {
     },
     links: {
       tours: "All tours",
-      gear: "Travel gear",
+      gear: "Shop for travellers",
       destinations: "Destinations",
       contests: "Contests",
       how: "How it works",
@@ -3050,7 +3050,7 @@ export const en: Dict = {
   },
   /** «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner shops. */
   shop: {
-    title: "Travel gear",
+    title: "Shop for travellers",
     subtitle: "Gear to rent and to buy from shops in Kyrgyzstan",
     new: "New",
     searchLabel: "Search gear",
@@ -3074,7 +3074,7 @@ export const en: Dict = {
       items: "Items: {n}",
       kind: { shop: "Shop", rental: "Rental", both: "Shop and rental" },
       open: "See the items",
-      back: "Travel gear",
+      back: "Shop for travellers",
       itemsTitle: "What the shop has",
       noItems: "This shop has no items in the catalogue yet.",
       partner: "Tourricon partner",
@@ -3095,8 +3095,8 @@ export const en: Dict = {
     },
     partner: {
       title: "Do you run a rental or a shop?",
-      text: "Become a seller on Tourricon: we will show your gear to travellers getting ready for a trip. It is free for now.",
-      cta: "Become a seller",
+      text: "Write to us with your @nickname on Tourricon: we will open a shop for you and show your gear to travellers. It is free for now.",
+      cta: "Write to us",
     },
     sell: {
       title: "Become a seller on Tourricon",
@@ -3165,7 +3165,7 @@ export const en: Dict = {
       },
     },
     item: {
-      back: "Travel gear",
+      back: "Shop for travellers",
       rentTitle: "Rent",
       buyTitle: "Buy",
       deposit: "Deposit: {price} som",
