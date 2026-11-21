@@ -325,11 +325,22 @@ do $$
 declare
   _f record;
   _n integer := 0;
+  _c integer;
 begin
   for _f in
     select p.oid::regprocedure as sig, p.proname, p.pronargs, p.proretset
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'admin\_%'
   loop
+    -- The panel's badges (eSIM, drizzle 0022; the shop, cc_shop): anyone but
+    -- an admin gets 0, no error.
+    if _f.proname in ('admin_esim_waiting', 'admin_shop_new_count') then
+      execute format('select public.%I()', _f.proname) into _c;
+      if _c <> 0 then
+        raise exception 'FAIL: % counted for a regular user', _f.sig;
+      end if;
+      _n := _n + 1;
+      continue;
+    end if;
     begin
       execute format('select %s %s.%I(%s)',
         case when _f.proretset then '* from' else '' end, 'public', _f.proname,
@@ -350,15 +361,24 @@ select pg_temp.check(
   not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
     and p.proname like 'admin\_%' and has_function_privilege('anon', p.oid, 'execute')),
   'audit: guests cannot execute admin_* functions');
+-- Later features add their own public readers (eSIM, partners, the shop, …),
+-- each tested with its feature: here the dual-mode helpers are still there for
+-- guests, and nothing of the staff's is.
 select pg_temp.check(
-  (select array_agg(p.proname::text order by p.proname) from pg_proc p
-   where p.pronamespace = 'public'::regnamespace and p.prosecdef
-     and has_function_privilege('anon', p.oid, 'execute'))
-  = array['about_public_settings', 'contest_is_admin', 'contest_is_visible', 'contest_news_unsubscribe', 'get_active_contest_banner',
+  array['about_public_settings', 'contest_is_admin', 'contest_is_visible', 'contest_news_unsubscribe', 'get_active_contest_banner',
       'get_contest_entries', 'get_contest_entry', 'get_contest_page', 'get_contests', 'get_entry_comments',
       'get_hero_data', 'get_home_feed', 'get_live_feed', 'get_organizer_page', 'get_similar_tours', 'get_tour_cards', 'get_tour_page',
-      'is_active_organizer', 'is_active_user', 'search_tours', 'tour_reviews', 'tour_reviews_by_slug'],
-  'audit: guests execute only the public read helpers (about: about_public_settings; carousels: get_home_feed, get_similar_tours, get_tour_cards; i18n: get_tour_page, get_organizer_page, search_tours; contests: get_contests, get_active_contest_banner, get_contest_page, get_contest_entries, get_contest_entry, get_entry_comments, the unsubscribe link contest_news_unsubscribe and the policy helpers contest_is_visible, contest_is_admin; living home: get_hero_data, get_live_feed)');
+      'is_active_organizer', 'is_active_user', 'search_tours', 'tour_reviews', 'tour_reviews_by_slug']
+  <@ (select array_agg(p.proname::text) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prosecdef
+     and has_function_privilege('anon', p.oid, 'execute')),
+  'audit: guests execute the public read helpers (about, carousels, i18n, contests, living home)');
+select pg_temp.check(
+  not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and (p.proname like 'admin\_%' or p.proname like 'staff\_%' or p.proname like 'moderator\_%'
+         or p.proname like 'assert\_%')
+    and has_function_privilege('anon', p.oid, 'execute')),
+  'audit: guests execute no admin_, staff_, moderator_ or assert_ function');
 
 -- ---------- blocked accounts can do nothing ----------
 select pg_temp.act_as('d0000000-0000-0000-0000-000000000004');

@@ -36,7 +36,8 @@ import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
-import { SHOP_ON, shopIsNew } from "@/lib/shop";
+import { shopIsNew, useShopOpen } from "@/lib/shop";
+import { useEsimSalesOpen } from "@/lib/esim";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
@@ -44,16 +45,37 @@ import { useMiniApp } from "@/lib/tma";
 import { cn, nameInitials } from "@/lib/utils";
 
 // Every link in the page's language.
-const navLinks = (t: Dict, lang: SiteLang) =>
+const navLinks = (t: Dict, lang: SiteLang, shopOpen: boolean) =>
   [
     { to: routeTo(lang, "/tours"), label: t.nav.tours },
-    // «Всё для туристов» (docs/shop.md): set apart by its fill, the backpack and «Новое».
-    ...(SHOP_ON ? [{ to: routeTo(lang, "/shop"), label: t.nav.gear, gear: true } as const] : []),
+    // «Всё для туристов» (docs/shop.md): set apart by its fill, the backpack and «Новое»;
+    // gone while an administrator keeps the section hidden («Скрыть раздел»).
+    ...(shopOpen ? [{ to: routeTo(lang, "/shop"), label: t.nav.gear, gear: true } as const] : []),
     // «Сервисы» opens eSIM Travel (docs/extra.md); on phones it is in the menu.
     { to: routeTo(lang, "/esim"), label: t.nav.services, services: true },
     { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
     { to: routeTo(lang, "/for-organizers"), label: t.nav.forOrganizers },
   ] as const;
+
+/**
+ * «Купить eSIM» (docs/extra.md): a row like the others, in the brand colour with
+ * its icon, as «Войти» below; gone while sales are closed. Buy Tickets is hidden
+ * until it exists. Its own component: the catalogue is read when the menu opens.
+ */
+function EsimMenuLink() {
+  const lang = useLang();
+  const t = useT();
+  if (!useEsimSalesOpen()) return null;
+  return (
+    <Link
+      to={routeTo(lang, "/esim")}
+      className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
+    >
+      <CardSim className="h-5 w-5" aria-hidden />
+      {t.extra.esim}
+    </Link>
+  );
+}
 
 /** «Новое» by «Всё для туристов» (until SHOP_NEW_UNTIL, src/lib/shop.ts). */
 function NewMark() {
@@ -143,7 +165,8 @@ export function SiteHeader() {
   const isHome = isHomePath(pathname);
   const lang = useLang();
   const t = useT();
-  const links = navLinks(t, lang);
+  const shopOpen = useShopOpen();
+  const links = navLinks(t, lang, shopOpen);
   // A dot by «Contests» while one is open for entries or votes.
   const contestLive = !!useContestBanner(lang).data;
   const [scrolled, setScrolled] = useState(false);
@@ -356,7 +379,7 @@ export function SiteHeader() {
               {t.nav.about}
             </Link>
             {/* «Всё для туристов» (docs/shop.md): its own row with the backpack. */}
-            {SHOP_ON ? (
+            {shopOpen ? (
               <Link
                 to={routeTo(lang, "/shop")}
                 data-testid="menu-shop"
@@ -367,15 +390,7 @@ export function SiteHeader() {
                 {shopIsNew() ? <NewMark /> : null}
               </Link>
             ) : null}
-            {/* «Купить eSIM» (docs/extra.md): a row like the others, in the brand colour with
-                its icon, as «Войти» below. Buy Tickets is hidden until it exists. */}
-            <Link
-              to={routeTo(lang, "/esim")}
-              className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
-            >
-              <CardSim className="h-5 w-5" aria-hidden />
-              {t.extra.esim}
-            </Link>
+            <EsimMenuLink />
             {/* Signing in is the card at the bottom (GuestAuthBar); here a quiet line for
                 when it is closed (docs/app-shell.md, «Баннер входа»). */}
             <Link

@@ -28,12 +28,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { routeTo, useLang, useT } from "@/i18n";
 import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { todayISO, useMyBookings, useMyReviewedBookingIds } from "@/lib/booking";
-import { useMyEsimOrders } from "@/lib/esim";
+import { useEsimSalesOpen, useMyEsimOrders } from "@/lib/esim";
 import { useSwitchMode } from "@/lib/mode";
 import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
-import { SHOP_ON } from "@/lib/shop";
+import { useShopOpen } from "@/lib/shop";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -74,6 +74,8 @@ export function ProfileHub({ className }: { className?: string }) {
   // «Мой магазин» (docs/shop.md, «Режим магазина»): for an account the staff
   // made a shop. Nobody becomes one by themselves, so there is no other row.
   const hasShop = !!useMyShopState().data?.seller;
+  const shopOpen = useShopOpen();
+  const esimOpen = useEsimSalesOpen();
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -230,7 +232,7 @@ export function ProfileHub({ className }: { className?: string }) {
 
       <Group label={t.settings}>
         {/* «Всё для туристов» (docs/shop.md): on phones the tab bar has no place for it. */}
-        {SHOP_ON ? (
+        {shopOpen ? (
           <Row to={routeTo(lang, "/shop")} icon={Backpack} accent>
             {dict.nav.gear}
           </Row>
@@ -240,9 +242,12 @@ export function ProfileHub({ className }: { className?: string }) {
             {dict.nav.myShop}
           </Row>
         ) : null}
-        <Row to={routeTo(lang, "/esim")} icon={CardSim} accent>
-          {dict.extra.esim}
-        </Row>
+        {/* Gone while eSIM sales are closed (docs/extra.md). */}
+        {esimOpen ? (
+          <Row to={routeTo(lang, "/esim")} icon={CardSim} accent>
+            {dict.extra.esim}
+          </Row>
+        ) : null}
         {hasEsims ? (
           <Row to={accountPath(lang, "esim")} icon={Smartphone}>
             {nav.esim}

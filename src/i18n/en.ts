@@ -3051,6 +3051,13 @@ export const en: Dict = {
   /** «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner shops. */
   shop: {
     title: "Shop for travellers",
+    closed: {
+      title: "The traveller's shop is closed for now",
+      text: "We are tidying up the shop window. Come back a little later, and meanwhile have a look at the tours.",
+      tours: "Browse tours",
+      staffNote:
+        "The section is hidden from visitors: only the team sees it. To open it — «Обзор» in the admin panel.",
+    },
     subtitle: "Gear to rent and to buy from shops in Kyrgyzstan",
     new: "New",
     searchLabel: "Search gear",

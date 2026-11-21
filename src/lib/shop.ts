@@ -662,22 +662,61 @@ export function useStaffShopCounts(enabled: boolean) {
 
 /* ---------------- The site's switches ---------------- */
 
-/** Yes/no switches of the site everyone reads (get_site_flags). */
-export type SiteFlags = { shop_rent: boolean; investors_link: boolean };
-const FLAGS_ON: SiteFlags = { shop_rent: true, investors_link: true };
+/**
+ * Yes/no switches of the site everyone reads (get_site_flags): rent in
+ * «Магазин для туристов», the footer's «Инвесторам» link, the whole section
+ * for visitors (docs/shop.md, «Скрыть раздел») and the footer's «Дирижёр …
+ * и оркестр AI-Agents» (docs/agents-demo.md, «Выключатель»).
+ */
+export type SiteFlags = {
+  shop_rent: boolean;
+  investors_link: boolean;
+  shop: boolean;
+  agents_credit: boolean;
+};
+const FLAGS_ON: SiteFlags = {
+  shop_rent: true,
+  investors_link: true,
+  shop: true,
+  agents_credit: true,
+};
+export type SiteFlagKey = "shop" | "agents_credit";
+
+/** The switches as the database has them; a database without them: none. */
+const readSiteFlags = (): Promise<Partial<SiteFlags>> =>
+  rpc<Partial<SiteFlags>>("get_site_flags").catch(() => ({}));
+
+function useSiteFlagsQuery() {
+  return useQuery({ queryKey: ["site-flags"], staleTime: STALE, queryFn: readSiteFlags });
+}
+
+/** Everything is on until the answer comes, and on a database without the switches. */
+export function useSiteFlags(): SiteFlags {
+  return { ...FLAGS_ON, ...(useSiteFlagsQuery().data ?? {}) };
+}
+
+/** For a loader: is «Всё для туристов» open to visitors (SHOP_ON and the «shop» switch)? */
+export async function fetchShopOpen(): Promise<boolean> {
+  return SHOP_ON && (await readSiteFlags()).shop !== false;
+}
 
 /**
- * The switches the staff keep: rent in «Магазин для туристов», the footer's
- * «Инвесторам» link. Everything is on until the answer comes, and on a
- * database without the switches.
+ * «Всё для туристов» open to visitors. `initial` is the loader's answer, used
+ * until the switches are read in the browser (the page is drawn on the server).
  */
-export function useSiteFlags(): SiteFlags {
-  const q = useQuery({
-    queryKey: ["site-flags"],
-    staleTime: STALE,
-    queryFn: () => rpc<Partial<SiteFlags>>("get_site_flags").catch(() => ({})),
+export function useShopOpen(initial = true): boolean {
+  const shop = useSiteFlagsQuery().data?.shop;
+  return SHOP_ON && (shop ?? initial);
+}
+
+/** The section or the credit on or off (administrators). */
+export function useSetSiteFlag() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { key: SiteFlagKey; on: boolean }) =>
+      rpc<boolean>("admin_set_site_flag", { p_key: v.key, p_on: v.on }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["site-flags"] }),
   });
-  return { ...FLAGS_ON, ...(q.data ?? {}) };
 }
 
 /** Rent on or off: for a thing, for a shop (with its id) or for the whole site. */

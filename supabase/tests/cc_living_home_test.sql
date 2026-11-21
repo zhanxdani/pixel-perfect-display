@@ -382,7 +382,7 @@ select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(pg_t
   '8) the top level: media, categories, tours_total');
 select pg_temp.check((select array_agg(k order by k) from jsonb_object_keys(pg_temp.cat('ru', pg_temp.id(12))) k)
     = array['catalog_query', 'icon', 'id', 'latest_published_at', 'name', 'photo_alt', 'photo_focal_x',
-      'photo_focal_y', 'photo_source', 'photo_url', 'slug', 'sort_order', 'tours_count'],
-  '8) a category: the fields it had, and latest_published_at');
+      'photo_focal_y', 'photo_source', 'photo_url', 'slug', 'sort_order', 'tours_count', 'views_30d'],
+  '8) a category: the fields it had, latest_published_at and views_30d (cc_hero_rows_views)');
 
 rollback;

@@ -2,6 +2,7 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { Flag, Inbox, Map, MessageSquareText, Trophy, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { SiteSwitchesCard } from "@/components/admin/SiteSwitches";
 import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -97,6 +98,17 @@ function ModeratorOverview() {
 }
 
 function AdminOverview() {
+  return (
+    <div>
+      <AdminPageHeader title={t.title} />
+      {/* The shop and «Дирижёр и оркестр»: one button each, at once — even when the numbers fail. */}
+      <SiteSwitchesCard />
+      <AdminStats />
+    </div>
+  );
+}
+
+function AdminStats() {
   const stats = useAdminStats();
 
   if (stats.isPending) return <StatsSkeleton />;
@@ -105,7 +117,6 @@ function AdminOverview() {
 
   return (
     <div>
-      <AdminPageHeader title={t.title} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
         <Card title={t.users} icon={Users} className="xl:col-span-3">
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
