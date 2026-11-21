@@ -1,18 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
-import { SHOP_ON, useSiteFlags } from "@/lib/shop";
+import { SHOP_ON, useSiteFlags, type SiteFlags } from "@/lib/shop";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
-const footerColumns = (t: Dict, lang: SiteLang, investors: boolean) =>
+const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags) =>
   [
     {
       title: t.footer.forTourists,
       links: [
         { to: routeTo(lang, "/tours"), label: t.footer.links.tours },
-        // «Всё для туристов» (docs/shop.md), once the section is switched on.
-        ...(SHOP_ON ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }] : []),
+        // «Всё для туристов» (docs/shop.md), once the section is switched on and
+        // while an administrator does not keep it hidden.
+        ...(SHOP_ON && flags.shop
+          ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }]
+          : []),
         { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
@@ -45,7 +48,7 @@ const footerColumns = (t: Dict, lang: SiteLang, investors: boolean) =>
         { to: routeTo(lang, "/partners"), label: t.footer.links.partners },
         { to: routeTo(lang, "/partnership"), label: t.footer.links.becomePartner },
         // «Инвесторам»: an administrator hides and shows it (/admin/about → «Инвесторам»).
-        ...(investors
+        ...(flags.investors_link
           ? [{ to: routeTo(lang, "/investors"), label: t.footer.links.investors }]
           : []),
         {
@@ -60,7 +63,8 @@ const footerColumns = (t: Dict, lang: SiteLang, investors: boolean) =>
 export function SiteFooter() {
   const lang = useLang();
   const t = useT();
-  const columns = footerColumns(t, lang, useSiteFlags().investors_link);
+  const flags = useSiteFlags();
+  const columns = footerColumns(t, lang, flags);
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">
@@ -92,7 +96,14 @@ export function SiteFooter() {
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-8 text-[14px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>
-            {t.footer.copyright} <AgentsCredit />
+            {t.footer.copyright}
+            {/* An administrator can hide it (docs/agents-demo.md, «Выключатель»). */}
+            {flags.agents_credit ? (
+              <>
+                {" "}
+                <AgentsCredit />
+              </>
+            ) : null}
           </p>
           <div className="flex flex-wrap gap-x-6">
             <Link

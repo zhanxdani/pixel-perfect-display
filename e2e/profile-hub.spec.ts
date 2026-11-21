@@ -41,10 +41,8 @@ test.describe("phone", () => {
     for (const name of ["Заявки и поездки", "Завершённые туры", "Мои отзывы", "Мои конкурсы"]) {
       await expect(hub(page).getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
     }
-    await expect(hub(page).getByRole("link", { name: "Купить eSIM" })).toHaveAttribute(
-      "href",
-      "/esim",
-    );
+    // «Купить eSIM» only while sales are open (e2e/extra.spec.ts); the stand keeps them closed.
+    await expect(hub(page).getByRole("link", { name: "Купить eSIM" })).toHaveCount(0);
     await shot(page, "profile-traveller");
 
     await hub(page).getByRole("link", { name: "Настройки" }).click();

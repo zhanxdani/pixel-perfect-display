@@ -1,7 +1,7 @@
 import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
 import { INDEX_DEMO_CONTENT, siteOrigin } from "@/lib/seo";
-import { isSampleShop, SHOP_ON } from "@/lib/shop";
+import { fetchShopOpen, isSampleShop } from "@/lib/shop";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -105,10 +105,11 @@ const KINDS: Record<Exclude<SitemapName, "pages" | "shop">, PageKind> = {
 /**
  * «Всё для туристов» (docs/shop.md): the section's page, the shops and the
  * things, each in the languages it exists in (shop_sitemap() in the
- * database). Empty until the section is switched on (SHOP_ON).
+ * database). Empty until the section is switched on (SHOP_ON) and while an
+ * administrator keeps it hidden («Скрыть раздел»).
  */
 async function shopPages(): Promise<Page[]> {
-  if (!SHOP_ON) return [];
+  if (!(await fetchShopOpen())) return [];
   const { data, error } = await untypedSupabase.rpc("shop_sitemap");
   if (error) throw error;
   const all = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
@@ -141,13 +142,14 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
 }
 
 /** /sitemap.xml: the index of the sitemaps. */
-export function buildSitemapIndex(): string {
+export async function buildSitemapIndex(): Promise<string> {
   const origin = siteOrigin();
+  const shopOpen = await fetchShopOpen();
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    // The shop's file joins the index once the section is switched on.
-    ...SITEMAPS.filter((n) => n !== "shop" || SHOP_ON).map(
+    // The shop's file is in the index while the section is open to visitors.
+    ...SITEMAPS.filter((n) => n !== "shop" || shopOpen).map(
       (n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`,
     ),
     "</sitemapindex>",
@@ -164,7 +166,7 @@ const HEADERS = {
 export function sitemapResponse(name: SitemapName | "index") {
   return async () => {
     try {
-      const body = name === "index" ? buildSitemapIndex() : await buildSitemap(name);
+      const body = name === "index" ? await buildSitemapIndex() : await buildSitemap(name);
       return new Response(body, { headers: HEADERS });
     } catch (error) {
       console.error(error);

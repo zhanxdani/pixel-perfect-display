@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ShopSwitchRow } from "@/components/admin/SiteSwitches";
+import { useAuth } from "@/lib/auth";
+import { isAdminProfile } from "@/lib/staff";
 import {
   AdminPageHeader,
   rowButton,
@@ -124,6 +127,7 @@ export const Route = createFileRoute("/admin/shop")({
 });
 
 function ShopAdminPage() {
+  const isAdmin = isAdminProfile(useAuth().profile);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const tab: Tab = search.tab ?? "requests";
@@ -153,6 +157,8 @@ function ShopAdminPage() {
         </p>
       )}
 
+      {/* The whole section for visitors (docs/shop.md, «Скрыть раздел»): administrators. */}
+      {isAdmin ? <ShopSwitchRow asCard /> : null}
       <SiteRentSwitch />
 
       <Tabs<Tab>

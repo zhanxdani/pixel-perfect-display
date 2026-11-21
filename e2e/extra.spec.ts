@@ -1,8 +1,9 @@
 import { devices, expect, test } from "@playwright/test";
-import { open, signIn } from "./support/helpers";
+import { open, signIn, sql } from "./support/helpers";
 
 // «Купить eSIM» (docs/extra.md): «Сервисы» in the header on wide screens; on
-// phones the burger menu (guests) and «Профиль» (signed in) have the row.
+// phones the burger menu (guests) and «Профиль» (signed in) have the row while
+// sales are open, and drop it while they are closed.
 // Buy Tickets is not linked anywhere until the service exists: its page only
 // answers a typed address and stays out of search.
 
@@ -37,8 +38,15 @@ test.describe("services, desktop", () => {
 
 const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 13"];
 
+const salesOpen = (on: boolean) =>
+  sql(`update public.esim_settings set sales_enabled = ${on} where id`);
+
 test.describe("services, phone", () => {
   test.use(IPHONE);
+  test.describe.configure({ mode: "serial" });
+  test.beforeAll(() => salesOpen(true));
+  // Closed again, as the stand has it (e2e/esim.spec.ts starts from there).
+  test.afterAll(() => salesOpen(false));
 
   test("guests: «О нас» and «Купить eSIM» above «Войти» in the menu, no Buy Tickets", async ({
     page,
@@ -80,5 +88,26 @@ test.describe("services, phone", () => {
     await expect(page.getByRole("link", { name: "Buy Tickets" })).toHaveCount(0);
     await hub.getByRole("link", { name: "Купить eSIM" }).click();
     await expect(page).toHaveURL(/\/esim$/);
+  });
+
+  test("sales closed: no «Купить eSIM» in the menu nor in «Профиль»", async ({ page }) => {
+    salesOpen(false);
+    try {
+      await open(page, "/");
+      await page.getByRole("button", { name: "Открыть меню" }).click();
+      const menu = page.locator("header nav");
+      await expect(menu.getByRole("link", { name: "О нас" })).toBeVisible();
+      await expect(menu.getByRole("link", { name: "Купить eSIM" })).toHaveCount(0);
+      await page.addInitScript(() =>
+        localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+      );
+      await signIn(page, "aigul@e2e.kg");
+      await open(page, "/account");
+      const hub = page.getByTestId("profile-hub");
+      await expect(hub.getByRole("link", { name: "Настройки" })).toBeVisible();
+      await expect(hub.getByRole("link", { name: "Купить eSIM" })).toHaveCount(0);
+    } finally {
+      salesOpen(true);
+    }
   });
 });

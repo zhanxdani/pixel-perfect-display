@@ -1,7 +1,14 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { NotFoundPage } from "@/components/NotFoundPage";
+import { ShopGate } from "@/components/shop/ShopGate";
 import { ShopItemPage } from "@/components/shop/ShopItemPage";
-import { fetchShopItem, parseShopSearch, useShopItem, type ShopMode } from "@/lib/shop";
+import {
+  fetchShopItem,
+  fetchShopOpen,
+  parseShopSearch,
+  useShopItem,
+  type ShopMode,
+} from "@/lib/shop";
 import { shopItemHead } from "@/lib/shopSeo";
 
 // A thing's Kyrgyz page in «Всё для туристов» (docs/shop.md): read on the server for
@@ -13,9 +20,12 @@ export const Route = createFileRoute("/ky/shop/$seller/$item")({
     return { ...(from ? { from } : {}), ...(mode ? { mode } : {}) };
   },
   loader: async ({ params }) => {
-    const item = await fetchShopItem(params.seller, params.item, "ky").catch(() => undefined);
+    const [item, shopOpen] = await Promise.all([
+      fetchShopItem(params.seller, params.item, "ky").catch(() => undefined),
+      fetchShopOpen(),
+    ]);
     if (item === null) throw notFound();
-    return { item };
+    return { item, shopOpen };
   },
   head: ({ loaderData, params }) => shopItemHead("ky", params, loaderData),
   component: Item,
@@ -25,14 +35,11 @@ export const Route = createFileRoute("/ky/shop/$seller/$item")({
 function Item() {
   const { seller, item } = Route.useParams();
   const { from, mode } = Route.useSearch();
+  const data = Route.useLoaderData();
   return (
-    <ShopItemPage
-      seller={seller}
-      slug={item}
-      initial={Route.useLoaderData().item}
-      mode={mode}
-      from={from}
-    />
+    <ShopGate open={data.shopOpen}>
+      <ShopItemPage seller={seller} slug={item} initial={data.item} mode={mode} from={from} />
+    </ShopGate>
   );
 }
 

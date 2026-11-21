@@ -22,7 +22,8 @@ import {
  * head() of the pages of «Всё для туристов» (docs/shop.md, docs/seo.md): the
  * search title and description, hreflang for the languages a page exists in,
  * Product / Offer structured data. Until the section is switched on
- * (SHOP_ON) every page is noindex. The pages of a sample shop (isSampleShop)
+ * (SHOP_ON), and while an administrator keeps it hidden (the loader's
+ * shopOpen, «Скрыть раздел»), every page is noindex. The pages of a sample shop (isSampleShop)
  * are noindex while INDEX_DEMO_CONTENT is off, and the section's own list
  * names no sample thing.
  */
@@ -48,15 +49,18 @@ function shopTrail(lang: SiteLang, last?: { name: string; path: string }) {
   return last ? [...base, last] : base;
 }
 
+/** The section is in search: switched on (SHOP_ON) and not hidden by an administrator. */
+const listed = (data: { shopOpen?: boolean } | undefined) => SHOP_ON && data?.shopOpen !== false;
+
 /** A page with filters is one of many views of the same list: not for search. */
 const filtered = (s: ShopSearch) => !!(s.category || s.mode || s.city || s.q || s.from);
 
 export function shopHead(
   lang: SiteLang,
   search: ShopSearch,
-  data: { items: ShopItems | null } | undefined,
+  data: { items: ShopItems | null; shopOpen?: boolean } | undefined,
 ) {
-  const robots: Robots = !SHOP_ON || filtered(search) ? "noindex,follow" : "index,follow";
+  const robots: Robots = !listed(data) || filtered(search) ? "noindex,follow" : "index,follow";
   const items =
     robots === "index,follow"
       ? (data?.items?.items ?? []).filter((i) => !sampleHidden(i.seller_slug))
@@ -118,7 +122,8 @@ function itemNode(lang: SiteLang, item: ShopItem, path: string): JsonLdNode {
   };
 }
 
-export type ShopItemLoaderData = { item: ShopItem | undefined };
+/** shopOpen: false while an administrator keeps the section hidden (docs/shop.md, «Скрыть раздел»). */
+export type ShopItemLoaderData = { item: ShopItem | undefined; shopOpen?: boolean };
 
 /** «Спальник −10° напрокат в Бишкеке | Tourricon». item undefined: the read failed. */
 export function shopItemHead(
@@ -137,7 +142,7 @@ export function shopItemHead(
         description: d.seo.pages.shop.description,
         path: localePath(lang, path),
         lang,
-        robots: SHOP_ON ? "index,follow" : "noindex,follow",
+        robots: listed(data) ? "index,follow" : "noindex,follow",
       }),
       links: alternates(path, lang),
     };
@@ -166,7 +171,11 @@ export function shopItemHead(
       image: item.photos[0] ?? null,
       imageAlt: item.title,
       lang,
-      robots: robotsFor(item.langs, lang, item.hidden || sampleHidden(params.seller)),
+      robots: robotsFor(
+        item.langs,
+        lang,
+        item.hidden || sampleHidden(params.seller) || !listed(data),
+      ),
     }),
     links: alternates(path, lang, item.langs),
     scripts: [
@@ -178,7 +187,7 @@ export function shopItemHead(
   };
 }
 
-export type ShopSellerLoaderData = { seller: ShopSellerPage | undefined };
+export type ShopSellerLoaderData = { seller: ShopSellerPage | undefined; shopOpen?: boolean };
 
 /** «Перевал: снаряжение для туристов | Tourricon». */
 export function shopSellerHead(
@@ -197,7 +206,7 @@ export function shopSellerHead(
         description: d.seo.pages.shop.description,
         path: localePath(lang, path),
         lang,
-        robots: SHOP_ON ? "index,follow" : "noindex,follow",
+        robots: listed(data) ? "index,follow" : "noindex,follow",
       }),
       links: alternates(path, lang),
     };
@@ -213,7 +222,7 @@ export function shopSellerHead(
       lang,
       // A shop without things is not worth a search result.
       robots: s.items.length
-        ? robotsFor(s.langs, lang, s.hidden || sampleHidden(slug))
+        ? robotsFor(s.langs, lang, s.hidden || sampleHidden(slug) || !listed(data))
         : "noindex,follow",
     }),
     links: alternates(path, lang, s.langs),

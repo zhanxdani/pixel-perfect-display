@@ -235,6 +235,15 @@ export function useEsimDestinations() {
   });
 }
 
+/**
+ * The «Купить eSIM» rows of the phone menu and «Профиль» (docs/extra.md): gone
+ * while sales are closed — the page would only say «Страница в разработке».
+ * Until the answer comes, and when it fails, they stay.
+ */
+export function useEsimSalesOpen(): boolean {
+  return useEsimDestinations().data?.enabled !== false;
+}
+
 export function useEsimPackages(code: string | undefined) {
   return useQuery({
     queryKey: ["esim", "packages", code],
