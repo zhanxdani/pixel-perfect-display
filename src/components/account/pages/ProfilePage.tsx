@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AvatarCropDialog } from "@/components/account/AvatarCropDialog";
@@ -474,6 +474,32 @@ function PasswordSection() {
 
 /* ---------------- Delete account ---------------- */
 
+/**
+ * /account/profile#<id> for the last card of the page: the sections above
+ * load their data and grow after the router has scrolled, so the card is
+ * kept in view while the page settles (2 s, or until the person scrolls).
+ */
+function useFollowAnchor(id: string) {
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  useEffect(() => {
+    if (hash.replace(/^#/, "") !== id) return;
+    const show = () => document.getElementById(id)?.scrollIntoView({ block: "center" });
+    const resized = new ResizeObserver(show);
+    resized.observe(document.body);
+    const stop = () => resized.disconnect();
+    const timer = window.setTimeout(stop, 2000);
+    window.addEventListener("wheel", stop, { once: true, passive: true });
+    window.addEventListener("touchstart", stop, { once: true, passive: true });
+    show();
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchstart", stop);
+    };
+  }, [hash, id]);
+}
+
 function DangerSection() {
   const lang = useLang();
   const dict = useT();
@@ -484,6 +510,8 @@ function DangerSection() {
   const [word, setWord] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useFollowAnchor("delete-account");
 
   if (!user) return null;
   const confirmed = word.trim().toLowerCase() === t.danger.confirmWord;
@@ -514,7 +542,11 @@ function DangerSection() {
   };
 
   return (
-    <FormCard className="flex flex-col gap-4 border-destructive/30">
+    // #delete-account: the public «Удаление аккаунта» page links straight here.
+    <FormCard
+      id="delete-account"
+      className="flex scroll-mt-24 flex-col gap-4 border-destructive/30"
+    >
       <SectionHeading>{t.danger.title}</SectionHeading>
       <p className="text-[15px] text-muted-foreground">{t.danger.text}</p>
       <button

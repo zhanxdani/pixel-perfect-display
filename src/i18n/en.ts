@@ -1109,6 +1109,11 @@ export const en: Dict = {
         description:
           "Show your gear to travellers getting ready for a trip in Kyrgyzstan: rent and sale, requests arrive in Telegram. For shops and rentals, free for now.",
       },
+      deleteAccount: {
+        title: "Delete your Tourricon account",
+        description:
+          "How to delete your Tourricon account and its data: the steps on the site and in the app, what is deleted, what is kept and for how long, and how to reach us.",
+      },
     },
   },
   auth: {
@@ -3049,6 +3054,37 @@ export const en: Dict = {
     },
   },
   /** «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner shops. */
+  deleteAccount: {
+    title: "Delete your Tourricon account",
+    lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon app for Android.",
+    stepsTitle: "How to delete your account",
+    steps: [
+      "Sign in to Tourricon the way you signed up: email and password, Google, Telegram or WhatsApp.",
+      "Open «Personal details and photo» — the button below leads straight there (on a phone: Profile → Settings → Personal details and photo).",
+      "At the bottom of the page, under «Delete account», tap «Delete account» and type the word «delete» to confirm.",
+    ],
+    organizer:
+      "If you are an organizer, first close the open requests on your tours: answer the new ones and complete or cancel the confirmed ones. Your organizer profile, tours and their requests are deleted with the account.",
+    go: "Go to account deletion",
+    noAccessTitle: "Can't sign in?",
+    noAccess:
+      "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
+    deletedTitle: "What is deleted",
+    deleted: [
+      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
+      "your profile: name, nickname, photo, phone, «about me» and settings;",
+      "closed tour requests;",
+      "contest entries leave the gallery (promo materials already published follow the Terms of use).",
+    ],
+    keptTitle: "What is kept and for how long",
+    kept: [
+      "reviews may stay without your name and photo, so that tour ratings remain honest; we delete them too on request;",
+      "eSIM orders and payments — as long as accounting law requires (usually 5 years), then deleted or anonymized;",
+      "support correspondence, the log of administrators' actions and reports — 3 years;",
+      "database backups and technical logs — up to 30 days.",
+    ],
+    more: "More in the Privacy policy.",
+  },
   shop: {
     title: "Shop for travellers",
     closed: {

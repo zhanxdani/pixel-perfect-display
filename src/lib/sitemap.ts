@@ -29,6 +29,7 @@ const STATIC_PAGES = [
   "/contests",
   "/terms",
   "/privacy",
+  "/delete-account",
 ];
 
 const KIND_PATH: Record<PageKind, string> = {

@@ -80,7 +80,8 @@ export type StaticPage =
   | "tutorials"
   | "quiz"
   | "shop"
-  | "shopSell";
+  | "shopSell"
+  | "deleteAccount";
 
 /**
  * head() of the home page, the catalog, «О проекте», «Организаторам», «Инвесторам» and

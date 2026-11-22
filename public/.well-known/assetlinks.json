@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.tourricon.app.preview",
+      "sha256_cert_fingerprints": [
+        "30:C7:7D:14:6B:DC:FB:D0:0C:82:A9:D7:E3:67:8C:F6:65:73:0E:CE:6E:70:9A:9E:4E:1B:D4:A4:38:7C:90:54"
+      ]
+    }
+  }
+]
