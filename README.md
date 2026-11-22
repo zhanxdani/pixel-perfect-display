@@ -17,6 +17,7 @@ bun run lint
 ```
 
 - **Build, deploy, variables, database:** [docs/deploy.md](docs/deploy.md) (in Russian, like the rest of `docs/`).
+- **Android app (Google Play):** [docs/android-app.md](docs/android-app.md).
 - **Browser tests on a local copy of the database:** [e2e/README.md](e2e/README.md).
 - **Rules for changes:** [AGENTS.md](AGENTS.md).
 

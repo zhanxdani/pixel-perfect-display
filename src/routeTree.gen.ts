@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -73,6 +74,7 @@ import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
+import { Route as EnDeleteAccountRouteImport } from './routes/en.delete-account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
@@ -89,6 +91,7 @@ import { Route as EnTutorialsRouteImport } from './routes/en.tutorials'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
 import { Route as KyAboutRouteImport } from './routes/ky.about'
 import { Route as KyAccountRouteImport } from './routes/ky.account'
+import { Route as KyDeleteAccountRouteImport } from './routes/ky.delete-account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
@@ -212,6 +215,11 @@ const AccountRoute = AccountRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EsimRoute = EsimRouteImport.update({
@@ -514,6 +522,11 @@ const EnAccountRoute = EnAccountRouteImport.update({
   path: '/en/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnDeleteAccountRoute = EnDeleteAccountRouteImport.update({
+  id: '/en/delete-account',
+  path: '/en/delete-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnEsimRoute = EnEsimRouteImport.update({
   id: '/en/esim',
   path: '/en/esim',
@@ -592,6 +605,11 @@ const KyAboutRoute = KyAboutRouteImport.update({
 const KyAccountRoute = KyAccountRouteImport.update({
   id: '/ky/account',
   path: '/ky/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyDeleteAccountRoute = KyDeleteAccountRouteImport.update({
+  id: '/ky/delete-account',
+  path: '/ky/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyEsimRoute = KyEsimRouteImport.update({
@@ -1128,6 +1146,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1184,6 +1203,7 @@ export interface FileRoutesByFullPath {
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
@@ -1199,6 +1219,7 @@ export interface FileRoutesByFullPath {
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
@@ -1311,6 +1332,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1366,6 +1388,7 @@ export interface FileRoutesByTo {
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
+  '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
@@ -1380,6 +1403,7 @@ export interface FileRoutesByTo {
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
+  '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
@@ -1494,6 +1518,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -1550,6 +1575,7 @@ export interface FileRoutesById {
   '/contests/$slug': typeof ContestsSlugRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
@@ -1565,6 +1591,7 @@ export interface FileRoutesById {
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
@@ -1682,6 +1709,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/delete-account'
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
@@ -1738,6 +1766,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/en/about'
     | '/en/account'
+    | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
@@ -1753,6 +1782,7 @@ export interface FileRouteTypes {
     | '/en/tutorials'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
@@ -1865,6 +1895,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/delete-account'
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
@@ -1920,6 +1951,7 @@ export interface FileRouteTypes {
     | '/auth/telegram'
     | '/contests/$slug'
     | '/en/about'
+    | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
@@ -1934,6 +1966,7 @@ export interface FileRouteTypes {
     | '/en/tickets'
     | '/en/tutorials'
     | '/ky/about'
+    | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
@@ -2047,6 +2080,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/delete-account'
     | '/esim'
     | '/for-organizers'
     | '/forgot-password'
@@ -2103,6 +2137,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/en/about'
     | '/en/account'
+    | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
@@ -2118,6 +2153,7 @@ export interface FileRouteTypes {
     | '/en/tutorials'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
@@ -2234,6 +2270,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  DeleteAccountRoute: typeof DeleteAccountRoute
   EsimRoute: typeof EsimRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -2264,6 +2301,7 @@ export interface RootRouteChildren {
   ContestsSlugRoute: typeof ContestsSlugRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
+  EnDeleteAccountRoute: typeof EnDeleteAccountRoute
   EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
@@ -2279,6 +2317,7 @@ export interface RootRouteChildren {
   EnTutorialsRoute: typeof EnTutorialsRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
+  KyDeleteAccountRoute: typeof KyDeleteAccountRoute
   KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
@@ -2374,6 +2413,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/esim': {
@@ -2796,6 +2842,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/delete-account': {
+      id: '/en/delete-account'
+      path: '/en/delete-account'
+      fullPath: '/en/delete-account'
+      preLoaderRoute: typeof EnDeleteAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/esim': {
       id: '/en/esim'
       path: '/en/esim'
@@ -2906,6 +2959,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/account'
       fullPath: '/ky/account'
       preLoaderRoute: typeof KyAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/delete-account': {
+      id: '/ky/delete-account'
+      path: '/ky/delete-account'
+      fullPath: '/ky/delete-account'
+      preLoaderRoute: typeof KyDeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/esim': {
@@ -3850,6 +3910,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  DeleteAccountRoute: DeleteAccountRoute,
   EsimRoute: EsimRoute,
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -3880,6 +3941,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsSlugRoute: ContestsSlugRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
+  EnDeleteAccountRoute: EnDeleteAccountRoute,
   EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
@@ -3895,6 +3957,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnTutorialsRoute: EnTutorialsRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
+  KyDeleteAccountRoute: KyDeleteAccountRoute,
   KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,
   KyForgotPasswordRoute: KyForgotPasswordRoute,
