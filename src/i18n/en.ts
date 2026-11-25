@@ -351,6 +351,11 @@ export const en: Dict = {
     send: "Send",
     hint: "Beta: I understand simple questions and search Tourricon tours",
     menu: "↺ Back to start",
+    chatLang: {
+      button: "Chat language: {name}",
+      menu: "Chat language",
+      switched: "Sure, I'll speak English from now on 🐏 How can I help?",
+    },
     commands: {
       tour: "🧭 Pick a tour",
       pack: "🎒 What to bring",

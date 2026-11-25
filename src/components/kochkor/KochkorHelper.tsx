@@ -4,20 +4,32 @@
  * scenarios (pick a tour, what to bring, help, popular, seasons, a person),
  * a typed question opens the matching button or searches the tours. The
  * chat stays for the tab session; the packing ticks stay in the browser.
+ * The chat has its own language (the flag at the avatar): the page's one
+ * until the person picks another; tours and links follow it.
  */
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowUp, Check, Copy, RotateCcw, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { accountPath } from "@/components/account/paths";
+import { LANGUAGE_LABELS } from "@/components/LanguageSwitch";
 import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  dictionary,
   formatDurationIn,
   formatNumberIn,
+  isSiteLang,
   localePath,
   refName,
+  SITE_LANGS,
   stripLang,
   useLang,
-  useT,
   type Dict,
   type SiteLang,
 } from "@/i18n";
@@ -125,12 +137,12 @@ const hasBottomBar = (pathname: string) =>
 const isPhone = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 
-function readStore(): { msgs: Msg[]; seq: number } | null {
+function readStore(): { msgs: Msg[]; seq: number; lang: SiteLang | null } | null {
   try {
     const raw = window.sessionStorage.getItem(STORE_KEY);
-    const v = raw ? (JSON.parse(raw) as { msgs?: unknown; seq?: unknown }) : null;
+    const v = raw ? (JSON.parse(raw) as { msgs?: unknown; seq?: unknown; lang?: unknown }) : null;
     return v && Array.isArray(v.msgs) && typeof v.seq === "number"
-      ? { msgs: v.msgs as Msg[], seq: v.seq }
+      ? { msgs: v.msgs as Msg[], seq: v.seq, lang: isSiteLang(v.lang) ? v.lang : null }
       : null;
   } catch {
     return null;
@@ -147,6 +159,22 @@ function toCard(t: CatalogTour): Card {
     hours: t.duration_hours,
     price: t.price_kgs,
   };
+}
+
+/** The flag of a chat language (public/flags, from flag-icons, MIT): English is the British one. */
+const FLAG_FILES: Record<SiteLang, string> = { ru: "ru", en: "gb", ky: "kg" };
+
+function Flag({ lang, className }: { lang: SiteLang; className?: string }) {
+  return (
+    <img
+      src={`/flags/${FLAG_FILES[lang]}.svg`}
+      alt=""
+      aria-hidden
+      width={20}
+      height={20}
+      className={cn("block shrink-0 rounded-full object-cover", className)}
+    />
+  );
 }
 
 /** The ram's face, cut from the 3D picture. */
@@ -167,8 +195,11 @@ function RamFace({ className }: { className?: string }) {
 
 export function KochkorHelper() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const lang = useLang();
-  const dict = useT();
+  const pageLang = useLang();
+  // The chat's language: the page's one until the person picks another with the flag.
+  const [chosenLang, setChosenLang] = useState<SiteLang | null>(null);
+  const lang = chosenLang ?? pageLang;
+  const dict = dictionary(lang);
   const t = dict.ram;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -193,6 +224,7 @@ export function KochkorHelper() {
     if (saved) {
       setMsgs(saved.msgs);
       seq.current = saved.seq;
+      setChosenLang(saved.lang);
     }
     let seen = false;
     try {
@@ -210,12 +242,12 @@ export function KochkorHelper() {
     try {
       window.sessionStorage.setItem(
         STORE_KEY,
-        JSON.stringify({ msgs: msgs.slice(-MAX_MESSAGES), seq: seq.current }),
+        JSON.stringify({ msgs: msgs.slice(-MAX_MESSAGES), seq: seq.current, lang: chosenLang }),
       );
     } catch {
       // Storage blocked: the chat lasts until the page is reloaded.
     }
-  }, [msgs, mounted]);
+  }, [msgs, mounted, chosenLang]);
 
   const hideTeaser = () => {
     setTeaser(false);
@@ -255,11 +287,11 @@ export function KochkorHelper() {
   const add = (from: Msg["from"], parts: Reply[]) =>
     setMsgs((m) => [...m, ...parts.map((p) => ({ ...p, from, id: seq.current++ }))]);
 
-  const menuChips = (): Chip[] =>
+  const menuChips = (l: SiteLang = lang): Chip[] =>
     FLOWS
-      // Kyrgyz phrases are for guests of the country: not on the Kyrgyz site.
-      .filter((flow) => !(flow === "phrases" && lang === "ky"))
-      .map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
+      // Kyrgyz phrases are for guests of the country: not in a Kyrgyz chat.
+      .filter((flow) => !(flow === "phrases" && l === "ky"))
+      .map((flow) => ({ label: dictionary(l).ram.commands[flow], action: { t: "flow", flow } }));
   const backChip: Chip = { label: t.menu, action: { t: "menu" } };
   /** «⚖️ Сравнить» under two or three tours. */
   const compareChips = (cards: Card[]): Chip[] =>
@@ -570,6 +602,18 @@ export function KochkorHelper() {
 
   const greet = () => void answer(() => [{ text: t.hello, chips: menuChips() }]);
 
+  /**
+   * The flag at the avatar: the chat goes on in another language. What was
+   * said stays as it was; the ram says so in the new language and offers the
+   * menu again, so no button of the old language is left to press.
+   */
+  const switchLang = (next: SiteLang) => {
+    if (next === lang || busy.current) return;
+    track("kochkor_lang", { from: lang, to: next, how: "flag" });
+    setChosenLang(next);
+    void answer(() => [{ text: dictionary(next).ram.chatLang.switched, chips: menuChips(next) }]);
+  };
+
   const sendText = () => {
     const text = draft.trim();
     if (!text || busy.current) return;
@@ -664,7 +708,8 @@ export function KochkorHelper() {
     if (!open) return;
     panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePanel();
+      // An open menu (the flag's) closes first: Radix marks that Esc as handled.
+      if (e.key === "Escape" && !e.defaultPrevented) closePanel();
     };
     window.addEventListener("keydown", onKey);
     const root = document.documentElement;
@@ -739,12 +784,16 @@ export function KochkorHelper() {
           role="dialog"
           aria-modal="true"
           aria-label={`${t.name} — ${t.role}`}
+          lang={lang}
           tabIndex={-1}
           data-testid="kochkor-panel"
           className="fixed inset-0 z-[60] flex flex-col bg-background outline-none md:inset-auto md:bottom-6 md:right-6 md:h-[min(640px,calc(100vh-112px))] md:w-[400px] md:overflow-hidden md:rounded-[20px] md:border md:border-border md:shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
         >
           <header className="flex items-center gap-3 border-b border-border bg-card px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top))] md:pt-3">
-            <RamFace className="h-11 w-11 ring-2 ring-primary/40" />
+            <div className="relative shrink-0">
+              <RamFace className="h-11 w-11 ring-2 ring-primary/40" />
+              <ChatLangMenu lang={lang} dict={dict} disabled={typing} onPick={switchLang} />
+            </div>
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-2 text-[16px] font-bold text-foreground">
                 {t.name}
@@ -837,6 +886,64 @@ export function KochkorHelper() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The flag at the ram's face: the chat's language, and a menu of the three.
+ * The menu stays inside the chat window (no portal): the window is a modal
+ * dialog, and screen readers do not reach what lies outside it.
+ */
+function ChatLangMenu({
+  lang,
+  dict,
+  disabled,
+  onPick,
+}: {
+  lang: SiteLang;
+  dict: Dict;
+  disabled: boolean;
+  onPick: (lang: SiteLang) => void;
+}) {
+  const t = dict.ram.chatLang;
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        aria-label={t.button.replace("{name}", LANGUAGE_LABELS[lang].name)}
+        title={t.menu}
+        data-testid="kochkor-lang"
+        data-lang={lang}
+        className="absolute -bottom-2.5 -right-3 flex h-8 w-8 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+      >
+        <span className="rounded-full bg-card p-[2px] shadow-[0_1px_4px_rgba(0,0,0,0.3)]">
+          <Flag lang={lang} className="h-5 w-5" />
+        </span>
+      </DropdownMenuTrigger>
+      <DropdownMenuPrimitive.Content
+        align="start"
+        sideOffset={6}
+        data-testid="kochkor-lang-menu"
+        className="z-[70] min-w-[200px] rounded-[14px] border border-border bg-popover p-1.5 text-popover-foreground shadow-[var(--shadow-card-hover)]"
+      >
+        <DropdownMenuLabel className="px-2 pb-1 pt-1.5 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
+          {t.menu}
+        </DropdownMenuLabel>
+        {SITE_LANGS.map((l) => (
+          <DropdownMenuItem
+            key={l}
+            lang={l}
+            onSelect={() => onPick(l)}
+            data-testid={`kochkor-lang-${l}`}
+            className="min-h-10 gap-2.5 rounded-[10px] px-2 text-[15px] font-semibold"
+          >
+            <Flag lang={l} className="h-5 w-5" />
+            <span className="flex-1">{LANGUAGE_LABELS[l].name}</span>
+            {l === lang ? <Check className="h-4 w-4 text-primary" aria-hidden /> : null}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuPrimitive.Content>
+    </DropdownMenu>
   );
 }
 
