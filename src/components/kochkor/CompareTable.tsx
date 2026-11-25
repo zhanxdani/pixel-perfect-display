@@ -1,11 +1,11 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
 import {
+  dictionary,
   formatDurationIn,
   formatNumberIn,
   formatRatingIn,
   localePath,
-  useT,
   type SiteLang,
 } from "@/i18n";
 import { fetchPublicTour, fetchTourPage, type PublicTour } from "@/lib/booking";
@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 /**
  * «⚖️ Сравнить» (docs/kochkor-helper.md, «Сравнить туры»): two or three tours
  * side by side — price, duration, rating, format, difficulty, region, what is
- * included. The cheapest and the best rated are marked. Texts in the page's
- * language; the rating and the region from the catalog's cards.
+ * included. The cheapest and the best rated are marked. Texts in the chat's
+ * language (`lang`); the rating and the region from the catalog's cards.
  */
 export function CompareTable({
   slugs,
@@ -27,7 +27,7 @@ export function CompareTable({
   lang: SiteLang;
   onLink: (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
-  const dict = useT();
+  const dict = dictionary(lang);
   const t = dict.ram.compare;
   const pages = useQueries({
     queries: slugs.map((slug) => ({

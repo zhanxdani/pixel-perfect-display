@@ -737,6 +737,16 @@ export const ru = {
     send: "Отправить",
     hint: "Бета: понимаю простые вопросы и ищу по турам Tourricon",
     menu: "↺ В начало",
+    /** The chat's own language: the flag at the avatar (docs/kochkor-helper.md, «Язык разговора»). */
+    chatLang: {
+      button: "Язык разговора: {name}",
+      menu: "Язык разговора",
+      switched: "Хорошо, теперь говорю по-русски 🐏 Чем помочь?",
+      /** Said in the language of a typed question when the ram switches to it. */
+      detected: "Вижу, вы пишете по-русски — отвечаю по-русски 🐏",
+      /** The button back, named in the language it returns to. */
+      back: "↩ Вернуть русский",
+    },
     commands: {
       tour: "🧭 Подобрать тур",
       pack: "🎒 Что взять с собой",
