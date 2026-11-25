@@ -355,6 +355,8 @@ export const en: Dict = {
       button: "Chat language: {name}",
       menu: "Chat language",
       switched: "Sure, I'll speak English from now on 🐏 How can I help?",
+      detected: "Looks like you're writing in English — I'll answer in English 🐏",
+      back: "↩ Back to English",
     },
     commands: {
       tour: "🧭 Pick a tour",

@@ -62,11 +62,13 @@ import {
   PLACE_IDS,
   catalogHref,
   detectIntent,
+  detectLang,
   kochkorHiddenOn,
   packingList,
   pickTours,
   type Flow,
   type HelpId,
+  type Intent,
   type PackKind,
   type PackNight,
   type PackSeason,
@@ -105,7 +107,9 @@ type Action =
   | { t: "request"; answers: string[] }
   | { t: "compare"; slugs: string[] }
   | { t: "help"; id: HelpId }
-  | { t: "season"; id: PlaceId };
+  | { t: "season"; id: PlaceId }
+  /** «Вернуть русский» after the ram switched to the language of a typed question. */
+  | { t: "lang"; lang: SiteLang };
 
 type Chip = { label: string; action: Action };
 
@@ -258,372 +262,340 @@ export function KochkorHelper() {
     }
   };
 
-  /* ---------------- Data: loaded on the first question, shared with the catalog ---------------- */
-
-  const loadTours = () =>
-    queryClient.ensureQueryData({
-      queryKey: catalogKey(lang),
-      queryFn: () => fetchCatalogTours(lang),
-    });
-  const loadCategories = () =>
-    queryClient.ensureQueryData({
-      queryKey: catalogCategoriesKey,
-      queryFn: fetchCatalogCategories,
-    });
-  const loadPopularity = async (): Promise<CatalogPopularity | undefined> => {
-    try {
-      const row = await queryClient.ensureQueryData({
-        queryKey: featuredKey,
-        queryFn: fetchFeatured,
-      });
-      return { popular: row.popular, likes: new Map(Object.entries(row.likes)) };
-    } catch {
-      return undefined;
-    }
-  };
-
   /* ---------------- The conversation ---------------- */
 
   const add = (from: Msg["from"], parts: Reply[]) =>
     setMsgs((m) => [...m, ...parts.map((p) => ({ ...p, from, id: seq.current++ }))]);
 
-  const menuChips = (l: SiteLang = lang): Chip[] =>
-    FLOWS
-      // Kyrgyz phrases are for guests of the country: not in a Kyrgyz chat.
-      .filter((flow) => !(flow === "phrases" && l === "ky"))
-      .map((flow) => ({ label: dictionary(l).ram.commands[flow], action: { t: "flow", flow } }));
-  const backChip: Chip = { label: t.menu, action: { t: "menu" } };
-  /** «⚖️ Сравнить» under two or three tours. */
-  const compareChips = (cards: Card[]): Chip[] =>
-    cards.length >= 2
-      ? [{ label: t.compare.button, action: { t: "compare", slugs: cards.map((c) => c.slug) } }]
-      : [];
+  /**
+   * Everything the ram says, in one language: the chat's own (sp), or the
+   * language of a typed question it switches to (detectLang).
+   */
+  function speaker(lang: SiteLang) {
+    const dict = dictionary(lang);
+    const t = dict.ram;
 
-  const catalogBase = localePath(lang, "/tours");
+    /* ---------------- Data: loaded on the first question, shared with the catalog ---------------- */
 
-  /** The next question of «Подобрать тур», or the tours once all four are answered. */
-  async function tourStep(answers: string[]): Promise<Reply[]> {
-    const [category, duration, price, format] = answers;
-    const next = (values: { value: string; label: string }[]) =>
-      values.map((v) => ({
-        label: v.label,
-        action: { t: "tour", answers: [...answers, v.value] } as Action,
-      }));
-    const any = { value: "any", label: t.any };
-    if (category === undefined) {
-      const [cats, tours] = await Promise.all([loadCategories(), loadTours()]);
-      const used = new Set(tours.flatMap((x) => x.category_ids));
-      const options = cats
-        .filter((c) => used.has(c.id))
-        .map((c) => ({ value: c.id, label: refName(lang, c) }));
-      return [{ text: t.tour.category, chips: next([...options, any]) }];
-    }
-    if (duration === undefined)
-      return [
-        {
-          text: t.tour.duration,
-          chips: next([
-            ...DURATION_IDS.map((id) => ({ value: id, label: dict.catalog.durationChips[id] })),
-            any,
-          ]),
-        },
-      ];
-    if (price === undefined)
-      return [
-        {
-          text: t.tour.budget,
-          chips: next([
-            ...BUDGETS.map((b) => ({
-              value: String(b),
-              label: t.tour.upTo.replace("{price}", formatNumberIn(lang, b)),
-            })),
-            any,
-          ]),
-        },
-      ];
-    if (format === undefined)
-      return [
-        {
-          text: t.tour.format,
-          chips: next([...FORMATS.map((f) => ({ value: f, label: t.tour.formats[f] })), any]),
-        },
-      ];
-    const [tours, popularity] = await Promise.all([loadTours(), loadPopularity()]);
-    const pick = pickTours(
-      tours,
-      {
-        category: category === "any" ? null : category,
-        duration: duration === "any" ? null : (duration as (typeof DURATION_IDS)[number]),
-        price: price === "any" ? null : Number(price),
-        format: format === "any" ? null : (format as (typeof FORMATS)[number]),
-      },
-      popularity,
-    );
-    track("kochkor_result", { flow: "tour", count: pick.list.length, relaxed: pick.relaxed });
-    // Nothing exact: the traveller may leave what they look for (docs/kochkor-helper.md).
-    const requestChip: Chip = {
-      label: t.request.button,
-      action: { t: "request", answers: [category, duration, price, format] },
-    };
-    if (!pick.list.length)
-      return [
-        {
-          text: t.tour.none,
-          link: { label: t.tour.catalog, href: catalogBase },
-          chips: [requestChip, backChip],
-        },
-      ];
-    return [
-      {
-        text: pick.relaxed
-          ? t.tour.relaxed
-          : [
-              t.tour.found.replace("{n}", String(pick.list.length)),
-              ...(pick.list.length > 3 ? [t.tour.best] : []),
-            ].join(" "),
-        cards: pick.list.slice(0, 3).map(toCard),
-        link: { label: t.tour.all, href: catalogHref(catalogBase, pick.search) },
-        chips: [
-          ...(pick.relaxed ? [requestChip] : []),
-          ...compareChips(pick.list.slice(0, 3).map(toCard)),
-          { label: t.commands.pack, action: { t: "flow", flow: "pack" } },
-          backChip,
-        ],
-      },
-    ];
-  }
-
-  /** The next question of «Что взять с собой», or the list. */
-  function packStep(answers: string[], tour?: KochkorTour): Reply[] {
-    const [kind, season, night] = answers;
-    const next = <V extends string>(values: readonly V[], labels: Record<V, string>) =>
-      values.map((v) => ({
-        label: labels[v],
-        action: { t: "pack", answers: [...answers, v], ...(tour ? { tour } : {}) } as Action,
-      }));
-    if (kind === undefined) return [{ text: t.pack.kind, chips: next(PACK_KINDS, t.pack.kinds) }];
-    if (season === undefined)
-      return [{ text: t.pack.season, chips: next(PACK_SEASONS, t.pack.seasons) }];
-    if (night === undefined)
-      return [{ text: t.pack.night, chips: next(PACK_NIGHTS, t.pack.nights) }];
-    track("kochkor_result", { flow: tour ? "tour_pack" : "pack", count: 1, relaxed: false });
-    const pack = {
-      kind: kind as PackKind,
-      season: season as PackSeason,
-      night: night as PackNight,
-      ...(tour ? { tour } : {}),
-    };
-    if (!tour) return [{ text: t.pack.ready, pack, chips: [backChip] }];
-    return [
-      {
-        text: t.tourPack.ready
-          .replace("{title}", tour.title)
-          .replace("{kind}", t.pack.kinds[pack.kind].toLowerCase())
-          .replace("{night}", t.pack.nights[pack.night].toLowerCase())
-          .replace("{season}", t.pack.seasons[pack.season].toLowerCase()),
-        pack,
-        chips: [
-          // Another season or night: the kind stays, the organizer's items too.
-          { label: t.tourPack.change, action: { t: "pack", answers: [pack.kind], tour } },
-          backChip,
-        ],
-      },
-    ];
-  }
-
-  /** «Оставить запрос»: the month, then the request is saved, without the person. */
-  async function requestStep(answers: string[]): Promise<Reply[]> {
-    const [category, duration, price, format, month] = answers;
-    if (month === undefined) {
-      const now = new Date();
-      const name = new Intl.DateTimeFormat(
-        lang === "en" ? "en-US" : lang === "ky" ? "ky-KG" : "ru-RU",
-        {
-          month: "long",
-        },
-      );
-      const months = Array.from({ length: 6 }, (_, i) => {
-        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 15));
-        const label = name.format(d);
-        return {
-          value: String(d.getUTCMonth() + 1),
-          label: label.charAt(0).toUpperCase() + label.slice(1),
-        };
+    const loadTours = () =>
+      queryClient.ensureQueryData({
+        queryKey: catalogKey(lang),
+        queryFn: () => fetchCatalogTours(lang),
       });
+    const loadCategories = () =>
+      queryClient.ensureQueryData({
+        queryKey: catalogCategoriesKey,
+        queryFn: fetchCatalogCategories,
+      });
+    const loadPopularity = async (): Promise<CatalogPopularity | undefined> => {
+      try {
+        const row = await queryClient.ensureQueryData({
+          queryKey: featuredKey,
+          queryFn: fetchFeatured,
+        });
+        return { popular: row.popular, likes: new Map(Object.entries(row.likes)) };
+      } catch {
+        return undefined;
+      }
+    };
+
+    const menuChips = (): Chip[] =>
+      FLOWS
+        // Kyrgyz phrases are for guests of the country: not in a Kyrgyz chat.
+        .filter((flow) => !(flow === "phrases" && lang === "ky"))
+        .map((flow) => ({ label: t.commands[flow], action: { t: "flow", flow } }));
+    const backChip: Chip = { label: t.menu, action: { t: "menu" } };
+    /** «⚖️ Сравнить» under two or three tours. */
+    const compareChips = (cards: Card[]): Chip[] =>
+      cards.length >= 2
+        ? [{ label: t.compare.button, action: { t: "compare", slugs: cards.map((c) => c.slug) } }]
+        : [];
+
+    const catalogBase = localePath(lang, "/tours");
+
+    /** The next question of «Подобрать тур», or the tours once all four are answered. */
+    async function tourStep(answers: string[]): Promise<Reply[]> {
+      const [category, duration, price, format] = answers;
+      const next = (values: { value: string; label: string }[]) =>
+        values.map((v) => ({
+          label: v.label,
+          action: { t: "tour", answers: [...answers, v.value] } as Action,
+        }));
+      const any = { value: "any", label: t.any };
+      if (category === undefined) {
+        const [cats, tours] = await Promise.all([loadCategories(), loadTours()]);
+        const used = new Set(tours.flatMap((x) => x.category_ids));
+        const options = cats
+          .filter((c) => used.has(c.id))
+          .map((c) => ({ value: c.id, label: refName(lang, c) }));
+        return [{ text: t.tour.category, chips: next([...options, any]) }];
+      }
+      if (duration === undefined)
+        return [
+          {
+            text: t.tour.duration,
+            chips: next([
+              ...DURATION_IDS.map((id) => ({ value: id, label: dict.catalog.durationChips[id] })),
+              any,
+            ]),
+          },
+        ];
+      if (price === undefined)
+        return [
+          {
+            text: t.tour.budget,
+            chips: next([
+              ...BUDGETS.map((b) => ({
+                value: String(b),
+                label: t.tour.upTo.replace("{price}", formatNumberIn(lang, b)),
+              })),
+              any,
+            ]),
+          },
+        ];
+      if (format === undefined)
+        return [
+          {
+            text: t.tour.format,
+            chips: next([...FORMATS.map((f) => ({ value: f, label: t.tour.formats[f] })), any]),
+          },
+        ];
+      const [tours, popularity] = await Promise.all([loadTours(), loadPopularity()]);
+      const pick = pickTours(
+        tours,
+        {
+          category: category === "any" ? null : category,
+          duration: duration === "any" ? null : (duration as (typeof DURATION_IDS)[number]),
+          price: price === "any" ? null : Number(price),
+          format: format === "any" ? null : (format as (typeof FORMATS)[number]),
+        },
+        popularity,
+      );
+      track("kochkor_result", { flow: "tour", count: pick.list.length, relaxed: pick.relaxed });
+      // Nothing exact: the traveller may leave what they look for (docs/kochkor-helper.md).
+      const requestChip: Chip = {
+        label: t.request.button,
+        action: { t: "request", answers: [category, duration, price, format] },
+      };
+      if (!pick.list.length)
+        return [
+          {
+            text: t.tour.none,
+            link: { label: t.tour.catalog, href: catalogBase },
+            chips: [requestChip, backChip],
+          },
+        ];
       return [
         {
-          text: t.request.month,
-          chips: [...months, { value: "any", label: t.request.unknown }].map((m) => ({
-            label: m.label,
-            action: { t: "request", answers: [...answers, m.value] } as Action,
-          })),
+          text: pick.relaxed
+            ? t.tour.relaxed
+            : [
+                t.tour.found.replace("{n}", String(pick.list.length)),
+                ...(pick.list.length > 3 ? [t.tour.best] : []),
+              ].join(" "),
+          cards: pick.list.slice(0, 3).map(toCard),
+          link: { label: t.tour.all, href: catalogHref(catalogBase, pick.search) },
+          chips: [
+            ...(pick.relaxed ? [requestChip] : []),
+            ...compareChips(pick.list.slice(0, 3).map(toCard)),
+            { label: t.commands.pack, action: { t: "flow", flow: "pack" } },
+            backChip,
+          ],
         },
       ];
     }
-    const none = (v: string | undefined) => (!v || v === "any" ? null : v);
-    const saved = await submitTourRequest({
-      category: none(category),
-      duration: none(duration) as (typeof DURATION_IDS)[number] | null,
-      price: none(price) ? Number(price) : null,
-      format: none(format) as (typeof FORMATS)[number] | null,
-      month: none(month) ? Number(month) : null,
-      lang,
-    });
-    track("kochkor_request", { saved });
-    return [{ text: saved ? t.request.done : t.request.limit, chips: [backChip] }];
-  }
 
-  async function reply(action: Action): Promise<Reply[]> {
-    switch (action.t) {
-      case "menu":
-        return [{ text: t.again, chips: menuChips() }];
-      case "compare":
-        track("kochkor_flow", { flow: "compare" });
-        return [{ text: t.compare.title, compare: action.slugs.slice(0, 3), chips: [backChip] }];
-      case "tour":
-        return tourStep(action.answers);
-      case "pack":
-        return packStep(action.answers, action.tour);
-      case "request":
-        return requestStep(action.answers);
-      case "help": {
-        const link =
-          action.id === "cancel"
-            ? { label: t.help.links.cancel, href: accountPath(lang, "bookings") }
-            : action.id === "organizer"
-              ? { label: t.help.links.organizer, href: "/organizer/onboarding" }
-              : null;
-        return [{ text: t.help.items[action.id].a, ...(link ? { link } : {}), chips: [backChip] }];
-      }
-      case "season": {
-        const place = t.season.places[action.id];
-        // «Погода сейчас» (src/lib/weather.ts): left out when it cannot be read.
-        const w = await fetchPlaceWeather(action.id);
-        if (!w) return [{ text: place.text, chips: [backChip] }];
-        const today = t.weather.today.charAt(0).toUpperCase() + t.weather.today.slice(1);
-        return [
-          { text: place.text },
+    /** The next question of «Что взять с собой», or the list. */
+    function packStep(answers: string[], tour?: KochkorTour): Reply[] {
+      const [kind, season, night] = answers;
+      const next = <V extends string>(values: readonly V[], labels: Record<V, string>) =>
+        values.map((v) => ({
+          label: labels[v],
+          action: { t: "pack", answers: [...answers, v], ...(tour ? { tour } : {}) } as Action,
+        }));
+      if (kind === undefined) return [{ text: t.pack.kind, chips: next(PACK_KINDS, t.pack.kinds) }];
+      if (season === undefined)
+        return [{ text: t.pack.season, chips: next(PACK_SEASONS, t.pack.seasons) }];
+      if (night === undefined)
+        return [{ text: t.pack.night, chips: next(PACK_NIGHTS, t.pack.nights) }];
+      track("kochkor_result", { flow: tour ? "tour_pack" : "pack", count: 1, relaxed: false });
+      const pack = {
+        kind: kind as PackKind,
+        season: season as PackSeason,
+        night: night as PackNight,
+        ...(tour ? { tour } : {}),
+      };
+      if (!tour) return [{ text: t.pack.ready, pack, chips: [backChip] }];
+      return [
+        {
+          text: t.tourPack.ready
+            .replace("{title}", tour.title)
+            .replace("{kind}", t.pack.kinds[pack.kind].toLowerCase())
+            .replace("{night}", t.pack.nights[pack.night].toLowerCase())
+            .replace("{season}", t.pack.seasons[pack.season].toLowerCase()),
+          pack,
+          chips: [
+            // Another season or night: the kind stays, the organizer's items too.
+            { label: t.tourPack.change, action: { t: "pack", answers: [pack.kind], tour } },
+            backChip,
+          ],
+        },
+      ];
+    }
+
+    /** «Оставить запрос»: the month, then the request is saved, without the person. */
+    async function requestStep(answers: string[]): Promise<Reply[]> {
+      const [category, duration, price, format, month] = answers;
+      if (month === undefined) {
+        const now = new Date();
+        const name = new Intl.DateTimeFormat(
+          lang === "en" ? "en-US" : lang === "ky" ? "ky-KG" : "ru-RU",
           {
-            text: `🌡 ${t.weather.now} · ${place.name}: ${formatTemp(w.temp)}°, ${t.weather.kinds[w.kind]}. ${today}: ${formatTemp(w.min)}…${formatTemp(w.max)}°.`,
-            credit: t.weather.credit,
-            chips: [backChip],
+            month: "long",
+          },
+        );
+        const months = Array.from({ length: 6 }, (_, i) => {
+          const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 15));
+          const label = name.format(d);
+          return {
+            value: String(d.getUTCMonth() + 1),
+            label: label.charAt(0).toUpperCase() + label.slice(1),
+          };
+        });
+        return [
+          {
+            text: t.request.month,
+            chips: [...months, { value: "any", label: t.request.unknown }].map((m) => ({
+              label: m.label,
+              action: { t: "request", answers: [...answers, m.value] } as Action,
+            })),
           },
         ];
       }
-      case "flow":
-        track("kochkor_flow", { flow: action.flow });
-        switch (action.flow) {
-          case "tour":
-            return tourStep([]);
-          case "pack":
-            return packStep([]);
-          case "help":
-            return [
-              {
-                text: t.help.ask,
-                chips: HELP_IDS.map((id) => ({
-                  label: t.help.items[id].q,
-                  action: { t: "help", id },
-                })),
-              },
-            ];
-          case "season":
-            return [
-              {
-                text: t.season.ask,
-                chips: PLACE_IDS.map((id) => ({
-                  label: t.season.places[id].name,
-                  action: { t: "season", id },
-                })),
-              },
-            ];
-          case "popular": {
-            const [tours, popularity] = await Promise.all([loadTours(), loadPopularity()]);
-            const pick = pickTours(
-              tours,
-              { category: null, duration: null, price: null, format: null },
-              popularity,
-            );
-            return [
-              {
-                text: t.popular.text,
-                cards: pick.list.slice(0, 3).map(toCard),
-                link: { label: t.popular.all, href: catalogHref(catalogBase, { sort: "popular" }) },
-                chips: [...compareChips(pick.list.slice(0, 3).map(toCard)), backChip],
-              },
-            ];
-          }
-          case "human":
-            return [
-              {
-                text: t.human.text,
-                link: { label: t.human.link, href: `${localePath(lang, "/about")}#contacts` },
-                chips: [backChip],
-              },
-            ];
-          case "phrases":
-            return [{ text: t.phrases.intro, phrases: true, chips: [backChip] }];
-          case "quiz":
-            return [
-              {
-                text: t.quizInvite,
-                link: { label: t.quizOpen, href: localePath(lang, "/quiz") },
-                chips: [backChip],
-              },
-            ];
+      const none = (v: string | undefined) => (!v || v === "any" ? null : v);
+      const saved = await submitTourRequest({
+        category: none(category),
+        duration: none(duration) as (typeof DURATION_IDS)[number] | null,
+        price: none(price) ? Number(price) : null,
+        format: none(format) as (typeof FORMATS)[number] | null,
+        month: none(month) ? Number(month) : null,
+        lang,
+      });
+      track("kochkor_request", { saved });
+      return [{ text: saved ? t.request.done : t.request.limit, chips: [backChip] }];
+    }
+
+    async function reply(action: Action): Promise<Reply[]> {
+      switch (action.t) {
+        case "menu":
+          return [{ text: t.again, chips: menuChips() }];
+        case "lang":
+          return [{ text: dictionary(action.lang).ram.chatLang.switched }];
+        case "compare":
+          track("kochkor_flow", { flow: "compare" });
+          return [{ text: t.compare.title, compare: action.slugs.slice(0, 3), chips: [backChip] }];
+        case "tour":
+          return tourStep(action.answers);
+        case "pack":
+          return packStep(action.answers, action.tour);
+        case "request":
+          return requestStep(action.answers);
+        case "help": {
+          const link =
+            action.id === "cancel"
+              ? { label: t.help.links.cancel, href: accountPath(lang, "bookings") }
+              : action.id === "organizer"
+                ? { label: t.help.links.organizer, href: "/organizer/onboarding" }
+                : null;
+          return [
+            { text: t.help.items[action.id].a, ...(link ? { link } : {}), chips: [backChip] },
+          ];
         }
+        case "season": {
+          const place = t.season.places[action.id];
+          // «Погода сейчас» (src/lib/weather.ts): left out when it cannot be read.
+          const w = await fetchPlaceWeather(action.id);
+          if (!w) return [{ text: place.text, chips: [backChip] }];
+          const today = t.weather.today.charAt(0).toUpperCase() + t.weather.today.slice(1);
+          return [
+            { text: place.text },
+            {
+              text: `🌡 ${t.weather.now} · ${place.name}: ${formatTemp(w.temp)}°, ${t.weather.kinds[w.kind]}. ${today}: ${formatTemp(w.min)}…${formatTemp(w.max)}°.`,
+              credit: t.weather.credit,
+              chips: [backChip],
+            },
+          ];
+        }
+        case "flow":
+          track("kochkor_flow", { flow: action.flow });
+          switch (action.flow) {
+            case "tour":
+              return tourStep([]);
+            case "pack":
+              return packStep([]);
+            case "help":
+              return [
+                {
+                  text: t.help.ask,
+                  chips: HELP_IDS.map((id) => ({
+                    label: t.help.items[id].q,
+                    action: { t: "help", id },
+                  })),
+                },
+              ];
+            case "season":
+              return [
+                {
+                  text: t.season.ask,
+                  chips: PLACE_IDS.map((id) => ({
+                    label: t.season.places[id].name,
+                    action: { t: "season", id },
+                  })),
+                },
+              ];
+            case "popular": {
+              const [tours, popularity] = await Promise.all([loadTours(), loadPopularity()]);
+              const pick = pickTours(
+                tours,
+                { category: null, duration: null, price: null, format: null },
+                popularity,
+              );
+              return [
+                {
+                  text: t.popular.text,
+                  cards: pick.list.slice(0, 3).map(toCard),
+                  link: {
+                    label: t.popular.all,
+                    href: catalogHref(catalogBase, { sort: "popular" }),
+                  },
+                  chips: [...compareChips(pick.list.slice(0, 3).map(toCard)), backChip],
+                },
+              ];
+            }
+            case "human":
+              return [
+                {
+                  text: t.human.text,
+                  link: { label: t.human.link, href: `${localePath(lang, "/about")}#contacts` },
+                  chips: [backChip],
+                },
+              ];
+            case "phrases":
+              return [{ text: t.phrases.intro, phrases: true, chips: [backChip] }];
+            case "quiz":
+              return [
+                {
+                  text: t.quizInvite,
+                  link: { label: t.quizOpen, href: localePath(lang, "/quiz") },
+                  chips: [backChip],
+                },
+              ];
+          }
+      }
     }
-  }
 
-  /** The ram «types» for a moment, then answers; one answer at a time. */
-  async function answer(make: () => Promise<Reply[]> | Reply[]) {
-    if (busy.current) return;
-    busy.current = true;
-    setTyping(true);
-    const started = Date.now();
-    let parts: Reply[];
-    try {
-      parts = await make();
-    } catch {
-      parts = [{ text: t.error, chips: [backChip] }];
-    }
-    const wait = 450 - (Date.now() - started);
-    if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
-    setTyping(false);
-    add("bot", parts);
-    busy.current = false;
-  }
-
-  const pickChip = (chip: Chip) => {
-    if (busy.current) return;
-    if (chip.action.t !== "menu") add("user", [{ text: chip.label }]);
-    void answer(() => reply(chip.action));
-  };
-
-  const greet = () => void answer(() => [{ text: t.hello, chips: menuChips() }]);
-
-  /**
-   * The flag at the avatar: the chat goes on in another language. What was
-   * said stays as it was; the ram says so in the new language and offers the
-   * menu again, so no button of the old language is left to press.
-   */
-  const switchLang = (next: SiteLang) => {
-    if (next === lang || busy.current) return;
-    track("kochkor_lang", { from: lang, to: next, how: "flag" });
-    setChosenLang(next);
-    void answer(() => [{ text: dictionary(next).ram.chatLang.switched, chips: menuChips(next) }]);
-  };
-
-  const sendText = () => {
-    const text = draft.trim();
-    if (!text || busy.current) return;
-    setDraft("");
-    add("user", [{ text }]);
-    const intent = detectIntent(text);
-    track("kochkor_text", {
-      intent: intent.kind === "flow" ? intent.flow : intent.kind,
-    });
-    void answer(async () => {
+    /** A typed question: the button it names, its place's season, or a search of the tours. */
+    async function answerText(text: string, intent: Intent): Promise<Reply[]> {
       if (intent.kind === "flow") return reply({ t: "flow", flow: intent.flow });
       if (intent.kind === "help") return reply({ t: "help", id: intent.id });
       if (intent.kind === "season") return reply({ t: "season", id: intent.place });
@@ -651,7 +623,87 @@ export function KochkorHelper() {
           chips: [...compareChips(found.slice(0, 3).map(toCard)), backChip],
         },
       ];
+    }
+
+    return { t, menuChips, backChip, reply, packStep, answerText };
+  }
+  const sp = speaker(lang);
+
+  /** The ram «types» for a moment, then answers; one answer at a time. */
+  async function answer(make: () => Promise<Reply[]> | Reply[], s = sp) {
+    if (busy.current) return;
+    busy.current = true;
+    setTyping(true);
+    const started = Date.now();
+    let parts: Reply[];
+    try {
+      parts = await make();
+    } catch {
+      parts = [{ text: s.t.error, chips: [s.backChip] }];
+    }
+    const wait = 450 - (Date.now() - started);
+    if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
+    setTyping(false);
+    add("bot", parts);
+    busy.current = false;
+  }
+
+  const pickChip = (chip: Chip) => {
+    if (busy.current) return;
+    if (chip.action.t === "lang") return switchLang(chip.action.lang, "back", chip.label);
+    if (chip.action.t !== "menu") add("user", [{ text: chip.label }]);
+    void answer(() => sp.reply(chip.action));
+  };
+
+  const greet = () => void answer(() => [{ text: t.hello, chips: sp.menuChips() }]);
+
+  /**
+   * The flag at the avatar: the chat goes on in another language. What was
+   * said stays as it was; the ram says so in the new language and offers the
+   * menu again, so no button of the old language is left to press.
+   */
+  const switchLang = (next: SiteLang, how: "flag" | "back" = "flag", label?: string) => {
+    if (next === lang || busy.current) return;
+    track("kochkor_lang", { from: lang, to: next, how });
+    setChosenLang(next);
+    if (label) add("user", [{ text: label }]);
+    const s = speaker(next);
+    void answer(() => [{ text: s.t.chatLang.switched, chips: s.menuChips() }], s);
+  };
+
+  const sendText = () => {
+    const text = draft.trim();
+    if (!text || busy.current) return;
+    setDraft("");
+    add("user", [{ text }]);
+    const intent = detectIntent(text);
+    track("kochkor_text", {
+      intent: intent.kind === "flow" ? intent.flow : intent.kind,
     });
+    // Written in another language: the ram answers in it and says so, with a
+    // button back to the language it spoke, named in that language.
+    const typed = detectLang(text);
+    if (!typed || typed === lang) {
+      void answer(() => sp.answerText(text, intent));
+      return;
+    }
+    const from = lang;
+    track("kochkor_lang", { from, to: typed, how: "text" });
+    setChosenLang(typed);
+    const s = speaker(typed);
+    const back: Chip = {
+      label: dictionary(from).ram.chatLang.back,
+      action: { t: "lang", lang: from },
+    };
+    void answer(async () => {
+      const parts = await s.answerText(text, intent);
+      const last = parts.at(-1);
+      return [
+        { text: s.t.chatLang.detected },
+        ...parts.slice(0, -1),
+        ...(last ? [{ ...last, chips: [...(last.chips ?? []), back] }] : []),
+      ];
+    }, s);
   };
 
   const openPanel = () => {
@@ -676,7 +728,7 @@ export function KochkorHelper() {
     track("kochkor_open", { lang, from: "tour" });
     add("user", [{ text: t.tourPack.ask.replace("{title}", r.tour.title) }]);
     const { kind, season, night } = r.pack;
-    void answer(() => packStep([kind, season, night], r.tour));
+    void answer(() => sp.packStep([kind, season, night], r.tour));
   };
   const requestRef = useRef(handleRequest);
   requestRef.current = handleRequest;

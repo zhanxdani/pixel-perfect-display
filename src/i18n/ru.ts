@@ -742,6 +742,10 @@ export const ru = {
       button: "Язык разговора: {name}",
       menu: "Язык разговора",
       switched: "Хорошо, теперь говорю по-русски 🐏 Чем помочь?",
+      /** Said in the language of a typed question when the ram switches to it. */
+      detected: "Вижу, вы пишете по-русски — отвечаю по-русски 🐏",
+      /** The button back, named in the language it returns to. */
+      back: "↩ Вернуть русский",
     },
     commands: {
       tour: "🧭 Подобрать тур",

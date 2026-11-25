@@ -270,6 +270,40 @@ test("the flag at the avatar: the chat goes on in another language, tours and li
   await expect(chips(page).last().getByRole("button")).toHaveCount(7);
 });
 
+test("a question in another language: the ram answers in it, says so, and offers the way back", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  const flag = panel(page).getByTestId("kochkor-lang");
+
+  await ask(page, "What should I bring for the mountains?");
+  await expect(panel(page)).toContainText(
+    "Looks like you're writing in English — I'll answer in English",
+  );
+  await expect(panel(page)).toContainText("What kind of tour?");
+  await expect(flag).toHaveAttribute("data-lang", "en");
+  // The way back is named in the language it returns to.
+  await expect(chip(page, "↩ Вернуть русский")).toBeVisible();
+  await pick(page, "↩ Вернуть русский");
+  await expect(panel(page)).toContainText("Хорошо, теперь говорю по-русски");
+  await expect(flag).toHaveAttribute("data-lang", "ru");
+  await expect(chip(page, "🧭 Подобрать тур")).toBeVisible();
+
+  // One word is no language: a place name in Latin letters keeps Russian.
+  await ask(page, "Issyk-Kul");
+  await expect(panel(page)).toContainText(
+    /Вот что нашёл по запросу «Issyk-Kul»|Пока не понял вопрос/,
+  );
+  await expect(flag).toHaveAttribute("data-lang", "ru");
+
+  // Kyrgyz by its letters and words; the answer is in Kyrgyz.
+  await ask(page, "Ысык-Көлгө качан барса болот");
+  await expect(panel(page)).toContainText("Кыргызча жазып жатасыз — кыргызча жооп берем");
+  await expect(flag).toHaveAttribute("data-lang", "ky");
+  await expect(chip(page, "↩ Вернуть русский")).toBeVisible();
+});
+
 test("stays out of the way: not on sign-in pages; on a phone it sits above the bottom bars", async ({
   page,
 }) => {
