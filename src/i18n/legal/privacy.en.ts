@@ -58,8 +58,8 @@ Your traveller profile opens at a link with your username: everyone sees your na
 
 Processors who handle data on our behalf and only as far as needed:
 
-• Supabase (through the Lovable Cloud platform) — database, file storage, sign-in, server functions. Servers in the European Union and the United States.
-• Cloudflare — content delivery network and site protection; sees the IP address and requests.
+• Supabase — database, file storage, sign-in, server functions. Data is stored in the European Union (Frankfurt, Germany).
+• Cloudflare — running the site (Cloudflare Workers), content delivery network and site protection; sees the IP address and requests.
 • Resend — email delivery (email confirmation, requests, eSIM orders, contests). United States.
 • Telegram Messenger Inc. — Telegram sign-in and the bot's messages; processes data under its own policy.
 • Meta Platforms Ireland Ltd. (WhatsApp Business) — WhatsApp sign-in: for a code it receives the phone number and the message with the code; for a message sign-in it passes us the sender's number or user ID; processes data under its own policy.

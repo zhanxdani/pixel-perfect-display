@@ -100,8 +100,8 @@ function currentBuild(): string | null {
 }
 
 /**
- * The service worker is on in production builds, not inside frames (the
- * Lovable editor preview), and in development only when asked (e2e:
+ * The service worker is on in production builds, not inside frames (an
+ * editor's preview), and in development only when asked (e2e:
  * localStorage tourricon:sw = on).
  */
 function serviceWorkerEnabled(): boolean {

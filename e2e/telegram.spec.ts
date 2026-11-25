@@ -70,6 +70,32 @@ test.beforeAll(async () => {
     update public.telegram_settings set bot_username = 'TourriconE2EBot', last_run_at = null where id;`);
 });
 
+test("the return address after sign-in: exact ones and our own masks, never a shared domain", async () => {
+  // The origin a sign-in started with, as telegram-auth saved it: where the token will go.
+  const startWith = async (origin: string) => {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-auth/start`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "login", intent: { mode: "tourist", lang: "ru", origin } }),
+    });
+    expect(res.status).toBe(200);
+    const { url } = (await res.json()) as { url: string };
+    const state = new URL(url).searchParams.get("state")!;
+    return sql(
+      `select intent ->> 'origin' from public.telegram_auth_requests where state = '${state}'`,
+    );
+  };
+  const site = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
+  // A shared domain anyone can put a site on: the mask is ignored, the token goes to the site.
+  expect(await startWith("https://stranger.workers.dev")).toBe(site);
+  expect(await startWith("https://stranger.lovable.app")).toBe(site);
+  // Our own account on Cloudflare and exact addresses are kept.
+  expect(await startWith("https://preview.e2e-account.workers.dev")).toBe(
+    "https://preview.e2e-account.workers.dev",
+  );
+  expect(await startWith(site)).toBe(site);
+});
+
 test("a first sign-in with Telegram makes the account with the names, nickname and photo from Telegram", async ({
   page,
 }) => {

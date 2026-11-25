@@ -55,7 +55,7 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects to anon, authenticated, service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
--- The default privileges of Supabase (Lovable Cloud), as pg_default_acl shows
+-- The default privileges of Supabase, as pg_default_acl shows
 -- them on the project: every table, function and sequence a migration creates
 -- in public is granted in full to the API roles, anon included. A migration
 -- that wants less has to revoke it. Without these lines the local database

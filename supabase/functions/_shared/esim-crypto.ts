@@ -1,7 +1,7 @@
 // The eSIM installation data at rest (docs/extra.md, «eSIM Travel»; rule 11
 // of TransitPay's guide): AES-256-GCM. The 256-bit key is SHA-256 of the
 // secret ESIM_DATA_KEY — any random string of at least 32 characters, such as
-// Lovable's secret generator makes. The order id is the additional data, so a
+// `openssl rand -base64 32` makes. The order id is the additional data, so a
 // ciphertext only opens for its own order. The database stores the ciphertext
 // and the IV only.
 

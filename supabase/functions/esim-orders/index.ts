@@ -3,7 +3,8 @@
 // order, an order being prepared, /admin/esim every 30 s and after each
 // action) — esim_worker_ping() lets one start every 10 s. An outside
 // scheduler may call it too, with the header x-cron-secret. pg_cron is not
-// used: Lovable refuses HTTP jobs in migrations and every-minute jobs. One run:
+// used (the first hosting refused HTTP jobs in migrations and every-minute
+// jobs; the site still starts the runs). One run:
 //   1. the catalogue, when due (4 times a day) — GET /esim/packages;
 //   2. the balance, when due (every 15 minutes) — GET /account, operations;
 //   3. orders, for up to 50 s: paid ones — the package check, then POST

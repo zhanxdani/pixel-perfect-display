@@ -2888,7 +2888,7 @@ export const ky: Dict = {
     isDraft: { terms: false, privacy: true },
     updated: {
       terms: "2026-жылдын 4-ноябрындагы редакция",
-      privacy: "2026-жылдын 18-ноябрындагы редакция",
+      privacy: "2026-жылдын 25-ноябрындагы редакция",
     },
     contents: "Мазмуну",
     terms: termsKy,

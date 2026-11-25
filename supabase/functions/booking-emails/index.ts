@@ -2,8 +2,8 @@
 // Started by the site: the page that created or changed a booking asks for a
 // run — booking_emails_ping() lets one start every 10 s. An outside scheduler
 // may call it too, with the header x-cron-secret, or the service role key.
-// pg_cron is not used: Lovable refuses HTTP jobs in migrations and
-// every-minute jobs. One run: the pending emails, through Resend, for up to
+// pg_cron is not used (the first hosting refused HTTP jobs in migrations and
+// every-minute jobs; the site still starts the runs). One run: the pending emails, through Resend, for up to
 // 50 s; each with Idempotency-Key = dedupe_key, so a retry never sends twice.
 //
 // Secrets: RESEND_API_KEY, EMAIL_FROM. Optional: RESEND_API_URL (tests: a
