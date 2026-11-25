@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { parseNbkr, type Rates } from "@/lib/rates";
 
 // GET /api/rates: the National Bank of the Kyrgyz Republic's rates of the day
-// for «≈ $» on the English site (src/lib/rates.ts). Read by the site's server,
+// for «≈ 13 100 ₸» beside som (src/lib/currency.ts). Read by the site's server,
 // kept for six hours; RATES_API_URL: the e2e stand's stand-in.
 const NBKR_URL = "https://www.nbkr.kg/XML/daily.xml";
 const KEEP_MS = 6 * 3600_000;

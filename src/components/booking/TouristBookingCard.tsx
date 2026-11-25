@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
@@ -140,6 +141,10 @@ export function TouristBookingCard({
             {b.tour ? (
               <span className="font-semibold text-foreground">
                 {t.total.replace("{total}", formatPrice(b.tour.price_kgs * b.participants_count))}
+                <ApproxPrice
+                  som={b.tour.price_kgs * b.participants_count}
+                  className="ml-1.5 font-normal"
+                />
               </span>
             ) : null}
           </div>

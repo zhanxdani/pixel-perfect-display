@@ -24,7 +24,7 @@ import {
 } from "@/lib/social";
 import { accountPath } from "@/components/account/paths";
 import { EsimSuggestion } from "@/components/world/WorldDetails";
-import { UsdPrice } from "@/components/UsdPrice";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { TourWhatsAppButton } from "@/components/tours/WhatsAppButton";
 
 const primaryButton =
@@ -173,7 +173,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       <div>
         <p className="text-[28px] font-bold leading-tight text-foreground">{price}</p>
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
-        {free ? null : <UsdPrice som={tour.price_kgs} long className="block text-[14px]" />}
+        {free ? null : <ApproxPrice som={tour.price_kgs} long className="block text-[14px]" />}
       </div>
       {action}
       {/* «Написать в WhatsApp» (docs/whatsapp-button.md): not on one's own tour. */}
@@ -250,6 +250,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       {book && !cardInView ? (
         <BookingBar
           price={price}
+          som={free ? 0 : tour.price_kgs}
           perPerson={free ? null : t.perPerson}
           label={t.cta}
           onBook={book}
@@ -281,12 +282,15 @@ function useInView(ref: React.RefObject<HTMLElement | null>) {
  */
 function BookingBar({
   price,
+  som,
   perPerson,
   label,
   onBook,
   whatsapp,
 }: {
   price: string;
+  /** For «≈ $29» after «за человека» (src/lib/currency.ts). */
+  som: number;
   perPerson: string | null;
   label: string;
   onBook: () => void;
@@ -307,7 +311,12 @@ function BookingBar({
         <p className="whitespace-nowrap text-[17px] font-bold leading-tight text-foreground">
           {price}
         </p>
-        {perPerson ? <p className="text-[13px] text-muted-foreground">{perPerson}</p> : null}
+        {perPerson ? (
+          <p className="whitespace-nowrap text-[13px] text-muted-foreground">
+            {perPerson}
+            <ApproxPrice som={som} className="ml-1" />
+          </p>
+        ) : null}
       </div>
       {whatsapp ? <div className="ml-auto">{whatsapp}</div> : null}
       <button

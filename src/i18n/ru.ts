@@ -714,10 +714,24 @@ export const ru = {
       },
     },
   },
-  /** «≈ $29» on the English site (src/lib/rates.ts); not shown in Russian. */
+  /** «≈ 9 850 ₸» beside a price in som (src/lib/currency.ts, docs/catalog.md). */
   rates: {
-    short: "≈ ${usd}",
-    long: "≈ ${usd} по курсу Нацбанка на сегодня",
+    short: "≈ {price}",
+    long: "≈ {price} по курсу Нацбанка на сегодня",
+  },
+  /** The currency in the header's menu next to the language (src/lib/currency.ts). */
+  currency: {
+    label: "Валюта",
+    som: "сом",
+    names: {
+      KGS: "Сом",
+      USD: "Доллар США",
+      EUR: "Евро",
+      KZT: "Казахстанский тенге",
+      RUB: "Российский рубль",
+      CNY: "Китайский юань",
+    },
+    note: "Цены примерные, по курсу Нацбанка КР. Оплата — в сомах.",
   },
   /** The ram helper in the corner of the site (docs/kochkor-helper.md). */
   ram: {

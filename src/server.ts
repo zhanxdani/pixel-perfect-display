@@ -2,7 +2,13 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage, renderMaintenancePage } from "./lib/error-page";
-import { DUPLICATE_HOSTS, PRODUCTION_HOST, PRODUCTION_ORIGIN, requestHost } from "./lib/site";
+import {
+  COUNTRY_HEADER,
+  DUPLICATE_HOSTS,
+  PRODUCTION_HOST,
+  PRODUCTION_ORIGIN,
+  requestHost,
+} from "./lib/site";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -181,8 +187,24 @@ function withSiteHeaders(
   });
 }
 
+/**
+ * The visitor's country for the currency the prices are estimated in until
+ * they pick one (src/lib/currency.ts): Cloudflare sends CF-IPCountry when IP
+ * geolocation is on; request.cf.country is there either way, so a page
+ * request without the header gets it from there.
+ */
+function withCountry(request: Request): Request {
+  if (request.method !== "GET" && request.method !== "HEAD") return request;
+  const country = (request as Request & { cf?: { country?: unknown } }).cf?.country;
+  if (typeof country !== "string" || request.headers.has(COUNTRY_HEADER)) return request;
+  const headers = new Headers(request.headers);
+  headers.set(COUNTRY_HEADER, country);
+  return new Request(request, { headers });
+}
+
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
+  async fetch(incoming: Request, env: unknown, ctx: unknown) {
+    const request = withCountry(incoming);
     const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
     const redirect = canonicalRedirect(request, host);
     if (redirect) return redirect;

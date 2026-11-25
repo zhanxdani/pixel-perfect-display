@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CircleCheck, Loader2, MailWarning, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { accountPath } from "@/components/account/paths";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
 import {
@@ -447,6 +448,9 @@ export function ShopRequestForm({
             {mode === "rent" && days === 0 ? "—" : dict.shop.price.som.replace("{price}", n(total))}
           </span>
         </p>
+        {mode === "rent" && days === 0 ? null : (
+          <ApproxPrice som={total} className="block text-right text-[14px]" />
+        )}
         {calcLine ? <p className="mt-0.5 text-[14px] text-muted-foreground">{calcLine}</p> : null}
         {deposit ? (
           <p className="text-[14px] text-muted-foreground">
