@@ -96,6 +96,8 @@ test.describe("Translations in the cabinet", () => {
     await expect(page.getByText("Treks and day trips around Kyrgyzstan.")).toBeVisible();
 
     // Removing the tour translation: the English page shows the original again.
+    // The English organizer page above set the remembered language again.
+    await forgetLanguage(page);
     await open(page, `/organizer/tours/${KARAKOL}/edit?tab=translation`);
     const again = page.getByRole("tabpanel", { name: "Английская версия" });
     await expect(again.locator("#tt-en-title")).toHaveValue("Karakol in a day");

@@ -100,10 +100,11 @@ test.describe("Kyrgyz site", () => {
 
   test("RU / EN / KG switch keeps the page and its filters", async ({ page }) => {
     await open(page, "/tours?sort=rating");
-    // The globe shows the page's language; the menu names each language in itself.
-    await expect(languageButton(page)).toHaveText("RU");
+    // The globe shows the page's language (and the currency: «RU · сом»,
+    // docs/catalog.md); the menu names each language in itself.
+    await expect(languageButton(page)).toHaveText("RU · сом");
     await pickLanguage(page, KG);
-    await expect(languageButton(page)).toHaveText("KG");
+    await expect(languageButton(page)).toHaveText("KG · сом");
     await expect(page).toHaveURL(/\/ky\/tours\?sort=rating$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Кыргызстан боюнча жана чет өлкөгө турлар",
@@ -241,7 +242,7 @@ test.describe("traveller's cabinet in Kyrgyz, phone", () => {
     await expect(page).toHaveURL(/\/ky\/account\/profile$/);
     // The globe with the page's language fits in the top bar and opens the other two.
     await expect(languageButton(page)).toBeVisible();
-    await expect(languageButton(page)).toHaveText("KG");
+    await expect(languageButton(page)).toHaveText("KG · сом");
     await languageButton(page).click();
     for (const name of ["Русский", "English"]) {
       await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
