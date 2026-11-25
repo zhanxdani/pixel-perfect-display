@@ -62,7 +62,7 @@ for f in "${MIGRATIONS[@]}"; do
 done
 psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed.sql > /dev/null
 echo "  ${#MIGRATIONS[@]} migrations applied"
-# Like Supabase (Lovable Cloud): API requests — the authenticator role — run
+# Like Supabase: API requests — the authenticator role — run
 # with pg-safeupdate, which refuses DELETE / UPDATE without WHERE. Only where
 # the library is installed (https://github.com/eradman/pg-safeupdate).
 if psql "$E2E_DATABASE_URL" -X -q -c "load 'safeupdate'" > /dev/null 2>&1; then

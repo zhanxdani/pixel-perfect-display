@@ -710,7 +710,7 @@ const FUNCTIONS = [
   "whatsapp-auth",
 ];
 const functionHandlers = new Map();
-/** The secret the e2e functions encrypt the installation data with: a random string, like Lovable makes. */
+/** The secret the e2e functions encrypt the installation data with: a random string, like a real secret. */
 export const E2E_ESIM_DATA_KEY =
   randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
 async function loadFunctions() {
@@ -734,7 +734,13 @@ async function loadFunctions() {
     TELEGRAM_API_URL: `${mock}/telegram-api`,
     TELEGRAM_BOT_TOKEN: process.env.E2E_TELEGRAM_BOT_TOKEN ?? "e2e-bot-token",
     TELEGRAM_WEBHOOK_SECRET: "e2e-webhook-secret",
-    TELEGRAM_ALLOWED_RETURN_ORIGINS: process.env.E2E_APP_URL ?? "http://127.0.0.1:5188",
+    // The app, plus masks: our own account's (kept) and shared domains (ignored), see telegram.spec.ts.
+    TELEGRAM_ALLOWED_RETURN_ORIGINS: [
+      process.env.E2E_APP_URL ?? "http://127.0.0.1:5188",
+      "*.workers.dev",
+      "*.lovable.app",
+      "*.e2e-account.workers.dev",
+    ].join(","),
     TELEGRAM_NOTIFY_TIME_BUDGET_MS: "2500",
     // WhatsApp sign-in (docs/whatsapp.md): the stand-in's Cloud API.
     WHATSAPP_TOKEN: process.env.E2E_WHATSAPP_TOKEN ?? "e2e-wa-token",

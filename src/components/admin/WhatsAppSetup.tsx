@@ -34,7 +34,7 @@ function writeDone(done: number[]) {
 
 /**
  * /admin/whatsapp (docs/whatsapp.md): what to set up by hand at Meta and in
- * Lovable for the WhatsApp login, step by step — the free login by a message
+ * Supabase for the WhatsApp login, step by step — the free login by a message
  * first, the paid codes last and optional — and the live status: the
  * function, the secrets of each way in (whatsapp-auth/health, nothing is
  * sent) and whether the site's button is still the «in development» stub.

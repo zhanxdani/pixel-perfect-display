@@ -1,8 +1,8 @@
 // Prints every migration file in the order the database got them: files in
-// supabase/migrations by the timestamp in their name, Lovable's copies in
-// drizzle/migrations by the time in meta/_journal.json. A new migration in
-// supabase/migrations (not yet copied by Lovable) thus comes after the
-// drizzle copies it may build on.
+// supabase/migrations by the timestamp in their name, the copies in
+// drizzle/migrations (made while the site was on Lovable) by the time in
+// meta/_journal.json. A migration in supabase/migrations without a copy thus
+// comes after the drizzle copies it may build on.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -25,7 +25,7 @@ if (existsSync(journal)) {
 
 list.sort((a, b) => a.time - b.time || a.path.localeCompare(b.path));
 
-// Lovable's copy is the same file under another name; the database got the
+// A drizzle copy is the same file under another name; the database got the
 // text once. When a copy sorts before or after its original (the journal time
 // and the name's timestamp disagree), the second one is skipped: applying the
 // same migration twice fails on «already exists».

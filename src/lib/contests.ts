@@ -30,7 +30,7 @@ import type {
 /**
  * Contests in the UI (docs/contests.md): queries and actions over the
  * contest functions. The functions are not in the generated Supabase types
- * until Lovable applies the migration, hence untypedSupabase.
+ * until they are regenerated after the migration, hence untypedSupabase.
  */
 
 /* ---------------- Photos ---------------- */
