@@ -12,6 +12,11 @@ begin;
 \ir ../migrations/20261118120000_cc_telegram_trip_reminder.sql
 \ir ../migrations/20261118120000_cc_telegram_trip_reminder.sql
 
+-- A database that already has 20261126100000_cc_tour_departures.sql: its
+-- five-argument telegram_notifications_claim() would stand next to the one
+-- this migration brings back. These checks are about this migration's version.
+drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean);
+
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
   if not coalesce(_ok, false) then

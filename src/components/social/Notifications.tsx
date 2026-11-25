@@ -24,6 +24,7 @@ import {
   type SocialNotification,
 } from "@/lib/social";
 import { cn } from "@/lib/utils";
+import { departureDate } from "@/lib/departures";
 
 const CreateTripSheet = lazy(() =>
   import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
@@ -38,6 +39,13 @@ function target(n: SocialNotification, lang: ReturnType<typeof useLang>) {
   if (n.kind === "friend_accepted" && n.actor?.username) {
     return { to: routeTo(lang, "/u/$username"), params: { username: n.actor.username } } as const;
   }
+  // «Освободилось место»: the tour page opens the form with that departure.
+  if (n.kind === "seat_free" && n.tour?.slug && n.data.departure_id)
+    return {
+      to: routeTo(lang, "/tours/$slug"),
+      params: { slug: n.tour.slug },
+      search: { departure: n.data.departure_id },
+    } as const;
   if (n.tour?.slug)
     return { to: routeTo(lang, "/tours/$slug"), params: { slug: n.tour.slug } } as const;
   return null;
@@ -70,7 +78,11 @@ function NotificationItem({
       <PersonAvatar person={n.actor} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] leading-snug text-muted-foreground">
-          {fill(template, { name, tour })}
+          {fill(template, {
+            name,
+            tour,
+            date: n.data.starts_on ? departureDate(lang, n.data.starts_on) : "",
+          })}
         </span>
         <TimeAgo iso={n.created_at} />
       </span>

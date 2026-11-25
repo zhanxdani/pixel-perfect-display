@@ -296,7 +296,9 @@ export type NotificationKind =
   | "trip_member_joined"
   | "trip_member_left"
   | "trip_booking_sent"
-  | "trip_status";
+  | "trip_status"
+  /** A seat freed up on a departure one waits for (docs/departures.md). */
+  | "seat_free";
 
 export type SocialNotification = {
   id: string;
@@ -306,7 +308,15 @@ export type SocialNotification = {
   actor: Person | null;
   tour: SocialTour | null;
   trip: { id: string; code: string; status: TripStatus } | null;
-  data: { status?: string; ask?: boolean; people?: number };
+  data: {
+    status?: string;
+    ask?: boolean;
+    people?: number;
+    /** seat_free: the departure, its date, the seats left. */
+    departure_id?: string;
+    starts_on?: string;
+    seats_left?: number;
+  };
 };
 
 export type OrganizerGroup = {

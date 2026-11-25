@@ -15,7 +15,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { formatNumberIn, useLang, useT } from "@/i18n";
+import { count as countIn, formatNumberIn, UNITS, useLang, useT } from "@/i18n";
 import { DATE_LOCALES, LONG_DATE_FORMAT } from "@/i18n/dateLocale";
 import { isProfileComplete, isServiceEmail, useAuth } from "@/lib/auth";
 import {
@@ -26,6 +26,7 @@ import {
   useCreateBooking,
   type PublicTour,
 } from "@/lib/booking";
+import { departureDate, useBookDeparture, type TourDepartures } from "@/lib/departures";
 import { isPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { accountPath } from "@/components/account/paths";
@@ -48,14 +49,23 @@ const secondaryButton =
 const counterButton =
   "press flex h-12 w-12 items-center justify-center rounded-[12px] border border-border bg-card text-foreground hover:bg-secondary active:bg-secondary disabled:opacity-40";
 
+/** «Другая дата» among the departures. */
+const CUSTOM = "custom";
+
 export function BookingSheet({
   tour,
   open,
   onOpenChange,
+  departures,
+  departureId = null,
 }: {
   tour: PublicTour;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The tour's departures (docs/departures.md); none — a date of one's own, as before. */
+  departures?: TourDepartures | undefined;
+  /** The departure chosen on the tour page. */
+  departureId?: string | null;
 }) {
   const lang = useLang();
   const dict = useT();
@@ -63,8 +73,16 @@ export function BookingSheet({
   const dateLocale = DATE_LOCALES[lang];
   const { user, profile } = useAuth();
   const create = useCreateBooking(lang);
+  const bookDeparture = useBookDeparture(tour.id, lang);
   const mobile = useIsMobile();
-  const max = tour.max_participants ?? DEFAULT_MAX_PARTICIPANTS;
+  const list = departures?.departures ?? [];
+  const withDepartures = list.length > 0;
+  const allowCustom = departures?.allow_custom_date ?? true;
+  // A departure's id or «Другая дата»; null — nothing chosen yet.
+  const [choice, setChoice] = useState<string | null>(null);
+  const chosen = list.find((d) => d.id === choice && d.status === "open") ?? null;
+  const tourMax = tour.max_participants ?? DEFAULT_MAX_PARTICIPANTS;
+  const max = chosen ? Math.max(1, Math.min(tourMax, chosen.seats_left)) : tourMax;
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -76,6 +94,17 @@ export function BookingSheet({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+
+  // The departure picked on the tour page; only one, «Другая дата» without departures.
+  useEffect(() => {
+    if (!open || sent) return;
+    if (departureId) setChoice(departureId);
+    else if (!withDepartures) setChoice(CUSTOM);
+  }, [open, sent, departureId, withDepartures]);
+  // Fewer seats left than people chosen: the counter follows.
+  useEffect(() => {
+    setCount((c) => Math.min(c, max));
+  }, [max]);
 
   // Prefill from the profile each time the panel opens (unless already sent).
   useEffect(() => {
@@ -96,12 +125,26 @@ export function BookingSheet({
     if (!phone.trim()) next.phone = t.phoneRequired;
     else if (!isPhone(phone)) next.phone = t.phoneInvalid;
     if (email.trim() && !isEmail(email)) next.email = dict.auth.errors.emailInvalid;
-    if (!date) next.date = t.dateRequired;
+    if (!chosen && choice !== CUSTOM) next.date = t.departures.pickRequired;
+    else if (choice === CUSTOM && !date) next.date = t.dateRequired;
     if (comment.trim().length > COMMENT_MAX) next.comment = t.commentTooLong;
     setErrors(next);
-    if (Object.keys(next).length > 0 || !date) return;
+    if (Object.keys(next).length > 0) return;
 
     try {
+      if (chosen) {
+        await bookDeparture.mutateAsync({
+          departure_id: chosen.id,
+          contact_name: name.trim(),
+          contact_phone: phone.trim(),
+          contact_email: email.trim() || null,
+          participants_count: count,
+          comment: comment.trim() || null,
+        });
+        setSent(true);
+        return;
+      }
+      if (!date) return;
       await create.mutateAsync({
         tour_id: tour.id,
         contact_name: name.trim(),
@@ -218,43 +261,128 @@ export function BookingSheet({
             />
           </Field>
 
-          <Field id="bk-date" label={t.date} error={errors.date}>
-            <Popover open={dateOpen} onOpenChange={setDateOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  id="bk-date"
-                  type="button"
-                  aria-invalid={!!errors.date}
+          {withDepartures ? (
+            <fieldset className="flex flex-col gap-2" data-testid="departure-picker">
+              <legend className="mb-2 text-[15px] font-semibold text-foreground">
+                {t.departures.pick}
+              </legend>
+              {list.map((d) => {
+                const open = d.status === "open";
+                return (
+                  <label
+                    key={d.id}
+                    className={cn(
+                      "flex items-center gap-3 rounded-[12px] border px-4 py-3 text-[15px] transition-colors duration-150",
+                      choice === d.id
+                        ? "border-primary bg-primary/5"
+                        : "border-border bg-card hover:bg-secondary/50",
+                      !open && "cursor-not-allowed border-dashed opacity-60 hover:bg-card",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="bk-departure"
+                      value={d.id}
+                      disabled={!open}
+                      checked={choice === d.id}
+                      onChange={() => {
+                        setChoice(d.id);
+                        setErrors(({ date: _cleared, ...rest }) => rest);
+                      }}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span className="min-w-0 flex-1 font-semibold text-foreground">
+                      {departureDate(lang, d.starts_on)}
+                    </span>
+                    <span className="text-[13px] text-muted-foreground">
+                      {open
+                        ? t.departures.seatsLeft.replace(
+                            "{seats}",
+                            countIn(lang, d.seats_left, UNITS.seat),
+                          )
+                        : d.status === "full"
+                          ? t.departures.full
+                          : t.departures.closed}
+                    </span>
+                  </label>
+                );
+              })}
+              {allowCustom ? (
+                <label
                   className={cn(
-                    "flex h-12 w-full items-center justify-between rounded-[12px] border border-input bg-card px-4 text-left text-[16px] transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive",
-                    date ? "text-foreground" : "text-muted-foreground",
+                    "flex items-center gap-3 rounded-[12px] border px-4 py-3 text-[15px] transition-colors duration-150",
+                    choice === CUSTOM
+                      ? "border-primary bg-primary/5"
+                      : "border-border bg-card hover:bg-secondary/50",
                   )}
                 >
-                  {date
-                    ? format(date, LONG_DATE_FORMAT[lang], {
-                        locale: dateLocale,
-                      })
-                    : t.datePlaceholder}
-                  <CalendarDays className="h-5 w-5 text-muted-foreground" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto rounded-[12px] p-0">
-                <Calendar
-                  mode="single"
-                  locale={dateLocale}
-                  weekStartsOn={1}
-                  selected={date}
-                  defaultMonth={date ?? tomorrow()}
-                  disabled={{ before: tomorrow() }}
-                  onSelect={(d) => {
-                    setDate(d);
-                    setDateOpen(false);
-                    setErrors(({ date: _cleared, ...rest }) => rest);
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-          </Field>
+                  <input
+                    type="radio"
+                    name="bk-departure"
+                    value={CUSTOM}
+                    checked={choice === CUSTOM}
+                    onChange={() => {
+                      setChoice(CUSTOM);
+                      setErrors(({ date: _cleared, ...rest }) => rest);
+                    }}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-foreground">
+                      {t.departures.other}
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
+                      {t.departures.otherHint}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+              {errors.date && choice !== CUSTOM ? (
+                <p className="text-[14px] text-destructive" role="alert">
+                  {errors.date}
+                </p>
+              ) : null}
+            </fieldset>
+          ) : null}
+          {choice === CUSTOM ? (
+            <Field id="bk-date" label={t.date} error={errors.date}>
+              <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                <PopoverTrigger asChild>
+                  <button
+                    id="bk-date"
+                    type="button"
+                    aria-invalid={!!errors.date}
+                    className={cn(
+                      "flex h-12 w-full items-center justify-between rounded-[12px] border border-input bg-card px-4 text-left text-[16px] transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive",
+                      date ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {date
+                      ? format(date, LONG_DATE_FORMAT[lang], {
+                          locale: dateLocale,
+                        })
+                      : t.datePlaceholder}
+                    <CalendarDays className="h-5 w-5 text-muted-foreground" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-auto rounded-[12px] p-0">
+                  <Calendar
+                    mode="single"
+                    locale={dateLocale}
+                    weekStartsOn={1}
+                    selected={date}
+                    defaultMonth={date ?? tomorrow()}
+                    disabled={{ before: tomorrow() }}
+                    onSelect={(d) => {
+                      setDate(d);
+                      setDateOpen(false);
+                      setErrors(({ date: _cleared, ...rest }) => rest);
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
+            </Field>
+          ) : null}
 
           <div className="flex flex-col gap-2">
             <span className="text-[15px] font-semibold text-foreground">{t.participants}</span>
@@ -284,7 +412,10 @@ export function BookingSheet({
                 <Plus className="h-5 w-5" />
               </button>
               <span className="text-[14px] text-muted-foreground">
-                {t.participantsHint.replace("{max}", String(max))}
+                {(chosen && chosen.seats_left < tourMax
+                  ? t.departures.participantsLeft
+                  : t.participantsHint
+                ).replace("{max}", String(max))}
               </span>
             </div>
           </div>
@@ -314,7 +445,9 @@ export function BookingSheet({
             <p className="text-[14px] text-muted-foreground">{t.payDirect}</p>
           </div>
           {formError ? <FormAlert>{formError}</FormAlert> : null}
-          <SubmitButton loading={create.isPending}>{t.submit}</SubmitButton>
+          <SubmitButton loading={create.isPending || bookDeparture.isPending}>
+            {t.submit}
+          </SubmitButton>
         </div>
       </form>
     );

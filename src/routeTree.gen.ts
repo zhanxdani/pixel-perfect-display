@@ -195,6 +195,7 @@ import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organiz
 import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
 import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.contests.$slug_.entries.$entryId'
 import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
+import { Route as OrganizerCabinetToursTourIdDeparturesRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 
 const IndexRoute = IndexRouteImport.update({
@@ -1134,6 +1135,12 @@ const KyContestsSlugEntriesEntryIdRoute =
     path: '/ky/contests/$slug/entries/$entryId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const OrganizerCabinetToursTourIdDeparturesRoute =
+  OrganizerCabinetToursTourIdDeparturesRouteImport.update({
+    id: '/tours/$tourId/departures',
+    path: '/tours/$tourId/departures',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetToursTourIdEditRoute =
   OrganizerCabinetToursTourIdEditRouteImport.update({
     id: '/tours/$tourId/edit',
@@ -1327,6 +1334,7 @@ export interface FileRoutesByFullPath {
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/organizer/tours/$tourId/departures': typeof OrganizerCabinetToursTourIdDeparturesRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -1510,6 +1518,7 @@ export interface FileRoutesByTo {
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/organizer/tours/$tourId/departures': typeof OrganizerCabinetToursTourIdDeparturesRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRoutesById {
@@ -1700,6 +1709,7 @@ export interface FileRoutesById {
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/organizer/_cabinet/tours/$tourId/departures': typeof OrganizerCabinetToursTourIdDeparturesRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
 }
 export interface FileRouteTypes {
@@ -1890,6 +1900,7 @@ export interface FileRouteTypes {
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
+    | '/organizer/tours/$tourId/departures'
     | '/organizer/tours/$tourId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -2073,6 +2084,7 @@ export interface FileRouteTypes {
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
+    | '/organizer/tours/$tourId/departures'
     | '/organizer/tours/$tourId/edit'
   id:
     | '__root__'
@@ -2262,6 +2274,7 @@ export interface FileRouteTypes {
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
     | '/ky/contests/$slug_/entries/$entryId'
+    | '/organizer/_cabinet/tours/$tourId/departures'
     | '/organizer/_cabinet/tours/$tourId/edit'
   fileRoutesById: FileRoutesById
 }
@@ -3689,6 +3702,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KyContestsSlugEntriesEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organizer/_cabinet/tours/$tourId/departures': {
+      id: '/organizer/_cabinet/tours/$tourId/departures'
+      path: '/tours/$tourId/departures'
+      fullPath: '/organizer/tours/$tourId/departures'
+      preLoaderRoute: typeof OrganizerCabinetToursTourIdDeparturesRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/organizer/_cabinet/tours/$tourId/edit': {
       id: '/organizer/_cabinet/tours/$tourId/edit'
       path: '/tours/$tourId/edit'
@@ -3798,6 +3818,7 @@ interface OrganizerCabinetRouteChildren {
   OrganizerCabinetIndexRoute: typeof OrganizerCabinetIndexRoute
   OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
   OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
+  OrganizerCabinetToursTourIdDeparturesRoute: typeof OrganizerCabinetToursTourIdDeparturesRoute
   OrganizerCabinetToursTourIdEditRoute: typeof OrganizerCabinetToursTourIdEditRoute
 }
 
@@ -3809,6 +3830,8 @@ const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetIndexRoute: OrganizerCabinetIndexRoute,
   OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
   OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,
+  OrganizerCabinetToursTourIdDeparturesRoute:
+    OrganizerCabinetToursTourIdDeparturesRoute,
   OrganizerCabinetToursTourIdEditRoute: OrganizerCabinetToursTourIdEditRoute,
 }
 

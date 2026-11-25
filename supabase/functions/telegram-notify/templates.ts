@@ -32,6 +32,7 @@ export type TelegramJob = {
     | "tour_edited"
     | "whatsapp_login"
     | "trip_reminder"
+    | "seat_free"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -62,6 +63,9 @@ export type TelegramJob = {
     /** The ram: the tour's page and the organizer's «Что взять с собой». */
     tour_slug?: string;
     what_to_bring?: string[];
+    /** seat_free (docs/departures.md): the departure and the seats free on it. */
+    departure_id?: string;
+    seats_left?: number;
   };
 };
 
@@ -131,6 +135,10 @@ export const T = {
     packButton: "🎒 Что взять с собой",
     trip_reminder: (tour: string) =>
       `⏰ <b>Завтра поездка</b>\n«${tour}». Проверьте, всё ли собрано, и сохраните контакты организатора.`,
+    seat_free: (tour: string) =>
+      `🎉 <b>Освободилось место</b>\nНа «${tour}» снова можно записаться — пока место не заняли.`,
+    seatsFree: "Свободно мест",
+    bookNow: "Записаться",
     whatsapp_login:
       "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.app.",
     openProfile: "Открыть профиль",
@@ -188,6 +196,10 @@ export const T = {
     packButton: "🎒 What to bring",
     trip_reminder: (tour: string) =>
       `⏰ <b>Your trip is tomorrow</b>\n“${tour}”. Check that you have packed everything and keep the operator's contacts at hand.`,
+    seat_free: (tour: string) =>
+      `🎉 <b>A seat is free</b>\n“${tour}” can be booked again — before someone else takes the seat.`,
+    seatsFree: "Seats free",
+    bookNow: "Book",
     whatsapp_login:
       "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.app.",
     openProfile: "Open the profile",
@@ -245,6 +257,10 @@ export const T = {
     packButton: "🎒 Эмне алып алуу керек",
     trip_reminder: (tour: string) =>
       `⏰ <b>Эртең сапар</b>\n«${tour}». Баары жыйналганын текшерип, уюштуруучунун байланыштарын сактап коюңуз.`,
+    seat_free: (tour: string) =>
+      `🎉 <b>Орун бошоду</b>\n«${tour}» турга кайра жазылса болот — орунду башка бирөө ээлегенге чейин.`,
+    seatsFree: "Бош орун",
+    bookNow: "Жазылуу",
     whatsapp_login:
       "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.app.",
     openProfile: "Профилди ачуу",
@@ -280,6 +296,9 @@ export const urls = {
   // The tour page opens the ram with this tour's list (?pack=1, docs/kochkor-helper.md).
   tourPack: (s: string, l: Lang, slug: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}?pack=1`,
+  // «Освободилось место»: the tour page opens the form with this departure (docs/departures.md).
+  tourDeparture: (s: string, l: Lang, slug: string, id: string) =>
+    `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}?departure=${encodeURIComponent(id)}`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
   // The organizer's cabinet is in Russian only.
   organizerTour: (s: string, id: string) =>
@@ -402,6 +421,20 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       if (contacts) facts.push(`${t.contacts} (${org}): ${contacts}`);
       packFacts(job, facts, keyboardRows);
       button = appButton(t.myTrips, urls.myTrips(job.site_url, lang));
+      break;
+    }
+    case "seat_free": {
+      head = t.seat_free(tour);
+      // The date and the seats free, not the people of a booking.
+      facts.length = 1;
+      facts.push(`${t.seatsFree}: ${e(d.seats_left ?? 1)}`);
+      button =
+        d.tour_slug && d.departure_id
+          ? appButton(
+              t.bookNow,
+              urls.tourDeparture(job.site_url, lang, d.tour_slug, d.departure_id),
+            )
+          : appButton(t.tours, urls.tours(job.site_url, lang));
       break;
     }
     case "booking_rejected":
