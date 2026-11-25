@@ -43,22 +43,24 @@ export function TourPackCard({ tour, className }: { tour: PublicTour; className?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [available, tour.id]);
   if (!available) return null;
+  // Phones: the icon and the text side by side, the button under the text
+  // (in one row the text got ~70 px at 360 px). From sm: all three in one row.
   return (
     <section
-      className={`flex items-center gap-4 rounded-[16px] border border-primary/30 bg-primary/5 p-4 ${className ?? ""}`}
+      className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 rounded-[16px] border border-primary/30 bg-primary/5 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${className ?? ""}`}
       data-testid="tour-pack-card"
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary/15 text-primary">
         <Backpack className="h-5 w-5" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <h2 className="text-[16px] font-bold text-foreground">{t.title}</h2>
         <p className="text-[14px] text-muted-foreground">{t.text}</p>
       </div>
       <button
         type="button"
         onClick={start}
-        className="press shrink-0 rounded-full bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90"
+        className="press col-start-2 justify-self-start rounded-full bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-foreground hover:bg-primary/90 sm:col-start-auto"
       >
         {t.button}
       </button>
