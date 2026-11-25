@@ -6,7 +6,7 @@ import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, use
 import { useFeatured } from "@/lib/featured";
 import type { CatalogTour } from "@/lib/tours";
 import { cn } from "@/lib/utils";
-import { UsdPrice } from "@/components/UsdPrice";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { keepWords } from "@/lib/typography";
 import { countryFlag, routeByCountry, type TourWorld } from "@/lib/world";
 
@@ -242,29 +242,37 @@ export function TourCatalogCard({
             small && "max-sm:pt-0.5",
           )}
         >
-          <p className="whitespace-nowrap">
-            <span
-              className={cn("text-[20px] font-bold text-foreground", small && "max-sm:text-[16px]")}
-            >
-              {tour.price_kgs > 0
-                ? t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
-                : t.free}
-            </span>
-            {tour.price_kgs > 0 ? (
-              <>
-                {" "}
-                <span className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}>
-                  {t.perPerson}
-                </span>
-                {small ? (
-                  <span className="text-[12px] text-muted-foreground sm:hidden">
-                    {t.perPersonShort}
+          {/* The estimate in another currency (src/lib/currency.ts) moves to its own
+              line when the card is too narrow for it. */}
+          <p className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="whitespace-nowrap">
+              <span
+                className={cn(
+                  "text-[20px] font-bold text-foreground",
+                  small && "max-sm:text-[16px]",
+                )}
+              >
+                {tour.price_kgs > 0
+                  ? t.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
+                  : t.free}
+              </span>
+              {tour.price_kgs > 0 ? (
+                <>
+                  {" "}
+                  <span
+                    className={cn("text-[13px] text-muted-foreground", small && "max-sm:hidden")}
+                  >
+                    {t.perPerson}
                   </span>
-                ) : null}
-                {/* «≈ $29» on the English site (src/lib/rates.ts). */}
-                <UsdPrice som={tour.price_kgs} className="ml-1.5 text-[13px]" />
-              </>
-            ) : null}
+                  {small ? (
+                    <span className="text-[12px] text-muted-foreground sm:hidden">
+                      {t.perPersonShort}
+                    </span>
+                  ) : null}
+                </>
+              ) : null}
+            </span>
+            <ApproxPrice som={tour.price_kgs} className="text-[13px]" />
           </p>
           {tour.organizer ? (
             <span

@@ -1,5 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import {
   dictionary,
   formatDurationIn,
@@ -58,7 +59,12 @@ export function CompareTable({
     {
       label: t.rows.price,
       cells: tours.map((x) => ({
-        value: dict.ram.price.replace("{price}", formatNumberIn(lang, x.price_kgs)),
+        value: (
+          <>
+            {dict.ram.price.replace("{price}", formatNumberIn(lang, x.price_kgs))}
+            <ApproxPrice som={x.price_kgs} lang={lang} className="block text-[12px] font-normal" />
+          </>
+        ),
         best: tours.length > 1 && x.price_kgs === minPrice,
       })),
     },

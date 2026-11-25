@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { formatNumberIn, formatRatingIn, localePath, routeTo, useLang, useT } from "@/i18n";
 import { nameInitials } from "@/lib/utils";
 import { trackLiveFeedClick } from "@/lib/analytics";
@@ -162,6 +163,7 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
             {tour.price_kgs > 0
               ? t.catalog.from.replace("{price}", formatNumberIn(lang, tour.price_kgs))
               : t.catalog.free}
+            <ApproxPrice som={tour.price_kgs} className="ml-1.5 text-[13px] font-normal" />
           </span>
           {tour.total_reviews > 0 ? (
             <span className="inline-flex items-center gap-1 text-[14px] text-muted-foreground">

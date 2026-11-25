@@ -532,13 +532,16 @@ createServer(async (req, res) => {
       return send(res, 200, { id: `re_${state.emails.length}` });
     }
 
-    // NBKR's rates of the day for «≈ $» on the English site (src/routes/api.rates.ts).
+    // NBKR's rates of the day for «≈ 13 100 ₸» beside som (src/routes/api.rates.ts, src/lib/currency.ts).
     if (url.pathname === "/nbkr/daily.xml") {
       res.writeHead(200, { "content-type": "application/xml; charset=utf-8" });
       return res.end(
         '<?xml version="1.0" encoding="windows-1251"?><CurrencyRates Name="Daily Exchange Rates" Date="18.11.2026">' +
           '<Currency ISOCode="USD"><Nominal>1</Nominal><Value>87,4500</Value></Currency>' +
-          '<Currency ISOCode="EUR"><Nominal>1</Nominal><Value>101,2000</Value></Currency></CurrencyRates>',
+          '<Currency ISOCode="EUR"><Nominal>1</Nominal><Value>101,2000</Value></Currency>' +
+          '<Currency ISOCode="CNY"><Nominal>1</Nominal><Value>13,1030</Value></Currency>' +
+          '<Currency ISOCode="KZT"><Nominal>1</Nominal><Value>0,1907</Value></Currency>' +
+          '<Currency ISOCode="RUB"><Nominal>1</Nominal><Value>1,0639</Value></Currency></CurrencyRates>',
       );
     }
     // MET Norway's Locationforecast for «Погода сейчас» (src/routes/api.weather.$place.ts).

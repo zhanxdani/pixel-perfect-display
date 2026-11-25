@@ -41,6 +41,7 @@ import { startPwa } from "@/lib/pwa";
 import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
+import { COUNTRY_ATTR, countryCurrencyNow } from "@/lib/currency";
 import { rememberedLang } from "@/lib/langMemory";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
@@ -183,7 +184,13 @@ function RootShell({ children }: { children: ReactNode }) {
         .join(","),
   });
   return (
-    <html lang={lang} suppressHydrationWarning>
+    // The visitor's country as a currency, for the browser's first render
+    // (src/lib/currency.ts): the server read it from the request.
+    <html
+      lang={lang}
+      {...{ [COUNTRY_ATTR]: countryCurrencyNow() ?? undefined }}
+      suppressHydrationWarning
+    >
       <head>
         <HeadContent />
         {/* The site has one light look (docs/app-shell.md), so the browser's bar is

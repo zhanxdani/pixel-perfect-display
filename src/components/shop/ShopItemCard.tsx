@@ -1,8 +1,15 @@
 import { Link } from "@tanstack/react-router";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { shopIcon } from "@/components/shop/shopIcons";
 import { ShopRating } from "@/components/shop/ShopReviews";
 import { routeTo, useLang, useT } from "@/i18n";
-import { isSampleShop, shopPriceLabel, type ShopCard, type ShopMode } from "@/lib/shop";
+import {
+  isSampleShop,
+  shopPriceLabel,
+  shopPriceSom,
+  type ShopCard,
+  type ShopMode,
+} from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 /**
@@ -117,6 +124,10 @@ export function ShopItemCard({
         </h3>
         <p className="mt-1.5 text-[16px] font-bold text-foreground sm:text-[17px]">
           {shopPriceLabel(lang, item, mode)}
+          <ApproxPrice
+            som={shopPriceSom(item, mode) ?? 0}
+            className="ml-1.5 text-[13px] font-normal"
+          />
         </p>
         {/* «Перевал · @pereval_kg», then the shop's rating and its city: «★ 4,8 (12) · Бишкек». */}
         <p className="mt-auto truncate pt-2 text-[13px] text-muted-foreground">

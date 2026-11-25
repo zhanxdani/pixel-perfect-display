@@ -1,13 +1,20 @@
 /**
- * Prices in dollars for foreigners (docs/catalog.md, «Цена в долларах»): on
- * the English site a price in som gets «≈ $29» by the National Bank of the
- * Kyrgyz Republic's rate of the day, read by the site's server
- * (src/routes/api.rates.ts). Only an estimate: the tour is paid in som.
+ * The National Bank of the Kyrgyz Republic's rates of the day (docs/catalog.md,
+ * «Цены в других валютах»): read by the site's server (src/routes/api.rates.ts)
+ * for the «≈ 9 850 ₸» beside a price in som (src/lib/currency.ts). Only an
+ * estimate: tours and rentals are paid in som.
  */
 import { useQuery } from "@tanstack/react-query";
-import { useLang } from "@/i18n";
 
-export type Rates = { usd: number; eur: number | null; date: string | null };
+/** Som per one unit of each currency; null — not in the day's file. */
+export type Rates = {
+  usd: number;
+  eur: number | null;
+  kzt: number | null;
+  rub: number | null;
+  cny: number | null;
+  date: string | null;
+};
 
 /** NBKR's daily.xml → som per one unit. null: no dollar rate in it. */
 export function parseNbkr(xml: string): Rates | null {
@@ -22,21 +29,14 @@ export function parseNbkr(xml: string): Rates | null {
   const usd = rate("USD");
   if (!usd) return null;
   const date = /<CurrencyRates[^>]*\sDate="([\d.]+)"/.exec(xml)?.[1] ?? null;
-  return { usd, eur: rate("EUR"), date };
+  return { usd, eur: rate("EUR"), kzt: rate("KZT"), rub: rate("RUB"), cny: rate("CNY"), date };
 }
 
-/** «≈ $29», «≈ $250»: whole dollars, to 5 from a hundred up. */
-export function usdApprox(som: number, usdRate: number): number {
-  const usd = som / usdRate;
-  return usd >= 100 ? Math.round(usd / 5) * 5 : Math.max(1, Math.round(usd));
-}
-
-/** The rate for the English site; nothing is read on the other languages. */
-export function useUsdRate() {
-  const lang = useLang();
+/** The day's rates, read only while a currency other than som is shown. */
+export function useRates(enabled: boolean): Rates | null {
   const q = useQuery({
     queryKey: ["nbkr-rates"],
-    enabled: lang === "en",
+    enabled,
     staleTime: 6 * 3600_000,
     retry: 1,
     queryFn: async (): Promise<Rates | null> => {
@@ -44,5 +44,5 @@ export function useUsdRate() {
       return res.ok ? ((await res.json()) as Rates) : null;
     },
   });
-  return lang === "en" ? (q.data?.usd ?? null) : null;
+  return enabled ? (q.data ?? null) : null;
 }

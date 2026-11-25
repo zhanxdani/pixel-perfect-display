@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { Field, FormAlert, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { ListSkeleton } from "@/components/Skeletons";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
@@ -149,6 +150,7 @@ function TripHero({ trip: g }: { trip: GroupTrip }) {
         <p className="text-[14px] text-muted-foreground">
           {t.price.replace("{price}", formatNumberIn(lang, g.tour.price_kgs))}
         </p>
+        <ApproxPrice som={g.tour.price_kgs} long className="block text-[14px]" />
       </div>
     </section>
   );

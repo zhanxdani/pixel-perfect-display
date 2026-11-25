@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { CalendarDays, CircleCheck, Minus, Plus, X } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { Field, FormAlert, SubmitButton, TextInput, isEmail } from "@/components/auth/AuthForm";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -308,6 +309,7 @@ export function BookingSheet({
                 .replace("{count}", String(count))
                 .replace("{price}", formatNumberIn(lang, tour.price_kgs))
                 .replace("{total}", formatNumberIn(lang, total))}
+              <ApproxPrice som={total} className="ml-2 text-[14px] font-normal" />
             </p>
             <p className="text-[14px] text-muted-foreground">{t.payDirect}</p>
           </div>

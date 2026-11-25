@@ -31,3 +31,10 @@ export function requestHost(url: URL, forwardedHost: string | null): string {
   const host = forwardedHost?.split(",")[0]?.trim() || url.host;
   return host.toLowerCase().replace(/:\d+$/, "");
 }
+
+/**
+ * The request header with the visitor's country, for the currency of the
+ * estimated prices (src/lib/currency.ts). Cloudflare sets it; src/server.ts
+ * fills it from request.cf when it is missing.
+ */
+export const COUNTRY_HEADER = "cf-ipcountry";

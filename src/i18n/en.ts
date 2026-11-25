@@ -331,8 +331,21 @@ export const en: Dict = {
     },
   },
   rates: {
-    short: "≈ ${usd}",
-    long: "≈ ${usd} at today's National Bank rate",
+    short: "≈ {price}",
+    long: "≈ {price} at today's National Bank rate",
+  },
+  currency: {
+    label: "Currency",
+    som: "som",
+    names: {
+      KGS: "Kyrgyz som",
+      USD: "US dollar",
+      EUR: "Euro",
+      KZT: "Kazakhstani tenge",
+      RUB: "Russian ruble",
+      CNY: "Chinese yuan",
+    },
+    note: "Approximate, at the National Bank of the Kyrgyz Republic's rate. Paid in som.",
   },
   ram: {
     name: "Tourricon",

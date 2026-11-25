@@ -5,6 +5,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -20,6 +22,13 @@ import {
 } from "@/i18n";
 import { hasCabinetLang, setCabinetLang, useCabinetLang, useCabinetT } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
+import {
+  CURRENCIES,
+  CURRENCY_SIGNS,
+  pickCurrency,
+  useCurrency,
+  type Currency,
+} from "@/lib/currency";
 import { untypedSupabase } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
@@ -30,8 +39,10 @@ const LABELS: Record<SiteLang, { short: string; name: string }> = {
 };
 
 /**
- * The globe in the header: it shows the page's language (RU / EN / KG) and
- * opens the three languages. Each leads to the same page in that language,
+ * The globe in the header: it shows the page's language and currency
+ * («RU · сом», «EN · $») and opens the three languages and the six
+ * currencies (src/lib/currency.ts: a price in som gets «≈ 9 850 ₸» beside
+ * it; the pick is remembered in a cookie, the page does not reload). Each leads to the same page in that language,
  * with its query string and anchor. Every public page and the traveller's
  * cabinet exist in all of them; a page that does not (an unknown address)
  * leads to that language's home page. Not shown in the Russian-only parts of
@@ -97,6 +108,7 @@ export function LanguageSwitch({
   const inCabinet = hasCabinetLang(path);
   const lang = inCabinet ? cabinetLang : pageLang;
   const t = inCabinet ? cabinetT : pageT;
+  const currency = useCurrency();
 
   if (isRussianOnly(path) && !inCabinet) return null;
 
@@ -105,24 +117,52 @@ export function LanguageSwitch({
     if (user) void untypedSupabase.rpc("set_preferred_language", { p_lang: target });
   };
 
+  const sign = (c: Currency) => (c === "KGS" ? t.currency.som : CURRENCY_SIGNS[c]);
+  const label =
+    "px-2.5 pb-1 pt-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground";
+
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={`${t.nav.language}: ${LABELS[lang].name}`}
-        title={t.nav.language}
+        aria-label={
+          inCabinet
+            ? `${t.nav.language}: ${LABELS[lang].name}`
+            : `${t.nav.language}: ${LABELS[lang].name}. ${t.currency.label}: ${t.currency.names[currency]}`
+        }
+        title={inCabinet ? t.nav.language : `${t.nav.language} · ${t.currency.label}`}
+        data-testid="lang-currency"
         className={cn(
-          "inline-flex h-10 items-center gap-1.5 rounded-[12px] px-2.5 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
+          // Phones: no chevron and less air (below 360 px no globe either), so
+          // «RU · сом» leaves the logo in the middle.
+          "inline-flex h-10 items-center gap-1 rounded-[12px] px-2 text-[14px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 md:gap-1.5 md:px-2.5",
           inverted
             ? "text-primary-foreground hover:bg-primary-foreground/15 focus-visible:outline-primary-foreground data-[state=open]:bg-primary-foreground/15"
             : "text-foreground hover:bg-secondary focus-visible:outline-primary data-[state=open]:bg-secondary",
           className,
         )}
       >
-        <Globe className="h-[18px] w-[18px]" strokeWidth={1.75} />
-        <span>{LABELS[lang].short}</span>
-        <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+        <Globe
+          className={cn("h-[18px] w-[18px]", !inCabinet && "max-[359px]:hidden")}
+          strokeWidth={1.75}
+        />
+        <span className="whitespace-nowrap">
+          {LABELS[lang].short}
+          {inCabinet ? null : (
+            <span data-testid="currency-sign" data-currency={currency}>
+              <span className="opacity-60"> · </span>
+              {sign(currency)}
+            </span>
+          )}
+        </span>
+        <ChevronDown className={cn("h-3.5 w-3.5 opacity-70", !inCabinet && "max-md:hidden")} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44 rounded-[12px] p-1.5">
+      <DropdownMenuContent
+        align="end"
+        className={cn("rounded-[12px] p-1.5", inCabinet ? "w-44" : "w-72")}
+      >
+        {inCabinet ? null : (
+          <DropdownMenuLabel className={label}>{t.nav.language}</DropdownMenuLabel>
+        )}
         {SITE_LANGS.map((target) =>
           target === lang ? (
             <DropdownMenuItem
@@ -156,6 +196,34 @@ export function LanguageSwitch({
               </a>
             </DropdownMenuItem>
           ),
+        )}
+        {inCabinet ? null : (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className={label}>{t.currency.label}</DropdownMenuLabel>
+            {CURRENCIES.map((c) => (
+              <DropdownMenuItem
+                key={c}
+                role="menuitemradio"
+                aria-checked={c === currency}
+                data-testid={`currency-${c}`}
+                onSelect={() => pickCurrency(c)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-[15px]",
+                  c === currency ? "font-semibold text-primary" : "text-foreground",
+                )}
+              >
+                <span className="w-8 shrink-0 text-center text-[14px] font-semibold text-muted-foreground">
+                  {sign(c)}
+                </span>
+                <span className="min-w-0 flex-1">{t.currency.names[c]}</span>
+                {c === currency ? <Check className="h-4 w-4 shrink-0" /> : null}
+              </DropdownMenuItem>
+            ))}
+            <p className="px-2.5 pb-1.5 pt-1 text-[12px] leading-snug text-muted-foreground">
+              {t.currency.note}
+            </p>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
