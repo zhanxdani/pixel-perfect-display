@@ -92,7 +92,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.pick.outputs.list != ''
         with:
-          version: latest
+          # Pinned: a new CLI changed how deploys are confirmed (--yes) and targeted (--remote).
+          version: 3.4.0
 
       - name: Deploy
         if: steps.pick.outputs.list != ''
@@ -100,10 +101,13 @@ jobs:
           LIST: ${{ steps.pick.outputs.list }}
         run: |
           set -euo pipefail
+          supabase --version
           echo "### Выложены функции Supabase" >> "$GITHUB_STEP_SUMMARY"
           for fn in $LIST; do
             echo "→ $fn"
-            # verify_jwt and the rest come from supabase/config.toml.
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+            # verify_jwt and the rest come from supabase/config.toml. --yes: the
+            # CLI asks to confirm a deploy and, with no terminal to ask in,
+            # changes nothing; --remote replaces the deprecated --project-ref.
+            supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes
             echo "- \`$fn\`" >> "$GITHUB_STEP_SUMMARY"
           done
