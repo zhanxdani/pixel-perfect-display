@@ -36,7 +36,7 @@ bun run lint
 
 ## Функции Supabase
 
-- **Автодеплой:** push в `main`, который меняет `supabase/functions` или `supabase/config.toml`, выкладывает функции в проект Supabase: GitHub Actions, `.github/workflows/deploy-functions.yml` (`supabase functions deploy <имя> --project-ref uetrlqujkjnmpfklrlwm`; `verify_jwt` берётся из `supabase/config.toml`).
+- **Автодеплой:** push в `main`, который меняет `supabase/functions` или `supabase/config.toml`, выкладывает функции в проект Supabase: GitHub Actions, `.github/workflows/deploy-functions.yml` (`supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает).
   - Выкладываются только изменённые функции.
   - Изменился общий код `supabase/functions/_shared` — все функции, которые его используют.
   - Изменился `supabase/config.toml` — все функции.
