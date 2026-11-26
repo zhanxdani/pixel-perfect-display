@@ -21,6 +21,7 @@ import { isProfileComplete, isServiceEmail, useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
   bookingErrorMessage,
+  parseISODate,
   toISODate,
   tomorrow,
   useCreateBooking,
@@ -78,6 +79,7 @@ export function BookingSheet({
   const list = departures?.departures ?? [];
   const withDepartures = list.length > 0;
   const allowCustom = departures?.allow_custom_date ?? true;
+  const departureDays = list.map((d) => parseISODate(d.starts_on));
   // A departure's id or «Другая дата»; null — nothing chosen yet.
   const [choice, setChoice] = useState<string | null>(null);
   const chosen = list.find((d) => d.id === choice && d.status === "open") ?? null;
@@ -372,7 +374,9 @@ export function BookingSheet({
                     weekStartsOn={1}
                     selected={date}
                     defaultMonth={date ?? tomorrow()}
-                    disabled={{ before: tomorrow() }}
+                    // The days of the tour's departures are chosen above: the
+                    // database books such a date on the departure (seats counted).
+                    disabled={[{ before: tomorrow() }, ...departureDays]}
                     onSelect={(d) => {
                       setDate(d);
                       setDateOpen(false);
