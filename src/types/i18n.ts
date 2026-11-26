@@ -417,6 +417,9 @@ export type DbErrorCode =
   | "shop_rate_limited"
   | "shop_request_not_found"
   | "shop_request_transition"
+  | "shop_closed"
+  | "shop_sample"
+  | "shop_sample_slug"
   // «Стать продавцом» (docs/shop.md, «Режим магазина»).
   | "shop_seller_exists"
   | "shop_invalid_seller_name"

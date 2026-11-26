@@ -296,6 +296,10 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   shop_rate_limited: "Too many requests in a day. Please try again tomorrow.",
   shop_request_not_found: "Request not found.",
   shop_request_transition: "This request can no longer be cancelled. Write to the shop.",
+  shop_closed: "The traveller shop is closed for now.",
+  shop_sample: "This is a sample shop: it takes no requests.",
+  shop_sample_slug:
+    "Addresses starting with «demo-» belong to sample shops: choose another page address.",
   // «Стать продавцом» (docs/shop.md, «Режим магазина»).
   shop_seller_exists: "You already have a shop.",
   shop_invalid_seller_name: "Enter the name: up to 80 characters.",
@@ -472,6 +476,10 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   shop_rate_limited: "Бир күндө өтүнмө өтө көп. Эртең кайра аракет кылыңыз.",
   shop_request_not_found: "Өтүнмө табылган жок.",
   shop_request_transition: "Бул өтүнмөнү жокко чыгарууга болбойт. Дүкөнгө жазыңыз.",
+  shop_closed: "Саякатчылар дүкөнү убактылуу жабык.",
+  shop_sample: "Бул дүкөндүн үлгүсү — ал өтүнмө кабыл албайт.",
+  shop_sample_slug:
+    "«demo-» менен башталган дарек дүкөн үлгүлөрүнө гана берилет: башка дарек тандаңыз.",
   // «Стать продавцом» (docs/shop.md, «Режим магазина»).
   shop_seller_exists: "Сизде дүкөн бар.",
   shop_invalid_seller_name: "Аталышын жазыңыз: 80 белгиге чейин.",
