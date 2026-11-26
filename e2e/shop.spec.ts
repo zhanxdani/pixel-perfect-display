@@ -264,6 +264,9 @@ test("a thing's page; a guest fills the form, signs in and comes back to it; the
   const popup = page.waitForEvent("popup");
   await seller.getByTestId("shop-whatsapp").click();
   const chat = await popup;
+  // The new tab starts as about:blank: its address is read once it has left it
+  // (wa.me, or wherever wa.me sends it on).
+  await chat.waitForURL((url) => url.href !== "about:blank", { waitUntil: "commit" });
   expect(decodeURIComponent(chat.url())).toContain("Пишу с Tourricon про «Спальник −10°»");
   await chat.close();
   await expect

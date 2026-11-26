@@ -391,6 +391,11 @@ test("the tour's kind of trip comes from its title when its category says nothin
   page,
 }) => {
   const hike = "e5000000-0000-0000-0000-000000000001";
+  // Its categories come back exactly as they were: the seed has two («Горные туры»
+  // among them), and later specs (top-picks) rely on them.
+  const categories = sql(
+    `select coalesce(string_agg(category_id::text, ','), '') from public.tour_categories where tour_id = '${hike}'`,
+  );
   sql(`update public.tours set title = 'Джип-тур по ущелью Ала-Арча', duration_hours = 72 where id = '${hike}';
        delete from public.tour_categories where tour_id = '${hike}'`);
   try {
@@ -405,7 +410,8 @@ test("the tour's kind of trip comes from its title when its category says nothin
   } finally {
     sql(`update public.tours set title = 'Поход в ущелье Ала-Арча', duration_hours = 8 where id = '${hike}';
          insert into public.tour_categories (tour_id, category_id)
-         values ('${hike}', 'e3000000-0000-0000-0000-000000000001') on conflict do nothing`);
+         select '${hike}', unnest(string_to_array('${categories}', ','))::uuid
+         on conflict do nothing`);
   }
 });
 
