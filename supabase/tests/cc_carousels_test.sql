@@ -352,7 +352,8 @@ select pg_temp.check(
 select pg_temp.check(
   (select bool_and(
       (r ->> 'rating')::int >= 4 and char_length(r ->> 'text') >= 80
-      and (select array_agg(k order by k) from jsonb_object_keys(r) k) = array[
+      -- By bytes: a linguistic collation (en_US) puts «tourist_…» before «tour_…».
+      and (select array_agg(k order by k collate "C") from jsonb_object_keys(r) k) = array[
         'created_at', 'id', 'language', 'rating', 'text', 'tour_slug', 'tour_title', 'tourist_avatar_url',
         'tourist_name'])
    from cc_feed, jsonb_array_elements(f -> 'reviews') r),
