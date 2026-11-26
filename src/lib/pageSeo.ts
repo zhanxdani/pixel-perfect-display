@@ -80,6 +80,7 @@ export type StaticPage =
   | "tutorials"
   | "quiz"
   | "shop"
+  | "shopNoRent"
   | "shopSell"
   | "deleteAccount";
 

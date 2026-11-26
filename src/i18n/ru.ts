@@ -293,6 +293,12 @@ export const ru = {
         description:
           "Палатки, спальники, рюкзаки и ботинки напрокат и в продажу от магазинов Кыргызстана. Выберите вещь на даты поездки и оставьте заявку: оплата при получении.",
       },
+      /** The same page while rent is off on the whole site (docs/shop.md, «Прокат выключен»). */
+      shopNoRent: {
+        title: "Снаряжение для туристов от магазинов Кыргызстана — Tourricon",
+        description:
+          "Палатки, спальники, рюкзаки и ботинки от магазинов Кыргызстана. Выберите вещь и оставьте заявку: оплата при получении.",
+      },
       shopSell: {
         title: "Стать продавцом на Tourricon — прокат и магазин снаряжения",
         description:
@@ -836,6 +842,9 @@ export const ru = {
       ask: "🎒 Что взять в «{title}»?",
       ready:
         "Собрал список для «{title}»: {kind}, {night}, {season} — сейчас такой сезон. Галочки сохранятся в этом браузере.",
+      /** The tour has departures: the season of the nearest (HA-0023). */
+      readyDeparture:
+        "Собрал список для «{title}»: {kind}, {night}, {season} — сезон ближайшего выезда, {date}. Галочки сохранятся в этом браузере.",
       fromOrganizer: "От организатора",
       change: "Другой сезон или ночёвка",
     },
@@ -5607,6 +5616,8 @@ export const ru = {
         "Раздел скрыт от посетителей: его видит только команда. Открыть — «Обзор» в админке.",
     },
     subtitle: "Снаряжение напрокат и в продажу от магазинов Кыргызстана",
+    /** While rent is off on the whole site. */
+    subtitleNoRent: "Снаряжение от магазинов Кыргызстана",
     /** The «Новое» mark by the header link. */
     new: "Новое",
     searchLabel: "Поиск снаряжения",
@@ -5928,6 +5939,8 @@ export const ru = {
       sellerTitle: "{name}: снаряжение для туристов",
       sellerDescription:
         "{name}, {city}: снаряжение напрокат и в продажу. Цены, адрес и часы работы, заявка на Tourricon.",
+      sellerDescriptionNoRent:
+        "{name}, {city}: снаряжение для туристов. Цены, адрес и часы работы, заявка на Tourricon.",
     },
   },
   /**

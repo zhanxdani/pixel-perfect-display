@@ -2,19 +2,19 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { ShopGate } from "@/components/shop/ShopGate";
 import { ShopSellerPage } from "@/components/shop/ShopSellerPage";
-import { fetchShopOpen, fetchShopSeller, useShopSeller } from "@/lib/shop";
+import { fetchShopSwitches, fetchShopSeller, useShopSeller } from "@/lib/shop";
 import { shopSellerHead } from "@/lib/shopSeo";
 
 // A shop's page in «Всё для туристов» (docs/shop.md): read on the server for
 // search engines and link previews. A hidden or unknown shop: 404 (an admin still sees it).
 export const Route = createFileRoute("/shop/sellers/$slug")({
   loader: async ({ params }) => {
-    const [seller, shopOpen] = await Promise.all([
+    const [seller, switches] = await Promise.all([
       fetchShopSeller(params.slug, "ru").catch(() => undefined),
-      fetchShopOpen(),
+      fetchShopSwitches(),
     ]);
     if (seller === null) throw notFound();
-    return { seller, shopOpen };
+    return { seller, ...switches };
   },
   head: ({ loaderData, params }) => shopSellerHead("ru", params.slug, loaderData),
   component: Seller,
@@ -25,7 +25,7 @@ function Seller() {
   const { slug } = Route.useParams();
   const data = Route.useLoaderData();
   return (
-    <ShopGate open={data.shopOpen}>
+    <ShopGate open={data.shopOpen} flags={data.flags}>
       <ShopSellerPage slug={slug} initial={data.seller} />
     </ShopGate>
   );

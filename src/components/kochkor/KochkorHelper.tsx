@@ -8,6 +8,7 @@
  * until the person picks another; tours and links follow it.
  */
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { departureDate } from "@/lib/departures";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowUp, Check, Copy, RotateCcw, Share2, X } from "lucide-react";
@@ -110,6 +111,9 @@ type Action =
   | { t: "season"; id: PlaceId }
   /** «Вернуть русский» after the ram switched to the language of a typed question. */
   | { t: "lang"; lang: SiteLang };
+
+/** The tour without its departure: the season the person picks is their own. */
+const withoutDeparture = ({ departure: _departure, ...tour }: KochkorTour): KochkorTour => tour;
 
 type Chip = { label: string; action: Action };
 
@@ -428,7 +432,8 @@ export function KochkorHelper() {
       if (!tour) return [{ text: t.pack.ready, pack, chips: [backChip] }];
       return [
         {
-          text: t.tourPack.ready
+          text: (tour.departure ? t.tourPack.readyDeparture : t.tourPack.ready)
+            .replace("{date}", tour.departure ? departureDate(lang, tour.departure) : "")
             .replace("{title}", tour.title)
             .replace("{kind}", t.pack.kinds[pack.kind].toLowerCase())
             .replace("{night}", t.pack.nights[pack.night].toLowerCase())
@@ -436,7 +441,11 @@ export function KochkorHelper() {
           pack,
           chips: [
             // Another season or night: the kind stays, the organizer's items too.
-            { label: t.tourPack.change, action: { t: "pack", answers: [pack.kind], tour } },
+            // The season is the person's own then, not the departure's.
+            {
+              label: t.tourPack.change,
+              action: { t: "pack", answers: [pack.kind], tour: withoutDeparture(tour) },
+            },
             backChip,
           ],
         },

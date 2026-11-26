@@ -3,7 +3,7 @@ import { Backpack, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
-import { useShopOpen } from "@/lib/shop";
+import { LoaderSiteFlags, useShopOpen, type SiteFlags } from "@/lib/shop";
 import { isStaff } from "@/lib/staff";
 
 /**
@@ -13,11 +13,21 @@ import { isStaff } from "@/lib/staff";
  * `open` is the loader's answer (the page is drawn on the server); in the
  * browser the switch is read again, so a click in the panel shows at once.
  */
-export function ShopGate({ open: initial, children }: { open: boolean; children: ReactNode }) {
+export function ShopGate({
+  open: initial,
+  flags,
+  children,
+}: {
+  open: boolean;
+  /** The loader's switches: rent and the rest are known on the server too. */
+  flags?: Partial<SiteFlags>;
+  children: ReactNode;
+}) {
   const open = useShopOpen(initial);
   const { profile } = useAuth();
   const t = useT().shop.closed;
-  if (open) return <>{children}</>;
+  const page = <LoaderSiteFlags.Provider value={flags ?? {}}>{children}</LoaderSiteFlags.Provider>;
+  if (open) return page;
   if (isStaff(profile)) {
     return (
       <>
@@ -27,7 +37,7 @@ export function ShopGate({ open: initial, children }: { open: boolean; children:
             {t.staffNote}
           </p>
         </div>
-        {children}
+        {page}
       </>
     );
   }

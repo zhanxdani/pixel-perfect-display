@@ -1,7 +1,7 @@
 import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
 import { INDEX_DEMO_CONTENT, siteOrigin } from "@/lib/seo";
-import { fetchShopOpen, isSampleShop } from "@/lib/shop";
+import { fetchShopSwitches, isSampleShop } from "@/lib/shop";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -110,7 +110,7 @@ const KINDS: Record<Exclude<SitemapName, "pages" | "shop">, PageKind> = {
  * administrator keeps it hidden («Скрыть раздел»).
  */
 async function shopPages(): Promise<Page[]> {
-  if (!(await fetchShopOpen())) return [];
+  if (!(await fetchShopSwitches()).shopOpen) return [];
   const { data, error } = await untypedSupabase.rpc("shop_sitemap");
   if (error) throw error;
   const all = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
@@ -145,7 +145,7 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
 /** /sitemap.xml: the index of the sitemaps. */
 export async function buildSitemapIndex(): Promise<string> {
   const origin = siteOrigin();
-  const shopOpen = await fetchShopOpen();
+  const { shopOpen } = await fetchShopSwitches();
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

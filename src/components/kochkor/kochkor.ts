@@ -369,6 +369,20 @@ export function seasonNow(now: Date = new Date()): PackSeason {
   return "shoulder";
 }
 
+/**
+ * The departure a tour's list is for (health audit HA-0023): the nearest one
+ * open for booking, else the nearest. None — no departures, the season now.
+ */
+export function packDeparture(
+  departures: readonly { starts_on: string; status: string }[] | undefined,
+): string | null {
+  const list = departures ?? [];
+  return (list.find((d) => d.status === "open") ?? list[0])?.starts_on ?? null;
+}
+
+/** Noon in Bishkek on a yyyy-MM-dd day: its season whatever the browser's time zone. */
+export const bishkekNoon = (day: string) => new Date(`${day}T12:00:00+06:00`);
+
 export type TourForPack = {
   title: string;
   short_description?: string | null;

@@ -13,6 +13,7 @@ import {
   isSampleShop,
   SHOP_ON,
   type ShopItem,
+  type SiteFlags,
   type ShopItems,
   type ShopSearch,
   type ShopSellerPage,
@@ -58,14 +59,15 @@ const filtered = (s: ShopSearch) => !!(s.category || s.mode || s.city || s.q || 
 export function shopHead(
   lang: SiteLang,
   search: ShopSearch,
-  data: { items: ShopItems | null; shopOpen?: boolean } | undefined,
+  data: { items: ShopItems | null; shopOpen?: boolean; flags?: Partial<SiteFlags> } | undefined,
 ) {
   const robots: Robots = !listed(data) || filtered(search) ? "noindex,follow" : "index,follow";
   const items =
     robots === "index,follow"
       ? (data?.items?.items ?? []).filter((i) => !sampleHidden(i.seller_slug))
       : [];
-  return staticHead(lang, "shop", "/shop", {
+  // Rent off on the whole site: no «напрокат» in the title (health audit HA-0020).
+  return staticHead(lang, data?.flags?.shop_rent === false ? "shopNoRent" : "shop", "/shop", {
     robots,
     nodes: [
       itemList(
@@ -187,7 +189,11 @@ export function shopItemHead(
   };
 }
 
-export type ShopSellerLoaderData = { seller: ShopSellerPage | undefined; shopOpen?: boolean };
+export type ShopSellerLoaderData = {
+  seller: ShopSellerPage | undefined;
+  shopOpen?: boolean;
+  flags?: Partial<SiteFlags>;
+};
 
 /** «Перевал: снаряжение для туристов | Tourricon». */
 export function shopSellerHead(
@@ -215,7 +221,14 @@ export function shopSellerHead(
   return {
     meta: seo({
       title: branded(fill(d.shop.seo.sellerTitle, values)),
-      description: s.description || fill(d.shop.seo.sellerDescription, values).replace(/, :/g, ":"),
+      description:
+        s.description ||
+        fill(
+          data.flags?.shop_rent === false
+            ? d.shop.seo.sellerDescriptionNoRent
+            : d.shop.seo.sellerDescription,
+          values,
+        ).replace(/, :/g, ":"),
       path: localePath(lang, path),
       image: s.logo_url,
       imageAlt: s.name,

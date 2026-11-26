@@ -69,7 +69,7 @@ export function ShopPage({
           <div className="min-w-0">
             <h1 className="h1-display text-foreground">{t.title}</h1>
             <p className="mt-2 max-w-2xl text-[16px] text-muted-foreground md:text-[18px]">
-              {t.subtitle}
+              {flags.shop_rent ? t.subtitle : t.subtitleNoRent}
             </p>
           </div>
         </div>

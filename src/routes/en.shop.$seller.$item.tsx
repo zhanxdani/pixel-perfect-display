@@ -4,7 +4,7 @@ import { ShopGate } from "@/components/shop/ShopGate";
 import { ShopItemPage } from "@/components/shop/ShopItemPage";
 import {
   fetchShopItem,
-  fetchShopOpen,
+  fetchShopSwitches,
   parseShopSearch,
   useShopItem,
   type ShopMode,
@@ -20,12 +20,12 @@ export const Route = createFileRoute("/en/shop/$seller/$item")({
     return { ...(from ? { from } : {}), ...(mode ? { mode } : {}) };
   },
   loader: async ({ params }) => {
-    const [item, shopOpen] = await Promise.all([
+    const [item, switches] = await Promise.all([
       fetchShopItem(params.seller, params.item, "en").catch(() => undefined),
-      fetchShopOpen(),
+      fetchShopSwitches(),
     ]);
     if (item === null) throw notFound();
-    return { item, shopOpen };
+    return { item, ...switches };
   },
   head: ({ loaderData, params }) => shopItemHead("en", params, loaderData),
   component: Item,
@@ -37,7 +37,7 @@ function Item() {
   const { from, mode } = Route.useSearch();
   const data = Route.useLoaderData();
   return (
-    <ShopGate open={data.shopOpen}>
+    <ShopGate open={data.shopOpen} flags={data.flags}>
       <ShopItemPage seller={seller} slug={item} initial={data.item} mode={mode} from={from} />
     </ShopGate>
   );

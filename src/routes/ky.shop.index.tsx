@@ -4,7 +4,7 @@ import { ShopGate } from "@/components/shop/ShopGate";
 import {
   fetchShopHome,
   fetchShopItems,
-  fetchShopOpen,
+  fetchShopSwitches,
   parseShopSearch,
   type ShopSearch,
 } from "@/lib/shop";
@@ -16,13 +16,13 @@ export const Route = createFileRoute("/ky/shop/")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => parseShopSearch(s),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
-    const [home, items, shopOpen] = await Promise.all([
+    const [home, items, switches] = await Promise.all([
       fetchShopHome("ky").catch(() => null),
       fetchShopItems("ky", deps).catch(() => null),
       // Hidden by an administrator: visitors see «закрыт» (docs/shop.md, «Скрыть раздел»).
-      fetchShopOpen(),
+      fetchShopSwitches(),
     ]);
-    return { home, items, shopOpen };
+    return { home, items, ...switches };
   },
   head: ({ loaderData, match }) => shopHead("ky", match.search, loaderData),
   component: Shop,
@@ -32,7 +32,7 @@ function Shop() {
   const navigate = Route.useNavigate();
   const data = Route.useLoaderData();
   return (
-    <ShopGate open={data.shopOpen}>
+    <ShopGate open={data.shopOpen} flags={data.flags}>
       <ShopPage
         search={Route.useSearch()}
         initial={data}
