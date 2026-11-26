@@ -4,12 +4,12 @@
 
 ## Где что работает
 
-| Часть                | Где                                    | Откуда берётся                                         |
-| -------------------- | -------------------------------------- | ------------------------------------------------------ |
-| Сайт (SSR и статика) | Cloudflare Workers, воркер `tourricon` | сборка из ветки `main`                                 |
-| База, вход, файлы    | проект Supabase                        | миграции из `supabase/migrations`                      |
-| Edge-функции         | тот же проект Supabase                 | `supabase/functions`, настройки `supabase/config.toml` |
-| Письма               | Resend                                 | ключ в секретах функций                                |
+| Часть                | Где                                    | Откуда берётся                                                               |
+| -------------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
+| Сайт (SSR и статика) | Cloudflare Workers, воркер `tourricon` | сборка из ветки `main`                                                       |
+| База, вход, файлы    | проект Supabase                        | миграции из `supabase/migrations`                                            |
+| Edge-функции         | тот же проект Supabase                 | `supabase/functions`, настройки `supabase/config.toml`; автодеплой из `main` |
+| Письма               | Resend                                 | ключ в секретах функций                                                      |
 
 ## Локально
 
@@ -33,6 +33,22 @@ bun run lint
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
+
+## Функции Supabase
+
+- **Автодеплой:** push в `main`, который меняет `supabase/functions` или `supabase/config.toml`, выкладывает функции в проект Supabase: GitHub Actions, `.github/workflows/deploy-functions.yml` (`supabase functions deploy <имя> --project-ref uetrlqujkjnmpfklrlwm`; `verify_jwt` берётся из `supabase/config.toml`).
+  - Выкладываются только изменённые функции.
+  - Изменился общий код `supabase/functions/_shared` — все функции, которые его используют.
+  - Изменился `supabase/config.toml` — все функции.
+  - Ход и ошибки — GitHub → Actions → Deploy functions; список выложенных — в итоге запуска.
+- **Токен:** секрет репозитория `SUPABASE_ACCESS_TOKEN`. Один раз:
+  1. Supabase → аватар справа вверху → Account preferences → **Access Tokens** → Generate new token, имя `github-deploy`. Скопировать (показывается один раз).
+  2. GitHub → репозиторий → Settings → Secrets and variables → **Actions** → New repository secret: имя `SUPABASE_ACCESS_TOKEN`, значение — токен.
+  - Без токена запуск красный с сообщением «Нет секрета SUPABASE_ACCESS_TOKEN», функции не выкладываются.
+- **Вручную из GitHub:** Actions → Deploy functions → Run workflow → в поле «Функции» имена через пробел (`telegram-notify telegram-auth`) или `all`. Так выкладывается то, что поменялось до появления автодеплоя, и повторяется запуск после ошибки.
+- **С компьютера:** в папке проекта `npx supabase login`, затем `npx supabase functions deploy <имя> --project-ref uetrlqujkjnmpfklrlwm`.
+- Секреты функций (`TELEGRAM_*`, `RESEND_API_KEY` и т. д.) деплой не трогает: они живут в Supabase → Edge Functions → Secrets («Переменные» ниже). `all` выкладывает и функции, которые ещё не включены (например, `whatsapp-auth`): без своих секретов они отвечают `not_configured` и ничего не делают.
+- **Миграции** этот запуск не применяет: их по-прежнему применяют вручную («База» ниже).
 
 ## Режим обслуживания
 

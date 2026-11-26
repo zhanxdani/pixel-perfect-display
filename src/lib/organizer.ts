@@ -37,6 +37,8 @@ export type OrganizerTour = {
   /** Set when an admin hid the tour; only a new moderation can publish it again. */
   admin_hidden_reason: string | null;
   cover_url: string | null;
+  /** group | individual: departures are for group tours (docs/departures.md). */
+  format: string;
 };
 export type OrganizerReview =
   Database["public"]["Functions"]["organizer_reviews"]["Returns"][number];
@@ -138,6 +140,7 @@ export function useOrganizerTours(organizerId: string | undefined) {
           edited_after_review: t.edited_after_review,
           admin_hidden_reason: t.admin_hidden_reason ?? null,
           cover_url: media[0]?.url ?? null,
+          format: t.format,
         };
       });
     },

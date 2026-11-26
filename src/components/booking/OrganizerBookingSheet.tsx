@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { OrganizerGroup } from "@/lib/social";
+import { untypedSupabase } from "@/lib/tours";
 import {
   CalendarDays,
   Check,
@@ -143,6 +145,7 @@ function Details({
       </SheetHeader>
 
       <div className="flex flex-1 flex-col gap-6 p-6">
+        <DepartureNote bookingId={b.id} tourId={b.tour?.id ?? null} />
         <dl className="grid grid-cols-2 gap-4">
           <Fact icon={CalendarDays} label={o.date} value={formatBookingDate(b.desired_date)} />
           <Fact
@@ -382,5 +385,42 @@ function ActionButton({
       <Icon className="h-4 w-4" />
       {children}
     </button>
+  );
+}
+
+/**
+ * A booking on a departure (docs/departures.md): «Запись на выезд» and a link
+ * to the tour's departures. Read on its own so the list of bookings works on
+ * a database without the departures migration.
+ */
+function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: string | null }) {
+  const q = useQuery({
+    queryKey: ["bookings", "departure", bookingId],
+    queryFn: async () => {
+      const { data, error } = await untypedSupabase
+        .from("bookings")
+        .select("departure_id")
+        .eq("id", bookingId)
+        .maybeSingle();
+      return error
+        ? null
+        : ((data as { departure_id: string | null } | null)?.departure_id ?? null);
+    },
+  });
+  if (!q.data || !tourId) return null;
+  return (
+    <p
+      className="flex flex-wrap items-center gap-x-2 rounded-[12px] bg-secondary px-4 py-2.5 text-[14px] text-foreground"
+      data-testid="booking-departure"
+    >
+      <span className="font-semibold">{o.departure}</span>
+      <Link
+        to="/organizer/tours/$tourId/departures"
+        params={{ tourId }}
+        className="font-semibold text-primary hover:underline"
+      >
+        {o.departureLink}
+      </Link>
+    </p>
   );
 }

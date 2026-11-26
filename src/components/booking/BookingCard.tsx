@@ -15,6 +15,8 @@ import {
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
+import { departuresOnly, hasOpenDeparture, useTourDepartures } from "@/lib/departures";
+import { DepartureList } from "@/components/booking/DepartureList";
 import {
   canGoTogether,
   socialErrorMessage,
@@ -51,6 +53,14 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const [guestOpen, setGuestOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [tripOpen, setTripOpen] = useState(false);
+  // The departure chosen in «Ближайшие выезды» (docs/departures.md).
+  const [departureId, setDepartureId] = useState<string | null>(null);
+  const departures = useTourDepartures(tour.id, tour.format === "group").data;
+  // Only departures and none open now: nothing to book until the organizer adds one.
+  const noDates = departuresOnly(departures) && !hasOpenDeparture(departures);
+  const departureParam = useRouterState({
+    select: (s) => (s.location.search as Record<string, unknown>)["departure"],
+  });
   const socialOn = useSocialOn();
   const socialInstalled = useSocialInstalled(!loading && !user).data;
 
@@ -88,11 +98,31 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   };
   // What «Оставить заявку» does now, when it is offered at all.
   const book =
-    loading || (user && (!isTourist || !confirmed || openBooking.isPending || openBooking.data))
+    noDates ||
+    loading ||
+    (user && (!isTourist || !confirmed || openBooking.isPending || openBooking.data))
       ? null
       : user
-        ? () => setSheetOpen(true)
+        ? () => {
+            setDepartureId(null);
+            setSheetOpen(true);
+          }
         : () => setGuestOpen(true);
+  // A departure from the list: the form opens with it chosen.
+  const bookDeparture = book
+    ? (id: string) => {
+        if (!user) return setGuestOpen(true);
+        setDepartureId(id);
+        setSheetOpen(true);
+      }
+    : null;
+  // «Освободилось место» leads here with ?departure=<id>: the form opens with it.
+  useEffect(() => {
+    if (typeof departureParam !== "string" || !canBook || !departures || openBooking.data) return;
+    if (!departures.departures.some((d) => d.id === departureParam && d.status === "open")) return;
+    setDepartureId(departureParam);
+    setSheetOpen(true);
+  }, [departureParam, canBook, departures, openBooking.data]);
   const free = tour.price_kgs <= 0;
   const price = free
     ? dict.catalog.free
@@ -157,9 +187,18 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         <EsimSuggestion world={tour.world} compact />
       </div>
     );
+  } else if (noDates) {
+    action = (
+      <p
+        className="rounded-[12px] bg-secondary px-4 py-3 text-center text-[15px] font-semibold text-muted-foreground"
+        data-testid="no-departures"
+      >
+        {t.departures.none}
+      </p>
+    );
   } else {
     action = (
-      <button type="button" className={primaryButton} onClick={() => setSheetOpen(true)}>
+      <button type="button" className={primaryButton} onClick={() => book?.()}>
         {t.cta}
       </button>
     );
@@ -175,6 +214,22 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         <p className="text-[14px] text-muted-foreground">{t.perPerson}</p>
         {free ? null : <ApproxPrice som={tour.price_kgs} long className="block text-[14px]" />}
       </div>
+      {departures?.departures.length ? (
+        <DepartureList
+          tourId={tour.id}
+          data={departures}
+          onBook={bookDeparture}
+          onWait={
+            isOwnTour
+              ? null
+              : () => {
+                  if (user) return true;
+                  setGuestOpen(true);
+                  return false;
+                }
+          }
+        />
+      ) : null}
       {action}
       {/* «Написать в WhatsApp» (docs/whatsapp-button.md): not on one's own tour. */}
       {isOwnTour ? null : <TourWhatsAppButton tour={tour} />}
@@ -183,6 +238,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       {!loading &&
       !isOwnTour &&
       groupable &&
+      !departuresOnly(departures) &&
       (user ? socialOn && isTourist && confirmed : socialInstalled) ? (
         <div className="flex flex-col gap-2">
           <button
@@ -228,7 +284,13 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
 
       {canBook ? (
         <Suspense fallback={null}>
-          <BookingSheet tour={tour} open={sheetOpen} onOpenChange={setSheetOpen} />
+          <BookingSheet
+            tour={tour}
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            departures={departures}
+            departureId={departureId}
+          />
         </Suspense>
       ) : null}
 

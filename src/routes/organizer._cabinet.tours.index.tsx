@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  CalendarDays,
   Copy,
   Eye,
   EyeOff,
@@ -328,6 +329,18 @@ function TourCard({
             <Pencil className="h-4 w-4" />
             {t.edit}
           </Link>
+          {tour.format === "group" ? (
+            // Departures and seats (docs/departures.md).
+            <Link
+              to="/organizer/tours/$tourId/departures"
+              params={{ tourId: tour.id }}
+              className={`${actionClass} text-foreground hover:bg-secondary`}
+              data-testid="tour-departures"
+            >
+              <CalendarDays className="h-4 w-4" />
+              {t.departures}
+            </Link>
+          ) : null}
           {tour.status === "draft" || tour.status === "rejected" ? (
             <button
               type="button"

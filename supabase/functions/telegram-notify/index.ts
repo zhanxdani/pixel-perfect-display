@@ -69,6 +69,13 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
  * not applied) answers 404 — then the messages it has, as before.
  */
 const CLAIMS: Record<string, unknown>[] = [
+  {
+    p_limit: 20,
+    p_tour_edits: true,
+    p_whatsapp_login: true,
+    p_trip_reminders: true,
+    p_seat_free: true,
+  },
   { p_limit: 20, p_tour_edits: true, p_whatsapp_login: true, p_trip_reminders: true },
   { p_limit: 20, p_tour_edits: true, p_whatsapp_login: true },
   { p_limit: 20, p_tour_edits: true },
