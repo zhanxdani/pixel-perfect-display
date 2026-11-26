@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, SUPABASE_URL, open, signIn, sql, runNotify } from "./support/helpers";
 
 // A moderator edits an organizer's tour — everything but the price
 // (docs/moderators.md, «Правка тура модератором»): the tour stays published,
@@ -25,15 +25,6 @@ const telegramCalls = async () =>
   ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram;
 
 /** One run of telegram-notify, as a scheduler calls it. */
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-}
 
 test.describe.configure({ mode: "serial" });
 

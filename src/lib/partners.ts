@@ -5,6 +5,7 @@ import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { uploadSiteMedia } from "@/lib/livingHome";
 import { serverCached } from "@/lib/serverCache";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * Partners (docs/partners.md): the moving row of logos under the home hero,
@@ -317,12 +318,6 @@ function useInvalidatePartners() {
     void qc.invalidateQueries({ queryKey: partnersKey });
     void qc.invalidateQueries({ queryKey: ["partner"] });
   };
-}
-
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
 }
 
 /**

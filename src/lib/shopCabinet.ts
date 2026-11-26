@@ -17,6 +17,7 @@ import {
 } from "@/lib/shop";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * The shop mode of «Всё для туристов» (docs/shop.md, «Режим магазина»):
@@ -26,12 +27,6 @@ import { untypedSupabase } from "@/lib/tours";
  * profile and the numbers. Everything goes through database functions that
  * check whose shop it is (supabase/migrations/20261120100000_cc_shop_sellers.sql).
  */
-
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
 
 const keys = {
   state: (uid: string | null) => ["shop", "seller-state", uid] as const,

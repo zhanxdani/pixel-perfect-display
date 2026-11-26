@@ -5,6 +5,7 @@ import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { MediaFileError, uploadSiteMedia } from "@/lib/livingHome";
 import { loaderRead } from "@/lib/loaderRead";
 import { untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * The «О нас» page (docs/about.md): the texts, the team, the roadmap and
@@ -372,12 +373,6 @@ async function fetchRoadmap(onlyShown: boolean): Promise<AboutRoadmapRow[]> {
   const { data, error } = await q.order("sort_order");
   if (error) throw error;
   return (data ?? []) as AboutRoadmapRow[];
-}
-
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
 }
 
 /** about_promises() → {kept, total}; null when the read fails. */

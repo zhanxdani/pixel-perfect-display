@@ -234,7 +234,7 @@ canonical у всех вариантов — чистый `/tours` на язык
 
 **Память сервера (`src/lib/serverCache.ts`, `serverCached`)**
 
-- Что держит: общедоступные данные главной (заголовки Hero, `get_hero_data`, партнёры, `get_home_feed`, `get_featured`, `get_world_collections`) и каталога (`get_tour_cards`, регионы, категории). Ключ — данные и язык.
+- Что держит: общедоступные данные главной (заголовки Hero, `get_hero_data`, партнёры, `get_home_feed`, `get_featured`, `get_world_collections`), каталога (`get_tour_cards`, регионы, категории) и раздела «Магазин для туристов» (витрина `get_shop_home`, выключатели сайта `get_site_flags`). Ключ — данные и язык.
 - Для кого: одинаково для всех посетителей. Клиент Supabase на сервере анонимный.
 - Сроки:
   - **до 20 с** — данные отдаются как есть;

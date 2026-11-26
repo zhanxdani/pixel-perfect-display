@@ -284,3 +284,18 @@ export async function createDraftTour(
   await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=program$/);
   return page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
 }
+
+/**
+ * Runs telegram-notify once, as the cron does (its secret from the database),
+ * and returns what it sent. The one copy for every spec (health audit HA-0024).
+ */
+export async function runNotify(): Promise<{ sent: number; failed: number }> {
+  const secret = sql("select cron_secret from public.telegram_settings");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
+    method: "POST",
+    headers: { "x-cron-secret": secret, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as { sent: number; failed: number };
+}

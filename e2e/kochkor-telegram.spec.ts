@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, SUPABASE_URL, open, sql } from "./support/helpers";
+import { PASSWORD, open, sql, runNotify } from "./support/helpers";
 
 // The ram in Telegram (docs/kochkor-helper.md, «В Telegram»): «Заявка
 // подтверждена» carries the organizer's «Что взять с собой» and a button to
@@ -29,15 +29,6 @@ const toTraveller = async () =>
   (await telegramCalls()).filter((c) => c.method === "sendMessage" && c.chat_id === TRAVELLER.chat);
 
 /** One run of telegram-notify, as a scheduler calls it. */
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-}
 
 const packButton = (c: Call) =>
   (c.reply_markup?.inline_keyboard ?? []).flat().find((b) => b.text === "🎒 Что взять с собой");

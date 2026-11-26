@@ -6,6 +6,7 @@ import { errorText } from "@/lib/errors";
 import { uploadSiteMedia } from "@/lib/livingHome";
 import { isContinent, type Continent } from "@/lib/esimContinents";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * eSIM Travel (docs/extra.md): the catalogue on /esim, «Мои eSIM» and the
@@ -79,12 +80,6 @@ export type EsimInstallation = {
   matchingId: string;
   apn: string | null;
 };
-
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
 
 /* ---------------- Search params of /esim ---------------- */
 

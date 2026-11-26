@@ -6,6 +6,7 @@ import { loaderRead } from "@/lib/loaderRead";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { captureVideoFrame, MediaFileError, mp4Codec, uploadSiteMedia } from "@/lib/livingHome";
 import { untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * Видеоуроки «Как пользоваться Tourricon» (docs/tutorials.md): короткие
@@ -167,12 +168,6 @@ function useInvalidateTutorials() {
     void qc.invalidateQueries({ queryKey: adminTutorialsKey });
     void qc.invalidateQueries({ queryKey: tutorialsKey });
   };
-}
-
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
 }
 
 /**

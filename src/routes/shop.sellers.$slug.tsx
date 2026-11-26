@@ -8,10 +8,10 @@ import { shopSellerHead } from "@/lib/shopSeo";
 // A shop's page in «Всё для туристов» (docs/shop.md): read on the server for
 // search engines and link previews. A hidden or unknown shop: 404 (an admin still sees it).
 export const Route = createFileRoute("/shop/sellers/$slug")({
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     const [seller, switches] = await Promise.all([
       fetchShopSeller(params.slug, "ru").catch(() => undefined),
-      fetchShopSwitches(),
+      fetchShopSwitches(context.queryClient),
     ]);
     if (seller === null) throw notFound();
     return { seller, ...switches };

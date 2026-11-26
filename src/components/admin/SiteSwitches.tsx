@@ -3,7 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import ru from "@/i18n/ru";
 import { errorText } from "@/lib/errors";
-import { SHOP_ON, useSetSiteFlag, useSiteFlags, type SiteFlagKey } from "@/lib/shop";
+import { SHOP_ON } from "@/lib/shop";
+import { useSetSiteFlag, useSiteFlags, type SiteFlagKey } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.overview.switches;

@@ -1,5 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, formatDate, formatNumberIn, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -7,6 +6,9 @@ import { useAuth } from "@/lib/auth";
 import { SITE_MEDIA_BUCKET } from "@/lib/hero";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
+import { serverCached } from "@/lib/serverCache";
+import { loadSiteFlags, useSiteFlagsQuery, type SiteFlags } from "@/lib/siteFlags";
 
 /*
  * «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner
@@ -167,12 +169,6 @@ export function parseShopSearch(s: Record<string, unknown>): ShopSearch {
   return out;
 }
 
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
-
 /* ---------------- Public reads ---------------- */
 
 export const SHOP_PAGE_SIZE = 24;
@@ -230,6 +226,27 @@ const keys = {
 };
 
 const STALE = 60_000;
+
+/**
+ * For the loader of /shop (health audit HA-0022). The showcase — kinds, shops,
+ * cities — is the same for every visitor and does not depend on the filters:
+ * on the server through its short memory (src/lib/serverCache.ts), in the
+ * browser from the query cache, so a click on a filter does not read it again.
+ */
+export function loadShopHome(queryClient: QueryClient, lang: SiteLang) {
+  return queryClient.ensureQueryData({
+    queryKey: keys.home(lang),
+    queryFn: () => serverCached(`shop-home:${lang}`, () => fetchShopHome(lang)),
+  });
+}
+
+/** The list for the filters in the address; a filter seen before comes from the cache. */
+export function loadShopItems(queryClient: QueryClient, lang: SiteLang, search: ShopSearch) {
+  return queryClient.ensureQueryData({
+    queryKey: keys.items(lang, search, SHOP_PAGE_SIZE),
+    queryFn: () => fetchShopItems(lang, search, SHOP_PAGE_SIZE),
+  });
+}
 
 /** `initial` from a loader (null: it failed, read now). */
 export function useShopHome(lang: SiteLang, initial?: ShopHome | null) {
@@ -672,50 +689,15 @@ export function useStaffShopCounts(enabled: boolean) {
   });
 }
 
-/* ---------------- The site's switches ---------------- */
-
-/**
- * Yes/no switches of the site everyone reads (get_site_flags): rent in
- * «Магазин для туристов», the footer's «Инвесторам» link, the whole section
- * for visitors (docs/shop.md, «Скрыть раздел») and the footer's «Дирижёр …
- * и оркестр AI-Agents» (docs/agents-demo.md, «Выключатель»).
- */
-export type SiteFlags = {
-  shop_rent: boolean;
-  investors_link: boolean;
-  shop: boolean;
-  agents_credit: boolean;
-};
-const FLAGS_ON: SiteFlags = {
-  shop_rent: true,
-  investors_link: true,
-  shop: true,
-  agents_credit: true,
-};
-export type SiteFlagKey = "shop" | "agents_credit";
-
-/** The switches as the database has them; a database without them: none. */
-const readSiteFlags = (): Promise<Partial<SiteFlags>> =>
-  rpc<Partial<SiteFlags>>("get_site_flags").catch(() => ({}));
-
-function useSiteFlagsQuery() {
-  return useQuery({ queryKey: ["site-flags"], staleTime: STALE, queryFn: readSiteFlags });
-}
-
-/**
- * Everything is on until the answer comes (inside the section: the loader's
- * switches until then), and on a database without the switches.
- */
-export function useSiteFlags(): SiteFlags {
-  const fromLoader = useContext(LoaderSiteFlags);
-  return { ...FLAGS_ON, ...(useSiteFlagsQuery().data ?? fromLoader) };
-}
+/* ---------------- The section's switches ---------------- */
+// The switches of the whole site live in ./siteFlags.ts; here is what the
+// section «Всё для туристов» makes of them.
 
 /** What a loader of the section knows of the switches (one read of get_site_flags). */
 export type ShopSwitches = {
   /** «Всё для туристов» open to visitors: SHOP_ON and the «shop» switch. */
   shopOpen: boolean;
-  /** Every switch, for the page drawn on the server (ShopGate puts them in «site-flags»). */
+  /** Every switch, for the page drawn on the server (ShopGate hands them to the pages). */
   flags: Partial<SiteFlags>;
 };
 
@@ -724,17 +706,10 @@ export type ShopSwitches = {
  * knows whether the section is hidden and whether rent is on (health audit
  * HA-0020: rent was known only after the browser asked again).
  */
-export async function fetchShopSwitches(): Promise<ShopSwitches> {
-  const flags = await readSiteFlags();
+export async function fetchShopSwitches(queryClient?: QueryClient): Promise<ShopSwitches> {
+  const flags = await loadSiteFlags(queryClient);
   return { shopOpen: SHOP_ON && flags.shop !== false, flags };
 }
-
-/**
- * The loader's switches for the pages of the section (ShopGate provides them):
- * used until the browser has read them again, so the server and the browser
- * draw the same page — rent off included.
- */
-export const LoaderSiteFlags = createContext<Partial<SiteFlags>>({});
 
 /**
  * «Всё для туристов» open to visitors. `initial` is the loader's answer, used
@@ -743,16 +718,6 @@ export const LoaderSiteFlags = createContext<Partial<SiteFlags>>({});
 export function useShopOpen(initial = true): boolean {
   const shop = useSiteFlagsQuery().data?.shop;
   return SHOP_ON && (shop ?? initial);
-}
-
-/** The section or the credit on or off (administrators). */
-export function useSetSiteFlag() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (v: { key: SiteFlagKey; on: boolean }) =>
-      rpc<boolean>("admin_set_site_flag", { p_key: v.key, p_on: v.on }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["site-flags"] }),
-  });
 }
 
 /** Rent on or off: for a thing, for a shop (with its id) or for the whole site. */
@@ -766,15 +731,6 @@ export function useSetShopRent() {
       void qc.invalidateQueries({ queryKey: keys.admin });
       void qc.invalidateQueries({ queryKey: ["shop"] });
     },
-  });
-}
-
-/** The footer's «Инвесторам» link: shown or hidden (administrators). */
-export function useSetInvestorsLink() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (on: boolean) => rpc<boolean>("admin_set_investors_link", { p_on: on }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["site-flags"] }),
   });
 }
 

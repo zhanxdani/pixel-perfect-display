@@ -20,7 +20,7 @@ import {
 } from "@/lib/about";
 import { errorText } from "@/lib/errors";
 import { MediaFileError } from "@/lib/livingHome";
-import { useSetInvestorsLink, useSiteFlags } from "@/lib/shop";
+import { useSetInvestorsLink, useSiteFlags } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.about.investors;

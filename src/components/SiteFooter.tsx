@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
-import { SHOP_ON, useSiteFlags, type SiteFlags } from "@/lib/shop";
+import { SHOP_ON } from "@/lib/shop";
+import { useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.

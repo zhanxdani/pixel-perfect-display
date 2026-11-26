@@ -3,7 +3,8 @@ import { Backpack, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
-import { LoaderSiteFlags, useShopOpen, type SiteFlags } from "@/lib/shop";
+import { useShopOpen } from "@/lib/shop";
+import { LoaderSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { isStaff } from "@/lib/staff";
 
 /**

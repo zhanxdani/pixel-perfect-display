@@ -54,9 +54,9 @@ import {
   SHOP_REPLY_MAX,
   ShopFileError,
   uploadShopPhoto,
-  useSiteFlags,
   type ShopRequestStatus,
 } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 import {
   sellerProfilePayload,
   useMyShopState,

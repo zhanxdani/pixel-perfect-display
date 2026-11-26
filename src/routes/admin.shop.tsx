@@ -56,7 +56,6 @@ import {
   useSaveShopItem,
   useSaveShopSeller,
   useSetShopRent,
-  useSiteFlags,
   type AdminShopCategory,
   type AdminShopItem,
   type AdminShopOverview,
@@ -65,6 +64,7 @@ import {
   type ShopReportStatus,
   type ShopRequestStatus,
 } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
 /*

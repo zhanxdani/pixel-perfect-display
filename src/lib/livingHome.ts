@@ -32,6 +32,7 @@ import type {
   HeroMediaKind,
   LiveFeed,
 } from "@/types/living";
+import { rpc } from "@/lib/rpc";
 
 /*
  * The living home page (docs/living-home.md): get_hero_data with live updates,
@@ -49,12 +50,6 @@ export const MEDIA_LIMITS = {
   videoMaxBytes: 15 * 1024 * 1024,
   videoMaxSeconds: 20,
 };
-
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
 
 /* ---------------- Public reads ---------------- */
 

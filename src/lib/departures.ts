@@ -12,6 +12,7 @@ import { formatDate, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { kickNotifications, parseISODate, toISODate } from "@/lib/booking";
 import { untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /** A departure on the tour page. */
 export type TourDeparture = {
@@ -181,16 +182,10 @@ function useOrganizerMutation<V, R>(tourId: string, run: (v: V) => Promise<R>) {
   });
 }
 
-async function call<R>(fn: string, args: Record<string, unknown>): Promise<R> {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as R;
-}
-
 /** Adds dates (one or a series); dates already there are skipped. Returns how many were added. */
 export const useAddDepartures = (tourId: string) =>
   useOrganizerMutation(tourId, (v: { dates: string[]; seats: number }) =>
-    call<number>("organizer_add_departures", {
+    rpc<number>("organizer_add_departures", {
       p_tour_id: tourId,
       p_dates: v.dates,
       p_seats: v.seats,
@@ -199,7 +194,7 @@ export const useAddDepartures = (tourId: string) =>
 
 export const useUpdateDeparture = (tourId: string) =>
   useOrganizerMutation(tourId, (v: { id: string; seats?: number; status?: "open" | "closed" }) =>
-    call<null>("organizer_update_departure", {
+    rpc<null>("organizer_update_departure", {
       p_departure_id: v.id,
       p_seats: v.seats ?? null,
       p_status: v.status ?? null,
@@ -209,7 +204,7 @@ export const useUpdateDeparture = (tourId: string) =>
 /** Cancels a departure: its bookings are cancelled with the reason. Returns how many. */
 export const useCancelDeparture = (tourId: string) =>
   useOrganizerMutation(tourId, async (v: { id: string; reason: string | null }) => {
-    const n = await call<number>("organizer_cancel_departure", {
+    const n = await rpc<number>("organizer_cancel_departure", {
       p_departure_id: v.id,
       p_reason: v.reason,
     });
@@ -219,7 +214,7 @@ export const useCancelDeparture = (tourId: string) =>
 
 export const useSetAllowCustomDate = (tourId: string) =>
   useOrganizerMutation(tourId, (allow: boolean) =>
-    call<boolean>("set_tour_allow_custom_date", { p_tour_id: tourId, p_allow: allow }),
+    rpc<boolean>("set_tour_allow_custom_date", { p_tour_id: tourId, p_allow: allow }),
   );
 
 /* ---------------- dates ---------------- */
