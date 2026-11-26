@@ -36,11 +36,10 @@ bun run lint
 
 ## Функции Supabase
 
-- **Автодеплой:** push в `main`, который меняет `supabase/functions` или `supabase/config.toml`, выкладывает функции в проект Supabase: GitHub Actions, `.github/workflows/deploy-functions.yml` (`supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает).
-  - Выкладываются только изменённые функции.
-  - Изменился общий код `supabase/functions/_shared` — все функции, которые его используют.
-  - Изменился `supabase/config.toml` — все функции.
-  - Ход и ошибки — GitHub → Actions → Deploy functions; список выложенных — в итоге запуска.
+- **Автодеплой:** push в `main`, который меняет `supabase/functions`, `supabase/config.toml` или сам `.github/workflows/deploy-functions.yml`, выкладывает функции в проект Supabase через GitHub Actions. Команда — `supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает.
+  - Выкладываются **все** функции, а не только изменённые: после зелёного запуска на сервере то же, что в `main`, даже если прошлый запуск упал или не запустился. Это около минуты. Раньше выкладывались только функции, изменённые этим push, и упавший запуск никто не повторял (аудит HA-0013: после слияния #174 `telegram-notify` осталась старой, пока её не выложили вручную).
+  - Токен Supabase получают только шаги, которые выкладывают функции.
+  - Ход и ошибки — GitHub → Actions → Deploy functions; список выложенных — в итоге запуска. Красный запуск — повод запустить «Run workflow» с `all` или дождаться следующего push с функциями.
 - **Токен:** секрет репозитория `SUPABASE_ACCESS_TOKEN`. Один раз:
   1. Supabase → аватар справа вверху → Account preferences → **Access Tokens** → Generate new token, имя `github-deploy`. Скопировать (показывается один раз).
   2. GitHub → репозиторий → Settings → Secrets and variables → **Actions** → New repository secret: имя `SUPABASE_ACCESS_TOKEN`, значение — токен.
