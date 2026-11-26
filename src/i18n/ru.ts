@@ -4711,6 +4711,7 @@ export const ru = {
         partner_request: "Заявки партнёров",
         about: "Страница «О нас»",
         tutorial: "Видеоуроки",
+        site: "Выключатели сайта",
       },
       /** Objects of contest actions (the filter matches them through the «contest» group). */
       entities: {
@@ -4726,9 +4727,11 @@ export const ru = {
         tour_collection: "Подборка",
         travel_activity: "Активность",
         world_city: "Город",
+        site_flag: "Выключатель сайта",
       },
       actions: {
         "tour.publish": "Тур опубликован",
+        "site.flag": "Выключатель сайта изменён",
         "tour.reject": "Тур отклонён",
         "tour.hide": "Тур скрыт",
         "tour.show": "Тур показан",
@@ -5884,6 +5887,8 @@ export const ru = {
       rate_limited: "Слишком много заявок за день. Попробуйте завтра.",
       not_found: "Заявка не найдена.",
       transition: "Эту заявку уже нельзя отменить. Напишите в магазин.",
+      shop_closed: "Магазин для туристов временно закрыт.",
+      sample_shop: "Это пример магазина — он заявок не принимает.",
       // «Стать продавцом» (submit_shop_seller_application).
       invalid_data: "Заполните анкету.",
       seller_exists: "У вас уже есть магазин.",

@@ -176,10 +176,12 @@ select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_appli
   (select id from ids where name = 'app1')), 'moderator_only'), '1) … and does not approve them');
 select pg_temp.check(public.staff_shop_counts() = '{"requests": 0, "applications": 0, "items": 0, "reports": 0}'::jsonb,
   '1) a traveller gets no counts');
--- Uploads: own folder, a document type.
-insert into storage.objects (bucket_id, name, owner, metadata)
-values ('shop-documents', pg_temp.doc(5, 2, 'png'), pg_temp.u(5), '{"mimetype": "image/png", "size": 100}');
-select pg_temp.check(true, '1) a person uploads a document to their own folder');
+-- Uploads: nobody since the form is closed (20261126230000_cc_shop_closed_rules.sql,
+-- health audit HA-0016) — not even into one's own folder, of a document type.
+select pg_temp.check(pg_temp.fails(format(
+  'insert into storage.objects (bucket_id, name, owner, metadata) values (%L, %L, %L, %L)',
+  'shop-documents', pg_temp.doc(5, 2, 'png'), pg_temp.u(5), '{"mimetype": "image/png", "size": 100}'), '42501'),
+  '1) nobody uploads a document any more, not even to their own folder');
 select pg_temp.check(pg_temp.fails(format(
   'insert into storage.objects (bucket_id, name, owner) values (%L, %L, %L)',
   'shop-documents', pg_temp.doc(3, 20), pg_temp.u(5)), '42501'), '1) not into someone else''s folder');
@@ -190,10 +192,11 @@ select pg_temp.check(pg_temp.fails(format(
 select pg_temp.check(pg_temp.fails(format(
   'insert into storage.objects (bucket_id, name, owner) values (%L, %L, %L)',
   'shop-documents', pg_temp.doc(5, 4, 'docx'), pg_temp.u(5)), '42501'), '1) not a Word file');
-delete from storage.objects where bucket_id = 'shop-documents' and name = pg_temp.doc(5, 2, 'png');
+-- A document uploaded before, which no application carries: its owner deletes it.
+delete from storage.objects where bucket_id = 'shop-documents' and name = pg_temp.doc(5, 1);
 select pg_temp.owner();
 select pg_temp.check(
-  not exists (select 1 from storage.objects where bucket_id = 'shop-documents' and name = pg_temp.doc(5, 2, 'png')),
+  not exists (select 1 from storage.objects where bucket_id = 'shop-documents' and name = pg_temp.doc(5, 1)),
   '1) a document no application carries is deleted by its owner');
 
 -- ---------- the staff: a moderator without admin rights ----------

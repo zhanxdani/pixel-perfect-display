@@ -3412,6 +3412,8 @@ export const en: Dict = {
       rate_limited: "Too many requests in a day. Please try again tomorrow.",
       not_found: "Request not found.",
       transition: "This request can no longer be cancelled. Write to the shop.",
+      shop_closed: "The traveller shop is closed for now.",
+      sample_shop: "This is a sample shop: it takes no requests.",
       invalid_data: "Fill in the form.",
       seller_exists: "You already have a shop.",
       application_open: "Your application is already being reviewed.",

@@ -765,9 +765,9 @@ test("a sample shop (slug demo-…): «Пример» on the card and the pages,
   request,
 }) => {
   sql(`
-    insert into public.shop_sellers (id, slug, name, kind, city, description_ru, is_active, sort_order) values
+    insert into public.shop_sellers (id, slug, name, kind, city, description_ru, is_active, is_sample, sort_order) values
       ('${SAMPLE_SHOP}', 'demo-jailoo', 'Джайлоо', 'rental', 'Нарын', 'Пример магазина. Прокат снаряжения.',
-        true, 1000);
+        true, true, 1000);
     insert into public.shop_items (id, seller_id, category_id, slug, title_ru, description_ru, photos,
       rent_price_day, rent_deposit, is_active, sort_order) values
       ('${SAMPLE_ITEM}', '${SAMPLE_SHOP}', ${category("tents")}, 'palatka-2', 'Палатка двухместная',
