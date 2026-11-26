@@ -173,7 +173,7 @@ test("a full departure: «Мест нет» and the waitlist; «Другая д�
   // …and its calendar does not offer the day of the departure: that day is the
   // departure, full (HA-0015; the database books it on the departure too).
   await dialog.getByText("Другая дата").click();
-  await dialog.getByRole("button", { name: "Выберите дату" }).click();
+  await dialog.getByRole("button", { name: "Желаемая дата" }).click();
   const cell = page.locator(`[data-day="${D10}"]`);
   await expect(async () => {
     if ((await cell.count()) === 0) await page.getByRole("button", { name: /next/i }).click();
