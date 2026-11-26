@@ -4,14 +4,12 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_home_speed_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not. The
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it. The
 -- destinations checks expect no other public tours (a clean database).
 
 begin;
-
-\ir ../migrations/20261105090000_cc_home_speed.sql
-\ir ../migrations/20261105090000_cc_home_speed.sql
 
 create function pg_temp.act_as_anon() returns void language plpgsql as $$
 begin

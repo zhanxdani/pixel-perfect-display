@@ -7,7 +7,7 @@
 | Что       | Где                                                                                                   |
 | --------- | ----------------------------------------------------------------------------------------------------- |
 | Миграция  | `supabase/migrations/20261104160000_cc_top_picks.sql`                                                 |
-| SQL-тесты | `supabase/tests/cc_top_picks_test.sql` (30 проверок)                                                  |
+| SQL-тесты | `supabase/tests/cc_top_picks_test.sql` (31 проверка)                                                  |
 | Сайт      | `src/lib/featured.ts` — `useFeatured()`, `loadFeatured()`, `countTour()`                              |
 | Админка   | `src/routes/admin.featured.tsx`, `src/components/admin/TopPickButton.tsx`, `src/lib/featuredAdmin.ts` |
 | E2E       | `e2e/top-picks.spec.ts`, `e2e/likes.spec.ts` (👍 и «Популярное»)                                      |

@@ -3,13 +3,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_tour_departures_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261126100000_cc_tour_departures.sql
-\ir ../migrations/20261126100000_cc_tour_departures.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin

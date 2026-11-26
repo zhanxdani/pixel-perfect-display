@@ -29,6 +29,10 @@ done < <(node e2e/support/migrations.mjs "$PWD")
 echo "  ${n} migrations applied"
 
 if [ "$#" -gt 0 ]; then TESTS=("$@"); else TESTS=(supabase/tests/*_test.sql); fi
+# A test that applies an older migration again would check what a later one
+# replaced (health audit HA-0007).
+echo "→ no test applies a replaced migration again"
+node scripts/sql-tests-guard.mjs "${TESTS[@]}" || exit 1
 echo "→ ${#TESTS[@]} tests"
 failed=0
 for t in "${TESTS[@]}"; do

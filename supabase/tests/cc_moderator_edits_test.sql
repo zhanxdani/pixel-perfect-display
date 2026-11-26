@@ -4,23 +4,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_moderator_edits_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261105180000_cc_moderator_edits.sql
-\ir ../migrations/20261105180000_cc_moderator_edits.sql
-
--- A database that already has 20261106090000_cc_whatsapp_message_login.sql:
--- its three-argument telegram_notifications_claim() would stand next to the
--- one this migration brings back, and a call could not choose between them.
--- These checks are about this migration's version.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean);
--- …and 20261118120000_cc_telegram_trip_reminder.sql's four-argument one.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean);
--- …and 20261126100000_cc_tour_departures.sql's five-argument one.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean);
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
@@ -93,7 +81,8 @@ insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) value
   (pg_temp.u(4), 'edit-organizer@test.kg', '{"name": "Гид"}', now()),
   (pg_temp.u(5), 'edit-other@test.kg', '{"name": "Другой гид"}', now());
 update public.profiles set is_admin = true where id = pg_temp.u(1);
-update public.profiles set is_moderator = true where id = pg_temp.u(2);
+-- The right to edit tours (20261116090000_cc_moderator_tour_edit_right.sql).
+update public.profiles set is_moderator = true, can_edit_tours = true where id = pg_temp.u(2);
 update public.profiles set preferred_language = 'ky' where id = pg_temp.u(4);
 insert into public.organizer_profiles (id, user_id, display_name) values
   ('ad300000-0000-0000-0000-000000000004', pg_temp.u(4), 'Гид правок'),
@@ -313,8 +302,8 @@ select pg_temp.check(
   '4) the new one takes them');
 select pg_temp.act_as_system();
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean)', 'execute')
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_data_check(jsonb, uuid[], boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_data_write(uuid, jsonb, boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_snapshot(uuid)', 'execute'),

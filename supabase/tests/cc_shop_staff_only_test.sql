@@ -5,14 +5,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_shop_staff_only_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …».
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261121100000_cc_shop_staff_only.sql
-\ir ../migrations/20261121100000_cc_shop_staff_only.sql
-\ir ../migrations/20261121120000_cc_shop_rent_where.sql
-\ir ../migrations/20261121120000_cc_shop_rent_where.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -103,8 +100,10 @@ select pg_temp.check((select user_id from public.shop_sellers where name = 'Ай
 -- 2) The flags
 -- ====================================================================
 select pg_temp.act_as(null, 'anon');
-select pg_temp.check(public.get_site_flags() = '{"shop_rent": true, "investors_link": true}'::jsonb,
-  '2) a guest reads the flags: both on');
+-- «shop» and «agents_credit» came with 20261121180000_cc_site_switches.sql.
+select pg_temp.check(public.get_site_flags()
+    = '{"shop_rent": true, "investors_link": true, "shop": true, "agents_credit": true}'::jsonb,
+  '2) a guest reads the flags: all on');
 select pg_temp.check(pg_temp.fails($q$ select 1 from public.site_flags $q$, '42501'), '2) the table is closed');
 select pg_temp.check(pg_temp.fails($q$ select public.admin_set_investors_link(false) $q$, '42501'),
   '2) a guest cannot hide the investors link');

@@ -4,8 +4,9 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_world_tours_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
 
@@ -67,9 +68,13 @@ insert into public.categories (name_ru, name_en, slug, sort_order, is_active)
 select 'Вокруг света', 'Around the world', 'type-agencies', 130, true
 where not exists (select 1 from public.categories where slug = 'type-agencies');
 
-\ir ../migrations/20261104200000_cc_world_tours.sql
-\ir ../migrations/20261104200000_cc_world_tours.sql
-
+-- The staff's collections on the home page. Next to them it has one for each
+-- country with tours, «country-…» (20261114170000_cc_world_country_collections.sql,
+-- tested there).
+create function pg_temp.staff_collections(_lang text) returns jsonb language sql stable as $$
+  select coalesce(jsonb_agg(x order by n), '[]'::jsonb)
+  from jsonb_array_elements(public.get_world_collections(_lang)) with ordinality e(x, n)
+  where x ->> 'id' not like 'country-%' $$;
 create function pg_temp.world() returns uuid language sql stable as $$
   select id from public.categories where slug = 'type-agencies'
 $$;
@@ -320,25 +325,25 @@ select pg_temp.check_error(format('select public.staff_save_collection(%L)', '{"
 
 select pg_temp.act_as_anon();
 select pg_temp.check(
-  (select jsonb_agg(x ->> 'name') from jsonb_array_elements(public.get_world_collections('ru')) x)
+  (select jsonb_agg(x ->> 'name') from jsonb_array_elements(pg_temp.staff_collections('ru')) x)
     = '["Турция с перелётом"]'::jsonb
-    and (public.get_world_collections('ky') -> 0 ->> 'name') = 'Түркия учуу менен'
-    and (public.get_world_collections('ru') -> 0 ->> 'tours_count')::int = 1
-    and (public.get_world_collections('ru') -> 0 ->> 'cover_url') like '%/a.webp'
-    and (public.get_world_collections('ru') -> 0 ->> 'category_id')::uuid = pg_temp.world(),
+    and (pg_temp.staff_collections('ky') -> 0 ->> 'name') = 'Түркия учуу менен'
+    and (pg_temp.staff_collections('ru') -> 0 ->> 'tours_count')::int = 1
+    and (pg_temp.staff_collections('ru') -> 0 ->> 'cover_url') like '%/a.webp'
+    and (pg_temp.staff_collections('ru') -> 0 ->> 'category_id')::uuid = pg_temp.world(),
   '6) the home page gets only collections with tours, its count and a cover');
 
 select pg_temp.act_as_system();
 update public.tours set meal_plan = 'uai' where id = pg_temp.id('trip');
 select pg_temp.act_as_anon();
-select pg_temp.check(jsonb_array_length(public.get_world_collections('ru')) = 2,
+select pg_temp.check(jsonb_array_length(pg_temp.staff_collections('ru')) = 2,
   '6) «всё включено» counts ultra all inclusive; a continent rule');
 select pg_temp.act_as(pg_temp.u(2));
 select public.staff_save_collection(jsonb_build_object('id', pg_temp.id('turkey'), 'name_ru', 'Турция',
   'countries', jsonb_build_array('TR'), 'is_active', false));
 select pg_temp.act_as_anon();
 select pg_temp.check(
-  (select count(*) from jsonb_array_elements(public.get_world_collections('ru')) x where x ->> 'name' = 'Турция') = 0,
+  (select count(*) from jsonb_array_elements(pg_temp.staff_collections('ru')) x where x ->> 'name' = 'Турция') = 0,
   '6) a switched-off collection is not shown');
 select pg_temp.act_as(pg_temp.u(2));
 select public.staff_delete_collection(pg_temp.id('asia_ai'));
@@ -395,15 +400,10 @@ select pg_temp.check(pg_temp.logged('world.city') = 1 and pg_temp.logged('world.
     and pg_temp.logged('world.activity.merge') = 1,
   '7) every change is in the log');
 
--- ---------- 8) the data step ----------
-select pg_temp.act_as(pg_temp.u(4));
-insert into ids values ('bangkok', public.save_tour(null, pg_temp.draft(null) - 'world' || '{"title": "Бангкок тестовый вариант."}'));
-select pg_temp.act_as_system();
-\ir ../migrations/20261104200000_cc_world_tours.sql
-select pg_temp.check(
-  (select string_agg(s.country_code || '/' || c.slug, ' ') from public.tour_stops s
-     join public.world_cities c on c.id = s.city_id where s.tour_id = pg_temp.id('bangkok')) = 'TH/bangkok'
-    and (select count(*) from public.tour_stops where tour_id = pg_temp.id('trip')) = 4,
-  '8) the Bangkok tour gets Thailand, Bangkok; other routes stay');
+-- The migration's data step (a route for the «Вокруг света» tours saved before
+-- it, from their titles) ran once, on 04.11.2026, and was checked here then. It
+-- is not run again: applying the file now would bring back the save_tour(),
+-- get_tour_page() and get_world_collections() that later migrations replaced
+-- (scripts/sql-tests-guard.mjs; health audit HA-0007).
 
 rollback;
