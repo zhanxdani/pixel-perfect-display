@@ -3,21 +3,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_whatsapp_message_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migrations run here (the new one twice), so the database may have them or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261105230000_cc_whatsapp_login.sql
-\ir ../migrations/20261106090000_cc_whatsapp_message_login.sql
-\ir ../migrations/20261106090000_cc_whatsapp_message_login.sql
-
--- A database that already has 20261118120000_cc_telegram_trip_reminder.sql:
--- its four-argument telegram_notifications_claim() would stand next to the
--- one this migration brings back. These checks are about this migration's version.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean);
--- …and 20261126100000_cc_tour_departures.sql's five-argument one.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean);
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin

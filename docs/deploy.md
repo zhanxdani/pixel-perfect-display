@@ -36,11 +36,10 @@ bun run lint
 
 ## Функции Supabase
 
-- **Автодеплой:** push в `main`, который меняет `supabase/functions` или `supabase/config.toml`, выкладывает функции в проект Supabase: GitHub Actions, `.github/workflows/deploy-functions.yml` (`supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает).
-  - Выкладываются только изменённые функции.
-  - Изменился общий код `supabase/functions/_shared` — все функции, которые его используют.
-  - Изменился `supabase/config.toml` — все функции.
-  - Ход и ошибки — GitHub → Actions → Deploy functions; список выложенных — в итоге запуска.
+- **Автодеплой:** push в `main`, который меняет `supabase/functions`, `supabase/config.toml` или сам `.github/workflows/deploy-functions.yml`, выкладывает функции в проект Supabase через GitHub Actions. Команда — `supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает.
+  - Выкладываются **все** функции, а не только изменённые: после зелёного запуска на сервере то же, что в `main`, даже если прошлый запуск упал или не запустился. Это около минуты. Раньше выкладывались только функции, изменённые этим push, и упавший запуск никто не повторял (аудит HA-0013: после слияния #174 `telegram-notify` осталась старой, пока её не выложили вручную).
+  - Токен Supabase получают только шаги, которые выкладывают функции.
+  - Ход и ошибки — GitHub → Actions → Deploy functions; список выложенных — в итоге запуска. Красный запуск — повод запустить «Run workflow» с `all` или дождаться следующего push с функциями.
 - **Токен:** секрет репозитория `SUPABASE_ACCESS_TOKEN`. Один раз:
   1. Supabase → аватар справа вверху → Account preferences → **Access Tokens** → Generate new token, имя `github-deploy`. Скопировать (показывается один раз).
   2. GitHub → репозиторий → Settings → Secrets and variables → **Actions** → New repository secret: имя `SUPABASE_ACCESS_TOKEN`, значение — токен.
@@ -72,6 +71,10 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/sql-
 ```
 
 Скрипт пересоздаёт базу `tourricon_sqltest`; на рабочую базу его не направляют. Без начальных данных `e2e/db/seed.sql`: тесты приносят свои строки, а после прогона e2e в базе остаются строки, на которых часть SQL-тестов падает.
+
+Тесты проверяют базу такой, какая она после всех миграций. Перед ними `scripts/sql-tests-guard.mjs` смотрит, не применяет ли тест заново (`\ir ../migrations/…`) миграцию, функции, политики, триггеры или представления которой заменила более поздняя. Повторное применение такой миграции возвращает старый текст функции внутри теста, и тест проверяет уже не то, что работает на сайте (аудит HA-0007). Тест может применить заново только свою миграцию, пока она последняя для того, что меняет. Разовые шаги с данными старых миграций тесты больше не повторяют.
+
+`supabase/tests/cc_guest_functions_test.sql` держит точный список функций `security definer`, которые может вызвать гость (`anon`), с аргументами (аудит HA-0008). Supabase открывает новую функцию всем. Если миграция забыла `revoke all on function … from public, anon`, тест назовёт функцию. Если гость действительно должен её вызывать, её дописывают в список.
 
 ## Режим обслуживания
 

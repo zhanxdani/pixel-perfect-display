@@ -3,8 +3,9 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_top_picks_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
 
@@ -76,21 +77,10 @@ create function pg_temp.logged(_action text, _entity uuid) returns bigint langua
   select count(*) from public.admin_audit_log where action = _action and entity_id = _entity
 $$;
 
--- ---------- the migration ----------
+-- «Вокруг света», which the checks below use.
 insert into public.categories (name_ru, name_en, slug, sort_order, is_active)
 select 'Вокруг света', 'Around the world', 'type-agencies', 130, true
 where not exists (select 1 from public.categories where slug = 'type-agencies');
-create temp table had_gold as
-  select exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'categories' and column_name = 'is_gold'
-  ) as had;
-
-\ir ../migrations/20261104160000_cc_top_picks.sql
-
-select pg_temp.check(
-  (select had from had_gold) or (select is_gold from public.categories where slug = 'type-agencies'),
-  '0) «Вокруг света» is gold, as it was in the site''s code');
 
 -- Reads past RLS: the checks look at the numbers, not at who may see them.
 create function pg_temp.views(_tour uuid) returns integer language sql security definer as $$
@@ -271,14 +261,5 @@ select pg_temp.check(
           where x ->> 'id' = pg_temp.t(1)::text and (x ->> 'views')::int = 4 and (x ->> 'clicks')::int = 1),
   '4) the last 14 days by tour');
 select pg_temp.check(public.staff_featured() ->> 'stats_since' is not null, '4) since when the numbers are kept');
-
--- ---------- 5) again ----------
-select pg_temp.act_as_system();
-\ir ../migrations/20261104160000_cc_top_picks.sql
-select pg_temp.check(
-  (select is_top_pick from public.tours where id = pg_temp.t(1))
-    and (select not is_gold from public.categories where id = pg_temp.c(2))
-    and pg_temp.views(pg_temp.t(1)) = 4,
-  '5) running it again keeps the marks and the numbers');
 
 rollback;

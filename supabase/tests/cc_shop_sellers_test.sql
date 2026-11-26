@@ -4,15 +4,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_shop_sellers_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …».
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261119180000_cc_shop.sql
-\ir ../migrations/20261120100000_cc_shop_sellers.sql
-\ir ../migrations/20261120100000_cc_shop_sellers.sql
-\ir ../migrations/20261120100100_cc_shop_sellers_storage.sql
-\ir ../migrations/20261120100100_cc_shop_sellers_storage.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -61,6 +57,14 @@ create function pg_temp.form(_doc text, _patch jsonb default '{}') returns jsonb
   select jsonb_build_object('name', 'Перевал', 'kind', 'rental', 'city', 'Бишкек', 'address', 'ул. Киевская, 77',
     'hours', '10:00–19:00', 'whatsapp', '0555 000 003', 'about', 'Палатки, спальники и рюкзаки напрокат.',
     'consent', true, 'document', _doc, 'lang', 'en') || _patch $$;
+-- An application of account _n as the form made it before it was closed
+-- (20261121100000_cc_shop_staff_only.sql): the staff still review those.
+create function pg_temp.application(_n integer, _doc text) returns uuid language sql as $$
+  insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about,
+    document_path, lang)
+  values (pg_temp.u(_n), 'Перевал', 'rental', 'Бишкек', 'ул. Киевская, 77', '10:00–19:00', '996555000003',
+    'Палатки, спальники и рюкзаки напрокат.', _doc, 'en')
+  returning id $$;
 
 delete from public.telegram_shop_notifications;
 delete from public.shop_requests;
@@ -116,10 +120,12 @@ exception when insufficient_privilege then
 end $$;
 select pg_temp.check(pg_temp.fails($$select public.my_shop_state()$$, '42501'), '1) … nor ask for «Мой магазин»');
 
+-- Nobody becomes a shop by themselves (20261121100000_cc_shop_staff_only.sql):
+-- the form is closed to everyone; the applications sent before stay, and the
+-- staff still review them.
 select pg_temp.act_as(pg_temp.u(6));
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(6, 1))), 'account_blocked'), '1) a blocked account cannot apply');
-
+  pg_temp.form(pg_temp.doc(6, 1))), '42501'), '1) a blocked account cannot apply');
 select pg_temp.act_as(pg_temp.u(3));
 select pg_temp.check(public.my_shop_state() = '{"seller": null, "application": null}'::jsonb,
   '1) a person has no shop and no application yet');
@@ -131,42 +137,18 @@ exception when insufficient_privilege then
   perform pg_temp.check(true, '1) a signed-in person cannot read the table either');
 end $$;
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"name": " "}')), 'shop_invalid_seller_name'), '1) no name: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"kind": "person"}')), 'shop_invalid_kind'), '1) a private person is not a kind');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"city": ""}')), 'shop_invalid_city'), '1) no city: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"address": ""}')), 'shop_invalid_address'), '1) no address: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"hours": ""}')), 'shop_invalid_hours'), '1) no hours: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"whatsapp": "12"}')), 'shop_invalid_whatsapp'), '1) a wrong WhatsApp: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"about": "Вещи"}')), 'shop_invalid_about'), '1) a too short «about»: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1), '{"consent": false}')), 'shop_consent_required'), '1) no consent: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form('')), 'shop_invalid_document'), '1) no document: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(4, 1))), 'shop_invalid_document'), '1) another account''s document: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 9))), 'shop_invalid_document'), '1) a document that was not uploaded: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 3))), 'shop_invalid_document'), '1) a .pdf that is really HTML: refused');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 4))), 'shop_invalid_document'), '1) a document over 10 MB: refused');
+  pg_temp.form(pg_temp.doc(3, 1))), '42501'), '1) a signed-in person cannot apply either: the staff make shops');
 select pg_temp.check(pg_temp.fails($$select public.seller_shop_overview()$$, 'shop_seller_only'),
   '1) no shop yet: the cabinet refuses');
 
-insert into ids values ('app1', public.submit_shop_seller_application(pg_temp.form(pg_temp.doc(3, 1))));
+select pg_temp.owner();
+insert into ids values ('app1', pg_temp.application(3, pg_temp.doc(3, 1)));
+select pg_temp.act_as(pg_temp.u(3));
 select pg_temp.check(
   (select s -> 'seller' = 'null'::jsonb and s -> 'application' ->> 'status' = 'new'
       and s -> 'application' ->> 'name' = 'Перевал'
     from public.my_shop_state() s),
   '1) the application is sent: «new», no shop yet');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 2, 'jpg'))), 'shop_application_open'), '1) one open application an account');
 select pg_temp.check(pg_temp.fails($$select public.seller_shop_overview()$$, 'shop_seller_only'),
   '1) an application is not a shop: the cabinet refuses');
 select pg_temp.check(pg_temp.fails($$select public.seller_save_shop_item(null, '{}')$$, 'shop_seller_only'),
@@ -192,7 +174,7 @@ select pg_temp.check(pg_temp.fails($$select public.staff_shop_applications()$$, 
   '1) another person does not read the applications');
 select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_application(%L, true)',
   (select id from ids where name = 'app1')), 'moderator_only'), '1) … and does not approve them');
-select pg_temp.check(public.staff_shop_counts() = '{"requests": 0, "applications": 0, "items": 0}'::jsonb,
+select pg_temp.check(public.staff_shop_counts() = '{"requests": 0, "applications": 0, "items": 0, "reports": 0}'::jsonb,
   '1) a traveller gets no counts');
 -- Uploads: own folder, a document type.
 insert into storage.objects (bucket_id, name, owner, metadata)
@@ -263,8 +245,7 @@ update public.telegram_accounts set bot_can_message = true where user_id = pg_te
 -- Everything here happens in one transaction (one now()): the first application is made older.
 update public.shop_seller_applications set created_at = now() - interval '2 hours'
 where id = (select id from ids where name = 'app1');
-select pg_temp.act_as(pg_temp.u(3));
-insert into ids values ('app2', public.submit_shop_seller_application(pg_temp.form(pg_temp.doc(3, 2, 'jpg'))));
+insert into ids values ('app2', pg_temp.application(3, pg_temp.doc(3, 2, 'jpg')));
 
 select pg_temp.act_as(pg_temp.u(2));
 insert into ids values ('pereval',
@@ -299,17 +280,6 @@ select pg_temp.check(
       and s -> 'application' ->> 'status' = 'approved'
     from public.my_shop_state() s),
   '1) «Мой магазин» appears');
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1))), 'shop_seller_exists'), '1) an account with a shop does not apply again');
-
--- Three applications a day.
-select pg_temp.owner();
-insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about, status)
-select pg_temp.u(5), 'Проба', 'shop', 'Ош', 'ул. Ленина, 1', '9–18', '996555000005', 'Что-то продаём туристам.', 'rejected'
-from generate_series(1, 3);
-select pg_temp.act_as(pg_temp.u(5));
-select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(5, 1))), 'shop_application_rate_limited'), '1) the fourth application in a day: refused');
 
 -- ====================================================================
 -- 2) «Мой магазин»: things and their moderation

@@ -3,9 +3,8 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_one_category_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice, and once more for the data step), so the
--- database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh).
 
 begin;
 
@@ -60,9 +59,6 @@ from (values ('Вокруг света', 'Around the world', 'type-agencies', 13
              ('Вода', 'Water', 'lakes', 30),
              ('Горы', 'Mountains', 'mountain-tours', 20)) v(name_ru, name_en, slug, sort_order)
 where not exists (select 1 from public.categories c where c.slug = v.slug);
-
-\ir ../migrations/20261105150000_cc_one_category.sql
-\ir ../migrations/20261105150000_cc_one_category.sql
 
 create function pg_temp.cat(_slug text) returns uuid language sql stable as $$
   select id from public.categories where slug = _slug
@@ -177,44 +173,10 @@ select pg_temp.check(
   (select status from public.tours where id = pg_temp.id('hike')) = 'published',
   '3) one kind: published');
 
--- ---------- 4) the data step ----------
--- Demo tours: one in the plan (sary-chelek-lakes keeps hiking), one not (keeps the first
--- by the kinds' order). An organizer's own tour keeps its kinds. A «Вокруг света» tour
--- loses its places in Kyrgyzstan.
-insert into public.tours (id, organizer_id, slug, title, price_kgs, status, is_demo) values
-  ('ab600000-0000-0000-0000-000000000001', 'ab300000-0000-0000-0000-000000000004', 'sary-chelek-lakes', 'Демо в плане', 1, 'published', true),
-  ('ab600000-0000-0000-0000-000000000002', 'ab300000-0000-0000-0000-000000000004', 'cc-one-demo', 'Демо вне плана', 1, 'published', true),
-  ('ab600000-0000-0000-0000-000000000003', 'ab300000-0000-0000-0000-000000000004', 'cc-one-own', 'Свой', 1, 'published', false),
-  ('ab600000-0000-0000-0000-000000000004', 'ab300000-0000-0000-0000-000000000004', 'cc-one-world', 'Мир', 1, 'published', false)
-on conflict (slug) do nothing;
-insert into public.tour_categories (tour_id, category_id) values
-  ('ab600000-0000-0000-0000-000000000001', pg_temp.cat('lakes')),
-  ('ab600000-0000-0000-0000-000000000001', pg_temp.cat('hiking')),
-  ('ab600000-0000-0000-0000-000000000002', pg_temp.cat('lakes')),
-  ('ab600000-0000-0000-0000-000000000002', pg_temp.cat('mountain-tours')),
-  ('ab600000-0000-0000-0000-000000000003', pg_temp.cat('lakes')),
-  ('ab600000-0000-0000-0000-000000000003', pg_temp.cat('hiking')),
-  ('ab600000-0000-0000-0000-000000000004', pg_temp.cat('type-agencies'));
-insert into public.tour_locations (tour_id, location_id) values
-  ('ab600000-0000-0000-0000-000000000003', 'ab500000-0000-0000-0000-000000000001'),
-  ('ab600000-0000-0000-0000-000000000004', 'ab500000-0000-0000-0000-000000000001'),
-  ('ab600000-0000-0000-0000-000000000004', 'ab500000-0000-0000-0000-000000000002');
-
-\ir ../migrations/20261105150000_cc_one_category.sql
-
-select pg_temp.check(
-  (select string_agg(pg_temp.kinds(id), ' ' order by slug) from public.tours
-    where id = 'ab600000-0000-0000-0000-000000000001') = 'hiking',
-  '4) a demo tour in the plan keeps the kind chosen for it');
-select pg_temp.check(
-  pg_temp.kinds('ab600000-0000-0000-0000-000000000002') = 'mountain-tours',
-  '4) another demo tour keeps the first by the kinds'' order');
-select pg_temp.check(
-  pg_temp.kinds('ab600000-0000-0000-0000-000000000003') = 'hiking,lakes'
-    and pg_temp.places('ab600000-0000-0000-0000-000000000003') = 1,
-  '4) an organizer''s own tour keeps its kinds and places (they choose at the next edit)');
-select pg_temp.check(
-  pg_temp.places('ab600000-0000-0000-0000-000000000004') = 0,
-  '4) a «Вокруг света» tour loses its places in Kyrgyzstan');
+-- The migration's data step (one kind for the tours that had several, no places
+-- in Kyrgyzstan for «Вокруг света») ran once, on 05.11.2026, and was checked
+-- here then. It is not run again: applying the file now would bring back the
+-- save_tour() that 20261105180000_cc_moderator_edits.sql replaced
+-- (scripts/sql-tests-guard.mjs; health audit HA-0007).
 
 rollback;

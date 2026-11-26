@@ -4,18 +4,11 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_telegram_trip_reminder_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». It runs
+-- on a database with every migration (scripts/sql-tests.sh) and does not
+-- apply its migration again: a later one replaced parts of it.
 
 begin;
-
-\ir ../migrations/20261118120000_cc_telegram_trip_reminder.sql
-\ir ../migrations/20261118120000_cc_telegram_trip_reminder.sql
-
--- A database that already has 20261126100000_cc_tour_departures.sql: its
--- five-argument telegram_notifications_claim() would stand next to the one
--- this migration brings back. These checks are about this migration's version.
-drop function if exists public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean);
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -96,8 +89,8 @@ select pg_temp.check(
     and has_function_privilege('service_role', 'public.telegram_trip_reminders_enqueue()', 'execute'),
   'telegram_trip_reminders_enqueue: service_role only');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean)', 'execute'),
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute'),
   'telegram_notifications_claim: service_role only');
 
 -- The daily run: the same rights; without function_url it only queues.

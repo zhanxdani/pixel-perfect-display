@@ -5,7 +5,7 @@
 | Что       | Где                                                                                                                                                                        |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Миграция  | `supabase/migrations/20261104200000_cc_world_tours.sql`                                                                                                                    |
-| SQL-тесты | `supabase/tests/cc_world_tours_test.sql` (46 проверок)                                                                                                                     |
+| SQL-тесты | `supabase/tests/cc_world_tours_test.sql` (45 проверок)                                                                                                                     |
 | Данные    | `src/lib/world.ts` — типы, справочник, `worldPayload`, `fetchWorldDraft`, `useEsimOffers`, подборки                                                                        |
 | Форма     | `src/components/tours/WorldFields.tsx` (блок «Куда едем» в `TourEditor`), «Копировать» — `src/routes/organizer._cabinet.tours.index.tsx`                                   |
 | Сайт      | карточка `TourCatalogCard`, страница `src/components/world/WorldDetails.tsx`, каталог `src/components/tours/catalog/WorldFilters.tsx`, главная `WorldCollectionsBlock.tsx` |

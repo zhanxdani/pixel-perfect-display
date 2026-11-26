@@ -363,7 +363,8 @@ select pg_temp.check(
   'audit: guests cannot execute admin_* functions');
 -- Later features add their own public readers (eSIM, partners, the shop, …),
 -- each tested with its feature: here the dual-mode helpers are still there for
--- guests, and nothing of the staff's is.
+-- guests, and nothing of the staff's is. The exact list of what guests run is
+-- in cc_guest_functions_test.sql.
 select pg_temp.check(
   array['about_public_settings', 'contest_is_admin', 'contest_is_visible', 'contest_news_unsubscribe', 'get_active_contest_banner',
       'get_contest_entries', 'get_contest_entry', 'get_contest_page', 'get_contests', 'get_entry_comments',

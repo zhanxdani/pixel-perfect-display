@@ -301,7 +301,7 @@ delete from public.shop_sellers where slug like 'demo-%';
 | Админка          | `src/routes/admin.shop.tsx`, `src/components/admin/shop/` (`ShopDialogs` — формы, `ShopModeration` — заявки продавцов, модерация и жалобы на отзывы, `ShopRequestCards` — карточка заявки туриста)                                                              |
 | Ссылки на раздел | `SiteHeader.tsx`, `SiteFooter.tsx`, `ProfileHub.tsx` («Мой магазин» или «Стать продавцом»)                                                                                                                                                                      |
 | Тексты           | `shop.*`, `nav.gear`, `nav.myShop`, `nav.becomeSeller`, `seo.pages.shop`, `seo.pages.shopSell`, `footer.links.gear` в `src/i18n/{ru,en,ky}.ts`; `admin.shop.*` и `shopCabinet.*` в `ru.ts`; коды ошибок в `src/i18n/errors.ts`                                  |
-| Тесты            | `e2e/shop.spec.ts` (9 тестов), `e2e/shop-cabinet.spec.ts` (9 тестов), `e2e/shop-reviews.spec.ts` (6 тестов), `supabase/tests/cc_shop_test.sql` (70 проверок), `cc_shop_sellers_test.sql` (142 проверки), `cc_shop_reviews_test.sql` (58 проверок)               |
+| Тесты            | `e2e/shop.spec.ts` (9 тестов), `e2e/shop-cabinet.spec.ts` (9 тестов), `e2e/shop-reviews.spec.ts` (6 тестов), `supabase/tests/cc_shop_test.sql` (70 проверок), `cc_shop_sellers_test.sql` (127 проверок), `cc_shop_reviews_test.sql` (58 проверок)               |
 
 ## Порядок выкладки
 

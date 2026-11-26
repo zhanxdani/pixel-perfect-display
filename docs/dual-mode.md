@@ -179,7 +179,7 @@ Id профиля организатора текущего пользовате
 
 Миграция `supabase/migrations/20261106200000_cc_grants_hardening.sql` отзывает у `anon` и `authenticated` всё на 22 таблицах и на последовательности номеров заказов eSIM и выдаёт ровно задуманное. Проверки — в `supabase/tests/cc_grants_test.sql`. Локальная база (`e2e/db/bootstrap.sql`) теперь получает те же права по умолчанию, что и Supabase, поэтому тесты видят то же, что рабочая база.
 
-Правило для новых миграций: после `create table` в `public` сразу `revoke all on public.<таблица> from anon, authenticated`, затем ровно нужные `grant`. Права по столбцам работают только без права на всю таблицу. Новую таблицу или изменённые права надо внести в список раздела 5 в `cc_grants_test.sql`.
+Правило для новых миграций: после `create table` в `public` сразу `revoke all on public.<таблица> from anon, authenticated`, затем ровно нужные `grant`. Права по столбцам работают только без права на всю таблицу. Новую таблицу или изменённые права надо внести в список раздела 5 в `cc_grants_test.sql`. С функциями так же: `revoke all on function … from public, anon`, затем нужные `grant`; функция `security definer`, открытая гостю, вносится в список `cc_guest_functions_test.sql`.
 
 ## Как запустить тесты
 
