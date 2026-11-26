@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "health-audit/schema.json",
+  "title": "Repository Health Audit",
+  "description": "The files of the health-audit branch (docs/health-audit.md). audits/<id>/audit.json is #/$defs/audit, registry.json is #/$defs/registry. Text fields are in Russian; keys and enum values never change within one schema_version.",
+  "$defs": {
+    "category": {
+      "description": "logic: a business rule is wrong. security: a hole or a data leak. database: SQL, migrations, relations, grants. api: a request and its answer no longer agree. performance: slow queries, wasted work. dependencies: vulnerable or broken packages. architecture: the project's own structure and rules are broken. regression: something that used to work does not. testing: a test is missing or checks too little.",
+      "enum": [
+        "logic",
+        "security",
+        "database",
+        "api",
+        "performance",
+        "dependencies",
+        "architecture",
+        "regression",
+        "testing"
+      ]
+    },
+    "severity": {
+      "description": "critical: money, personal data or access rights are at risk now, or the site is broken for everyone. high: a real feature is broken or exposed for some people. medium: wrong in a corner case, or will break with the next change. low: untidy, costs nothing today.",
+      "enum": ["critical", "high", "medium", "low"]
+    },
+    "pattern": {
+      "description": "cross_pr: each pull request is right alone, the problem is in how they meet. recurring: the same mistake in two or more pull requests. single_pr: one pull request.",
+      "enum": ["cross_pr", "recurring", "single_pr"]
+    },
+    "status": {
+      "description": "open: still in main. fixed: gone from main. accepted: the owner decided to live with it. false_positive: it was never a problem.",
+      "enum": ["open", "fixed", "accepted", "false_positive"]
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "category",
+        "severity",
+        "confidence",
+        "pattern",
+        "prs",
+        "files",
+        "problem",
+        "evidence",
+        "impact",
+        "recommendation",
+        "status",
+        "first_seen",
+        "last_seen"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^HA-[0-9]{4}$",
+          "description": "Never reused, never changes."
+        },
+        "title": { "type": "string", "minLength": 8, "maxLength": 160 },
+        "category": { "$ref": "#/$defs/category" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "confidence": {
+          "description": "confirmed: reproduced, or read to the end in the code of main. likely: the code points to it, but it was not run.",
+          "enum": ["confirmed", "likely"]
+        },
+        "pattern": { "$ref": "#/$defs/pattern" },
+        "prs": {
+          "description": "Pull request numbers involved, oldest first. Two or more for cross_pr and recurring.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "files": {
+          "description": "Where it is in main at the audit's head.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "line": { "type": "integer", "minimum": 1 },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "problem": { "type": "string", "minLength": 20, "description": "What is wrong." },
+        "evidence": {
+          "type": "string",
+          "minLength": 20,
+          "description": "How it was checked and what was seen."
+        },
+        "impact": { "type": "string", "minLength": 10, "description": "Who is hurt and how." },
+        "recommendation": { "type": "string", "minLength": 10 },
+        "status": { "$ref": "#/$defs/status" },
+        "first_seen": { "type": "string", "description": "Audit id." },
+        "last_seen": {
+          "type": "string",
+          "description": "Audit id of the last audit that found it open."
+        },
+        "resolved_in": { "type": "string", "description": "Audit id that closed it." },
+        "resolution": {
+          "type": "string",
+          "description": "What closed it: the pull request, or the owner's decision."
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["passed", "failed", "not_run"] },
+        "note": { "type": "string" }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "id",
+        "created_at",
+        "scope",
+        "checks",
+        "overview",
+        "summary",
+        "intersections",
+        "findings",
+        "resolved"
+      ],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "id": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?$" },
+        "created_at": { "type": "string" },
+        "previous": { "type": "string", "description": "Id of the audit before this one." },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base", "head", "prs"],
+          "properties": {
+            "base": {
+              "type": "string",
+              "description": "Commit of main before the oldest pull request."
+            },
+            "head": { "type": "string", "description": "Commit of main that was audited." },
+            "prs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["number", "title", "merged_at"],
+                "properties": {
+                  "number": { "type": "integer", "minimum": 1 },
+                  "title": { "type": "string" },
+                  "merged_at": { "type": "string" },
+                  "layers": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "checks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["build", "lint", "sql_tests", "e2e", "dependencies"],
+          "properties": {
+            "build": { "$ref": "#/$defs/check" },
+            "lint": { "$ref": "#/$defs/check" },
+            "sql_tests": { "$ref": "#/$defs/check" },
+            "e2e": { "$ref": "#/$defs/check" },
+            "dependencies": { "$ref": "#/$defs/check" }
+          }
+        },
+        "overview": {
+          "type": "string",
+          "minLength": 40,
+          "description": "The state of the repository in a few sentences."
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "open",
+            "new",
+            "carried",
+            "resolved",
+            "by_severity",
+            "by_category",
+            "by_pattern"
+          ],
+          "properties": {
+            "open": { "type": "integer", "minimum": 0 },
+            "new": { "type": "integer", "minimum": 0 },
+            "carried": { "type": "integer", "minimum": 0 },
+            "resolved": { "type": "integer", "minimum": 0 },
+            "by_severity": { "type": "object" },
+            "by_category": { "type": "object" },
+            "by_pattern": { "type": "object" }
+          }
+        },
+        "intersections": {
+          "description": "Every place where pull requests met and what was found there, the clean ones too: this is what was actually looked at.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["prs", "subject", "result"],
+            "properties": {
+              "prs": {
+                "type": "array",
+                "minItems": 2,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "subject": { "type": "string", "minLength": 5, "description": "What they share." },
+              "result": { "enum": ["clean", "problem", "not_checked"] },
+              "findings": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^HA-[0-9]{4}$" }
+              },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "findings": {
+          "description": "Everything open at this audit: new and carried over.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" }
+        },
+        "resolved": {
+          "description": "Findings of earlier audits closed by this one.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" }
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "updated_at", "next_id", "audits", "findings"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "updated_at": { "type": "string" },
+        "next_id": { "type": "integer", "minimum": 1 },
+        "audits": {
+          "description": "Oldest first.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "created_at", "head", "prs", "open", "new", "resolved"],
+            "properties": {
+              "id": { "type": "string" },
+              "created_at": { "type": "string" },
+              "head": { "type": "string" },
+              "prs": { "type": "array", "items": { "type": "integer" } },
+              "open": { "type": "integer" },
+              "new": { "type": "integer" },
+              "resolved": { "type": "integer" }
+            }
+          }
+        },
+        "findings": {
+          "description": "Every finding of every audit in its current state.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" }
+        }
+      }
+    }
+  }
+}
