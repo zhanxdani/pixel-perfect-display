@@ -73,7 +73,9 @@ import { cn } from "@/lib/utils";
  * requests, the moderation of things, the things, the shops and the
  * categories; rent switched off for the site, a shop or a thing. Shops are
  * made here only («Магазины» → the account's @nickname): nobody applies by
- * themselves any more, the old applications open by ?tab=applications. Every change goes through an admin_* or staff_*
+ * themselves any more. The tab «Продавцы: заявки» shows while applications
+ * sent before wait for an answer (they are in the badge of «Магазин»), and
+ * ?tab=applications opens the old ones any time. Every change goes through an admin_* or staff_*
  * function and to the journal.
  */
 
@@ -168,6 +170,16 @@ function ShopAdminPage() {
         }
         items={[
           { value: "requests", label: t.tabs.requests, count: data?.new_requests },
+          // Applications sent before the form was closed, while some wait (health audit HA-0018).
+          ...(data?.new_applications || tab === "applications"
+            ? [
+                {
+                  value: "applications" as const,
+                  label: t.tabs.applications,
+                  count: data?.new_applications,
+                },
+              ]
+            : []),
           { value: "moderation", label: t.tabs.moderation, count: data?.pending_items },
           { value: "reviews", label: t.tabs.reviews, count: data?.new_reports },
           { value: "items", label: t.tabs.items, count: data?.items.length },

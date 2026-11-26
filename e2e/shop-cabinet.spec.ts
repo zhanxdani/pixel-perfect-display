@@ -159,7 +159,17 @@ test.describe("desktop 1440", () => {
   test("a moderator makes the shop for an account by its @nickname", async ({ page }) => {
     await signIn(page, MOD.email);
     await open(page, "/admin/shop?tab=sellers");
-    // «Продавцы: заявки» is gone from the tabs.
+    // «Продавцы: заявки» is gone from the tabs…
+    await expect(page.getByRole("tab", { name: /Продавцы: заявки/ })).toHaveCount(0);
+    // …unless an application sent before the form was closed waits: then the tab
+    // is there, so the badge of «Магазин» leads somewhere (health audit HA-0018).
+    sql(`insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about)
+         values ('${SELLER.id}', 'Старая заявка', 'rental', 'Бишкек', 'ул. Киевская, 1', '9–18',
+           '996555000301', 'Палатки и спальники напрокат.')`);
+    await open(page, "/admin/shop?tab=sellers");
+    await expect(page.getByRole("tab", { name: /Продавцы: заявки/ })).toContainText("1");
+    sql(`delete from public.shop_seller_applications`);
+    await open(page, "/admin/shop?tab=sellers");
     await expect(page.getByRole("tab", { name: /Продавцы: заявки/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Добавить магазин" }).click();
     const dialog = page.getByRole("dialog");
