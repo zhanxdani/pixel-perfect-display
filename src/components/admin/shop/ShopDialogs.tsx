@@ -1159,6 +1159,14 @@ function ItemForm({
         )}
       </div>
 
+      {item?.rent_price_saved != null ? (
+        <p
+          className="rounded-[10px] bg-secondary px-3 py-2 text-[13px] text-muted-foreground"
+          data-testid="rent-off-hint"
+        >
+          {f.rentOffHint}
+        </p>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-4">
         <Field id="si-rent" label={f.rentPrice}>
           {number("si-rent", "rent_price_day")}
