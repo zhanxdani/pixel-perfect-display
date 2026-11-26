@@ -96,9 +96,7 @@ test.describe("Translations in the cabinet", () => {
     await expect(page.getByText("Treks and day trips around Kyrgyzstan.")).toBeVisible();
 
     // Removing the tour translation: the English page shows the original again.
-    // /en/organizers/… remembered English, and the tour editor follows the
-    // remembered language too (docs/i18n.md, «Кабинет организатора на трёх
-    // языках»): forgotten, so the editor is Russian as the labels below expect.
+    // The English organizer page above set the remembered language again.
     await forgetLanguage(page);
     await open(page, `/organizer/tours/${KARAKOL}/edit?tab=translation`);
     const again = page.getByRole("tabpanel", { name: "Английская версия" });

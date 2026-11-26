@@ -18,8 +18,8 @@ import {
 
 /**
  * The client without the generated types, for the carousel functions
- * (get_tour_cards, get_home_feed, get_similar_tours) until Lovable regenerates
- * src/integrations/supabase/types.ts after the migration.
+ * (get_tour_cards, get_home_feed, get_similar_tours) until
+ * src/integrations/supabase/types.ts is regenerated after the migration.
  */
 export const untypedSupabase = supabase as unknown as SupabaseClient;
 

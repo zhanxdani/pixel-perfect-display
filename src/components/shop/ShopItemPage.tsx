@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Clock, EyeOff, Info, MapPin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { SellerNickname, ShopBadges, ShopGrid } from "@/components/shop/ShopItemCard";
@@ -158,6 +159,7 @@ export function ShopItemPage({
                 </dt>
                 <dd className="mt-1 text-[22px] font-bold text-foreground">
                   {t.price.day.replace("{price}", n(item.rent_price_day))}
+                  <ApproxPrice som={item.rent_price_day} className="ml-2 text-[15px] font-normal" />
                 </dd>
                 {item.rent_deposit ? (
                   <dd className="mt-1 text-[14px] text-muted-foreground">
@@ -181,6 +183,7 @@ export function ShopItemPage({
                 </dt>
                 <dd className="mt-1 text-[22px] font-bold text-foreground">
                   {t.price.som.replace("{price}", n(item.sale_price))}
+                  <ApproxPrice som={item.sale_price} className="ml-2 text-[15px] font-normal" />
                 </dd>
               </div>
             ) : null}

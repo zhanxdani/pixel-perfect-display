@@ -216,6 +216,94 @@ test("speaks the page's language: English and Kyrgyz", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("the flag at the avatar: the chat goes on in another language, tours and links follow it", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  const flag = panel(page).getByTestId("kochkor-lang");
+  await expect(flag).toHaveAttribute("data-lang", "ru");
+  await expect(flag).toHaveAccessibleName("Язык разговора: Русский");
+
+  // The menu: the three languages, each named in itself; Esc closes the menu, not the chat.
+  await flag.click();
+  const menu = panel(page).getByTestId("kochkor-lang-menu");
+  await expect(menu.getByRole("menuitem")).toHaveText(["Русский", "English", "Кыргызча"]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(panel(page)).toBeVisible();
+
+  await flag.click();
+  await menu.getByRole("menuitem", { name: "English" }).click();
+  await expect(panel(page)).toContainText("Sure, I'll speak English from now on");
+  await expect(panel(page)).toHaveAttribute("lang", "en");
+  await expect(flag).toHaveAttribute("data-lang", "en");
+  await expect(chip(page, "🧭 Pick a tour")).toBeVisible();
+  // What was said before stays as it was.
+  await expect(panel(page)).toContainText("Я барашек Tourricon");
+
+  // Tours and links in the chat's language; the page itself stays Russian.
+  await pick(page, "🔥 Popular now");
+  await expect(panel(page)).toContainText("What people view and like most right now");
+  await expect(panel(page).getByTestId("kochkor-tour").first()).toHaveAttribute(
+    "href",
+    /^\/en\/tours\//,
+  );
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+
+  // The choice stays with the chat: a reload, then «Начать заново».
+  await page.reload();
+  await button(page).click();
+  await expect(panel(page).getByTestId("kochkor-lang")).toHaveAttribute("data-lang", "en");
+  await panel(page).getByRole("button", { name: "Start over" }).click();
+  await expect(panel(page)).toContainText("I'm the Tourricon ram");
+
+  // Kyrgyz: no «Kyrgyz phrases» in a Kyrgyz chat.
+  await panel(page).getByTestId("kochkor-lang").click();
+  await panel(page)
+    .getByTestId("kochkor-lang-menu")
+    .getByRole("menuitem", { name: "Кыргызча" })
+    .click();
+  await expect(panel(page)).toContainText("Макул, эми кыргызча сүйлөйм");
+  await expect(chip(page, "🧭 Тур тандоо")).toBeVisible();
+  await expect(chips(page).last().getByRole("button")).toHaveCount(7);
+});
+
+test("a question in another language: the ram answers in it, says so, and offers the way back", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  const flag = panel(page).getByTestId("kochkor-lang");
+
+  await ask(page, "What should I bring for the mountains?");
+  await expect(panel(page)).toContainText(
+    "Looks like you're writing in English — I'll answer in English",
+  );
+  await expect(panel(page)).toContainText("What kind of tour?");
+  await expect(flag).toHaveAttribute("data-lang", "en");
+  // The way back is named in the language it returns to.
+  await expect(chip(page, "↩ Вернуть русский")).toBeVisible();
+  await pick(page, "↩ Вернуть русский");
+  await expect(panel(page)).toContainText("Хорошо, теперь говорю по-русски");
+  await expect(flag).toHaveAttribute("data-lang", "ru");
+  await expect(chip(page, "🧭 Подобрать тур")).toBeVisible();
+
+  // One word is no language: a place name in Latin letters keeps Russian.
+  await ask(page, "Issyk-Kul");
+  await expect(panel(page)).toContainText(
+    /Вот что нашёл по запросу «Issyk-Kul»|Пока не понял вопрос/,
+  );
+  await expect(flag).toHaveAttribute("data-lang", "ru");
+
+  // Kyrgyz by its letters and words; the answer is in Kyrgyz.
+  await ask(page, "Ысык-Көлгө качан барса болот");
+  await expect(panel(page)).toContainText("Кыргызча жазып жатасыз — кыргызча жооп берем");
+  await expect(flag).toHaveAttribute("data-lang", "ky");
+  await expect(chip(page, "↩ Вернуть русский")).toBeVisible();
+});
+
 test("stays out of the way: not on sign-in pages; on a phone it sits above the bottom bars", async ({
   page,
 }) => {

@@ -26,7 +26,7 @@ const returnPage = (lang: SiteLang) => `${lang === "ru" ? "" : `/${lang}`}/auth/
 
 /**
  * Asks telegram-auth for the authorize URL and sends the browser there: a
- * full-page redirect, not a popup, so phones and the Lovable preview work
+ * full-page redirect, not a popup, so phones and previews work
  * alike. For «link» the visitor's session goes along (supabase.functions
  * adds it) and the function attaches the Telegram to that account.
  *

@@ -1,7 +1,7 @@
 // Edge Function telegram-auth: sign in / sign up with Telegram and link a
 // Telegram to an account (docs/telegram.md). Telegram's OpenID Connect
-// (Authorization Code + PKCE) runs here, not in Supabase Auth: Lovable Cloud
-// has no custom OIDC providers. The person comes back signed in through a
+// (Authorization Code + PKCE) runs here, not in Supabase Auth: the site started
+// on Lovable Cloud, which had no custom OIDC providers. The person comes back signed in through a
 // magic-link token hash the site exchanges for a session; no email is sent.
 //
 //   POST /telegram-auth/start     { mode: "login" | "link", intent } → { url }
@@ -14,7 +14,8 @@
 //
 // Secrets: TELEGRAM_CLIENT_ID, TELEGRAM_CLIENT_SECRET, SITE_URL;
 // TELEGRAM_BOT_TOKEN for /miniapp only. Optional:
-// TELEGRAM_ALLOWED_RETURN_ORIGINS (comma-separated; «*.lovable.app» allowed),
+// TELEGRAM_ALLOWED_RETURN_ORIGINS (comma-separated exact origins; a mask only
+// under our own domain, «*.<account>.workers.dev» — see ownMask),
 // TELEGRAM_REDIRECT_URI (the redirect URI registered in BotFather; by default
 // <SITE_URL>/auth/telegram/callback, a route of the site that forwards here),
 // TELEGRAM_OAUTH_URL (tests: a stand-in for https://oauth.telegram.org).
@@ -51,10 +52,34 @@ const SITE_URL = (env("SITE_URL") || "https://tourricon.app").replace(/\/+$/, ""
 const OAUTH_URL = (env("TELEGRAM_OAUTH_URL") || "https://oauth.telegram.org").replace(/\/+$/, "");
 // The issuer is Telegram's even when the tests point OAUTH_URL at a stand-in that says so.
 const ISSUER = env("TELEGRAM_OAUTH_ISSUER") || "https://oauth.telegram.org";
+/**
+ * A mask («*.…») is only taken under a domain of our own: the site's host
+ * («*.tourricon.com») or our account on Cloudflare («*.<account>.workers.dev»).
+ * Over a shared domain anyone can put a site on («*.workers.dev»,
+ * «*.lovable.app», «*.pages.dev») it would hand the sign-in token to a
+ * stranger's site, so such a mask is ignored and the log says so.
+ */
+function ownMask(mask: string) {
+  const suffix = mask.slice(2).toLowerCase();
+  let siteHost = "";
+  try {
+    siteHost = new URL(SITE_URL).host.toLowerCase();
+  } catch {
+    // No valid SITE_URL: only the Cloudflare account mask can match.
+  }
+  return (!!siteHost && suffix === siteHost) || /^[a-z0-9-]+\.workers\.dev$/.test(suffix);
+}
 const ALLOWED_ORIGINS = env("TELEGRAM_ALLOWED_RETURN_ORIGINS")
   .split(",")
   .map((s) => s.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
+  .filter(Boolean)
+  .filter((a) => {
+    if (!a.startsWith("*.") || ownMask(a)) return true;
+    console.warn(
+      `telegram-auth: TELEGRAM_ALLOWED_RETURN_ORIGINS: «${a}» is ignored — a mask must be our own domain, e.g. *.<account>.workers.dev`,
+    );
+    return false;
+  });
 const SYNTHETIC_DOMAIN = "users.tourricon.app";
 const SCOPE = "openid profile phone telegram:bot_access";
 const REQUEST_TTL_MS = 15 * 60 * 1000;

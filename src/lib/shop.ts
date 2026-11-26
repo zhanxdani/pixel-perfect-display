@@ -311,6 +311,15 @@ export function shopPriceLabel(
   return rent ?? buy ?? "";
 }
 
+/** The som behind shopPriceLabel, for the estimate in another currency beside it. */
+export function shopPriceSom(
+  item: { rent_price_day: number | null; sale_price: number | null },
+  mode?: ShopMode,
+): number | null {
+  if (mode === "buy") return item.sale_price ?? item.rent_price_day;
+  return item.rent_price_day ?? item.sale_price;
+}
+
 /** Both days count: «12–14 июля» is three days. 0 when the dates are not a range. */
 export function rentDays(from: string, to: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return 0;

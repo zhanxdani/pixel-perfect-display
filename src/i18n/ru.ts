@@ -714,10 +714,24 @@ export const ru = {
       },
     },
   },
-  /** «≈ $29» on the English site (src/lib/rates.ts); not shown in Russian. */
+  /** «≈ 9 850 ₸» beside a price in som (src/lib/currency.ts, docs/catalog.md). */
   rates: {
-    short: "≈ ${usd}",
-    long: "≈ ${usd} по курсу Нацбанка на сегодня",
+    short: "≈ {price}",
+    long: "≈ {price} по курсу Нацбанка на сегодня",
+  },
+  /** The currency in the header's menu next to the language (src/lib/currency.ts). */
+  currency: {
+    label: "Валюта",
+    som: "сом",
+    names: {
+      KGS: "Сом",
+      USD: "Доллар США",
+      EUR: "Евро",
+      KZT: "Казахстанский тенге",
+      RUB: "Российский рубль",
+      CNY: "Китайский юань",
+    },
+    note: "Цены примерные, по курсу Нацбанка КР. Оплата — в сомах.",
   },
   /** The ram helper in the corner of the site (docs/kochkor-helper.md). */
   ram: {
@@ -737,6 +751,16 @@ export const ru = {
     send: "Отправить",
     hint: "Бета: понимаю простые вопросы и ищу по турам Tourricon",
     menu: "↺ В начало",
+    /** The chat's own language: the flag at the avatar (docs/kochkor-helper.md, «Язык разговора»). */
+    chatLang: {
+      button: "Язык разговора: {name}",
+      menu: "Язык разговора",
+      switched: "Хорошо, теперь говорю по-русски 🐏 Чем помочь?",
+      /** Said in the language of a typed question when the ram switches to it. */
+      detected: "Вижу, вы пишете по-русски — отвечаю по-русски 🐏",
+      /** The button back, named in the language it returns to. */
+      back: "↩ Вернуть русский",
+    },
     commands: {
       tour: "🧭 Подобрать тур",
       pack: "🎒 Что взять с собой",
@@ -2877,7 +2901,7 @@ export const ru = {
     /** «Подключение WhatsApp» (docs/whatsapp.md): what to set up by hand, and the live status. */
     whatsapp: {
       title: "Подключение WhatsApp",
-      hint: "Вход через WhatsApp бесплатный: человек сам отправляет нам сообщение с одноразовым кодом, а сайт узнаёт его и входит. Мы ничего не отвечаем, поэтому Meta не берёт плату. Чтобы это заработало, нужно один раз подключить номер Tourricon к WhatsApp Business у Meta и добавить три секрета в Lovable. Платные коды по номеру — запасной способ, последний шаг, его можно не делать.",
+      hint: "Вход через WhatsApp бесплатный: человек сам отправляет нам сообщение с одноразовым кодом, а сайт узнаёт его и входит. Мы ничего не отвечаем, поэтому Meta не берёт плату. Чтобы это заработало, нужно один раз подключить номер Tourricon к WhatsApp Business у Meta и добавить три секрета в Supabase. Платные коды по номеру — запасной способ, последний шаг, его можно не делать.",
       status: {
         title: "Состояние",
         check: "Проверить",
@@ -2933,9 +2957,9 @@ export const ru = {
           copy: [],
         },
         {
-          title: "Три секрета в Lovable",
+          title: "Три секрета в Supabase",
           items: [
-            "Lovable → проект Tourricon → Cloud → Secrets.",
+            "Supabase → проект Tourricon → Edge Functions → Secrets.",
             "WHATSAPP_APP_SECRET — приложение Meta → App settings → Basic → App secret → Show.",
             "WHATSAPP_VERIFY_TOKEN — придумайте сами: любая случайная строка от 32 символов. Она же понадобится в шаге 6.",
             "WHATSAPP_BUSINESS_NUMBER — номер из шага 3 только цифрами, например 996505900800.",
@@ -2947,8 +2971,8 @@ export const ru = {
         {
           title: "Миграция и функции",
           items: [
-            "В чате Lovable: «Примени миграцию supabase/migrations/20261106090000_cc_whatsapp_message_login.sql».",
-            "Там же: «Задеплой функции whatsapp-auth и telegram-notify».",
+            "Миграция supabase/migrations/20261106090000_cc_whatsapp_message_login.sql должна быть в базе Supabase: примените её, если её там ещё нет (docs/deploy.md, «База»).",
+            "Задеплойте функции whatsapp-auth и telegram-notify в Supabase: supabase functions deploy whatsapp-auth и supabase functions deploy telegram-notify.",
             "Нажмите «Проверить» вверху: функция — «Работает», вход сообщением — «Секреты заданы».",
           ],
           links: [],
@@ -2977,7 +3001,7 @@ export const ru = {
         {
           title: "Проверка и включение",
           items: [
-            "Попросите включить кнопку на сайте (VITE_WHATSAPP_LOGIN=on) и опубликуйте сайт: заглушка «В разработке» уйдёт.",
+            "Включите кнопку на сайте: VITE_WHATSAPP_LOGIN=on в .env репозитория и слияние в main — сайт выложится сам, заглушка «В разработке» уйдёт.",
             "На /login со своего телефона: «Войти через WhatsApp» → «Открыть WhatsApp» → «Отправить».",
             "У сообщения появятся синие галочки, ответа не будет. Сайт войдёт сам через пару секунд.",
             "Если сайт не входит: сообщения не доходят до функции — проверьте шаги 6 и 7.",
@@ -2992,7 +3016,7 @@ export const ru = {
             "WhatsApp Manager → Payment settings → привяжите карту.",
             "Message templates → Create template: категория Authentication → One-time passcode → Copy code. Имя — tourricon_code, языки — Russian и English. Дождитесь статуса Active.",
             "Business Settings → Users → System users → Add (роль Admin) → Assign assets: приложение и WhatsApp-аккаунт → Generate new token: срок Never, разрешения whatsapp_business_messaging и whatsapp_business_management.",
-            "Секреты Lovable: WHATSAPP_TOKEN — этот токен, WHATSAPP_PHONE_NUMBER_ID — Phone number ID со страницы API Setup (число вида 1098…, не сам номер), WHATSAPP_TEMPLATE — tourricon_code.",
+            "Секреты Supabase (Edge Functions → Secrets): WHATSAPP_TOKEN — этот токен, WHATSAPP_PHONE_NUMBER_ID — Phone number ID со страницы API Setup (число вида 1098…, не сам номер), WHATSAPP_TEMPLATE — tourricon_code.",
           ],
           links: [
             {
@@ -4979,7 +5003,7 @@ export const ru = {
     draftText:
       "Мы готовим полный текст документа вместе с юристами. Ниже — структура и основные положения; окончательная редакция появится здесь до публичного запуска.",
     isDraft: { terms: false as boolean, privacy: false as boolean },
-    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 18 ноября 2026 г." },
+    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 25 ноября 2026 г." },
     contents: "Содержание",
     terms: termsRu,
     privacy: privacyRu,

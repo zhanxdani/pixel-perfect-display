@@ -4,7 +4,7 @@
  * the catalog never disagree; the packing list and the answers are fixed rules
  * and texts from the dictionary.
  */
-import { stripLang, type Dict } from "@/i18n";
+import { stripLang, type Dict, type SiteLang } from "@/i18n";
 import {
   DURATIONS,
   durationPatch,
@@ -303,6 +303,60 @@ export function detectIntent(text: string): Intent {
   if (place && has(seasonWords.words)) return { kind: "season", place };
   for (const s of STEMS) if (has(s.words)) return s.intent;
   return { kind: "search" };
+}
+
+/* ---------------- The language of a typed question (docs/kochkor-helper.md, «Язык разговора») ---------------- */
+
+/** Common words only one of the languages has: a question with them is in that language. */
+const LANG_WORDS: Record<SiteLang, Set<string>> = {
+  ru: new Set(
+    (
+      "как что где когда куда какой какая какие какое каких сколько почему зачем хочу хотим хотел " +
+      "можно нужно нужен нужна надо есть это этот эта для или мне меня нам нас вы вас вам я мы " +
+      "и в во на по с со из к у о об от до за не да нет пожалуйста привет здравствуйте спасибо " +
+      "туры тура туров поехать поездка поездку лучше взять погода сезон лето летом зима зимой " +
+      "осень весна озеро горы лошади недорого дешево дешевле посоветуйте подскажите расскажите"
+    ).split(" "),
+  ),
+  ky: new Set(
+    (
+      "кандай канча кайда качан эмне эмнеге эмнени кайсы барбы бар жок керек жакшы рахмат салам " +
+      "саламатсызбы менен жана болот болобу барам барабыз барсак келет мага сага биз силер сиз мен " +
+      "турлар турду туру жардам айтып бериңиз кылып кантип алуу алып баруу деген"
+    ).split(" "),
+  ),
+  en: new Set(
+    (
+      "the a an to of in on at for with and or is are do does can could would i me my you your we " +
+      "what where when which how why who want need looking tour tours trip trips best good please " +
+      "hello hi hey thanks thank help any some there this that it from about day days price cheap " +
+      "horse lake mountains hike hiking go going travel bring pack weather season popular summer winter"
+    ).split(" "),
+  ),
+};
+
+/** Letters and long vowels of Kyrgyz that Russian does not write. */
+const KY_MARK = /[ңөү]|аа|оо|уу|ээ|ыы/;
+
+/**
+ * The language a typed question is written in, or null when it is not sure.
+ * A single word never counts («Issyk-Kul», «Иссык-Куль», «ok» are not a
+ * language); then Latin letters mean English if English words are there,
+ * Cyrillic means Kyrgyz or Russian by the words and letters only one has.
+ */
+export function detectLang(text: string): SiteLang | null {
+  const lower = text.toLowerCase().replace(/ё/g, "е");
+  // A hyphenated name is one word: «Ысык-Көл», «Issyk-Kul».
+  const words = lower.match(/[a-zа-яңөү]+(?:-[a-zа-яңөү]+)*/g) ?? [];
+  if (words.length < 2) return null;
+  const latin = (lower.match(/[a-z]/g) ?? []).length;
+  const cyrillic = (lower.match(/[а-яңөү]/g) ?? []).length;
+  if (latin > cyrillic) return words.some((w) => LANG_WORDS.en.has(w)) ? "en" : null;
+  const ky = words.filter((w) => LANG_WORDS.ky.has(w) || KY_MARK.test(w)).length;
+  const ru = words.filter((w) => LANG_WORDS.ru.has(w)).length;
+  if (ky > ru) return "ky";
+  if (ru > ky) return "ru";
+  return null;
 }
 
 /* ---------------- A tour's own list (docs/kochkor-helper.md, «Что взять в этот тур») ---------------- */

@@ -331,8 +331,21 @@ export const en: Dict = {
     },
   },
   rates: {
-    short: "≈ ${usd}",
-    long: "≈ ${usd} at today's National Bank rate",
+    short: "≈ {price}",
+    long: "≈ {price} at today's National Bank rate",
+  },
+  currency: {
+    label: "Currency",
+    som: "som",
+    names: {
+      KGS: "Kyrgyz som",
+      USD: "US dollar",
+      EUR: "Euro",
+      KZT: "Kazakhstani tenge",
+      RUB: "Russian ruble",
+      CNY: "Chinese yuan",
+    },
+    note: "Approximate, at the National Bank of the Kyrgyz Republic's rate. Paid in som.",
   },
   ram: {
     name: "Tourricon",
@@ -351,6 +364,13 @@ export const en: Dict = {
     send: "Send",
     hint: "Beta: I understand simple questions and search Tourricon tours",
     menu: "↺ Back to start",
+    chatLang: {
+      button: "Chat language: {name}",
+      menu: "Chat language",
+      switched: "Sure, I'll speak English from now on 🐏 How can I help?",
+      detected: "Looks like you're writing in English — I'll answer in English 🐏",
+      back: "↩ Back to English",
+    },
     commands: {
       tour: "🧭 Pick a tour",
       pack: "🎒 What to bring",
@@ -2876,7 +2896,7 @@ export const en: Dict = {
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
     isDraft: { terms: false, privacy: false },
-    updated: { terms: "Version of 4 November 2026", privacy: "Version of 18 November 2026" },
+    updated: { terms: "Version of 4 November 2026", privacy: "Version of 25 November 2026" },
     contents: "Contents",
     terms: termsEn,
     privacy: privacyEn,
