@@ -7,3 +7,4 @@
 - **After `create table`:** `revoke all … from anon, authenticated`, then the explicit grants (docs/dual-mode.md); the grants it keeps are listed in `supabase/tests/cc_grants_test.sql`.
 - **Check before merging:** `bun run build`, `bun run lint`, the SQL tests in `supabase/tests/` and the e2e tests the change touches (e2e/README.md). Anything that runs inside Telegram or on iPhones is checked in WebKit too.
 - **The code is proprietary** (LICENSE): it is not published or sent to outside services.
+- **«Проверь здоровье репозитория»** (Repository Health Audit) reads the last merged pull requests together and reports what they break only in combination: docs/health-audit.md, `.claude/skills/health-audit/`. Its results live on the `health-audit` branch, never in `main`.
