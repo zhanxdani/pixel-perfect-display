@@ -41,8 +41,8 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          # A throwaway database inside this job, not a secret.
-          POSTGRES_PASSWORD: postgres
+          # A throwaway database inside this job: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -57,4 +57,4 @@ jobs:
           node-version: 20
       - run: scripts/sql-tests.sh
         env:
-          PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
