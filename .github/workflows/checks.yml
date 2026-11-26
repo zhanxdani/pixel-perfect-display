@@ -28,6 +28,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
+      # Every package comes from the default registry: a tarball address in the
+      # lockfile is a host of someone else's that the deploy would depend on.
+      - name: No registry addresses in bun.lock
+        run: |
+          if grep -n 'https\?://' bun.lock; then
+            echo "bun.lock names a registry host: regenerate these entries against the default registry"
+            exit 1
+          fi
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bunx tsc --noEmit -p tsconfig.json

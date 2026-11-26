@@ -559,6 +559,8 @@ export type AdminShopItem = {
   rent_blocked?: boolean;
   /** The rent price kept aside while rent is off (for the thing, its shop or the site). */
   rent_price_saved?: number | null;
+  /** The deposit kept aside with it. */
+  rent_deposit_saved?: number | null;
   title_ru: string;
   title_en: string | null;
   title_ky: string | null;
@@ -966,8 +968,12 @@ export const shopItemPayload = (i: AdminShopItem): ShopItemPayload => ({
   description_en: i.description_en ?? "",
   description_ky: i.description_ky ?? "",
   photos: i.photos,
-  rent_price_day: num(i.rent_price_day),
-  rent_deposit: num(i.rent_deposit),
+  // While rent is off the price and the deposit are kept aside (the gate of
+  // 20261121100000_cc_shop_staff_only.sql puts them there again on saving).
+  // Sent empty, they read as «not for rent»: the minimum days went back to 1,
+  // and a thing with rent only could not be saved at all.
+  rent_price_day: num(i.rent_price_day ?? i.rent_price_saved ?? null),
+  rent_deposit: num(i.rent_deposit ?? i.rent_deposit_saved ?? null),
   rent_min_days: num(i.rent_min_days),
   sale_price: num(i.sale_price),
   sizes: i.sizes,

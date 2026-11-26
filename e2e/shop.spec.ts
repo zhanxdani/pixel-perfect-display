@@ -717,6 +717,49 @@ test("the staff switch rent off: a thing, a shop, the whole site; an admin hides
   await expect(investors).toBeVisible();
 });
 
+test("a thing is edited while its rent is off: the form keeps the price aside, the minimum days stay", async ({
+  page,
+}) => {
+  // «Спальник −10°»: rent only, 300 сом/день, from 2 days (health audit HA-0005).
+  const bagRow = (column: string) =>
+    sql(`select (${column})::text from public.shop_items where id = '${BAG}'`);
+  await signIn(page, ADMIN.email);
+  await open(page, "/admin/shop?tab=items");
+  const bag = page.getByTestId("admin-shop-item").filter({ hasText: "Спальник" });
+  await bag.getByRole("button", { name: "Выключить прокат" }).click();
+  await expect(page.getByText("Прокат выключен: Спальник −10°")).toBeVisible();
+  expect(bagRow("rent_price_day is null and rent_price_saved = 300 and rent_min_days = 2")).toBe(
+    "true",
+  );
+
+  // The form opens with the price that is kept aside and says why it is not on the site.
+  await bag.getByRole("button", { name: "Изменить" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("rent-off-hint")).toContainText("Прокат сейчас выключен");
+  await expect(dialog.locator("#si-rent")).toHaveValue("300");
+  await expect(dialog.locator("#si-deposit")).toHaveValue("5000");
+  await expect(dialog.locator("#si-min-days")).toHaveValue("2");
+  // A thing with rent only is saved: before, «Укажите цену проката за день или цену покупки».
+  await dialog.getByLabel("Название *").fill("Спальник −15°");
+  await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.getByText("Сохранено")).toBeVisible();
+  expect(
+    bagRow(
+      "title_ru = 'Спальник −15°' and rent_price_day is null and rent_price_saved = 300 and rent_min_days = 2",
+    ),
+  ).toBe("true");
+
+  // Rent is back with the same price, deposit and minimum days.
+  const renamed = page.getByTestId("admin-shop-item").filter({ hasText: "Спальник −15°" });
+  await renamed.getByRole("button", { name: "Включить прокат" }).click();
+  await expect(page.getByText("Прокат включён: Спальник −15°")).toBeVisible();
+  expect(
+    bagRow(
+      "rent_price_day = 300 and rent_deposit = 5000 and rent_min_days = 2 and rent_price_saved is null and is_active",
+    ),
+  ).toBe("true");
+});
+
 test("a sample shop (slug demo-…): «Пример» on the card and the pages, no request form, out of search", async ({
   page,
   request,
