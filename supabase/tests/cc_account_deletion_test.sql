@@ -1,0 +1,228 @@
+-- Tests for deleting an account next to the shop and the departures —
+-- supabase/migrations/20261126180000_cc_account_deletion.sql
+-- (docs/account-deletion.md; health audit HA-0002, HA-0004).
+--
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_account_deletion_test.sql
+--
+-- On a database built from every migration (scripts/sql-tests.sh builds one).
+-- One transaction, rolled back at the end. Each check prints «PASS …». Only
+-- this migration runs here again: it is the newest that touches the function.
+
+begin;
+
+\ir ../migrations/20261126180000_cc_account_deletion.sql
+\ir ../migrations/20261126180000_cc_account_deletion.sql
+
+create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', coalesce(_uid::text, ''), true);
+  perform set_config('request.jwt.claims',
+    case when _uid is null then '' else json_build_object('sub', _uid, 'role', 'authenticated')::text end, true);
+end $$;
+
+create function pg_temp.act_as_system() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
+begin
+  if _ok is distinct from true then
+    raise exception 'FAIL: %', _name;
+  end if;
+  raise notice 'PASS %', _name;
+end $$;
+
+create function pg_temp.check_error(_sql text, _code text, _name text) returns void
+language plpgsql as $$
+begin
+  begin
+    execute _sql;
+  exception when others then
+    if position(_code in sqlerrm) <> 1 then
+      raise exception 'FAIL: % — unexpected error: %', _name, sqlerrm;
+    end if;
+    raise notice 'PASS % (%)', _name, sqlerrm;
+    return;
+  end;
+  raise exception 'FAIL: % — no error, expected «%»', _name, _code;
+end $$;
+
+create function pg_temp.day(_n integer) returns date language sql as $$
+  select (now() at time zone 'Asia/Bishkek')::date + _n
+$$;
+
+create temp table ids (name text primary key, id uuid);
+grant all on ids to authenticated;
+
+-- People: an organizer, the account of a shop, three travellers.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  ('00000000-0000-4000-8000-00000000fa01', 'org-del@test.kg', '{"name": "Организатор"}', now()),
+  ('00000000-0000-4000-8000-00000000fa02', 'shop-del@test.kg', '{"name": "Магазин"}', now()),
+  ('00000000-0000-4000-8000-00000000fb01', 'trav1-del@test.kg', '{"name": "Айжан"}', now()),
+  ('00000000-0000-4000-8000-00000000fb02', 'trav2-del@test.kg', '{"name": "Бакыт"}', now()),
+  ('00000000-0000-4000-8000-00000000fb03', 'trav3-del@test.kg', '{"name": "Нуриза"}', now());
+insert into public.organizer_profiles (id, user_id, display_name, type, phone)
+values ('00000000-0000-4000-8000-00000000fc01', '00000000-0000-4000-8000-00000000fa01',
+  'Удаление Трек', 'company', '+996 555 000 444');
+insert into public.tours (id, organizer_id, slug, title, price_kgs, duration_hours, format, status,
+  published_at, max_participants)
+values ('00000000-0000-4000-8000-00000000fd01', '00000000-0000-4000-8000-00000000fc01',
+  'deletion-test', 'Поход к Кёль-Суу', 5000, 48, 'group', 'published', now(), 10);
+insert into public.shop_sellers (id, slug, name, kind, city, user_id, is_active, sort_order, phone)
+values ('00000000-0000-4000-8000-00000000fe01', 'deletion-shop', 'Прокат «Перевал»', 'both', 'Бишкек',
+  '00000000-0000-4000-8000-00000000fa02', true, 1, '+996700111222');
+insert into public.shop_items (id, seller_id, category_id, slug, title_ru, rent_price_day, rent_deposit,
+  sale_price, is_active, status)
+values ('00000000-0000-4000-8000-00000000ff01', '00000000-0000-4000-8000-00000000fe01',
+  (select id from public.shop_categories order by sort_order limit 1), 'bag', 'Спальник', 300, 5000, 9000,
+  true, 'published');
+
+-- A departure of two seats.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa01');
+select public.organizer_add_departures('00000000-0000-4000-8000-00000000fd01', array[pg_temp.day(10)], 2);
+select pg_temp.act_as_system();
+insert into ids select 'd', d.id from public.tour_departures d
+where d.tour_id = '00000000-0000-4000-8000-00000000fd01';
+
+-- ---------- 1) a traveller: open requests block, closed ones stay without the person ----------
+
+-- Traveller 1: a request on the departure (both seats), still new.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb01');
+insert into ids select 'b1', public.book_departure((select id from ids where name = 'd'),
+  'Айжан Токтогулова', '+996 555 111 222', 'aijan@test.kg', 2, 'Едем вдвоём с мужем');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'tourist_open_bookings', '1) a new request for a tour blocks the deletion');
+
+-- The organizer accepts: still open.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa01');
+select public.change_booking_status((select id from ids where name = 'b1'), 'accepted');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb01');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'tourist_open_bookings', '1) an accepted request blocks it too');
+select pg_temp.act_as_system();
+select pg_temp.check(public._departure_taken((select id from ids where name = 'd')) = 2,
+  '1) …and the seats stay with a traveller who is still here');
+
+-- The trip took place; the traveller leaves a review, then the account.
+select pg_temp.act_as_system();
+update public.bookings set status = 'completed' where id = (select id from ids where name = 'b1');
+insert into public.reviews (id, booking_id, tour_id, organizer_id, tourist_id, rating, text, status)
+values ('00000000-0000-4000-8000-00000000f901', (select id from ids where name = 'b1'),
+  '00000000-0000-4000-8000-00000000fd01', '00000000-0000-4000-8000-00000000fc01',
+  '00000000-0000-4000-8000-00000000fb01', 5,
+  'Отличный поход, гид внимательный, всё по плану.', 'published');
+select pg_temp.check(
+  exists (select 1 from public.booking_emails e where e.booking_id = (select id from ids where name = 'b1')),
+  '1) emails about the request are in the queue (with the traveller''s address and name)');
+
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb01');
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from auth.users where id = '00000000-0000-4000-8000-00000000fb01')
+    and not exists (select 1 from public.profiles where id = '00000000-0000-4000-8000-00000000fb01'),
+  '1) with everything closed the account is deleted');
+select pg_temp.check(
+  (select b.tourist_id is null and b.contact_name = 'Аккаунт удалён' and b.contact_phone = ''
+     and b.contact_email is null and b.comment is null
+     and b.status = 'completed' and b.participants_count = 2 and b.desired_date = pg_temp.day(10)
+   from public.bookings b where b.id = (select id from ids where name = 'b1')),
+  '1) the closed request stays without name, phone, email and comment; the trip''s facts stay');
+select pg_temp.check(
+  not exists (select 1 from public.booking_emails e
+    where e.booking_id = (select id from ids where name = 'b1')),
+  '1) the emails queued for it are gone');
+select pg_temp.check(
+  (select r.tourist_id is null and r.rating = 5 from public.reviews r
+   where r.id = '00000000-0000-4000-8000-00000000f901'),
+  '1) the review of the tour stays without its author');
+
+-- ---------- 2) requests to shops ----------
+
+-- Traveller 2: a new request to the shop.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
+insert into ids select 'r1', public.submit_shop_request('00000000-0000-4000-8000-00000000ff01', 'rent',
+  current_date + 3, current_date + 5, 1, null, 'Бакыт Асанов', '+996 555 333 444', 'Заберу вечером', null, 'ru');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'shop_open_requests', '2) a new request to a shop blocks the traveller''s deletion');
+
+-- The shop's account cannot leave either while the request is open.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa02');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'seller_open_requests', '2) …and the shop''s own: a new request in its shop');
+select public.seller_set_shop_request_status((select id from ids where name = 'r1'), 'accepted', null);
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'seller_open_requests', '2) an accepted one too');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'shop_open_requests', '2) the traveller waits for an accepted request as well');
+
+-- Handed out; the traveller reviews the shop and leaves.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa02');
+select public.seller_set_shop_request_status((select id from ids where name = 'r1'), 'done', null);
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
+select public.submit_shop_review((select id from ids where name = 'r1'), 5,
+  'Отличный спальник, очень тёплый, спасибо!', 'ru');
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  (select r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null
+     and r.status = 'done' and r.item_title = 'Спальник' and r.total > 0
+   from public.shop_requests r where r.id = (select id from ids where name = 'r1')),
+  '2) the closed request stays in the shop''s history without the person');
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(v.user_id is null and v.rating = 5) from public.shop_reviews v
+   where v.request_id = (select id from ids where name = 'r1')),
+  '2) the review of the shop stays without its author');
+select pg_temp.check(
+  (select s.rating_count = 1 and s.rating_avg = 5 from public.shop_sellers s
+   where s.id = '00000000-0000-4000-8000-00000000fe01'),
+  '2) the shop keeps its rating');
+
+-- The shop still reads its history.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa02');
+select pg_temp.check(
+  (select jsonb_array_length(public.seller_shop_requests(null)) = 1),
+  '2) the shop''s list still has the request');
+
+-- ---------- 3) the account of a shop ----------
+
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa02');
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  (select s.user_id is null and not s.is_active from public.shop_sellers s
+   where s.id = '00000000-0000-4000-8000-00000000fe01'),
+  '3) with no open requests the shop''s account goes, and the shop is off the storefront');
+select pg_temp.check(
+  (select count(*) = 1 from public.shop_requests r
+   where r.seller_id = '00000000-0000-4000-8000-00000000fe01'),
+  '3) the shop''s requests stay for the staff');
+
+-- ---------- 4) the older rules stay ----------
+
+-- Traveller 3 books; the organizer cannot leave with an open request.
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb03');
+insert into ids select 'b3', public.create_booking('00000000-0000-4000-8000-00000000fd01',
+  'Нуриза', '+996 700 555 666', null, pg_temp.day(20), 1, null);
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa01');
+select pg_temp.check_error($$select public.delete_own_account()$$,
+  'organizer_open_bookings', '4) an organizer with an open request stays');
+select public.change_booking_status((select id from ids where name = 'b3'), 'rejected', 'Группа не набралась');
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from public.tours t where t.id = '00000000-0000-4000-8000-00000000fd01')
+    and not exists (select 1 from public.bookings b
+      where b.id in (select id from ids where name in ('b1', 'b3'))),
+  '4) the organizer''s tours and the requests on them go with the account');
+select pg_temp.check(
+  not has_function_privilege('anon', 'public.delete_own_account()', 'execute')
+    and has_function_privilege('authenticated', 'public.delete_own_account()', 'execute'),
+  '4) guests cannot call it');
+
+rollback;

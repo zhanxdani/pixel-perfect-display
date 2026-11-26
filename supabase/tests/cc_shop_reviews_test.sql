@@ -341,11 +341,17 @@ select pg_temp.check(
   (select s.rating_avg = 4.5 and s.rating_count = 2 from public.shop_sellers s where s.slug = 'pereval'),
   '4) shown again: back in the rating');
 
--- A request deleted with its account takes the review and the rating with it.
+-- A deleted account: the request and its review stay without the person, and
+-- the rating with them (20261126180000_cc_account_deletion.sql; before it the
+-- request went by cascade and took the review and the rating along).
 delete from auth.users where id = pg_temp.u(6);
 select pg_temp.check(
-  (select s.rating_avg = 5.0 and s.rating_count = 1 from public.shop_sellers s where s.slug = 'pereval'),
-  '4) a deleted account''s review leaves the rating');
+  (select s.rating_avg = 4.5 and s.rating_count = 2 from public.shop_sellers s where s.slug = 'pereval'),
+  '4) a deleted account''s review stays in the rating');
+select pg_temp.check(
+  (select count(*) = 1 and bool_and(v.user_id is null) from public.shop_reviews v
+   where v.id = (select id from ids where name = 'b')),
+  '4) …without its author');
 
 -- ====================================================================
 -- 5) The Telegram queue

@@ -1981,7 +1981,8 @@ export const en: Dict = {
       departure_unavailable: "This departure is not available — choose another date.",
       departure_closed: "The tour operator has closed booking for this departure.",
       departure_full: "This departure is fully booked.",
-      departure_not_enough_seats: "Not that many seats are left on this departure — choose fewer people.",
+      departure_not_enough_seats:
+        "Not that many seats are left on this departure — choose fewer people.",
       custom_date_off: "The tour operator only takes requests for the departure dates.",
     },
     status: {
@@ -3107,7 +3108,7 @@ export const en: Dict = {
       "At the bottom of the page, under «Delete account», tap «Delete account» and type the word «delete» to confirm.",
     ],
     organizer:
-      "If you are an organizer, first close the open requests on your tours: answer the new ones and complete or cancel the confirmed ones. Your organizer profile, tours and their requests are deleted with the account.",
+      "While there are open requests, the account is not deleted — so that nobody is left waiting. Travellers: cancel your open tour requests and new shop requests in «My requests»; about a confirmed shop request, write to the shop. Organizers: answer the new requests on your tours and complete or cancel the confirmed ones. Shops: answer the new requests and mark the handed-out ones. An organizer's profile, tours and their requests are deleted with the account; the account's shop is taken off the storefront.",
     go: "Go to account deletion",
     noAccessTitle: "Can't sign in?",
     noAccess:
@@ -3116,12 +3117,12 @@ export const en: Dict = {
     deleted: [
       "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
-      "closed tour requests;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
     kept: [
-      "reviews may stay without your name and photo, so that tour ratings remain honest; we delete them too on request;",
+      "closed tour and shop requests stay without your name, phone, email and comment: the date, the tour or item and the amount are the organizer's and the shop's history; we delete them too on request;",
+      "reviews may stay without your name and photo, so that the ratings of tours and shops remain honest; we delete them too on request;",
       "eSIM orders and payments — as long as accounting law requires (usually 5 years), then deleted or anonymized;",
       "support correspondence, the log of administrators' actions and reports — 3 years;",
       "database backups and technical logs — up to 30 days.",

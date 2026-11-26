@@ -198,13 +198,16 @@ function Details({
             </p>
           ) : null}
           <div className="mt-2 flex flex-col gap-1.5 text-[15px]">
-            <a
-              href={`tel:${b.contact_phone.replace(/[^\d+]/g, "")}`}
-              className="inline-flex min-h-10 items-center gap-2 font-semibold text-foreground hover:text-primary"
-            >
-              <Phone className="h-4 w-4 text-muted-foreground" />
-              {b.contact_phone}
-            </a>
+            {/* A deleted account's closed request has no phone (docs/account-deletion.md). */}
+            {b.contact_phone ? (
+              <a
+                href={`tel:${b.contact_phone.replace(/[^\d+]/g, "")}`}
+                className="inline-flex min-h-10 items-center gap-2 font-semibold text-foreground hover:text-primary"
+              >
+                <Phone className="h-4 w-4 text-muted-foreground" />
+                {b.contact_phone}
+              </a>
+            ) : null}
             {b.contact_email ? (
               <a
                 href={`mailto:${b.contact_email}`}
