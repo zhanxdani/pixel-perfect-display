@@ -187,14 +187,14 @@ for (const pr of prs) {
     git("diff", "--name-status", "--no-renames", ...range)
       .split("\n")
       .filter(Boolean)
-      .map((l) => l.split("\t")),
+      .map((l) => l.split("\t").reverse()),
   );
   pr.files = git("diff", "--numstat", "--no-renames", ...range)
     .split("\n")
     .filter(Boolean)
     .map((l) => {
       const [add, del, file] = l.split("\t");
-      const s = [...status].find(([, f]) => f === file)?.[0] ?? "M";
+      const s = status.get(file) ?? "M";
       return {
         path: file,
         status: { A: "added", D: "deleted", M: "modified" }[s] ?? s,
