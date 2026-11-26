@@ -1981,7 +1981,8 @@ export const en: Dict = {
       departure_unavailable: "This departure is not available — choose another date.",
       departure_closed: "The tour operator has closed booking for this departure.",
       departure_full: "This departure is fully booked.",
-      departure_not_enough_seats: "Not that many seats are left on this departure — choose fewer people.",
+      departure_not_enough_seats:
+        "Not that many seats are left on this departure — choose fewer people.",
       custom_date_off: "The tour operator only takes requests for the departure dates.",
     },
     status: {
