@@ -70,7 +70,8 @@ if psql "$E2E_DATABASE_URL" -X -q -c "load 'safeupdate'" > /dev/null 2>&1; then
     -c "alter role authenticator in database ${DB_NAME} set session_preload_libraries = 'safeupdate'"
   echo "  pg-safeupdate is on for API requests"
 else
-  echo "  pg-safeupdate is not installed: DELETE / UPDATE without WHERE are not caught"
+  echo "  pg-safeupdate is not installed: a DELETE / UPDATE without WHERE is not refused here"
+  echo "  (supabase/tests/cc_update_where_test.sql reads every function for one)"
 fi
 
 echo "→ PostgREST, local Supabase, app (logs in $LOGS)"

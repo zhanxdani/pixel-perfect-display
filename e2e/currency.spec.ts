@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { open, sql } from "./support/helpers";
 
 // Prices in other currencies (docs/catalog.md, «Цены в других валютах»): a
 // price in som gets «≈ 13 100 ₸» beside it in the currency picked in the
@@ -136,4 +136,34 @@ test("the pick in the header: at once, kept after a reload, above the country; s
   await open(page, "/tours");
   await expect(sign(page)).toHaveText("· сом");
   await expect(page.getByTestId("approx-price")).toHaveCount(0);
+});
+
+// The shop shows the same «≈» as the tours (health audit HA-0010: prices in
+// other currencies were checked only in the catalog and on the tour page).
+test("the shop: «≈ 2 100 ₸» by a rent of 400 som a day, on the card and on the thing's page", async ({
+  page,
+}) => {
+  const seller = "e9b00000-0000-0000-0000-0000000000c1";
+  const item = "e9b00000-0000-0000-0000-0000000000c2";
+  const clean = () =>
+    sql(`delete from public.shop_items where id = '${item}';
+      delete from public.shop_sellers where id = '${seller}';`);
+  clean();
+  sql(`
+    insert into public.shop_sellers (id, slug, name, kind, city, is_active, sort_order) values
+      ('${seller}', 'currency-gear', 'Валюта', 'rental', 'Бишкек', true, 1);
+    insert into public.shop_items (id, seller_id, category_id, slug, title_ru, photos,
+      rent_price_day, rent_deposit, is_active, sort_order) values
+      ('${item}', '${seller}', (select id from public.shop_categories where slug = 'tents'),
+        'currency-tent', 'Палатка в тенге', '{/demo/kyrgyzstan.jpg?currency}', 400, 5000, true, 1);`);
+  try {
+    await fromCountry(page, "KZ");
+    await open(page, "/shop/sellers/currency-gear");
+    const card = page.getByRole("link").filter({ hasText: "Палатка в тенге" }).first();
+    await expect(card.getByTestId("approx-price")).toHaveText("≈ 2 100 ₸");
+    await open(page, "/shop/currency-gear/currency-tent");
+    await expect(page.getByTestId("approx-price").first()).toHaveText("≈ 2 100 ₸");
+  } finally {
+    clean();
+  }
 });

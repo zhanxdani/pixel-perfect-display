@@ -65,7 +65,18 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
     guest.locator("header").getByRole("link", { name: /^Магазин для туристов/ }),
   ).toHaveCount(0);
   await expect(footer(guest).getByRole("link", { name: "Магазин для туристов" })).toHaveCount(0);
-  for (const path of ["/shop", `/shop/${thing}`, "/en/shop", "/ky/shop"]) {
+  // Every page of the section, in three languages (health audit HA-0010).
+  for (const path of [
+    "/shop",
+    `/shop/${thing}`,
+    "/shop/sellers/switch-gear",
+    "/en/shop",
+    `/en/shop/${thing}`,
+    "/en/shop/sellers/switch-gear",
+    "/ky/shop",
+    `/ky/shop/${thing}`,
+    "/ky/shop/sellers/switch-gear",
+  ]) {
     await open(guest, path);
     await expect(guest.getByTestId("shop-closed")).toBeVisible();
     await expect(guest.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");

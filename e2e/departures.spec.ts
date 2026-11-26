@@ -170,8 +170,35 @@ test("a full departure: «Мест нет» and the waitlist; «Другая д�
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio").first()).toBeDisabled();
   await expect(dialog.getByText("Другая дата")).toBeVisible();
+  // …and its calendar does not offer the day of the departure: that day is the
+  // departure, full (HA-0015; the database books it on the departure too).
+  await dialog.getByText("Другая дата").click();
+  await dialog.getByRole("button", { name: "Желаемая дата" }).click();
+  const cell = page.locator(`[data-day="${D10}"]`);
+  await expect(async () => {
+    if ((await cell.count()) === 0) await page.getByRole("button", { name: /next/i }).click();
+    await expect(cell).toHaveCount(1, { timeout: 1000 });
+  }).toPass({ timeout: 10000 });
+  await expect(cell).toHaveAttribute("data-disabled", "true");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await signOut(page);
+});
+
+test("the departures in English and Kyrgyz", async ({ browser }) => {
+  // HA-0010: the block was checked in Russian only.
+  for (const [path, title, full] of [
+    [`/en/tours/${TOUR.slug}`, "Upcoming departures", "Fully booked"],
+    [`/ky/tours/${TOUR.slug}`, "Жакынкы чыгуулар", "Орун жок"],
+  ] as const) {
+    const guest = await browser.newPage();
+    await open(guest, path);
+    await expect(guest.getByText(title)).toBeVisible();
+    await expect(guest.getByTestId("departure").first()).toHaveAttribute("data-status", "full");
+    await expect(guest.getByTestId("departure").first()).toContainText(full);
+    await expect(guest.getByTestId("departure").nth(1)).toHaveAttribute("data-status", "open");
+    await guest.close();
+  }
 });
 
 test("a seat frees: the bell and Telegram; the button opens the form with that departure", async ({
