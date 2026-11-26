@@ -1,0 +1,109 @@
+# Deploys the Supabase Edge Functions (docs/deploy.md, «Функции Supabase»).
+# A push to main that changes supabase/functions deploys the functions it
+# changed; a change in supabase/functions/_shared — every function that uses
+# it; a change in supabase/config.toml (verify_jwt) — every function. «Run
+# workflow» deploys the functions named (or all). Needs the repository secret
+# SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens).
+name: Deploy functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: "Функции через пробел (например: telegram-notify telegram-auth) или all"
+        required: true
+        default: "all"
+
+concurrency:
+  group: deploy-functions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      # The project of tourricon.com (also supabase/config.toml); not a secret.
+      PROJECT_REF: uetrlqujkjnmpfklrlwm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which functions
+        id: pick
+        env:
+          BEFORE: ${{ github.event.before }}
+          INPUT: ${{ github.event.inputs.functions }}
+        run: |
+          set -euo pipefail
+          all=$(find supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort)
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$INPUT" = "all" ]; then
+              wanted="$all"
+            else
+              wanted=$(printf '%s\n' "$INPUT" | tr ', ' '\n\n' | sed '/^$/d')
+            fi
+          else
+            if [ -n "$BEFORE" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            else
+              changed=$(git diff --name-only HEAD~1 HEAD)
+            fi
+            wanted=$(printf '%s\n' "$changed" | sed -n 's#^supabase/functions/\([^/_][^/]*\)/.*#\1#p')
+            if printf '%s\n' "$changed" | grep -qx 'supabase/config.toml'; then
+              wanted="$all"
+            elif printf '%s\n' "$changed" | grep -q '^supabase/functions/_shared/'; then
+              users=$(grep -rlE '_shared/' supabase/functions --include='*.ts' \
+                | sed -n 's#^supabase/functions/\([^/_][^/]*\)/.*#\1#p')
+              wanted=$(printf '%s\n%s\n' "$wanted" "$users")
+            fi
+          fi
+          list=""
+          for fn in $(printf '%s\n' "$wanted" | sed '/^$/d' | sort -u); do
+            # Only real function folders: a deleted or misspelled name is skipped.
+            if [[ "$fn" =~ ^[a-z0-9-]+$ ]] && [ -f "supabase/functions/$fn/index.ts" ]; then
+              list="$list $fn"
+            else
+              echo "::warning::Пропускаю «$fn»: такой функции нет в supabase/functions."
+            fi
+          done
+          list="${list# }"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Функции: ${list:-нет}"
+
+      - name: The token
+        if: steps.pick.outputs.list != '' && env.SUPABASE_ACCESS_TOKEN == ''
+        env:
+          LIST: ${{ steps.pick.outputs.list }}
+        run: |
+          echo "::error::Нет секрета SUPABASE_ACCESS_TOKEN (GitHub → Settings → Secrets and variables → Actions). Функции не выложены: $LIST. Добавьте секрет и запустите «Deploy functions» вручную (docs/deploy.md, «Функции Supabase»)."
+          exit 1
+
+      - uses: supabase/setup-cli@v1
+        if: steps.pick.outputs.list != ''
+        with:
+          version: latest
+
+      - name: Deploy
+        if: steps.pick.outputs.list != ''
+        env:
+          LIST: ${{ steps.pick.outputs.list }}
+        run: |
+          set -euo pipefail
+          echo "### Выложены функции Supabase" >> "$GITHUB_STEP_SUMMARY"
+          for fn in $LIST; do
+            echo "→ $fn"
+            # verify_jwt and the rest come from supabase/config.toml.
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+            echo "- \`$fn\`" >> "$GITHUB_STEP_SUMMARY"
+          done
