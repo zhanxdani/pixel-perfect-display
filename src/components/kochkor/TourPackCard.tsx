@@ -3,15 +3,17 @@ import { Backpack } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useT } from "@/i18n";
 import type { PublicTour } from "@/lib/booking";
+import { useTourDepartures } from "@/lib/departures";
 import { isMiniApp } from "@/lib/tma";
 import { WORLD_CATEGORY_SLUG } from "@/lib/world";
-import { kochkorHiddenOn, tourPackGuess } from "./kochkor";
+import { bishkekNoon, kochkorHiddenOn, packDeparture, tourPackGuess } from "./kochkor";
 import { openKochkor } from "./open";
 
 /**
  * «Что взять в этот тур» on the tour page (docs/kochkor-helper.md): the ram
  * opens with the tour's own list, no questions — the kind of trip and the
- * night are guessed from the tour, the season is now. Not for trips abroad,
+ * night are guessed from the tour, the season is that of the nearest
+ * departure (docs/departures.md), or now when the tour has none. Not for trips abroad,
  * and only where the ram itself is (not in previews in the admin or the
  * tour wizard, not inside the Telegram Mini App).
  */
@@ -25,11 +27,19 @@ export function TourPackCard({ tour, className }: { tour: PublicTour; className?
     !inMiniApp &&
     !kochkorHiddenOn(pathname) &&
     !(tour.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG);
+  // The same query as the booking card above: no request of its own.
+  const departures = useTourDepartures(tour.id, available && tour.format === "group").data;
+  const departure = packDeparture(departures?.departures);
   const start = () =>
     openKochkor({
       t: "tourPack",
-      tour: { id: tour.id, title: tour.title, extra: tour.what_to_bring.slice(0, 30) },
-      pack: tourPackGuess(tour),
+      tour: {
+        id: tour.id,
+        title: tour.title,
+        extra: tour.what_to_bring.slice(0, 30),
+        ...(departure ? { departure } : {}),
+      },
+      pack: tourPackGuess(tour, departure ? bishkekNoon(departure) : undefined),
     });
   // The button «🎒 Что взять с собой» in Telegram opens the tour with ?pack=1:
   // the list right away, and the address without it (a reload does not repeat it).

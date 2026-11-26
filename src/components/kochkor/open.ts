@@ -6,7 +6,13 @@ import type { PackKind, PackNight, PackSeason } from "./kochkor";
  * up, opens and answers.
  */
 
-export type KochkorTour = { id: string; title: string; extra: string[] };
+export type KochkorTour = {
+  id: string;
+  title: string;
+  extra: string[];
+  /** yyyy-MM-dd: the departure whose season the list is for (none — the season now). */
+  departure?: string;
+};
 export type KochkorRequest = {
   t: "tourPack";
   tour: KochkorTour;

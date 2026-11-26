@@ -374,6 +374,27 @@ test("the tour page: «Что взять в этот тур» opens the ram with
   }
 });
 
+// HA-0023: a tour with departures gets the season of its nearest one, not today's.
+test("the tour page: with a departure in January the list is for winter", async ({ page }) => {
+  const hike = "e5000000-0000-0000-0000-000000000001";
+  // 15 January of next year: always ahead, always winter.
+  sql(`insert into public.tour_departures (tour_id, starts_on, seats)
+       values ('${hike}', make_date(extract(year from now())::int + 1, 1, 15), 5)`);
+  try {
+    await open(page, "/tours/ala-archa-hike");
+    await expect(page.getByTestId("departure").first()).toBeVisible();
+    await page
+      .getByTestId("tour-pack-card")
+      .getByRole("button", { name: "Собрать список" })
+      .click();
+    await expect(panel(page)).toContainText(
+      /поход, без ночёвки, зима — сезон ближайшего выезда, \S+, 15 января/,
+    );
+  } finally {
+    sql(`delete from public.tour_departures where tour_id = '${hike}'`);
+  }
+});
+
 test("the tour card is not on a trip abroad or in the admin's preview", async ({ page }) => {
   await open(page, "/tours/ala-archa-hike");
   await expect(page.getByTestId("tour-pack-card")).toBeVisible();
