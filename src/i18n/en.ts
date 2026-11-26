@@ -447,6 +447,8 @@ export const en: Dict = {
       ask: "🎒 What to bring on “{title}”?",
       ready:
         "Here is the list for “{title}”: {kind}, {night}, {season} — the season right now. The ticks stay in this browser.",
+      readyDeparture:
+        "Here is the list for “{title}”: {kind}, {night}, {season} — the season of the next departure, {date}. The ticks stay in this browser.",
       fromOrganizer: "From the operator",
       change: "Another season or night",
     },
@@ -1124,6 +1126,11 @@ export const en: Dict = {
         title: "Travel gear to rent and buy in Kyrgyzstan — Tourricon",
         description:
           "Tents, sleeping bags, backpacks and boots to rent and to buy from shops in Kyrgyzstan. Choose an item for your trip dates and send a request: you pay at pick-up.",
+      },
+      shopNoRent: {
+        title: "Travel gear from shops in Kyrgyzstan — Tourricon",
+        description:
+          "Tents, sleeping bags, backpacks and boots from shops in Kyrgyzstan. Choose an item and send a request: you pay at pick-up.",
       },
       shopSell: {
         title: "Become a seller on Tourricon — gear rental and shops",
@@ -3139,6 +3146,7 @@ export const en: Dict = {
         "The section is hidden from visitors: only the team sees it. To open it — «Обзор» in the admin panel.",
     },
     subtitle: "Gear to rent and to buy from shops in Kyrgyzstan",
+    subtitleNoRent: "Gear from shops in Kyrgyzstan",
     new: "New",
     searchLabel: "Search gear",
     searchPlaceholder: "Tent, sleeping bag, boots…",
@@ -3451,6 +3459,8 @@ export const en: Dict = {
       sellerTitle: "{name}: gear for travellers",
       sellerDescription:
         "{name}, {city}: gear to rent and to buy. Prices, address and opening hours, requests on Tourricon.",
+      sellerDescriptionNoRent:
+        "{name}, {city}: gear for travellers. Prices, address and opening hours, requests on Tourricon.",
     },
   },
   /** eSIM Travel and Buy Tickets (docs/extra.md): the header's buttons and their pages. */

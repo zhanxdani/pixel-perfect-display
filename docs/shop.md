@@ -166,6 +166,7 @@ delete from public.shop_sellers where slug like 'demo-%';
 - **Правка вещи при выключенном прокате.** Форма вещи (в админке и в кабинете) открывается с отложенной ценой и залогом и отправляет их обратно — триггер снова кладёт их в запас. Над ценами форма пишет, что прокат выключен. Пустая цена проката означает «вещь больше не сдаётся»: минимум дней тогда сбрасывается до 1, а вещь только с прокатом без цены сохранить нельзя (`shop_price_required`). До 26.11.2026 форма отправляла пустую цену всегда, и любая правка при выключенном прокате теряла минимум дней.
 - Заявка «Напрокат» на такую вещь не отправится (`shop_invalid_mode`). Уже отправленные заявки не меняются.
 - Выключатель вещи сильнее остальных: вещь, выключенная отдельно, не вернётся в прокат, когда включат прокат магазина или сайта.
+- Прокат на всём сайте выключен — страницы раздела уже в HTML с сервера без «напрокат»: заголовок «Снаряжение для туристов от магазинов Кыргызстана», подзаголовок «Снаряжение от магазинов Кыргызстана», нет переключателя «Напрокат | Купить», в описании магазина — «снаряжение для туристов». Загрузчики страниц раздела читают все выключатели (`fetchShopSwitches`), а `ShopGate` отдаёт их страницам, пока браузер не прочитает их заново (аудит HA-0020: до 26.11.2026 сервер знал только выключатель раздела, и прокат исчезал уже в браузере).
 
 Переключатели сайта хранит таблица `site_flags` (`shop_rent`, `investors_link`), читает их любой посетитель через `get_site_flags`. Второй переключатель — ссылка «Инвесторам» в подвале: её скрывает и показывает администратор в `/admin/about` → «Инвесторам» (`admin_set_investors_link`). Страница `/investors` при этом открывается по прямому адресу.
 
@@ -272,7 +273,7 @@ delete from public.shop_sellers where slug like 'demo-%';
 - Заголовок вещи: «Спальник −10° напрокат, Бишкек | Tourricon». Разметка `Product` с двумя `Offer`: продажа и аренда с `UnitPriceSpecification` за день (`unitCode: DAY`). У магазина — `Store`. У всех страниц хлебные крошки «Главная → Магазин для туристов».
 - Страница существует на языке, если у вещи есть название на нём (у магазина — описание). Иначе она показывает русский текст, получает `noindex` и не попадает в `hreflang` и карту сайта ([seo.md](seo.md), «Непереведённые страницы»).
 - Раздел с любым фильтром в адресе — `noindex`. Магазин без вещей — тоже. [Пробные магазины](#пробные-магазины) и их вещи — тоже, и в карту сайта они не входят.
-- `/sitemap-shop.xml` строится из `shop_sitemap()`: раздел, магазины, вещи.
+- `/sitemap-shop.xml` строится из `shop_sitemap()`: раздел, магазины, вещи. Магазин попадает туда, только пока у него есть вещь на витрине (активная, её вид включён) — как в списке магазинов раздела (`20261126233000_cc_shop_sitemap_items.sql`, аудит HA-0021). Раньше в карте были и пустые магазины, страницы которых закрыты от поиска; выключенный прокат делал пустыми целые прокаты.
 
 ## Данные
 
@@ -298,14 +299,14 @@ delete from public.shop_sellers where slug like 'demo-%';
 | `admin_shop_overview`, `admin_shop_requests`, `admin_set_shop_request_status`, `admin_save_shop_seller`, `admin_save_shop_category`, `admin_save_shop_item`, `admin_delete_shop_item`, `staff_shop_counts`, `staff_shop_applications`, `staff_review_shop_application`, `staff_shop_moderation`, `staff_review_shop_item`, `staff_shop_review_reports`, `staff_set_shop_review_hidden`, `staff_dismiss_shop_review_report` | Администратор и модератор (`assert_moderator`)                                         |
 | `telegram_shop_claim`, `telegram_shop_mark`                                                                                                                                                                                                                                                                                                                                                                                | Только `telegram-notify` (service role)                                                |
 
-| Что              | Где                                                                                                                                                                                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Данные и хуки    | `src/lib/shop.ts` (витрина и команда), `src/lib/shopCabinet.ts` (заявка продавца и кабинет), заголовки и разметка — `src/lib/shopSeo.ts`                                                                                                                        |
-| Страницы         | `src/components/shop/` (`ShopPage`, `ShopItemPage`, `ShopRequestForm`, `ShopSellerPage`, `ShopRequests`, `ShopSellPage`, `ShopCabinetPage`, `ShopReviews` — рейтинг, отзывы, окна отзыва и жалобы), маршруты `src/routes/{,en.,ky.}shop.*` и `shop-cabinet.tsx` |
-| Админка          | `src/routes/admin.shop.tsx`, `src/components/admin/shop/` (`ShopDialogs` — формы, `ShopModeration` — заявки продавцов, модерация и жалобы на отзывы, `ShopRequestCards` — карточка заявки туриста)                                                              |
-| Ссылки на раздел | `SiteHeader.tsx`, `SiteFooter.tsx`, `ProfileHub.tsx` («Мой магазин» или «Стать продавцом»)                                                                                                                                                                      |
-| Тексты           | `shop.*`, `nav.gear`, `nav.myShop`, `nav.becomeSeller`, `seo.pages.shop`, `seo.pages.shopSell`, `footer.links.gear` в `src/i18n/{ru,en,ky}.ts`; `admin.shop.*` и `shopCabinet.*` в `ru.ts`; коды ошибок в `src/i18n/errors.ts`                                  |
-| Тесты            | `e2e/shop.spec.ts` (9 тестов), `e2e/shop-cabinet.spec.ts` (9 тестов), `e2e/shop-reviews.spec.ts` (6 тестов), `supabase/tests/cc_shop_test.sql` (70 проверок), `cc_shop_sellers_test.sql` (127 проверок), `cc_shop_reviews_test.sql` (58 проверок)               |
+| Что              | Где                                                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Данные и хуки    | `src/lib/shop.ts` (витрина и команда), `src/lib/shopCabinet.ts` (заявка продавца и кабинет), заголовки и разметка — `src/lib/shopSeo.ts`                                                                                                                                                                                                        |
+| Страницы         | `src/components/shop/` (`ShopPage`, `ShopItemPage`, `ShopRequestForm`, `ShopSellerPage`, `ShopRequests`, `ShopSellPage`, `ShopCabinetPage`, `ShopReviews` — рейтинг, отзывы, окна отзыва и жалобы), маршруты `src/routes/{,en.,ky.}shop.*` и `shop-cabinet.tsx`                                                                                 |
+| Админка          | `src/routes/admin.shop.tsx`, `src/components/admin/shop/` (`ShopDialogs` — формы, `ShopModeration` — заявки продавцов, модерация и жалобы на отзывы, `ShopRequestCards` — карточка заявки туриста)                                                                                                                                              |
+| Ссылки на раздел | `SiteHeader.tsx`, `SiteFooter.tsx`, `ProfileHub.tsx` («Мой магазин» или «Стать продавцом»)                                                                                                                                                                                                                                                      |
+| Тексты           | `shop.*`, `nav.gear`, `nav.myShop`, `nav.becomeSeller`, `seo.pages.shop`, `seo.pages.shopSell`, `footer.links.gear` в `src/i18n/{ru,en,ky}.ts`; `admin.shop.*` и `shopCabinet.*` в `ru.ts`; коды ошибок в `src/i18n/errors.ts`                                                                                                                  |
+| Тесты            | `e2e/shop.spec.ts` (9 тестов), `e2e/shop-cabinet.spec.ts` (9 тестов), `e2e/shop-reviews.spec.ts` (6 тестов), `supabase/tests/cc_shop_test.sql` (70 проверок), `cc_shop_sellers_test.sql` (127 проверок), `cc_shop_reviews_test.sql` (58 проверок), `cc_shop_closed_rules_test.sql` (18 проверок), `cc_shop_sitemap_items_test.sql` (7 проверок) |
 
 ## Порядок выкладки
 
@@ -345,6 +346,10 @@ delete from public.shop_sellers where slug like 'demo-%';
 ### Магазин заблокированного аккаунта
 
 Применить `20261126200000_cc_shop_blocked_account.sql`: колонка `shop_sellers.blocked_off`, триггер на `profiles.status`, две политики удаления файлов. Магазины аккаунтов, заблокированных на этот момент, она выключает сразу. Сайту миграция не нужна. Повторный запуск ничего не меняет.
+
+### Карта сайта без пустых магазинов
+
+Применить `20261126233000_cc_shop_sitemap_items.sql`: заменяет `shop_sitemap()` (прежнее определение — в `20261119180000_cc_shop.sql`, для отката). Сайту миграция не нужна. Повторный запуск ничего не меняет.
 
 ### Правила раздела в базе
 

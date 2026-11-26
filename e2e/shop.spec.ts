@@ -690,6 +690,14 @@ test("the staff switch rent off: a thing, a shop, the whole site; an admin hides
   await expect(cards(page).filter({ hasText: "Ботинки треккинговые" })).toContainText("9 500 сом");
   await expect(cards(page).filter({ hasText: "Спальник −10°" })).toHaveCount(0);
   await expect(page.getByTestId("shop-mode-rent")).toHaveCount(0);
+  // …already in the page drawn on the server: its title, its subtitle, no
+  // «Напрокат» switch (health audit HA-0020).
+  const served = await html("/shop");
+  expect(served).toContain(
+    "<title>Снаряжение для туристов от магазинов Кыргызстана — Tourricon</title>",
+  );
+  expect(served).toContain("Снаряжение от магазинов Кыргызстана");
+  expect(served).not.toContain("shop-mode-rent");
   const shops = page.locator("section", {
     has: page.getByRole("heading", { name: "Магазины и прокаты" }),
   });
@@ -700,6 +708,7 @@ test("the staff switch rent off: a thing, a shop, the whole site; an admin hides
   await open(page, "/shop");
   await expect(page.getByTestId("shop-mode-rent")).toBeVisible();
   await expect(cards(page).filter({ hasText: "Спальник −10°" })).toContainText(/от 300 сом\/день/);
+  expect(await html("/shop")).toContain("напрокат и в продажу — Tourricon</title>");
 
   // «Инвесторам» in the footer: an administrator hides it, the page itself stays.
   const investors = page.locator("footer").getByRole("link", { name: "Инвесторам" });

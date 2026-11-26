@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { dictionary, formatDate, formatNumberIn, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -701,15 +702,39 @@ function useSiteFlagsQuery() {
   return useQuery({ queryKey: ["site-flags"], staleTime: STALE, queryFn: readSiteFlags });
 }
 
-/** Everything is on until the answer comes, and on a database without the switches. */
+/**
+ * Everything is on until the answer comes (inside the section: the loader's
+ * switches until then), and on a database without the switches.
+ */
 export function useSiteFlags(): SiteFlags {
-  return { ...FLAGS_ON, ...(useSiteFlagsQuery().data ?? {}) };
+  const fromLoader = useContext(LoaderSiteFlags);
+  return { ...FLAGS_ON, ...(useSiteFlagsQuery().data ?? fromLoader) };
 }
 
-/** For a loader: is «Всё для туристов» open to visitors (SHOP_ON and the «shop» switch)? */
-export async function fetchShopOpen(): Promise<boolean> {
-  return SHOP_ON && (await readSiteFlags()).shop !== false;
+/** What a loader of the section knows of the switches (one read of get_site_flags). */
+export type ShopSwitches = {
+  /** «Всё для туристов» open to visitors: SHOP_ON and the «shop» switch. */
+  shopOpen: boolean;
+  /** Every switch, for the page drawn on the server (ShopGate puts them in «site-flags»). */
+  flags: Partial<SiteFlags>;
+};
+
+/**
+ * For a loader: the switches, so that the page drawn on the server already
+ * knows whether the section is hidden and whether rent is on (health audit
+ * HA-0020: rent was known only after the browser asked again).
+ */
+export async function fetchShopSwitches(): Promise<ShopSwitches> {
+  const flags = await readSiteFlags();
+  return { shopOpen: SHOP_ON && flags.shop !== false, flags };
 }
+
+/**
+ * The loader's switches for the pages of the section (ShopGate provides them):
+ * used until the browser has read them again, so the server and the browser
+ * draw the same page — rent off included.
+ */
+export const LoaderSiteFlags = createContext<Partial<SiteFlags>>({});
 
 /**
  * «Всё для туристов» open to visitors. `initial` is the loader's answer, used
