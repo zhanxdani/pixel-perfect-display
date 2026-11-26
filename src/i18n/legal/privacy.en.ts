@@ -94,7 +94,7 @@ Third-party services embedded in pages (for example maps or videos) may set thei
   {
     title: "8. How long we keep data",
     text: `• Account and profile — while the account exists. You can delete the account in your profile settings at any time.
-• Requests and reviews — while the account exists; after deletion closed requests are deleted, and reviews may stay in anonymised form (without name or photo) so that tour ratings stay reliable. You can ask us to delete those too.
+• Requests and reviews — while the account exists; an account with open requests is not deleted until they are closed. After deletion, closed tour and shop requests stay in anonymised form (without name, phone, email or comment) as the organizer's and the shop's history, and reviews may stay without name or photo so that the ratings of tours and shops stay reliable. You can ask us to delete those too.
 • eSIM orders and payments — for the periods required by accounting law (as a rule 5 years), then deleted or anonymised.
 • Contest entries — until the contest ends and the results are published; approved entries stay in the gallery until you delete them or the account; the licence for already published promotional materials is described in the Terms.
 • Administrator log and reports — 3 years from the record.

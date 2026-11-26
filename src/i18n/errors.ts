@@ -100,6 +100,11 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   admin_account_delete: "An admin account cannot be deleted here.",
   organizer_open_bookings:
     "Close the open requests on your tours first: answer the new ones and complete or cancel the accepted ones.",
+  seller_open_requests:
+    "Close the open requests in your shop first: answer the new ones and mark the handed-out ones.",
+  tourist_open_bookings: "Cancel your open tour requests first — they are in «My requests».",
+  shop_open_requests:
+    "Close your shop requests first: a new one can be cancelled in «My requests»; about a confirmed one, write to the shop.",
   admin_invalid_status: "Invalid status.",
   admin_comment_required: "Add a comment.",
   admin_comment_too_long: "The comment is too long.",
@@ -377,6 +382,12 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   admin_account_delete: "Администратордун аккаунтун бул жерден өчүрүүгө болбойт.",
   organizer_open_bookings:
     "Адегенде турларыңызга келген ачык өтүнмөлөрдү жабыңыз: жаңыларына жооп бериңиз, ырасталгандарын аяктаңыз же жокко чыгарыңыз.",
+  seller_open_requests:
+    "Адегенде дүкөнүңүздөгү ачык өтүнмөлөрдү жабыңыз: жаңыларына жооп бериңиз, берилгендерин белгилеңиз.",
+  tourist_open_bookings:
+    "Адегенде турларга ачык өтүнмөлөрдү жокко чыгарыңыз — алар «Менин өтүнмөлөрүмдө».",
+  shop_open_requests:
+    "Адегенде дүкөндөргө өтүнмөлөрдү жабыңыз: жаңысын «Менин өтүнмөлөрүмдөн» жокко чыгарса болот, ырасталганы боюнча дүкөнгө жазыңыз.",
   user_not_found: "Колдонуучу табылган жок.",
   contest_not_found: "Сынак табылган жок.",
   contest_entry_not_found: "Сынактык иш табылган жок.",

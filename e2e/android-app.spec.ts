@@ -56,12 +56,16 @@ test("«Удаление аккаунта» in three languages: the steps, the w
     "href",
     "mailto:support@tourricon.app",
   );
-  await expect(page.getByRole("region", { name: "Что удаляется" })).toContainText(
-    "закрытые заявки",
+  // Closed requests are kept without the person, not deleted (docs/account-deletion.md).
+  const deleted = page.getByRole("region", { name: "Что удаляется" });
+  await expect(deleted).toContainText("способы входа");
+  await expect(deleted).not.toContainText("заявки");
+  const kept = page.getByRole("region", { name: "Что остаётся и сколько хранится" });
+  await expect(kept).toContainText(
+    "закрытые заявки на туры и в магазинах остаются без вашего имени",
   );
-  await expect(page.getByRole("region", { name: "Что остаётся и сколько хранится" })).toContainText(
-    "5 лет",
-  );
+  await expect(kept).toContainText("5 лет");
+  await expect(page.getByText("Пока есть открытые заявки, аккаунт не удаляется")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Подробнее — в Политике конфиденциальности." }),
   ).toHaveAttribute("href", "/privacy#section-8");
