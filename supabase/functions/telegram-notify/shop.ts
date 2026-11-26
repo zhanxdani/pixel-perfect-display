@@ -100,10 +100,11 @@ const M: Record<
     appApprovedText: (name) =>
       `«${name}» теперь на Tourricon. Добавьте товары в разделе «Мой магазин»: после проверки они появятся на сайте.`,
     appRejected: "❌ <b>Заявку «Стать продавцом» не приняли</b>",
-    appRejectedText: "Исправьте и отправьте заявку ещё раз.",
+    // The form is closed (docs/shop.md, «Как магазин появляется»): a shop writes to us.
+    appRejectedText: "Чтобы открыть магазин на Tourricon, напишите нам: его заведёт команда.",
     reason: "Причина",
     openCabinet: "Мой магазин",
-    openApplication: "Открыть заявку",
+    openApplication: "Написать нам",
     itemApproved: "✅ <b>Товар опубликован</b>",
     itemApprovedText: "Он на сайте: туристы могут оставлять заявки.",
     itemRejected: "❌ <b>Товар не прошёл проверку</b>",
@@ -119,10 +120,10 @@ const M: Record<
     appApprovedText: (name) =>
       `“${name}” is on Tourricon now. Add items in “My shop”: they appear on the site after a review.`,
     appRejected: "❌ <b>Your seller application was not accepted</b>",
-    appRejectedText: "Correct it and send the application again.",
+    appRejectedText: "To open a shop on Tourricon, write to us: the team sets it up.",
     reason: "Reason",
     openCabinet: "My shop",
-    openApplication: "Open the application",
+    openApplication: "Write to us",
     itemApproved: "✅ <b>The item is published</b>",
     itemApprovedText: "It is on the site: travellers can send requests.",
     itemRejected: "❌ <b>The item did not pass the review</b>",
@@ -138,10 +139,10 @@ const M: Record<
     appApprovedText: (name) =>
       `«${name}» эми Tourricon'до. «Менин дүкөнүм» бөлүмүнө товарларды кошуңуз: текшерүүдөн кийин алар сайтка чыгат.`,
     appRejected: "❌ <b>«Сатуучу болуу» өтүнмөсү кабыл алынган жок</b>",
-    appRejectedText: "Оңдоп, өтүнмөнү кайра жөнөтүңүз.",
+    appRejectedText: "Tourricon'до дүкөн ачуу үчүн бизге жазыңыз: аны команда ачат.",
     reason: "Себеби",
     openCabinet: "Менин дүкөнүм",
-    openApplication: "Өтүнмөнү ачуу",
+    openApplication: "Бизге жазуу",
     itemApproved: "✅ <b>Товар жарыяланды</b>",
     itemApprovedText: "Ал сайтта: туристтер өтүнмө калтыра алышат.",
     itemRejected: "❌ <b>Товар текшерүүдөн өткөн жок</b>",
@@ -302,7 +303,14 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
         .join("\n"),
       reply_markup: {
         inline_keyboard: [
-          [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
+          // /shop/sell is gone; the contacts are where a shop writes to us (HA-0018).
+          [
+            pageButton(
+              job,
+              m.openApplication,
+              `${base(job.site_url)}${prefix(lang)}/about#contacts`,
+            ),
+          ],
         ],
       },
     };
