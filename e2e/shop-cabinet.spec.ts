@@ -545,16 +545,12 @@ test.describe("desktop 1440", () => {
 
   test("English and Kyrgyz: «Write to us», the shop's @nickname on a card", async ({ page }) => {
     await open(page, "/en/shop");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Gear" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Gear" })).toBeVisible();
     await expect(page.getByTestId("shop-sell-link")).toHaveText(/Write to us/);
     await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/en/about#contacts");
     await expect(page.getByTestId("shop-card")).toContainText("@pereval_kg");
     await open(page, "/ky/shop");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Жабдуулар" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Жабдуулар" })).toBeVisible();
     await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/ky/about#contacts");
   });
 });

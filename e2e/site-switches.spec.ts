@@ -61,9 +61,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   // A visitor: no links, «временно закрыт», out of search and the sitemap.
   const guest = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await open(guest, "/");
-  await expect(
-    guest.locator("header").getByRole("link", { name: /^Снаряжение/ }),
-  ).toHaveCount(0);
+  await expect(guest.locator("header").getByRole("link", { name: /^Снаряжение/ })).toHaveCount(0);
   await expect(footer(guest).getByRole("link", { name: "Снаряжение" })).toHaveCount(0);
   // Every page of the section, in three languages (health audit HA-0010).
   for (const path of [
@@ -114,9 +112,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   await open(guest, "/shop");
   await expect(guest.getByTestId("shop-closed")).toHaveCount(0);
   await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Снаряжение");
-  await expect(
-    guest.locator("header").getByRole("link", { name: /^Снаряжение/ }),
-  ).toBeVisible();
+  await expect(guest.locator("header").getByRole("link", { name: /^Снаряжение/ })).toBeVisible();
   expect(await (await guest.request.get(`${APP_URL}/sitemap.xml`)).text()).toContain(
     "sitemap-shop.xml",
   );
