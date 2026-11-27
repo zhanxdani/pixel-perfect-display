@@ -79,6 +79,15 @@ export function shopHead(
   });
 }
 
+/** /shop/sell — «Стать продавцом»; in search while the section is. */
+export function shopSellHead(lang: SiteLang, data: { shopOpen?: boolean } | undefined) {
+  const t = dictionary(lang).shop.sell;
+  return staticHead(lang, "shopSell", "/shop/sell", {
+    robots: listed(data) ? "index,follow" : "noindex,follow",
+    nodes: [breadcrumbs(lang, shopTrail(lang, { name: t.title, path: "/shop/sell" }))],
+  });
+}
+
 const robotsFor = (langs: readonly SiteLang[], lang: SiteLang, hidden: boolean): Robots =>
   !SHOP_ON || hidden || !langs.includes(lang) ? "noindex,follow" : "index,follow";
 

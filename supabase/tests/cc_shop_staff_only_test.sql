@@ -77,11 +77,13 @@ insert into public.shop_items (id, seller_id, category_id, slug, title_ru, rent_
     'tent', 'Палатка', 500, 6000, null, true);
 
 -- ====================================================================
--- 1) Nobody becomes a shop by themselves
+-- 1) A shop: by the form or made by the staff
 -- ====================================================================
 select pg_temp.act_as(pg_temp.u(4));
-select pg_temp.check(pg_temp.fails($q$ select public.submit_shop_seller_application('{"name": "Мой прокат"}'::jsonb) $q$, '42501'),
-  '1) a traveller cannot send a seller application');
+-- The form is open again (20261127130000_cc_shop_applications_open.sql): an
+-- incomplete one is refused by its checks, not by the rights.
+select pg_temp.check(pg_temp.fails($q$ select public.submit_shop_seller_application('{"name": "Мой прокат"}'::jsonb) $q$, 'shop_invalid_kind'),
+  '1) a traveller may send a seller application (its checks refuse an incomplete one)');
 select pg_temp.check(pg_temp.fails($q$ select public.admin_save_shop_seller(null, '{"name": "Мой прокат"}'::jsonb) $q$, '42501'),
   '1) a traveller cannot make a shop');
 select pg_temp.act_as(null, 'anon');

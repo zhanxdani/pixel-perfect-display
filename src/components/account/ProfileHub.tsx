@@ -71,9 +71,12 @@ export function ProfileHub({ className }: { className?: string }) {
   const organizer = useMyOrganizer().data;
   const stats = useOrganizerStats(isOrganizer).data;
   const hasEsims = (useMyEsimOrders().data?.orders.length ?? 0) > 0;
-  // «Мой магазин» (docs/shop.md, «Режим магазина»): for an account the staff
-  // made a shop. Nobody becomes one by themselves, so there is no other row.
-  const hasShop = !!useMyShopState().data?.seller;
+  // «Мой магазин» (docs/shop.md, «Как магазин появляется»): for an account
+  // with a shop; an application that waits or was rejected keeps its own row,
+  // so its state is one tap away. «Стать продавцом» — while the section is open.
+  const shopState = useMyShopState().data;
+  const hasShop = !!shopState?.seller;
+  const hasApplication = !hasShop && !!shopState?.application;
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
 
@@ -240,6 +243,14 @@ export function ProfileHub({ className }: { className?: string }) {
         {hasShop ? (
           <Row to="/shop-cabinet" icon={Store}>
             {dict.nav.myShop}
+          </Row>
+        ) : hasApplication ? (
+          <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
+            {dict.nav.sellerApplication}
+          </Row>
+        ) : shopOpen ? (
+          <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
+            {dict.nav.becomeSeller}
           </Row>
         ) : null}
         {/* Gone while eSIM sales are closed (docs/extra.md). */}

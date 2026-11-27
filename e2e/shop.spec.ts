@@ -210,8 +210,8 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   });
   await expect(shops.getByRole("link")).toHaveCount(2);
   await expect(shops).not.toContainText("Скрытый магазин");
-  // «Есть прокат или магазин?»: a shop writes to us (e2e/shop-cabinet.spec.ts).
-  await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/about#contacts");
+  // «Есть прокат или магазин?»: the form «Стать продавцом» (e2e/shop-cabinet.spec.ts).
+  await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/shop/sell");
   await shops.getByRole("link", { name: /Перевал/ }).click();
   await expect(page).toHaveURL(/\/shop\/sellers\/pereval$/);
   await expect(page.getByRole("heading", { level: 1, name: "Перевал" })).toBeVisible();

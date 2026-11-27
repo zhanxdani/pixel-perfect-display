@@ -120,9 +120,9 @@ exception when insufficient_privilege then
 end $$;
 select pg_temp.check(pg_temp.fails($$select public.my_shop_state()$$, '42501'), '1) … nor ask for «Мой магазин»');
 
--- Nobody becomes a shop by themselves (20261121100000_cc_shop_staff_only.sql):
--- the form is closed to everyone; the applications sent before stay, and the
--- staff still review them.
+-- The form was closed (20261121100000_cc_shop_staff_only.sql) and is open again
+-- (20261127130000_cc_shop_applications_open.sql, its own test
+-- cc_shop_applications_open_test.sql); the staff review the applications.
 select pg_temp.act_as(pg_temp.u(6));
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
   pg_temp.form(pg_temp.doc(6, 1))), '42501'), '1) a blocked account cannot apply');
@@ -137,7 +137,8 @@ exception when insufficient_privilege then
   perform pg_temp.check(true, '1) a signed-in person cannot read the table either');
 end $$;
 select pg_temp.check(pg_temp.fails(format('select public.submit_shop_seller_application(%L)',
-  pg_temp.form(pg_temp.doc(3, 1))), '42501'), '1) a signed-in person cannot apply either: the staff make shops');
+  pg_temp.form(pg_temp.doc(3, 1), '{"kind": "boat"}')), 'shop_invalid_kind'),
+  '1) a signed-in person may apply: a wrong form is refused by its checks, not by the rights');
 select pg_temp.check(pg_temp.fails($$select public.seller_shop_overview()$$, 'shop_seller_only'),
   '1) no shop yet: the cabinet refuses');
 
@@ -176,12 +177,14 @@ select pg_temp.check(pg_temp.fails(format('select public.staff_review_shop_appli
   (select id from ids where name = 'app1')), 'moderator_only'), '1) … and does not approve them');
 select pg_temp.check(public.staff_shop_counts() = '{"requests": 0, "applications": 0, "items": 0, "reports": 0}'::jsonb,
   '1) a traveller gets no counts');
--- Uploads: nobody since the form is closed (20261126230000_cc_shop_closed_rules.sql,
--- health audit HA-0016) — not even into one's own folder, of a document type.
-select pg_temp.check(pg_temp.fails(format(
-  'insert into storage.objects (bucket_id, name, owner, metadata) values (%L, %L, %L, %L)',
-  'shop-documents', pg_temp.doc(5, 2, 'png'), pg_temp.u(5), '{"mimetype": "image/png", "size": 100}'), '42501'),
-  '1) nobody uploads a document any more, not even to their own folder');
+-- Uploads: into one's own folder, of a document type, within the limits of
+-- 20261127130000_cc_shop_applications_open.sql (health audit HA-0016).
+do $$
+begin
+  insert into storage.objects (bucket_id, name, owner, metadata)
+  values ('shop-documents', pg_temp.doc(5, 2, 'png'), pg_temp.u(5), '{"mimetype": "image/png", "size": 100}');
+  perform pg_temp.check(true, '1) a document goes to one''s own folder');
+end $$;
 select pg_temp.check(pg_temp.fails(format(
   'insert into storage.objects (bucket_id, name, owner) values (%L, %L, %L)',
   'shop-documents', pg_temp.doc(3, 20), pg_temp.u(5)), '42501'), '1) not into someone else''s folder');

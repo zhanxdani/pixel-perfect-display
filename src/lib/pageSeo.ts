@@ -81,6 +81,7 @@ export type StaticPage =
   | "quiz"
   | "shop"
   | "shopNoRent"
+  | "shopSell"
   | "deleteAccount";
 
 /**

@@ -68,6 +68,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
     "/shop",
     `/shop/${thing}`,
     "/shop/sellers/switch-gear",
+    "/shop/sell",
     "/en/shop",
     `/en/shop/${thing}`,
     "/en/shop/sellers/switch-gear",

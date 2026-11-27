@@ -23,6 +23,7 @@ export const SHOP_KINDS = [
   "shop_request_new",
   "shop_request_status",
   "shop_application_result",
+  "shop_application_new",
   "shop_item_reviewed",
   "shop_review_new",
 ] as const;
@@ -62,6 +63,10 @@ export type ShopJob = {
     whatsapp?: string | null;
     /** shop_application_result: the shop's name in the form; the shop it became. */
     approved?: boolean;
+    /** shop_application_new: what the shop is, its city and the applicant's account. */
+    kind?: "shop" | "rental" | "both";
+    city?: string | null;
+    account?: string | null;
     reason?: string | null;
     seller_slug?: string | null;
     /** shop_item_reviewed: a new thing or the changes (`edit`) of a published one. */
@@ -100,11 +105,10 @@ const M: Record<
     appApprovedText: (name) =>
       `«${name}» теперь на Tourricon. Добавьте товары в разделе «Мой магазин»: после проверки они появятся на сайте.`,
     appRejected: "❌ <b>Заявку «Стать продавцом» не приняли</b>",
-    // The form is closed (docs/shop.md, «Как магазин появляется»): a shop writes to us.
-    appRejectedText: "Чтобы открыть магазин на Tourricon, напишите нам: его заведёт команда.",
+    appRejectedText: "Исправьте и отправьте заявку ещё раз.",
     reason: "Причина",
     openCabinet: "Мой магазин",
-    openApplication: "Написать нам",
+    openApplication: "Открыть заявку",
     itemApproved: "✅ <b>Товар опубликован</b>",
     itemApprovedText: "Он на сайте: туристы могут оставлять заявки.",
     itemRejected: "❌ <b>Товар не прошёл проверку</b>",
@@ -120,10 +124,10 @@ const M: Record<
     appApprovedText: (name) =>
       `“${name}” is on Tourricon now. Add items in “My shop”: they appear on the site after a review.`,
     appRejected: "❌ <b>Your seller application was not accepted</b>",
-    appRejectedText: "To open a shop on Tourricon, write to us: the team sets it up.",
+    appRejectedText: "Correct it and send the application again.",
     reason: "Reason",
     openCabinet: "My shop",
-    openApplication: "Write to us",
+    openApplication: "Open the application",
     itemApproved: "✅ <b>The item is published</b>",
     itemApprovedText: "It is on the site: travellers can send requests.",
     itemRejected: "❌ <b>The item did not pass the review</b>",
@@ -139,10 +143,10 @@ const M: Record<
     appApprovedText: (name) =>
       `«${name}» эми Tourricon'до. «Менин дүкөнүм» бөлүмүнө товарларды кошуңуз: текшерүүдөн кийин алар сайтка чыгат.`,
     appRejected: "❌ <b>«Сатуучу болуу» өтүнмөсү кабыл алынган жок</b>",
-    appRejectedText: "Tourricon'до дүкөн ачуу үчүн бизге жазыңыз: аны команда ачат.",
+    appRejectedText: "Оңдоп, өтүнмөнү кайра жөнөтүңүз.",
     reason: "Себеби",
     openCabinet: "Менин дүкөнүм",
-    openApplication: "Бизге жазуу",
+    openApplication: "Өтүнмөнү ачуу",
     itemApproved: "✅ <b>Товар жарыяланды</b>",
     itemApprovedText: "Ал сайтта: туристтер өтүнмө калтыра алышат.",
     itemRejected: "❌ <b>Товар текшерүүдөн өткөн жок</b>",
@@ -303,14 +307,27 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
         .join("\n"),
       reply_markup: {
         inline_keyboard: [
-          // /shop/sell is gone; the contacts are where a shop writes to us (HA-0018).
-          [
-            pageButton(
-              job,
-              m.openApplication,
-              `${base(job.site_url)}${prefix(lang)}/about#contacts`,
-            ),
-          ],
+          [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
+        ],
+      },
+    };
+  }
+
+  // A new form «Стать продавцом»: to the administrators and moderators, in Russian.
+  if (job.kind === "shop_application_new") {
+    const kinds = { shop: "магазин", rental: "прокат", both: "магазин и прокат" } as const;
+    return {
+      text: [
+        "🏪 <b>Новая заявка «Стать продавцом»</b>",
+        `«${e(d.name)}» · ${kinds[d.kind ?? "shop"]}${d.city ? ` · ${e(d.city)}` : ""}`,
+        d.account ? `Аккаунт: ${e(d.account)}` : null,
+        "Проверьте анкету и документ: одобрить или отклонить с причиной.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [pageButton(job, "Открыть заявки", `${base(job.site_url)}/admin/shop?tab=applications`)],
         ],
       },
     };
