@@ -13,6 +13,7 @@ import { kickNotifications } from "@/lib/booking";
 import { errorText } from "@/lib/errors";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { untypedSupabase } from "@/lib/tours";
+import { rpc } from "@/lib/rpc";
 
 /*
  * Friends, the traveller profile, «Хочу поехать», group trips, the feed and
@@ -23,12 +24,6 @@ import { untypedSupabase } from "@/lib/tours";
  * Every read then answers null (the feature is not shown), no error, no
  * toast. social_badge_counts() is the switch the rest of the UI looks at.
  */
-
-const rpc = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-};
 
 /** A read that hides the feature instead of failing (no function yet, network, a blocked account). */
 const soft = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> => {

@@ -6,5 +6,6 @@
 - **`src/integrations/supabase/types.ts` is generated** from the database. Do not edit it by hand.
 - **After `create table`:** `revoke all … from anon, authenticated`, then the explicit grants (docs/dual-mode.md); the grants it keeps are listed in `supabase/tests/cc_grants_test.sql`.
 - **Check before merging:** `bun run build`, `bun run lint`, the SQL tests in `supabase/tests/` and the e2e tests the change touches (e2e/README.md). Anything that runs inside Telegram or on iPhones is checked in WebKit too. On a pull request the «Checks» workflow runs the lint, the types, the build and the SQL tests (docs/deploy.md); the e2e tests are still run by hand.
+- **Shared helpers are imported, not copied:** a call to a database function is `rpc` from `src/lib/rpc.ts`, the site's switches are `src/lib/siteFlags.ts`, and e2e helpers (`sql`, `rpcAs`, `runNotify`, …) live in `e2e/support/helpers.ts`. A helper another module needs moves there.
 - **The code is proprietary** (LICENSE): it is not published or sent to outside services.
 - **«Проверь здоровье репозитория»** (Repository Health Audit) reads the last merged pull requests together and reports what they break only in combination: docs/health-audit.md, `.claude/skills/health-audit/`. Its results live on the `health-audit` branch, never in `main`.

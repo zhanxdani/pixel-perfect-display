@@ -13,11 +13,11 @@ import {
   isSampleShop,
   SHOP_ON,
   type ShopItem,
-  type SiteFlags,
   type ShopItems,
   type ShopSearch,
   type ShopSellerPage,
 } from "@/lib/shop";
+import { type SiteFlags } from "@/lib/siteFlags";
 
 /*
  * head() of the pages of «Всё для туристов» (docs/shop.md, docs/seo.md): the

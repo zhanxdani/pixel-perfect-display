@@ -2,13 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
 import {
   PASSWORD,
-  SUPABASE_URL,
   completeProfileSql,
   open,
   rpcAs,
   signIn,
   signOut,
   sql,
+  runNotify,
 } from "./support/helpers";
 
 // Departures and seats (docs/departures.md): the organizer adds dates (one and
@@ -37,16 +37,6 @@ const toB = async () =>
   ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram.filter(
     (c) => c.method === "sendMessage" && c.chat_id === B.chat,
   );
-
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-}
 
 const departureId = (date: string) =>
   sql(`select id from public.tour_departures where tour_id = '${TOUR.id}'

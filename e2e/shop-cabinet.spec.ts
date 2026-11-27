@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { open, PASSWORD, rpcAs, signIn, signOut, sql, SUPABASE_URL } from "./support/helpers";
+import { open, PASSWORD, rpcAs, signIn, signOut, sql, runNotify } from "./support/helpers";
 
 // «Магазин для туристов», the shop mode (docs/shop.md, «Режим магазина»):
 // nobody becomes a shop by themselves — a moderator (not an admin) makes the
@@ -82,15 +82,6 @@ async function message(chat: number, part: string): Promise<Call> {
 }
 
 /** One run of telegram-notify, as a scheduler calls it. */
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-}
 
 const item = (column: string) =>
   sql(

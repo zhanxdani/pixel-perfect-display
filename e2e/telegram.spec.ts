@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { mock, MOCK } from "./support/esim";
-import { SUPABASE_URL, open, rpcAs, sendBooking, signIn, signOut, sql } from "./support/helpers";
+import {
+  SUPABASE_URL,
+  open,
+  rpcAs,
+  sendBooking,
+  signIn,
+  signOut,
+  sql,
+  runNotify,
+} from "./support/helpers";
 
 // Telegram (docs/telegram.md) against the stand-ins of support/transitpay-mock.mjs:
 // the OIDC sign-in with a locally signed ID token, the completion screen, the
@@ -38,16 +47,6 @@ const webhook = (update: unknown) =>
   });
 
 /** One run of telegram-notify, as a scheduler calls it. */
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-  return (await res.json()) as { sent: number; failed: number };
-}
 
 type Call = {
   method: string;

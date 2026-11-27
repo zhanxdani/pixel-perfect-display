@@ -13,13 +13,13 @@ import {
   SHOP_PAGE_SIZE,
   useShopHome,
   useShopItems,
-  useSiteFlags,
   type ShopHome,
   type ShopItems,
   type ShopMode,
   type ShopSearch,
   type ShopSeller,
 } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
 export type ShopLoaderData = { home: ShopHome | null; items: ShopItems | null };

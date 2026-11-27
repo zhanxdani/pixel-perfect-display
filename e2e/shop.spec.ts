@@ -4,12 +4,12 @@ import { mock } from "./support/esim";
 import {
   APP_URL,
   PASSWORD,
-  SUPABASE_URL,
   open,
   rpcFromPage,
   signIn,
   signOut,
   sql,
+  runNotify,
 } from "./support/helpers";
 
 // «Магазин для туристов» (docs/shop.md), stage 1: the shop window (/shop, a
@@ -88,15 +88,6 @@ const target = (c: Call | undefined, text: string) => {
 };
 
 /** One run of telegram-notify, as a scheduler calls it. */
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-}
 
 /** The chat a click opens: answered here, nothing goes to WhatsApp. */
 async function stubWhatsApp(page: Page) {

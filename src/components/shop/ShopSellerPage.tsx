@@ -6,12 +6,8 @@ import { ShopWhatsAppButton } from "@/components/shop/ShopItemPage";
 import { ShopRating, ShopSellerReviews } from "@/components/shop/ShopReviews";
 import { SellerLogo } from "@/components/shop/ShopPage";
 import { routeTo, useLang, useT } from "@/i18n";
-import {
-  isSampleShop,
-  useShopSeller,
-  useSiteFlags,
-  type ShopSellerPage as SellerData,
-} from "@/lib/shop";
+import { isSampleShop, useShopSeller, type ShopSellerPage as SellerData } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 import { keepWords } from "@/lib/typography";
 
 /**

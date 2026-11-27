@@ -18,11 +18,11 @@ import {
   shopPriceLabel,
   trackShop,
   useShopItem,
-  useSiteFlags,
   type ShopItem,
   type ShopMode,
   type ShopSeller,
 } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 import { keepWords } from "@/lib/typography";
 import { cn } from "@/lib/utils";
 

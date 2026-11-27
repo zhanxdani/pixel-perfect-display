@@ -26,12 +26,7 @@ import type {
   ContestStatus,
   ContestTranslationRow,
 } from "@/types/contests";
-
-const rpc = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-};
+import { rpc } from "@/lib/rpc";
 
 /* ---------------- Bishkek time ---------------- */
 

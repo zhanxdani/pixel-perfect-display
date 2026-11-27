@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
-import { open, PASSWORD, rpcAs, signIn, signOut, sql, SUPABASE_URL } from "./support/helpers";
+import { open, PASSWORD, rpcAs, signIn, signOut, sql, runNotify } from "./support/helpers";
 
 // «Магазин для туристов», the rating of a shop (docs/shop.md, «Рейтинг и отзывы»):
 // a traveller rates the shop after «Выдано» and may change the review, the
@@ -52,16 +52,6 @@ async function message(chat: number, part: string): Promise<Call> {
     )
     .toBe(true);
   return found!;
-}
-
-async function runNotify() {
-  const secret = sql("select cron_secret from public.telegram_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
 }
 
 const rating = () => sql(`select rating_avg || ' / ' || rating_count from public.shop_sellers`);

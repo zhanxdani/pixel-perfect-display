@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ShopPage } from "@/components/shop/ShopPage";
 import { ShopGate } from "@/components/shop/ShopGate";
 import {
-  fetchShopHome,
-  fetchShopItems,
+  loadShopHome,
+  loadShopItems,
   fetchShopSwitches,
   parseShopSearch,
   type ShopSearch,
@@ -15,12 +15,12 @@ import { shopHead } from "@/lib/shopSeo";
 export const Route = createFileRoute("/shop/")({
   validateSearch: (s: Record<string, unknown>): ShopSearch => parseShopSearch(s),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => {
+  loader: async ({ deps, context }) => {
     const [home, items, switches] = await Promise.all([
-      fetchShopHome("ru").catch(() => null),
-      fetchShopItems("ru", deps).catch(() => null),
+      loadShopHome(context.queryClient, "ru").catch(() => null),
+      loadShopItems(context.queryClient, "ru", deps).catch(() => null),
       // Hidden by an administrator: visitors see «закрыт» (docs/shop.md, «Скрыть раздел»).
-      fetchShopSwitches(),
+      fetchShopSwitches(context.queryClient),
     ]);
     return { home, items, ...switches };
   },

@@ -26,6 +26,7 @@ import type {
   ContestSubmitReason,
   MyContestEntry,
 } from "@/types/contests";
+import { rpc } from "@/lib/rpc";
 
 /**
  * Contests in the UI (docs/contests.md): queries and actions over the
@@ -179,12 +180,6 @@ export function gallerySeed(contestId: string): number {
 }
 
 /* ---------------- Queries ---------------- */
-
-const rpc = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => {
-  const { data, error } = await untypedSupabase.rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-};
 
 export const contestKeys = {
   all: ["contests"] as const,

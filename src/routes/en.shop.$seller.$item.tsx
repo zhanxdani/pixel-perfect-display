@@ -19,10 +19,10 @@ export const Route = createFileRoute("/en/shop/$seller/$item")({
     const { from, mode } = parseShopSearch(s);
     return { ...(from ? { from } : {}), ...(mode ? { mode } : {}) };
   },
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     const [item, switches] = await Promise.all([
       fetchShopItem(params.seller, params.item, "en").catch(() => undefined),
-      fetchShopSwitches(),
+      fetchShopSwitches(context.queryClient),
     ]);
     if (item === null) throw notFound();
     return { item, ...switches };
