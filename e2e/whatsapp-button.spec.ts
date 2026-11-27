@@ -153,24 +153,30 @@ test.describe.serial("«Написать в WhatsApp» and links", () => {
       page.getByText("Пусто — кнопка с номером из профиля: +996 555 123 456"),
     ).toBeVisible();
 
+    // A tour not yet published saves itself (docs/tour-wizard.md): no button to press.
     await field.fill("12");
-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
     await expect(page.locator("#tr-whatsapp-error")).toHaveText(
       "Проверьте номер: например, +996 555 123 456",
     );
     expect(sql(`select whatsapp is null from public.tours where id = '${DRAFT.id}'`)).toBe("t");
 
     await field.fill("+996 700 111 222");
-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
-    await expect(page.getByText("Сохранено", { exact: true })).toBeVisible();
-    expect(sql(`select whatsapp from public.tours where id = '${DRAFT.id}'`)).toBe("996700111222");
+    await expect(page.locator("#tr-whatsapp-error")).toHaveCount(0);
+    await expect
+      .poll(() => sql(`select whatsapp from public.tours where id = '${DRAFT.id}'`), {
+        timeout: 10_000,
+      })
+      .toBe("996700111222");
+    await expect(page.getByTestId("wizard-saved")).toHaveText("Сохранено");
     await expect(field).toHaveValue("+996 700 111 222");
 
     // Cleared: the profile's number again.
     await field.fill("");
-    await page.getByRole("button", { name: "Сохранить изменения" }).click();
-    await expect(page.getByText("Сохранено", { exact: true })).toBeVisible();
-    expect(sql(`select whatsapp is null from public.tours where id = '${DRAFT.id}'`)).toBe("t");
+    await expect
+      .poll(() => sql(`select whatsapp is null from public.tours where id = '${DRAFT.id}'`), {
+        timeout: 10_000,
+      })
+      .toBe("t");
 
     // «Мои туры»: the hike's click from the tourist.
     await open(page, "/organizer/tours");

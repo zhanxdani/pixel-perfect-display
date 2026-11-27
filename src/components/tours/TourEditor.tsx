@@ -297,7 +297,11 @@ export function TourEditor({
     if (now === lastSaved.current) return;
     if (Object.keys(validate()).length > 0) return;
     const wa = whatsapp.trim() ? waDigits(whatsapp) : null;
-    if (whatsapp.trim() && !wa) return;
+    if (whatsapp.trim() && !wa) {
+      // The one check said at once: under the field, without stopping the person.
+      setWhatsappError(t.whatsapp.invalid);
+      return;
+    }
     try {
       const world = categories.data ? isWorld : null;
       await save.mutateAsync({
