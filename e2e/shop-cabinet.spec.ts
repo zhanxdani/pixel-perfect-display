@@ -129,7 +129,7 @@ test.describe("desktop 1440", () => {
     // A signed-in person: no row in the profile, no cabinet, and the function refuses.
     await signIn(page, SELLER.email);
     await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Магазин для туристов" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Снаряжение" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
     await open(page, "/shop-cabinet");
@@ -545,16 +545,12 @@ test.describe("desktop 1440", () => {
 
   test("English and Kyrgyz: «Write to us», the shop's @nickname on a card", async ({ page }) => {
     await open(page, "/en/shop");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Shop for travellers" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Gear" })).toBeVisible();
     await expect(page.getByTestId("shop-sell-link")).toHaveText(/Write to us/);
     await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/en/about#contacts");
     await expect(page.getByTestId("shop-card")).toContainText("@pereval_kg");
     await open(page, "/ky/shop");
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Туристтер үчүн дүкөн" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Жабдуулар" })).toBeVisible();
     await expect(page.getByTestId("shop-sell-link")).toHaveAttribute("href", "/ky/about#contacts");
   });
 });
@@ -585,7 +581,7 @@ test.describe("phone 390", () => {
     await signOut(page);
     await signIn(page, TOURIST.email);
     await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Магазин для туристов" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Снаряжение" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Заявка продавца" })).toHaveCount(0);

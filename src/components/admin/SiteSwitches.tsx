@@ -31,7 +31,7 @@ export function SiteSwitchesCard() {
   );
 }
 
-/** «Магазин для туристов»: also on /admin/shop for administrators. */
+/** «Снаряжение» (the shop): also on /admin/shop for administrators. */
 export function ShopSwitchRow({ asCard = false }: { asCard?: boolean }) {
   const on = useSiteFlags().shop;
   return (

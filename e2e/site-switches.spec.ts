@@ -61,10 +61,8 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   // A visitor: no links, «временно закрыт», out of search and the sitemap.
   const guest = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await open(guest, "/");
-  await expect(
-    guest.locator("header").getByRole("link", { name: /^Магазин для туристов/ }),
-  ).toHaveCount(0);
-  await expect(footer(guest).getByRole("link", { name: "Магазин для туристов" })).toHaveCount(0);
+  await expect(guest.locator("header").getByRole("link", { name: /^Снаряжение/ })).toHaveCount(0);
+  await expect(footer(guest).getByRole("link", { name: "Снаряжение" })).toHaveCount(0);
   // Every page of the section, in three languages (health audit HA-0010).
   for (const path of [
     "/shop",
@@ -85,7 +83,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   await forgetLanguage(guest);
   await open(guest, "/shop");
   await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
-    "Магазин для туристов временно закрыт",
+    "Раздел «Снаряжение» временно закрыт",
   );
   await shot(guest, "switches-shop-closed");
   // The page drawn on the server is already the closed one.
@@ -102,7 +100,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   await open(page, "/shop");
   await expect(page.getByTestId("shop-hidden-note")).toBeVisible();
   await expect(page.getByTestId("shop-closed")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Магазин для туристов");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Снаряжение");
   await open(page, `/shop/${thing}`);
   await expect(page.getByTestId("shop-hidden-note")).toBeVisible();
   // …and the same button on /admin/shop.
@@ -113,10 +111,8 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
 
   await open(guest, "/shop");
   await expect(guest.getByTestId("shop-closed")).toHaveCount(0);
-  await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Магазин для туристов");
-  await expect(
-    guest.locator("header").getByRole("link", { name: /^Магазин для туристов/ }),
-  ).toBeVisible();
+  await expect(guest.getByRole("heading", { level: 1 })).toHaveText("Снаряжение");
+  await expect(guest.locator("header").getByRole("link", { name: /^Снаряжение/ })).toBeVisible();
   expect(await (await guest.request.get(`${APP_URL}/sitemap.xml`)).text()).toContain(
     "sitemap-shop.xml",
   );

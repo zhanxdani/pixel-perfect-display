@@ -155,7 +155,7 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   await open(page, "/");
   await page.getByTestId("nav-shop").click();
   await expect(page).toHaveURL(/\/shop$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Магазин для туристов" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Снаряжение" })).toBeVisible();
   await expect(
     page.getByText("Снаряжение напрокат и в продажу от магазинов Кыргызстана"),
   ).toBeVisible();
@@ -360,7 +360,7 @@ test("the admin confirms the request; the traveller sees «Подтвержде�
 }) => {
   await signIn(page, ADMIN.email);
   await open(page, "/admin/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Магазин для туристов" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Снаряжение" })).toBeVisible();
   const row = page.getByTestId("admin-shop-request");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Спальник −10°");
@@ -550,7 +550,7 @@ test("English and Kyrgyz: the texts, the titles in the page's language, robots b
   page,
 }) => {
   await open(page, "/en/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Shop for travellers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Gear" })).toBeVisible();
   await expect(page.getByText("Gear to rent and to buy from shops in Kyrgyzstan")).toBeVisible();
   const bag = cards(page).filter({ hasText: "Sleeping bag −10°" });
   await expect(bag).toContainText("from 300 som/day");
@@ -567,7 +567,7 @@ test("English and Kyrgyz: the texts, the titles in the page's language, robots b
   );
 
   await open(page, "/ky/shop");
-  await expect(page.getByRole("heading", { level: 1, name: "Туристтер үчүн дүкөн" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Жабдуулар" })).toBeVisible();
   await expect(cards(page).filter({ hasText: "Спальник −10°" })).toContainText("күнүнө 300 сомдон");
   // No Kyrgyz title: the page shows the Russian one and stays out of search.
   await open(page, "/ky/shop/pereval/sleeping-bag");

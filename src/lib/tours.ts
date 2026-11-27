@@ -15,6 +15,7 @@ import {
   worldPayload,
   type WorldDraft,
 } from "@/lib/world";
+import { SHOP_CATEGORY_SLUG } from "@/lib/shopCategory";
 
 /**
  * The client without the generated types, for the carousel functions
@@ -164,6 +165,8 @@ export function useCategories() {
         .from("categories")
         .select("id, name_ru, slug")
         .eq("is_active", true)
+        // Not a kind of tour: the shop's place in the row (src/lib/shopCategory.ts).
+        .neq("slug", SHOP_CATEGORY_SLUG)
         .order("sort_order");
       if (error) throw error;
       return data;
@@ -177,6 +180,8 @@ export async function fetchCatalogCategories() {
     .from("categories")
     .select("id, slug, name_ru, name_en, names")
     .eq("is_active", true)
+    // «Снаряжение» is the shop's link, not a filter (src/lib/shopCategory.ts).
+    .neq("slug", SHOP_CATEGORY_SLUG)
     .order("sort_order")
     .order("name_ru");
   if (error) throw error;

@@ -77,6 +77,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   tour_no_photos: "Add at least one photo.",
   tour_no_locations: "Add at least one place or country.",
   tour_one_category: "Choose one kind of tour: a tour can have only one.",
+  category_is_shop: "“Gear” is the shop, not a kind of tour. Choose another kind.",
   tour_invalid_world: "Check «Where to»: countries, cities, nights and the package.",
   tour_invalid_whatsapp: "Check the WhatsApp number.",
   tour_hide_not_allowed: "Only a published tour can be hidden.",
@@ -342,6 +343,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",
+  category_is_shop: "«Жабдуулар» — бул дүкөн, тур түрү эмес. Башка түрдү тандаңыз.",
   moderator_target_forbidden:
     "Модератор администратордун же башка модератордун абалын өзгөртө албайт.",
   auth_required: "Сайтка кириңиз.",
