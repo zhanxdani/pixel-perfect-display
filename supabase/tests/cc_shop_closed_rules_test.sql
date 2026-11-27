@@ -5,13 +5,12 @@
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_shop_closed_rules_test.sql
 --
 -- On a database built from every migration (scripts/sql-tests.sh builds one).
--- One transaction, rolled back at the end. Each check prints «PASS …». Only
--- this migration runs here again: it is the newest that touches these objects.
+-- One transaction, rolled back at the end. Each check prints «PASS …». The
+-- migration does not run here again: 20261127130000_cc_shop_applications_open.sql
+-- brought the uploads of shop-documents back, within limits (its own test,
+-- cc_shop_applications_open_test.sql).
 
 begin;
-
-\ir ../migrations/20261126230000_cc_shop_closed_rules.sql
-\ir ../migrations/20261126230000_cc_shop_closed_rules.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -68,26 +67,23 @@ create function pg_temp.logged() returns bigint language sql as $$
   select count(*) from public.admin_audit_log where action = 'site.flag' $$;
 
 -- ====================================================================
--- 1) shop-documents: nobody uploads (HA-0016)
+-- 1) shop-documents: nobody uploads into another account's folder (HA-0016)
 -- ====================================================================
+-- Uploads came back with the form «Стать продавцом», with limits:
+-- cc_shop_applications_open_test.sql.
 insert into storage.objects (bucket_id, name, owner, metadata) values
   ('shop-documents', pg_temp.u(3) || '/7f200000-0000-4000-8000-000000000001.pdf', pg_temp.u(3),
     '{"mimetype": "application/pdf", "size": 1000}');
 select pg_temp.act_as(pg_temp.u(3));
 select pg_temp.check(pg_temp.fails(format(
   'insert into storage.objects (bucket_id, name, owner, metadata) values (%L, %L, %L, %L)',
-  'shop-documents', pg_temp.u(3) || '/7f200000-0000-4000-8000-000000000002.pdf', pg_temp.u(3),
+  'shop-documents', pg_temp.u(2) || '/7f200000-0000-4000-8000-000000000002.pdf', pg_temp.u(3),
   '{"mimetype": "application/pdf", "size": 1000}'), '42501'),
-  '1) a traveller cannot upload a document to their own folder');
+  '1) a traveller cannot upload a document into another account''s folder');
 select pg_temp.check(
   (select count(*) = 1 from storage.objects where bucket_id = 'shop-documents' and owner = pg_temp.u(3)),
   '1) a document uploaded before is still theirs to read');
 select pg_temp.act_as(pg_temp.u(2));
-select pg_temp.check(pg_temp.fails(format(
-  'insert into storage.objects (bucket_id, name, owner, metadata) values (%L, %L, %L, %L)',
-  'shop-documents', pg_temp.u(2) || '/7f200000-0000-4000-8000-000000000003.pdf', pg_temp.u(2),
-  '{"mimetype": "application/pdf", "size": 1000}'), '42501'),
-  '1) nor does the staff: nothing on the site uploads there');
 select pg_temp.check(
   (select count(*) = 1 from storage.objects where bucket_id = 'shop-documents' and owner = pg_temp.u(3)),
   '1) the staff still read the old documents');

@@ -230,8 +230,7 @@ export function ShopPage({
           <p className="mt-1.5 max-w-2xl text-[15px] text-muted-foreground">{t.partner.text}</p>
         </div>
         <Link
-          to={routeTo(lang, "/about")}
-          hash="contacts"
+          to={routeTo(lang, "/shop/sell")}
           data-testid="shop-sell-link"
           className="press inline-flex h-12 shrink-0 items-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90"
         >

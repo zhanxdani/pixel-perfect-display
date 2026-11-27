@@ -222,17 +222,13 @@ export function ShopCabinetPage({
   );
 }
 
-/** No shop on this account: the staff make shops, the way to it is to write to us. */
+/** No shop on this account: the way to it is «Стать продавцом» (or the staff make one). */
 function NoShop() {
   return (
     <section className="container-page section-y" data-testid="shop-cabinet-none">
       <h1 className="h2-display text-foreground">{t.noShop.title}</h1>
       <p className="mt-3 max-w-xl text-[17px] text-muted-foreground">{t.noShop.text}</p>
-      <Link
-        to="/about"
-        hash="contacts"
-        className={cn(primary, "mt-6 h-12 rounded-full px-6 text-[16px]")}
-      >
+      <Link to="/shop/sell" className={cn(primary, "mt-6 h-12 rounded-full px-6 text-[16px]")}>
         {t.noShop.cta}
       </Link>
     </section>
