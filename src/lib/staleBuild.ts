@@ -1,9 +1,10 @@
 /**
  * A tab opened before a new version of the site went out (docs/deploy.md,
  * «Старая вкладка после выкладки»). Every push to main replaces the site's
- * files: the old ones answer 404, so the next page such a tab opens cannot
- * load its code («Failed to fetch dynamically imported module»). The page is
- * reloaded once instead — the new version comes with its own files. A second
+ * files and the old ones answer 404. A route component that does not load is
+ * reloaded by TanStack Router itself (lazyRouteComponent, once); this covers
+ * the rest: a stylesheet or another module Vite preloads (vite:preloadError)
+ * and the «Обновить» of the error page. The page is reloaded once; a second
  * failure within 30 seconds (no network, a real fault) is left to the error
  * page, so nothing reloads in a loop.
  */
