@@ -251,8 +251,8 @@ select pg_temp.check(
    where j ->> 'kind' = 'seat_free') = 1,
   '4) …with it, hands it out');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute'),
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute'),
   '4) the claim: service_role only');
 
 -- Booking the departure takes the person off the waitlist.

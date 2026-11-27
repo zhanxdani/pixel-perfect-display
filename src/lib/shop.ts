@@ -985,15 +985,23 @@ export function useSaveShopItem() {
   });
 }
 
-/** Deletes an item, then its photo files (the function returns which). */
+/**
+ * Deletes an item: it goes to the trash with its photos (docs/trash.md). The
+ * function returns files to remove — none since the trash; an older database
+ * still names them.
+ */
 export function useDeleteShopItem() {
   const invalidate = useInvalidateShop();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
       const photos = await rpc<string[] | null>("admin_delete_shop_item", { p_id: id });
       await removeShopMedia(photos ?? []);
     },
-    onSettled: invalidate,
+    onSettled: () => {
+      void invalidate();
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+    },
   });
 }
 

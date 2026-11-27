@@ -33,6 +33,7 @@ export type TelegramJob = {
     | "whatsapp_login"
     | "trip_reminder"
     | "seat_free"
+    | "tour_purge_soon"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -66,6 +67,10 @@ export type TelegramJob = {
     /** seat_free (docs/departures.md): the departure and the seats free on it. */
     departure_id?: string;
     seats_left?: number;
+    /** tour_purge_soon (docs/trash.md): the deleted tour, when it is wiped out, who deleted it. */
+    title?: string;
+    purge_after?: string;
+    by_owner?: boolean;
   };
 };
 
@@ -138,6 +143,12 @@ export const T = {
     seat_free: (tour: string) =>
       `🎉 <b>Освободилось место</b>\nНа «${tour}» снова можно записаться — пока место не заняли.`,
     seatsFree: "Свободно мест",
+    tour_purge_soon: (tour: string, date: string) =>
+      `🗑 <b>Удалённый тур скоро сотрётся насовсем</b>\nТур «${tour}» сотрётся вместе с фото ${date}.`,
+    purgeOwn: "Если удалили по ошибке, верните его: «Мои туры» → «Удалённые».",
+    purgeStaff: "Тур удалила команда Tourricon. Если это ошибка, напишите нам.",
+    openDeleted: "Открыть «Удалённые»",
+    writeUs: "Написать нам",
     bookNow: "Записаться",
     whatsapp_login:
       "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.app.",
@@ -199,6 +210,13 @@ export const T = {
     seat_free: (tour: string) =>
       `🎉 <b>A seat is free</b>\n“${tour}” can be booked again — before someone else takes the seat.`,
     seatsFree: "Seats free",
+    tour_purge_soon: (tour: string, date: string) =>
+      `🗑 <b>A deleted tour will be erased soon</b>\nThe tour “${tour}” will be erased for good, with its photos, on ${date}.`,
+    purgeOwn:
+      "If you deleted it by mistake, restore it: “Мои туры” → “Удалённые” (the cabinet is in Russian).",
+    purgeStaff: "The Tourricon team deleted this tour. If it is a mistake, write to us.",
+    openDeleted: "Open deleted tours",
+    writeUs: "Write to us",
     bookNow: "Book",
     whatsapp_login:
       "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.app.",
@@ -260,6 +278,12 @@ export const T = {
     seat_free: (tour: string) =>
       `🎉 <b>Орун бошоду</b>\n«${tour}» турга кайра жазылса болот — орунду башка бирөө ээлегенге чейин.`,
     seatsFree: "Бош орун",
+    tour_purge_soon: (tour: string, date: string) =>
+      `🗑 <b>Өчүрүлгөн тур жакында биротоло жок болот</b>\n«${tour}» туру сүрөттөрү менен ${date} биротоло өчүрүлөт.`,
+    purgeOwn: "Жаңылыштык менен өчүрсөңүз, кайтарыңыз: «Мои туры» → «Удалённые».",
+    purgeStaff: "Бул турду Tourricon командасы өчүргөн. Ката болсо, бизге жазыңыз.",
+    openDeleted: "Өчүрүлгөндөрдү ачуу",
+    writeUs: "Бизге жазуу",
     bookNow: "Жазылуу",
     whatsapp_login:
       "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.app.",
@@ -303,6 +327,9 @@ export const urls = {
   // The organizer's cabinet is in Russian only.
   organizerTour: (s: string, id: string) =>
     `${base(s)}/organizer/tours/${encodeURIComponent(id)}/edit`,
+  // «Удалённые» are at the bottom of «Мои туры» (docs/trash.md).
+  organizerTours: (s: string) => `${base(s)}/organizer/tours`,
+  contacts: (s: string, l: Lang) => `${base(s)}${prefix(l)}/about#contacts`,
 };
 
 /**
@@ -336,6 +363,24 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       text: t.whatsapp_login,
       reply_markup: {
         inline_keyboard: [[{ text: t.openProfile, url: urls.profile(job.site_url, lang) }]],
+      },
+    };
+  }
+  // «Удалённый тур скоро сотрётся» (docs/trash.md): two days before.
+  if (job.kind === "tour_purge_soon") {
+    const date = formatDate(d.purge_after?.slice(0, 10), lang);
+    return {
+      text: [t.tour_purge_soon(e(d.title), e(date)), d.by_owner ? t.purgeOwn : t.purgeStaff].join(
+        "\n",
+      ),
+      reply_markup: {
+        inline_keyboard: [
+          [
+            d.by_owner
+              ? appButton(t.openDeleted, urls.organizerTours(job.site_url))
+              : { text: t.writeUs, url: urls.contacts(job.site_url, lang) },
+          ],
+        ],
       },
     };
   }

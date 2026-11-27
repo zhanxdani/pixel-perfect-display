@@ -756,8 +756,10 @@ select pg_temp.check(
     from public.shop_items i where i.id = (select id from ids where name = 'mat')),
   '4) the staff may correct a draft; it stays a draft');
 select pg_temp.act_as(pg_temp.u(2));
+-- The thing goes to the trash with its photos (20261127160000_cc_trash.sql):
+-- no files to remove now.
 select pg_temp.check(
-  public.admin_delete_shop_item((select id from ids where name = 'mat')) = array[pg_temp.url(3, 2)],
+  public.admin_delete_shop_item((select id from ids where name = 'mat')) = '{}'::text[],
   '4) the moderator deletes a thing');
 select pg_temp.owner();
 select pg_temp.check(

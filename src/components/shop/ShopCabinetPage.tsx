@@ -47,6 +47,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
+import { OwnerTrash } from "@/components/trash/TrashList";
 import ru from "@/i18n/ru";
 import { errorText } from "@/lib/errors";
 import {
@@ -72,6 +73,7 @@ import {
   type SellerProfilePayload,
   type SellerShop,
 } from "@/lib/shopCabinet";
+import { useMyTrash } from "@/lib/trash";
 import { cn } from "@/lib/utils";
 
 /*
@@ -240,6 +242,8 @@ function NoShop() {
 function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: () => void }) {
   const i = t.items;
   const rentOn = useSiteFlags().shop_rent;
+  // «Удалённые» (docs/trash.md): 14 days before a deleted thing is wiped out.
+  const deleted = (useMyTrash().data ?? []).filter((e) => e.kind === "shop_item");
   const active = data.seller.is_active;
   const [editing, setEditing] = useState<SellerItem | "new" | null>(null);
   const [deleting, setDeleting] = useState<SellerItem | null>(null);
@@ -390,6 +394,8 @@ function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: 
           })}
         </ul>
       )}
+
+      <OwnerTrash entries={deleted} hint={ru.trash.ownerItemsHint} />
 
       <ItemDialog
         value={editing}

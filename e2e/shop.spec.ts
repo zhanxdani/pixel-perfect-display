@@ -506,14 +506,24 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await open(page, "/shop/ala-too-prokat/two-person-tent");
   await expect(page.getByText("Вещь скрыта с сайта: страницу видите только вы.")).toBeVisible();
 
-  // Deleted: the photo file goes with it.
+  // Deleted: it waits in «Корзина» with its photo (docs/trash.md); wiped out
+  // in time, its file is queued for the bot to remove.
   await open(page, "/admin/shop?tab=items");
+  const files = sql(`select count(*) from storage.objects where bucket_id = 'shop-media'`);
   await itemRow.getByRole("button", { name: "Удалить" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("попадёт в «Корзину»");
   await page.getByRole("alertdialog").getByRole("button", { name: "Удалить" }).click();
   await expect(page.getByText("Товар удалён")).toBeVisible();
-  await expect
-    .poll(() => sql(`select count(*) from storage.objects where bucket_id = 'shop-media'`))
-    .toBe("0");
+  expect(sql(`select count(*) from storage.objects where bucket_id = 'shop-media'`)).toBe(files);
+  const inTrash = `kind = 'shop_item' and title = 'Палатка двухместная'`;
+  expect(sql(`select count(*) from public.trash where ${inTrash}`)).toBe("1");
+  sql(`update public.trash set purge_after = now() - interval '1 minute' where ${inTrash}`);
+  expect(sql(`select public.trash_daily() ->> 'purged'`)).not.toBe("0");
+  expect(sql(`select count(*) from public.trash where ${inTrash}`)).toBe("0");
+  expect(sql(`select count(*) from public.storage_purge where bucket = 'shop-media'`)).not.toBe(
+    "0",
+  );
+  sql(`delete from public.storage_purge`);
 
   // A category.
   await page.getByRole("tab", { name: "Категории" }).click();

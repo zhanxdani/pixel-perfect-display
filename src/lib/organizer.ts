@@ -234,7 +234,11 @@ export function useTourActions() {
       const { error } = await supabase.rpc("soft_delete_tour", { _tour_id: id });
       if (error) throw error;
     },
-    onSuccess: invalidate,
+    // The tour goes to «Удалённые» (docs/trash.md).
+    onSuccess: () => {
+      void invalidate();
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+    },
   });
 
   return { setHidden, remove };

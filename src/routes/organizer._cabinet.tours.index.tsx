@@ -46,7 +46,9 @@ import {
   useSubmitTour,
 } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
+import { OwnerTrash } from "@/components/trash/TrashList";
 import { noindex } from "@/lib/seo";
+import { useMyTrash } from "@/lib/trash";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/")({
   head: () => ({
@@ -70,6 +72,9 @@ function ToursPage() {
   const edits = useMyTourModerationEdits();
   const edited = new Set((edits.data ?? []).map((e) => e.tour_id));
   const navigate = useNavigate();
+  // «Удалённые» (docs/trash.md): 14 days before a deleted tour is wiped out.
+  const trash = useMyTrash();
+  const deleted = (trash.data ?? []).filter((e) => e.kind === "tour");
   const [toDelete, setToDelete] = useState<OrganizerTour | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // «На модерацию» without the bot: the Telegram window, which sends the tour once it is connected.
@@ -186,6 +191,8 @@ function ToursPage() {
           ))}
         </ul>
       )}
+
+      <OwnerTrash entries={deleted} hint={ru.trash.ownerToursHint} />
 
       <AlertDialog
         open={!!toDelete}

@@ -15,6 +15,7 @@ import { renderMessage, type TelegramJob } from "./templates.ts";
 import { claimSocial, isSocialJob, renderSocialMessage, type SocialJob } from "./social.ts";
 // «Всё для туристов» (docs/shop.md): its own queue and templates.
 import { claimShop, isShopJob, renderShopMessage, type ShopJob } from "./shop.ts";
+import { removeTrashFiles } from "./trash.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -65,10 +66,20 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
  * The next messages. p_tour_edits: this version renders «Модератор поправил
  * тур» (tour_edited, docs/moderators.md); p_whatsapp_login: «Новый вход
  * через WhatsApp» (docs/whatsapp.md); p_trip_reminders: «Завтра поездка»
- * (docs/kochkor-helper.md). A database without an argument yet (the migration
- * not applied) answers 404 — then the messages it has, as before.
+ * (docs/kochkor-helper.md); p_seat_free: «Освободилось место» (docs/departures.md);
+ * p_trash_warnings: «Удалённый тур скоро сотрётся» (docs/trash.md). A database
+ * without an argument yet (the migration not applied) answers 404 — then the
+ * messages it has, as before.
  */
 const CLAIMS: Record<string, unknown>[] = [
+  {
+    p_limit: 20,
+    p_tour_edits: true,
+    p_whatsapp_login: true,
+    p_trip_reminders: true,
+    p_seat_free: true,
+    p_trash_warnings: true,
+  },
   {
     p_limit: 20,
     p_tour_edits: true,
@@ -122,7 +133,9 @@ async function withPackList(job: TelegramJob): Promise<TelegramJob> {
 
 async function run() {
   const deadline = Date.now() + TIME_BUDGET_MS;
-  const report = { sent: 0, failed: 0, skipped: null as string | null };
+  const report = { sent: 0, failed: 0, files: 0, skipped: null as string | null };
+  // The trash's files go whatever the bot can do (docs/trash.md).
+  report.files = await removeTrashFiles(rpc, SUPABASE_URL, SERVICE_KEY);
   if (!BOT_TOKEN) {
     report.skipped = "no TELEGRAM_BOT_TOKEN";
     return report;

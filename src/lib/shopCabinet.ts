@@ -277,15 +277,23 @@ export function useSellerSetItemActive() {
   });
 }
 
-/** Deletes a thing, then its photo files (the function returns which). */
+/**
+ * Deletes a thing: it goes to «Удалённые» with its photos (docs/trash.md). The
+ * function returns files to remove — none since the trash; an older database
+ * still names them.
+ */
 export function useSellerDeleteItem() {
   const invalidate = useInvalidateCabinet();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
       const photos = await rpc<string[] | null>("seller_delete_shop_item", { p_id: id });
       await removeShopMedia(photos ?? []);
     },
-    onSettled: invalidate,
+    onSettled: () => {
+      void invalidate();
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+    },
   });
 }
 

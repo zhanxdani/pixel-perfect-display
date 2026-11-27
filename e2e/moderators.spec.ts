@@ -142,6 +142,8 @@ test.describe("Moderators", () => {
       /Партнёрство/,
       // «Магазин для туристов»: the staff are moderators too (docs/shop.md, «Режим магазина»).
       /Магазин/,
+      // Deleted tours and shop items (docs/trash.md).
+      "Корзина",
     ]);
     await expect(page.getByTestId("moderator-overview")).toContainText("Туры на модерации");
     await expect(page.getByText("Telegram-бот")).toHaveCount(0);
