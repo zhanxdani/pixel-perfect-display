@@ -8,9 +8,6 @@
 
 begin;
 
-\ir ../migrations/20261127230000_cc_friend_chat.sql
-\ir ../migrations/20261127230000_cc_friend_chat.sql
-
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
   if not coalesce(_ok, false) then

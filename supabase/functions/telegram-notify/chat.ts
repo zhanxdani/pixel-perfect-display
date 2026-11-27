@@ -4,6 +4,11 @@
 // the kinds this version writes, an older one gets only the booking's. The
 // database sends one message per burst: none while the recipient has not read
 // the last one it told them of (15 minutes).
+//
+// Safety (docs/chat-safety.md): a text with a link, a card, a request for a
+// code or money comes without the text (hidden) — the official bot must not
+// carry a scammer's link; in the rest anything Telegram would make clickable
+// (a link, an email, an @name) becomes «[ссылка]».
 
 import { appButton, escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
 
@@ -25,8 +30,9 @@ export type ChatJob = {
     sender_name?: string | null;
     /** Whose chat opens: the traveller's bookings or the organizer's. */
     to?: "tourist" | "organizer";
-    /** The first 300 characters. */
-    text?: string;
+    /** The first 300 characters; null when the database hid a risky text. */
+    text?: string | null;
+    hidden?: boolean;
     /** friend_message: who wrote (their nickname opens the conversation). */
     from_username?: string | null;
   };
@@ -40,6 +46,8 @@ const T: Record<
     open: string;
     friend: (name: string) => string;
     reply: string;
+    hidden: string;
+    link: string;
   }
 > = {
   ru: {
@@ -48,6 +56,8 @@ const T: Record<
     open: "Открыть чат",
     friend: (name) => `💬 <b>Сообщение от ${name}</b>`,
     reply: "Ответить",
+    hidden: "Откройте чат, чтобы прочитать сообщение.",
+    link: "[ссылка]",
   },
   en: {
     title: "💬 <b>A new message about your booking</b>",
@@ -55,6 +65,8 @@ const T: Record<
     open: "Open the chat",
     friend: (name) => `💬 <b>A message from ${name}</b>`,
     reply: "Reply",
+    hidden: "Open the chat to read the message.",
+    link: "[link]",
   },
   ky: {
     title: "💬 <b>Өтүнмө боюнча жаңы билдирүү</b>",
@@ -62,11 +74,22 @@ const T: Record<
     open: "Чатты ачуу",
     friend: (name) => `💬 <b>${name} жазды</b>`,
     reply: "Жооп берүү",
+    hidden: "Билдирүүнү окуу үчүн чатты ачыңыз.",
+    link: "[шилтеме]",
   },
 };
 
 const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
+
+// What Telegram would turn into a link: an address, a domain, an email, an @name.
+const LINKISH =
+  /(?:https?:\/\/|www\.)\S+|[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}|(?<![\w@.])@\w{4,32}\b|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b(?:\/\S*)?|[а-яё0-9-]+\.рф\S*/giu;
+
+/** A text people wrote, with nothing in it Telegram would make clickable. */
+export function inert(text: string | null | undefined, placeholder: string): string {
+  return String(text ?? "").replace(LINKISH, placeholder);
+}
 
 export const isChatJob = (job: object): job is ChatJob =>
   "chat" in job && (job as { chat?: unknown }).chat === true;
@@ -75,11 +98,13 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   const lang: Lang = T[job.lang] ? job.lang : "ru";
   const t = T[lang];
   const d = job.data ?? {};
-  const e = (v: string | null | undefined) => escapeHtml(String(v ?? "—"));
+  // Names and texts come from people: inert, then escaped.
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", t.link));
+  const body = d.text == null || d.hidden ? `<i>${t.hidden}</i>` : e(d.text);
   if (job.kind === "friend_message") {
     const who = encodeURIComponent(d.from_username ?? "");
     return {
-      text: [t.friend(e(d.sender_name)), "", e(d.text)].join("\n"),
+      text: [t.friend(e(d.sender_name)), "", body].join("\n"),
       reply_markup: {
         inline_keyboard: [
           [appButton(t.reply, `${base(job.site_url)}${prefix(lang)}/account/messages?with=${who}`)],
@@ -94,7 +119,7 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
       ? `${base(job.site_url)}/organizer/bookings?chat=${id}`
       : `${base(job.site_url)}${prefix(lang)}/account/bookings?chat=${id}`;
   return {
-    text: [t.title, t.from(e(d.sender_name), e(d.tour_title)), "", e(d.text)].join("\n"),
+    text: [t.title, t.from(e(d.sender_name), e(d.tour_title)), "", body].join("\n"),
     reply_markup: { inline_keyboard: [[appButton(t.open, url)]] },
   };
 }

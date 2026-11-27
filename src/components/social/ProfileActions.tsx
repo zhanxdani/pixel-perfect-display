@@ -313,13 +313,14 @@ export function ProfileActions({
   );
 }
 
-const REASONS = ["spam", "fake", "offensive", "other"] as const;
+// The gravest first (docs/chat-safety.md); nothing is chosen until the person picks.
+const REASONS = ["fraud", "drugs", "harassment", "spam", "fake", "offensive", "other"] as const;
 
 function ReportDialog({ username, onClose }: { username: string; onClose: () => void }) {
   const lang = useLang();
   const t = useT().social.profile;
   const report = useReportProfile();
-  const [reason, setReason] = useState<(typeof REASONS)[number]>("spam");
+  const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
@@ -332,6 +333,7 @@ function ReportDialog({ username, onClose }: { username: string; onClose: () => 
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!reason) return;
             setError(null);
             report.mutate(
               { username, reason, comment: comment.trim() || null },
@@ -374,7 +376,7 @@ function ReportDialog({ username, onClose }: { username: string; onClose: () => 
               className="w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] font-normal text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
             />
           </label>
-          <button type="submit" className={primaryBtn} disabled={report.isPending}>
+          <button type="submit" className={primaryBtn} disabled={!reason || report.isPending}>
             {t.reportSend}
           </button>
         </form>

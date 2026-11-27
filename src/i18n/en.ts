@@ -751,6 +751,9 @@ export const en: Dict = {
       cancel: "Cancel",
       reportTitle: "Report this profile",
       reportReasons: {
+        fraud: "Fraud: asks for money, codes or card details",
+        drugs: "Drugs or anything illegal",
+        harassment: "Harassment or threats",
         spam: "Spam or ads",
         fake: "Someone else's name or photo",
         offensive: "Abuse",
@@ -2974,6 +2977,27 @@ export const en: Dict = {
     ],
     finalTitle: "Ready to welcome travellers?",
     finalText: "List your first tour today — it is free.",
+  },
+  chatSafety: {
+    label: "Careful",
+    line: {
+      booking:
+        "Tourricon takes no payment for tours and never asks for SMS codes or card details. Pay the operator once they have confirmed your booking.",
+      friend:
+        "Tourricon never asks for SMS codes or card details. A friend asks for money? Call them first.",
+    },
+    warn: {
+      code: "Never share SMS codes, CVV or passwords — not with friends, operators or “support”.",
+      staff:
+        "The Tourricon team never writes in this chat. Anyone calling themselves support here is a scammer.",
+      crypto: "A crypto transfer cannot be cancelled or refunded.",
+      payBooking:
+        "Pay only after the operator has confirmed your booking, and check that you are paying the operator of this tour.",
+      payFriend:
+        "Asked for money? Friends' accounts do get hacked: call your friend first and make sure it is them.",
+      link: "This link leads outside Tourricon. Do not enter card details, codes or passwords there.",
+      away: "Tourricon cannot see chats in other messengers: if someone cheats you there, we cannot help.",
+    },
   },
   legal: {
     draft: "The text is being prepared",

@@ -87,6 +87,7 @@ function Conversation({ bookingId, chat }: { bookingId: string; chat: Chat }) {
   const send = useSendBookingMessage(bookingId);
   return (
     <ChatThread
+      kind="booking"
       messages={chat.messages}
       otherReadAt={chat.other_read_at}
       canWrite={chat.open}

@@ -12,7 +12,7 @@ import { untypedSupabase } from "@/lib/tours";
 
 type Report = {
   id: string;
-  reason: "spam" | "fake" | "offensive" | "other";
+  reason: "fraud" | "drugs" | "harassment" | "spam" | "fake" | "offensive" | "other";
   comment: string | null;
   created_at: string;
   reporter: { id: string; name: string | null; username: string | null };
@@ -21,6 +21,9 @@ type Report = {
 };
 
 const REASONS: Record<Report["reason"], string> = {
+  fraud: "Мошенничество",
+  drugs: "Наркотики или запрещённое",
+  harassment: "Домогательства или угрозы",
   spam: "Спам или реклама",
   fake: "Чужое имя или фото",
   offensive: "Оскорбления",

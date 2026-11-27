@@ -176,6 +176,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
         </p>
       ) : (
         <ChatThread
+          kind="friend"
           messages={chat.data.messages}
           otherReadAt={chat.data.other_read_at}
           canWrite={chat.data.can_write}

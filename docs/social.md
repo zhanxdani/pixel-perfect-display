@@ -117,20 +117,20 @@
 
 **Таблицы.** Все с RLS; писать в них могут только функции.
 
-| Таблица                             | Что хранит                                                                                   |
-| ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| `friendships`                       | одна строка на пару (`user_low < user_high`), `pending` или `accepted`                       |
-| `user_blocks`                       | кто кого заблокировал                                                                        |
-| `profile_privacy`                   | видимость разделов и «кто может добавить»; нет строки — значения по умолчанию                |
-| `profile_item_visibility`           | свой выбор у тура в «Пройденных» и «Скоро еду»                                               |
-| `wish_intents`                      | «Поеду с тобой»                                                                              |
-| `wish_match_log`                    | совпадения 👍: одно на пару и тур навсегда                                                   |
-| `group_trips`, `group_trip_members` | поездки вместе и участники (`invited`, `requested`, `joined`, `declined`, `left`, `removed`) |
-| `social_events`                     | лента                                                                                        |
-| `social_notifications`              | колокольчик                                                                                  |
-| `profile_reports`                   | жалобы на профили                                                                            |
-| `social_rate_log`                   | лимиты                                                                                       |
-| `telegram_social_notifications`     | очередь сообщений в Telegram о друзьях и поездках                                            |
+| Таблица                             | Что хранит                                                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `friendships`                       | одна строка на пару (`user_low < user_high`), `pending` или `accepted`                                                                                  |
+| `user_blocks`                       | кто кого заблокировал                                                                                                                                   |
+| `profile_privacy`                   | видимость разделов и «кто может добавить»; нет строки — значения по умолчанию                                                                           |
+| `profile_item_visibility`           | свой выбор у тура в «Пройденных» и «Скоро еду»                                                                                                          |
+| `wish_intents`                      | «Поеду с тобой»                                                                                                                                         |
+| `wish_match_log`                    | совпадения 👍: одно на пару и тур навсегда                                                                                                              |
+| `group_trips`, `group_trip_members` | поездки вместе и участники (`invited`, `requested`, `joined`, `declined`, `left`, `removed`)                                                            |
+| `social_events`                     | лента                                                                                                                                                   |
+| `social_notifications`              | колокольчик                                                                                                                                             |
+| `profile_reports`                   | жалобы на профили; причины — мошенничество, наркотики, домогательства, спам, чужое имя или фото, оскорбления, другое ([chat-safety.md](chat-safety.md)) |
+| `social_rate_log`                   | лимиты                                                                                                                                                  |
+| `telegram_social_notifications`     | очередь сообщений в Telegram о друзьях и поездках                                                                                                       |
 
 Новые столбцы: `bookings.group_trip_id`, `profiles.city`, `profiles.cover`, `profiles.social_onboarded_at`, `telegram_accounts.notify_social`. У `reviews` уникальность теперь `(booking_id, tourist_id)`: участники поездки вместе пишут отзыв к её общей заявке, каждый свой.
 
