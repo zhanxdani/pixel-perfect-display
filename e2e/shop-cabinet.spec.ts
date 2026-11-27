@@ -197,17 +197,12 @@ test.describe("desktop 1440", () => {
     await expect(page.locator("#seller-form form")).toHaveCount(0);
     await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /^index,follow/);
 
-    // No shop yet: the cabinet and the profile lead to the form.
+    // No shop yet: the cabinet leads to the form (the phone's profile too: the last test).
     await signIn(page, SELLER.email);
     await open(page, "/shop-cabinet");
     const none = page.getByTestId("shop-cabinet-none");
     await expect(none).toContainText("У вас пока нет магазина");
-    await expect(none.getByRole("link", { name: "Подать заявку" })).toHaveAttribute(
-      "href",
-      "/shop/sell",
-    );
-    await open(page, "/account");
-    await page.getByRole("link", { name: "Стать продавцом" }).click();
+    await none.getByRole("link", { name: "Подать заявку" }).click();
     await expect(page).toHaveURL(/\/shop\/sell$/);
 
     const form = page.locator("#seller-form");
@@ -238,14 +233,6 @@ test.describe("desktop 1440", () => {
     // The document is in the applicant's own folder of the private bucket.
     const path = documents();
     expect(path).toMatch(new RegExp(`^${SELLER.id}/[0-9a-f-]{36}\\.jpg$`));
-    // While it waits, the profile has «Заявка продавца» instead.
-    await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Заявка продавца" })).toHaveAttribute(
-      "href",
-      "/shop/sell",
-    );
-    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
-
     // Storage gives a link to the applicant, and to nobody else.
     expect(await signDocument(page, path)).toBe(200);
     await signOut(page);
