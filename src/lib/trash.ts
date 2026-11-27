@@ -65,13 +65,18 @@ export function useMyTrash(enabled = true) {
   });
 }
 
-/** Back from the trash; everything that lists tours or items is read again. */
+/**
+ * Back from the trash; everything that lists tours or items is read again —
+ * not awaited: the last entry leaves its list, which must still say «Восстановлено».
+ */
 export function useRestoreTrash() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
       rpc<{ kind: TrashKind; entity_id: string }>("trash_restore", { p_id: id }),
-    onSettled: () => qc.invalidateQueries(),
+    onSettled: () => {
+      void qc.invalidateQueries();
+    },
   });
 }
 
@@ -80,7 +85,9 @@ export function usePurgeTrashNow() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => rpc<null>("trash_purge_now", { p_id: id }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["trash"] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+    },
   });
 }
 
