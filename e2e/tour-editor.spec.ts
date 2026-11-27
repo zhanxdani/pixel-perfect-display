@@ -105,27 +105,40 @@ test("duration in days and hours with − and +, the bar at the end of the form,
 
   await page.getByTestId("step-price").click();
   await page.locator("#tr-price").fill("6500");
-  // «Связь», the last step: «Черновик» and «Опубликовать».
+  // «Связь», the last step: one main action, «Опубликовать»; no «Черновик» (docs/tour-wizard.md).
   await page.getByTestId("step-contact").click();
+  await expect(page.getByRole("button", { name: "Черновик" })).toHaveCount(0);
+  await expect(page.getByTestId("tour-publish-hint")).toContainText("Тур сохраняется сам");
 
   // The action bar is a part of the page at the end of the form: off the first screen, never sticky.
-  const draft = page.getByRole("button", { name: "Черновик" });
+  const button = publish(page);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const viewport = page.viewportSize()!;
-  expect((await draft.boundingBox())!.y).toBeGreaterThan(viewport.height);
-  const position = await draft.evaluate((el) => getComputedStyle(el.closest(".glass")!).position);
+  expect((await button.boundingBox())!.y).toBeGreaterThan(viewport.height);
+  const position = await button.evaluate((el) => getComputedStyle(el.closest(".glass")!).position);
   expect(position).toBe("static");
-  // The buttons are one under another, the full width of the bar.
-  await draft.scrollIntoViewIfNeeded();
-  const a = (await draft.boundingBox())!;
-  const b = (await publish(page).boundingBox())!;
-  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
-  expect(Math.round(b.width)).toBe(Math.round(a.width));
+  // The main button is the full width of the bar on a phone.
+  await button.scrollIntoViewIfNeeded();
+  const bar = (await button.evaluate((el) => el.closest(".glass")!.getBoundingClientRect().width))!;
+  expect((await button.boundingBox())!.width).toBeGreaterThan(bar - 40);
 
-  await draft.click();
-  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=contact$/);
+  // Without the bot «Опубликовать» saves the tour and asks for Telegram.
+  await button.click();
+  await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?telegram=connect$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
-  expect(sql(`select duration_hours from public.tours where id = '${tourId}'`)).toBe("96");
+  expect(
+    sql(`select duration_hours || ' ' || status from public.tours where id = '${tourId}'`),
+  ).toBe("96 draft");
+  await page.keyboard.press("Escape");
+  await expect(telegramWindow(page)).toHaveCount(0);
+
+  // A tour not yet published saves itself: a change, two seconds, no button.
+  await page.getByTestId("step-main").click();
+  await page.locator("#tr-title").fill("Ночь в юрте у Сон-Куля, две ночи");
+  await expect(page.getByTestId("wizard-saved")).toHaveText("Сохранено");
+  await expect
+    .poll(() => sql(`select title from public.tours where id = '${tourId}'`), { timeout: 10_000 })
+    .toBe("Ночь в юрте у Сон-Куля, две ночи");
   // An existing tour's hours open as days and hours.
   await page.getByTestId("step-main").click();
   await expect(days(page)).toHaveValue("4");
@@ -160,7 +173,7 @@ test("«Опубликовать» without the bot saves the draft and asks for 
   await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?telegram=connect$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
   await expect(telegramWindow(page)).toBeVisible();
-  await expect(telegramWindow(page)).toContainText("Черновик сохранён.");
+  await expect(telegramWindow(page)).toContainText("Тур сохранён.");
   expect(sql(`select status from public.tours where id = '${tourId}'`)).toBe("draft");
   // Closed: the address forgets it, and a reload does not open it again.
   await page.keyboard.press("Escape");
@@ -178,9 +191,10 @@ test("«Опубликовать» without the bot saves the draft and asks for 
     .toBe("Готовый черновик, правка · draft");
   await page.keyboard.press("Escape");
 
-  // «На модерацию» in the list: the same window, not an error.
+  // «Опубликовать» in the list (a tour not yet published): the same window, not an error.
   await open(page, "/organizer/tours");
-  await page.getByRole("button", { name: "На модерацию" }).first().click();
+  await expect(page.getByText("Не опубликован").first()).toBeVisible();
+  await page.getByRole("button", { name: "Опубликовать" }).first().click();
   await expect(telegramWindow(page)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(

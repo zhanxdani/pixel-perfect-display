@@ -1545,9 +1545,9 @@ export const en: Dict = {
       stepOf: "Step {i} of {n} · {step}",
       next: "Next: {step}",
       back: "Back",
-      saved: "Draft saved",
-      savedLocal: "Draft saved on this device",
-      restored: "Picking up your draft.",
+      saved: "Saved",
+      savedLocal: "Saved on this device",
+      restored: "Picking up where you left off.",
       restart: "Start over",
       templateNote:
         "Template «{name}»: «What to bring», «Included» and the difficulty are already filled in. Adjust them to your tour.",
@@ -1648,19 +1648,20 @@ export const en: Dict = {
     moveLeft: "Move left",
     moveRight: "Move right",
     uploading: "Uploading photos…",
-    save: "Draft",
+    save: "Save",
     saveChanges: "Save changes",
     saved: "Saved",
     submit: "Publish",
-    submitted:
-      "The tour has been sent for moderation. Once checked, it will appear in the catalog.",
+    submitted: "The tour has been sent for review. Once checked, it will appear in the catalog.",
+    autosaveHint:
+      "The tour saves itself — nothing gets lost. When everything is ready, press “Publish”: the tour goes to review and then appears in the catalog.",
     submitHint:
       "Moderation needs a short and a full description, the duration, the maximum number of participants, at least one photo and one place (a country for a tour abroad).",
     republishWarning:
       "The tour is published. After you save changes, it goes back to moderation and temporarily disappears from the catalog.",
     pendingNote:
       "The tour is in moderation. You can keep saving changes — the moderator will see the latest version.",
-    rejectedNote: "The tour was rejected: {reason}. Fix it and send it for moderation again.",
+    rejectedNote: "The tour was rejected: {reason}. Fix it and press “Publish” again.",
     hiddenByAdminNote:
       "The tour was hidden by an administrator: {reason}. After you save changes, it goes to moderation again.",
     preview: "Preview",
@@ -1687,9 +1688,9 @@ export const en: Dict = {
     telegram: {
       dialogTitle: "Connect Telegram",
       dialogText:
-        "Travellers' requests come to Telegram — reply right there. Without the bot a tour can't be sent for moderation.",
+        "Travellers' requests come to Telegram — reply right there. Without the bot a tour can't be published.",
       savedReason:
-        "The draft is saved. One thing left: connect Telegram — without it the tour can't be sent for moderation.",
+        "The tour is saved. One thing left: connect Telegram — without it the tour can't be published.",
       continueSubmit: "Publish the tour",
       nudgeTitle: "Requests straight to Telegram",
       nudgeText: "Connect the bot: you need it to publish tours.",
