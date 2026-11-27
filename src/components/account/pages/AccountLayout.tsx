@@ -13,6 +13,7 @@ import {
 import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { accountPath } from "@/components/account/paths";
+import { useChatUnread } from "@/lib/bookingChat";
 import { useLang, useT } from "@/i18n";
 import { useSocialCounts } from "@/lib/social";
 
@@ -37,9 +38,12 @@ export function AccountLayout() {
   const items = ITEMS.filter(
     (i) => social || (i.section !== "friends" && i.section !== "notifications"),
   );
+  // Unread messages in the chats of one's bookings (docs/booking-chat.md).
+  const chats = useChatUnread().data?.tourist ?? 0;
   const counts: Partial<Record<(typeof ITEMS)[number]["section"], number>> = {
     friends: social?.requests ?? 0,
     notifications: social?.unread ?? 0,
+    bookings: chats,
   };
   return (
     <RequireRole need="user">

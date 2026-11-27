@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { ApproxPrice } from "@/components/ApproxPrice";
+import { ChatButton } from "@/components/booking/BookingChat";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
@@ -35,6 +36,7 @@ export function TouristBookingCard({
   reviewable = false,
   group = null,
   onInvite,
+  onChat,
 }: {
   booking: MyBooking;
   contacts?: OrganizerContacts | undefined;
@@ -45,6 +47,8 @@ export function TouristBookingCard({
   group?: { code: string } | null;
   /** «Позвать друзей в эту поездку»: a trip from this booking. */
   onInvite?: (() => void) | undefined;
+  /** «Написать организатору»: the chat of the booking (docs/booking-chat.md). */
+  onChat?: (() => void) | undefined;
 }) {
   const lang = useLang();
   const dict = useT();
@@ -156,6 +160,12 @@ export function TouristBookingCard({
           ) : null}
 
           {contacts ? <ContactsBlock contacts={contacts} /> : null}
+
+          {onChat ? (
+            <div className="mt-1">
+              <ChatButton bookingId={b.id} role="tourist" onOpen={onChat} />
+            </div>
+          ) : null}
 
           {error ? (
             <p role="alert" className="text-[14px] text-destructive">

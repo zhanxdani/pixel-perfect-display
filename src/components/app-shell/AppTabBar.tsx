@@ -26,6 +26,7 @@ import { useOrganizerNewBookingsCount, useTripsUpdatesCount } from "@/lib/bookin
 import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 import { miniAppHaptic } from "@/lib/tma";
+import { useChatUnread } from "@/lib/bookingChat";
 
 /*
  * The bottom tab bar (docs/app-shell.md): signed-in people, below 1024px, on
@@ -81,12 +82,14 @@ function TabBar() {
   const active = activeTabIndex(tabs, path);
   const hidden = useTabBarHiddenByLayer();
   const narrow = useNarrowScreen();
-  const requests = useOrganizerNewBookingsCount().data ?? 0;
+  // Unread messages of the bookings' chats count with them (docs/booking-chat.md).
+  const chats = useChatUnread().data;
+  const requests = (useOrganizerNewBookingsCount().data ?? 0) + (chats?.organizer ?? 0);
   const social = useSocialCounts().data;
   // Group trip invitations count in «Поездки», friend requests on «Профиль» (docs/social.md).
   const trips =
     (useTripsUpdatesCount(narrow && mode === "tourist").data ?? 0) +
-    (mode === "tourist" ? (social?.invites ?? 0) : 0);
+    (mode === "tourist" ? (social?.invites ?? 0) + (chats?.tourist ?? 0) : 0);
   const friendRequests = mode === "tourist" ? (social?.requests ?? 0) : 0;
   const navRef = useRef<HTMLElement>(null);
   // The tab under the finger (a press look); the mode is switched in «Профиль» (ProfileHub).

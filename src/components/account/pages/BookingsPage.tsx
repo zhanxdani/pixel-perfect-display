@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
+import { BookingChatSheet } from "@/components/booking/BookingChat";
 import { StatusFilter } from "@/components/booking/StatusFilter";
 import { TouristBookingCard } from "@/components/booking/TouristBookingCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -37,7 +38,11 @@ import { toast } from "sonner";
 export function BookingsPage() {
   const dict = useT();
   const t = dict.cabinet.account.bookings;
-  const { id, tab } = useSearch({ strict: false }) as { id?: string; tab?: "gear" };
+  const { id, tab, chat } = useSearch({ strict: false }) as {
+    id?: string;
+    tab?: "gear";
+    chat?: string;
+  };
   const bookings = useMyBookings();
   const contacts = useMyBookingContacts();
   const reviewed = useMyReviewedBookingIds();
@@ -72,6 +77,24 @@ export function BookingsPage() {
     );
   // Clears the «Поездки» badge in the tab bar.
   useMarkTripsSeen(bookings.data);
+
+  // The chat of a booking (docs/booking-chat.md): ?chat=<id> opens it — the
+  // Telegram button comes here; closing it forgets the address.
+  const chatBooking = chat ? (bookings.data ?? []).find((b) => b.id === chat) : undefined;
+  const openChat = (bookingId: string) =>
+    void navigate({
+      to: accountPath(lang, "bookings"),
+      search: (prev: Record<string, unknown>) => ({ ...prev, chat: bookingId }),
+      replace: true,
+      resetScroll: false,
+    });
+  const closeChat = () =>
+    void navigate({
+      to: accountPath(lang, "bookings"),
+      search: ({ chat: _chat, ...rest }: Record<string, unknown>) => rest,
+      replace: true,
+      resetScroll: false,
+    });
 
   useEffect(() => {
     if (!id || !bookings.data) return;
@@ -167,6 +190,7 @@ export function BookingsPage() {
                               ? () => inviteFriends(b.id, b.tour!.id)
                               : undefined
                           }
+                          onChat={() => openChat(b.id)}
                         />
                       </li>
                     ))}
@@ -177,6 +201,18 @@ export function BookingsPage() {
           </div>
         </>
       )}
+      <BookingChatSheet
+        booking={
+          chatBooking
+            ? {
+                id: chatBooking.id,
+                tour_title: chatBooking.tour?.title ?? "",
+                desired_date: chatBooking.desired_date,
+              }
+            : null
+        }
+        onClose={closeChat}
+      />
     </div>
   );
 }

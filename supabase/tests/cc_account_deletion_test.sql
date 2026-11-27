@@ -119,9 +119,19 @@ select pg_temp.check(
   exists (select 1 from public.booking_emails e where e.booking_id = (select id from ids where name = 'b1')),
   '1) emails about the request are in the queue (with the traveller''s address and name)');
 
+-- They wrote to each other in the request's chat (docs/booking-chat.md).
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb01');
+select public.send_booking_message((select id from ids where name = 'b1'), 'Спасибо за поход!');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fa01');
+select public.send_booking_message((select id from ids where name = 'b1'), 'Рады были видеть, Айжан!');
+
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb01');
 select public.delete_own_account();
 select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from public.booking_messages m where m.booking_id = (select id from ids where name = 'b1'))
+    and not exists (select 1 from public.booking_chat_reads r where r.booking_id = (select id from ids where name = 'b1')),
+  '1) the request''s chat is gone, the organizer''s messages too');
 select pg_temp.check(
   not exists (select 1 from auth.users where id = '00000000-0000-4000-8000-00000000fb01')
     and not exists (select 1 from public.profiles where id = '00000000-0000-4000-8000-00000000fb01'),
