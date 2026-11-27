@@ -34,6 +34,10 @@ bun run lint
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
 
+### Старая вкладка после выкладки
+
+Каждая выкладка заменяет файлы сайта: файлы прошлой версии отвечают 404 (проверено на `tourricon.com`). Вкладке, открытой до выкладки, это почти не мешает: роутер заранее подгружает код страниц, на которые есть ссылки, а если код страницы всё же не загрузился, TanStack Router сам перезагружает страницу один раз (`lazyRouteComponent`). Остальное — пропавшие стили и другие модули с подгрузкой через Vite (событие `vite:preloadError`) — перезагружает `src/lib/staleBuild.ts`, тоже один раз. Вторая такая ошибка за 30 секунд (нет сети, настоящая поломка) показывает «Что-то пошло не так»; кнопка «Обновить» там при ошибке загрузки кода перезагружает страницу целиком, а не просит тот же пропавший файл снова.
+
 ## Функции Supabase
 
 - **Автодеплой:** push в `main`, который меняет `supabase/functions`, `supabase/config.toml` или сам `.github/workflows/deploy-functions.yml`, выкладывает функции в проект Supabase через GitHub Actions. Команда — `supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает.

@@ -129,6 +129,9 @@ test("duration in days and hours with − and +, the bar at the end of the form,
   expect(
     sql(`select duration_hours || ' ' || status from public.tours where id = '${tourId}'`),
   ).toBe("96 draft");
+  // The edit page loads the tour first, then the window opens: wait for it, or
+  // Escape lands before it and the window covers the form.
+  await expect(telegramWindow(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(telegramWindow(page)).toHaveCount(0);
 
