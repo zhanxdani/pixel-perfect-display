@@ -1,6 +1,7 @@
 import { Loader2, MessageCircle, Send, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatDate, useLang, useT } from "@/i18n";
+import { useChatSafety } from "@/lib/chatReports";
 import { chatWarnings, type ChatKind } from "@/lib/chatSafety";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,8 @@ export function ChatThread({
 }) {
   const lang = useLang();
   const safety = useT().chatSafety;
+  // A moderator's decision (docs/chat-safety.md, шаг 2): no writing, or a warning.
+  const state = useChatSafety().data;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -172,8 +175,35 @@ export function ChatThread({
         ) : null}
       </div>
 
-      {canWrite ? (
+      {canWrite && state?.muted_until ? (
+        <p
+          data-testid="chat-restricted"
+          role="status"
+          className="border-t border-border bg-destructive/5 p-4 text-center text-[14px] text-foreground"
+        >
+          {state.muted_auto
+            ? safety.mutedAuto
+            : safety.muted.replace(
+                "{date}",
+                formatDate(lang, new Date(state.muted_until), {
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              )}
+        </p>
+      ) : canWrite ? (
         <form onSubmit={submit} className="border-t border-border p-3">
+          {state?.warned_at ? (
+            <p
+              data-testid="chat-warned"
+              role="status"
+              className="mb-2 rounded-[12px] border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] leading-snug text-foreground"
+            >
+              {safety.warned}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="mb-2 px-1 text-[14px] text-destructive">
               {error}

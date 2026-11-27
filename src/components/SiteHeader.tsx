@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 import { isTabRoot } from "@/components/app-shell/tabs";
 import { useGoBack } from "@/components/app-shell/useGoBack";
 import { Logo } from "@/components/Logo";
-import { EmailConfirmBanner } from "@/components/auth/EmailConfirmBanner";
+import { HeaderBanners } from "@/components/HeaderBanners";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -213,7 +213,7 @@ export function SiteHeader() {
           : "border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
       )}
     >
-      <EmailConfirmBanner />
+      <HeaderBanners />
       {/* Phones (below 768 px), like an app: the menu on the left (guests) or «Назад» with the
           screen's title (nested pages), the logo in the middle, the language on the right.
           From 768 px: the logo and the links on the left, the rest on the right. */}

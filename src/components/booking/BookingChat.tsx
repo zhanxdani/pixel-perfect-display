@@ -1,4 +1,5 @@
 import { Loader2, MessageCircle } from "lucide-react";
+import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -65,6 +66,15 @@ function ChatBody({ booking }: { booking: ChatBooking }) {
         <SheetDescription className="text-[14px] text-muted-foreground">
           {t.subtitle.replace("{tour}", booking.tour_title).replace("{date}", date)}
         </SheetDescription>
+        {chat.data?.messages.some((m) => !m.mine) ? (
+          <div className="absolute right-14 top-4">
+            <ChatReportButton
+              kind="booking"
+              reference={booking.id}
+              name={chat.data.other.name ?? t.title}
+            />
+          </div>
+        ) : null}
       </SheetHeader>
       {chat.isPending ? (
         <div className="flex flex-1 items-center justify-center">

@@ -23,6 +23,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
+import { ChatReports } from "@/components/admin/ChatReports";
 import { ProfileReports } from "@/components/admin/ProfileReports";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -119,7 +120,8 @@ function UsersPage() {
   return (
     <div>
       <AdminPageHeader title={t.title} count={users.data?.total} />
-      {/* Reports about traveller profiles (docs/social.md). */}
+      {/* Reports about chats (docs/chat-safety.md) and traveller profiles (docs/social.md). */}
+      <ChatReports />
       <ProfileReports onFind={(q) => set({ q })} />
 
       <FilterBar>
