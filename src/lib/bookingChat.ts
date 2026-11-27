@@ -4,6 +4,7 @@ import type { SiteLang } from "@/i18n";
 import { dictionary } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
+import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
 
 /*
@@ -12,8 +13,6 @@ import { rpc } from "@/lib/rpc";
  * goes through database functions that check who is in the chat
  * (supabase/migrations/20261127200000_cc_booking_chat.sql).
  */
-
-export const CHAT_MAX = 2000;
 
 export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string };
 
@@ -102,7 +101,7 @@ export function useMarkChatRead(bookingId: string | null, chat: BookingChat | un
   useEffect(() => {
     if (!bookingId || !uid || !loaded) return;
     void rpc<null>("booking_chat_read", { p_booking: bookingId })
-      .then(() => qc.invalidateQueries({ queryKey: keys.unread(uid) }))
+      .then(() => refetchFresh(qc, keys.unread(uid)))
       .catch(() => undefined);
   }, [bookingId, uid, last, loaded, qc]);
 }

@@ -1,0 +1,171 @@
+import { Loader2, MessageCircle, Send } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { formatDate, useLang } from "@/i18n";
+import { cn } from "@/lib/utils";
+
+/*
+ * The messages and the composer of a chat (docs/booking-chat.md,
+ * docs/friend-chat.md): the chat of a booking and the messages between
+ * friends share it. Bubbles (mine on the right), the time, «Прочитано» under
+ * my last message once the other side has read it; Enter sends, Shift+Enter is
+ * a new line. Without `canWrite` the chat is read only.
+ */
+
+export const CHAT_MAX = 2000;
+
+export type ThreadMessage = { id: string; mine: boolean; body: string; created_at: string };
+
+export type ThreadLabels = {
+  empty: string;
+  placeholder: string;
+  send: string;
+  hint: string;
+  read: string;
+  closed: string;
+};
+
+export function ChatThread({
+  messages,
+  otherReadAt,
+  canWrite,
+  sending,
+  onSend,
+  labels,
+}: {
+  messages: ThreadMessage[];
+  /** When the other side last read the chat. */
+  otherReadAt: string | null;
+  canWrite: boolean;
+  sending: boolean;
+  /** Sends the text; resolves when it is sent, rejects with the message to show. */
+  onSend: (body: string) => Promise<void>;
+  labels: ThreadLabels;
+}) {
+  const lang = useLang();
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const count = messages.length;
+
+  // The newest message in sight: on opening and when one arrives.
+  useEffect(() => {
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [count]);
+
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    const body = text.trim();
+    if (!body || sending) return;
+    setError(null);
+    onSend(body).then(
+      () => setText(""),
+      (err: unknown) => setError(err instanceof Error ? err.message : String(err)),
+    );
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  const lastMine = [...messages].reverse().find((m) => m.mine);
+  const seen = !!lastMine && !!otherReadAt && otherReadAt >= lastMine.created_at;
+  const time = (iso: string) =>
+    formatDate(lang, new Date(iso), {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  return (
+    <>
+      <div ref={list} className="flex flex-1 flex-col gap-2 overflow-y-auto p-5" aria-live="polite">
+        {count === 0 ? (
+          <div className="m-auto flex max-w-[320px] flex-col items-center gap-3 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-primary">
+              <MessageCircle className="h-6 w-6" aria-hidden />
+            </span>
+            <p className="text-[15px] text-muted-foreground">{labels.empty}</p>
+          </div>
+        ) : (
+          messages.map((m) => (
+            <div
+              key={m.id}
+              data-testid="chat-message"
+              data-mine={m.mine ? "true" : "false"}
+              className={cn(
+                "max-w-[85%] rounded-[16px] px-4 py-2.5",
+                m.mine
+                  ? "self-end rounded-br-[6px] bg-primary text-primary-foreground"
+                  : "self-start rounded-bl-[6px] bg-secondary text-foreground",
+              )}
+            >
+              <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body}</p>
+              <p
+                className={cn(
+                  "mt-1 text-right text-[12px]",
+                  m.mine ? "text-primary-foreground/75" : "text-muted-foreground",
+                )}
+              >
+                {time(m.created_at)}
+              </p>
+            </div>
+          ))
+        )}
+        {seen ? (
+          <p data-testid="chat-seen" className="self-end text-[12px] text-muted-foreground">
+            {labels.read}
+          </p>
+        ) : null}
+      </div>
+
+      {canWrite ? (
+        <form onSubmit={submit} className="border-t border-border p-3">
+          {error ? (
+            <p role="alert" className="mb-2 px-1 text-[14px] text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex items-end gap-2">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              rows={2}
+              maxLength={CHAT_MAX}
+              placeholder={labels.placeholder}
+              aria-label={labels.placeholder}
+              data-testid="chat-input"
+              className="max-h-40 min-h-11 flex-1 resize-none rounded-[14px] border border-input bg-card px-4 py-2.5 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+            />
+            <button
+              type="submit"
+              disabled={!text.trim() || sending}
+              aria-label={labels.send}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50"
+            >
+              {sending ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Send className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+          <p className="mt-1.5 hidden px-1 text-[12px] text-muted-foreground sm:block">
+            {labels.hint}
+          </p>
+        </form>
+      ) : (
+        <p
+          data-testid="chat-closed"
+          className="border-t border-border p-4 text-center text-[14px] text-muted-foreground"
+        >
+          {labels.closed}
+        </p>
+      )}
+    </>
+  );
+}

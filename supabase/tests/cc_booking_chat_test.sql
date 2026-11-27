@@ -4,12 +4,11 @@
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_booking_chat_test.sql
 --
 -- On a database built from every migration (scripts/sql-tests.sh builds one).
--- One transaction, rolled back at the end. Each check prints «PASS …».
+-- One transaction, rolled back at the end. Each check prints «PASS …». The
+-- migration does not run here again: 20261127230000_cc_friend_chat.sql
+-- replaced telegram_chat_claim (it takes p_kinds now).
 
 begin;
-
-\ir ../migrations/20261127200000_cc_booking_chat.sql
-\ir ../migrations/20261127200000_cc_booking_chat.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -202,8 +201,8 @@ select pg_temp.check(
   (select bool_and(status = 'sent') from public.telegram_chat_notifications),
   '5) …and marks them sent');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_chat_claim(integer)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_chat_claim(integer)', 'execute')
+  not has_function_privilege('authenticated', 'public.telegram_chat_claim(integer, text[])', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_chat_claim(integer, text[])', 'execute')
     and not has_function_privilege('anon', 'public.send_booking_message(uuid, text)', 'execute'),
   '5) the queue is the server''s');
 

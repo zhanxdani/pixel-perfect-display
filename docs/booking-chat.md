@@ -29,21 +29,21 @@
 
 **Одно сообщение на пачку.** Пока получатель не прочитал чат после прошлой весточки, новые сообщения в течение 15 минут в Telegram не дублируются. Прочитал — следующее сообщение придёт снова.
 
-Очередь своя — `telegram_chat_notifications` (`telegram_chat_claim` / `telegram_chat_mark`), шаблон — `supabase/functions/telegram-notify/chat.ts`. Версия функции без шаблона эту очередь не берёт.
+Очередь своя — `telegram_chat_notifications` (`telegram_chat_claim` / `telegram_chat_mark`), шаблон — `supabase/functions/telegram-notify/chat.ts`. Версия функции без шаблона эту очередь не берёт. В ту же очередь пишут сообщения между друзьями (вид `friend_message`, [friend-chat.md](friend-chat.md)): `telegram_chat_claim` отдаёт их, только если функция назвала этот вид в `p_kinds`.
 
 ## Как это устроено
 
 Миграция `supabase/migrations/20261127200000_cc_booking_chat.sql`, тест `supabase/tests/cc_booking_chat_test.sql`.
 
-| Что        | Где                                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Сообщения  | `booking_messages`: заявка, автор, роль (`tourist`, `organizer`), текст, время записи (`clock_timestamp()`, чтобы порядок и «прочитано до» держались внутри транзакции)                                             |
-| Прочитано  | `booking_chat_reads`: заявка, аккаунт, «прочитал до»                                                                                                                                                                |
-| Функции    | `booking_chat(id)` — чат целиком; `send_booking_message(id, text)`; `booking_chat_read(id)`; `my_chat_unread()` — `{tourist, organizer, by_booking}`                                                                |
-| Кто в чате | `_booking_chat_role` (турист заявки или владелец профиля организатора тура), `_booking_chat_open` (правило «когда можно писать»)                                                                                    |
-| Сайт       | `src/lib/bookingChat.ts`, `src/components/booking/BookingChat.tsx` (`BookingChatSheet`, `ChatButton`), `BookingsPage.tsx`, `TouristBookingCard.tsx`, `organizer._cabinet.bookings.tsx`, `OrganizerBookingSheet.tsx` |
-| Счётчики   | `AccountLayout.tsx`, `organizer._cabinet.tsx`, `AppTabBar.tsx`                                                                                                                                                      |
-| Тесты      | `supabase/tests/cc_booking_chat_test.sql`, `e2e/booking-chat.spec.ts`                                                                                                                                               |
+| Что        | Где                                                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Сообщения  | `booking_messages`: заявка, автор, роль (`tourist`, `organizer`), текст, время записи (`clock_timestamp()`, чтобы порядок и «прочитано до» держались внутри транзакции)                                                                                                                  |
+| Прочитано  | `booking_chat_reads`: заявка, аккаунт, «прочитал до»                                                                                                                                                                                                                                     |
+| Функции    | `booking_chat(id)` — чат целиком; `send_booking_message(id, text)`; `booking_chat_read(id)`; `my_chat_unread()` — `{tourist, organizer, by_booking}`                                                                                                                                     |
+| Кто в чате | `_booking_chat_role` (турист заявки или владелец профиля организатора тура), `_booking_chat_open` (правило «когда можно писать»)                                                                                                                                                         |
+| Сайт       | `src/lib/bookingChat.ts`, `src/components/booking/BookingChat.tsx` (`BookingChatSheet`, `ChatButton`; сообщения и поле ввода — общий `src/components/chat/ChatThread.tsx`), `BookingsPage.tsx`, `TouristBookingCard.tsx`, `organizer._cabinet.bookings.tsx`, `OrganizerBookingSheet.tsx` |
+| Счётчики   | `AccountLayout.tsx`, `organizer._cabinet.tsx`, `AppTabBar.tsx`                                                                                                                                                                                                                           |
+| Тесты      | `supabase/tests/cc_booking_chat_test.sql`, `e2e/booking-chat.spec.ts`                                                                                                                                                                                                                    |
 
 Таблицы закрыты от API целиком: всё идёт через функции, которые проверяют, кто в чате.
 

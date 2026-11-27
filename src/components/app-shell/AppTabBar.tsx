@@ -27,6 +27,7 @@ import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
 import { miniAppHaptic } from "@/lib/tma";
 import { useChatUnread } from "@/lib/bookingChat";
+import { useFriendUnread } from "@/lib/friendChat";
 
 /*
  * The bottom tab bar (docs/app-shell.md): signed-in people, below 1024px, on
@@ -90,7 +91,9 @@ function TabBar() {
   const trips =
     (useTripsUpdatesCount(narrow && mode === "tourist").data ?? 0) +
     (mode === "tourist" ? (social?.invites ?? 0) + (chats?.tourist ?? 0) : 0);
-  const friendRequests = mode === "tourist" ? (social?.requests ?? 0) : 0;
+  // Friend requests and unread messages from friends (docs/friend-chat.md) on «Профиль».
+  const friendMessages = useFriendUnread(mode === "tourist" && !!social).data?.total ?? 0;
+  const friendRequests = mode === "tourist" ? (social?.requests ?? 0) + friendMessages : 0;
   const navRef = useRef<HTMLElement>(null);
   // The tab under the finger (a press look); the mode is switched in «Профиль» (ProfileHub).
   const [pressed, setPressed] = useState<string | null>(null);

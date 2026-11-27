@@ -45,6 +45,7 @@ import { Route as AccountCompletedRouteImport } from './routes/account.completed
 import { Route as AccountContestsRouteImport } from './routes/account.contests'
 import { Route as AccountEsimRouteImport } from './routes/account.esim'
 import { Route as AccountFriendsRouteImport } from './routes/account.friends'
+import { Route as AccountMessagesRouteImport } from './routes/account.messages'
 import { Route as AccountNotificationsRouteImport } from './routes/account.notifications'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
@@ -134,6 +135,7 @@ import { Route as EnAccountCompletedRouteImport } from './routes/en.account.comp
 import { Route as EnAccountContestsRouteImport } from './routes/en.account.contests'
 import { Route as EnAccountEsimRouteImport } from './routes/en.account.esim'
 import { Route as EnAccountFriendsRouteImport } from './routes/en.account.friends'
+import { Route as EnAccountMessagesRouteImport } from './routes/en.account.messages'
 import { Route as EnAccountNotificationsRouteImport } from './routes/en.account.notifications'
 import { Route as EnAccountProfileRouteImport } from './routes/en.account.profile'
 import { Route as EnAccountReviewsRouteImport } from './routes/en.account.reviews'
@@ -158,6 +160,7 @@ import { Route as KyAccountCompletedRouteImport } from './routes/ky.account.comp
 import { Route as KyAccountContestsRouteImport } from './routes/ky.account.contests'
 import { Route as KyAccountEsimRouteImport } from './routes/ky.account.esim'
 import { Route as KyAccountFriendsRouteImport } from './routes/ky.account.friends'
+import { Route as KyAccountMessagesRouteImport } from './routes/ky.account.messages'
 import { Route as KyAccountNotificationsRouteImport } from './routes/ky.account.notifications'
 import { Route as KyAccountProfileRouteImport } from './routes/ky.account.profile'
 import { Route as KyAccountReviewsRouteImport } from './routes/ky.account.reviews'
@@ -377,6 +380,11 @@ const AccountEsimRoute = AccountEsimRouteImport.update({
 const AccountFriendsRoute = AccountFriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountMessagesRoute = AccountMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => AccountRoute,
 } as any)
 const AccountNotificationsRoute = AccountNotificationsRouteImport.update({
@@ -823,6 +831,11 @@ const EnAccountFriendsRoute = EnAccountFriendsRouteImport.update({
   path: '/friends',
   getParentRoute: () => EnAccountRoute,
 } as any)
+const EnAccountMessagesRoute = EnAccountMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => EnAccountRoute,
+} as any)
 const EnAccountNotificationsRoute = EnAccountNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -941,6 +954,11 @@ const KyAccountEsimRoute = KyAccountEsimRouteImport.update({
 const KyAccountFriendsRoute = KyAccountFriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountMessagesRoute = KyAccountMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => KyAccountRoute,
 } as any)
 const KyAccountNotificationsRoute = KyAccountNotificationsRouteImport.update({
@@ -1190,6 +1208,7 @@ export interface FileRoutesByFullPath {
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
   '/account/friends': typeof AccountFriendsRoute
+  '/account/messages': typeof AccountMessagesRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
@@ -1275,6 +1294,7 @@ export interface FileRoutesByFullPath {
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/messages': typeof EnAccountMessagesRoute
   '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
@@ -1294,6 +1314,7 @@ export interface FileRoutesByFullPath {
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/messages': typeof KyAccountMessagesRoute
   '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
@@ -1378,6 +1399,7 @@ export interface FileRoutesByTo {
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
   '/account/friends': typeof AccountFriendsRoute
+  '/account/messages': typeof AccountMessagesRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
@@ -1461,6 +1483,7 @@ export interface FileRoutesByTo {
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/messages': typeof EnAccountMessagesRoute
   '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
@@ -1480,6 +1503,7 @@ export interface FileRoutesByTo {
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/messages': typeof KyAccountMessagesRoute
   '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
@@ -1566,6 +1590,7 @@ export interface FileRoutesById {
   '/account/contests': typeof AccountContestsRoute
   '/account/esim': typeof AccountEsimRoute
   '/account/friends': typeof AccountFriendsRoute
+  '/account/messages': typeof AccountMessagesRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
@@ -1652,6 +1677,7 @@ export interface FileRoutesById {
   '/en/account/contests': typeof EnAccountContestsRoute
   '/en/account/esim': typeof EnAccountEsimRoute
   '/en/account/friends': typeof EnAccountFriendsRoute
+  '/en/account/messages': typeof EnAccountMessagesRoute
   '/en/account/notifications': typeof EnAccountNotificationsRoute
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
@@ -1671,6 +1697,7 @@ export interface FileRoutesById {
   '/ky/account/contests': typeof KyAccountContestsRoute
   '/ky/account/esim': typeof KyAccountEsimRoute
   '/ky/account/friends': typeof KyAccountFriendsRoute
+  '/ky/account/messages': typeof KyAccountMessagesRoute
   '/ky/account/notifications': typeof KyAccountNotificationsRoute
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
@@ -1759,6 +1786,7 @@ export interface FileRouteTypes {
     | '/account/contests'
     | '/account/esim'
     | '/account/friends'
+    | '/account/messages'
     | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
@@ -1844,6 +1872,7 @@ export interface FileRouteTypes {
     | '/en/account/contests'
     | '/en/account/esim'
     | '/en/account/friends'
+    | '/en/account/messages'
     | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
@@ -1863,6 +1892,7 @@ export interface FileRouteTypes {
     | '/ky/account/contests'
     | '/ky/account/esim'
     | '/ky/account/friends'
+    | '/ky/account/messages'
     | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
@@ -1947,6 +1977,7 @@ export interface FileRouteTypes {
     | '/account/contests'
     | '/account/esim'
     | '/account/friends'
+    | '/account/messages'
     | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
@@ -2030,6 +2061,7 @@ export interface FileRouteTypes {
     | '/en/account/contests'
     | '/en/account/esim'
     | '/en/account/friends'
+    | '/en/account/messages'
     | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
@@ -2049,6 +2081,7 @@ export interface FileRouteTypes {
     | '/ky/account/contests'
     | '/ky/account/esim'
     | '/ky/account/friends'
+    | '/ky/account/messages'
     | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
@@ -2134,6 +2167,7 @@ export interface FileRouteTypes {
     | '/account/contests'
     | '/account/esim'
     | '/account/friends'
+    | '/account/messages'
     | '/account/notifications'
     | '/account/profile'
     | '/account/reviews'
@@ -2220,6 +2254,7 @@ export interface FileRouteTypes {
     | '/en/account/contests'
     | '/en/account/esim'
     | '/en/account/friends'
+    | '/en/account/messages'
     | '/en/account/notifications'
     | '/en/account/profile'
     | '/en/account/reviews'
@@ -2239,6 +2274,7 @@ export interface FileRouteTypes {
     | '/ky/account/contests'
     | '/ky/account/esim'
     | '/ky/account/friends'
+    | '/ky/account/messages'
     | '/ky/account/notifications'
     | '/ky/account/profile'
     | '/ky/account/reviews'
@@ -2662,6 +2698,13 @@ declare module '@tanstack/react-router' {
       path: '/friends'
       fullPath: '/account/friends'
       preLoaderRoute: typeof AccountFriendsRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/account/messages': {
+      id: '/account/messages'
+      path: '/messages'
+      fullPath: '/account/messages'
+      preLoaderRoute: typeof AccountMessagesRouteImport
       parentRoute: typeof AccountRoute
     }
     '/account/notifications': {
@@ -3287,6 +3330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountFriendsRouteImport
       parentRoute: typeof EnAccountRoute
     }
+    '/en/account/messages': {
+      id: '/en/account/messages'
+      path: '/messages'
+      fullPath: '/en/account/messages'
+      preLoaderRoute: typeof EnAccountMessagesRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
     '/en/account/notifications': {
       id: '/en/account/notifications'
       path: '/notifications'
@@ -3453,6 +3503,13 @@ declare module '@tanstack/react-router' {
       path: '/friends'
       fullPath: '/ky/account/friends'
       preLoaderRoute: typeof KyAccountFriendsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/messages': {
+      id: '/ky/account/messages'
+      path: '/messages'
+      fullPath: '/ky/account/messages'
+      preLoaderRoute: typeof KyAccountMessagesRouteImport
       parentRoute: typeof KyAccountRoute
     }
     '/ky/account/notifications': {
@@ -3745,6 +3802,7 @@ interface AccountRouteChildren {
   AccountContestsRoute: typeof AccountContestsRoute
   AccountEsimRoute: typeof AccountEsimRoute
   AccountFriendsRoute: typeof AccountFriendsRoute
+  AccountMessagesRoute: typeof AccountMessagesRoute
   AccountNotificationsRoute: typeof AccountNotificationsRoute
   AccountProfileRoute: typeof AccountProfileRoute
   AccountReviewsRoute: typeof AccountReviewsRoute
@@ -3759,6 +3817,7 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountContestsRoute: AccountContestsRoute,
   AccountEsimRoute: AccountEsimRoute,
   AccountFriendsRoute: AccountFriendsRoute,
+  AccountMessagesRoute: AccountMessagesRoute,
   AccountNotificationsRoute: AccountNotificationsRoute,
   AccountProfileRoute: AccountProfileRoute,
   AccountReviewsRoute: AccountReviewsRoute,
@@ -3892,6 +3951,7 @@ interface EnAccountRouteChildren {
   EnAccountContestsRoute: typeof EnAccountContestsRoute
   EnAccountEsimRoute: typeof EnAccountEsimRoute
   EnAccountFriendsRoute: typeof EnAccountFriendsRoute
+  EnAccountMessagesRoute: typeof EnAccountMessagesRoute
   EnAccountNotificationsRoute: typeof EnAccountNotificationsRoute
   EnAccountProfileRoute: typeof EnAccountProfileRoute
   EnAccountReviewsRoute: typeof EnAccountReviewsRoute
@@ -3906,6 +3966,7 @@ const EnAccountRouteChildren: EnAccountRouteChildren = {
   EnAccountContestsRoute: EnAccountContestsRoute,
   EnAccountEsimRoute: EnAccountEsimRoute,
   EnAccountFriendsRoute: EnAccountFriendsRoute,
+  EnAccountMessagesRoute: EnAccountMessagesRoute,
   EnAccountNotificationsRoute: EnAccountNotificationsRoute,
   EnAccountProfileRoute: EnAccountProfileRoute,
   EnAccountReviewsRoute: EnAccountReviewsRoute,
@@ -3924,6 +3985,7 @@ interface KyAccountRouteChildren {
   KyAccountContestsRoute: typeof KyAccountContestsRoute
   KyAccountEsimRoute: typeof KyAccountEsimRoute
   KyAccountFriendsRoute: typeof KyAccountFriendsRoute
+  KyAccountMessagesRoute: typeof KyAccountMessagesRoute
   KyAccountNotificationsRoute: typeof KyAccountNotificationsRoute
   KyAccountProfileRoute: typeof KyAccountProfileRoute
   KyAccountReviewsRoute: typeof KyAccountReviewsRoute
@@ -3938,6 +4000,7 @@ const KyAccountRouteChildren: KyAccountRouteChildren = {
   KyAccountContestsRoute: KyAccountContestsRoute,
   KyAccountEsimRoute: KyAccountEsimRoute,
   KyAccountFriendsRoute: KyAccountFriendsRoute,
+  KyAccountMessagesRoute: KyAccountMessagesRoute,
   KyAccountNotificationsRoute: KyAccountNotificationsRoute,
   KyAccountProfileRoute: KyAccountProfileRoute,
   KyAccountReviewsRoute: KyAccountReviewsRoute,
