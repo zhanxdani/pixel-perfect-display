@@ -34,6 +34,10 @@ bun run lint
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
 
+### Старая вкладка после выкладки
+
+Каждая выкладка заменяет файлы сайта: файлы прошлой версии отвечают 404. Вкладка, открытая до выкладки, при переходе на другую страницу просит её код по старому адресу и получает «Failed to fetch dynamically imported module». Тогда страница один раз перезагружается сама и получает новую версию (`src/lib/staleBuild.ts`: событие Vite `vite:preloadError` и страница ошибки корневого маршрута). Вторая такая ошибка за 30 секунд (нет сети, настоящая поломка) не перезагружает страницу снова, а показывает «Что-то пошло не так»; кнопка «Обновить» там тоже перезагружает страницу целиком.
+
 ## Функции Supabase
 
 - **Автодеплой:** push в `main`, который меняет `supabase/functions`, `supabase/config.toml` или сам `.github/workflows/deploy-functions.yml`, выкладывает функции в проект Supabase через GitHub Actions. Команда — `supabase functions deploy <имя> --remote=uetrlqujkjnmpfklrlwm --yes`; `verify_jwt` берётся из `supabase/config.toml`; без `--yes` CLI просит подтверждения и без терминала ничего не выкладывает.

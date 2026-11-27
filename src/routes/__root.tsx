@@ -1,3 +1,4 @@
+import { isStaleBuildError, reloadForNewBuild } from "@/lib/staleBuild";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -52,6 +53,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   const lang = useLang();
   const t = useT();
   const text = t.common.pageError;
+  // The page's code is gone after a deploy: the new version loads on a reload.
+  const stale = isStaleBuildError(error);
+  useEffect(() => {
+    if (stale) reloadForNewBuild();
+  }, [stale]);
 
   return (
     <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
@@ -60,6 +66,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
       <div className="mt-10 flex flex-wrap gap-3">
         <button
           onClick={() => {
+            if (stale) {
+              window.location.reload();
+              return;
+            }
             router.invalidate();
             reset();
           }}

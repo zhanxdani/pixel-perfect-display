@@ -1,10 +1,13 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { PageLoader } from "@/components/RamLoader";
+import { watchForNewBuild } from "@/lib/staleBuild";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient();
+  // A tab from before the last deploy: reload instead of a broken page.
+  watchForNewBuild();
 
   const router = createRouter({
     routeTree,
