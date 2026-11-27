@@ -1,4 +1,5 @@
-import { X } from "lucide-react";
+import { Backpack, ChevronRight, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
 import { WorldMore, WorldWhere } from "@/components/tours/catalog/WorldFilters";
@@ -8,7 +9,7 @@ import {
   shortRegionName,
   type RegionTile,
 } from "@/components/tours/catalog/regions";
-import { count, formatNumberIn, refName, UNITS, useLang, useT } from "@/i18n";
+import { count, formatNumberIn, localePath, refName, UNITS, useLang, useT } from "@/i18n";
 import {
   activeFilters,
   catalogFacets,
@@ -29,6 +30,7 @@ import {
   type WorldNames,
 } from "@/lib/catalog";
 import { useFeatured } from "@/lib/featured";
+import { useShopOpen } from "@/lib/shop";
 import { countryFlag, isWorldCategory } from "@/lib/world";
 import type { RegionRow } from "@/lib/organizer";
 import type { CatalogCategory } from "@/lib/tours";
@@ -73,6 +75,7 @@ export function TypeChips({
   const lang = useLang();
   const t = useT().catalog;
   const featured = useFeatured();
+  const shopOpen = useShopOpen();
   const shown = categories.filter(
     (c) => (facets.allByCategory.get(c.id) ?? 0) > 0 || c.id === selected,
   );
@@ -126,6 +129,19 @@ export function TypeChips({
           </button>
         );
       })}
+      {/* «Снаряжение» (docs/shop.md, «Снаряжение среди видов туров»): not a kind of
+          tour but the shop, so a link after them rather than a filter. */}
+      {shopOpen ? (
+        <Link
+          to={localePath(lang, "/shop") as "/shop"}
+          data-testid="catalog-gear"
+          className={cn(chip, chipOff, "gap-1.5 text-primary")}
+        >
+          <Backpack className="h-4 w-4" aria-hidden />
+          {t.gearLink}
+          <ChevronRight className="h-4 w-4 opacity-70" aria-hidden />
+        </Link>
+      ) : null}
     </div>
   );
 }

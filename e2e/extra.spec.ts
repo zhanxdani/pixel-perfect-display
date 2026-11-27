@@ -60,7 +60,7 @@ test.describe("services, phone", () => {
       "Уюштуруучуларга",
       "Биз жөнүндө",
       // «Магазин для туристов» (docs/shop.md): the stand runs with the section on; «Жаңы» by it for a month.
-      /^Туристтер үчүн дүкөн/,
+      /^Жабдуулар/,
       "eSIM сатып алуу",
       "Кирүү же катталуу",
     ]);

@@ -7,6 +7,8 @@ import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
 import { useFeatured } from "@/lib/featured";
+import { useShopOpen } from "@/lib/shop";
+import { isShopCategory } from "@/lib/shopCategory";
 import { getImageUrl } from "@/lib/images";
 import { isSeen, markSeen, newStories, readSeen, type SeenStories } from "@/lib/storySeen";
 import { cn } from "@/lib/utils";
@@ -37,13 +39,16 @@ const MIN_SCALE = 0.78;
  * Nothing while there are no categories.
  */
 export function HeroCategoryStrip({
-  categories,
+  categories: all,
   toursTotal,
 }: {
   categories: readonly HeroCategory[];
   /** All visible tours (get_hero_data's tours_total); missing — no number under «Все». */
   toursTotal?: number | undefined;
 }) {
+  // «Снаряжение» is the shop's tile (src/lib/shopCategory.ts): gone while the shop is closed.
+  const shopOpen = useShopOpen();
+  const categories = shopOpen ? all : all.filter((c) => !isShopCategory(c));
   const lang = useLang();
   const t = useT().home;
   // What the visitor opened, read after hydration: the server and the first
@@ -285,12 +290,19 @@ function StoryItem({
     if (el?.complete && el.naturalWidth === 0) setFailed(true);
   }, []);
   const photo = c.photo_url && !failed ? c.photo_url : null;
-  const tours = c.tours_count > 0 ? count(lang, c.tours_count, UNITS.tour) : t.storySoon;
+  // «Снаряжение» leads to the shop, not to the catalog (docs/shop.md).
+  const shop = isShopCategory(c);
+  const tours = shop
+    ? t.storyShop
+    : c.tours_count > 0
+      ? count(lang, c.tours_count, UNITS.tour)
+      : t.storySoon;
 
   return (
     <li className={cn("shrink-0 snap-start", entering && "story-enter")}>
       <Link
-        to={categoryCatalogHref(lang, c) as "/tours"}
+        to={(shop ? localePath(lang, "/shop") : categoryCatalogHref(lang, c)) as "/tours"}
+        data-shop={shop ? "" : undefined}
         onClick={() => {
           onOpen();
           trackHeroCategoryClick(c.slug);

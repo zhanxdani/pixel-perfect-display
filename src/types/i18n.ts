@@ -272,6 +272,7 @@ export type DbErrorCode =
   | "tour_no_photos"
   | "tour_no_locations"
   | "tour_one_category"
+  | "category_is_shop"
   | "tour_invalid_world"
   | "tour_invalid_whatsapp"
   | "tour_hide_not_allowed"

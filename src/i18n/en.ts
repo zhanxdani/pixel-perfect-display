@@ -25,7 +25,7 @@ export const en: Dict = {
     /** eSIM Travel and Buy Tickets (docs/extra.md). */
     services: "Services",
     tours: "Tours",
-    gear: "Shop for travellers",
+    gear: "Gear",
     contests: "Contests",
     forOrganizers: "For tour operators",
     about: "About us",
@@ -143,6 +143,7 @@ export const en: Dict = {
     storyTop: "Top pick",
     storyTopSr: "has a top pick",
     storySoon: "soon",
+    storyShop: "rent & buy",
     videoPause: "Pause video",
     videoPlay: "Play video",
     liveFeed: {
@@ -1007,6 +1008,7 @@ export const en: Dict = {
     nothingFound: "Nothing found",
     typesLabel: "Tour type",
     allTypes: "All",
+    gearLink: "Gear",
     where: "Where",
     whereHint: "Tap the regions — several if you like. The numbers follow the other filters.",
     regionMap: "Region map",
@@ -1784,6 +1786,7 @@ export const en: Dict = {
       no_photos: "Add at least one photo.",
       no_locations: "Tick at least one place or country.",
       one_category: "Choose one tour type: a tour can have only one.",
+      category_is_shop: "“Gear” is the shop, not a kind of tour. Choose another kind.",
       invalid_world: "Check the «Where we go» block: countries, cities, nights and the package.",
       invalid_activities: "Check the activities.",
       invalid_custom_activities: "Your own activity — up to 40 characters, no more than 10.",
@@ -3086,7 +3089,7 @@ export const en: Dict = {
     },
     links: {
       tours: "All tours",
-      gear: "Shop for travellers",
+      gear: "Gear",
       destinations: "Destinations",
       contests: "Contests",
       how: "How it works",
@@ -3133,9 +3136,9 @@ export const en: Dict = {
     more: "More in the Privacy policy.",
   },
   shop: {
-    title: "Shop for travellers",
+    title: "Gear",
     closed: {
-      title: "The traveller's shop is closed for now",
+      title: "The Gear section is closed for now",
       text: "We are tidying up the shop window. Come back a little later, and meanwhile have a look at the tours.",
       tours: "Browse tours",
       staffNote:
@@ -3165,7 +3168,7 @@ export const en: Dict = {
       items: "Items: {n}",
       kind: { shop: "Shop", rental: "Rental", both: "Shop and rental" },
       open: "See the items",
-      back: "Shop for travellers",
+      back: "Gear",
       itemsTitle: "What the shop has",
       noItems: "This shop has no items in the catalogue yet.",
       partner: "Tourricon partner",
@@ -3190,7 +3193,7 @@ export const en: Dict = {
       cta: "Write to us",
     },
     item: {
-      back: "Shop for travellers",
+      back: "Gear",
       rentTitle: "Rent",
       buyTitle: "Buy",
       deposit: "Deposit: {price} som",
@@ -3350,7 +3353,7 @@ export const en: Dict = {
       rate_limited: "Too many requests in a day. Please try again tomorrow.",
       not_found: "Request not found.",
       transition: "This request can no longer be cancelled. Write to the shop.",
-      shop_closed: "The traveller shop is closed for now.",
+      shop_closed: "The Gear section is closed for now.",
       sample_shop: "This is a sample shop: it takes no requests.",
       invalid_data: "Fill in the form.",
       seller_exists: "You already have a shop.",
