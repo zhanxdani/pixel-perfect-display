@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, signIn, signOut, sql } from "./support/helpers";
 
 // «Снаряжение» among the kinds of tours (docs/shop.md, «Снаряжение среди видов
 // туров»): the category type-gear (once «Все для туриста») is the shop's place
@@ -9,6 +9,8 @@ import { open, signIn, signOut, sql } from "./support/helpers";
 // the live site after supabase/migrations/20261127100000_cc_gear_category.sql.
 
 const GEAR = "e9e00000-0000-0000-0000-0000000000a1";
+/** An organizer with a complete profile: the tour form opens straight away. */
+const ORG_USER = { id: "e9e00000-0000-0000-0000-0000000000b1", email: "gear-org@e2e.kg" };
 
 test.describe.configure({ mode: "serial" });
 
@@ -23,12 +25,21 @@ test.beforeAll(() => {
     insert into public.categories (id, name_ru, name_en, names, slug, icon, sort_order, is_active)
     values ('${GEAR}', 'Снаряжение', 'Gear', '{"ky": "Жабдуулар"}', 'type-gear', 'backpack', 120, true);
     update public.site_flags set is_on = true where key = 'shop';
+    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at)
+    values ('${ORG_USER.id}', '${ORG_USER.email}', '${PASSWORD}', '{"name": "Гульнара", "initial_mode": "organizer"}',
+      now(), now() - interval '30 days');
+    update public.profiles set first_name = 'Гульнара', last_name = 'Асанова', username = 'gear_org',
+      avatar_url = '/demo/kyrgyzstan.jpg', active_mode = 'organizer' where id = '${ORG_USER.id}';
+    insert into public.organizer_profiles (user_id, display_name, type, region_id, city, phone)
+    values ('${ORG_USER.id}', 'Гульнара Тур', 'individual', 'e1000000-0000-0000-0000-000000000001',
+      'Бишкек', '+996 555 900 200');
   `);
 });
 
 test.afterAll(() => {
   sql(`
     delete from public.categories where id = '${GEAR}';
+    delete from auth.users where id = '${ORG_USER.id}';
     update public.site_flags set is_on = true where key = 'shop';
   `);
 });
@@ -67,7 +78,7 @@ test("the catalog: a link to the shop after the kinds, not a filter", async ({ p
 });
 
 test("the tour form does not offer «Снаряжение» as a kind", async ({ page }) => {
-  await signIn(page, "trek@e2e.kg");
+  await signIn(page, ORG_USER.email);
   await open(page, "/organizer/tours/new");
   await page.getByRole("button", { name: "Начать с нуля" }).click();
   const kinds = page.getByRole("radiogroup", { name: "Вид тура" });
