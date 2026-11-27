@@ -79,7 +79,7 @@ test("English: the wizard, a template in English, the ram, a new tour saved as E
 
   await page.getByTestId("wizard-next").click();
   await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=program$/);
-  await expect(page.getByTestId("wizard-saved")).toHaveText("Draft saved");
+  await expect(page.getByTestId("wizard-saved")).toHaveText("Saved");
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
   expect(
     sql(`select concat_ws('|', original_language, requirements, what_to_bring[1])

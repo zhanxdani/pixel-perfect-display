@@ -84,13 +84,13 @@ test("a template, the ram's answer, the browser keeps the draft, «Далее» 
   // No price yet: «Далее» keeps the tour in this browser.
   await next(page).click();
   await expect(page.getByTestId("step-photos")).toHaveAttribute("aria-current", "step");
-  await expect(page.getByTestId("wizard-saved")).toHaveText("Черновик сохранён на этом устройстве");
+  await expect(page.getByTestId("wizard-saved")).toHaveText("Сохранено на этом устройстве");
   expect(sql(`select count(*) from public.tours where organizer_id = '${ORG}'`)).toBe("1");
 
   // A reload continues where it was.
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByText("Продолжаем ваш черновик.")).toBeVisible();
+  await expect(page.getByText("Продолжаем с того места, где вы остановились.")).toBeVisible();
   await expect(page.getByTestId("step-photos")).toHaveAttribute("aria-current", "step");
   await page.getByTestId("step-main").click();
   await expect(page.locator("#tr-title")).toHaveValue("Конный тур на Сон-Куль");
@@ -111,7 +111,7 @@ test("a template, the ram's answer, the browser keeps the draft, «Далее» 
   await expect(page).toHaveURL(/\/organizer\/tours\/[0-9a-f-]{36}\/edit\?step=program$/);
   const tourId = page.url().match(/tours\/([0-9a-f-]{36})\/edit/)![1]!;
   await expect(page.getByTestId("step-program")).toHaveAttribute("aria-current", "step");
-  await expect(page.getByTestId("wizard-saved")).toHaveText("Черновик сохранён");
+  await expect(page.getByTestId("wizard-saved")).toHaveText("Сохранено");
   expect(
     sql(`select concat_ws('|', t.title, t.price_kgs, t.duration_hours, t.max_participants, t.requirements,
            t.status, (select c.slug from public.tour_categories tc join public.categories c on c.id = tc.category_id
@@ -126,7 +126,7 @@ test("a template, the ram's answer, the browser keeps the draft, «Далее» 
   // The browser's copy is gone: a new tour starts from «Старт».
   await open(page, "/organizer/tours/new");
   await expect(page.getByRole("heading", { name: "Как начнём?" })).toBeVisible();
-  await expect(page.getByText("Продолжаем ваш черновик.")).toHaveCount(0);
+  await expect(page.getByText("Продолжаем с того места, где вы остановились.")).toHaveCount(0);
 });
 
 test("«Копия моего тура» opens the copy at «Основное»", async ({ page }) => {

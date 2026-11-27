@@ -283,6 +283,56 @@ export function TourEditor({
     return e;
   };
 
+  // A tour not yet published saves itself (docs/tour-wizard.md, «Когда тур сохраняется»):
+  // two seconds after the last change, when the tab is hidden and when the editor
+  // closes. Quietly: a form that does not pass the checks yet waits for «Далее» or
+  // «Опубликовать» to say what is missing. Organizers see no «draft» to manage —
+  // only «Опубликовать».
+  const autosaveOn = !!tour && status === "draft" && !moderator;
+  const snapshot = (wa = whatsapp) => JSON.stringify([draft, wa.trim()]);
+  const lastSaved = useRef(snapshot());
+  const autoSave = async () => {
+    if (!autosaveOn || !tour || save.isPending || submit.isPending) return;
+    const now = snapshot();
+    if (now === lastSaved.current) return;
+    if (Object.keys(validate()).length > 0) return;
+    const wa = whatsapp.trim() ? waDigits(whatsapp) : null;
+    if (whatsapp.trim() && !wa) return;
+    try {
+      const world = categories.data ? isWorld : null;
+      await save.mutateAsync({
+        id: tour.id,
+        draft,
+        world,
+        ...(wa === savedWhatsapp ? {} : { whatsapp: wa ?? "" }),
+      });
+      lastSaved.current = now;
+      setSavedWhatsapp(wa);
+      setSavedNote("server");
+    } catch {
+      // The next change, «Далее» or «Опубликовать» saves again and says why it could not.
+    }
+  };
+  const autoSaveRef = useRef(autoSave);
+  autoSaveRef.current = autoSave;
+  useEffect(() => {
+    if (!autosaveOn) return;
+    const timer = window.setTimeout(() => void autoSaveRef.current(), 2000);
+    return () => window.clearTimeout(timer);
+  }, [autosaveOn, draft, whatsapp]);
+  useEffect(() => {
+    if (!autosaveOn) return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void autoSaveRef.current();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      // Leaving the editor (another page of the cabinet): what was typed is kept.
+      void autoSaveRef.current();
+    };
+  }, [autosaveOn]);
+
   /** Saves and returns the tour id, or null on failure. */
   const persist = async (): Promise<string | null> => {
     setNotice(null);
@@ -313,6 +363,7 @@ export function TourEditor({
       });
       setSavedWhatsapp(wa);
       if (wa) setWhatsapp(formatWa(wa));
+      lastSaved.current = snapshot(wa ? formatWa(wa) : whatsapp);
       return id;
     } catch (err) {
       setNotice({ tone: "error", text: tourErrorMessage(err, dict) });
@@ -843,21 +894,17 @@ export function TourEditor({
             </Field>
           ) : null}
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-            <SubmitButton
-              loading={(save.isPending && !submit.isPending) || adminSave.isPending}
-              disabled={busy}
-              className="w-full md:w-auto md:px-6"
-            >
-              {moderator ? t.moderator.save : tour ? t.saveChanges : t.save}
-            </SubmitButton>
+            {/* A tour not yet published: «Опубликовать» is the one action (it saves first);
+                the tour saves itself meanwhile. A rejected one also keeps «Сохранить
+                изменения»; a tour that went through moderation — only that. */}
             {canSubmit ? (
               <button
                 type="button"
                 onClick={() => void onPublish()}
                 disabled={busy}
                 title={t.submitHint}
-                aria-label={t.submit}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-primary bg-card/70 px-4 text-[15px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-60 md:w-auto md:px-6"
+                data-testid="tour-publish"
+                className={cn(primaryButton, "w-full md:w-auto md:px-6")}
               >
                 {submit.isPending ? (
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
@@ -865,6 +912,26 @@ export function TourEditor({
                   <Send className="h-4 w-4 shrink-0" />
                 )}
                 <span className="truncate">{t.submit}</span>
+              </button>
+            ) : null}
+            {moderator || !canSubmit ? (
+              <SubmitButton
+                loading={(save.isPending && !submit.isPending) || adminSave.isPending}
+                disabled={busy}
+                className="w-full md:w-auto md:px-6"
+              >
+                {moderator ? t.moderator.save : t.saveChanges}
+              </SubmitButton>
+            ) : status === "rejected" ? (
+              <button
+                type="submit"
+                disabled={busy}
+                className={cn(outlineButton, "w-full md:w-auto md:px-6")}
+              >
+                {save.isPending && !submit.isPending ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : null}
+                {t.saveChanges}
               </button>
             ) : null}
             {tour ? (
@@ -881,7 +948,11 @@ export function TourEditor({
               </Link>
             ) : null}
           </div>
-          {canSubmit ? <p className="text-[13px] text-muted-foreground">{t.submitHint}</p> : null}
+          {canSubmit ? (
+            <p className="text-[13px] text-muted-foreground" data-testid="tour-publish-hint">
+              {status === "draft" ? `${t.autosaveHint} ${t.submitHint}` : t.submitHint}
+            </p>
+          ) : null}
         </>
       )}
     </div>
