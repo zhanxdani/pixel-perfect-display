@@ -3152,6 +3152,7 @@ export const en: Dict = {
     deleted: [
       "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
+      "your chats with tour operators about your trips — whole, with their answers;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
