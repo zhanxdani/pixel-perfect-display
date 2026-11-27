@@ -16,6 +16,7 @@ import { claimSocial, isSocialJob, renderSocialMessage, type SocialJob } from ".
 // «Всё для туристов» (docs/shop.md): its own queue and templates.
 import { claimShop, isShopJob, renderShopMessage, type ShopJob } from "./shop.ts";
 import { removeTrashFiles } from "./trash.ts";
+import { claimChat, isChatJob, renderChatMessage, type ChatJob } from "./chat.ts";
 
 const deno = (
   globalThis as unknown as {
@@ -142,10 +143,11 @@ async function run() {
   }
   const lastPerChat = new Map<number, number>();
   while (Date.now() < deadline) {
-    const jobs: (TelegramJob | SocialJob | ShopJob)[] = [
+    const jobs: (TelegramJob | SocialJob | ShopJob | ChatJob)[] = [
       ...(await claim()),
       ...(await claimSocial(rpc)),
       ...(await claimShop(rpc)),
+      ...(await claimChat(rpc)),
     ];
     if (!jobs.length) break;
     for (const job of jobs) {
@@ -156,12 +158,16 @@ async function run() {
         ? "telegram_social_mark"
         : isShopJob(job)
           ? "telegram_shop_mark"
-          : "telegram_notifications_mark";
+          : isChatJob(job)
+            ? "telegram_chat_mark"
+            : "telegram_notifications_mark";
       const message = isSocialJob(job)
         ? renderSocialMessage(job)
         : isShopJob(job)
           ? renderShopMessage(job)
-          : renderMessage(await withPackList(job));
+          : isChatJob(job)
+            ? renderChatMessage(job)
+            : renderMessage(await withPackList(job));
       const res = await bot.sendMessage(
         job.chat_id,
         message.text,

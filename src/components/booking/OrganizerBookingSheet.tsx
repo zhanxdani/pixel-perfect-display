@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { ChatButton } from "@/components/booking/BookingChat";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import { LoadingBlock } from "@/components/LoadingBlock";
@@ -54,12 +55,15 @@ export function OrganizerBookingSheet({
   group = null,
   organizerName,
   onClose,
+  onChat,
 }: {
   booking: OrganizerBooking | null;
   /** A booking of a group trip (docs/social.md): first names, no contacts. */
   group?: OrganizerGroup | null;
   organizerName: string;
   onClose: () => void;
+  /** «Написать туристу»: the chat of the booking (docs/booking-chat.md). */
+  onChat?: ((bookingId: string) => void) | undefined;
 }) {
   return (
     <Sheet open={!!b} onOpenChange={(open) => !open && onClose()}>
@@ -67,7 +71,15 @@ export function OrganizerBookingSheet({
         side="right"
         className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-[480px]"
       >
-        {b ? <Details key={b.id} booking={b} group={group} organizerName={organizerName} /> : null}
+        {b ? (
+          <Details
+            key={b.id}
+            booking={b}
+            group={group}
+            organizerName={organizerName}
+            onChat={onChat && b.has_account ? () => onChat(b.id) : undefined}
+          />
+        ) : null}
       </SheetContent>
     </Sheet>
   );
@@ -77,10 +89,12 @@ function Details({
   booking: b,
   group,
   organizerName,
+  onChat,
 }: {
   booking: OrganizerBooking;
   group: OrganizerGroup | null;
   organizerName: string;
+  onChat?: (() => void) | undefined;
 }) {
   const change = useChangeBookingStatus();
   const history = useBookingHistory(b.id);
@@ -228,6 +242,11 @@ function Details({
               <MessageCircle className="h-5 w-5" />
               {t.actions.whatsapp}
             </a>
+          ) : null}
+          {onChat ? (
+            <div className="mt-3">
+              <ChatButton bookingId={b.id} role="organizer" onOpen={onChat} />
+            </div>
           ) : null}
         </section>
 

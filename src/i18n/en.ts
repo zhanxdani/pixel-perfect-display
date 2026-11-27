@@ -1919,6 +1919,30 @@ export const en: Dict = {
   },
   booking: {
     ...ru.booking,
+    /** The chat of a booking (docs/booking-chat.md). */
+    chat: {
+      openTourist: "Message the operator",
+      openOrganizer: "Message the traveller",
+      title: "Booking chat",
+      subtitle: "“{tour}” · {date}",
+      emptyTourist:
+        "No messages yet. Ask about the trip: the operator answers here and gets a notification in Telegram.",
+      emptyOrganizer: "No messages yet. Write to the traveller: the answer comes here.",
+      placeholder: "Message…",
+      send: "Send",
+      hint: "Enter to send, Shift+Enter for a new line",
+      closed: "The booking is closed: the chat is read-only.",
+      read: "Read",
+      newBadge: "New messages: {n}",
+      close: "Close",
+      errors: {
+        closed: "The booking is closed: the chat is read-only.",
+        invalidText: "A message is 1 to 2000 characters.",
+        rateLimited: "Too many messages in a row. Wait a little.",
+        notFound: "Chat not found. Refresh the page.",
+        generic: "Could not send. Please try again.",
+      },
+    },
     completeProfile: {
       title: "Tell us about yourself first",
       text: "First name, last name, nickname and a photo: the operator sees who is coming. It takes a minute.",
@@ -3128,6 +3152,7 @@ export const en: Dict = {
     deleted: [
       "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
+      "your chats with tour operators about your trips — whole, with their answers;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",

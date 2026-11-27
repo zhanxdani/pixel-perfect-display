@@ -85,6 +85,8 @@ export type MyBooking = {
 };
 
 export type OrganizerBooking = MyBooking & {
+  /** The traveller booked with an account: the chat of the booking is there (docs/booking-chat.md). */
+  has_account: boolean;
   contact_name: string;
   contact_phone: string;
   contact_email: string | null;
@@ -418,7 +420,7 @@ export function useOrganizerBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, language, ${OWN_TOUR_SELECT}`,
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, language, tourist_id, ${OWN_TOUR_SELECT}`,
         )
         .eq("tours.organizer_id", orgId!)
         .order("created_at", { ascending: false });
@@ -432,6 +434,7 @@ export function useOrganizerBookings() {
         cancel_reason: b.cancel_reason,
         created_at: b.created_at,
         status_changed_at: b.status_changed_at,
+        has_account: !!b.tourist_id,
         contact_name: b.contact_name,
         contact_phone: b.contact_phone,
         contact_email: b.contact_email,

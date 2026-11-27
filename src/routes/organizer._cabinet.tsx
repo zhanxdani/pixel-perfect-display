@@ -11,6 +11,7 @@ import { setActiveMode } from "@/lib/mode";
 import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { noindex } from "@/lib/seo";
+import { useChatUnread } from "@/lib/bookingChat";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
   head: () => ({ meta: [noindex()] }),
@@ -35,7 +36,9 @@ const items = [
 function OrganizerCabinetLayout() {
   const navigate = useNavigate();
   const organizer = useMyOrganizer();
-  const newCount = useOrganizerNewBookingsCount().data ?? 0;
+  // New bookings and unread messages in their chats (docs/booking-chat.md).
+  const newCount =
+    (useOrganizerNewBookingsCount().data ?? 0) + (useChatUnread().data?.organizer ?? 0);
   const needsOnboarding = organizer.isSuccess && !organizer.data;
   const { profile, refreshProfile } = useAuth();
 

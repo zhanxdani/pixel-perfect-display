@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, ChevronDown, ChevronRight, Inbox, Users } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Inbox, MessageCircle, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
+import { BookingChatSheet } from "@/components/booking/BookingChat";
 import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
 import { StatusFilter } from "@/components/booking/StatusFilter";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -12,6 +13,7 @@ import {
   type BookingStatus,
   type OrganizerBooking,
 } from "@/lib/booking";
+import { useChatUnread } from "@/lib/bookingChat";
 import { useMyOrganizer } from "@/lib/organizer";
 import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -21,8 +23,11 @@ import { noindex } from "@/lib/seo";
 const t = ru.cabinet.organizer.bookings;
 
 export const Route = createFileRoute("/organizer/_cabinet/bookings")({
-  validateSearch: (search: Record<string, unknown>): { id?: string } =>
-    typeof search["id"] === "string" ? { id: search["id"] } : {},
+  // ?id= opens a booking; ?chat= its chat (docs/booking-chat.md): the Telegram button comes here.
+  validateSearch: (search: Record<string, unknown>): { id?: string; chat?: string } => ({
+    ...(typeof search["id"] === "string" ? { id: search["id"] } : {}),
+    ...(typeof search["chat"] === "string" ? { chat: search["chat"] } : {}),
+  }),
   head: () => ({
     meta: [{ title: `${t.title} — Tourricon` }, noindex()],
   }),
@@ -45,6 +50,10 @@ function OrganizerBookingsPage() {
   const selected = bookings.data?.find((b) => b.id === search.id) ?? null;
   const select = (id: string | undefined) =>
     void navigate({ search: id ? { id } : {}, replace: true });
+  // The chat opens instead of the booking's panel; closing it brings the panel back.
+  const chatBooking = bookings.data?.find((b) => b.id === search.chat) ?? null;
+  const openChat = (id: string) => void navigate({ search: { chat: id }, replace: true });
+  const unread = useChatUnread().data?.by_booking ?? {};
 
   const tours = useMemo(() => {
     const map = new Map<string, string>();
@@ -113,6 +122,7 @@ function OrganizerBookingsPage() {
                   <BookingRow
                     booking={b}
                     group={groups?.get(b.id) ?? null}
+                    unread={unread[b.id] ?? 0}
                     onOpen={() => select(b.id)}
                   />
                 </li>
@@ -127,6 +137,19 @@ function OrganizerBookingsPage() {
         group={selected ? (groups?.get(selected.id) ?? null) : null}
         organizerName={organizer.data?.display_name ?? ""}
         onClose={() => select(undefined)}
+        onChat={openChat}
+      />
+      <BookingChatSheet
+        booking={
+          chatBooking
+            ? {
+                id: chatBooking.id,
+                tour_title: chatBooking.tour?.title ?? "",
+                desired_date: chatBooking.desired_date,
+              }
+            : null
+        }
+        onClose={() => select(search.chat)}
       />
     </div>
   );
@@ -135,10 +158,13 @@ function OrganizerBookingsPage() {
 function BookingRow({
   booking: b,
   group,
+  unread,
   onOpen,
 }: {
   booking: OrganizerBooking;
   group: OrganizerGroup | null;
+  /** Unread messages of the booking's chat. */
+  unread: number;
   onOpen: () => void;
 }) {
   const isNew = b.status === "new";
@@ -165,6 +191,18 @@ function BookingRow({
             >
               <Users className="h-3.5 w-3.5" aria-hidden />
               {t.group.replace("{count}", String(b.participants_count))}
+            </span>
+          ) : null}
+          {unread > 0 ? (
+            <span
+              data-testid="booking-row-unread"
+              className="inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[12px] font-bold text-white"
+            >
+              <MessageCircle className="h-3.5 w-3.5" aria-hidden />
+              {unread}
+              <span className="sr-only">
+                {ru.booking.chat.newBadge.replace("{n}", String(unread))}
+              </span>
             </span>
           ) : null}
           {b.language !== "ru" ? (
