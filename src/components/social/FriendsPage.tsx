@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   Check,
   Copy,
+  MessageCircle,
   MoreHorizontal,
   QrCode,
   Search,
@@ -45,6 +46,7 @@ import {
   type Relation,
 } from "@/lib/social";
 import { cn } from "@/lib/utils";
+import { useFriendUnread } from "@/lib/friendChat";
 
 type Tab = "feed" | "friends" | "blocked";
 
@@ -266,7 +268,9 @@ function FriendsTab() {
       {list.length ? (
         <Block title={`${t.list} · ${list.length}`} testid="friends-list">
           {list.map((p) => (
-            <PersonRow key={p.id} person={p} sub={`@${p.username}`} link />
+            <PersonRow key={p.id} person={p} sub={`@${p.username}`} link>
+              {p.username ? <WriteButton username={p.username} name={firstName(p)} /> : null}
+            </PersonRow>
           ))}
         </Block>
       ) : null}
@@ -353,6 +357,29 @@ function PersonRow({
       )}
       {children ? <span className="flex shrink-0 items-center gap-1">{children}</span> : null}
     </li>
+  );
+}
+
+/** «Написать» — the messages with a friend (docs/friend-chat.md), with their unread count. */
+function WriteButton({ username, name }: { username: string; name: string }) {
+  const lang = useLang();
+  const t = useT().social.messages;
+  const unread = useFriendUnread().data?.by_user[username] ?? 0;
+  return (
+    <Link
+      to={accountPath(lang, "messages")}
+      search={{ with: username }}
+      aria-label={t.writeTo.replace("{name}", name)}
+      data-testid="friend-write"
+      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-primary transition-colors duration-150 hover:bg-secondary"
+    >
+      <MessageCircle className="h-5 w-5" />
+      {unread > 0 ? (
+        <span className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white">
+          {unread}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

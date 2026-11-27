@@ -177,8 +177,25 @@ select public.seller_set_shop_request_status((select id from ids where name = 'r
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.submit_shop_review((select id from ids where name = 'r1'), 5,
   'Отличный спальник, очень тёплый, спасибо!', 'ru');
+-- Friends with traveller 3, they write to each other (docs/friend-chat.md).
+select pg_temp.act_as_system();
+update public.profiles set username = 'bakyt_del' where id = '00000000-0000-4000-8000-00000000fb02';
+update public.profiles set username = 'nuriza_del' where id = '00000000-0000-4000-8000-00000000fb03';
+insert into public.friendships (user_low, user_high, requested_by, status, accepted_at)
+values ('00000000-0000-4000-8000-00000000fb02', '00000000-0000-4000-8000-00000000fb03',
+  '00000000-0000-4000-8000-00000000fb02', 'accepted', now());
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb03');
+select public.send_friend_message('bakyt_del', 'Как тебе спальник?');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
+select public.send_friend_message('nuriza_del', 'Тёплый, советую!');
 select public.delete_own_account();
 select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from public.friend_messages m
+    where m.user_low = '00000000-0000-4000-8000-00000000fb02' or m.user_high = '00000000-0000-4000-8000-00000000fb02')
+    and not exists (select 1 from public.friend_chats c
+      where c.user_low = '00000000-0000-4000-8000-00000000fb02' or c.user_high = '00000000-0000-4000-8000-00000000fb02'),
+  '2) the messages with a friend are gone, the friend''s too');
 select pg_temp.check(
   (select r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null
      and r.status = 'done' and r.item_title = 'Спальник' and r.total > 0

@@ -11,6 +11,7 @@ import {
   Compass,
   ExternalLink,
   MessageSquareText,
+  MessagesSquare,
   Plus,
   Settings,
   Shield,
@@ -37,6 +38,7 @@ import { useShopOpen } from "@/lib/shop";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
+import { useFriendUnread } from "@/lib/friendChat";
 
 /*
  * «Профиль» on a phone (docs/app-shell.md, «Профиль на телефоне»): the person,
@@ -55,6 +57,8 @@ export function ProfileHub({ className }: { className?: string }) {
   const isOrganizer = !!profile?.organizer_id;
   const { switchTo, pending } = useSwitchMode();
   const social = useSocialCounts().data;
+  // Messages between friends (docs/friend-chat.md).
+  const messages = useFriendUnread(!!social).data?.total ?? 0;
 
   // The traveller's numbers.
   const bookings = useMyBookings().data ?? [];
@@ -209,6 +213,11 @@ export function ProfileHub({ className }: { className?: string }) {
           {social ? (
             <Row to={accountPath(lang, "friends")} icon={UsersRound} count={social.requests}>
               {nav.friends}
+            </Row>
+          ) : null}
+          {social ? (
+            <Row to={accountPath(lang, "messages")} icon={MessagesSquare} count={messages}>
+              {nav.messages}
             </Row>
           ) : null}
           <Row to={accountPath(lang, "contests")} icon={Trophy}>

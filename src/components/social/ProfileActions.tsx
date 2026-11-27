@@ -1,5 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Check, Flag, MoreHorizontal, ShieldBan, UserMinus, UserPlus, X } from "lucide-react";
+import {
+  Check,
+  Flag,
+  MessageCircle,
+  MoreHorizontal,
+  ShieldBan,
+  UserMinus,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
@@ -96,24 +105,37 @@ export function ProfileActions({
     );
   } else if (p.relation === "friend") {
     main = (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" className={secondaryBtn} data-testid="profile-friend-menu">
-            <Check className="h-4 w-4 text-success" />
-            {t.inFriends}
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="rounded-[12px]">
-          <DropdownMenuItem onSelect={() => setConfirm("remove")}>
-            <UserMinus className="h-4 w-4" />
-            {t.removeFriend}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setConfirm("block")}>
-            <ShieldBan className="h-4 w-4" />
-            {t.block}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <>
+        {p.user.username ? (
+          <Link
+            to={accountPath(lang, "messages")}
+            search={{ with: p.user.username }}
+            className={primaryBtn}
+            data-testid="profile-write"
+          >
+            <MessageCircle className="h-4 w-4" />
+            {dict.social.messages.write}
+          </Link>
+        ) : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={secondaryBtn} data-testid="profile-friend-menu">
+              <Check className="h-4 w-4 text-success" />
+              {t.inFriends}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="rounded-[12px]">
+            <DropdownMenuItem onSelect={() => setConfirm("remove")}>
+              <UserMinus className="h-4 w-4" />
+              {t.removeFriend}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setConfirm("block")}>
+              <ShieldBan className="h-4 w-4" />
+              {t.block}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>
     );
   } else if (p.relation === "request_sent") {
     main = (
