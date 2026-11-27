@@ -1,11 +1,11 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import {
   Bell,
-  MessagesSquare,
   CalendarCheck,
   ClipboardList,
   Home,
   MessageSquareText,
+  MessagesSquare,
   Smartphone,
   Trophy,
   UserRound,

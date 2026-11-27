@@ -11,6 +11,7 @@ import {
   Compass,
   ExternalLink,
   MessageSquareText,
+  MessagesSquare,
   Plus,
   Settings,
   Shield,
@@ -19,7 +20,6 @@ import {
   Store,
   Ticket,
   Trophy,
-  MessagesSquare,
   UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
