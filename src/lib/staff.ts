@@ -46,6 +46,7 @@ export type AdminSection = {
     | "tutorials"
     | "esim"
     | "whatsapp"
+    | "trash"
     | "log";
   access: StaffLevel;
   exact: boolean;
@@ -75,6 +76,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/tutorials", key: "tutorials", access: "admin", exact: false },
   { to: "/admin/esim", key: "esim", access: "admin", exact: false },
   { to: "/admin/whatsapp", key: "whatsapp", access: "admin", exact: false },
+  // Deleted tours and shop items, 14 days before they are wiped out (docs/trash.md).
+  { to: "/admin/trash", key: "trash", access: "moderator", exact: false },
   { to: "/admin/log", key: "log", access: "admin", exact: false },
 ];
 

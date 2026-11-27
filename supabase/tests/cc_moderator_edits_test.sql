@@ -302,8 +302,8 @@ select pg_temp.check(
   '4) the new one takes them');
 select pg_temp.act_as_system();
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_data_check(jsonb, uuid[], boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_data_write(uuid, jsonb, boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public._tour_snapshot(uuid)', 'execute'),

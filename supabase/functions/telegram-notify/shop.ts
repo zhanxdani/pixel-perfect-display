@@ -26,6 +26,7 @@ export const SHOP_KINDS = [
   "shop_application_new",
   "shop_item_reviewed",
   "shop_review_new",
+  "shop_item_purge_soon",
 ] as const;
 type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -63,6 +64,10 @@ export type ShopJob = {
     whatsapp?: string | null;
     /** shop_application_result: the shop's name in the form; the shop it became. */
     approved?: boolean;
+    /** shop_item_purge_soon (docs/trash.md): the deleted thing, when it is wiped out, who deleted it. */
+    title?: string;
+    purge_after?: string;
+    by_owner?: boolean;
     /** shop_application_new: what the shop is, its city and the applicant's account. */
     kind?: "shop" | "rental" | "both";
     city?: string | null;
@@ -309,6 +314,23 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
         inline_keyboard: [
           [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
         ],
+      },
+    };
+  }
+
+  // «Удалённый товар скоро сотрётся» (docs/trash.md): two days before, in Russian like the cabinet.
+  if (job.kind === "shop_item_purge_soon") {
+    const date = formatDate(d.purge_after?.slice(0, 10), "ru");
+    return {
+      text: [
+        "🗑 <b>Удалённый товар скоро сотрётся насовсем</b>",
+        `Товар «${e(d.title)}» сотрётся вместе с фото ${e(date)}.`,
+        d.by_owner
+          ? "Если удалили по ошибке, верните его: «Мой магазин» → «Товары» → «Удалённые»."
+          : "Товар удалила команда Tourricon. Если это ошибка, напишите нам.",
+      ].join("\n"),
+      reply_markup: {
+        inline_keyboard: [[pageButton(job, "Мой магазин", `${base(job.site_url)}/shop-cabinet`)]],
       },
     };
   }
