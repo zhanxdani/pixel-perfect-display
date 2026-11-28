@@ -39,6 +39,7 @@ export type Database = {
           title_ru: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           change_note_en?: string | null
@@ -121,7 +122,7 @@ export type Database = {
           investor_deck_url: string | null
           investor_email: string | null
           investor_enabled: boolean
-          investor_metrics: Json
+          investor_metrics: NonNullable<Json>
           investor_text_en: string | null
           investor_text_ky: string | null
           investor_text_ru: string | null
@@ -146,8 +147,9 @@ export type Database = {
           summit_ky: string | null
           summit_ru: string | null
           updated_at: string
-          value_cards: Json
+          value_cards: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           founder_member_id?: string | null
           founder_quote_en?: string | null
@@ -179,7 +181,7 @@ export type Database = {
           investor_deck_url?: string | null
           investor_email?: string | null
           investor_enabled?: boolean
-          investor_metrics?: Json
+          investor_metrics?: NonNullable<Json>
           investor_text_en?: string | null
           investor_text_ky?: string | null
           investor_text_ru?: string | null
@@ -204,7 +206,7 @@ export type Database = {
           summit_ky?: string | null
           summit_ru?: string | null
           updated_at?: string
-          value_cards?: Json
+          value_cards?: NonNullable<Json>
         }
         Update: {
           founder_member_id?: string | null
@@ -237,7 +239,7 @@ export type Database = {
           investor_deck_url?: string | null
           investor_email?: string | null
           investor_enabled?: boolean
-          investor_metrics?: Json
+          investor_metrics?: NonNullable<Json>
           investor_text_en?: string | null
           investor_text_ky?: string | null
           investor_text_ru?: string | null
@@ -262,7 +264,7 @@ export type Database = {
           summit_ky?: string | null
           summit_ru?: string | null
           updated_at?: string
-          value_cards?: Json
+          value_cards?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -300,6 +302,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           bio_en?: string | null
           bio_ky?: string | null
@@ -363,6 +366,7 @@ export type Database = {
           new_value: Json | null
           old_value: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id?: string | null
@@ -385,6 +389,40 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_chat_reads: {
+        Row: {
+          booking_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          booking_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_chat_reads_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_chat_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_email_settings: {
         Row: {
           cron_secret: string
@@ -394,6 +432,7 @@ export type Database = {
           site_url: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cron_secret?: string
           function_url?: string | null
@@ -417,7 +456,7 @@ export type Database = {
           attempts: number
           booking_id: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           dedupe_key: string
           id: string
           kind: string
@@ -429,11 +468,12 @@ export type Database = {
           status: string
           to_email: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           booking_id: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key: string
           id?: string
           kind: string
@@ -449,7 +489,7 @@ export type Database = {
           attempts?: number
           booking_id?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key?: string
           id?: string
           kind?: string
@@ -471,6 +511,49 @@ export type Database = {
           },
         ]
       }
+      booking_messages: {
+        Row: {
+          body: string
+          booking_id: string
+          created_at: string
+          id: string
+          sender_id: string
+          sender_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          booking_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          body?: string
+          booking_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -482,6 +565,7 @@ export type Database = {
           reason: string | null
           to_status: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           changed_by?: string | null
@@ -520,6 +604,7 @@ export type Database = {
           contact_name: string
           contact_phone: string
           created_at: string
+          departure_id: string | null
           desired_date: string
           group_trip_id: string | null
           id: string
@@ -532,6 +617,7 @@ export type Database = {
           tourist_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancel_reason?: string | null
           comment?: string | null
@@ -539,6 +625,7 @@ export type Database = {
           contact_name: string
           contact_phone: string
           created_at?: string
+          departure_id?: string | null
           desired_date: string
           group_trip_id?: string | null
           id?: string
@@ -558,6 +645,7 @@ export type Database = {
           contact_name?: string
           contact_phone?: string
           created_at?: string
+          departure_id?: string | null
           desired_date?: string
           group_trip_id?: string | null
           id?: string
@@ -571,6 +659,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_departure_id_fkey"
+            columns: ["departure_id"]
+            isOneToOne: false
+            referencedRelation: "tour_departures"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_group_trip_id_fkey"
             columns: ["group_trip_id"]
@@ -609,11 +704,12 @@ export type Database = {
           is_gold: boolean
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           slug: string
           sort_order: number
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           cover_alt_en?: string | null
           cover_alt_ru?: string | null
@@ -628,7 +724,7 @@ export type Database = {
           is_gold?: boolean
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           slug: string
           sort_order?: number
           synonyms?: string[]
@@ -647,12 +743,305 @@ export type Database = {
           is_gold?: boolean
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           slug?: string
           sort_order?: number
           synonyms?: string[]
         }
         Relationships: []
+      }
+      chat_filter_hits: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: number
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: never
+          kind: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: never
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_filter_hits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_filter_terms: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          mode: string
+          note: string | null
+          pattern: string
+          prefix: boolean
+          stem: string
+          term: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mode: string
+          note?: string | null
+          pattern?: string
+          prefix?: boolean
+          stem?: string
+          term: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mode?: string
+          note?: string | null
+          pattern?: string
+          prefix?: boolean
+          stem?: string
+          term?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_filter_terms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reports: {
+        Row: {
+          booking_id: string | null
+          comment: string | null
+          context: string | null
+          created_at: string
+          id: string
+          kind: string
+          messages: NonNullable<Json>
+          note: string | null
+          reason: string
+          reporter_id: string | null
+          reporter_name: string | null
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          target_id: string | null
+          target_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id?: string | null
+          comment?: string | null
+          context?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          messages?: NonNullable<Json>
+          note?: string | null
+          reason: string
+          reporter_id?: string | null
+          reporter_name?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string | null
+          target_name?: string | null
+        }
+        Update: {
+          booking_id?: string | null
+          comment?: string | null
+          context?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          messages?: NonNullable<Json>
+          note?: string | null
+          reason?: string
+          reporter_id?: string | null
+          reporter_name?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          target_id?: string | null
+          target_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reports_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reports_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_restrictions: {
+        Row: {
+          auto: boolean
+          auto_filter: boolean
+          auto_reports: boolean
+          manual_until: string | null
+          muted_until: string | null
+          reason: string | null
+          set_by: string | null
+          updated_at: string
+          user_id: string
+          warned_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auto?: boolean
+          auto_filter?: boolean
+          auto_reports?: boolean
+          manual_until?: string | null
+          muted_until?: string | null
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id: string
+          warned_at?: string | null
+        }
+        Update: {
+          auto?: boolean
+          auto_filter?: boolean
+          auto_reports?: boolean
+          manual_until?: string | null
+          muted_until?: string | null
+          reason?: string | null
+          set_by?: string | null
+          updated_at?: string
+          user_id?: string
+          warned_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_restrictions_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_signals: {
+        Row: {
+          categories: string[]
+          count: number
+          first_at: string
+          id: string
+          kind: string
+          last_at: string
+          note: string | null
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          categories?: string[]
+          count?: number
+          first_at?: string
+          id?: string
+          kind: string
+          last_at?: string
+          note?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          categories?: string[]
+          count?: number
+          first_at?: string
+          id?: string
+          kind?: string
+          last_at?: string
+          note?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_signals_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_signals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contest_comments: {
         Row: {
@@ -667,6 +1056,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contest_id: string
           created_at?: string
@@ -722,6 +1112,7 @@ export type Database = {
           id: boolean
           site_url: string
         }
+        ComputedFields: never
         Insert: {
           cron_secret?: string
           function_url?: string | null
@@ -752,6 +1143,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           contest_id: string
@@ -837,6 +1229,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adult_confirmed_at?: string | null
           approved_at?: string | null
@@ -926,15 +1319,16 @@ export type Database = {
           contest_id: string
           created_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           type: string
         }
+        ComputedFields: never
         Insert: {
           contest_id: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           type: string
         }
@@ -942,7 +1336,7 @@ export type Database = {
           contest_id?: string
           created_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           type?: string
         }
@@ -962,6 +1356,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           token?: string
@@ -996,6 +1391,7 @@ export type Database = {
           target_id: string
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           contest_id: string
@@ -1052,6 +1448,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contest_id: string
           created_at?: string
@@ -1097,6 +1494,7 @@ export type Database = {
           is_annulled: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           annulled_by?: string | null
           annulled_reason?: string | null
@@ -1181,7 +1579,22 @@ export type Database = {
           voting_close_at: string | null
           voting_open_at: string | null
           winner_mode: string
+          contest_compute_results: {
+            entry_id: string
+            is_audience_award: boolean
+            place: number
+          } | null
+          contest_counts_public: boolean | null
+          contest_entries_open: boolean | null
+          contest_results_json: Json | null
+          contest_voting_open: boolean | null
         }
+        ComputedFields:
+          | "contest_compute_results"
+          | "contest_counts_public"
+          | "contest_entries_open"
+          | "contest_results_json"
+          | "contest_voting_open"
         Insert: {
           announced_at?: string | null
           audience_award?: boolean
@@ -1264,11 +1677,48 @@ export type Database = {
         }
         Relationships: []
       }
+      departure_waitlist: {
+        Row: {
+          created_at: string
+          departure_id: string
+          notified_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          departure_id: string
+          notified_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          departure_id?: string
+          notified_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departure_waitlist_departure_id_fkey"
+            columns: ["departure_id"]
+            isOneToOne: false
+            referencedRelation: "tour_departures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departure_waitlist_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       esim_emails: {
         Row: {
           attempts: number
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           dedupe_key: string
           id: string
           kind: string
@@ -1281,10 +1731,11 @@ export type Database = {
           status: string
           to_email: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key: string
           id?: string
           kind: string
@@ -1300,7 +1751,7 @@ export type Database = {
         Update: {
           attempts?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key?: string
           id?: string
           kind?: string
@@ -1331,6 +1782,7 @@ export type Database = {
           key_version: number
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           ciphertext: string
           created_at?: string
@@ -1373,7 +1825,7 @@ export type Database = {
           locked_until: string | null
           next_attempt_at: string | null
           number: number
-          package: Json
+          package: NonNullable<Json>
           package_id: string
           paid_at: string | null
           paid_by: string | null
@@ -1395,7 +1847,9 @@ export type Database = {
           uncertain: boolean
           updated_at: string
           user_id: string | null
+          esim_order_brief: Json | null
         }
+        ComputedFields: "esim_order_brief"
         Insert: {
           cancelled_at?: string | null
           client_request_id: string
@@ -1413,7 +1867,7 @@ export type Database = {
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
-          package: Json
+          package: NonNullable<Json>
           package_id: string
           paid_at?: string | null
           paid_by?: string | null
@@ -1453,7 +1907,7 @@ export type Database = {
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
-          package?: Json
+          package?: NonNullable<Json>
           package_id?: string
           paid_at?: string | null
           paid_by?: string | null
@@ -1518,6 +1972,7 @@ export type Database = {
           unused_validity_days: number | null
           validity_days: number | null
         }
+        ComputedFields: never
         Insert: {
           activation_type?: string | null
           code: string
@@ -1575,7 +2030,7 @@ export type Database = {
           balance_check_requested: boolean
           balance_checked_at: string | null
           balance_currency: string | null
-          balance_operations: Json
+          balance_operations: NonNullable<Json>
           balance_usd: number | null
           catalog_sync_requested: boolean
           catalog_synced_at: string | null
@@ -1598,13 +2053,14 @@ export type Database = {
           site_url: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alert_emails?: string[]
           available_usd?: number | null
           balance_check_requested?: boolean
           balance_checked_at?: string | null
           balance_currency?: string | null
-          balance_operations?: Json
+          balance_operations?: NonNullable<Json>
           balance_usd?: number | null
           catalog_sync_requested?: boolean
           catalog_synced_at?: string | null
@@ -1633,7 +2089,7 @@ export type Database = {
           balance_check_requested?: boolean
           balance_checked_at?: string | null
           balance_currency?: string | null
-          balance_operations?: Json
+          balance_operations?: NonNullable<Json>
           balance_usd?: number | null
           catalog_sync_requested?: boolean
           catalog_synced_at?: string | null
@@ -1658,6 +2114,123 @@ export type Database = {
         }
         Relationships: []
       }
+      friend_chat_reads: {
+        Row: {
+          read_at: string
+          user_high: string
+          user_id: string
+          user_low: string
+        }
+        ComputedFields: never
+        Insert: {
+          read_at?: string
+          user_high: string
+          user_id: string
+          user_low: string
+        }
+        Update: {
+          read_at?: string
+          user_high?: string
+          user_id?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_chat_reads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_chat_reads_user_low_user_high_fkey"
+            columns: ["user_low", "user_high"]
+            isOneToOne: false
+            referencedRelation: "friend_chats"
+            referencedColumns: ["user_low", "user_high"]
+          },
+        ]
+      }
+      friend_chats: {
+        Row: {
+          created_at: string
+          last_message_at: string | null
+          user_high: string
+          user_low: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_message_at?: string | null
+          user_high: string
+          user_low: string
+        }
+        Update: {
+          created_at?: string
+          last_message_at?: string | null
+          user_high?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_chats_user_high_fkey"
+            columns: ["user_high"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_chats_user_low_fkey"
+            columns: ["user_low"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      friend_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          sender_id: string
+          user_high: string
+          user_low: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          user_high: string
+          user_low: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          user_high?: string
+          user_low?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friend_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friend_messages_user_low_user_high_fkey"
+            columns: ["user_low", "user_high"]
+            isOneToOne: false
+            referencedRelation: "friend_chats"
+            referencedColumns: ["user_low", "user_high"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           accepted_at: string | null
@@ -1667,6 +2240,7 @@ export type Database = {
           user_high: string
           user_low: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -1718,6 +2292,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           covered_by?: string | null
           created_at?: string
@@ -1782,7 +2357,11 @@ export type Database = {
           status: string
           tour_id: string
           updated_at: string
+          _trash_close_trip: undefined | null
+          _trip_booked: number | null
+          _trip_open: boolean | null
         }
+        ComputedFields: "_trash_close_trip" | "_trip_booked" | "_trip_open"
         Insert: {
           booking_id?: string | null
           code: string
@@ -1844,6 +2423,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           autoplay_seconds?: number
           id?: number
@@ -1888,6 +2468,7 @@ export type Database = {
           subtitle_en: string | null
           subtitle_ru: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1946,17 +2527,18 @@ export type Database = {
           id: string
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           region_id: string
           slug: string
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           region_id: string
           slug: string
           synonyms?: string[]
@@ -1966,7 +2548,7 @@ export type Database = {
           id?: string
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           region_id?: string
           slug?: string
           synonyms?: string[]
@@ -1989,11 +2571,14 @@ export type Database = {
           created_at: string
           description: string | null
           display_name: string
+          facebook: string | null
           id: string
+          instagram: string | null
           is_demo: boolean
           logo_url: string | null
           original_language: string
           phone: string | null
+          public_whatsapp: string | null
           rating_1: number
           rating_2: number
           rating_3: number
@@ -2003,18 +2588,16 @@ export type Database = {
           slug: string
           subscription_plan: string
           telegram: string | null
+          tiktok: string | null
           total_reviews: number
           type: string
           updated_at: string
           user_id: string
-          whatsapp: string | null
-          facebook: string | null
-          instagram: string | null
-          tiktok: string | null
           website: string | null
+          whatsapp: string | null
           whatsapp_public: boolean
-          public_whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           average_rating?: number
           city?: string | null
@@ -2022,11 +2605,14 @@ export type Database = {
           created_at?: string
           description?: string | null
           display_name: string
+          facebook?: string | null
           id?: string
+          instagram?: string | null
           is_demo?: boolean
           logo_url?: string | null
           original_language?: string
           phone?: string | null
+          public_whatsapp?: string | null
           rating_1?: number
           rating_2?: number
           rating_3?: number
@@ -2036,17 +2622,14 @@ export type Database = {
           slug: string
           subscription_plan?: string
           telegram?: string | null
+          tiktok?: string | null
           total_reviews?: number
           type?: string
           updated_at?: string
           user_id: string
-          whatsapp?: string | null
-          facebook?: string | null
-          instagram?: string | null
-          tiktok?: string | null
           website?: string | null
+          whatsapp?: string | null
           whatsapp_public?: boolean
-          public_whatsapp?: string | null
         }
         Update: {
           average_rating?: number
@@ -2055,11 +2638,14 @@ export type Database = {
           created_at?: string
           description?: string | null
           display_name?: string
+          facebook?: string | null
           id?: string
+          instagram?: string | null
           is_demo?: boolean
           logo_url?: string | null
           original_language?: string
           phone?: string | null
+          public_whatsapp?: string | null
           rating_1?: number
           rating_2?: number
           rating_3?: number
@@ -2069,17 +2655,14 @@ export type Database = {
           slug?: string
           subscription_plan?: string
           telegram?: string | null
+          tiktok?: string | null
           total_reviews?: number
           type?: string
           updated_at?: string
           user_id?: string
-          whatsapp?: string | null
-          facebook?: string | null
-          instagram?: string | null
-          tiktok?: string | null
           website?: string | null
+          whatsapp?: string | null
           whatsapp_public?: boolean
-          public_whatsapp?: string | null
         }
         Relationships: [
           {
@@ -2108,6 +2691,7 @@ export type Database = {
           organizer_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -2138,7 +2722,7 @@ export type Database = {
       }
       partner_requests: {
         Row: {
-          attachments: Json
+          attachments: NonNullable<Json>
           company: string
           contact_name: string
           created_at: string
@@ -2156,8 +2740,9 @@ export type Database = {
           user_id: string | null
           website: string | null
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           company: string
           contact_name: string
           created_at?: string
@@ -2176,7 +2761,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           company?: string
           contact_name?: string
           created_at?: string
@@ -2229,6 +2814,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description_en?: string | null
@@ -2273,6 +2859,7 @@ export type Database = {
           user_id: string
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           kind: string
           ref_id: string
@@ -2308,6 +2895,7 @@ export type Database = {
           who_can_add: string
           wishlist: string
         }
+        ComputedFields: never
         Insert: {
           completed?: string
           friends_list?: string
@@ -2350,6 +2938,7 @@ export type Database = {
           status: string
           target_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -2401,6 +2990,7 @@ export type Database = {
           active_mode: string
           avatar_url: string | null
           bio: string | null
+          can_edit_tours: boolean
           city: string | null
           contest_news_opt_in: boolean
           contests_banned_until: string | null
@@ -2422,10 +3012,12 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           active_mode?: string
           avatar_url?: string | null
           bio?: string | null
+          can_edit_tours?: boolean
           city?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
@@ -2451,6 +3043,7 @@ export type Database = {
           active_mode?: string
           avatar_url?: string | null
           bio?: string | null
+          can_edit_tours?: boolean
           city?: string | null
           contest_news_opt_in?: boolean
           contests_banned_until?: string | null
@@ -2481,17 +3074,18 @@ export type Database = {
           id: string
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           slug: string
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           country_code?: string
           created_at?: string
           id?: string
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           slug: string
           synonyms?: string[]
         }
@@ -2501,7 +3095,7 @@ export type Database = {
           id?: string
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           slug?: string
           synonyms?: string[]
         }
@@ -2517,6 +3111,7 @@ export type Database = {
           review_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -2562,6 +3157,7 @@ export type Database = {
           tourist_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -2625,6 +3221,706 @@ export type Database = {
           },
         ]
       }
+      shop_categories: {
+        Row: {
+          created_at: string
+          icon: string
+          id: string
+          is_active: boolean
+          name_en: string | null
+          name_ky: string | null
+          name_ru: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string | null
+          name_ky?: string | null
+          name_ru: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string | null
+          name_ky?: string | null
+          name_ru?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_daily_stats: {
+        Row: {
+          day: string
+          item_id: string
+          requests: number
+          views: number
+          whatsapp: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          item_id: string
+          requests?: number
+          views?: number
+          whatsapp?: number
+        }
+        Update: {
+          day?: string
+          item_id?: string
+          requests?: number
+          views?: number
+          whatsapp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_daily_stats_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_items: {
+        Row: {
+          category_id: string
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          edit_status: string | null
+          id: string
+          is_active: boolean
+          match_words: string[]
+          pack_items: string[]
+          pending_edit: Json | null
+          photos: string[]
+          quantity: number | null
+          reject_reason: string | null
+          rent_blocked: boolean
+          rent_deposit: number | null
+          rent_deposit_saved: number | null
+          rent_hidden: boolean
+          rent_min_days: number
+          rent_price_day: number | null
+          rent_price_saved: number | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sale_price: number | null
+          seller_id: string
+          sizes: string[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+          _shop_item_to_trash: undefined | null
+          shop_item_all_photos: string[] | null
+          shop_item_moderated: Json | null
+        }
+        ComputedFields:
+          | "_shop_item_to_trash"
+          | "shop_item_all_photos"
+          | "shop_item_moderated"
+        Insert: {
+          category_id: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          edit_status?: string | null
+          id?: string
+          is_active?: boolean
+          match_words?: string[]
+          pack_items?: string[]
+          pending_edit?: Json | null
+          photos?: string[]
+          quantity?: number | null
+          reject_reason?: string | null
+          rent_blocked?: boolean
+          rent_deposit?: number | null
+          rent_deposit_saved?: number | null
+          rent_hidden?: boolean
+          rent_min_days?: number
+          rent_price_day?: number | null
+          rent_price_saved?: number | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sale_price?: number | null
+          seller_id: string
+          sizes?: string[]
+          slug: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          edit_status?: string | null
+          id?: string
+          is_active?: boolean
+          match_words?: string[]
+          pack_items?: string[]
+          pending_edit?: Json | null
+          photos?: string[]
+          quantity?: number | null
+          reject_reason?: string | null
+          rent_blocked?: boolean
+          rent_deposit?: number | null
+          rent_deposit_saved?: number | null
+          rent_hidden?: boolean
+          rent_min_days?: number
+          rent_price_day?: number | null
+          rent_price_saved?: number | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sale_price?: number | null
+          seller_id?: string
+          sizes?: string[]
+          slug?: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "shop_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_items_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_items_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "shop_sellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_requests: {
+        Row: {
+          comment: string | null
+          created_at: string
+          date_from: string | null
+          date_to: string | null
+          deposit: number | null
+          id: string
+          item_id: string | null
+          item_title: string
+          lang: string
+          mode: string
+          name: string
+          phone: string
+          price: number
+          quantity: number
+          seller_id: string
+          seller_note: string | null
+          size: string | null
+          status: string
+          status_at: string | null
+          total: number
+          tour_id: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          date_from?: string | null
+          date_to?: string | null
+          deposit?: number | null
+          id?: string
+          item_id?: string | null
+          item_title: string
+          lang?: string
+          mode: string
+          name: string
+          phone: string
+          price: number
+          quantity?: number
+          seller_id: string
+          seller_note?: string | null
+          size?: string | null
+          status?: string
+          status_at?: string | null
+          total: number
+          tour_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          date_from?: string | null
+          date_to?: string | null
+          deposit?: number | null
+          id?: string
+          item_id?: string | null
+          item_title?: string
+          lang?: string
+          mode?: string
+          name?: string
+          phone?: string
+          price?: number
+          quantity?: number
+          seller_id?: string
+          seller_note?: string | null
+          size?: string | null
+          status?: string
+          status_at?: string | null
+          total?: number
+          tour_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_requests_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "shop_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "shop_sellers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_review_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          review_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id: string
+          status?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_review_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_review_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_review_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "shop_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_reviews: {
+        Row: {
+          created_at: string
+          id: string
+          item_title: string
+          lang: string
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          request_id: string
+          seller_id: string
+          status: string
+          text: string | null
+          updated_at: string
+          user_id: string | null
+          shop_review_json: Json | null
+        }
+        ComputedFields: "shop_review_json"
+        Insert: {
+          created_at?: string
+          id?: string
+          item_title: string
+          lang?: string
+          rating: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id: string
+          seller_id: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_title?: string
+          lang?: string
+          rating?: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id?: string
+          seller_id?: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "shop_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_reviews_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "shop_sellers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_seller_applications: {
+        Row: {
+          about: string
+          address: string
+          city: string
+          created_at: string
+          document_path: string | null
+          hours: string
+          id: string
+          kind: string
+          lang: string
+          name: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          seller_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          about: string
+          address: string
+          city: string
+          created_at?: string
+          document_path?: string | null
+          hours: string
+          id?: string
+          kind: string
+          lang?: string
+          name: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seller_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          about?: string
+          address?: string
+          city?: string
+          created_at?: string
+          document_path?: string | null
+          hours?: string
+          id?: string
+          kind?: string
+          lang?: string
+          name?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          seller_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_seller_applications_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_seller_applications_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "shop_sellers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_seller_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_sellers: {
+        Row: {
+          address: string | null
+          blocked_off: boolean
+          city: string | null
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          hours: string | null
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kind: string
+          logo_url: string | null
+          name: string
+          partner_id: string | null
+          phone: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string | null
+          rent_allowed: boolean
+          slug: string
+          sort_order: number
+          telegram_chat_id: number | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          blocked_off?: boolean
+          city?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          hours?: string | null
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kind?: string
+          logo_url?: string | null
+          name: string
+          partner_id?: string | null
+          phone?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id?: string | null
+          rent_allowed?: boolean
+          slug: string
+          sort_order?: number
+          telegram_chat_id?: number | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          blocked_off?: boolean
+          city?: string | null
+          created_at?: string
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          hours?: string | null
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kind?: string
+          logo_url?: string | null
+          name?: string
+          partner_id?: string | null
+          phone?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id?: string | null
+          rent_allowed?: boolean
+          slug?: string
+          sort_order?: number
+          telegram_chat_id?: number | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_sellers_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_sellers_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_sellers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_stat_hits: {
+        Row: {
+          day: string
+          item_id: string
+          kind: string
+          visitor: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          item_id: string
+          kind: string
+          visitor: string
+        }
+        Update: {
+          day?: string
+          item_id?: string
+          kind?: string
+          visitor?: string
+        }
+        Relationships: []
+      }
+      site_flags: {
+        Row: {
+          is_on: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          is_on?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          is_on?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_flags_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_hero_media: {
         Row: {
           alt_en: string | null
@@ -2646,6 +3942,7 @@ export type Database = {
           video_mp4_url: string | null
           video_webm_url: string | null
         }
+        ComputedFields: never
         Insert: {
           alt_en?: string | null
           alt_ru?: string | null
@@ -2694,6 +3991,7 @@ export type Database = {
           id: number
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           id?: number
@@ -2710,17 +4008,18 @@ export type Database = {
         Row: {
           actor_id: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           day: string | null
           id: string
           kind: string
           ref_id: string | null
           tour_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           day?: string | null
           id?: string
           kind: string
@@ -2730,7 +4029,7 @@ export type Database = {
         Update: {
           actor_id?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           day?: string | null
           id?: string
           kind?: string
@@ -2758,7 +4057,7 @@ export type Database = {
         Row: {
           actor_id: string | null
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           kind: string
           read_at: string | null
@@ -2766,10 +4065,11 @@ export type Database = {
           tour_id: string | null
           trip_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           kind: string
           read_at?: string | null
@@ -2780,7 +4080,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           kind?: string
           read_at?: string | null
@@ -2825,6 +4125,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -2845,6 +4146,119 @@ export type Database = {
           },
         ]
       }
+      storage_purge: {
+        Row: {
+          attempts: number
+          bucket: string
+          created_at: string
+          id: number
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          bucket: string
+          created_at?: string
+          id?: never
+          path: string
+        }
+        Update: {
+          attempts?: number
+          bucket?: string
+          created_at?: string
+          id?: never
+          path?: string
+        }
+        Relationships: []
+      }
+      team_chats: {
+        Row: {
+          created_at: string
+          last_message_at: string | null
+          team_read_at: string | null
+          team_read_by: string | null
+          user_id: string
+          user_read_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_message_at?: string | null
+          team_read_at?: string | null
+          team_read_by?: string | null
+          user_id: string
+          user_read_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          last_message_at?: string | null
+          team_read_at?: string | null
+          team_read_by?: string | null
+          user_id?: string
+          user_read_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_chats_team_read_by_fkey"
+            columns: ["team_read_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_chats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_messages: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          from_team: boolean
+          id: string
+          user_id: string
+          _team_inbox_notify: undefined | null
+          _team_message_notify: undefined | null
+        }
+        ComputedFields: "_team_inbox_notify" | "_team_message_notify"
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          from_team: boolean
+          id?: string
+          user_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          from_team?: boolean
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "team_chats"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       telegram_accounts: {
         Row: {
           bot_blocked_at: string | null
@@ -2862,6 +4276,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bot_blocked_at?: string | null
           bot_can_message?: boolean
@@ -2908,17 +4323,18 @@ export type Database = {
         Row: {
           code_verifier: string
           created_at: string
-          intent: Json
+          intent: NonNullable<Json>
           link_user_id: string | null
           mode: string
           nonce: string
           state: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           code_verifier: string
           created_at?: string
-          intent?: Json
+          intent?: NonNullable<Json>
           link_user_id?: string | null
           mode?: string
           nonce: string
@@ -2928,7 +4344,7 @@ export type Database = {
         Update: {
           code_verifier?: string
           created_at?: string
-          intent?: Json
+          intent?: NonNullable<Json>
           link_user_id?: string | null
           mode?: string
           nonce?: string
@@ -2945,6 +4361,76 @@ export type Database = {
           },
         ]
       }
+      telegram_chat_notifications: {
+        Row: {
+          attempts: number
+          booking_id: string | null
+          chat_id: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          sent_at: string | null
+          status: string
+          telegram_message_id: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          booking_id?: string | null
+          chat_id: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          booking_id?: string | null
+          chat_id?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_chat_notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_chat_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_link_tokens: {
         Row: {
           created_at: string
@@ -2952,6 +4438,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           token: string
@@ -2980,7 +4467,7 @@ export type Database = {
           booking_id: string | null
           chat_id: number
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           dedupe_key: string
           id: string
           kind: string
@@ -2992,12 +4479,13 @@ export type Database = {
           telegram_message_id: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           booking_id?: string | null
           chat_id: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key: string
           id?: string
           kind: string
@@ -3014,7 +4502,7 @@ export type Database = {
           booking_id?: string | null
           chat_id?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key?: string
           id?: string
           kind?: string
@@ -3052,6 +4540,7 @@ export type Database = {
           prompt_message_id: number | null
           telegram_id: number
         }
+        ComputedFields: never
         Insert: {
           action: string
           booking_id: string
@@ -3082,14 +4571,17 @@ export type Database = {
         Row: {
           bot_username: string | null
           cron_secret: string
+          function_url: string | null
           id: boolean
           last_run_at: string | null
           site_url: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bot_username?: string | null
           cron_secret?: string
+          function_url?: string | null
           id?: boolean
           last_run_at?: string | null
           site_url?: string
@@ -3098,6 +4590,7 @@ export type Database = {
         Update: {
           bot_username?: string | null
           cron_secret?: string
+          function_url?: string | null
           id?: boolean
           last_run_at?: string | null
           site_url?: string
@@ -3105,12 +4598,82 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_shop_notifications: {
+        Row: {
+          attempts: number
+          chat_id: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          id: string
+          kind: string
+          lang: string
+          last_error: string | null
+          locked_at: string | null
+          request_id: string | null
+          sent_at: string | null
+          status: string
+          telegram_message_id: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          chat_id: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key: string
+          id?: string
+          kind: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          request_id?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          chat_id?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_error?: string | null
+          locked_at?: string | null
+          request_id?: string | null
+          sent_at?: string | null
+          status?: string
+          telegram_message_id?: number | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_shop_notifications_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shop_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_shop_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       telegram_social_notifications: {
         Row: {
           attempts: number
           chat_id: number
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           dedupe_key: string
           id: string
           kind: string
@@ -3122,11 +4685,12 @@ export type Database = {
           telegram_message_id: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           chat_id: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key: string
           id?: string
           kind: string
@@ -3142,7 +4706,7 @@ export type Database = {
           attempts?: number
           chat_id?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           dedupe_key?: string
           id?: string
           kind?: string
@@ -3169,6 +4733,7 @@ export type Database = {
           activity_id: string
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           tour_id: string
@@ -3200,6 +4765,7 @@ export type Database = {
           created_at: string
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -3240,10 +4806,11 @@ export type Database = {
           is_active: boolean
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activities?: string[]
           all_inclusive?: boolean
@@ -3256,7 +4823,7 @@ export type Database = {
           is_active?: boolean
           name_en?: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           sort_order?: number
           updated_at?: string
         }
@@ -3272,7 +4839,7 @@ export type Database = {
           is_active?: boolean
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           sort_order?: number
           updated_at?: string
         }
@@ -3286,6 +4853,7 @@ export type Database = {
           views: number
           whatsapp: number
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           day: string
@@ -3321,6 +4889,7 @@ export type Database = {
           tour_day_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -3361,6 +4930,7 @@ export type Database = {
           title: string | null
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_number: number
@@ -3389,12 +4959,56 @@ export type Database = {
           },
         ]
       }
+      tour_departures: {
+        Row: {
+          cancel_reason: string | null
+          created_at: string
+          id: string
+          seats: number
+          starts_on: string
+          status: string
+          tour_id: string
+          updated_at: string
+          _departure_visible: boolean | null
+        }
+        ComputedFields: "_departure_visible"
+        Insert: {
+          cancel_reason?: string | null
+          created_at?: string
+          id?: string
+          seats: number
+          starts_on: string
+          status?: string
+          tour_id: string
+          updated_at?: string
+        }
+        Update: {
+          cancel_reason?: string | null
+          created_at?: string
+          id?: string
+          seats?: number
+          starts_on?: string
+          status?: string
+          tour_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_departures_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_likes: {
         Row: {
           created_at: string
           tour_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           tour_id: string
@@ -3428,6 +5042,7 @@ export type Database = {
           location_id: string
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           location_id: string
@@ -3465,6 +5080,7 @@ export type Database = {
           tour_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3503,6 +5119,7 @@ export type Database = {
           seen_at: string | null
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           editor_id?: string | null
@@ -3538,6 +5155,70 @@ export type Database = {
           },
         ]
       }
+      tour_request_hits: {
+        Row: {
+          day: string
+          n: number
+          visitor: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          n?: number
+          visitor: string
+        }
+        Update: {
+          day?: string
+          n?: number
+          visitor?: string
+        }
+        Relationships: []
+      }
+      tour_requests: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          duration: string | null
+          format: string | null
+          id: string
+          lang: string
+          month: number | null
+          price_max: number | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          duration?: string | null
+          format?: string | null
+          id?: string
+          lang?: string
+          month?: number | null
+          price_max?: number | null
+          source?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          duration?: string | null
+          format?: string | null
+          id?: string
+          lang?: string
+          month?: number | null
+          price_max?: number | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_requests_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_stat_hits: {
         Row: {
           day: string
@@ -3545,6 +5226,7 @@ export type Database = {
           tour_id: string
           visitor: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           kind: string
@@ -3564,6 +5246,7 @@ export type Database = {
           day: string
           salt: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           salt: string
@@ -3584,6 +5267,7 @@ export type Database = {
           position: number
           tour_id: string
         }
+        ComputedFields: never
         Insert: {
           city_id?: string | null
           country_code: string
@@ -3643,6 +5327,7 @@ export type Database = {
           updated_at: string
           what_to_bring: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -3688,6 +5373,7 @@ export type Database = {
       tours: {
         Row: {
           admin_hidden_reason: string | null
+          allow_custom_date: boolean
           average_rating: number
           created_at: string
           custom_activities: string[]
@@ -3736,8 +5422,10 @@ export type Database = {
           what_to_bring: string[]
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_hidden_reason?: string | null
+          allow_custom_date?: boolean
           average_rating?: number
           created_at?: string
           custom_activities?: string[]
@@ -3788,6 +5476,7 @@ export type Database = {
         }
         Update: {
           admin_hidden_reason?: string | null
+          allow_custom_date?: boolean
           average_rating?: number
           created_at?: string
           custom_activities?: string[]
@@ -3846,6 +5535,85 @@ export type Database = {
           },
         ]
       }
+      trash: {
+        Row: {
+          by_owner: boolean
+          data: Json | null
+          deleted_at: string
+          deleted_by: string | null
+          entity_id: string
+          id: string
+          kind: string
+          owner_id: string | null
+          photos: string[]
+          purge_after: string
+          seller_id: string | null
+          title: string
+          warned_at: string | null
+          _trash_json: Json | null
+          _trash_owner: string | null
+          _trash_purge: boolean | null
+          _trash_warn: boolean | null
+        }
+        ComputedFields:
+          | "_trash_json"
+          | "_trash_owner"
+          | "_trash_purge"
+          | "_trash_warn"
+        Insert: {
+          by_owner?: boolean
+          data?: Json | null
+          deleted_at?: string
+          deleted_by?: string | null
+          entity_id: string
+          id?: string
+          kind: string
+          owner_id?: string | null
+          photos?: string[]
+          purge_after?: string
+          seller_id?: string | null
+          title?: string
+          warned_at?: string | null
+        }
+        Update: {
+          by_owner?: boolean
+          data?: Json | null
+          deleted_at?: string
+          deleted_by?: string | null
+          entity_id?: string
+          id?: string
+          kind?: string
+          owner_id?: string | null
+          photos?: string[]
+          purge_after?: string
+          seller_id?: string | null
+          title?: string
+          warned_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trash_deleted_by_fkey"
+            columns: ["deleted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trash_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trash_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "shop_sellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       travel_activities: {
         Row: {
           created_at: string
@@ -3854,11 +5622,12 @@ export type Database = {
           is_active: boolean
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           slug: string
           sort_order: number
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon: string
@@ -3866,7 +5635,7 @@ export type Database = {
           is_active?: boolean
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           slug: string
           sort_order?: number
           synonyms?: string[]
@@ -3878,7 +5647,7 @@ export type Database = {
           is_active?: boolean
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           slug?: string
           sort_order?: number
           synonyms?: string[]
@@ -3905,6 +5674,7 @@ export type Database = {
           video_url: string | null
           youtube_url: string | null
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           created_at?: string
@@ -3951,6 +5721,7 @@ export type Database = {
           blocker_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -3987,6 +5758,7 @@ export type Database = {
           user_id: string
           verified_at: string
         }
+        ComputedFields: never
         Insert: {
           bsuid?: string | null
           created_at?: string
@@ -4020,7 +5792,7 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
-          intent: Json
+          intent: NonNullable<Json>
           ip_hash: string | null
           link_user_id: string | null
           mode: string
@@ -4028,13 +5800,14 @@ export type Database = {
           sent: boolean | null
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
           created_at?: string
           expires_at: string
           id: string
-          intent?: Json
+          intent?: NonNullable<Json>
           ip_hash?: string | null
           link_user_id?: string | null
           mode: string
@@ -4048,7 +5821,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
-          intent?: Json
+          intent?: NonNullable<Json>
           ip_hash?: string | null
           link_user_id?: string | null
           mode?: string
@@ -4075,7 +5848,7 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
-          intent: Json
+          intent: NonNullable<Json>
           ip_hash: string | null
           link_user_id: string | null
           mode: string
@@ -4085,6 +5858,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bsuid?: string | null
           code_hash: string
@@ -4093,7 +5867,7 @@ export type Database = {
           created_at?: string
           expires_at: string
           id: string
-          intent?: Json
+          intent?: NonNullable<Json>
           ip_hash?: string | null
           link_user_id?: string | null
           mode: string
@@ -4111,7 +5885,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
-          intent?: Json
+          intent?: NonNullable<Json>
           ip_hash?: string | null
           link_user_id?: string | null
           mode?: string
@@ -4145,6 +5919,7 @@ export type Database = {
           tour_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           owner_id: string
@@ -4188,6 +5963,7 @@ export type Database = {
           user_high: string
           user_low: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           tour_id: string
@@ -4231,18 +6007,19 @@ export type Database = {
           id: string
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           popular: number | null
           slug: string
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           country_code: string
           created_at?: string
           id?: string
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           popular?: number | null
           slug: string
           synonyms?: string[]
@@ -4253,7 +6030,7 @@ export type Database = {
           id?: string
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           popular?: number | null
           slug?: string
           synonyms?: string[]
@@ -4274,16 +6051,17 @@ export type Database = {
           continent: string
           name_en: string
           name_ru: string
-          names: Json
+          names: NonNullable<Json>
           popular: number | null
           synonyms: string[]
         }
+        ComputedFields: never
         Insert: {
           code: string
           continent: string
           name_en: string
           name_ru: string
-          names?: Json
+          names?: NonNullable<Json>
           popular?: number | null
           synonyms?: string[]
         }
@@ -4292,7 +6070,7 @@ export type Database = {
           continent?: string
           name_en?: string
           name_ru?: string
-          names?: Json
+          names?: NonNullable<Json>
           popular?: number | null
           synonyms?: string[]
         }
@@ -4304,8 +6082,28 @@ export type Database = {
     }
     Functions: {
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
-      _bishkek_today: { Args: never; Returns: string }
+      _bishkek_today: { Args: Record<PropertyKey, never>; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
+      _booking_chat_blocked: { Args: { _booking: string }; Returns: boolean }
+      _booking_chat_notify: {
+        Args: {
+          _m: Omit<
+            Database["public"]["Tables"]["booking_messages"]["Row"],
+            Database["public"]["Tables"]["booking_messages"]["ComputedFields"]
+          >
+          _to: string
+        }
+        Returns: undefined
+      }
+      _booking_chat_open: { Args: { _booking: string }; Returns: boolean }
+      _booking_chat_other: {
+        Args: { _booking: string; _role: string }
+        Returns: string
+      }
+      _booking_chat_role: {
+        Args: { _booking: string; _uid: string }
+        Returns: string
+      }
       _booking_group: { Args: { _booking_id: string }; Returns: Json }
       _change_booking_status: {
         Args: {
@@ -4316,6 +6114,42 @@ export type Database = {
         }
         Returns: undefined
       }
+      _chat_cyrillic: { Args: { _norm: string }; Returns: string }
+      _chat_decide: {
+        Args: {
+          _action: string
+          _key: string
+          _note: string
+          _reason: string
+          _source: string
+          _staff: string
+          _target: string
+        }
+        Returns: undefined
+      }
+      _chat_filter: { Args: { _body: string }; Returns: Json }
+      _chat_flags: { Args: { _body: string }; Returns: string[] }
+      _chat_normalize: { Args: { _body: string }; Returns: string }
+      _chat_notice: {
+        Args: { _data: Json; _key: string; _kind: string; _to: string }
+        Returns: undefined
+      }
+      _chat_person_name: { Args: { _id: string }; Returns: string }
+      _chat_restriction_sync: { Args: { _user: string }; Returns: undefined }
+      _chat_screen: {
+        Args: { _body: string; _chat: string; _uid: string }
+        Returns: string
+      }
+      _chat_signal: {
+        Args: {
+          _category: string
+          _kind: string
+          _paused?: boolean
+          _user: string
+        }
+        Returns: undefined
+      }
+      _chat_spelled: { Args: { _text: string }; Returns: string }
       _create_booking: {
         Args: {
           _uid: string
@@ -4330,9 +6164,23 @@ export type Database = {
         }
         Returns: string
       }
+      _departure_seat_free: { Args: { _departure_id: string }; Returns: number }
+      _departure_taken: { Args: { _departure_id: string }; Returns: number }
+      _departure_visible: {
+        Args: {
+          _d: Omit<
+            Database["public"]["Tables"]["tour_departures"]["Row"],
+            Database["public"]["Tables"]["tour_departures"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _event_json: {
         Args: {
-          _e: Database["public"]["Tables"]["social_events"]["Row"]
+          _e: Omit<
+            Database["public"]["Tables"]["social_events"]["Row"],
+            Database["public"]["Tables"]["social_events"]["ComputedFields"]
+          >
           _lang: string
           _viewer: string
         }
@@ -4340,12 +6188,30 @@ export type Database = {
       }
       _event_visible: {
         Args: {
-          _e: Database["public"]["Tables"]["social_events"]["Row"]
+          _e: Omit<
+            Database["public"]["Tables"]["social_events"]["Row"],
+            Database["public"]["Tables"]["social_events"]["ComputedFields"]
+          >
           _viewer: string
         }
         Returns: boolean
       }
+      _friend_chat_notify: {
+        Args: {
+          _m: Omit<
+            Database["public"]["Tables"]["friend_messages"]["Row"],
+            Database["public"]["Tables"]["friend_messages"]["ComputedFields"]
+          >
+          _to: string
+        }
+        Returns: undefined
+      }
+      _friend_chat_peer: {
+        Args: { _uid: string; _username: string }
+        Returns: string
+      }
       _friend_ids: { Args: { _uid: string }; Returns: string[] }
+      _friend_person: { Args: { _id: string }; Returns: Json }
       _friends_accepted: {
         Args: { _acceptor: string; _requester: string }
         Returns: undefined
@@ -4353,6 +6219,14 @@ export type Database = {
       _item_visibility: {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
+      }
+      _legal_notice_recipients: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          chat_id: number
+          lang: string
+          user_id: string
+        }[]
       }
       _matches_today: { Args: { _uid: string }; Returns: number }
       _may_add: { Args: { _target: string; _uid: string }; Returns: boolean }
@@ -4388,6 +6262,67 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _organizer_mark: { Args: { _uid: string }; Returns: Json }
+      _own_tour: {
+        Args: { _tour_id: string }
+        Returns: {
+          admin_hidden_reason: string | null
+          allow_custom_date: boolean
+          average_rating: number
+          created_at: string
+          custom_activities: string[]
+          deleted_at: string | null
+          description: string | null
+          difficulty: string
+          duration_hours: number | null
+          edited_after_review: boolean
+          end_point: string | null
+          format: string
+          hotel_stars: number | null
+          id: string
+          included: string[]
+          includes_flight: boolean
+          includes_insurance: boolean
+          includes_transfer: boolean
+          is_demo: boolean
+          is_promoted: boolean
+          is_top_pick: boolean
+          max_participants: number | null
+          meal_plan: string | null
+          min_age: number | null
+          min_participants: number | null
+          not_included: string[]
+          organizer_id: string
+          original_language: string
+          price_kgs: number
+          promoted_until: string | null
+          published_at: string | null
+          rating_1: number
+          rating_2: number
+          rating_3: number
+          rating_4: number
+          rating_5: number
+          rejection_reason: string | null
+          requirements: string | null
+          short_description: string | null
+          slug: string
+          start_point: string | null
+          status: string
+          submitted_at: string | null
+          title: string
+          top_pick_until: string | null
+          total_reviews: number
+          updated_at: string
+          what_to_bring: string[]
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tours"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
       _rate_count: {
@@ -4398,6 +6333,15 @@ export type Database = {
       _section_visibility: {
         Args: { _owner: string; _section: string }
         Returns: string
+      }
+      _shop_item_to_trash: {
+        Args: {
+          _i: Omit<
+            Database["public"]["Tables"]["shop_items"]["Row"],
+            Database["public"]["Tables"]["shop_items"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
       }
       _social_notify: {
         Args: {
@@ -4415,6 +6359,27 @@ export type Database = {
         Returns: Json
       }
       _stricter: { Args: { _a: string; _b: string }; Returns: string }
+      _team_check_text: { Args: { _body: string }; Returns: undefined }
+      _team_inbox_notify: {
+        Args: {
+          _m: Omit<
+            Database["public"]["Tables"]["team_messages"]["Row"],
+            Database["public"]["Tables"]["team_messages"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _team_message_notify: {
+        Args: {
+          _m: Omit<
+            Database["public"]["Tables"]["team_messages"]["Row"],
+            Database["public"]["Tables"]["team_messages"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _team_name: { Args: { _id: string }; Returns: string }
+      _team_person: { Args: { _id: string }; Returns: Json }
       _tour_data_check: {
         Args: { _data: Json; _keep_price?: boolean; _photo_owners: string[] }
         Returns: undefined
@@ -4424,7 +6389,7 @@ export type Database = {
         Returns: undefined
       }
       _tour_popularity: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           clicks: number
           is_popular: boolean
@@ -4484,8 +6449,62 @@ export type Database = {
         }
         Returns: Json
       }
+      _trash_close_trip: {
+        Args: {
+          _g: Omit<
+            Database["public"]["Tables"]["group_trips"]["Row"],
+            Database["public"]["Tables"]["group_trips"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _trash_json: {
+        Args: {
+          t: Omit<
+            Database["public"]["Tables"]["trash"]["Row"],
+            Database["public"]["Tables"]["trash"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _trash_kept: {
+        Args: { _entity: string; _kind: string }
+        Returns: boolean
+      }
+      _trash_owner: {
+        Args: {
+          _t: Omit<
+            Database["public"]["Tables"]["trash"]["Row"],
+            Database["public"]["Tables"]["trash"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      _trash_purge: {
+        Args: {
+          _t: Omit<
+            Database["public"]["Tables"]["trash"]["Row"],
+            Database["public"]["Tables"]["trash"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _trash_warn: {
+        Args: {
+          _t: Omit<
+            Database["public"]["Tables"]["trash"]["Row"],
+            Database["public"]["Tables"]["trash"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _trip_booked: {
-        Args: { _g: Database["public"]["Tables"]["group_trips"]["Row"] }
+        Args: {
+          _g: Omit<
+            Database["public"]["Tables"]["group_trips"]["Row"],
+            Database["public"]["Tables"]["group_trips"]["ComputedFields"]
+          >
+        }
         Returns: number
       }
       _trip_cover: {
@@ -4516,20 +6535,31 @@ export type Database = {
       }
       _trip_join: {
         Args: {
-          _g: Database["public"]["Tables"]["group_trips"]["Row"]
+          _g: Omit<
+            Database["public"]["Tables"]["group_trips"]["Row"],
+            Database["public"]["Tables"]["group_trips"]["ComputedFields"]
+          >
           _uid: string
         }
         Returns: Json
       }
       _trip_members_json: {
         Args: {
-          _g: Database["public"]["Tables"]["group_trips"]["Row"]
+          _g: Omit<
+            Database["public"]["Tables"]["group_trips"]["Row"],
+            Database["public"]["Tables"]["group_trips"]["ComputedFields"]
+          >
           _viewer: string
         }
         Returns: Json
       }
       _trip_open: {
-        Args: { _g: Database["public"]["Tables"]["group_trips"]["Row"] }
+        Args: {
+          _g: Omit<
+            Database["public"]["Tables"]["group_trips"]["Row"],
+            Database["public"]["Tables"]["group_trips"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       _trip_seat_range: { Args: { _tour_id: string }; Returns: unknown }
@@ -4547,14 +6577,14 @@ export type Database = {
       about_instagram_ok: { Args: { _url: string }; Returns: boolean }
       about_linkedin_ok: { Args: { _url: string }; Returns: boolean }
       about_promises: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           kept: number
           total: number
         }[]
       }
       about_public_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           founder_member_id: string | null
           founder_quote_en: string | null
@@ -4586,7 +6616,7 @@ export type Database = {
           investor_deck_url: string | null
           investor_email: string | null
           investor_enabled: boolean
-          investor_metrics: Json
+          investor_metrics: NonNullable<Json>
           investor_text_en: string | null
           investor_text_ky: string | null
           investor_text_ru: string | null
@@ -4611,7 +6641,7 @@ export type Database = {
           summit_ky: string | null
           summit_ru: string | null
           updated_at: string
-          value_cards: Json
+          value_cards: NonNullable<Json>
         }[]
         SetofOptions: {
           from: "*"
@@ -4621,7 +6651,7 @@ export type Database = {
         }
       }
       about_public_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           organizers: number
           regions: number
@@ -4646,7 +6676,7 @@ export type Database = {
         Returns: number
       }
       admin_audit_admins: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
@@ -4710,6 +6740,7 @@ export type Database = {
       }
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
+      admin_delete_shop_item: { Args: { p_id: string }; Returns: string[] }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_delete_tutorial: { Args: { p_id: string }; Returns: string[] }
       admin_dismiss_report: { Args: { _report_id: string }; Returns: undefined }
@@ -4734,14 +6765,20 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_esim_overview: { Args: never; Returns: Json }
-      admin_esim_refresh: { Args: never; Returns: undefined }
+      admin_esim_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_esim_refresh: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       admin_esim_resend: { Args: { p_id: string }; Returns: undefined }
-      admin_esim_resume: { Args: never; Returns: undefined }
+      admin_esim_resume: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       admin_esim_save_settings: { Args: { p_data: Json }; Returns: undefined }
-      admin_esim_waiting: { Args: never; Returns: number }
+      admin_esim_waiting: { Args: Record<PropertyKey, never>; Returns: number }
       admin_i18n_reference_check: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           kind: string
@@ -4750,6 +6787,7 @@ export type Database = {
           problem: string
         }[]
       }
+      admin_legal_notice_stats: { Args: { p_edition: string }; Returns: Json }
       admin_list_audit_log: {
         Args: {
           _action?: string
@@ -4804,8 +6842,11 @@ export type Database = {
           tour_title: string
         }[]
       }
-      admin_list_category_photos: { Args: never; Returns: Json }
-      admin_list_contests: { Args: never; Returns: Json }
+      admin_list_category_photos: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_list_contests: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_list_review_reports: {
         Args: { _limit?: number; _offset?: number; _status?: string }
         Returns: {
@@ -4922,7 +6963,7 @@ export type Database = {
         Returns: undefined
       }
       admin_overview_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           admins: number
           blocked_users: number
@@ -5010,6 +7051,18 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_save_shop_category: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
+      admin_save_shop_item: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
+      admin_save_shop_seller: {
+        Args: { p_data: Json; p_id: string }
+        Returns: string
+      }
       admin_save_tour: {
         Args: { _data: Json; _note?: string; _tour_id: string }
         Returns: Json
@@ -5018,6 +7071,7 @@ export type Database = {
         Args: { p_data: Json; p_id: string }
         Returns: string
       }
+      admin_send_legal_notice: { Args: { p_edition: string }; Returns: number }
       admin_set_active_hero_media: {
         Args: { p_id: string }
         Returns: undefined
@@ -5030,6 +7084,7 @@ export type Database = {
         Args: { p_contest_id: string; p_reason?: string; p_status: string }
         Returns: undefined
       }
+      admin_set_investors_link: { Args: { p_on: boolean }; Returns: boolean }
       admin_set_jury_score: {
         Args: { p_entry_id: string; p_score: number }
         Returns: undefined
@@ -5050,6 +7105,18 @@ export type Database = {
         Args: { _comment?: string; _hidden: boolean; _review_id: string }
         Returns: undefined
       }
+      admin_set_shop_request_status: {
+        Args: { p_id: string; p_note?: string; p_status: string }
+        Returns: undefined
+      }
+      admin_set_site_flag: {
+        Args: { p_key: string; p_on: boolean }
+        Returns: boolean
+      }
+      admin_set_tour_editor: {
+        Args: { user_id: string; value: boolean }
+        Returns: undefined
+      }
       admin_set_tour_hidden: {
         Args: { _hidden: boolean; _reason?: string; _tour_id: string }
         Returns: undefined
@@ -5058,6 +7125,12 @@ export type Database = {
         Args: { _reason?: string; _status: string; _user_id: string }
         Returns: undefined
       }
+      admin_shop_new_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_shop_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_shop_requests: { Args: { p_status?: string }; Returns: Json }
       admin_unused_site_media: { Args: { p_urls: string[] }; Returns: string[] }
       admin_update_category_cover: {
         Args: {
@@ -5073,7 +7146,7 @@ export type Database = {
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
       apply_category_order: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           pos: number
@@ -5084,9 +7157,9 @@ export type Database = {
         Args: { p_approve: boolean; p_trip_id: string; p_user_id: string }
         Returns: Json
       }
-      assert_active_user: { Args: never; Returns: string }
-      assert_admin: { Args: never; Returns: string }
-      assert_moderator: { Args: never; Returns: string }
+      assert_active_user: { Args: Record<PropertyKey, never>; Returns: string }
+      assert_admin: { Args: Record<PropertyKey, never>; Returns: string }
+      assert_moderator: { Args: Record<PropertyKey, never>; Returns: string }
       become_organizer: {
         Args: {
           city?: string
@@ -5102,6 +7175,19 @@ export type Database = {
         Returns: string
       }
       block_user: { Args: { other: string }; Returns: undefined }
+      book_departure: {
+        Args: {
+          comment: string
+          contact_email: string
+          contact_name: string
+          contact_phone: string
+          p_departure_id: string
+          participants_count: number
+        }
+        Returns: string
+      }
+      booking_chat: { Args: { p_booking: string }; Returns: Json }
+      booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
       booking_emails_mark: {
@@ -5113,8 +7199,14 @@ export type Database = {
         }
         Returns: undefined
       }
-      booking_emails_mark_run: { Args: never; Returns: undefined }
-      booking_emails_ping: { Args: never; Returns: boolean }
+      booking_emails_mark_run: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      booking_emails_ping: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       booking_notify: {
         Args: {
           _booking_id: string
@@ -5135,9 +7227,13 @@ export type Database = {
         Args: { p_reason?: string; p_trip_id: string }
         Returns: undefined
       }
+      cancel_shop_request: { Args: { p_id: string }; Returns: undefined }
       category_photo: {
         Args: {
-          _c: Database["public"]["Tables"]["categories"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["categories"]["Row"],
+            Database["public"]["Tables"]["categories"]["ComputedFields"]
+          >
           _lang: string
         }
         Returns: Json
@@ -5146,6 +7242,7 @@ export type Database = {
         Args: { booking_id: string; new_status: string; reason?: string }
         Returns: undefined
       }
+      chat_reports_from: { Args: Record<PropertyKey, never>; Returns: string }
       check_reference_names: {
         Args: { _name_en: string; _name_ru: string }
         Returns: undefined
@@ -5171,16 +7268,27 @@ export type Database = {
         }
         Returns: Json
       }
-      contest_advance_stages: { Args: never; Returns: number }
+      contest_advance_stages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       contest_card: {
         Args: {
-          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
           _lang: string
         }
         Returns: Json
       }
       contest_compute_results: {
-        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Args: {
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+        }
         Returns: {
           entry_id: string
           is_audience_award: boolean
@@ -5188,12 +7296,23 @@ export type Database = {
         }[]
       }
       contest_counts_public: {
-        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Args: {
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       contest_emails_claim: { Args: { p_limit?: number }; Returns: Json }
-      contest_emails_enqueue: { Args: never; Returns: number }
-      contest_emails_kick: { Args: never; Returns: undefined }
+      contest_emails_enqueue: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      contest_emails_kick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       contest_emails_mark: {
         Args: {
           p_error?: string
@@ -5204,20 +7323,34 @@ export type Database = {
         Returns: undefined
       }
       contest_entries_open: {
-        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Args: {
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       contest_entry_json: {
         Args: {
-          _c: Database["public"]["Tables"]["contests"]["Row"]
-          _e: Database["public"]["Tables"]["contest_entries"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+          _e: Omit<
+            Database["public"]["Tables"]["contest_entries"]["Row"],
+            Database["public"]["Tables"]["contest_entries"]["ComputedFields"]
+          >
           _lang: string
         }
         Returns: Json
       }
       contest_entry_order: {
         Args: {
-          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
           _seed: number
           _sort: string
         }
@@ -5226,7 +7359,7 @@ export type Database = {
           pos: number
         }[]
       }
-      contest_is_admin: { Args: never; Returns: boolean }
+      contest_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       contest_is_visible: { Args: { _contest_id: string }; Returns: boolean }
       contest_news_unsubscribe: { Args: { p_token: string }; Returns: boolean }
       contest_raise: {
@@ -5250,32 +7383,48 @@ export type Database = {
         Returns: undefined
       }
       contest_results_json: {
-        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Args: {
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       contest_submit_block_reason: {
         Args: {
-          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
           _uid: string
         }
         Returns: string
       }
       contest_texts: {
         Args: {
-          _c: Database["public"]["Tables"]["contests"]["Row"]
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
           _lang: string
         }
         Returns: Json
       }
       contest_voting_open: {
-        Args: { _c: Database["public"]["Tables"]["contests"]["Row"] }
+        Args: {
+          _c: Omit<
+            Database["public"]["Tables"]["contests"]["Row"],
+            Database["public"]["Tables"]["contests"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       contests_demo_translate: {
         Args: { _contest_id: string }
         Returns: undefined
       }
-      contests_seed_demo: { Args: never; Returns: Json }
+      contests_seed_demo: { Args: Record<PropertyKey, never>; Returns: Json }
       create_booking: {
         Args: {
           comment: string
@@ -5302,13 +7451,22 @@ export type Database = {
         Args: { booking_id: string; rating: number; text: string }
         Returns: string
       }
-      create_telegram_link_token: { Args: never; Returns: string }
-      current_organizer_id: { Args: never; Returns: string }
+      create_telegram_link_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_organizer_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       delete_contest_comment: {
         Args: { p_comment_id: string }
         Returns: undefined
       }
-      delete_own_account: { Args: never; Returns: undefined }
+      delete_own_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       delete_tour_translation: {
         Args: { p_lang: string; p_tour_id: string }
         Returns: boolean
@@ -5327,7 +7485,7 @@ export type Database = {
       esim_create_order: { Args: { p_package_id: string }; Returns: string }
       esim_customer_price: { Args: { _cost: number }; Returns: number }
       esim_decimal: { Args: { _v: string }; Returns: number }
-      esim_destinations: { Args: never; Returns: Json }
+      esim_destinations: { Args: Record<PropertyKey, never>; Returns: Json }
       esim_emails_claim: { Args: { p_limit?: number }; Returns: Json }
       esim_emails_mark: {
         Args: {
@@ -5338,16 +7496,24 @@ export type Database = {
         }
         Returns: undefined
       }
-      esim_mark_run: { Args: never; Returns: undefined }
+      esim_mark_run: { Args: Record<PropertyKey, never>; Returns: undefined }
       esim_notify_buyer: {
         Args: {
           _kind: string
-          _o: Database["public"]["Tables"]["esim_orders"]["Row"]
+          _o: Omit<
+            Database["public"]["Tables"]["esim_orders"]["Row"],
+            Database["public"]["Tables"]["esim_orders"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }
       esim_order_brief: {
-        Args: { _o: Database["public"]["Tables"]["esim_orders"]["Row"] }
+        Args: {
+          _o: Omit<
+            Database["public"]["Tables"]["esim_orders"]["Row"],
+            Database["public"]["Tables"]["esim_orders"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       esim_order_event: {
@@ -5399,8 +7565,10 @@ export type Database = {
         Returns: number
       }
       esim_time: { Args: { _v: string }; Returns: string }
-      esim_worker_ping: { Args: never; Returns: boolean }
-      esim_worker_state: { Args: never; Returns: Json }
+      esim_worker_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
+      esim_worker_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      friend_chat: { Args: { p_username: string }; Returns: Json }
+      friend_chat_read: { Args: { p_username: string }; Returns: undefined }
       friend_suggestions: { Args: { p_lang?: string }; Returns: Json }
       friends_feed: {
         Args: { p_before?: string; p_lang?: string }
@@ -5440,7 +7608,7 @@ export type Database = {
         Args: { p_entry_id: string; p_limit?: number; p_offset?: number }
         Returns: Json
       }
-      get_featured: { Args: never; Returns: Json }
+      get_featured: { Args: Record<PropertyKey, never>; Returns: Json }
       get_group_trip: {
         Args: { p_code: string; p_lang?: string }
         Returns: Json
@@ -5454,7 +7622,7 @@ export type Database = {
       }
       get_my_contest_entries: { Args: { p_lang?: string }; Returns: Json }
       get_my_organizer_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           average_rating: number
           city: string | null
@@ -5462,11 +7630,14 @@ export type Database = {
           created_at: string
           description: string | null
           display_name: string
+          facebook: string | null
           id: string
+          instagram: string | null
           is_demo: boolean
           logo_url: string | null
           original_language: string
           phone: string | null
+          public_whatsapp: string | null
           rating_1: number
           rating_2: number
           rating_3: number
@@ -5476,17 +7647,14 @@ export type Database = {
           slug: string
           subscription_plan: string
           telegram: string | null
+          tiktok: string | null
           total_reviews: number
           type: string
           updated_at: string
           user_id: string
-          whatsapp: string | null
-          facebook: string | null
-          instagram: string | null
-          tiktok: string | null
           website: string | null
+          whatsapp: string | null
           whatsapp_public: boolean
-          public_whatsapp: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -5499,6 +7667,15 @@ export type Database = {
         Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
         Returns: Json
       }
+      get_shop_home: { Args: { p_lang?: string }; Returns: Json }
+      get_shop_item: {
+        Args: { p_item_slug: string; p_lang?: string; p_seller_slug: string }
+        Returns: Json
+      }
+      get_shop_seller: {
+        Args: { p_lang?: string; p_slug: string }
+        Returns: Json
+      }
       get_similar_tours: {
         Args: { p_lang?: string; p_limit?: number; p_tour_id: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
@@ -5509,6 +7686,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_site_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       get_tour_cards: {
         Args: { p_ids?: string[]; p_lang?: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
@@ -5519,6 +7697,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
       get_tour_page: {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
@@ -5539,8 +7718,14 @@ export type Database = {
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
-      i18n_apply_reference_dictionary: { Args: never; Returns: Json }
-      i18n_apply_reference_dictionary_ky: { Args: never; Returns: Json }
+      i18n_apply_reference_dictionary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      i18n_apply_reference_dictionary_ky: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       i18n_detect_language: {
         Args: { _preferred: string; _text: string }
         Returns: string
@@ -5560,7 +7745,10 @@ export type Database = {
         }
         Returns: string
       }
-      i18n_seed_demo_translations: { Args: never; Returns: number }
+      i18n_seed_demo_translations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       instagram_normalize_handle: { Args: { _v: string }; Returns: string }
       instagram_normalize_post_url: { Args: { _v: string }; Returns: string }
       invite_to_trip: {
@@ -5569,11 +7757,12 @@ export type Database = {
       }
       is_active_organizer: { Args: { _organizer_id: string }; Returns: boolean }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
-      is_moderator: { Args: never; Returns: boolean }
-      is_organizer: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_moderator: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_organizer: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_own_tour: { Args: { _tour_id: string }; Returns: boolean }
       is_synthetic_email: { Args: { _email: string }; Returns: boolean }
+      is_tour_editor: { Args: Record<PropertyKey, never>; Returns: boolean }
       jsonb_text_list: {
         Args: {
           _field: string
@@ -5617,7 +7806,7 @@ export type Database = {
         Returns: undefined
       }
       moderator_queue_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           contest_comments_pending: number
           contest_entries_pending: number
@@ -5627,9 +7816,9 @@ export type Database = {
           reports_new: number
         }[]
       }
-      my_blocked_users: { Args: never; Returns: Json }
+      my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
       my_booking_organizer_contacts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           booking_id: string
           organizer_name: string
@@ -5638,20 +7827,28 @@ export type Database = {
           whatsapp: string
         }[]
       }
+      my_chat_safety: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_chat_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
-      my_esim_orders: { Args: never; Returns: Json }
-      my_friend_requests: { Args: never; Returns: Json }
+      my_esim_orders: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_friend_chats: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_friend_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
       my_notifications: {
         Args: { p_before?: string; p_lang?: string }
         Returns: Json
       }
-      my_organizer_id: { Args: never; Returns: string }
-      my_partner_requests: { Args: never; Returns: Json }
-      my_telegram_status: { Args: never; Returns: Json }
+      my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_shop_requests: { Args: { p_lang?: string }; Returns: Json }
+      my_shop_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_team_chat: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_team_unread: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_telegram_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_tour_moderation_edits: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           fields: string[]
@@ -5660,10 +7857,27 @@ export type Database = {
           tour_id: string
         }[]
       }
-      my_whatsapp_status: { Args: never; Returns: Json }
+      my_tour_whatsapp_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_30: number
+          total: number
+          tour_id: string
+        }[]
+      }
+      my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
+      organizer_add_departures: {
+        Args: { p_dates: string[]; p_seats: number; p_tour_id: string }
+        Returns: number
+      }
+      organizer_cancel_departure: {
+        Args: { p_departure_id: string; p_reason?: string }
+        Returns: number
+      }
       organizer_dashboard_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           average_rating: number
           bookings_30d: number
@@ -5691,6 +7905,11 @@ export type Database = {
           tour_title: string
         }[]
       }
+      organizer_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
+      organizer_update_departure: {
+        Args: { p_departure_id: string; p_seats?: number; p_status?: string }
+        Returns: undefined
+      }
       partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
       partner_request_file_type: { Args: { _ext: string }; Returns: string }
       partner_request_file_used: { Args: { _name: string }; Returns: boolean }
@@ -5698,8 +7917,11 @@ export type Database = {
       partner_telegram_ok: { Args: { _url: string }; Returns: boolean }
       partner_website_ok: { Args: { _url: string }; Returns: boolean }
       profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
-      purge_demo_data: { Args: never; Returns: Json }
-      queue_telegram_test_message: { Args: never; Returns: undefined }
+      purge_demo_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      queue_telegram_test_message: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       recalc_ratings: {
         Args: { _organizer_id: string; _tour_id: string }
         Returns: undefined
@@ -5712,6 +7934,15 @@ export type Database = {
       reply_to_review: {
         Args: { reply: string; review_id: string }
         Returns: undefined
+      }
+      report_chat: {
+        Args: {
+          p_comment?: string
+          p_kind: string
+          p_reason: string
+          p_ref: string
+        }
+        Returns: Json
       }
       report_contest_content: {
         Args: {
@@ -5728,6 +7959,10 @@ export type Database = {
       }
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
+        Returns: undefined
+      }
+      report_shop_review: {
+        Args: { p_comment?: string; p_id: string; p_reason: string }
         Returns: undefined
       }
       respond_friend_request: {
@@ -5766,6 +8001,19 @@ export type Database = {
         Args: { _data: Json; _tour_id: string }
         Returns: undefined
       }
+      search_shop_items: {
+        Args: {
+          p_category?: string
+          p_city?: string
+          p_lang?: string
+          p_limit?: number
+          p_mode?: string
+          p_offset?: number
+          p_query?: string
+          p_seller?: string
+        }
+        Returns: Json
+      }
       search_tours: {
         Args: { p_lang?: string; p_limit?: number; p_query?: string }
         Returns: Database["public"]["CompositeTypes"]["tour_card"][]
@@ -5777,7 +8025,38 @@ export type Database = {
         }
       }
       search_travellers: { Args: { p_q: string }; Returns: Json }
+      seller_delete_shop_item: { Args: { p_id: string }; Returns: string[] }
+      seller_reply_shop_review: {
+        Args: { p_id: string; p_reply: string }
+        Returns: undefined
+      }
+      seller_save_shop_item: {
+        Args: { p_data: Json; p_id: string }
+        Returns: Json
+      }
+      seller_save_shop_profile: { Args: { p_data: Json }; Returns: Json }
+      seller_set_shop_item_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      seller_set_shop_request_status: {
+        Args: { p_id: string; p_note?: string; p_status: string }
+        Returns: undefined
+      }
+      seller_shop_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      seller_shop_requests: { Args: { p_status?: string }; Returns: Json }
+      seller_shop_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
+      seller_submit_shop_item: { Args: { p_id: string }; Returns: undefined }
+      send_booking_message: {
+        Args: { p_body: string; p_booking: string }
+        Returns: Json
+      }
+      send_friend_message: {
+        Args: { p_body: string; p_username: string }
+        Returns: Json
+      }
       send_friend_request: { Args: { target: string }; Returns: Json }
+      send_team_message: { Args: { p_body: string }; Returns: Json }
       send_trip_booking: {
         Args: {
           comment?: string
@@ -5798,6 +8077,10 @@ export type Database = {
       }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
       set_contest_news_opt_in: { Args: { p_value: boolean }; Returns: boolean }
+      set_departure_waitlist: {
+        Args: { p_departure_id: string; p_on: boolean }
+        Returns: boolean
+      }
       set_email_notifications: {
         Args: { enabled: boolean }
         Returns: undefined
@@ -5816,6 +8099,10 @@ export type Database = {
         Args: { enabled: boolean }
         Returns: undefined
       }
+      set_tour_allow_custom_date: {
+        Args: { p_allow: boolean; p_tour_id: string }
+        Returns: boolean
+      }
       set_tour_hidden: {
         Args: { _hidden: boolean; _tour_id: string }
         Returns: undefined
@@ -5824,10 +8111,233 @@ export type Database = {
         Args: { p_on?: boolean; p_tour_id: string }
         Returns: Json
       }
+      set_tour_whatsapp: {
+        Args: { _tour_id: string; _whatsapp: string }
+        Returns: string
+      }
       set_trip_seats: {
         Args: { p_seats: number; p_trip_id: string }
         Returns: undefined
       }
+      shop_account_notify: {
+        Args: {
+          _data: Json
+          _key: string
+          _kind: string
+          _lang: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      shop_chat_of: { Args: { _user: string }; Returns: number }
+      shop_document_state: { Args: { _name: string }; Returns: string }
+      shop_document_type: { Args: { _ext: string }; Returns: string }
+      shop_document_upload_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      shop_is_seller: { Args: Record<PropertyKey, never>; Returns: boolean }
+      shop_item_all_photos: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["shop_items"]["Row"],
+            Database["public"]["Tables"]["shop_items"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
+      shop_item_card: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["shop_categories"]["Row"],
+            Database["public"]["Tables"]["shop_categories"]["ComputedFields"]
+          >
+          i: Omit<
+            Database["public"]["Tables"]["shop_items"]["Row"],
+            Database["public"]["Tables"]["shop_items"]["ComputedFields"]
+          >
+          p_lang: string
+          s: Omit<
+            Database["public"]["Tables"]["shop_sellers"]["Row"],
+            Database["public"]["Tables"]["shop_sellers"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      shop_item_moderated: {
+        Args: {
+          i: Omit<
+            Database["public"]["Tables"]["shop_items"]["Row"],
+            Database["public"]["Tables"]["shop_items"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      shop_item_parse: {
+        Args: { p_data: Json }
+        Returns: {
+          category_id: string
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          edit_status: string | null
+          id: string
+          is_active: boolean
+          match_words: string[]
+          pack_items: string[]
+          pending_edit: Json | null
+          photos: string[]
+          quantity: number | null
+          reject_reason: string | null
+          rent_blocked: boolean
+          rent_deposit: number | null
+          rent_deposit_saved: number | null
+          rent_hidden: boolean
+          rent_min_days: number
+          rent_price_day: number | null
+          rent_price_saved: number | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sale_price: number | null
+          seller_id: string
+          sizes: string[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_items"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      shop_item_slug: {
+        Args: { _seller: string; _skip?: string; _title: string }
+        Returns: string
+      }
+      shop_lang: { Args: { p_lang: string }; Returns: string }
+      shop_media_check: {
+        Args: { _owners: string[]; _url: string }
+        Returns: undefined
+      }
+      shop_media_path: { Args: { _url: string }; Returns: string }
+      shop_media_used: { Args: { _name: string }; Returns: boolean }
+      shop_my_seller: {
+        Args: { _write?: boolean }
+        Returns: {
+          address: string | null
+          blocked_off: boolean
+          city: string | null
+          created_at: string
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          hours: string | null
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kind: string
+          logo_url: string | null
+          name: string
+          partner_id: string | null
+          phone: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string | null
+          rent_allowed: boolean
+          slug: string
+          sort_order: number
+          telegram_chat_id: number | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "shop_sellers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      shop_rating_recalc: { Args: { _seller: string }; Returns: undefined }
+      shop_rent_off: {
+        Args: { p_item_blocked: boolean; p_seller_id: string }
+        Returns: boolean
+      }
+      shop_request_json: {
+        Args: {
+          p_lang: string
+          p_staff: boolean
+          r: Omit<
+            Database["public"]["Tables"]["shop_requests"]["Row"],
+            Database["public"]["Tables"]["shop_requests"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      shop_request_move: {
+        Args: {
+          _id: string
+          _note: string
+          _reason_required: boolean
+          _seller: string
+          _status: string
+        }
+        Returns: string
+      }
+      shop_request_notify: {
+        Args: { _kind: string; _request: string }
+        Returns: undefined
+      }
+      shop_review_check: {
+        Args: { p_rating: number; p_text: string }
+        Returns: string
+      }
+      shop_review_json: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["shop_reviews"]["Row"],
+            Database["public"]["Tables"]["shop_reviews"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      shop_seller_card: {
+        Args: {
+          p_lang: string
+          s: Omit<
+            Database["public"]["Tables"]["shop_sellers"]["Row"],
+            Database["public"]["Tables"]["shop_sellers"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      shop_seller_slug: {
+        Args: { _name: string; _skip?: string }
+        Returns: string
+      }
+      shop_sitemap: { Args: Record<PropertyKey, never>; Returns: Json }
+      shop_staff_media_check: {
+        Args: { _owners: string[]; _url: string }
+        Returns: undefined
+      }
+      shop_text: {
+        Args: { p_en: string; p_ky: string; p_lang: string; p_ru: string }
+        Returns: string
+      }
+      shop_text_list: {
+        Args: { _lower?: boolean; _value: Json }
+        Returns: string[]
+      }
+      shop_username_of: { Args: { _user: string }; Returns: string }
+      site_flag: { Args: { p_key: string }; Returns: boolean }
       site_media_check: {
         Args: { _folder: string; _kind: string; _url: string }
         Returns: undefined
@@ -5845,10 +8355,24 @@ export type Database = {
         }[]
       }
       slugify: { Args: { _value: string }; Returns: string }
-      social_badge_counts: { Args: never; Returns: Json }
+      social_badge_counts: { Args: Record<PropertyKey, never>; Returns: Json }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      staff_chat_filter_terms: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      staff_chat_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_chat_signals: { Args: { p_status?: string }; Returns: Json }
+      staff_delete_chat_filter_term: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       staff_delete_collection: { Args: { p_id: string }; Returns: undefined }
-      staff_featured: { Args: never; Returns: Json }
+      staff_dismiss_shop_review_report: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      staff_featured: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_merge_custom_activity: {
         Args: { p_activity_id: string; p_name: string }
         Returns: number
@@ -5861,15 +8385,54 @@ export type Database = {
         Args: { p_limit?: number; p_offset?: number; p_status?: string }
         Returns: Json
       }
-      staff_partner_requests_new: { Args: never; Returns: number }
+      staff_partner_requests_new: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       staff_profile_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_resolve_chat_report: {
+        Args: { p_action: string; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      staff_resolve_chat_signal: {
+        Args: { p_action: string; p_id: string; p_note?: string }
+        Returns: undefined
+      }
       staff_resolve_profile_report: {
         Args: { p_id: string }
         Returns: undefined
       }
+      staff_review_shop_application: {
+        Args: { p_approve: boolean; p_id: string; p_reason?: string }
+        Returns: Json
+      }
+      staff_review_shop_item: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_reason?: string
+          p_seen?: string
+        }
+        Returns: Json
+      }
       staff_save_activity: { Args: { p_data: Json }; Returns: string }
+      staff_save_chat_filter_term: {
+        Args: {
+          p_active?: boolean
+          p_category: string
+          p_id: string
+          p_mode: string
+          p_note?: string
+          p_term: string
+        }
+        Returns: string
+      }
       staff_save_city: { Args: { p_data: Json }; Returns: string }
       staff_save_collection: { Args: { p_data: Json }; Returns: string }
+      staff_send_team_message: {
+        Args: { p_body: string; p_user: string }
+        Returns: Json
+      }
       staff_set_category_gold: {
         Args: { p_category_id: string; p_gold: boolean; p_until?: string }
         Returns: undefined
@@ -5878,11 +8441,35 @@ export type Database = {
         Args: { p_id: string; p_note?: string; p_status: string }
         Returns: undefined
       }
+      staff_set_shop_rent: {
+        Args: { p_id: string; p_on: boolean; p_scope: string }
+        Returns: number
+      }
+      staff_set_shop_review_hidden: {
+        Args: { p_comment?: string; p_hidden: boolean; p_id: string }
+        Returns: undefined
+      }
       staff_set_tour_top_pick: {
         Args: { p_on: boolean; p_tour_id: string; p_until?: string }
         Returns: undefined
       }
-      staff_world: { Args: never; Returns: Json }
+      staff_shop_applications: { Args: { p_status?: string }; Returns: Json }
+      staff_shop_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_shop_moderation: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_shop_review_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_team_chat: { Args: { p_user: string }; Returns: Json }
+      staff_team_chat_read: { Args: { p_user: string }; Returns: undefined }
+      staff_team_chats: { Args: { p_query?: string }; Returns: Json }
+      staff_team_find_people: { Args: { p_query: string }; Returns: Json }
+      staff_team_unread: { Args: Record<PropertyKey, never>; Returns: number }
+      staff_tour_editors: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+        }[]
+      }
+      staff_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_world: { Args: Record<PropertyKey, never>; Returns: Json }
       submit_contest_entry: {
         Args: {
           p_accept_license?: boolean
@@ -5900,12 +8487,56 @@ export type Database = {
         Returns: string
       }
       submit_partner_request: { Args: { p_data: Json }; Returns: string }
+      submit_shop_request: {
+        Args: {
+          p_comment?: string
+          p_date_from?: string
+          p_date_to?: string
+          p_item: string
+          p_lang?: string
+          p_mode: string
+          p_name?: string
+          p_phone?: string
+          p_quantity?: number
+          p_size?: string
+          p_tour_slug?: string
+        }
+        Returns: string
+      }
+      submit_shop_review: {
+        Args: {
+          p_lang?: string
+          p_rating: number
+          p_request: string
+          p_text?: string
+        }
+        Returns: string
+      }
+      submit_shop_seller_application: {
+        Args: { p_data: Json }
+        Returns: string
+      }
       submit_tour_for_review: { Args: { _tour_id: string }; Returns: undefined }
+      submit_tour_request: {
+        Args: {
+          p_category?: string
+          p_duration?: string
+          p_format?: string
+          p_lang?: string
+          p_month?: number
+          p_price_max?: number
+        }
+        Returns: boolean
+      }
+      team_chat_read: { Args: Record<PropertyKey, never>; Returns: undefined }
       telegram_booking_brief: {
         Args: { _booking_id: string; _telegram_id: number }
         Returns: Json
       }
-      telegram_bot_username: { Args: never; Returns: string }
+      telegram_bot_username: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       telegram_change_booking_status: {
         Args: {
           _telegram_id: number
@@ -5914,6 +8545,20 @@ export type Database = {
           reason?: string
         }
         Returns: Json
+      }
+      telegram_chat_claim: {
+        Args: { p_kinds?: string[]; p_limit?: number }
+        Returns: Json
+      }
+      telegram_chat_mark: {
+        Args: {
+          p_error?: string
+          p_final?: boolean
+          p_id: string
+          p_message_id?: number
+          p_ok: boolean
+        }
+        Returns: undefined
       }
       telegram_chat_state: {
         Args: { _blocked: boolean; _chat_id: number; _telegram_id: number }
@@ -5932,11 +8577,17 @@ export type Database = {
         }
         Returns: Json
       }
-      telegram_mark_run: { Args: never; Returns: undefined }
+      telegram_mark_run: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       telegram_notifications_claim: {
         Args: {
           p_limit?: number
+          p_seat_free?: boolean
           p_tour_edits?: boolean
+          p_trash_warnings?: boolean
+          p_trip_reminders?: boolean
           p_whatsapp_login?: boolean
         }
         Returns: Json
@@ -5951,8 +8602,14 @@ export type Database = {
         }
         Returns: undefined
       }
-      telegram_notifications_ping: { Args: never; Returns: boolean }
-      telegram_required_for_organizers: { Args: never; Returns: boolean }
+      telegram_notifications_ping: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      telegram_required_for_organizers: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       telegram_set_avatar: {
         Args: { _avatar_url: string; _user_id: string }
         Returns: boolean
@@ -5960,6 +8617,20 @@ export type Database = {
       telegram_set_bot: { Args: { _bot_username: string }; Returns: undefined }
       telegram_set_notify: {
         Args: { _enabled: boolean; _telegram_id: number }
+        Returns: undefined
+      }
+      telegram_shop_claim: {
+        Args: { p_kinds?: string[]; p_limit?: number }
+        Returns: Json
+      }
+      telegram_shop_mark: {
+        Args: {
+          p_error?: string
+          p_final?: boolean
+          p_id: string
+          p_message_id?: number
+          p_ok: boolean
+        }
         Returns: undefined
       }
       telegram_sign_in: {
@@ -5977,10 +8648,30 @@ export type Database = {
         }
         Returns: undefined
       }
+      telegram_trip_reminders_enqueue: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      telegram_trip_reminders_kick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       toggle_contest_like: { Args: { p_entry_id: string }; Returns: Json }
       toggle_go_with: {
         Args: { p_owner: string; p_tour_id: string }
         Returns: Json
+      }
+      tour_demand_summary: {
+        Args: { p_days?: number }
+        Returns: {
+          category_id: string
+          category_name: string
+          duration: string
+          format: string
+          month: number
+          price_max: number
+          requests: number
+        }[]
       }
       tour_is_visible: { Args: { _tour_id: string }; Returns: boolean }
       tour_like_state: { Args: { p_tour_id: string }; Returns: Json }
@@ -6009,10 +8700,19 @@ export type Database = {
           text: string
         }[]
       }
+      track_shop: {
+        Args: { p_item_id: string; p_kind: string }
+        Returns: undefined
+      }
       track_tour: {
         Args: { p_kind: string; p_tour_id: string }
         Returns: undefined
       }
+      trash_daily: { Args: Record<PropertyKey, never>; Returns: Json }
+      trash_files_claim: { Args: { p_limit?: number }; Returns: Json }
+      trash_files_done: { Args: { p_ids: number[] }; Returns: undefined }
+      trash_purge_now: { Args: { p_id: string }; Returns: undefined }
+      trash_restore: { Args: { p_id: string }; Returns: Json }
       trip_link_join: { Args: { p_code: string }; Returns: Json }
       tutorial_text: {
         Args: { _data: Json; _key: string; _max: number }
@@ -6028,8 +8728,8 @@ export type Database = {
         Args: { _exclude?: string; _title: string }
         Returns: string
       }
-      unlink_telegram: { Args: never; Returns: undefined }
-      unlink_whatsapp: { Args: never; Returns: undefined }
+      unlink_telegram: { Args: Record<PropertyKey, never>; Returns: undefined }
+      unlink_whatsapp: { Args: Record<PropertyKey, never>; Returns: undefined }
       update_contest_entry: {
         Args: {
           p_entry_id: string
@@ -6053,6 +8753,10 @@ export type Database = {
         Args: { rating: number; review_id: string; text: string }
         Returns: undefined
       }
+      update_shop_review: {
+        Args: { p_id: string; p_rating: number; p_text?: string }
+        Returns: undefined
+      }
       upsert_organizer_translation: {
         Args: { p_description: string; p_lang: string }
         Returns: string
@@ -6063,6 +8767,7 @@ export type Database = {
       }
       username_available: { Args: { _username: string }; Returns: boolean }
       username_normalize: { Args: { _username: string }; Returns: string }
+      wa_digits: { Args: { p: string }; Returns: string }
       want_to_join: {
         Args: { p_owner: string; p_ref_id: string; p_src: string }
         Returns: Json

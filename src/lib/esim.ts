@@ -244,7 +244,8 @@ export function useEsimPackages(code: string | undefined) {
     queryKey: ["esim", "packages", code],
     enabled: !!code,
     staleTime: 5 * 60_000,
-    queryFn: () => rpc<EsimPackage[]>("esim_packages_for", { p_code: code }),
+    // Not asked without a code (`enabled`).
+    queryFn: () => rpc<EsimPackage[]>("esim_packages_for", { p_code: code ?? null }),
   });
 }
 

@@ -1,0 +1,9 @@
+{
+  "name": "tourricon-gen-types",
+  "private": true,
+  "description": "The generator of src/integrations/supabase/types.ts (scripts/gen-types.sh). Its own package, like e2e/: the site's install does not need it.",
+  "type": "module",
+  "dependencies": {
+    "@supabase/postgres-meta": "1.1.0"
+  }
+}

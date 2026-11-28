@@ -13,7 +13,7 @@ import { kickNotifications } from "@/lib/booking";
 import { errorText } from "@/lib/errors";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { untypedSupabase } from "@/lib/tours";
-import { rpc } from "@/lib/rpc";
+import { rpc, type RpcCall } from "@/lib/rpc";
 
 /*
  * Friends, the traveller profile, «Хочу поехать», group trips, the feed and
@@ -26,9 +26,9 @@ import { rpc } from "@/lib/rpc";
  */
 
 /** A read that hides the feature instead of failing (no function yet, network, a blocked account). */
-const soft = async <T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> => {
+const soft = async <T>(...call: RpcCall): Promise<T | null> => {
   try {
-    return await rpc<T>(fn, args);
+    return await rpc<T>(...call);
   } catch {
     return null;
   }
