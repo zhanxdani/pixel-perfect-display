@@ -259,7 +259,8 @@ export function useContestEntries(
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       rpc<ContestEntriesPage>("get_contest_entries", {
-        p_contest_id: contestId,
+        // Not asked without a contest (`enabled`).
+        p_contest_id: contestId ?? null,
         p_sort: sort,
         p_seed: seed,
         p_limit: PAGE_SIZE,

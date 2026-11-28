@@ -66,3 +66,11 @@ jobs:
       - run: scripts/sql-tests.sh
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      # src/integrations/supabase/types.ts is what the migrations give (health
+      # audit HA-0009): a migration without the types generated again fails here.
+      - name: Types match the migrations
+        run: |
+          npm ci --prefix scripts/gen-types
+          scripts/gen-types.sh --check
+        env:
+          PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
