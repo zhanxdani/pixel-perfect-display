@@ -28,6 +28,7 @@ import { cn, nameInitials } from "@/lib/utils";
 import { miniAppHaptic } from "@/lib/tma";
 import { useChatUnread } from "@/lib/bookingChat";
 import { useFriendUnread } from "@/lib/friendChat";
+import { useTeamUnread } from "@/lib/teamChat";
 
 /*
  * The bottom tab bar (docs/app-shell.md): signed-in people, below 1024px, on
@@ -93,7 +94,10 @@ function TabBar() {
     (mode === "tourist" ? (social?.invites ?? 0) + (chats?.tourist ?? 0) : 0);
   // Friend requests and unread messages from friends (docs/friend-chat.md) on «Профиль».
   const friendMessages = useFriendUnread(mode === "tourist" && !!social).data?.total ?? 0;
-  const friendRequests = mode === "tourist" ? (social?.requests ?? 0) + friendMessages : 0;
+  // The chat with the team (docs/team-chat.md) in both modes: «Сообщения» are in «Профиль».
+  const teamMessages = useTeamUnread(narrow).data?.unread ?? 0;
+  const friendRequests =
+    (mode === "tourist" ? (social?.requests ?? 0) + friendMessages : 0) + teamMessages;
   const navRef = useRef<HTMLElement>(null);
   // The tab under the finger (a press look); the mode is switched in «Профиль» (ProfileHub).
   const [pressed, setPressed] = useState<string | null>(null);

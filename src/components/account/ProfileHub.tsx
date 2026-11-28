@@ -38,7 +38,7 @@ import { useShopOpen } from "@/lib/shop";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
-import { useFriendUnread } from "@/lib/friendChat";
+import { useMessagesUnread } from "@/lib/teamChat";
 
 /*
  * «Профиль» on a phone (docs/app-shell.md, «Профиль на телефоне»): the person,
@@ -57,8 +57,8 @@ export function ProfileHub({ className }: { className?: string }) {
   const isOrganizer = !!profile?.organizer_id;
   const { switchTo, pending } = useSwitchMode();
   const social = useSocialCounts().data;
-  // Messages between friends (docs/friend-chat.md).
-  const messages = useFriendUnread(!!social).data?.total ?? 0;
+  // Messages between friends (docs/friend-chat.md) and from the team (docs/team-chat.md).
+  const messages = useMessagesUnread(!!social);
 
   // The traveller's numbers.
   const bookings = useMyBookings().data ?? [];
@@ -217,11 +217,9 @@ export function ProfileHub({ className }: { className?: string }) {
               {nav.friends}
             </Row>
           ) : null}
-          {social ? (
-            <Row to={accountPath(lang, "messages")} icon={MessagesSquare} count={messages}>
-              {nav.messages}
-            </Row>
-          ) : null}
+          <Row to={accountPath(lang, "messages")} icon={MessagesSquare} count={messages}>
+            {nav.messages}
+          </Row>
           <Row to={accountPath(lang, "contests")} icon={Trophy}>
             {nav.contests}
           </Row>
@@ -235,6 +233,10 @@ export function ProfileHub({ className }: { className?: string }) {
           </Row>
           <Row to="/organizer/profile" icon={Building2}>
             {t.organizerProfile}
+          </Row>
+          {/* The chat with the team (docs/team-chat.md) and friends, in the organizer's cabinet. */}
+          <Row to="/organizer/messages" icon={MessagesSquare} count={messages}>
+            {nav.messages}
           </Row>
           {organizer?.slug ? (
             <Row to="/organizers/$slug" params={{ slug: organizer.slug }} icon={ExternalLink}>

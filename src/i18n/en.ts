@@ -616,6 +616,15 @@ export const en: Dict = {
       back: "All conversations",
       choose: "Choose a conversation on the left.",
       unread: "Unread: {n}",
+      team: {
+        name: "Tourricon team",
+        badge: "Official",
+        rowHint: "A question, a complaint or an idea — write to us",
+        line: "The official chat with the Tourricon team. We never ask for passwords, SMS codes or payment in a chat.",
+        empty: "Write to us: we answer here, and in Telegram if it is connected.",
+        placeholder: "A message to the team…",
+      },
+      friendsEmpty: "No chats with friends yet. Write to a friend from “Friends” or their profile.",
       errors: {
         notFriends: "You can only write to friends.",
         invalidText: "A message is 1 to 2000 characters.",
@@ -3278,6 +3287,7 @@ export const en: Dict = {
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",
+      "your chat with the Tourricon team in “Messages” — whole, with the team's answers;",
       "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
       "the documents attached to the “Become a seller” form: the files are deleted within a day;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",

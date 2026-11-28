@@ -33,6 +33,7 @@ import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
 import { useStaffShopCounts } from "@/lib/shop";
+import { useStaffTeamUnread } from "@/lib/teamChat";
 import {
   canOpen,
   isAdminProfile,
@@ -118,12 +119,15 @@ function AdminLayout() {
   const esimWaiting = useAdminEsimWaiting(admin).data;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data;
   const shop = useStaffShopCounts(true).data;
+  // Chats with the team waiting for an answer (docs/team-chat.md).
+  const teamWaiting = useStaffTeamUnread().data;
   const counts: Partial<Record<string, number>> = {
     "/admin/moderation": (admin ? stats?.pending_tours : queue?.pending_tours) ?? 0,
     "/admin/reviews": (admin ? stats?.reports_new : queue?.reports_new) ?? 0,
     "/admin/contests": contestsWaiting ?? 0,
     "/admin/esim": esimWaiting ?? 0,
     "/admin/partner-requests": partnerRequestsNew ?? 0,
+    "/admin/chat": teamWaiting ?? 0,
     // Travellers' requests, sellers' applications, things for moderation and reports on reviews.
     "/admin/shop": shop ? shop.requests + shop.applications + shop.items + (shop.reports ?? 0) : 0,
   };
