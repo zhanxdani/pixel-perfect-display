@@ -23,7 +23,8 @@ import {
  * The chat of a booking (docs/booking-chat.md): a panel on the right (full
  * screen on a phone) over «Мои заявки» or the organizer's «Заявки». The
  * messages are read again every 5 seconds while it is open and marked read;
- * the thread itself is the shared ChatThread. A closed booking: read only.
+ * the thread itself is the shared ChatThread. A closed booking, or one side
+ * having blocked the other: read only.
  */
 
 export type ChatBooking = { id: string; tour_title: string; desired_date: string };
@@ -114,7 +115,7 @@ function Conversation({ bookingId, chat }: { bookingId: string; chat: Chat }) {
         send: t.send,
         hint: t.hint,
         read: t.read,
-        closed: t.closed,
+        closed: chat.blocked ? t.userBlocked : t.closed,
       }}
     />
   );

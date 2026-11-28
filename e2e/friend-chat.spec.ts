@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, open, runNotify, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, rpcAs, runNotify, signIn, signOut, sql } from "./support/helpers";
 
 // Messages between friends (docs/friend-chat.md): Дана writes to her friend
 // Нурлан from his profile; he gets one Telegram message for the burst, sees
@@ -97,7 +97,10 @@ test("Дана writes from Нурлан's profile; one Telegram message for the 
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Вы: Я нашла конный тур на три дня");
 
-  await runNotify();
+  // No one runs the mailer here: the site starts it after a message (health audit HA-0026).
+  await expect
+    .poll(async () => (await fromFriend(NURLAN.chat)).length, { timeout: 20_000 })
+    .toBe(1);
   const sent = await fromFriend(NURLAN.chat);
   expect(sent).toHaveLength(1);
   expect(sent[0]!.text).toContain("Сообщение от Дана");
@@ -183,6 +186,23 @@ test("Дана sees the answer and «Прочитано»; the page on a phone a
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
   await expect(page.getByTestId("chat-seen")).toHaveText("Read");
   await signOut(page);
+});
+
+test("an account blocked by the team reads neither the list of chats nor the counters", async () => {
+  // Health audit HA-0032: the session of a blocked account is still alive.
+  const lists = ["my_friend_chats", "my_friend_unread", "my_chat_unread"];
+  for (const fn of lists) expect((await rpcAs(NURLAN.email, fn, {})).status).toBe(200);
+  sql(`update public.profiles set status = 'blocked' where id = '${NURLAN.id}'`);
+  try {
+    for (const fn of lists) {
+      const answer = await rpcAs(NURLAN.email, fn, {});
+      expect(answer.status, fn).toBeGreaterThanOrEqual(400);
+      expect(JSON.stringify(answer.body), fn).toContain("account_blocked");
+      expect(JSON.stringify(answer.body), fn).not.toContain("Супер, вечером обсудим");
+    }
+  } finally {
+    sql(`update public.profiles set status = 'active' where id = '${NURLAN.id}'`);
+  }
 });
 
 test("no longer friends: read only; a stranger and a block have nothing to open", async ({

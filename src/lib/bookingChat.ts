@@ -8,6 +8,7 @@ import { chatSafetyKey } from "@/lib/chatReports";
 import { chatSafetyError, sentOrBlocked } from "@/lib/chatSafety";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
+import { kickChatNotifications } from "@/lib/telegram";
 
 /*
  * The chat of a booking (docs/booking-chat.md): the traveller and the
@@ -20,8 +21,13 @@ export type ChatMessage = { id: string; mine: boolean; body: string; created_at:
 
 export type BookingChat = {
   role: "tourist" | "organizer";
-  /** Writing is allowed: a new or accepted booking, or 30 days after the trip. */
+  /**
+   * Writing is allowed: a new or accepted booking, or 30 days after the trip,
+   * and neither side has blocked the other.
+   */
   open: boolean;
+  /** One of the two has blocked the other: read only (a database before that rule: absent). */
+  blocked?: boolean;
   other: { name: string | null; avatar: string | null };
   /** When the other side last read the chat. */
   other_read_at: string | null;
@@ -88,9 +94,16 @@ export function useSendBookingMessage(bookingId: string) {
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.chat(uid, bookingId) });
+      // The other side's Telegram message waits in the queue: start the mailer.
+      kickChatNotifications();
     },
-    // A refused message may have started a pause (docs/chat-safety.md, шаг 3).
-    onError: () => void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) }),
+    // A refused message may have started a pause (docs/chat-safety.md, шаг 3)
+    // and a signal to the team; a block may have closed the chat.
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) });
+      void qc.invalidateQueries({ queryKey: keys.chat(uid, bookingId) });
+      kickChatNotifications();
+    },
   });
 }
 
@@ -119,6 +132,8 @@ export function chatErrorMessage(error: unknown, lang: SiteLang): string {
   if (safety) return safety;
   const t = dictionary(lang).booking.chat.errors;
   switch (errorCode(error)) {
+    case "chat_user_blocked":
+      return t.userBlocked;
     case "chat_closed":
       return t.closed;
     case "chat_invalid_text":

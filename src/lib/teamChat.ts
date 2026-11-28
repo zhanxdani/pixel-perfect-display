@@ -6,6 +6,7 @@ import { errorCode } from "@/lib/errors";
 import { useFriendUnread } from "@/lib/friendChat";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
+import { kickChatNotifications } from "@/lib/telegram";
 import type { ThreadMessage } from "@/components/chat/ChatThread";
 
 /*
@@ -110,6 +111,8 @@ export function useSendTeamMessage() {
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
+      // The team's Telegram messages wait in the queue: start the mailer.
+      kickChatNotifications();
     },
   });
 }
@@ -198,6 +201,8 @@ export function useStaffSendTeamMessage(user: string) {
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.staff });
+      // The person's Telegram message waits in the queue: start the mailer.
+      kickChatNotifications();
     },
   });
 }

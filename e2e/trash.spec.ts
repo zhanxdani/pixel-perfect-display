@@ -146,7 +146,8 @@ test("a shop deletes a thing: it waits in «Удалённые» with its photo"
 });
 
 test("«Корзина»: the team sees all; a moderator restores, an admin wipes out", async ({ page }) => {
-  // A tour the team deleted (no person: the organizer cannot restore it).
+  // A tour deleted by nobody known, as the tours deleted before the trash are
+  // (the organizer cannot restore it).
   sql(`update public.tours set deleted_at = now() where id = '${TOUR2}'`);
 
   await signIn(page, MOD.email);
@@ -166,13 +167,19 @@ test("«Корзина»: the team sees all; a moderator restores, an admin wipe
   );
   await signOut(page);
 
-  // The organizer sees the tour the team deleted, without «Восстановить».
+  // The organizer sees it without «Восстановить» — and is not told that the
+  // team deleted it (health audit HA-0040).
   await signIn(page, ORG_USER.email);
   await open(page, "/organizer/tours");
-  await expect(entry(page, "Старый тур")).toContainText("Удалила команда Tourricon");
+  await expect(entry(page, "Старый тур")).toContainText("Чтобы вернуть, напишите нам");
+  await expect(entry(page, "Старый тур")).not.toContainText("команда Tourricon");
   await expect(entry(page, "Старый тур").getByRole("button", { name: "Восстановить" })).toHaveCount(
     0,
   );
+  // One the team did delete says so.
+  sql(`update public.trash set deleted_by = '${MOD.id}' where entity_id = '${TOUR2}'`);
+  await open(page, "/organizer/tours");
+  await expect(entry(page, "Старый тур")).toContainText("Удалила команда Tourricon");
   await signOut(page);
 
   await signIn(page, ADMIN.email);

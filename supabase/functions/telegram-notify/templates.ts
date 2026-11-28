@@ -71,6 +71,8 @@ export type TelegramJob = {
     title?: string;
     purge_after?: string;
     by_owner?: boolean;
+    /** Who deleted it: the author, the team, or nobody known (a tour deleted before the trash). */
+    by?: "owner" | "staff" | "unknown";
   };
 };
 
@@ -147,6 +149,7 @@ export const T = {
       `🗑 <b>Удалённый тур скоро сотрётся насовсем</b>\nТур «${tour}» сотрётся вместе с фото ${date}.`,
     purgeOwn: "Если удалили по ошибке, верните его: «Мои туры» → «Удалённые».",
     purgeStaff: "Тур удалила команда Tourricon. Если это ошибка, напишите нам.",
+    purgeUnknown: "Если тур нужен, напишите нам: вернём.",
     openDeleted: "Открыть «Удалённые»",
     writeUs: "Написать нам",
     bookNow: "Записаться",
@@ -215,6 +218,7 @@ export const T = {
     purgeOwn:
       "If you deleted it by mistake, restore it: “Мои туры” → “Удалённые” (the cabinet is in Russian).",
     purgeStaff: "The Tourricon team deleted this tour. If it is a mistake, write to us.",
+    purgeUnknown: "If you need the tour, write to us and we will bring it back.",
     openDeleted: "Open deleted tours",
     writeUs: "Write to us",
     bookNow: "Book",
@@ -282,6 +286,7 @@ export const T = {
       `🗑 <b>Өчүрүлгөн тур жакында биротоло жок болот</b>\n«${tour}» туру сүрөттөрү менен ${date} биротоло өчүрүлөт.`,
     purgeOwn: "Жаңылыштык менен өчүрсөңүз, кайтарыңыз: «Мои туры» → «Удалённые».",
     purgeStaff: "Бул турду Tourricon командасы өчүргөн. Ката болсо, бизге жазыңыз.",
+    purgeUnknown: "Тур керек болсо, бизге жазыңыз: кайтарабыз.",
     openDeleted: "Өчүрүлгөндөрдү ачуу",
     writeUs: "Бизге жазуу",
     bookNow: "Жазылуу",
@@ -370,9 +375,10 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
   if (job.kind === "tour_purge_soon") {
     const date = formatDate(d.purge_after?.slice(0, 10), lang);
     return {
-      text: [t.tour_purge_soon(e(d.title), e(date)), d.by_owner ? t.purgeOwn : t.purgeStaff].join(
-        "\n",
-      ),
+      text: [
+        t.tour_purge_soon(e(d.title), e(date)),
+        d.by_owner ? t.purgeOwn : d.by === "unknown" ? t.purgeUnknown : t.purgeStaff,
+      ].join("\n"),
       reply_markup: {
         inline_keyboard: [
           [

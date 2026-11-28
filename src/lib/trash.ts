@@ -26,6 +26,13 @@ export type TrashEntry = {
   purge_after: string;
   /** Deleted by the organizer or the shop themselves: they may restore it. */
   by_owner: boolean;
+  /**
+   * Who deleted it: the author, the team, or nobody known (a tour deleted
+   * before the trash). A database before that field: absent.
+   */
+  by?: "owner" | "staff" | "unknown";
+  /** A tour deleted while it had open requests (before that was refused): how many. */
+  open_bookings?: number;
   /** A tour with travellers' requests: never wiped out. */
   kept: boolean;
   /** For the staff: the owner's @nickname, who deleted it, the organizer or the shop. */

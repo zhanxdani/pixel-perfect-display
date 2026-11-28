@@ -10,8 +10,6 @@
 
 begin;
 
-\ir ../migrations/20261127160000_cc_trash.sql
-\ir ../migrations/20261127160000_cc_trash.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -48,7 +46,7 @@ end $$;
 -- …05 a traveller, …06 another organizer.
 create function pg_temp.u(_n integer) returns uuid language sql immutable as $$
   select ('7a000000-0000-4000-8000-' || lpad(_n::text, 12, '0'))::uuid $$;
--- Tours: …11 no requests (deleted by its organizer), …12 with a request, …13
+-- Tours: …11 no requests (deleted by its organizer), …12 with a closed request, …13
 -- deleted by an admin, …14 another organizer's, …15 not deleted.
 create function pg_temp.t(_n integer) returns uuid language sql immutable as $$
   select ('7a100000-0000-4000-8000-' || lpad(_n::text, 12, '0'))::uuid $$;
@@ -90,7 +88,7 @@ insert into public.tour_media (tour_id, url, is_cover, sort_order) values
   (pg_temp.t(11), '/demo/kyrgyzstan.jpg', false, 2),
   (pg_temp.t(15), pg_temp.media(3, 'shared.jpg'), true, 0);
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status, status_changed_at)
-values (gen_random_uuid(), pg_temp.t(12), pg_temp.u(5), 'Айжан', '+996555000005', current_date + 10, 'new', now());
+values (gen_random_uuid(), pg_temp.t(12), pg_temp.u(5), 'Айжан', '+996555000005', current_date + 10, 'cancelled', now());
 insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message) values
   (pg_temp.u(3), 870003, 870003, true),
   (pg_temp.u(4), 870004, 870004, true);

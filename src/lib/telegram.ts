@@ -235,5 +235,24 @@ export function kickTelegramNotifications() {
   void supabase.functions.invoke("telegram-notify", { body: {} }).catch(() => {});
 }
 
+let chatKickAgain: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * The same after a chat message, a report on a chat or a moderator's decision
+ * (docs/telegram.md): these wait in the chat queue. The worker runs at most
+ * once in 10 seconds for all visitors (telegram_notifications_ping), so a
+ * start refused because somebody else's just ran is asked once more 12
+ * seconds after the last action.
+ */
+export function kickChatNotifications() {
+  kickTelegramNotifications();
+  if (typeof window === "undefined") return;
+  if (chatKickAgain) clearTimeout(chatKickAgain);
+  chatKickAgain = setTimeout(() => {
+    chatKickAgain = null;
+    kickTelegramNotifications();
+  }, 12_000);
+}
+
 /** The intent kept while the browser is away at Telegram, like the Google one. */
 export const telegramLang = (value: unknown): SiteLang => (isSiteLang(value) ? value : "ru");

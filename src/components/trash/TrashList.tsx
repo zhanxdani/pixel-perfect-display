@@ -118,7 +118,9 @@ export function TrashList({
                         ? t.byOwner
                         : e.deleted_by
                           ? t.deletedBy.replace("{name}", e.deleted_by)
-                          : null
+                          : e.by === "unknown"
+                            ? t.byUnknown
+                            : null
                       : null,
                   ]
                     .filter(Boolean)
@@ -138,7 +140,22 @@ export function TrashList({
                   {e.kept ? t.kept : t.purgeOn.replace("{date}", day(e.purge_after))}
                 </p>
                 {!mayRestore ? (
-                  <p className="mt-1 text-[13px] text-muted-foreground">{t.notYours}</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    {e.by === "unknown" ? t.notYoursUnknown : t.notYours}
+                  </p>
+                ) : null}
+                {e.open_bookings ? (
+                  <p
+                    data-testid="trash-open-bookings"
+                    className="mt-1 text-[13px] font-medium text-destructive"
+                  >
+                    {(staff
+                      ? t.openBookingsStaff
+                      : mayRestore
+                        ? t.openBookingsOwn
+                        : t.openBookingsAsk
+                    ).replace("{n}", String(e.open_bookings))}
+                  </p>
                 ) : null}
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">

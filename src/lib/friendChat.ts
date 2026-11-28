@@ -7,6 +7,7 @@ import { chatSafetyKey } from "@/lib/chatReports";
 import { chatSafetyError, sentOrBlocked } from "@/lib/chatSafety";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
+import { kickChatNotifications } from "@/lib/telegram";
 import type { ThreadMessage } from "@/components/chat/ChatThread";
 import type { Person } from "@/lib/social";
 
@@ -99,9 +100,15 @@ export function useSendFriendMessage(username: string) {
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
+      // The friend's Telegram message waits in the queue: start the mailer.
+      kickChatNotifications();
     },
-    // A refused message may have started a pause (docs/chat-safety.md, шаг 3).
-    onError: () => void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) }),
+    // A refused message may have started a pause (docs/chat-safety.md, шаг 3)
+    // and a signal to the team.
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) });
+      kickChatNotifications();
+    },
   });
 }
 
