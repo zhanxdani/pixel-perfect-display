@@ -405,7 +405,14 @@ test.describe("desktop 1440", () => {
     await expect(dialog.getByLabel("Адрес страницы")).toHaveCount(0);
     await dialog.getByLabel("Категория *").selectOption({ label: "Спальники и коврики" });
     await dialog.getByLabel("Название *").fill("Спальник −10°");
-    await dialog.getByLabel("Прокат: сом за день").fill("300");
+    // «Перевал» is a rental: a new thing starts as rent, without a sale price.
+    await expect(
+      dialog
+        .getByRole("radiogroup", { name: "Как предлагаете" })
+        .getByRole("radio", { name: "Прокат", exact: true }),
+    ).toBeChecked();
+    await expect(dialog.getByLabel("Цена продажи, сом")).toHaveCount(0);
+    await dialog.getByLabel("Цена за день, сом").fill("300");
     await dialog.getByLabel("Залог, сом").fill("5000");
     // A thing is not sent without a photo.
     await dialog.getByTestId("shop-item-send").click();
@@ -539,7 +546,7 @@ test.describe("desktop 1440", () => {
     await expect(dialog).toContainText(
       "Цена, залог, срок, размеры и наличие меняются сразу. Название, описание, фото, категория и слова — после проверки модератором.",
     );
-    await dialog.getByLabel("Прокат: сом за день").fill("350");
+    await dialog.getByLabel("Цена за день, сом").fill("350");
     await dialog.getByLabel("Название *").fill("Самый лучший спальник −10°");
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(
@@ -793,12 +800,11 @@ test.describe("phone 390", () => {
     await open(page, "/shop/sell");
     await expect(page.locator("#seller-form form")).toBeVisible();
     expect(await noScroll()).toBe(true);
-    // A traveller has no shop: the profile offers to become a seller.
+    // A traveller has no shop and is not offered one in the profile: that is
+    // business (the organizer's side) and /shop («Есть прокат или магазин?»).
     await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveAttribute(
-      "href",
-      "/shop/sell",
-    );
+    await expect(page.getByRole("link", { name: "Снаряжение" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
     // An application that waits has its own row instead.
     sql(`insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about)

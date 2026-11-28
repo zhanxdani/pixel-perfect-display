@@ -457,7 +457,11 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await page.getByRole("button", { name: "Добавить товар" }).click();
   await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
   await expect(dialog.getByText("Выберите магазин")).toBeVisible();
-  await expect(dialog.getByText("Укажите цену проката за день или цену покупки")).toBeVisible();
+  // No shop yet: «Прокат и продажа», each price is asked for under its own field.
+  const offer = dialog.getByRole("radiogroup", { name: "Как предлагаете" });
+  await expect(offer.getByRole("radio", { name: "Прокат и продажа" })).toBeChecked();
+  await expect(dialog.getByText("Укажите цену за день")).toBeVisible();
+  await expect(dialog.getByText("Укажите цену продажи")).toBeVisible();
   await dialog.getByLabel("Магазин *").selectOption({ label: "Ала-Тоо Прокат" });
   await dialog.getByLabel("Категория *").selectOption({ label: "Палатки" });
   await dialog.getByLabel("Название *").fill("Палатка двухместная");
@@ -469,7 +473,11 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   });
   // The photo goes to the staff member's own folder of shop-media.
   await expect(dialog.locator(`img[src*='/shop-media/${ADMIN.id}/']`)).toBeVisible();
-  await dialog.getByLabel("Прокат: сом за день").fill("800");
+  // Rent only: the sale price leaves the form and its error with it.
+  await offer.getByRole("radio", { name: "Прокат", exact: true }).click();
+  await expect(dialog.getByLabel("Цена продажи, сом")).toHaveCount(0);
+  await expect(dialog.getByText("Укажите цену продажи")).toHaveCount(0);
+  await dialog.getByLabel("Цена за день, сом").fill("800");
   await dialog.getByLabel("Слова для «Что взять»").fill("палатка, tent");
   await dialog.getByRole("button", { name: "Рюкзак" }).click();
   await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
@@ -481,6 +489,23 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
     sql(`select slug || ':' || array_to_string(match_words, ',') || ':' || array_to_string(pack_items, ',')
          from public.shop_items where title_ru = 'Палатка двухместная'`),
   ).toBe("two-person-tent:палатка,tent:backpack");
+
+  // Opened again it is rent; switched to sale, the rent price is gone on saving.
+  await itemRow.getByRole("button", { name: "Изменить" }).click();
+  await expect(
+    dialog
+      .getByRole("radiogroup", { name: "Как предлагаете" })
+      .getByRole("radio", { name: "Прокат", exact: true }),
+  ).toBeChecked();
+  await dialog.getByRole("radio", { name: "Продажа", exact: true }).click();
+  await expect(dialog.getByLabel("Цена за день, сом")).toHaveCount(0);
+  await dialog.getByLabel("Цена продажи, сом").fill("5000");
+  await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.getByText("Сохранено")).toBeVisible();
+  expect(
+    sql(`select (rent_price_day is null and rent_deposit is null and sale_price = 5000)::text
+         from public.shop_items where title_ru = 'Палатка двухместная'`),
+  ).toBe("true");
 
   // On the site: the list, the search, the shop's page, the sitemap.
   await open(page, "/shop?q=палатка");
@@ -535,6 +560,8 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
     page.getByTestId("admin-shop-category").filter({ hasText: "Велосипеды" }),
   ).toBeVisible();
   expect(sql(`select icon from public.shop_categories where slug = 'velosipedy'`)).toBe("bike");
+  // «Разное» stays the last.
+  await expect(page.getByTestId("admin-shop-category").last()).toContainText("Разное");
 });
 
 test("the traveller takes back a new request", async ({ page }) => {

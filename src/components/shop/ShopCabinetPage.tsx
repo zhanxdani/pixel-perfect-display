@@ -400,7 +400,7 @@ function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: 
       <ItemDialog
         value={editing}
         categories={categories(editing && editing !== "new" ? editing.category_id : undefined)}
-        cabinet={{ telegramReady: data.telegram_ready, onNeedTelegram }}
+        cabinet={{ kind: data.seller.kind, telegramReady: data.telegram_ready, onNeedTelegram }}
         onClose={() => setEditing(null)}
       />
       <DeleteDialog item={deleting} onClose={() => setDeleting(null)} />

@@ -702,6 +702,75 @@ function CategoryForm({
   );
 }
 
+/**
+ * Three choices in one track (role «radiogroup»: the arrows move between
+ * them). The form's «Как предлагаете»: rent, sale or both.
+ */
+function OfferSwitch<K extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: K;
+  options: { key: K; label: string }[];
+  onChange: (key: K) => void;
+}) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (from: number, step: number) => {
+    const i = (from + step + options.length) % options.length;
+    onChange(options[i]!.key);
+    buttons.current[i]?.focus();
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id="si-offer-label" className="text-[14px] font-semibold text-foreground">
+        {label}
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="si-offer-label"
+        className="grid grid-cols-3 gap-1 rounded-[12px] bg-secondary p-1"
+      >
+        {options.map((o, i) => {
+          const on = o.key === value;
+          return (
+            <button
+              key={o.key}
+              ref={(el) => {
+                buttons.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              tabIndex={on ? 0 : -1}
+              onClick={() => onChange(o.key)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  move(i, 1);
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  move(i, -1);
+                }
+              }}
+              className={cn(
+                "min-h-10 rounded-[9px] px-2 py-1.5 text-[14px] font-semibold leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                on
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-card hover:text-foreground",
+              )}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- An item ---------------- */
 
 const EMPTY_ITEM: ShopItemPayload = {
@@ -737,6 +806,8 @@ const packLabel = (key: (typeof SHOP_PACK_KEYS)[number]) =>
  * category and words wait for them (docs/shop.md, «Режим магазина»).
  */
 export type ItemCabinet = {
+  /** The shop's kind: a new thing starts as rent, sale or both (docs/shop.md, «Цены товара»). */
+  kind?: ShopSellerKind | undefined;
   /** Requests reach the shop in Telegram: without it a thing is not sent. */
   telegramReady: boolean;
   /** The thing is saved as a draft; the shop connects Telegram, then sends it. */
@@ -778,7 +849,25 @@ export function ItemDialog({
   );
 }
 
-type ItemErrors = Partial<Record<"title" | "seller" | "category" | "price" | "photos", string>>;
+type ItemErrors = Partial<
+  Record<"title" | "seller" | "category" | "rent" | "sale" | "photos", string>
+>;
+
+/**
+ * «Как предлагаете» (docs/shop.md, «Цены товара»): only the prices of what the
+ * thing is offered for are in the form. A new thing starts from the shop's
+ * kind, a saved one from the prices it has; the prices of what is switched off
+ * are sent empty.
+ */
+type Offer = "rent" | "sale" | "both";
+const OFFER_OF_KIND: Record<ShopSellerKind, Offer> = { rental: "rent", shop: "sale", both: "both" };
+const offerOfKind = (kind: ShopSellerKind | undefined): Offer =>
+  kind ? OFFER_OF_KIND[kind] : "both";
+const offerOfPrices = (p: ShopItemPayload): Offer | null => {
+  const rent = !!p.rent_price_day.trim();
+  const sale = !!p.sale_price.trim();
+  return rent && sale ? "both" : rent ? "rent" : sale ? "sale" : null;
+};
 
 /** The form's start: a shop goes on from the changes it has already sent. */
 function itemStart(item: ItemValue, cabinet: boolean): ShopItemPayload {
@@ -830,6 +919,15 @@ function ItemForm({
       ? itemStart(item, !!cabinet)
       : { ...EMPTY_ITEM, seller_id: defaultSeller ?? (sellers.length === 1 ? sellers[0]!.id : "") },
   );
+  const kindOf = (sellerId: string) =>
+    cabinet ? cabinet.kind : sellers.find((s) => s.id === sellerId)?.kind;
+  const [offer, setOffer] = useState<Offer>(
+    () => (item ? offerOfPrices(itemStart(item, !!cabinet)) : null) ?? offerOfKind(kindOf(form.seller_id)),
+  );
+  // A new thing follows the shop picked until the switch is touched.
+  const offerTouched = useRef(!!item);
+  const rentOn = offer !== "sale";
+  const saleOn = offer !== "rent";
   const [sizes, setSizes] = useState(item ? item.sizes.join(", ") : "");
   const [words, setWords] = useState(() =>
     (item ? itemStart(item, !!cabinet).match_words : []).join(", "),
@@ -896,6 +994,8 @@ function ItemForm({
     setFormError(null);
     const payload: ShopItemPayload = {
       ...form,
+      ...(rentOn ? {} : { rent_price_day: "", rent_deposit: "", rent_min_days: "1" }),
+      ...(saleOn ? {} : { sale_price: "" }),
       title_ru: form.title_ru.trim(),
       slug: form.slug.trim().toLowerCase(),
       sizes: list(sizes),
@@ -905,7 +1005,8 @@ function ItemForm({
     if (!cabinet && !payload.seller_id) next.seller = f.sellerRequired;
     if (!payload.category_id) next.category = f.categoryRequired;
     if (payload.title_ru.length < 2 || payload.title_ru.length > 120) next.title = f.titleRequired;
-    if (!payload.rent_price_day.trim() && !payload.sale_price.trim()) next.price = f.priceRequired;
+    if (rentOn && !payload.rent_price_day.trim()) next.rent = f.rentRequired;
+    if (saleOn && !payload.sale_price.trim()) next.sale = f.saleRequired;
     if (send && payload.photos.length === 0) next.photos = c.photoRequired;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -964,6 +1065,7 @@ function ItemForm({
   const number = (
     id: string,
     key: "rent_price_day" | "rent_deposit" | "rent_min_days" | "sale_price" | "quantity",
+    error?: "rent" | "sale",
   ) => (
     <input
       id={id}
@@ -972,8 +1074,9 @@ function ItemForm({
       maxLength={9}
       onChange={(e) => {
         set(key, e.target.value.replace(/[^\d]/g, ""));
-        clear("price");
+        if (error) clear(error);
       }}
+      aria-invalid={error ? !!errors[error] : undefined}
       className={input10}
     />
   );
@@ -1016,6 +1119,7 @@ function ItemForm({
               onChange={(e) => {
                 set("seller_id", e.target.value);
                 clear("seller");
+                if (!offerTouched.current) setOffer(offerOfKind(kindOf(e.target.value)));
               }}
               className={input10}
             >
@@ -1159,35 +1263,50 @@ function ItemForm({
         )}
       </div>
 
-      {item?.rent_price_saved != null ? (
+      <OfferSwitch
+        label={f.offer}
+        value={offer}
+        options={[
+          { key: "rent", label: f.offerRent },
+          { key: "sale", label: f.offerSale },
+          { key: "both", label: f.offerBoth },
+        ]}
+        onChange={(v) => {
+          offerTouched.current = true;
+          setOffer(v);
+          if (v === "sale") clear("rent");
+          if (v === "rent") clear("sale");
+        }}
+      />
+      {rentOn && item?.rent_price_saved != null ? (
         <p
-          className="rounded-[10px] bg-secondary px-3 py-2 text-[13px] text-muted-foreground"
+          className="-mt-1 rounded-[10px] bg-secondary px-3 py-2 text-[13px] text-muted-foreground"
           data-testid="rent-off-hint"
         >
           {f.rentOffHint}
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Field id="si-rent" label={f.rentPrice}>
-          {number("si-rent", "rent_price_day")}
-        </Field>
-        <Field id="si-deposit" label={f.rentDeposit}>
-          {number("si-deposit", "rent_deposit")}
-        </Field>
-        <Field id="si-min-days" label={f.rentMinDays}>
-          {number("si-min-days", "rent_min_days")}
-        </Field>
-        <Field id="si-sale" label={f.salePrice}>
-          {number("si-sale", "sale_price")}
-        </Field>
+      {/* Two to a row on a phone: the old four in a column were too long. */}
+      <div className="-mt-1 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {rentOn ? (
+          <>
+            <Field id="si-rent" label={f.rentPrice} error={errors.rent}>
+              {number("si-rent", "rent_price_day", "rent")}
+            </Field>
+            <Field id="si-deposit" label={f.rentDeposit}>
+              {number("si-deposit", "rent_deposit")}
+            </Field>
+            <Field id="si-min-days" label={f.rentMinDays}>
+              {number("si-min-days", "rent_min_days")}
+            </Field>
+          </>
+        ) : null}
+        {saleOn ? (
+          <Field id="si-sale" label={f.salePrice} error={errors.sale}>
+            {number("si-sale", "sale_price", "sale")}
+          </Field>
+        ) : null}
       </div>
-      {errors.price ? (
-        <p role="alert" className="-mt-2 text-[13px] text-destructive">
-          {errors.price}
-        </p>
-      ) : (
-        <p className="-mt-2 text-[13px] text-muted-foreground">{f.priceHint}</p>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
         <Field id="si-sizes" label={f.sizes} hint={f.sizesHint}>
