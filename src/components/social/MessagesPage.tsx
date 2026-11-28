@@ -288,7 +288,7 @@ function ChatRow({
             <span className="truncate text-[15px] font-semibold text-foreground">
               {nameOf(c.other)}
             </span>
-            <OrganizerBadge organizer={c.other.organizer} />
+            <OrganizerBadge organizer={c.other.organizer} compact />
           </span>
           <TimeAgo iso={c.last_at} className="shrink-0 text-[12px]" />
         </span>
@@ -349,7 +349,13 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
           </Link>
         ) : null}
         {other?.organizer ? (
-          <OrganizerBadge organizer={other.organizer} withName link className="max-w-[45%]" />
+          <OrganizerBadge
+            organizer={other.organizer}
+            withName
+            link
+            compact
+            className="max-w-[45%]"
+          />
         ) : null}
         {other && chat.data?.messages.some((m) => !m.mine) ? (
           <span className="ml-auto">

@@ -59,11 +59,14 @@ export function OrganizerBadge({
   organizer,
   withName = false,
   link = false,
+  compact = false,
   className,
 }: {
   organizer: Person["organizer"];
   withName?: boolean;
   link?: boolean;
+  /** On a phone only the briefcase (the word is for screen readers): the name comes first. */
+  compact?: boolean;
   className?: string;
 }) {
   const lang = useLang();
@@ -77,7 +80,7 @@ export function OrganizerBadge({
   const body = (
     <>
       <BriefcaseBusiness className="h-3 w-3 shrink-0" aria-hidden />
-      <span className="truncate">{label}</span>
+      <span className={cn("truncate", compact && "sr-only sm:not-sr-only")}>{label}</span>
     </>
   );
   return link ? (
