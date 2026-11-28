@@ -68,6 +68,7 @@ export type ShopJob = {
     title?: string;
     purge_after?: string;
     by_owner?: boolean;
+    by?: "owner" | "staff" | "unknown";
     /** shop_application_new: what the shop is, its city and the applicant's account. */
     kind?: "shop" | "rental" | "both";
     city?: string | null;
@@ -327,7 +328,9 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
         `Товар «${e(d.title)}» сотрётся вместе с фото ${e(date)}.`,
         d.by_owner
           ? "Если удалили по ошибке, верните его: «Мой магазин» → «Товары» → «Удалённые»."
-          : "Товар удалила команда Tourricon. Если это ошибка, напишите нам.",
+          : d.by === "unknown"
+            ? "Если товар нужен, напишите нам: вернём."
+            : "Товар удалила команда Tourricon. Если это ошибка, напишите нам.",
       ].join("\n"),
       reply_markup: {
         inline_keyboard: [[pageButton(job, "Мой магазин", `${base(job.site_url)}/shop-cabinet`)]],

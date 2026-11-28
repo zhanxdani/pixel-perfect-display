@@ -66,7 +66,9 @@ function NotificationItem({
   let template: string;
   if (n.kind === "trip_status") {
     template =
-      t.status[(n.data.status ?? "accepted") as keyof typeof t.status] ?? t.status.accepted;
+      n.data.status === "cancelled" && n.data.tour_deleted
+        ? t.status.cancelledTourDeleted
+        : (t.status[(n.data.status ?? "accepted") as keyof typeof t.status] ?? t.status.accepted);
   } else if (n.kind === "trip_member_left" && n.data.ask) {
     template = t.kinds.trip_member_ask;
   } else {

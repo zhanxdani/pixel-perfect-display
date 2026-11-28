@@ -867,6 +867,7 @@ export const en: Dict = {
         rejected: "The tour operator could not accept the trip “{tour}”",
         completed: "The trip “{tour}” took place — leave a review",
         cancelled: "The trip “{tour}” is cancelled",
+        cancelledTourDeleted: "The trip “{tour}” is cancelled: the tour was taken off the site",
         approved: "You are in the trip “{tour}”",
         dropped:
           "Your place on the trip “{tour}” is not confirmed: the addition was declined or cancelled",
@@ -1802,6 +1803,8 @@ export const en: Dict = {
       unsavedOriginal: "Save the main version first — the translation belongs to the saved tour.",
     },
     errors: {
+      tour_open_bookings:
+        "This tour has open requests. Answer the new ones and complete or cancel the confirmed ones first.",
       invalid_title: "The title must be from 3 to 120 characters.",
       invalid_short_description: "Short description — up to 300 characters.",
       invalid_description: "Description — up to 5000 characters.",
@@ -3267,7 +3270,8 @@ export const en: Dict = {
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",
-      "the marks of the automatic check of messages and the signals about you for the team;",
+      "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
+      "the documents attached to the “Become a seller” form: the files are deleted within a day;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
@@ -3276,6 +3280,7 @@ export const en: Dict = {
       "reviews may stay without your name and photo, so that the ratings of tours and shops remain honest; we delete them too on request;",
       "eSIM orders and payments — as long as accounting law requires (usually 5 years), then deleted or anonymized;",
       "support correspondence, the log of administrators' actions and reports, including the messages attached to a report about a conversation — 3 years;",
+      "your shop's items already in “Deleted” are wiped out with their photos when their time comes — within 14 days at most;",
       "database backups and technical logs — up to 30 days.",
     ],
     more: "More in the Privacy policy.",

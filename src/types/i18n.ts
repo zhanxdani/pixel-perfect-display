@@ -294,6 +294,7 @@ export type DbErrorCode =
   | "translation_day_text_too_long"
   | "admin_account_delete"
   | "organizer_open_bookings"
+  | "tour_open_bookings"
   | "seller_open_requests"
   | "tourist_open_bookings"
   | "shop_open_requests"

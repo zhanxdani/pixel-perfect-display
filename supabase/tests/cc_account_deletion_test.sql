@@ -272,4 +272,48 @@ select pg_temp.check(
     and has_function_privilege('authenticated', 'public.delete_own_account()', 'execute'),
   '4) guests cannot call it');
 
+-- ---------- 5) every table that points at an account has a decision ----------
+
+-- docs/account-deletion.md, «Новая таблица со ссылкой на аккаунт»: a table that
+-- references profiles or auth.users goes with the account, stays without the
+-- person, or blocks the deletion — and that is written in the document and on
+-- /delete-account. A new such table fails here until it is added to this list
+-- (health audit HA-0038).
+do $$
+declare
+  _known text[] := array[
+    'admin_audit_log', 'booking_chat_reads', 'booking_messages', 'booking_status_history', 'bookings',
+    'chat_filter_hits', 'chat_filter_terms', 'chat_reports', 'chat_restrictions', 'chat_signals',
+    'contest_comments', 'contest_emails', 'contest_entries', 'contest_news_tokens', 'contest_reports',
+    'contest_votes', 'contests', 'departure_waitlist', 'esim_orders', 'friend_chat_reads', 'friend_chats',
+    'friend_messages', 'friendships', 'group_trip_members', 'group_trips', 'home_hero_settings',
+    'organizer_profiles', 'partner_requests', 'profile_item_visibility', 'profile_privacy',
+    'profile_reports', 'profiles', 'review_reports', 'reviews', 'shop_items', 'shop_requests',
+    'shop_review_reports', 'shop_reviews', 'shop_seller_applications', 'shop_sellers', 'site_flags',
+    'site_hero_media', 'social_events', 'social_notifications', 'social_rate_log', 'telegram_accounts',
+    'telegram_auth_requests', 'telegram_chat_notifications', 'telegram_link_tokens',
+    'telegram_notifications', 'telegram_shop_notifications', 'telegram_social_notifications', 'tour_likes',
+    'tour_moderation_edits', 'trash', 'user_blocks', 'whatsapp_accounts', 'whatsapp_auth_codes',
+    'whatsapp_login_requests', 'wish_intents', 'wish_match_log'];
+  _new text;
+  _gone text;
+begin
+  select string_agg(x.t, ', ' order by x.t) into _new from (
+    select distinct c.conrelid::regclass::text as t from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+      and c.confrelid in ('public.profiles'::regclass, 'auth.users'::regclass)) x
+  where x.t <> all (_known);
+  select string_agg(k, ', ' order by k) into _gone from unnest(_known) k
+  where not exists (
+    select 1 from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+      and c.confrelid in ('public.profiles'::regclass, 'auth.users'::regclass)
+      and c.conrelid::regclass::text = k);
+  perform pg_temp.check(_new is null,
+    '5) every table that references an account is listed' || coalesce(' — decide and add: ' || _new, ''));
+  perform pg_temp.check(_gone is null,
+    '5) …and the list names no table that no longer does' || coalesce(' — remove: ' || _gone, ''));
+end
+$$;
+
 rollback;
