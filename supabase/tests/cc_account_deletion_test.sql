@@ -195,6 +195,9 @@ values ('friend', '00000000-0000-4000-8000-00000000fb03', '00000000-0000-4000-80
   'Нуриза (@nuriza_del)', 'Бакыт (@bakyt_del)', 'spam',
   '[{"from": "target", "body": "Тёплый, советую!", "created_at": "2026-11-27T10:00:00Z", "flags": []}]');
 insert into public.chat_restrictions (user_id, muted_until) values ('00000000-0000-4000-8000-00000000fb02', now() + interval '7 days');
+-- The filter noticed him (docs/chat-safety.md, шаг 3).
+insert into public.chat_filter_hits (user_id, kind, category) values ('00000000-0000-4000-8000-00000000fb02', 'banned', 'drugs');
+insert into public.chat_signals (user_id, kind, categories) values ('00000000-0000-4000-8000-00000000fb02', 'banned', '{drugs}');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.delete_own_account();
 select pg_temp.act_as_system();
@@ -209,6 +212,10 @@ select pg_temp.check(
    from public.chat_reports r where r.reporter_id = '00000000-0000-4000-8000-00000000fb03')
     and not exists (select 1 from public.chat_restrictions where user_id = '00000000-0000-4000-8000-00000000fb02'),
   '2) a report about the chat stays 3 years without the account, the ban on writing goes');
+select pg_temp.check(
+  not exists (select 1 from public.chat_filter_hits where user_id = '00000000-0000-4000-8000-00000000fb02')
+    and not exists (select 1 from public.chat_signals where user_id = '00000000-0000-4000-8000-00000000fb02'),
+  '2) the filter''s marks and signals about him go with the account');
 select pg_temp.check(
   (select r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null
      and r.status = 'done' and r.item_title = 'Спальник' and r.total > 0

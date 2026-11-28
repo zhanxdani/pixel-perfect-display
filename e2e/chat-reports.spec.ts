@@ -6,7 +6,8 @@ import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 // marked on the policy page; before it no one can report a chat. Once it is in
 // force: Дана reports Нурлан's chat with consent and is offered to block him;
 // three people in a week pause his sending; the administrator reads the
-// attached messages and stops him writing for 7 days; he sees until when.
+// attached messages on «Переписка» and stops him writing for 7 days; he sees
+// until when.
 
 const id = (n: number) => `e9a40000-0000-0000-0000-0000000000${String(n).padStart(2, "0")}`;
 const person = (n: number, name: string, username: string) => ({
@@ -142,7 +143,7 @@ test("the administrator reads the attached messages and stops him writing for 7 
   page,
 }) => {
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin/users");
+  await open(page, "/admin/chat");
   const reports = page.getByTestId("chat-reports");
   await expect(reports).toContainText("Жалобы на переписку · 3");
   const row = reports.getByTestId("chat-report-row").first();

@@ -4,6 +4,8 @@ import type { SiteLang } from "@/i18n";
 import { dictionary } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
+import { chatSafetyKey } from "@/lib/chatReports";
+import { chatSafetyError, sentOrBlocked } from "@/lib/chatSafety";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
 
@@ -77,13 +79,18 @@ export function useSendBookingMessage(bookingId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: string) =>
-      rpc<ChatMessage>("send_booking_message", { p_booking: bookingId, p_body: body }),
+      rpc<ChatMessage | { blocked: string }>("send_booking_message", {
+        p_booking: bookingId,
+        p_body: body,
+      }).then(sentOrBlocked),
     onSuccess: (message) => {
       qc.setQueryData<BookingChat>(keys.chat(uid, bookingId), (chat) =>
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.chat(uid, bookingId) });
     },
+    // A refused message may have started a pause (docs/chat-safety.md, шаг 3).
+    onError: () => void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) }),
   });
 }
 
@@ -108,6 +115,8 @@ export function useMarkChatRead(bookingId: string | null, chat: BookingChat | un
 
 /** The database's refusal in the page's language. */
 export function chatErrorMessage(error: unknown, lang: SiteLang): string {
+  const safety = chatSafetyError(error, lang);
+  if (safety) return safety;
   const t = dictionary(lang).booking.chat.errors;
   switch (errorCode(error)) {
     case "chat_closed":
@@ -118,8 +127,6 @@ export function chatErrorMessage(error: unknown, lang: SiteLang): string {
       return t.rateLimited;
     case "chat_not_found":
       return t.notFound;
-    case "chat_restricted":
-      return dictionary(lang).chatSafety.restrictedError;
     default:
       return t.generic;
   }

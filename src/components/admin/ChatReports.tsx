@@ -10,11 +10,11 @@ import {
 import { cn } from "@/lib/utils";
 
 /*
- * «Жалобы на переписку» on /admin/users (docs/chat-safety.md, шаг 2): for the
+ * «Жалобы на переписку» on /admin/chat (docs/chat-safety.md, шаг 2): for the
  * administrator and the moderator. Each report: the reason, who about whom,
  * the chat (a tour or «друзья»), the last 50 messages the database attached
  * with their risk flags, and the decision. A decision is about the person:
- * it closes every open report on them. No reports — no block.
+ * it closes every open report on them.
  */
 
 const REASONS: Record<StaffChatReport["reason"], string> = {
@@ -55,11 +55,17 @@ const dateTime = new Intl.DateTimeFormat("ru-RU", {
 export function ChatReports() {
   const reports = useStaffChatReports("new");
   const list = reports.data ?? [];
-  if (list.length === 0) return null;
+  if (reports.isPending) return null;
+  if (list.length === 0)
+    return (
+      <p className="rounded-[16px] border border-border bg-card p-5 text-[15px] text-muted-foreground">
+        Открытых жалоб на переписку нет.
+      </p>
+    );
   return (
     <section
       data-testid="chat-reports"
-      className="mb-6 rounded-[16px] border border-destructive/30 bg-card p-4 shadow-[var(--shadow-card)] md:p-5"
+      className="rounded-[16px] border border-destructive/30 bg-card p-4 shadow-[var(--shadow-card)] md:p-5"
     >
       <h2 className="flex items-center gap-2 text-[17px] font-bold text-foreground">
         <MessageSquareWarning className="h-5 w-5 text-destructive" />
@@ -81,27 +87,6 @@ export function ChatReports() {
 function ReportRow({ report: r }: { report: StaffChatReport }) {
   const resolve = useResolveChatReport();
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const [pending, setPending] = useState<ChatReportAction | null>(null);
-  const decide = (action: ChatReportAction) => {
-    if (action === "block" && pending !== "block") {
-      setPending("block");
-      return;
-    }
-    resolve.mutate(
-      { id: r.id, action, note: note.trim() || null },
-      {
-        onSuccess: () => toast.success("Решение сохранено"),
-        onError: (e) =>
-          toast.error(
-            String((e as Error).message ?? "").includes("moderator_target_forbidden")
-              ? "Решение об этом человеке принимает администратор"
-              : "Не получилось. Попробуйте ещё раз.",
-          ),
-        onSettled: () => setPending(null),
-      },
-    );
-  };
   return (
     <li className="flex flex-col gap-3 py-4" data-testid="chat-report-row">
       <div className="text-[15px]">
@@ -166,6 +151,45 @@ function ReportRow({ report: r }: { report: StaffChatReport }) {
         </ol>
       ) : null}
 
+      <Decision
+        pending={resolve.isPending ? (resolve.variables?.action ?? null) : null}
+        onDecide={(action, note) => resolve.mutateAsync({ id: r.id, action, note })}
+      />
+    </li>
+  );
+}
+
+/**
+ * The decision about a person, for a report and for a signal alike: a note
+ * (for a block — the reason) and five buttons; «Заблокировать» asks twice.
+ */
+export function Decision({
+  pending,
+  onDecide,
+}: {
+  pending: ChatReportAction | null;
+  onDecide: (action: ChatReportAction, note: string | null) => Promise<unknown>;
+}) {
+  const [note, setNote] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const decide = (action: ChatReportAction) => {
+    if (action === "block" && !confirm) {
+      setConfirm(true);
+      return;
+    }
+    onDecide(action, note.trim() || null).then(
+      () => toast.success("Решение сохранено"),
+      (e: unknown) =>
+        toast.error(
+          String((e as Error)?.message ?? "").includes("moderator_target_forbidden")
+            ? "Решение об этом человеке принимает администратор"
+            : "Не получилось. Попробуйте ещё раз.",
+        ),
+    );
+    setConfirm(false);
+  };
+  return (
+    <>
       <label className="flex flex-col gap-1 text-[14px] font-semibold text-foreground">
         Заметка (увидит команда; для блокировки — причина)
         <input
@@ -180,7 +204,7 @@ function ReportRow({ report: r }: { report: StaffChatReport }) {
           <button
             key={a.action}
             type="button"
-            disabled={resolve.isPending}
+            disabled={pending !== null}
             onClick={() => decide(a.action)}
             className={cn(
               "inline-flex h-10 items-center gap-2 rounded-[12px] border px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60",
@@ -189,13 +213,11 @@ function ReportRow({ report: r }: { report: StaffChatReport }) {
                 : "border-border bg-card text-foreground hover:bg-secondary",
             )}
           >
-            {resolve.isPending && resolve.variables?.action === a.action ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : null}
-            {a.action === "block" && pending === "block" ? "Точно заблокировать?" : a.label}
+            {pending === a.action ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {a.action === "block" && confirm ? "Точно заблокировать?" : a.label}
           </button>
         ))}
       </div>
-    </li>
+    </>
   );
 }

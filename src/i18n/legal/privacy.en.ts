@@ -50,7 +50,9 @@ We do not collect data about race, religion, health or other special categories.
 • To understand how the site is used and improve it — our legitimate interest; the analytics are described in section 7 and use no cookies.
 • To answer your requests — performance of the contract and legitimate interest.
 
-Messages are seen only by the people in the conversation; Tourricon staff do not read them. We pass them to public authorities only on their lawful request.`,
+Messages are seen only by the people in the conversation; Tourricon staff do not read them. We pass them to public authorities only on their lawful request.
+
+A message with words from the list of forbidden things (for example, names of drugs) is neither sent nor stored. Staff see only the fact of such attempts, their category and number, without any text; the same when one text went to many people or several people blocked someone.`,
     upcoming: `One exception is a report. If a participant reports a conversation, a moderator sees the last 50 messages of that conversation, attached to the report with the reporter's consent, and decides whether to warn the other person, temporarily stop them from writing or block the account.`,
   },
   {
@@ -104,6 +106,7 @@ Third-party services embedded in pages (for example maps or videos) may set thei
 • Contest entries — until the contest ends and the results are published; approved entries stay in the gallery until you delete them or the account; the licence for already published promotional materials is described in the Terms.
 • Administrator log and reports — 3 years from the record.
 • Messages — while the accounts of the participants exist. When an account is deleted, its conversations with friends are deleted whole, and a booking's chat when the traveller deletes the account or the booking is deleted.
+• Marks of the automatic check of messages (without text) — 30 days; signals for the team — a year after the decision on them; when the account is deleted — at once.
 • Emails and support correspondence — 3 years.
 • Technical logs of hosting and the delivery network — up to 30 days.
 • Database backups — up to 30 days, after which deleted data disappears from them too.`,
