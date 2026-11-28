@@ -803,9 +803,10 @@ test.describe("phone 390", () => {
     // A traveller has no shop and is not offered one in the profile: that is
     // business (the organizer's side) and /shop («Есть прокат или магазин?»).
     await open(page, "/account");
-    await expect(page.getByRole("link", { name: "Снаряжение" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
+    const hub = page.getByTestId("profile-hub");
+    await expect(hub.getByRole("link", { name: "Снаряжение" })).toBeVisible();
+    await expect(hub.getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
+    await expect(hub.getByRole("link", { name: "Мой магазин" })).toHaveCount(0);
     // An application that waits has its own row instead.
     sql(`insert into public.shop_seller_applications (user_id, name, kind, city, address, hours, whatsapp, about)
       values ('${TOURIST.id}', 'Проба', 'shop', 'Ош', 'ул. Ленина, 1', '9–18', '996555000303', 'Продаём снаряжение туристам.')`);
