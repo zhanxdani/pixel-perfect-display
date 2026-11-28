@@ -922,7 +922,9 @@ function ItemForm({
   const kindOf = (sellerId: string) =>
     cabinet ? cabinet.kind : sellers.find((s) => s.id === sellerId)?.kind;
   const [offer, setOffer] = useState<Offer>(
-    () => (item ? offerOfPrices(itemStart(item, !!cabinet)) : null) ?? offerOfKind(kindOf(form.seller_id)),
+    () =>
+      (item ? offerOfPrices(itemStart(item, !!cabinet)) : null) ??
+      offerOfKind(kindOf(form.seller_id)),
   );
   // A new thing follows the shop picked until the switch is touched.
   const offerTouched = useRef(!!item);
