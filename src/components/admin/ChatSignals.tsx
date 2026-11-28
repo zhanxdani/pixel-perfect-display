@@ -22,6 +22,15 @@ const KINDS: Record<StaffChatSignal["kind"], string> = {
   blocked_often: "Заблокировали трое за неделю",
 };
 
+/** «1 раз», «3 раза», «5 раз», «12 раз». */
+const times = (n: number) => {
+  const tens = n % 100;
+  const ones = n % 10;
+  if (tens >= 11 && tens <= 14) return `${n} раз`;
+  if (ones >= 2 && ones <= 4) return `${n} раза`;
+  return `${n} раз`;
+};
+
 const dateTime = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
   month: "long",
@@ -72,7 +81,7 @@ function SignalRow({ signal: s }: { signal: StaffChatSignal }) {
           {s.categories.length
             ? ` · ${s.categories.map((c) => CATEGORIES[c] ?? c).join(", ")}`
             : ""}
-          {` · ${s.count} раз`}
+          {` · ${times(s.count)}`}
         </p>
         <p className="text-foreground">
           Кто: <span className="font-semibold">{s.user.name ?? "аккаунт удалён"}</span>

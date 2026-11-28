@@ -90,7 +90,7 @@ test("the administrator sees the signal without any text and lifts the pause", a
   await signIn(page, "admin@e2e.kg");
   await open(page, "/admin/chat?tab=signals");
   const row = page.getByTestId("chat-signal-row").filter({ hasText: "Азат (@azat_flt)" });
-  await expect(row).toContainText("Пытался отправить запрещённое · наркотики · 3 раз");
+  await expect(row).toContainText("Пытался отправить запрещённое · наркотики · 3 раза");
   await expect(row).toContainText("отправка приостановлена");
   await expect(page.getByTestId("chat-signals")).not.toContainText("кокаин");
   await expect(page.getByTestId("chat-signals")).not.toContainText("героин");
