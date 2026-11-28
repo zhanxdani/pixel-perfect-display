@@ -601,6 +601,8 @@ export const ky: Dict = {
     error: "Турларды жүктөй алган жокмун. Бир аздан кийин кайра аракет кылыңыз.",
   },
   social: {
+    organizerMark: "Уюштуруучу",
+    organizerMarkOf: "Уюштуруучу · {name}",
     /** Messages between friends (docs/friend-chat.md). */
     messages: {
       title: "Кат алышуу",

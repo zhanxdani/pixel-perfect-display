@@ -600,6 +600,8 @@ export const en: Dict = {
     error: "Couldn't load the tours. Please try again a bit later.",
   },
   social: {
+    organizerMark: "Organizer",
+    organizerMarkOf: "Organizer · {name}",
     /** Messages between friends (docs/friend-chat.md). */
     messages: {
       title: "Messages",

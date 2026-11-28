@@ -1,8 +1,9 @@
-import { Globe, Lock, EyeOff, Users } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { BriefcaseBusiness, Globe, Lock, EyeOff, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
-import { LOCALES, useLang, useT, type SiteLang, dictionary } from "@/i18n";
+import { LOCALES, routeTo, useLang, useT, type SiteLang, dictionary } from "@/i18n";
 import {
   firstName,
   namesLine,
@@ -49,6 +50,55 @@ export function PersonAvatar({
 }
 
 /** Up to three faces, overlapping. */
+/**
+ * «Организатор» next to a person's name (docs/social.md, «Значок
+ * «Организатор»»): one account is a traveller and a tour operator, and this
+ * says so. `withName` adds the company, `link` leads to its page.
+ */
+export function OrganizerBadge({
+  organizer,
+  withName = false,
+  link = false,
+  compact = false,
+  className,
+}: {
+  organizer: Person["organizer"];
+  withName?: boolean;
+  link?: boolean;
+  /** On a phone only the briefcase (the word is for screen readers): the name comes first. */
+  compact?: boolean;
+  className?: string;
+}) {
+  const lang = useLang();
+  const t = useT().social;
+  if (!organizer) return null;
+  const label = withName ? t.organizerMarkOf.replace("{name}", organizer.name) : t.organizerMark;
+  const classes = cn(
+    "inline-flex h-5 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-full bg-secondary px-2 text-[11px] font-semibold leading-none text-primary",
+    className,
+  );
+  const body = (
+    <>
+      <BriefcaseBusiness className="h-3 w-3 shrink-0" aria-hidden />
+      <span className={cn("truncate", compact && "sr-only sm:not-sr-only")}>{label}</span>
+    </>
+  );
+  return link ? (
+    <Link
+      to={routeTo(lang, "/organizers/$slug")}
+      params={{ slug: organizer.slug }}
+      data-testid="organizer-badge"
+      className={cn(classes, "hover:underline")}
+    >
+      {body}
+    </Link>
+  ) : (
+    <span data-testid="organizer-badge" className={classes}>
+      {body}
+    </span>
+  );
+}
+
 export function AvatarStack({
   people,
   max = 3,
