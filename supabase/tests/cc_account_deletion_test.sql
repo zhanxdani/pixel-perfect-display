@@ -188,6 +188,8 @@ select pg_temp.act_as('00000000-0000-4000-8000-00000000fb03');
 select public.send_friend_message('bakyt_del', 'Как тебе спальник?');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.send_friend_message('nuriza_del', 'Тёплый, советую!');
+-- He wrote to the Tourricon team (docs/team-chat.md).
+select public.send_team_message('Помогите с заявкой на спальник');
 -- Нуриза reported the chat, the moderator stopped Бакыт writing (docs/chat-safety.md).
 select pg_temp.act_as_system();
 insert into public.chat_reports (kind, reporter_id, target_id, reporter_name, target_name, reason, messages)
@@ -207,6 +209,10 @@ select pg_temp.check(
     and not exists (select 1 from public.friend_chats c
       where c.user_low = '00000000-0000-4000-8000-00000000fb02' or c.user_high = '00000000-0000-4000-8000-00000000fb02'),
   '2) the messages with a friend are gone, the friend''s too');
+select pg_temp.check(
+  not exists (select 1 from public.team_chats where user_id = '00000000-0000-4000-8000-00000000fb02')
+    and not exists (select 1 from public.team_messages where user_id = '00000000-0000-4000-8000-00000000fb02'),
+  '2) the chat with the team is gone');
 select pg_temp.check(
   (select r.target_id is null and r.target_name = 'Бакыт (@bakyt_del)' and jsonb_array_length(r.messages) = 1
    from public.chat_reports r where r.reporter_id = '00000000-0000-4000-8000-00000000fb03')
