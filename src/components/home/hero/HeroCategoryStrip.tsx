@@ -9,6 +9,7 @@ import { trackHeroCategoryClick } from "@/lib/analytics";
 import { useFeatured } from "@/lib/featured";
 import { useShopOpen } from "@/lib/shop";
 import { isShopCategory } from "@/lib/shopCategory";
+import { useSiteFlags } from "@/lib/siteFlags";
 import { getImageUrl } from "@/lib/images";
 import { isSeen, markSeen, newStories, readSeen, type SeenStories } from "@/lib/storySeen";
 import { cn } from "@/lib/utils";
@@ -282,6 +283,8 @@ function StoryItem({
 }) {
   const lang = useLang();
   const t = useT().home;
+  // Rent off on the whole site: the tile does not promise it (docs/shop.md, «Прокат выключен»).
+  const rentOn = useSiteFlags().shop_rent;
   const [failed, setFailed] = useState(false);
   const img = useRef<HTMLImageElement>(null);
   // A photo that failed before the page hydrated fires no onError: check it once.
@@ -293,7 +296,9 @@ function StoryItem({
   // «Снаряжение» leads to the shop, not to the catalog (docs/shop.md).
   const shop = isShopCategory(c);
   const tours = shop
-    ? t.storyShop
+    ? rentOn
+      ? t.storyShop
+      : t.storyShopNoRent
     : c.tours_count > 0
       ? count(lang, c.tours_count, UNITS.tour)
       : t.storySoon;

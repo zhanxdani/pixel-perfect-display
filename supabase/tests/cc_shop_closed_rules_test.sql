@@ -156,8 +156,12 @@ select pg_temp.check(pg_temp.fails($q$
   update public.shop_sellers set slug = 'demo-real' where slug = 'scr-real' $q$,
   'shop_sample_slug'), '3) …nor move to one');
 select pg_temp.act_as(pg_temp.u(2));
-select pg_temp.check(pg_temp.fails($q$
-  select public.admin_save_shop_seller(null, '{"name": "Демо-спорт", "kind": "shop", "city": "Ош"}'::jsonb) $q$,
-  'shop_sample_slug'), '3) the panel gets the same answer for a shop named «Демо-спорт»');
+-- A shop named «Демо-спорт» gets an address without «demo-»
+-- (20261128200000_cc_shop_application_fixes.sql, health audit HA-0030).
+select public.admin_save_shop_seller(null, '{"name": "Демо-спорт", "kind": "shop", "city": "Ош"}'::jsonb);
+select pg_temp.owner();
+select pg_temp.check(
+  (select slug = 'shop-demo-sport' and not is_sample from public.shop_sellers where name = 'Демо-спорт'),
+  '3) the panel makes a shop named «Демо-спорт» at «shop-demo-sport»');
 
 rollback;

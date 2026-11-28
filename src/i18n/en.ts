@@ -105,6 +105,7 @@ export const en: Dict = {
     gear: {
       title: "Gear",
       text: "Buy or rent from shops in Kyrgyzstan",
+      textNoRent: "From shops in Kyrgyzstan",
     },
     sectionTitles: {
       recommended: "Recommended",
@@ -148,6 +149,8 @@ export const en: Dict = {
     storyTopSr: "has a top pick",
     storySoon: "soon",
     storyShop: "buy & rent",
+    /** The same while rent is off on the whole site (docs/shop.md, «Прокат выключен»). */
+    storyShopNoRent: "from local shops",
     videoPause: "Pause video",
     videoPlay: "Play video",
     liveFeed: {
@@ -1170,6 +1173,11 @@ export const en: Dict = {
         title: "Become a seller on Tourricon — gear rental and shops",
         description:
           "Show your gear to travellers getting ready for a trip in Kyrgyzstan: rent and sale, requests arrive in Telegram. For shops and rentals, free for now.",
+      },
+      shopSellNoRent: {
+        title: "Become a seller on Tourricon — gear shops",
+        description:
+          "Show your gear to travellers getting ready for a trip in Kyrgyzstan: requests arrive in Telegram. For gear shops, free for now.",
       },
       deleteAccount: {
         title: "Delete your Tourricon account",
@@ -3346,6 +3354,10 @@ export const en: Dict = {
       title: "Become a seller on Tourricon",
       lead: "Show your gear to travellers getting ready for a trip: rent and sale, requests arrive in Telegram. It is free for now.",
       who: "The section is open to gear shops and rentals in Kyrgyzstan. Not to private persons yet.",
+      /** While rent is off on the whole site. */
+      leadNoRent:
+        "Show your gear to travellers getting ready for a trip: requests arrive in Telegram. It is free for now.",
+      whoNoRent: "The section is open to gear shops in Kyrgyzstan. Not to private persons yet.",
       stepsTitle: "How it works",
       steps: [
         "Fill in the form and attach a photo of a document: a registration certificate or a patent.",
