@@ -60,6 +60,11 @@ export type Person = {
   name: string | null;
   first_name: string | null;
   avatar_url: string | null;
+  /**
+   * The person is also a tour operator: their company (docs/social.md,
+   * «Значок «Организатор»»). A database without the mark: absent.
+   */
+  organizer?: { name: string; slug: string } | null;
 };
 
 export type SocialTour = {

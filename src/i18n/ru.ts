@@ -995,6 +995,9 @@ export const ru = {
   },
   /** Friends, the traveller profile, group trips, the feed and the bell (docs/social.md). */
   social: {
+    /** «Организатор» next to a name (docs/social.md, «Значок «Организатор»»). */
+    organizerMark: "Организатор",
+    organizerMarkOf: "Организатор · {name}",
     /** Messages between friends (docs/friend-chat.md). */
     messages: {
       title: "Сообщения",

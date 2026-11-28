@@ -5,7 +5,7 @@ import { accountPath } from "@/components/account/paths";
 import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { PersonAvatar, TimeAgo, nameOf } from "@/components/social/SocialBits";
+import { OrganizerBadge, PersonAvatar, TimeAgo, nameOf } from "@/components/social/SocialBits";
 import {
   TEAM_CHAT,
   teamChatErrorMessage,
@@ -283,9 +283,12 @@ function ChatRow({
     >
       <PersonAvatar person={c.other} className="h-11 w-11" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-[15px] font-semibold text-foreground">
-            {nameOf(c.other)}
+        <span className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[15px] font-semibold text-foreground">
+              {nameOf(c.other)}
+            </span>
+            <OrganizerBadge organizer={c.other.organizer} />
           </span>
           <TimeAgo iso={c.last_at} className="shrink-0 text-[12px]" />
         </span>
@@ -344,6 +347,9 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
               {nameOf(other)}
             </span>
           </Link>
+        ) : null}
+        {other?.organizer ? (
+          <OrganizerBadge organizer={other.organizer} withName link className="max-w-[45%]" />
         ) : null}
         {other && chat.data?.messages.some((m) => !m.mine) ? (
           <span className="ml-auto">

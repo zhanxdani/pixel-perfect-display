@@ -20,7 +20,7 @@ import { ListSkeleton } from "@/components/Skeletons";
 import { FeedItem } from "@/components/social/FeedList";
 import { OnboardingDialog } from "@/components/social/PrivacyControls";
 import { primaryBtn, secondaryBtn, smallBtn } from "@/components/social/ProfileActions";
-import { PersonAvatar, Segmented } from "@/components/social/SocialBits";
+import { OrganizerBadge, PersonAvatar, Segmented } from "@/components/social/SocialBits";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -335,7 +335,10 @@ function PersonRow({
     <>
       <PersonAvatar person={p} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold text-foreground">{p.name}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-[15px] font-semibold text-foreground">{p.name}</span>
+          <OrganizerBadge organizer={p.organizer} />
+        </span>
         {sub ? (
           <span className="block truncate text-[13px] text-muted-foreground">{sub}</span>
         ) : null}

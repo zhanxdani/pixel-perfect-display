@@ -15,6 +15,7 @@ import { ProfileFriendsSheet } from "@/components/social/ProfileFriendsSheet";
 import {
   AvatarStack,
   FriendsWantText,
+  OrganizerBadge,
   PersonAvatar,
   Segmented,
   VisibilityChip,
@@ -157,6 +158,12 @@ export function TravellerProfilePage({
               @{p.user.username}
               {p.user.city ? ` · ${p.user.city}` : ""}
             </p>
+            {/* The same account is a tour operator: their company's page (docs/social.md). */}
+            {p.user.organizer ? (
+              <p className="mt-2 flex">
+                <OrganizerBadge organizer={p.user.organizer} withName link />
+              </p>
+            ) : null}
             {p.user.bio ? (
               <p className="mt-2 whitespace-pre-line text-[15px] text-foreground">{p.user.bio}</p>
             ) : null}
