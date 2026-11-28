@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import { errorCode } from "@/lib/errors";
 import {
   formatPrice,
   useMyOrganizer,
@@ -114,9 +115,10 @@ function ToursPage() {
     setActionError(null);
     remove.mutate(toDelete.id, {
       onSuccess: () => setToDelete(null),
-      onError: () => {
+      onError: (e) => {
         setToDelete(null);
-        setActionError(t.actionError);
+        // A tour with open requests is not deleted (docs/trash.md).
+        setActionError(errorCode(e) === "tour_open_bookings" ? tourErrorMessage(e) : t.actionError);
       },
     });
   };

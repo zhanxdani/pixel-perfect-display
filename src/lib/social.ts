@@ -305,6 +305,8 @@ export type SocialNotification = {
   trip: { id: string; code: string; status: TripStatus } | null;
   data: {
     status?: string;
+    /** trip_status «cancelled»: the trip was closed because its tour was deleted (docs/trash.md). */
+    tour_deleted?: boolean;
     ask?: boolean;
     people?: number;
     /** seat_free: the departure, its date, the seats left. */
