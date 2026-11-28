@@ -125,11 +125,14 @@ export function TeamAvatar({ className }: { className?: string }) {
   );
 }
 
-/** «Официально» next to «Команда Tourricon». */
+/**
+ * «Официально» next to «Команда Tourricon». From 640 px: on a phone the name
+ * comes first, and the gold, the shield and the line under the header say it.
+ */
 function TeamBadge() {
   const t = useT().social.messages.team;
   return (
-    <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-[var(--plan-accent)] px-2 text-[11px] font-bold leading-none text-[var(--plan-on-accent)]">
+    <span className="hidden h-5 shrink-0 items-center rounded-full bg-[var(--plan-accent)] px-2 text-[11px] font-bold leading-none text-[var(--plan-on-accent)] sm:inline-flex">
       {t.badge}
     </span>
   );
