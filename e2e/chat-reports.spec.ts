@@ -155,7 +155,7 @@ test("the administrator reads the attached messages and stops him writing for 7 
   page,
 }) => {
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin/chat");
+  await open(page, "/admin/chat?tab=reports");
   const reports = page.getByTestId("chat-reports");
   await expect(reports).toContainText("Жалобы на переписку · 3");
   const row = reports.getByTestId("chat-report-row").first();
@@ -212,7 +212,7 @@ test("three new reports do not erase the moderator's ban; dismissing them brings
   await signOut(page);
 
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin/chat");
+  await open(page, "/admin/chat?tab=reports");
   const row = page.getByTestId("chat-reports").getByTestId("chat-report-row").first();
   await row.getByRole("button", { name: "Нарушения нет" }).click();
   await expect(page.getByText("Решение сохранено")).toBeVisible();
@@ -245,7 +245,7 @@ test("«Заблокировать аккаунт» with a note of 600 character
     ).status,
   ).toBe(200);
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin/chat");
+  await open(page, "/admin/chat?tab=reports");
   const row = page.getByTestId("chat-reports").getByTestId("chat-report-row").first();
   await row.getByLabel(/Заметка/).fill("Мошенничество. ".repeat(40));
   await row.getByRole("button", { name: "Заблокировать аккаунт" }).click();

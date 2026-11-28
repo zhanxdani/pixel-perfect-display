@@ -1,4 +1,4 @@
-import { Loader2, MessageCircle, Send, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Loader2, MessageCircle, Send, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { formatDate, useLang, useT } from "@/i18n";
 import { useChatSafety } from "@/lib/chatReports";
@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils";
  * a new line. Without `canWrite` the chat is read only. Safety
  * (docs/chat-safety.md): a pinned line on top, and under a risky message of
  * the other side the warnings its flags call for.
+ *
+ * The chat with the Tourricon team (docs/team-chat.md, kind «team») is
+ * marked gold: the line on top is its own, the team's messages are gold
+ * bubbles, nothing is flagged, and a pause from «Переписка» does not close it.
  */
 
 export const CHAT_MAX = 2000;
@@ -24,6 +28,10 @@ export type ThreadMessage = {
   created_at: string;
   /** What the database found risky in the other side's message (_chat_flags). */
   flags?: string[];
+  /** The chat with the team: written by the team (a gold bubble). */
+  team?: boolean;
+  /** The team's own view: who of them wrote it. */
+  author?: string | null;
 };
 
 export type ThreadLabels = {
@@ -33,6 +41,8 @@ export type ThreadLabels = {
   hint: string;
   read: string;
   closed: string;
+  /** The line on top of the chat with the team. */
+  line?: string;
 };
 
 export function ChatThread({
@@ -44,8 +54,8 @@ export function ChatThread({
   onSend,
   labels,
 }: {
-  /** A booking's chat or the messages between friends: the safety wording differs. */
-  kind: ChatKind;
+  /** A booking's chat, the messages between friends or the chat with the team. */
+  kind: ChatKind | "team";
   messages: ThreadMessage[];
   /** When the other side last read the chat. */
   otherReadAt: string | null;
@@ -57,8 +67,11 @@ export function ChatThread({
 }) {
   const lang = useLang();
   const safety = useT().chatSafety;
+  const team = kind === "team";
   // A moderator's decision (docs/chat-safety.md, шаг 2): no writing, or a warning.
-  const state = useChatSafety().data;
+  // Not in the chat with the team: that is where it is disputed.
+  const safetyState = useChatSafety().data;
+  const state = team ? undefined : safetyState;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -99,13 +112,23 @@ export function ChatThread({
 
   return (
     <>
-      <p
-        data-testid="chat-safety"
-        className="flex items-start gap-2 border-b border-border bg-secondary/60 px-4 py-2 text-[12px] leading-snug text-muted-foreground"
-      >
-        <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-success" aria-hidden />
-        {safety.line[kind]}
-      </p>
+      {team ? (
+        <p
+          data-testid="chat-safety"
+          className="flex items-start gap-2 border-b border-[var(--plan-border)] bg-[var(--plan-bg)] px-4 py-2 text-[12px] leading-snug text-[var(--plan-ink)]"
+        >
+          <Shield className="mt-px h-4 w-4 shrink-0 text-[var(--plan-accent)]" aria-hidden />
+          {labels.line}
+        </p>
+      ) : (
+        <p
+          data-testid="chat-safety"
+          className="flex items-start gap-2 border-b border-border bg-secondary/60 px-4 py-2 text-[12px] leading-snug text-muted-foreground"
+        >
+          <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-success" aria-hidden />
+          {safety.line[kind]}
+        </p>
+      )}
       <div ref={list} className="flex flex-1 flex-col gap-2 overflow-y-auto p-5" aria-live="polite">
         {count === 0 ? (
           <div className="m-auto flex max-w-[320px] flex-col items-center gap-3 text-center">
@@ -116,7 +139,7 @@ export function ChatThread({
           </div>
         ) : (
           messages.map((m) => {
-            const warnings = m.mine ? [] : chatWarnings(m.flags, kind);
+            const warnings = m.mine || team ? [] : chatWarnings(m.flags, kind as ChatKind);
             return (
               <div
                 key={m.id}
@@ -125,14 +148,28 @@ export function ChatThread({
                   m.mine ? "self-end" : "self-start",
                 )}
               >
+                {m.author ? (
+                  <p
+                    className={cn(
+                      "px-1 text-[12px] font-semibold text-muted-foreground",
+                      m.mine && "text-right",
+                    )}
+                  >
+                    {m.author}
+                  </p>
+                ) : null}
                 <div
                   data-testid="chat-message"
                   data-mine={m.mine ? "true" : "false"}
+                  data-team={m.team ? "true" : undefined}
                   className={cn(
                     "rounded-[16px] px-4 py-2.5",
-                    m.mine
-                      ? "rounded-br-[6px] bg-primary text-primary-foreground"
-                      : "rounded-bl-[6px] bg-secondary text-foreground",
+                    m.mine ? "rounded-br-[6px]" : "rounded-bl-[6px]",
+                    m.team
+                      ? "border border-[var(--plan-border)] bg-[var(--plan-bg)] text-[var(--plan-ink)]"
+                      : m.mine
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary text-foreground",
                   )}
                 >
                   <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">
@@ -141,7 +178,11 @@ export function ChatThread({
                   <p
                     className={cn(
                       "mt-1 text-right text-[12px]",
-                      m.mine ? "text-primary-foreground/75" : "text-muted-foreground",
+                      m.team
+                        ? "text-[var(--plan-ink)]/70"
+                        : m.mine
+                          ? "text-primary-foreground/75"
+                          : "text-muted-foreground",
                     )}
                   >
                     {time(m.created_at)}

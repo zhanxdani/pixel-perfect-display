@@ -28,6 +28,7 @@
 - Письма о заявках туриста, ещё стоящие в очереди (`booking_emails`).
 - Переписка в чатах заявок ([booking-chat.md](booking-chat.md)): заявка остаётся без туриста — её чат удаляется целиком, с сообщениями организатора, отметками о прочтении и весточками в Telegram (триггер `bookings_chat_forget`); свои сообщения в других чатах уходят с аккаунтом (`booking_messages.sender_id` — `on delete cascade`).
 - Отметки автоматической проверки переписки и сигналы о человеке для команды ([chat-safety.md](chat-safety.md), шаг 3): `chat_filter_hits`, `chat_signals` — `on delete cascade`.
+- Переписка с командой Tourricon в «Сообщениях» ([team-chat.md](team-chat.md); на `/delete-account` — отдельной строкой) удаляется целиком (`team_chats` — `on delete cascade`), с весточками команде с текстом человека (триггер `team_chats_forget`).
 - Сообщения команде в Telegram о жалобах на этого человека и о его сигналах (`telegram_chat_notifications`, виды `chat_report_new` и `chat_signal`): в них его имя и @ник, поэтому из очереди они удаляются (триггер `profiles_forget`). Сами сообщения, уже ушедшие в Telegram сотрудникам, остаются там.
 - Документы анкеты «Стать продавцом» (приватный бакет `shop-documents`, папка аккаунта): анкета уходит каскадом, а файлы встают в очередь `storage_purge` тем же триггером; их удаляет `telegram-notify` при следующем запуске — не позже ежедневного (`trash_daily`, [trash.md](trash.md)).
 - Корзина ([trash.md](trash.md)): удалённые туры организатора уходят вместе с турами (триггер `tours_trash_gone`).

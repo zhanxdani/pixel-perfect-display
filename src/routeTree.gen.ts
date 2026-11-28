@@ -181,6 +181,7 @@ import { Route as KyUUsernameRouteImport } from './routes/ky.u.$username'
 import { Route as KyUnsubscribeContestsRouteImport } from './routes/ky.unsubscribe.contests'
 import { Route as OrganizerCabinetIndexRouteImport } from './routes/organizer._cabinet.index'
 import { Route as OrganizerCabinetBookingsRouteImport } from './routes/organizer._cabinet.bookings'
+import { Route as OrganizerCabinetMessagesRouteImport } from './routes/organizer._cabinet.messages'
 import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
 import { Route as OrganizerCabinetProfileRouteImport } from './routes/organizer._cabinet.profile'
 import { Route as OrganizerCabinetReviewsRouteImport } from './routes/organizer._cabinet.reviews'
@@ -1063,6 +1064,12 @@ const OrganizerCabinetBookingsRoute =
     path: '/bookings',
     getParentRoute: () => OrganizerCabinetRoute,
   } as any)
+const OrganizerCabinetMessagesRoute =
+  OrganizerCabinetMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetPlanRoute = OrganizerCabinetPlanRouteImport.update({
   id: '/plan',
   path: '/plan',
@@ -1336,6 +1343,7 @@ export interface FileRoutesByFullPath {
   '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
+  '/organizer/messages': typeof OrganizerCabinetMessagesRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
@@ -1526,6 +1534,7 @@ export interface FileRoutesByTo {
   '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/bookings': typeof OrganizerCabinetBookingsRoute
+  '/organizer/messages': typeof OrganizerCabinetMessagesRoute
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
@@ -1721,6 +1730,7 @@ export interface FileRoutesById {
   '/ky/u/$username': typeof KyUUsernameRoute
   '/ky/unsubscribe/contests': typeof KyUnsubscribeContestsRoute
   '/organizer/_cabinet/bookings': typeof OrganizerCabinetBookingsRoute
+  '/organizer/_cabinet/messages': typeof OrganizerCabinetMessagesRoute
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/_cabinet/reviews': typeof OrganizerCabinetReviewsRoute
@@ -1917,6 +1927,7 @@ export interface FileRouteTypes {
     | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
+    | '/organizer/messages'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
@@ -2107,6 +2118,7 @@ export interface FileRouteTypes {
     | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/bookings'
+    | '/organizer/messages'
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
@@ -2301,6 +2313,7 @@ export interface FileRouteTypes {
     | '/ky/u/$username'
     | '/ky/unsubscribe/contests'
     | '/organizer/_cabinet/bookings'
+    | '/organizer/_cabinet/messages'
     | '/organizer/_cabinet/plan'
     | '/organizer/_cabinet/profile'
     | '/organizer/_cabinet/reviews'
@@ -3664,6 +3677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCabinetBookingsRouteImport
       parentRoute: typeof OrganizerCabinetRoute
     }
+    '/organizer/_cabinet/messages': {
+      id: '/organizer/_cabinet/messages'
+      path: '/messages'
+      fullPath: '/organizer/messages'
+      preLoaderRoute: typeof OrganizerCabinetMessagesRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/organizer/_cabinet/plan': {
       id: '/organizer/_cabinet/plan'
       path: '/plan'
@@ -3913,6 +3933,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface OrganizerCabinetRouteChildren {
   OrganizerCabinetBookingsRoute: typeof OrganizerCabinetBookingsRoute
+  OrganizerCabinetMessagesRoute: typeof OrganizerCabinetMessagesRoute
   OrganizerCabinetPlanRoute: typeof OrganizerCabinetPlanRoute
   OrganizerCabinetProfileRoute: typeof OrganizerCabinetProfileRoute
   OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
@@ -3925,6 +3946,7 @@ interface OrganizerCabinetRouteChildren {
 
 const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetBookingsRoute: OrganizerCabinetBookingsRoute,
+  OrganizerCabinetMessagesRoute: OrganizerCabinetMessagesRoute,
   OrganizerCabinetPlanRoute: OrganizerCabinetPlanRoute,
   OrganizerCabinetProfileRoute: OrganizerCabinetProfileRoute,
   OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,
