@@ -9,8 +9,11 @@
 
 begin;
 
-\ir ../migrations/20261127130000_cc_shop_applications_open.sql
-\ir ../migrations/20261127130000_cc_shop_applications_open.sql
+-- The later word on the address of a new shop and on the count of uploads
+-- (health audit HA-0030, HA-0031); applying it twice changes nothing.
+\ir ../migrations/20261128200000_cc_shop_application_fixes.sql
+\ir ../migrations/20261128200000_cc_shop_application_fixes.sql
+
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -218,5 +221,59 @@ select pg_temp.check(public.my_shop_state() -> 'seller' ->> 'name' = 'Перев
 select pg_temp.check(pg_temp.fails(pg_temp.upload(3, 3), '42501'), 'a shop uploads no more documents');
 select pg_temp.check(pg_temp.fails(pg_temp.form(pg_temp.doc(3, 3)), 'shop_seller_exists'),
   '… and sends no form');
+
+-- ====================================================================
+-- HA-0030: a name that would give a «demo-» address
+-- ====================================================================
+select pg_temp.owner();
+select pg_temp.check(
+  public.shop_seller_slug('Демо-спорт') = 'shop-demo-sport'
+    and public.shop_seller_slug('Demo Sport') = 'shop-demo-sport'
+    and public.shop_seller_slug('ДЕМО прокат') like 'shop-demo-%'
+    and public.shop_seller_slug('Demo') = 'shop-demo'
+    and public.shop_seller_slug('Демократия вкуса') not like 'demo-%'
+    and public.shop_seller_slug('Перевал Демо') not like 'shop-%',
+  'HA-0030: the address of a new shop never starts with «demo-»');
+-- The traveller's open application (sent above) is of a shop named «Демо-спорт».
+update public.shop_seller_applications set name = 'Демо-спорт' where user_id = pg_temp.u(4) and status = 'new';
+select pg_temp.check(pg_temp.open_app(4) is not null, 'HA-0030: «Демо-спорт» waits for a decision');
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(
+  public.staff_review_shop_application(pg_temp.open_app(4), true) ->> 'slug' = 'shop-demo-sport',
+  'HA-0030: …and is approved, at «shop-demo-sport»');
+select pg_temp.owner();
+select pg_temp.check(
+  (select not is_sample and name = 'Демо-спорт' from public.shop_sellers where user_id = pg_temp.u(4)),
+  'HA-0030: an ordinary shop, not a sample');
+select pg_temp.check(
+  pg_temp.fails($$update public.shop_sellers set slug = 'demo-sport' where slug = 'shop-demo-sport'$$, 'shop_sample_slug'),
+  'HA-0030: «demo-» stays the address of samples only');
+
+-- ====================================================================
+-- HA-0031: one account's uploads go one after another
+-- ====================================================================
+-- Two sessions at once are in e2e/shop-documents.spec.ts; here — that the
+-- check takes the account's lock for the rest of the transaction.
+select pg_temp.check(
+  (select p.provolatile = 'v' from pg_proc p where p.oid = 'public.shop_document_upload_allowed()'::regprocedure),
+  'HA-0031: the check is not «stable»: it counts the files after waiting');
+select pg_temp.act_as(pg_temp.u(4));
+select public.shop_document_upload_allowed();
+select pg_temp.owner();
+select pg_temp.check(
+  exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.granted
+            and (l.classid::bigint << 32 | l.objid::bigint)
+              = hashtextextended('shop-documents:' || pg_temp.u(4)::text, 0)),
+  'HA-0031: an upload holds the account''s lock until the transaction ends');
+select pg_temp.check(
+  not exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.pid = pg_backend_pid()
+            and (l.classid::bigint << 32 | l.objid::bigint)
+              = hashtextextended('shop-documents:' || pg_temp.u(5)::text, 0)),
+  'HA-0031: …and nobody else''s');
+select pg_temp.check(
+  has_function_privilege('authenticated', 'public.shop_document_upload_allowed()', 'execute')
+    and not has_function_privilege('anon', 'public.shop_document_upload_allowed()', 'execute')
+    and not has_function_privilege('authenticated', 'public.shop_seller_slug(text, uuid)', 'execute'),
+  'the functions');
 
 rollback;

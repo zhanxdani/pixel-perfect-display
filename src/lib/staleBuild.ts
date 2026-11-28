@@ -7,6 +7,12 @@
  * and the «Обновить» of the error page. The page is reloaded once; a second
  * failure within 30 seconds (no network, a real fault) is left to the error
  * page, so nothing reloads in a loop.
+ *
+ * A failed preload reloads the page only when it looks like a new build: the
+ * browser's words for a missing module, the device is online, and nothing
+ * typed would be lost (health audit HA-0033). Vite sends the event for a
+ * background preload and for a dropped connection too; then the page stays,
+ * and a navigation that really fails ends at the error page with «Обновить».
  */
 
 const KEY = "tourricon:stale-build-reload";
@@ -34,13 +40,38 @@ export function reloadForNewBuild(): boolean {
   return true;
 }
 
+/** Fields that hold a line of text (not a checkbox, a file or a button). */
+const TEXT_INPUT = /^(?:text|search|email|tel|url|number|password|)$/i;
+
+/**
+ * Something typed that a reload would lose: a message being written, a form
+ * being filled in. Any text area with text, or the field the person is in.
+ */
+export function hasUnsavedInput(doc: Document = document): boolean {
+  for (const area of doc.querySelectorAll("textarea")) {
+    if (area.value.trim() !== "") return true;
+  }
+  const active = doc.activeElement;
+  if (active instanceof HTMLInputElement) {
+    return TEXT_INPUT.test(active.type) && active.value.trim() !== "";
+  }
+  return active instanceof HTMLElement && active.isContentEditable;
+}
+
 let watching = false;
 
-/** Vite reports a failed preload of a page's code: reload instead of breaking. */
+/**
+ * Vite reports a failed preload of a page's code: reload instead of breaking —
+ * when it is a new build and nothing typed is lost.
+ */
 export function watchForNewBuild() {
   if (typeof window === "undefined" || watching) return;
   watching = true;
   window.addEventListener("vite:preloadError", (event) => {
+    const error = (event as Event & { payload?: unknown }).payload;
+    if (!isStaleBuildError(error)) return;
+    if (window.navigator.onLine === false) return;
+    if (hasUnsavedInput()) return;
     if (reloadForNewBuild()) event.preventDefault();
   });
 }

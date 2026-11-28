@@ -56,7 +56,8 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   // The page's code is gone after a deploy: the new version loads on a reload.
   const stale = isStaleBuildError(error);
   useEffect(() => {
-    if (stale) reloadForNewBuild();
+    // Offline it is not a new build: the reload would only show the browser's «no network».
+    if (stale && window.navigator.onLine !== false) reloadForNewBuild();
   }, [stale]);
 
   return (

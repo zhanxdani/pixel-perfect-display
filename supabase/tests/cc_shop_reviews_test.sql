@@ -8,8 +8,6 @@
 
 begin;
 
-\ir ../migrations/20261120140000_cc_shop_reviews.sql
-\ir ../migrations/20261120140000_cc_shop_reviews.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin

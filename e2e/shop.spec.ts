@@ -775,6 +775,20 @@ test("the staff switch rent off: a thing, a shop, the whole site; an admin hides
     has: page.getByRole("heading", { name: "Магазины и прокаты" }),
   });
   await expect(shops.getByRole("link", { name: /Перевал/ })).toContainText("Магазин · Бишкек");
+  // «Стать продавцом» and the home page do not promise rent either (health audit HA-0036).
+  const sell = await html("/shop/sell");
+  expect(sell).toContain("<title>Стать продавцом на Tourricon — магазин снаряжения</title>");
+  expect(sell).toContain("Раздел открыт для магазинов снаряжения в Кыргызстане");
+  expect(sell).not.toContain("прокат и продажа");
+  expect(sell).not.toContain("магазинов и прокатов");
+  expect(await html("/en/shop/sell")).toContain(
+    "<title>Become a seller on Tourricon — gear shops</title>",
+  );
+  await open(page, "/");
+  const gear = page.getByTestId("home-gear");
+  await expect(gear).toBeAttached({ timeout: 15_000 });
+  await expect(gear).toContainText("От магазинов Кыргызстана");
+  await expect(gear).not.toContainText("прокат");
   await open(page, "/admin/shop");
   await page.getByTestId("shop-rent-site").getByRole("switch").click();
   await expect(page.getByText("Прокат на сайте включён")).toBeVisible();
@@ -782,6 +796,7 @@ test("the staff switch rent off: a thing, a shop, the whole site; an admin hides
   await expect(page.getByTestId("shop-mode-rent")).toBeVisible();
   await expect(cards(page).filter({ hasText: "Спальник −10°" })).toContainText(/от 300 сом\/день/);
   expect(await html("/shop")).toContain("напрокат и в продажу — Tourricon</title>");
+  expect(await html("/shop/sell")).toContain("прокат и магазин снаряжения</title>");
 
   // «Инвесторам» in the footer: an administrator hides it, the page itself stays.
   const investors = page.locator("footer").getByRole("link", { name: "Инвесторам" });

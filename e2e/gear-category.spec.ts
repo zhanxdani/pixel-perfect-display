@@ -66,6 +66,24 @@ test("the home page: the «Снаряжение» tile leads to the shop", async
   await expect(gearTile(page)).toContainText("Жабдуулар");
 });
 
+test("rent off on the whole site: the tile does not promise it", async ({ page }) => {
+  // Health audit HA-0036 (docs/shop.md, «Прокат выключен»).
+  sql(`update public.site_flags set is_on = false where key = 'shop_rent'`);
+  try {
+    await open(page, "/");
+    await expect(gearTile(page)).toContainText("от магазинов Кыргызстана");
+    await expect(gearTile(page)).not.toContainText("прокат");
+    await open(page, "/en");
+    await expect(gearTile(page)).toContainText("from local shops");
+    await expect(gearTile(page)).not.toContainText("rent");
+    await open(page, "/ky");
+    await expect(gearTile(page)).toContainText("жергиликтүү дүкөндөрдөн");
+    await expect(gearTile(page)).not.toContainText("ижара");
+  } finally {
+    sql(`update public.site_flags set is_on = true where key = 'shop_rent'`);
+  }
+});
+
 test("the catalog: a link to the shop after the kinds, not a filter", async ({ page }) => {
   await open(page, "/tours");
   const kinds = page.getByRole("group", { name: "Тип тура" });
