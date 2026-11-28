@@ -3,6 +3,7 @@ import { dictionary, formatDate, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
 import { rpc } from "@/lib/rpc";
+import { kickChatNotifications } from "@/lib/telegram";
 
 /*
  * Reporting a chat and moderation (docs/chat-safety.md, шаг 2): a participant
@@ -66,6 +67,8 @@ export function useReportChat() {
         p_reason: v.reason,
         p_comment: v.comment,
       }),
+    // «Жалоба на переписку» to the team waits in the queue: start the mailer.
+    onSuccess: kickChatNotifications,
   });
 }
 
@@ -150,6 +153,8 @@ export function useResolveChatReport() {
   return useMutation({
     mutationFn: (v: { id: string; action: ChatReportAction; note: string | null }) =>
       rpc<null>("staff_resolve_chat_report", { p_id: v.id, p_action: v.action, p_note: v.note }),
+    // The warning or the ban is told in Telegram.
+    onSuccess: kickChatNotifications,
     onSettled: () => void qc.invalidateQueries({ queryKey: ["chat-reports"] }),
   });
 }
@@ -212,6 +217,7 @@ export function useResolveChatSignal() {
   return useMutation({
     mutationFn: (v: { id: string; action: ChatReportAction; note: string | null }) =>
       rpc<null>("staff_resolve_chat_signal", { p_id: v.id, p_action: v.action, p_note: v.note }),
+    onSuccess: kickChatNotifications,
     onSettled: () => void qc.invalidateQueries({ queryKey: ["chat-reports"] }),
   });
 }

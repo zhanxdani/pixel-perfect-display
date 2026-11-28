@@ -1959,11 +1959,13 @@ export const en: Dict = {
       send: "Send",
       hint: "Enter to send, Shift+Enter for a new line",
       closed: "The booking is closed: the chat is read-only.",
+      userBlocked: "One of you has blocked the other: the chat is read-only.",
       read: "Read",
       newBadge: "New messages: {n}",
       close: "Close",
       errors: {
         closed: "The booking is closed: the chat is read-only.",
+        userBlocked: "One of you has blocked the other: the chat is read-only.",
         invalidText: "A message is 1 to 2000 characters.",
         rateLimited: "Too many messages in a row. Wait a little.",
         notFound: "Chat not found. Refresh the page.",

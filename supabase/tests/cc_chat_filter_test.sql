@@ -8,8 +8,6 @@
 
 begin;
 
-\ir ../migrations/20261128100000_cc_chat_filter.sql
-\ir ../migrations/20261128100000_cc_chat_filter.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -276,7 +274,7 @@ select pg_temp.check(
   has_function_privilege('authenticated', 'public.staff_chat_signals(text)', 'execute')
     and not has_function_privilege('anon', 'public.staff_chat_signals(text)', 'execute')
     and not has_function_privilege('authenticated', 'public._chat_screen(uuid, text, text)', 'execute')
-    and not has_function_privilege('authenticated', 'public._chat_decide(uuid, text, text, uuid, text, text)', 'execute'),
+    and not has_function_privilege('authenticated', 'public._chat_decide(uuid, text, text, uuid, text, text, text)', 'execute'),
   '10) the functions');
 
 rollback;
