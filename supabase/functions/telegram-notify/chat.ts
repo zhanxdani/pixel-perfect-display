@@ -1,5 +1,6 @@
-// «Новое сообщение по заявке» (docs/booking-chat.md) and «Сообщение от друга»
-// (docs/friend-chat.md): the chats have their own queue (telegram_chat_claim /
+// «Новое сообщение по заявке» (docs/booking-chat.md), «Сообщение от друга»
+// (docs/friend-chat.md) and the chat with the Tourricon team
+// (docs/team-chat.md): the chats have their own queue (telegram_chat_claim /
 // telegram_chat_mark), so the other queues stay as they are; p_kinds names
 // the kinds this version writes, an older one gets only the booking's. The
 // database sends one message per burst: none while the recipient has not read
@@ -25,7 +26,9 @@ export type ChatJob = {
     | "chat_warned"
     | "chat_restricted"
     | "chat_signal"
-    | "legal_update";
+    | "legal_update"
+    | "team_message"
+    | "team_inbox";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -55,6 +58,10 @@ export type ChatJob = {
     count?: number;
     /** legal_update: the first day of the new edition, YYYY-MM-DD. */
     edition?: string;
+    /** team_inbox (docs/team-chat.md): whose chat with the team, their nickname and company. */
+    user_id?: string;
+    username?: string | null;
+    organizer?: string | null;
   };
 };
 
@@ -71,6 +78,7 @@ const T: Record<
     warned: string;
     restricted: (date: string) => string;
     rules: string;
+    team: string;
   }
 > = {
   ru: {
@@ -86,6 +94,7 @@ const T: Record<
     restricted: (date) =>
       `⛔ <b>Отправка сообщений ограничена</b>\nДо ${date} вы не можете писать в чатах Tourricon: нарушение правил переписки.`,
     rules: "Правила",
+    team: "🛡 <b>Сообщение от команды Tourricon</b>",
   },
   en: {
     title: "💬 <b>A new message about your booking</b>",
@@ -100,6 +109,7 @@ const T: Record<
     restricted: (date) =>
       `⛔ <b>Sending messages is restricted</b>\nUntil ${date} you cannot write in Tourricon chats: the rules of messaging were broken.`,
     rules: "The rules",
+    team: "🛡 <b>A message from the Tourricon team</b>",
   },
   ky: {
     title: "💬 <b>Өтүнмө боюнча жаңы билдирүү</b>",
@@ -114,6 +124,7 @@ const T: Record<
     restricted: (date) =>
       `⛔ <b>Билдирүү жөнөтүү чектелди</b>\n${date} чейин Tourricon чаттарында жаза албайсыз: кат алышуунун эрежелери бузулду.`,
     rules: "Эрежелер",
+    team: "🛡 <b>Tourricon командасынан билдирүү</b>",
   },
 };
 
@@ -142,6 +153,18 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   if (job.kind === "chat_report_new") return renderReportNew(job);
   if (job.kind === "chat_signal") return renderSignal(job);
   if (job.kind === "legal_update") return renderLegalUpdate(job, lang);
+  if (job.kind === "team_inbox") return renderTeamInbox(job);
+  if (job.kind === "team_message") {
+    // The team's own words: escaped, its links kept.
+    return {
+      text: [t.team, "", escapeHtml(d.text ?? "")].join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [appButton(t.reply, `${base(job.site_url)}${prefix(lang)}/account/messages?with=team`)],
+        ],
+      },
+    };
+  }
   if (job.kind === "chat_warned" || job.kind === "chat_restricted") {
     const until = d.until ? new Date(d.until) : null;
     const date = until
@@ -206,6 +229,28 @@ function renderReportNew(job: ChatJob): { text: string; reply_markup: InlineKeyb
     text: lines.join("\n"),
     reply_markup: {
       inline_keyboard: [[appButton("Открыть жалобы", `${base(job.site_url)}/admin/chat`)]],
+    },
+  };
+}
+
+// «Новое сообщение команде» — to the administrators and moderators, in
+// Russian: who wrote (and their company), the first 300 characters.
+function renderTeamInbox(job: ChatJob): { text: string; reply_markup: InlineKeyboard } {
+  const d = job.data ?? {};
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", "[ссылка]"));
+  const who = [e(d.sender_name), d.username ? `@${escapeHtml(d.username)}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  const lines = ["📨 <b>Новое сообщение команде</b>", `От: ${who}`];
+  if (d.organizer) lines.push(`Организатор «${e(d.organizer)}»`);
+  lines.push("", d.text == null ? "—" : e(d.text));
+  const id = encodeURIComponent(d.user_id ?? "");
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [appButton("Открыть переписку", `${base(job.site_url)}/admin/chat?tab=chats&with=${id}`)],
+      ],
     },
   };
 }
@@ -339,6 +384,8 @@ const CHAT_CLAIMS: Record<string, unknown>[] = [
       "chat_restricted",
       "chat_signal",
       "legal_update",
+      "team_message",
+      "team_inbox",
     ],
   },
   { p_limit: 20 },

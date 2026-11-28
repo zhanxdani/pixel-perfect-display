@@ -1011,6 +1011,16 @@ export const ru = {
       back: "Все переписки",
       choose: "Выберите переписку слева.",
       unread: "Непрочитанных: {n}",
+      /** The chat with the Tourricon team (docs/team-chat.md). */
+      team: {
+        name: "Команда Tourricon",
+        badge: "Официально",
+        rowHint: "Вопрос, жалоба или идея — напишите нам",
+        line: "Официальная переписка с командой Tourricon. Мы не просим пароли, коды из SMS и оплату в чате.",
+        empty: "Напишите нам: ответим здесь, а если подключён Telegram — и там.",
+        placeholder: "Сообщение команде…",
+      },
+      friendsEmpty: "С друзьями переписок пока нет. Напишите другу из «Друзей» или с его профиля.",
       errors: {
         notFriends: "Писать можно только друзьям.",
         invalidText: "Сообщение — от 1 до 2000 символов.",
@@ -2364,6 +2374,7 @@ export const ru = {
         reviews: "Отзывы",
         profile: "Профиль",
         plan: "Тариф",
+        messages: "Сообщения",
         label: "Разделы кабинета",
       },
       onboarding: {

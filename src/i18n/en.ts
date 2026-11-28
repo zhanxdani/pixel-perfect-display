@@ -613,6 +613,15 @@ export const en: Dict = {
       back: "All conversations",
       choose: "Choose a conversation on the left.",
       unread: "Unread: {n}",
+      team: {
+        name: "Tourricon team",
+        badge: "Official",
+        rowHint: "A question, a complaint or an idea — write to us",
+        line: "The official chat with the Tourricon team. We never ask for passwords, SMS codes or payment in a chat.",
+        empty: "Write to us: we answer here, and in Telegram if it is connected.",
+        placeholder: "A message to the team…",
+      },
+      friendsEmpty: "No chats with friends yet. Write to a friend from “Friends” or their profile.",
       errors: {
         notFriends: "You can only write to friends.",
         invalidText: "A message is 1 to 2000 characters.",

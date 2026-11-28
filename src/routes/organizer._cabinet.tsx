@@ -1,5 +1,13 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
-import { BadgePercent, Home, Inbox, Map, MessageSquareText, UserRound } from "lucide-react";
+import {
+  BadgePercent,
+  Home,
+  Inbox,
+  Map,
+  MessageSquareText,
+  MessagesSquare,
+  UserRound,
+} from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
@@ -12,6 +20,8 @@ import { useMyOrganizer } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { noindex } from "@/lib/seo";
 import { useChatUnread } from "@/lib/bookingChat";
+import { useSocialCounts } from "@/lib/social";
+import { useMessagesUnread } from "@/lib/teamChat";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
   head: () => ({ meta: [noindex()] }),
@@ -29,6 +39,8 @@ const items = [
   { to: "/organizer/bookings", label: t.bookings, icon: Inbox, exact: false },
   { to: "/organizer/tours", label: t.tours, icon: Map, exact: false },
   { to: "/organizer/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
+  // The chat with the Tourricon team and with friends (docs/team-chat.md).
+  { to: "/organizer/messages", label: t.messages, icon: MessagesSquare, exact: false },
   { to: "/organizer/profile", label: t.profile, icon: UserRound, exact: false },
   { to: "/organizer/plan", label: t.plan, icon: BadgePercent, exact: false },
 ] as const;
@@ -39,6 +51,7 @@ function OrganizerCabinetLayout() {
   // New bookings and unread messages in their chats (docs/booking-chat.md).
   const newCount =
     (useOrganizerNewBookingsCount().data ?? 0) + (useChatUnread().data?.organizer ?? 0);
+  const messages = useMessagesUnread(!!useSocialCounts().data);
   const needsOnboarding = organizer.isSuccess && !organizer.data;
   const { profile, refreshProfile } = useAuth();
 
@@ -95,6 +108,13 @@ function OrganizerCabinetLayout() {
                     {to === "/organizer/bookings" && newCount > 0 ? (
                       <CountBadge count={newCount} className="ml-auto" />
                     ) : null}
+                    {to === "/organizer/messages" && messages > 0 ? (
+                      <CountBadge
+                        count={messages}
+                        label={ru.social.messages.unread.replace("{n}", String(messages))}
+                        className="ml-auto"
+                      />
+                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -111,10 +131,18 @@ function OrganizerCabinetLayout() {
   );
 }
 
-function CountBadge({ count, className }: { count: number; className?: string }) {
+function CountBadge({
+  count,
+  label,
+  className,
+}: {
+  count: number;
+  label?: string;
+  className?: string;
+}) {
   return (
     <span
-      aria-label={ru.cabinet.organizer.bookings.newBadge.replace("{count}", String(count))}
+      aria-label={label ?? ru.cabinet.organizer.bookings.newBadge.replace("{count}", String(count))}
       className={cn(
         "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-none text-destructive-foreground",
         className,

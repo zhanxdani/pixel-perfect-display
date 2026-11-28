@@ -17,14 +17,15 @@ import { accountPath } from "@/components/account/paths";
 import { useChatUnread } from "@/lib/bookingChat";
 import { useLang, useT } from "@/i18n";
 import { useSocialCounts } from "@/lib/social";
-import { useFriendUnread } from "@/lib/friendChat";
+import { useMessagesUnread } from "@/lib/teamChat";
 
 const ITEMS = [
   { section: "home", icon: Home, exact: true },
   // Friends and the bell (docs/social.md): shown once the database has them.
   { section: "friends", icon: UsersRound, exact: false },
   { section: "notifications", icon: Bell, exact: false },
-  // Messages between friends (docs/friend-chat.md): with friends.
+  // Messages between friends (docs/friend-chat.md) and the chat with the team
+  // (docs/team-chat.md): always, the team's chat needs no friends.
   { section: "messages", icon: MessagesSquare, exact: false },
   { section: "bookings", icon: ClipboardList, exact: false },
   { section: "completed", icon: CalendarCheck, exact: false },
@@ -40,9 +41,7 @@ export function AccountLayout() {
   const t = useT().cabinet.account.nav;
   const social = useSocialCounts().data;
   const items = ITEMS.filter(
-    (i) =>
-      social ||
-      (i.section !== "friends" && i.section !== "notifications" && i.section !== "messages"),
+    (i) => social || (i.section !== "friends" && i.section !== "notifications"),
   );
   // Unread messages in the chats of one's bookings (docs/booking-chat.md).
   const chats = useChatUnread().data?.tourist ?? 0;
@@ -50,7 +49,7 @@ export function AccountLayout() {
     friends: social?.requests ?? 0,
     notifications: social?.unread ?? 0,
     bookings: chats,
-    messages: useFriendUnread(!!social).data?.total ?? 0,
+    messages: useMessagesUnread(!!social),
   };
   return (
     <RequireRole need="user">

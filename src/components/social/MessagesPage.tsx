@@ -1,11 +1,19 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, MessagesSquare } from "lucide-react";
-import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
+import { ArrowLeft, Loader2, Shield } from "lucide-react";
+import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
 import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { PersonAvatar, TimeAgo, nameOf } from "@/components/social/SocialBits";
+import {
+  TEAM_CHAT,
+  teamChatErrorMessage,
+  useMarkTeamChatRead,
+  useSendTeamMessage,
+  useTeamChat,
+  useTeamUnread,
+} from "@/lib/teamChat";
 import { routeTo, useLang, useT } from "@/i18n";
 import {
   friendChatErrorMessage,
@@ -23,28 +31,35 @@ import { cn } from "@/lib/utils";
  * and the open one on the right; on a phone one after the other. ?with=<ник>
  * opens a conversation: «Написать» on a friend's profile and in «Друзья», and
  * the Telegram button, come here.
+ *
+ * On top, always, the gold chat with the Tourricon team (docs/team-chat.md):
+ * ?with=team. The organizer's cabinet shows the same page at
+ * /organizer/messages (`base`): one account, one chat with the team.
  */
-export function MessagesPage() {
+export function MessagesPage({ base = "account" }: { base?: "account" | "organizer" }) {
   const lang = useLang();
   const t = useT().social.messages;
   const { with: peer } = useSearch({ strict: false }) as { with?: string };
   const navigate = useNavigate();
   const chats = useFriendChats();
+  const team = useTeamUnread(true, 15_000).data;
   const open = (username: string | null) =>
     void navigate({
-      to: accountPath(lang, "messages"),
+      to: base === "organizer" ? "/organizer/messages" : accountPath(lang, "messages"),
       search: username ? { with: username } : {},
       replace: !!peer,
     });
 
-  const list = chats.isPending ? (
+  const friends = chats.isPending ? (
     <div className="flex justify-center p-8">
       <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
     </div>
   ) : chats.isError ? (
     <ErrorBlock onRetry={() => void chats.refetch()} />
-  ) : chats.data.length === 0 && !peer ? (
-    <EmptyState icon={MessagesSquare} title={t.title} text={t.empty} />
+  ) : chats.data.length === 0 ? (
+    <p className="px-3 py-2 text-[14px] text-muted-foreground" data-testid="friend-chats-empty">
+      {t.friendsEmpty}
+    </p>
   ) : (
     <ul className="flex flex-col gap-1" data-testid="friend-chats">
       {chats.data.map((c) => (
@@ -58,6 +73,18 @@ export function MessagesPage() {
       ))}
     </ul>
   );
+  const list = (
+    <div className="flex flex-col gap-2">
+      <TeamRow
+        unread={team?.unread ?? 0}
+        lastAt={team?.last_at ?? null}
+        last={team?.last ?? null}
+        active={peer === TEAM_CHAT}
+        onOpen={() => open(TEAM_CHAT)}
+      />
+      {friends}
+    </div>
+  );
 
   return (
     <div>
@@ -70,7 +97,9 @@ export function MessagesPage() {
             peer ? "flex" : "hidden md:flex",
           )}
         >
-          {peer ? (
+          {peer === TEAM_CHAT ? (
+            <TeamConversation onBack={() => open(null)} />
+          ) : peer ? (
             <Conversation key={peer.toLowerCase()} username={peer} onBack={() => open(null)} />
           ) : (
             <p className="m-auto px-6 text-center text-[15px] text-muted-foreground">{t.choose}</p>
@@ -78,6 +107,153 @@ export function MessagesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The team's mark: a gold shield. */
+export function TeamAvatar({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-full border border-[var(--plan-border)] bg-[var(--plan-accent)] text-[var(--plan-on-accent)]",
+        className,
+      )}
+    >
+      <Shield className="h-5 w-5" />
+    </span>
+  );
+}
+
+/** «Официально» next to «Команда Tourricon». */
+function TeamBadge() {
+  const t = useT().social.messages.team;
+  return (
+    <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-[var(--plan-accent)] px-2 text-[11px] font-bold leading-none text-[var(--plan-on-accent)]">
+      {t.badge}
+    </span>
+  );
+}
+
+function TeamRow({
+  unread,
+  lastAt,
+  last,
+  active,
+  onOpen,
+}: {
+  unread: number;
+  lastAt: string | null;
+  last: { body: string; mine: boolean } | null;
+  active: boolean;
+  onOpen: () => void;
+}) {
+  const t = useT().social.messages;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-testid="team-chat-row"
+      aria-current={active ? "true" : undefined}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-[12px] border border-[var(--plan-border)] bg-[var(--plan-bg)] px-3 py-2.5 text-left transition-colors duration-150 hover:bg-[var(--plan-bg-hover)]",
+        active && "ring-2 ring-[var(--plan-accent)]",
+      )}
+    >
+      <TeamAvatar className="h-11 w-11" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[15px] font-semibold text-[var(--plan-ink)]">
+              {t.team.name}
+            </span>
+            <TeamBadge />
+          </span>
+          {lastAt ? <TimeAgo iso={lastAt} className="shrink-0 text-[12px]" /> : null}
+        </span>
+        <span className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "truncate text-[14px] text-[var(--plan-ink)]",
+              unread ? "font-semibold" : "opacity-80",
+            )}
+          >
+            {last ? `${last.mine ? t.you : ""}${last.body}` : t.team.rowHint}
+          </span>
+          {unread > 0 ? (
+            <span
+              data-testid="team-chat-unread"
+              aria-label={t.unread.replace("{n}", String(unread))}
+              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-destructive px-1.5 text-[12px] font-bold leading-none text-white tabular-nums"
+            >
+              {unread}
+            </span>
+          ) : null}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function TeamConversation({ onBack }: { onBack: () => void }) {
+  const lang = useLang();
+  const t = useT().social.messages;
+  const chat = useTeamChat();
+  useMarkTeamChatRead(chat.data);
+  const send = useSendTeamMessage();
+  return (
+    <>
+      <div
+        className="flex items-center gap-3 border-b border-[var(--plan-border)] bg-[var(--plan-bg)] p-3"
+        data-testid="team-chat-header"
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t.back}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--plan-ink)] hover:bg-[var(--plan-bg-hover)] md:hidden"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <TeamAvatar className="h-10 w-10" />
+        <span className="truncate text-[16px] font-semibold text-[var(--plan-ink)]">
+          {t.team.name}
+        </span>
+        <TeamBadge />
+      </div>
+      {chat.isPending ? (
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : chat.isError ? (
+        <p className="m-auto px-6 text-center text-[15px] text-muted-foreground">
+          {teamChatErrorMessage(chat.error, lang)}
+        </p>
+      ) : (
+        <ChatThread
+          kind="team"
+          messages={chat.data.messages}
+          otherReadAt={chat.data.team_read_at}
+          canWrite
+          sending={send.isPending}
+          onSend={(body) =>
+            send.mutateAsync(body).then(
+              () => undefined,
+              (err: unknown) => Promise.reject(new Error(teamChatErrorMessage(err, lang))),
+            )
+          }
+          labels={{
+            empty: t.team.empty,
+            placeholder: t.team.placeholder,
+            send: t.send,
+            hint: t.hint,
+            read: t.read,
+            closed: "",
+            line: t.team.line,
+          }}
+        />
+      )}
+    </>
   );
 }
 
