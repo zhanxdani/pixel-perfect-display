@@ -1,4 +1,4 @@
--- Tests for the «Организатор» mark — supabase/migrations/20261128200000_cc_organizer_mark.sql
+-- Tests for the «Организатор» mark — supabase/migrations/20261128210000_cc_organizer_mark.sql
 -- (docs/social.md, «Значок «Организатор»»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_organizer_mark_test.sql
@@ -8,8 +8,8 @@
 
 begin;
 
-\ir ../migrations/20261128200000_cc_organizer_mark.sql
-\ir ../migrations/20261128200000_cc_organizer_mark.sql
+\ir ../migrations/20261128210000_cc_organizer_mark.sql
+\ir ../migrations/20261128210000_cc_organizer_mark.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
