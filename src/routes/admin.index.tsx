@@ -3,6 +3,7 @@ import { Flag, Inbox, Map, MessageSquareText, Trophy, Users } from "lucide-react
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { SiteSwitchesCard } from "@/components/admin/SiteSwitches";
+import { LegalNoticeCard } from "@/components/admin/LegalNoticeCard";
 import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -196,6 +197,8 @@ function AdminStats() {
         </Card>
 
         <TelegramSetupCard />
+        {/* The message about the new edition of the policy (docs/chat-safety.md). */}
+        <LegalNoticeCard />
       </div>
       {/* What travellers asked the ram for and did not find (docs/kochkor-helper.md). */}
       <div className="mt-4">

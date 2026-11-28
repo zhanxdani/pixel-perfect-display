@@ -24,7 +24,8 @@ export type ChatJob = {
     | "chat_report_new"
     | "chat_warned"
     | "chat_restricted"
-    | "chat_signal";
+    | "chat_signal"
+    | "legal_update";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -52,6 +53,8 @@ export type ChatJob = {
     kind?: string;
     category?: string | null;
     count?: number;
+    /** legal_update: the first day of the new edition, YYYY-MM-DD. */
+    edition?: string;
   };
 };
 
@@ -138,6 +141,7 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   const body = d.text == null || d.hidden ? `<i>${t.hidden}</i>` : e(d.text);
   if (job.kind === "chat_report_new") return renderReportNew(job);
   if (job.kind === "chat_signal") return renderSignal(job);
+  if (job.kind === "legal_update") return renderLegalUpdate(job, lang);
   if (job.kind === "chat_warned" || job.kind === "chat_restricted") {
     const until = d.until ? new Date(d.until) : null;
     const date = until
@@ -206,6 +210,78 @@ function renderReportNew(job: ChatJob): { text: string; reply_markup: InlineKeyb
   };
 }
 
+// «Обновляются Политика и Соглашение» (docs/chat-safety.md, «Новая редакция»):
+// one message per person and edition, sent by an administrator's button. The
+// points of each edition are written here; an edition without them gets the
+// date and the link only.
+const LEGAL: Record<
+  Lang,
+  { title: string; from: (date: string) => string; accept: (date: string) => string; more: string }
+> = {
+  ru: {
+    title: "📄 <b>Обновляются Политика конфиденциальности и Пользовательское соглашение</b>",
+    from: (date) => `С ${date} действует новая редакция.`,
+    accept: (date) =>
+      `Продолжая пользоваться Tourricon после ${date}, вы принимаете новую редакцию. Не согласны — аккаунт можно удалить в профиле.`,
+    more: "Что меняется",
+  },
+  en: {
+    title: "📄 <b>The Privacy Policy and the Terms of Use are changing</b>",
+    from: (date) => `A new version applies from ${date}.`,
+    accept: (date) =>
+      `By using Tourricon after ${date} you accept the new version. If you disagree, you can delete your account in your profile.`,
+    more: "What changes",
+  },
+  ky: {
+    title: "📄 <b>Купуялык саясаты жана Колдонуу шарттары жаңыланат</b>",
+    from: (date) => `${date} баштап жаңы редакция күчүнө кирет.`,
+    accept: (date) =>
+      `${date} кийин Tourricon'ду колдонууну улантуу менен сиз жаңы редакцияны кабыл аласыз. Макул болбосоңуз, аккаунтту профилден өчүрө аласыз.`,
+    more: "Эмне өзгөрөт",
+  },
+};
+
+const EDITIONS: Record<string, { date: Record<Lang, string>; points: Record<Lang, string[]> }> = {
+  "2026-12-05": {
+    date: { ru: "5 декабря 2026 г.", en: "5 December 2026", ky: "2026-жылдын 5-декабрынан" },
+    points: {
+      ru: [
+        "переписку видят только её участники; модератор видит её, только если участник пожаловался, — последние 50 сообщений, приложенные к жалобе;",
+        "в чатах действуют правила: за мошенничество, наркотики, интим-услуги и угрозы — предупреждение, запрет писать или блокировка;",
+        "сообщения со словами из списка запрещённого не отправляются.",
+      ],
+      en: [
+        "conversations are seen only by the people in them; a moderator sees one only when a participant reports it — the last 50 messages attached to the report;",
+        "chats have rules: fraud, drugs, sexual services and threats lead to a warning, a ban on writing or a blocked account;",
+        "messages with words from the list of forbidden things are not sent.",
+      ],
+      ky: [
+        "кат алышууну анын катышуучулары гана көрөт; модератор аны катышуучу даттанганда гана көрөт — даттанууга тиркелген акыркы 50 билдирүүнү;",
+        "чаттарда эрежелер бар: алдамчылык, баңгизат, интим кызматтары жана коркутуу үчүн — эскертүү, жазууга тыюу же бөгөттөө;",
+        "тыюу салынган сөздөр тизмесиндеги сөздөр бар билдирүүлөр жөнөтүлбөйт.",
+      ],
+    },
+  },
+};
+
+function renderLegalUpdate(
+  job: ChatJob,
+  lang: Lang,
+): { text: string; reply_markup: InlineKeyboard } {
+  const t = LEGAL[lang];
+  const edition = EDITIONS[job.data?.edition ?? ""];
+  const date = escapeHtml(edition?.date[lang] ?? job.data?.edition ?? "—");
+  const lines = [t.title, "", t.from(date)];
+  if (edition) lines.push("", ...edition.points[lang].map((p) => `• ${escapeHtml(p)}`));
+  lines.push("", t.accept(date));
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [[appButton(t.more, `${base(job.site_url)}${prefix(lang)}/privacy`)]],
+    },
+  };
+}
+
 // «Сигнал фильтра» — to the administrators and moderators, in Russian, without any text.
 const SIGNAL_KINDS: Record<string, string> = {
   banned: "Пытался отправить запрещённое",
@@ -262,6 +338,7 @@ const CHAT_CLAIMS: Record<string, unknown>[] = [
       "chat_warned",
       "chat_restricted",
       "chat_signal",
+      "legal_update",
     ],
   },
   { p_limit: 20 },
