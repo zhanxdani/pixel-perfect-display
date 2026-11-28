@@ -4,6 +4,11 @@
 // the kinds this version writes, an older one gets only the booking's. The
 // database sends one message per burst: none while the recipient has not read
 // the last one it told them of (15 minutes).
+//
+// Safety (docs/chat-safety.md): a text with a link, a card, a request for a
+// code or money comes without the text (hidden) — the official bot must not
+// carry a scammer's link; in the rest anything Telegram would make clickable
+// (a link, an email, an @name) becomes «[ссылка]».
 
 import { appButton, escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
 
@@ -13,7 +18,7 @@ export type ChatJob = {
   id: string;
   /** Set by telegram_chat_claim: marked with telegram_chat_mark. */
   chat: true;
-  kind: "chat_message" | "friend_message";
+  kind: "chat_message" | "friend_message" | "chat_report_new" | "chat_warned" | "chat_restricted";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -25,10 +30,18 @@ export type ChatJob = {
     sender_name?: string | null;
     /** Whose chat opens: the traveller's bookings or the organizer's. */
     to?: "tourist" | "organizer";
-    /** The first 300 characters. */
-    text?: string;
+    /** The first 300 characters; null when the database hid a risky text. */
+    text?: string | null;
+    hidden?: boolean;
     /** friend_message: who wrote (their nickname opens the conversation). */
     from_username?: string | null;
+    /** chat_report_new, chat_warned, chat_restricted (docs/chat-safety.md, шаг 2). */
+    reason?: string;
+    context?: string | null;
+    target_name?: string | null;
+    reporters?: number;
+    paused?: boolean;
+    until?: string;
   };
 };
 
@@ -40,6 +53,11 @@ const T: Record<
     open: string;
     friend: (name: string) => string;
     reply: string;
+    hidden: string;
+    link: string;
+    warned: string;
+    restricted: (date: string) => string;
+    rules: string;
   }
 > = {
   ru: {
@@ -48,6 +66,13 @@ const T: Record<
     open: "Открыть чат",
     friend: (name) => `💬 <b>Сообщение от ${name}</b>`,
     reply: "Ответить",
+    hidden: "Откройте чат, чтобы прочитать сообщение.",
+    link: "[ссылка]",
+    warned:
+      "⚠️ <b>Предупреждение модератора</b>\nВаша переписка в Tourricon нарушает правила. При повторном нарушении писать будет нельзя.",
+    restricted: (date) =>
+      `⛔ <b>Отправка сообщений ограничена</b>\nДо ${date} вы не можете писать в чатах Tourricon: нарушение правил переписки.`,
+    rules: "Правила",
   },
   en: {
     title: "💬 <b>A new message about your booking</b>",
@@ -55,6 +80,13 @@ const T: Record<
     open: "Open the chat",
     friend: (name) => `💬 <b>A message from ${name}</b>`,
     reply: "Reply",
+    hidden: "Open the chat to read the message.",
+    link: "[link]",
+    warned:
+      "⚠️ <b>A moderator's warning</b>\nYour messages on Tourricon break the rules. Next time you will not be able to write.",
+    restricted: (date) =>
+      `⛔ <b>Sending messages is restricted</b>\nUntil ${date} you cannot write in Tourricon chats: the rules of messaging were broken.`,
+    rules: "The rules",
   },
   ky: {
     title: "💬 <b>Өтүнмө боюнча жаңы билдирүү</b>",
@@ -62,11 +94,27 @@ const T: Record<
     open: "Чатты ачуу",
     friend: (name) => `💬 <b>${name} жазды</b>`,
     reply: "Жооп берүү",
+    hidden: "Билдирүүнү окуу үчүн чатты ачыңыз.",
+    link: "[шилтеме]",
+    warned:
+      "⚠️ <b>Модератордун эскертүүсү</b>\nTourricon'догу кат алышууңуз эрежелерди бузат. Кайталанса, жаза албай каласыз.",
+    restricted: (date) =>
+      `⛔ <b>Билдирүү жөнөтүү чектелди</b>\n${date} чейин Tourricon чаттарында жаза албайсыз: кат алышуунун эрежелери бузулду.`,
+    rules: "Эрежелер",
   },
 };
 
 const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
+
+// What Telegram would turn into a link: an address, a domain, an email, an @name.
+const LINKISH =
+  /(?:https?:\/\/|www\.)\S+|[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}|(?<![\w@.])@\w{4,32}\b|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\b(?:\/\S*)?|[а-яё0-9-]+\.рф\S*/giu;
+
+/** A text people wrote, with nothing in it Telegram would make clickable. */
+export function inert(text: string | null | undefined, placeholder: string): string {
+  return String(text ?? "").replace(LINKISH, placeholder);
+}
 
 export const isChatJob = (job: object): job is ChatJob =>
   "chat" in job && (job as { chat?: unknown }).chat === true;
@@ -75,11 +123,32 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   const lang: Lang = T[job.lang] ? job.lang : "ru";
   const t = T[lang];
   const d = job.data ?? {};
-  const e = (v: string | null | undefined) => escapeHtml(String(v ?? "—"));
+  // Names and texts come from people: inert, then escaped.
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", t.link));
+  const body = d.text == null || d.hidden ? `<i>${t.hidden}</i>` : e(d.text);
+  if (job.kind === "chat_report_new") return renderReportNew(job);
+  if (job.kind === "chat_warned" || job.kind === "chat_restricted") {
+    const until = d.until ? new Date(d.until) : null;
+    const date = until
+      ? new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "ru-RU", {
+          day: "numeric",
+          month: lang === "ky" ? "2-digit" : "long",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Asia/Bishkek",
+        }).format(until)
+      : "—";
+    return {
+      text: job.kind === "chat_warned" ? t.warned : t.restricted(escapeHtml(date)),
+      reply_markup: {
+        inline_keyboard: [[appButton(t.rules, `${base(job.site_url)}${prefix(lang)}/terms`)]],
+      },
+    };
+  }
   if (job.kind === "friend_message") {
     const who = encodeURIComponent(d.from_username ?? "");
     return {
-      text: [t.friend(e(d.sender_name)), "", e(d.text)].join("\n"),
+      text: [t.friend(e(d.sender_name)), "", body].join("\n"),
       reply_markup: {
         inline_keyboard: [
           [appButton(t.reply, `${base(job.site_url)}${prefix(lang)}/account/messages?with=${who}`)],
@@ -94,8 +163,35 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
       ? `${base(job.site_url)}/organizer/bookings?chat=${id}`
       : `${base(job.site_url)}${prefix(lang)}/account/bookings?chat=${id}`;
   return {
-    text: [t.title, t.from(e(d.sender_name), e(d.tour_title)), "", e(d.text)].join("\n"),
+    text: [t.title, t.from(e(d.sender_name), e(d.tour_title)), "", body].join("\n"),
     reply_markup: { inline_keyboard: [[appButton(t.open, url)]] },
+  };
+}
+
+// «Жалоба на переписку» — to the administrators and moderators, in Russian.
+const REPORT_REASONS: Record<string, string> = {
+  fraud: "Мошенничество",
+  drugs: "Наркотики или запрещённое",
+  harassment: "Домогательства или угрозы",
+  spam: "Спам или реклама",
+  offensive: "Оскорбления",
+  other: "Другое",
+};
+
+function renderReportNew(job: ChatJob): { text: string; reply_markup: InlineKeyboard } {
+  const d = job.data ?? {};
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", "[ссылка]"));
+  const lines = [
+    "🚩 <b>Жалоба на переписку</b>",
+    `${escapeHtml(REPORT_REASONS[d.reason ?? ""] ?? "—")} · ${e(d.context)}`,
+    `На: ${e(d.target_name)}`,
+  ];
+  if (d.paused) lines.push("", "Отправка сообщений приостановлена: пожаловались трое за неделю.");
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [[appButton("Открыть жалобы", `${base(job.site_url)}/admin/users`)]],
+    },
   };
 }
 
@@ -110,7 +206,16 @@ type Rpc = <T = unknown>(fn: string, args?: Record<string, unknown>) => Promise<
 // answers 404 to p_kinds — then the booking's only; without the queue at all,
 // 404 again — then none, for as long as this instance lives.
 const CHAT_CLAIMS: Record<string, unknown>[] = [
-  { p_limit: 20, p_kinds: ["chat_message", "friend_message"] },
+  {
+    p_limit: 20,
+    p_kinds: [
+      "chat_message",
+      "friend_message",
+      "chat_report_new",
+      "chat_warned",
+      "chat_restricted",
+    ],
+  },
   { p_limit: 20 },
 ];
 let chatClaim = 0;

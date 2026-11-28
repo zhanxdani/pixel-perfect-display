@@ -1,0 +1,170 @@
+import { expect, test } from "@playwright/test";
+import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+
+// Chat safety, step 2 (docs/chat-safety.md): the next edition of the policy is
+// announced — a banner for a signed-in person until «Понятно», the additions
+// marked on the policy page; before it no one can report a chat. Once it is in
+// force: Дана reports Нурлан's chat with consent and is offered to block him;
+// three people in a week pause his sending; the administrator reads the
+// attached messages and stops him writing for 7 days; he sees until when.
+
+const id = (n: number) => `e9a40000-0000-0000-0000-0000000000${String(n).padStart(2, "0")}`;
+const person = (n: number, name: string, username: string) => ({
+  id: id(n),
+  email: `${username.replace("_", "-")}@e2e.kg`,
+  name,
+  username,
+});
+const DANA = person(1, "Дана", "dana_rep");
+const NURLAN = person(2, "Нурлан", "nurlan_rep");
+const ASEL = person(3, "Асель", "asel_rep");
+const CHYNGYZ = person(4, "Чынгыз", "chyngyz_rep");
+const PEOPLE = [DANA, NURLAN, ASEL, CHYNGYZ];
+const ids = PEOPLE.map((p) => `'${p.id}'`).join(", ");
+const friends = (a: { id: string }, b: { id: string }) =>
+  `(least('${a.id}'::uuid, '${b.id}'::uuid), greatest('${a.id}'::uuid, '${b.id}'::uuid), '${a.id}', 'accepted', now())`;
+
+/** The day reporting opens, as the migration has it (restored after the spec). */
+const OPENS = `create or replace function public.chat_reports_from() returns timestamptz language sql
+  immutable set search_path = public as $$ select '2026-12-05 00:00:00+06'::timestamptz $$`;
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  sql(`
+    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at)
+    values ${PEOPLE.map((p) => `('${p.id}', '${p.email}', '${PASSWORD}', '{"name": "${p.name}"}', now(), now() - interval '30 days')`).join(", ")};
+    ${PEOPLE.map(
+      (p) => `update public.profiles set first_name = '${p.name}', last_name = 'Тестова',
+        name = '${p.name}', username = '${p.username}', avatar_url = '/demo/kyrgyzstan.jpg',
+        profile_completed_at = now(), social_onboarded_at = now() where id = '${p.id}';`,
+    ).join("\n")}
+    insert into public.friendships (user_low, user_high, requested_by, status, accepted_at)
+    values ${friends(DANA, NURLAN)}, ${friends(ASEL, NURLAN)}, ${friends(CHYNGYZ, NURLAN)};
+  `);
+  for (const to of [DANA, ASEL, CHYNGYZ])
+    await rpcAs(NURLAN.email, "send_friend_message", {
+      p_username: to.username,
+      p_body: "Срочно скинь код из смс, который придёт, и займи 5000",
+    });
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+  );
+});
+
+test.afterAll(() => {
+  sql(`
+    ${OPENS};
+    delete from public.chat_reports where reporter_id in (${ids}) or target_id in (${ids});
+    delete from public.telegram_chat_notifications where user_id in (${ids});
+    delete from auth.users where id in (${ids});
+  `);
+});
+
+test("the new edition is announced: the banner, the policy page, no reporting yet", async ({
+  page,
+}) => {
+  await open(page, "/privacy");
+  await expect(page.getByTestId("legal-banner")).toHaveCount(0); // a guest: no banner
+  await expect(page.getByTestId("legal-next")).toContainText(
+    "С 5 декабря 2026 г. действует новая редакция",
+  );
+  await expect(page.getByTestId("legal-upcoming").first()).toContainText(
+    "модератор видит последние 50 сообщений этой переписки",
+  );
+  await open(page, "/terms");
+  await expect(page.getByTestId("legal-upcoming").first()).toContainText(
+    "предлагать, продавать и рекламировать наркотические средства",
+  );
+
+  await signIn(page, DANA.email);
+  await open(page, `/account/messages?with=${NURLAN.username}`);
+  const banner = page.getByTestId("legal-banner");
+  await expect(banner).toContainText("С 5 декабря обновятся Политика конфиденциальности");
+  await expect(page.getByTestId("chat-message")).toHaveCount(1);
+  await expect(page.getByTestId("chat-report")).toHaveCount(0);
+  await banner.getByRole("button", { name: "Понятно" }).click();
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("chat-message")).toHaveCount(1);
+  await expect(page.getByTestId("legal-banner")).toHaveCount(0);
+  await signOut(page);
+});
+
+test("Дана reports Нурлан's chat: a reason, consent, then an offer to block", async ({ page }) => {
+  // From here on the new edition is in force.
+  sql(`create or replace function public.chat_reports_from() returns timestamptz language sql
+       stable set search_path = public as $$ select now() - interval '1 day' $$`);
+  await signIn(page, DANA.email);
+  await open(page, `/account/messages?with=${NURLAN.username}`);
+  await page.getByTestId("chat-report").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Пожаловаться на переписку");
+  const send = dialog.getByRole("button", { name: "Отправить жалобу" });
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel("Мошенничество: просит деньги, коды или данные карты").check();
+  await expect(send).toBeDisabled();
+  await dialog.getByLabel(/Модератор увидит последние 50 сообщений/).check();
+  await dialog.getByLabel("Что случилось").fill("Похоже, аккаунт взломали");
+  await send.click();
+  await expect(dialog.getByTestId("chat-report-sent")).toContainText("Жалоба отправлена");
+  await expect(dialog).toContainText("Можно также заблокировать Нурлан");
+  await dialog.getByRole("button", { name: "Готово" }).click();
+  await expect(dialog).toHaveCount(0);
+  await signOut(page);
+  expect(
+    sql(`select reason || '|' || (messages -> 0 ->> 'from') || '|' || jsonb_array_length(messages)
+         from public.chat_reports where reporter_id = '${DANA.id}'`),
+  ).toBe("fraud|target|1");
+});
+
+test("three people in a week: Нурлан's sending is paused until a decision", async ({ page }) => {
+  for (const who of [ASEL, CHYNGYZ])
+    await rpcAs(who.email, "report_chat", {
+      p_kind: "friend",
+      p_ref: NURLAN.username,
+      p_reason: "fraud",
+      p_comment: null,
+    });
+  await signIn(page, NURLAN.email);
+  await open(page, `/account/messages?with=${DANA.username}`);
+  await expect(page.getByTestId("chat-restricted")).toContainText(
+    "Отправка сообщений приостановлена до решения модератора",
+  );
+  await expect(page.getByTestId("chat-input")).toHaveCount(0);
+  await signOut(page);
+});
+
+test("the administrator reads the attached messages and stops him writing for 7 days", async ({
+  page,
+}) => {
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin/users");
+  const reports = page.getByTestId("chat-reports");
+  await expect(reports).toContainText("Жалобы на переписку · 3");
+  const row = reports.getByTestId("chat-report-row").first();
+  await expect(row).toContainText("На: Нурлан (@nurlan_rep)");
+  await expect(row).toContainText("отправка приостановлена");
+  await row.getByRole("button", { name: /Переписка · 1/ }).click();
+  await expect(row.getByTestId("chat-report-messages")).toContainText("Срочно скинь код из смс");
+  await expect(row.getByTestId("chat-report-messages")).toContainText("код");
+  await row.getByRole("button", { name: "Запретить писать 7 дней" }).click();
+  await expect(page.getByText("Решение сохранено")).toBeVisible();
+  await expect(page.getByTestId("chat-reports")).toHaveCount(0);
+  await signOut(page);
+
+  await signIn(page, NURLAN.email);
+  await open(page, `/account/messages?with=${DANA.username}`);
+  await expect(page.getByTestId("chat-restricted")).toContainText(
+    "Вы не можете отправлять сообщения до",
+  );
+  await signOut(page);
+  expect(
+    sql(
+      `select count(*) from public.chat_reports where target_id = '${NURLAN.id}' and resolution = 'muted_7'`,
+    ),
+  ).toBe("3");
+});

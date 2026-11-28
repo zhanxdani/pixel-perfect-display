@@ -29,6 +29,7 @@ The Services are intended for people over 18. We do not knowingly collect childr
 • Reviews: the rating, the review text, the organizer's reply, reports about reviews.
 • Likes (👍): which tours you liked and when. A tour shows only its total. The tours you liked make up «Want to go» on your traveller profile. You decide who sees it: only friends by default; if you open it to everyone, guests and organizers see it too. Nobody sees it until you first open the new profile and confirm these settings.
 • Friends and trips together: friend requests and your friends list, blocks, the visibility settings of your profile's sections and of single tours, your city and profile cover, «I'll go with you», 👍 matches with friends, trips together (the tour, the preferred date, the seats, a note, the members and their status), friends' feed events, notifications on the site and reports about profiles.
+• Messages: messages in a booking's chat between the traveller and the organizer and in “Messages” between friends — the text, the time, who wrote and read marks. A Telegram notification carries the sender's name and the first 300 characters; if the text has a link, a card number or a request for money or a code, the text is not sent to Telegram.
 • Contests: uploaded photos and their description, the place, a link to the post and your Instagram handle, your consent to the rules and the licence, your age confirmation, likes and comments, reports.
 • eSIM: the chosen plan, the order number, the amount and currency, the payment mark, the provider's order ID, the ICCID and installation details (QR code, SM-DP+ address and activation code), the validity period, the email address for order messages.
 • Support correspondence: the emails, messages and attachments you send us.
@@ -44,9 +45,13 @@ We do not collect data about race, religion, health or other special categories.
 • To notify you about what matters: emails and Telegram messages about requests and their status, eSIM orders, account security and changes to the terms — performance of the contract and our legitimate interest in a predictable service.
 • To send news and offers — only with your separate consent, which you can withdraw at any time.
 • To moderate tours, reviews and contest entries, handle reports, prevent fraud and abuse, protect users' rights and our own — our legitimate interest and legal requirements.
+• To protect users from fraud in messages: to show the recipient a warning under a message with a link, a card number or a request for money or a code — our legitimate interest and that of users. The check runs on our servers; the texts are not passed to anyone for it.
 • To keep accounting and tax records of paid orders — legal requirements.
 • To understand how the site is used and improve it — our legitimate interest; the analytics are described in section 7 and use no cookies.
-• To answer your requests — performance of the contract and legitimate interest.`,
+• To answer your requests — performance of the contract and legitimate interest.
+
+Messages are seen only by the people in the conversation; Tourricon staff do not read them. We pass them to public authorities only on their lawful request.`,
+    upcoming: `One exception is a report. If a participant reports a conversation, a moderator sees the last 50 messages of that conversation, attached to the report with the reporter's consent, and decides whether to warn the other person, temporarily stop them from writing or block the account.`,
   },
   {
     title: "4. Who we share data with",
@@ -98,9 +103,11 @@ Third-party services embedded in pages (for example maps or videos) may set thei
 • eSIM orders and payments — for the periods required by accounting law (as a rule 5 years), then deleted or anonymised.
 • Contest entries — until the contest ends and the results are published; approved entries stay in the gallery until you delete them or the account; the licence for already published promotional materials is described in the Terms.
 • Administrator log and reports — 3 years from the record.
+• Messages — while the accounts of the participants exist. When an account is deleted, its conversations with friends are deleted whole, and a booking's chat when the traveller deletes the account or the booking is deleted.
 • Emails and support correspondence — 3 years.
 • Technical logs of hosting and the delivery network — up to 30 days.
 • Database backups — up to 30 days, after which deleted data disappears from them too.`,
+    upcoming: `• Messages attached to a report about a conversation — with the report, 3 years after the decision on it.`,
   },
   {
     title: "9. How we protect data",

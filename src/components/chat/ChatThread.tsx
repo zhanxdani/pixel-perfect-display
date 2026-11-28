@@ -1,6 +1,8 @@
-import { Loader2, MessageCircle, Send } from "lucide-react";
+import { Loader2, MessageCircle, Send, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { formatDate, useLang } from "@/i18n";
+import { formatDate, useLang, useT } from "@/i18n";
+import { useChatSafety } from "@/lib/chatReports";
+import { chatWarnings, type ChatKind } from "@/lib/chatSafety";
 import { cn } from "@/lib/utils";
 
 /*
@@ -8,12 +10,21 @@ import { cn } from "@/lib/utils";
  * docs/friend-chat.md): the chat of a booking and the messages between
  * friends share it. Bubbles (mine on the right), the time, «Прочитано» under
  * my last message once the other side has read it; Enter sends, Shift+Enter is
- * a new line. Without `canWrite` the chat is read only.
+ * a new line. Without `canWrite` the chat is read only. Safety
+ * (docs/chat-safety.md): a pinned line on top, and under a risky message of
+ * the other side the warnings its flags call for.
  */
 
 export const CHAT_MAX = 2000;
 
-export type ThreadMessage = { id: string; mine: boolean; body: string; created_at: string };
+export type ThreadMessage = {
+  id: string;
+  mine: boolean;
+  body: string;
+  created_at: string;
+  /** What the database found risky in the other side's message (_chat_flags). */
+  flags?: string[];
+};
 
 export type ThreadLabels = {
   empty: string;
@@ -25,6 +36,7 @@ export type ThreadLabels = {
 };
 
 export function ChatThread({
+  kind,
   messages,
   otherReadAt,
   canWrite,
@@ -32,6 +44,8 @@ export function ChatThread({
   onSend,
   labels,
 }: {
+  /** A booking's chat or the messages between friends: the safety wording differs. */
+  kind: ChatKind;
   messages: ThreadMessage[];
   /** When the other side last read the chat. */
   otherReadAt: string | null;
@@ -42,6 +56,9 @@ export function ChatThread({
   labels: ThreadLabels;
 }) {
   const lang = useLang();
+  const safety = useT().chatSafety;
+  // A moderator's decision (docs/chat-safety.md, шаг 2): no writing, or a warning.
+  const state = useChatSafety().data;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -82,6 +99,13 @@ export function ChatThread({
 
   return (
     <>
+      <p
+        data-testid="chat-safety"
+        className="flex items-start gap-2 border-b border-border bg-secondary/60 px-4 py-2 text-[12px] leading-snug text-muted-foreground"
+      >
+        <ShieldCheck className="mt-px h-4 w-4 shrink-0 text-success" aria-hidden />
+        {safety.line[kind]}
+      </p>
       <div ref={list} className="flex flex-1 flex-col gap-2 overflow-y-auto p-5" aria-live="polite">
         {count === 0 ? (
           <div className="m-auto flex max-w-[320px] flex-col items-center gap-3 text-center">
@@ -91,29 +115,58 @@ export function ChatThread({
             <p className="text-[15px] text-muted-foreground">{labels.empty}</p>
           </div>
         ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              data-testid="chat-message"
-              data-mine={m.mine ? "true" : "false"}
-              className={cn(
-                "max-w-[85%] rounded-[16px] px-4 py-2.5",
-                m.mine
-                  ? "self-end rounded-br-[6px] bg-primary text-primary-foreground"
-                  : "self-start rounded-bl-[6px] bg-secondary text-foreground",
-              )}
-            >
-              <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{m.body}</p>
-              <p
+          messages.map((m) => {
+            const warnings = m.mine ? [] : chatWarnings(m.flags, kind);
+            return (
+              <div
+                key={m.id}
                 className={cn(
-                  "mt-1 text-right text-[12px]",
-                  m.mine ? "text-primary-foreground/75" : "text-muted-foreground",
+                  "flex max-w-[85%] flex-col gap-1",
+                  m.mine ? "self-end" : "self-start",
                 )}
               >
-                {time(m.created_at)}
-              </p>
-            </div>
-          ))
+                <div
+                  data-testid="chat-message"
+                  data-mine={m.mine ? "true" : "false"}
+                  className={cn(
+                    "rounded-[16px] px-4 py-2.5",
+                    m.mine
+                      ? "rounded-br-[6px] bg-primary text-primary-foreground"
+                      : "rounded-bl-[6px] bg-secondary text-foreground",
+                  )}
+                >
+                  <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">
+                    {m.body}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-right text-[12px]",
+                      m.mine ? "text-primary-foreground/75" : "text-muted-foreground",
+                    )}
+                  >
+                    {time(m.created_at)}
+                  </p>
+                </div>
+                {warnings.length ? (
+                  <div
+                    role="note"
+                    data-testid="chat-warning"
+                    className="flex items-start gap-2 rounded-[12px] border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] leading-snug text-foreground"
+                  >
+                    <ShieldAlert className="mt-px h-4 w-4 shrink-0 text-warning" aria-hidden />
+                    <span className="flex flex-col gap-1">
+                      <span className="sr-only">{safety.label}: </span>
+                      {warnings.map((w) => (
+                        <span key={w} data-warning={w}>
+                          {safety.warn[w]}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })
         )}
         {seen ? (
           <p data-testid="chat-seen" className="self-end text-[12px] text-muted-foreground">
@@ -122,8 +175,35 @@ export function ChatThread({
         ) : null}
       </div>
 
-      {canWrite ? (
+      {canWrite && state?.muted_until ? (
+        <p
+          data-testid="chat-restricted"
+          role="status"
+          className="border-t border-border bg-destructive/5 p-4 text-center text-[14px] text-foreground"
+        >
+          {state.muted_auto
+            ? safety.mutedAuto
+            : safety.muted.replace(
+                "{date}",
+                formatDate(lang, new Date(state.muted_until), {
+                  day: "numeric",
+                  month: "long",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              )}
+        </p>
+      ) : canWrite ? (
         <form onSubmit={submit} className="border-t border-border p-3">
+          {state?.warned_at ? (
+            <p
+              data-testid="chat-warned"
+              role="status"
+              className="mb-2 rounded-[12px] border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] leading-snug text-foreground"
+            >
+              {safety.warned}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="mb-2 px-1 text-[14px] text-destructive">
               {error}

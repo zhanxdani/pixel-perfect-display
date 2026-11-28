@@ -118,6 +118,8 @@ export function chatErrorMessage(error: unknown, lang: SiteLang): string {
       return t.rateLimited;
     case "chat_not_found":
       return t.notFound;
+    case "chat_restricted":
+      return dictionary(lang).chatSafety.restrictedError;
     default:
       return t.generic;
   }

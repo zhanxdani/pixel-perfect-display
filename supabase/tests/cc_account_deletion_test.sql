@@ -188,6 +188,14 @@ select pg_temp.act_as('00000000-0000-4000-8000-00000000fb03');
 select public.send_friend_message('bakyt_del', 'Как тебе спальник?');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.send_friend_message('nuriza_del', 'Тёплый, советую!');
+-- Нуриза reported the chat, the moderator stopped Бакыт writing (docs/chat-safety.md).
+select pg_temp.act_as_system();
+insert into public.chat_reports (kind, reporter_id, target_id, reporter_name, target_name, reason, messages)
+values ('friend', '00000000-0000-4000-8000-00000000fb03', '00000000-0000-4000-8000-00000000fb02',
+  'Нуриза (@nuriza_del)', 'Бакыт (@bakyt_del)', 'spam',
+  '[{"from": "target", "body": "Тёплый, советую!", "created_at": "2026-11-27T10:00:00Z", "flags": []}]');
+insert into public.chat_restrictions (user_id, muted_until) values ('00000000-0000-4000-8000-00000000fb02', now() + interval '7 days');
+select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.delete_own_account();
 select pg_temp.act_as_system();
 select pg_temp.check(
@@ -196,6 +204,11 @@ select pg_temp.check(
     and not exists (select 1 from public.friend_chats c
       where c.user_low = '00000000-0000-4000-8000-00000000fb02' or c.user_high = '00000000-0000-4000-8000-00000000fb02'),
   '2) the messages with a friend are gone, the friend''s too');
+select pg_temp.check(
+  (select r.target_id is null and r.target_name = 'Бакыт (@bakyt_del)' and jsonb_array_length(r.messages) = 1
+   from public.chat_reports r where r.reporter_id = '00000000-0000-4000-8000-00000000fb03')
+    and not exists (select 1 from public.chat_restrictions where user_id = '00000000-0000-4000-8000-00000000fb02'),
+  '2) a report about the chat stays 3 years without the account, the ban on writing goes');
 select pg_temp.check(
   (select r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null
      and r.status = 'done' and r.item_title = 'Спальник' and r.total > 0

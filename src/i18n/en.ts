@@ -751,6 +751,9 @@ export const en: Dict = {
       cancel: "Cancel",
       reportTitle: "Report this profile",
       reportReasons: {
+        fraud: "Fraud: asks for money, codes or card details",
+        drugs: "Drugs or anything illegal",
+        harassment: "Harassment or threats",
         spam: "Spam or ads",
         fake: "Someone else's name or photo",
         offensive: "Abuse",
@@ -2975,13 +2978,81 @@ export const en: Dict = {
     finalTitle: "Ready to welcome travellers?",
     finalText: "List your first tour today — it is free.",
   },
+  chatSafety: {
+    label: "Careful",
+    line: {
+      booking:
+        "Tourricon takes no payment for tours and never asks for SMS codes or card details. Pay the operator once they have confirmed your booking.",
+      friend:
+        "Tourricon never asks for SMS codes or card details. A friend asks for money? Call them first.",
+    },
+    warn: {
+      code: "Never share SMS codes, CVV or passwords — not with friends, operators or “support”.",
+      staff:
+        "The Tourricon team never writes in this chat. Anyone calling themselves support here is a scammer.",
+      crypto: "A crypto transfer cannot be cancelled or refunded.",
+      payBooking:
+        "Pay only after the operator has confirmed your booking, and check that you are paying the operator of this tour.",
+      payFriend:
+        "Asked for money? Friends' accounts do get hacked: call your friend first and make sure it is them.",
+      link: "This link leads outside Tourricon. Do not enter card details, codes or passwords there.",
+      away: "Tourricon cannot see chats in other messengers: if someone cheats you there, we cannot help.",
+    },
+    report: {
+      button: "Report",
+      title: "Report this conversation",
+      text: "A Tourricon moderator will look into it.",
+      reasons: {
+        fraud: "Fraud: asks for money, codes or card details",
+        drugs: "Drugs or anything illegal",
+        harassment: "Harassment or threats",
+        spam: "Spam or ads",
+        offensive: "Abuse",
+        other: "Something else",
+      },
+      comment: "What happened",
+      consent:
+        "The moderator will see the last 50 messages of this conversation to look into it. No one else will see them.",
+      send: "Send the report",
+      sent: "Report sent. A moderator will read the conversation and decide.",
+      blockText: "You can also block {name}: the conversation will be hidden for both of you.",
+      block: "Block",
+      done: "Done",
+      errors: {
+        notYet: "Conversations can be reported from {date}.",
+        duplicate: "You have already reported it — a moderator is looking into it.",
+        empty: "The other person has not written anything yet.",
+        limit: "Too many reports today. Please try tomorrow.",
+        commentRequired: "Describe what happened.",
+        notFound: "Conversation not found.",
+        generic: "Could not send. Please try again.",
+      },
+    },
+    muted: "You cannot send messages until {date}: the rules of messaging were broken.",
+    mutedAuto:
+      "Sending messages is paused until a moderator decides: your conversations were reported.",
+    warned:
+      "A moderator warned you about breaking the rules of messaging. Next time you will not be able to write.",
+    restrictedError: "Sending messages is restricted.",
+  },
   legal: {
     draft: "The text is being prepared",
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
     isDraft: { terms: false, privacy: false },
-    updated: { terms: "Version of 4 November 2026", privacy: "Version of 25 November 2026" },
+    updated: { terms: "Version of 4 November 2026", privacy: "Version of 27 November 2026" },
     contents: "Contents",
+    next: {
+      updated: "Version of {date}",
+      notice: "A new version comes into force on {date}. What it adds is in these sections:",
+      added: "Added from {date}",
+      banner: {
+        soon: "On {date} the Privacy Policy and the Terms of Use change: a moderator will be able to see a conversation if one of its participants reports it, and there will be rules for messages.",
+        now: "Since {date} new versions of the Privacy Policy and the Terms of Use apply: a moderator sees a conversation if one of its participants reports it, and there are rules for messages.",
+        more: "What changes",
+        ok: "Got it",
+      },
+    },
     terms: termsEn,
     privacy: privacyEn,
   },
@@ -3186,7 +3257,7 @@ export const en: Dict = {
       "closed tour and shop requests stay without your name, phone, email and comment: the date, the tour or item and the amount are the organizer's and the shop's history; we delete them too on request;",
       "reviews may stay without your name and photo, so that the ratings of tours and shops remain honest; we delete them too on request;",
       "eSIM orders and payments — as long as accounting law requires (usually 5 years), then deleted or anonymized;",
-      "support correspondence, the log of administrators' actions and reports — 3 years;",
+      "support correspondence, the log of administrators' actions and reports, including the messages attached to a report about a conversation — 3 years;",
       "database backups and technical logs — up to 30 days.",
     ],
     more: "More in the Privacy policy.",

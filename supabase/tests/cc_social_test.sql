@@ -4,13 +4,12 @@
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_social_test.sql
 --
--- One transaction, rolled back at the end. Each check prints «PASS …». The
--- migration runs here (twice), so the database may have it or not.
+-- One transaction, rolled back at the end. Each check prints «PASS …». On a
+-- database built from every migration (scripts/sql-tests.sh builds one): the
+-- migration is not applied again here, report_profile was replaced later
+-- (20261127235000_cc_chat_safety.sql).
 
 begin;
-
-\ir ../migrations/20261106120000_cc_social.sql
-\ir ../migrations/20261106120000_cc_social.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin

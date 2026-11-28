@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, MessagesSquare } from "lucide-react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
+import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { PersonAvatar, TimeAgo, nameOf } from "@/components/social/SocialBits";
@@ -165,6 +166,16 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
             </span>
           </Link>
         ) : null}
+        {other && chat.data?.messages.some((m) => !m.mine) ? (
+          <span className="ml-auto">
+            <ChatReportButton
+              kind="friend"
+              reference={other.username ?? username}
+              name={nameOf(other)}
+              blockId={other.id}
+            />
+          </span>
+        ) : null}
       </div>
       {chat.isPending ? (
         <div className="flex flex-1 items-center justify-center">
@@ -176,6 +187,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
         </p>
       ) : (
         <ChatThread
+          kind="friend"
           messages={chat.data.messages}
           otherReadAt={chat.data.other_read_at}
           canWrite={chat.data.can_write}
