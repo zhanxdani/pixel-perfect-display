@@ -223,6 +223,51 @@ test("the header's link and /shop: categories, «Напрокат | Купить
   expect(await page.content()).not.toContain("312 909");
 });
 
+test("the home page: «Снаряжение» under the reviews with the shop's things; «Смотреть все» opens /shop; gone while hidden", async ({
+  page,
+}) => {
+  await open(page, "/");
+  // Read once the page is idle, under «Что происходит на Tourricon».
+  const gear = page.getByTestId("home-gear");
+  await expect(gear).toBeAttached({ timeout: 15_000 });
+  await gear.scrollIntoViewIfNeeded();
+  await expect(gear.getByRole("heading", { level: 2, name: "Снаряжение" })).toBeVisible();
+  await expect(gear).toContainText("Продажа и прокат от магазинов Кыргызстана");
+  await expect(cards(page)).toHaveCount(3);
+  for (const title of ["Спальник −10°", "Ботинки треккинговые", "Фонарь налобный"]) {
+    await expect(gear).toContainText(title);
+  }
+  await expect(gear).not.toContainText("Старая палатка");
+  expect(
+    await page.evaluate(() => {
+      const life = document.querySelector('[aria-labelledby="live-feed-title"]');
+      const block = document.querySelector('[data-testid="home-gear"]');
+      return !!life && !!block && !!(life.compareDocumentPosition(block) & 4);
+    }),
+  ).toBe(true);
+  await gear.getByRole("link", { name: "Смотреть все" }).click();
+  await expect(page).toHaveURL(/\/shop$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Снаряжение" })).toBeVisible();
+
+  // In English; and nothing while an administrator keeps the section hidden.
+  await open(page, "/en");
+  await expect(page.getByTestId("home-gear")).toBeAttached({ timeout: 15_000 });
+  await expect(
+    page.getByTestId("home-gear").getByRole("heading", { level: 2, name: "Gear" }),
+  ).toBeAttached();
+  sql(`update public.site_flags set is_on = false where key = 'shop'`);
+  try {
+    await open(page, "/");
+    await expect(page.locator('[aria-labelledby="live-feed-title"]')).toBeAttached({
+      timeout: 15_000,
+    });
+    await page.waitForTimeout(3000);
+    await expect(page.getByTestId("home-gear")).toHaveCount(0);
+  } finally {
+    sql(`update public.site_flags set is_on = true where key = 'shop'`);
+  }
+});
+
 test("a thing's page; a guest fills the form, signs in and comes back to it; the request is sent", async ({
   page,
 }) => {
