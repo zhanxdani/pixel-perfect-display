@@ -107,8 +107,33 @@ alter table public.tours enable trigger tours_trash;
 insert into public.trash (kind, entity_id, title, owner_id, deleted_at)
 values ('tour', pg_temp.t(13), 'Тур 13', pg_temp.u(2), now() - interval '3 days');
 
-\ir ../migrations/20261128180000_cc_trash_fixes.sql
-\ir ../migrations/20261128180000_cc_trash_fixes.sql
+-- The migration's one-time step («Туры, уже лежащие в корзине»), twice. The
+-- file itself is not applied again: 20261129013000_cc_shop_delete.sql replaced
+-- some of its functions (scripts/sql-tests-guard.mjs).
+do $$
+declare
+  _g public.group_trips;
+begin
+  for _g in
+    select g.* from public.group_trips g join public.tours t on t.id = g.tour_id
+    where t.deleted_at is not null and g.status = 'gathering' for update of g
+  loop
+    perform public._trash_close_trip(_g);
+  end loop;
+end
+$$;
+do $$
+declare
+  _g public.group_trips;
+begin
+  for _g in
+    select g.* from public.group_trips g join public.tours t on t.id = g.tour_id
+    where t.deleted_at is not null and g.status = 'gathering' for update of g
+  loop
+    perform public._trash_close_trip(_g);
+  end loop;
+end
+$$;
 
 select pg_temp.check(
   (select status = 'cancelled' from public.group_trips where id = pg_temp.g(13))

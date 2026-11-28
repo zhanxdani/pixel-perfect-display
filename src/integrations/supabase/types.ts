@@ -3765,6 +3765,8 @@ export type Database = {
           blocked_off: boolean
           city: string | null
           created_at: string
+          deleted_at: string | null
+          deleted_reason: string | null
           description_en: string | null
           description_ky: string | null
           description_ru: string | null
@@ -3777,6 +3779,7 @@ export type Database = {
           name: string
           partner_id: string | null
           phone: string | null
+          purged_at: string | null
           rating_avg: number
           rating_count: number
           region_id: string | null
@@ -3794,6 +3797,8 @@ export type Database = {
           blocked_off?: boolean
           city?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_reason?: string | null
           description_en?: string | null
           description_ky?: string | null
           description_ru?: string | null
@@ -3806,6 +3811,7 @@ export type Database = {
           name: string
           partner_id?: string | null
           phone?: string | null
+          purged_at?: string | null
           rating_avg?: number
           rating_count?: number
           region_id?: string | null
@@ -3822,6 +3828,8 @@ export type Database = {
           blocked_off?: boolean
           city?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_reason?: string | null
           description_en?: string | null
           description_ky?: string | null
           description_ru?: string | null
@@ -3834,6 +3842,7 @@ export type Database = {
           name?: string
           partner_id?: string | null
           phone?: string | null
+          purged_at?: string | null
           rating_avg?: number
           rating_count?: number
           region_id?: string | null
@@ -7842,6 +7851,7 @@ export type Database = {
       }
       my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_shop_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_requests: { Args: { p_lang?: string }; Returns: Json }
       my_shop_state: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_chat: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -8236,6 +8246,8 @@ export type Database = {
           blocked_off: boolean
           city: string | null
           created_at: string
+          deleted_at: string | null
+          deleted_reason: string | null
           description_en: string | null
           description_ky: string | null
           description_ru: string | null
@@ -8248,6 +8260,7 @@ export type Database = {
           name: string
           partner_id: string | null
           phone: string | null
+          purged_at: string | null
           rating_avg: number
           rating_count: number
           region_id: string | null
@@ -8368,6 +8381,10 @@ export type Database = {
         Returns: undefined
       }
       staff_delete_collection: { Args: { p_id: string }; Returns: undefined }
+      staff_delete_shop: {
+        Args: { p_id: string; p_reason: string }
+        Returns: number
+      }
       staff_dismiss_shop_review_report: {
         Args: { p_id: string }
         Returns: undefined
