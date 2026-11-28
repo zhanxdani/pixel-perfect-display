@@ -58,7 +58,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin", key: "overview", access: "moderator", exact: true },
   { to: "/admin/moderation", key: "moderation", access: "moderator", exact: false },
   { to: "/admin/users", key: "users", access: "moderator", exact: false },
-  // Reports about chats, the filter's signals, its word list (docs/chat-safety.md).
+  // Chats with the team (docs/team-chat.md), reports about chats, the filter's signals, its word list (docs/chat-safety.md).
   { to: "/admin/chat", key: "chat", access: "moderator", exact: false },
   { to: "/admin/tours", key: "tours", access: "moderator", exact: false },
   { to: "/admin/featured", key: "featured", access: "moderator", exact: false },

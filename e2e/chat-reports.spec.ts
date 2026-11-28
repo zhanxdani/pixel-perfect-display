@@ -143,7 +143,7 @@ test("the administrator reads the attached messages and stops him writing for 7 
   page,
 }) => {
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin/chat");
+  await open(page, "/admin/chat?tab=reports");
   const reports = page.getByTestId("chat-reports");
   await expect(reports).toContainText("Жалобы на переписку · 3");
   const row = reports.getByTestId("chat-report-row").first();

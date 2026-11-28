@@ -228,7 +228,9 @@ function renderReportNew(job: ChatJob): { text: string; reply_markup: InlineKeyb
   return {
     text: lines.join("\n"),
     reply_markup: {
-      inline_keyboard: [[appButton("Открыть жалобы", `${base(job.site_url)}/admin/chat`)]],
+      inline_keyboard: [
+        [appButton("Открыть жалобы", `${base(job.site_url)}/admin/chat?tab=reports`)],
+      ],
     },
   };
 }
