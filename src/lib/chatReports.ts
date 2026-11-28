@@ -32,8 +32,11 @@ export type ChatSafetyState = {
   warned_at: string | null;
 };
 
+/** My state's query: read again after a refusal (a pause may have started). */
+export const chatSafetyKey = (uid: string | null) => ["chat-safety", uid] as const;
+
 const keys = {
-  state: (uid: string | null) => ["chat-safety", uid] as const,
+  state: chatSafetyKey,
   staff: (status: string) => ["chat-reports", "staff", status] as const,
 };
 
@@ -148,5 +151,107 @@ export function useResolveChatReport() {
     mutationFn: (v: { id: string; action: ChatReportAction; note: string | null }) =>
       rpc<null>("staff_resolve_chat_report", { p_id: v.id, p_action: v.action, p_note: v.note }),
     onSettled: () => void qc.invalidateQueries({ queryKey: ["chat-reports"] }),
+  });
+}
+
+/* ---------------- the automatic filter (шаг 3) ---------------- */
+
+export type ChatSignalKind = "banned" | "suspicious" | "mass" | "blocked_often";
+
+/** What the filter noticed about a person — never the text of a message. */
+export type StaffChatSignal = {
+  id: string;
+  kind: ChatSignalKind;
+  categories: string[];
+  count: number;
+  first_at: string;
+  last_at: string;
+  status: "new" | "resolved";
+  resolution: string | null;
+  note: string | null;
+  user: { id: string; name: string | null; status: string | null; staff: boolean | null };
+  muted_until: string | null;
+  muted_auto: boolean;
+};
+
+/** The filter's categories, as the team's pages name them (Russian only). */
+export const CHAT_FILTER_CATEGORIES: Record<string, string> = {
+  drugs: "наркотики",
+  sex: "интим-услуги",
+  weapons: "оружие",
+  fraud: "мошенничество",
+  other: "другое",
+};
+
+export type ChatFilterMode = "block" | "signal";
+export type ChatFilterCategory = "drugs" | "sex" | "weapons" | "fraud" | "other";
+export type ChatFilterTerm = {
+  id: string;
+  term: string;
+  mode: ChatFilterMode;
+  category: ChatFilterCategory;
+  active: boolean;
+  note: string | null;
+  updated_at: string;
+};
+
+export function useStaffChatSignals(status: "new" | "resolved" = "new") {
+  return useQuery({
+    queryKey: ["chat-reports", "signals", status],
+    refetchInterval: 60_000,
+    queryFn: () =>
+      rpc<StaffChatSignal[]>("staff_chat_signals", { p_status: status }).then(
+        (x) => x ?? [],
+        () => [],
+      ),
+  });
+}
+
+export function useResolveChatSignal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; action: ChatReportAction; note: string | null }) =>
+      rpc<null>("staff_resolve_chat_signal", { p_id: v.id, p_action: v.action, p_note: v.note }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["chat-reports"] }),
+  });
+}
+
+const termsKey = ["chat-reports", "terms"] as const;
+
+export function useChatFilterTerms() {
+  return useQuery({
+    queryKey: termsKey,
+    queryFn: () => rpc<ChatFilterTerm[]>("staff_chat_filter_terms").then((x) => x ?? []),
+  });
+}
+
+export function useSaveChatFilterTerm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: {
+      id: string | null;
+      term: string;
+      mode: ChatFilterMode;
+      category: ChatFilterCategory;
+      active: boolean;
+      note: string | null;
+    }) =>
+      rpc<string>("staff_save_chat_filter_term", {
+        p_id: v.id,
+        p_term: v.term,
+        p_mode: v.mode,
+        p_category: v.category,
+        p_active: v.active,
+        p_note: v.note,
+      }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: termsKey }),
+  });
+}
+
+export function useDeleteChatFilterTerm() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => rpc<null>("staff_delete_chat_filter_term", { p_id: id }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: termsKey }),
   });
 }

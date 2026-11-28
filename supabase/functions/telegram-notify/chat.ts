@@ -18,7 +18,13 @@ export type ChatJob = {
   id: string;
   /** Set by telegram_chat_claim: marked with telegram_chat_mark. */
   chat: true;
-  kind: "chat_message" | "friend_message" | "chat_report_new" | "chat_warned" | "chat_restricted";
+  kind:
+    | "chat_message"
+    | "friend_message"
+    | "chat_report_new"
+    | "chat_warned"
+    | "chat_restricted"
+    | "chat_signal";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -42,6 +48,10 @@ export type ChatJob = {
     reporters?: number;
     paused?: boolean;
     until?: string;
+    /** chat_signal (docs/chat-safety.md, шаг 3): what the filter noticed, never the text. */
+    kind?: string;
+    category?: string | null;
+    count?: number;
   };
 };
 
@@ -127,6 +137,7 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", t.link));
   const body = d.text == null || d.hidden ? `<i>${t.hidden}</i>` : e(d.text);
   if (job.kind === "chat_report_new") return renderReportNew(job);
+  if (job.kind === "chat_signal") return renderSignal(job);
   if (job.kind === "chat_warned" || job.kind === "chat_restricted") {
     const until = d.until ? new Date(d.until) : null;
     const date = until
@@ -190,7 +201,43 @@ function renderReportNew(job: ChatJob): { text: string; reply_markup: InlineKeyb
   return {
     text: lines.join("\n"),
     reply_markup: {
-      inline_keyboard: [[appButton("Открыть жалобы", `${base(job.site_url)}/admin/users`)]],
+      inline_keyboard: [[appButton("Открыть жалобы", `${base(job.site_url)}/admin/chat`)]],
+    },
+  };
+}
+
+// «Сигнал фильтра» — to the administrators and moderators, in Russian, without any text.
+const SIGNAL_KINDS: Record<string, string> = {
+  banned: "Пытался отправить запрещённое",
+  suspicious: "Много двусмысленных слов",
+  mass: "Один текст многим людям",
+  blocked_often: "Заблокировали трое за неделю",
+};
+const SIGNAL_CATEGORIES: Record<string, string> = {
+  drugs: "наркотики",
+  sex: "интим-услуги",
+  weapons: "оружие",
+  fraud: "мошенничество",
+  other: "другое",
+};
+
+function renderSignal(job: ChatJob): { text: string; reply_markup: InlineKeyboard } {
+  const d = job.data ?? {};
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", "[ссылка]"));
+  const what = SIGNAL_KINDS[d.kind ?? ""] ?? "Сигнал";
+  const category = d.category ? ` · ${SIGNAL_CATEGORIES[d.category] ?? d.category}` : "";
+  const lines = [
+    "🚨 <b>Сигнал фильтра переписки</b>",
+    `${escapeHtml(what + category)}`,
+    `Кто: ${e(d.target_name)}`,
+  ];
+  if (d.paused) lines.push("", "Отправка сообщений приостановлена: три попытки за сутки.");
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [appButton("Открыть сигналы", `${base(job.site_url)}/admin/chat?tab=signals`)],
+      ],
     },
   };
 }
@@ -214,6 +261,7 @@ const CHAT_CLAIMS: Record<string, unknown>[] = [
       "chat_report_new",
       "chat_warned",
       "chat_restricted",
+      "chat_signal",
     ],
   },
   { p_limit: 20 },

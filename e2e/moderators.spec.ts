@@ -133,6 +133,8 @@ test.describe("Moderators", () => {
       "Обзор",
       /Модерация/,
       "Пользователи",
+      // Reports about chats, the filter's signals and word list (docs/chat-safety.md).
+      /Переписка/,
       "Туры",
       "Выделение",
       "Направления",

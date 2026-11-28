@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { dictionary, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
+import { chatSafetyKey } from "@/lib/chatReports";
+import { chatSafetyError, sentOrBlocked } from "@/lib/chatSafety";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
 import type { ThreadMessage } from "@/components/chat/ChatThread";
@@ -88,13 +90,18 @@ export function useSendFriendMessage(username: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: string) =>
-      rpc<ThreadMessage>("send_friend_message", { p_username: username, p_body: body }),
+      rpc<ThreadMessage | { blocked: string }>("send_friend_message", {
+        p_username: username,
+        p_body: body,
+      }).then(sentOrBlocked),
     onSuccess: (message) => {
       qc.setQueryData<FriendChat>(keys.chat(uid, username.toLowerCase()), (chat) =>
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.all(uid) });
     },
+    // A refused message may have started a pause (docs/chat-safety.md, шаг 3).
+    onError: () => void qc.invalidateQueries({ queryKey: chatSafetyKey(uid) }),
   });
 }
 
@@ -117,6 +124,8 @@ export function useMarkFriendChatRead(username: string | null, chat: FriendChat 
 
 /** The database's refusal in the page's language. */
 export function friendChatErrorMessage(error: unknown, lang: SiteLang): string {
+  const safety = chatSafetyError(error, lang);
+  if (safety) return safety;
   const t = dictionary(lang).social.messages.errors;
   switch (errorCode(error)) {
     case "chat_not_friends":
@@ -127,8 +136,6 @@ export function friendChatErrorMessage(error: unknown, lang: SiteLang): string {
       return t.rateLimited;
     case "chat_not_found":
       return t.notFound;
-    case "chat_restricted":
-      return dictionary(lang).chatSafety.restrictedError;
     default:
       return t.generic;
   }

@@ -214,7 +214,7 @@ Advertisers must ensure that their materials comply with the advertising law of 
   {
     title: "18. Services management",
     text: `We reserve the right, but not the obligation, to: monitor the Services for breaches of these terms; take action against those who breach them, including reporting to law enforcement; refuse, restrict access to and remove User Content that breaches these terms; moderate tours and organizer profiles before and after publication; remove files and material that place an excessive burden on our systems; and otherwise manage the Services to protect our rights and property and keep them working properly.`,
-    upcoming: `For breaking the rules of messaging we may warn a user, stop them from sending messages for up to 30 days or block the account. If three different people report a user within a week, the user's messages are paused until a moderator decides. A moderator sees a conversation only when one of its participants reports it (Privacy Policy, section 3).`,
+    upcoming: `For breaking the rules of messaging we may warn a user, stop them from sending messages for up to 30 days or block the account. If three different people report a user within a week, the user's messages are paused until a moderator decides. A moderator sees a conversation only when one of its participants reports it (Privacy Policy, section 3). Messages with words from the list of forbidden things (for example, names of drugs) are not sent; after three such attempts in a day, sending messages is paused until a moderator decides. A new account may start at most three conversations in its first day, and the same text goes to no more than four people a day.`,
   },
   {
     title: "19. Privacy",

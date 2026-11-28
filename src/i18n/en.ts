@@ -3034,13 +3034,24 @@ export const en: Dict = {
     warned:
       "A moderator warned you about breaking the rules of messaging. Next time you will not be able to write.",
     restrictedError: "Sending messages is restricted.",
+    blocked: {
+      drugs: "Message not sent: it mentions something forbidden — drugs.",
+      sex: "Message not sent: offering sexual services is forbidden on Tourricon.",
+      weapons: "Message not sent: it mentions something forbidden — weapons.",
+      fraud: "Message not sent: it looks like fraud.",
+      other: "Message not sent: it breaks the rules of messaging.",
+      mass: "Message not sent: this text has already gone to many people — it looks like a mailing.",
+    },
+    blockedNote:
+      "After three such attempts in a day, sending messages is paused until a moderator decides.",
+    newAccount: "A new account can start at most three conversations a day. Please try tomorrow.",
   },
   legal: {
     draft: "The text is being prepared",
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
     isDraft: { terms: false, privacy: false },
-    updated: { terms: "Version of 4 November 2026", privacy: "Version of 27 November 2026" },
+    updated: { terms: "Version of 4 November 2026", privacy: "Version of 28 November 2026" },
     contents: "Contents",
     next: {
       updated: "Version of {date}",
@@ -3250,6 +3261,7 @@ export const en: Dict = {
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",
+      "the marks of the automatic check of messages and the signals about you for the team;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
