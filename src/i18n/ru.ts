@@ -94,6 +94,11 @@ export const ru = {
     searchHint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
     destinationsTitle: "Популярные направления",
     reviewsTitle: "Что говорят путешественники",
+    /** «Снаряжение» under the reviews (docs/shop.md, «На главной»). */
+    gear: {
+      title: "Снаряжение",
+      text: "Продажа и прокат от магазинов Кыргызстана",
+    },
     /** Titles of the feed sections by key (get_home_feed has them for ru and en only). */
     sectionTitles: {
       recommended: "Рекомендуем",

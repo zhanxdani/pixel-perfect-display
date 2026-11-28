@@ -263,9 +263,11 @@ export function useShopItems(
   search: ShopSearch,
   limit: number,
   initial?: ShopItems | null,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: keys.items(lang, search, limit),
+    enabled,
     staleTime: STALE,
     ...(initial ? { initialData: initial } : {}),
     placeholderData: (previous) => previous,

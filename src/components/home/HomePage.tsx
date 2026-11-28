@@ -4,6 +4,7 @@ import { ContestHomeBanner } from "@/components/contests/ContestHomeBanner";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HeroCategoryStrip } from "@/components/home/hero/HeroCategoryStrip";
 import { DestinationsBlock, HomeFeedSkeleton, ToursBlock } from "@/components/home/HomeBlocks";
+import { HomeGearSection } from "@/components/home/HomeGearSection";
 import { LiveFeedSection } from "@/components/home/LiveFeedSection";
 import { WorldCollectionsBlock } from "@/components/home/WorldCollectionsBlock";
 import { PartnersRow } from "@/components/partners/PartnersRow";
@@ -64,7 +65,7 @@ function HomeFeedSections({
 
   const { sections, destinations, reviews } = feed.data;
   // Tours, the contest banner while a contest runs, destinations, collections abroad
-  // (docs/world-tours.md), the life of Tourricon.
+  // (docs/world-tours.md), the life of Tourricon, then «Снаряжение» (docs/shop.md).
   return (
     <div className="pb-2 md:pb-4">
       <ToursBlock sections={sections} />
@@ -76,6 +77,7 @@ function HomeFeedSections({
       <DestinationsBlock destinations={destinations} />
       <WorldCollectionsBlock initial={collections} />
       <LiveFeedSection reviews={reviews} />
+      <HomeGearSection />
     </div>
   );
 }

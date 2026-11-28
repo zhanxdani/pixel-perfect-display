@@ -102,6 +102,10 @@ export const en: Dict = {
     searchHint: "Issyk-Kul, Son-Kul, Ala-Archa…",
     destinationsTitle: "Popular destinations",
     reviewsTitle: "What travellers say",
+    gear: {
+      title: "Gear",
+      text: "Buy or rent from shops in Kyrgyzstan",
+    },
     sectionTitles: {
       recommended: "Recommended",
       top_rated: "Top-rated tours",

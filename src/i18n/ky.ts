@@ -103,6 +103,10 @@ export const ky: Dict = {
     searchHint: "Ысык-Көл, Соң-Көл, Ала-Арча…",
     destinationsTitle: "Популярдуу багыттар",
     reviewsTitle: "Саякатчылар эмне дейт",
+    gear: {
+      title: "Жабдуулар",
+      text: "Кыргызстандагы дүкөндөрдөн сатып алуу жана ижарага алуу",
+    },
     sectionTitles: {
       recommended: "Сунуштайбыз",
       top_rated: "Мыкты турлар",
