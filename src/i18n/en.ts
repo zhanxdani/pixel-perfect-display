@@ -143,7 +143,7 @@ export const en: Dict = {
     storyTop: "Top pick",
     storyTopSr: "has a top pick",
     storySoon: "soon",
-    storyShop: "rent & buy",
+    storyShop: "buy & rent",
     videoPause: "Pause video",
     videoPlay: "Play video",
     liveFeed: {

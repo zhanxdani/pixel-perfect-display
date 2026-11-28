@@ -86,6 +86,12 @@ test.describe("phone", () => {
       "/organizer/tours/new",
     );
     await expect(tabs(page).getByRole("link", { name: "Сводка" })).toBeVisible();
+    // «Стать продавцом» is business; «Снаряжение» is the traveller's.
+    await expect(hub(page).getByRole("link", { name: "Стать продавцом" })).toHaveAttribute(
+      "href",
+      "/shop/sell",
+    );
+    await expect(hub(page).getByRole("link", { name: "Снаряжение" })).toHaveCount(0);
     await shot(page, "profile-organizer");
 
     // The traveller card switches here and now: the bar follows, the page stays.
@@ -94,6 +100,8 @@ test.describe("phone", () => {
     await expect(page).toHaveURL(/\/account$/);
     await expect(sides.locator('[aria-current="true"]')).toContainText("Путешественник");
     await expect(hub(page).getByRole("link", { name: /^Заявки и поездки/ })).toBeVisible();
+    await expect(hub(page).getByRole("link", { name: "Снаряжение" })).toBeVisible();
+    await expect(hub(page).getByRole("link", { name: "Стать продавцом" })).toHaveCount(0);
     expect(
       sql(
         `select active_mode from public.profiles where id = 'e0000000-0000-0000-0000-000000000002'`,

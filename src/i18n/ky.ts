@@ -144,7 +144,7 @@ export const ky: Dict = {
     storyTop: "Топ тандоо",
     storyTopSr: "Топ тандоо бар",
     storySoon: "жакында",
-    storyShop: "ижара жана сатуу",
+    storyShop: "сатуу жана ижара",
     videoPause: "Видеону токтотуу",
     videoPlay: "Видеону күйгүзүү",
     liveFeed: {

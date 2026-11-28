@@ -77,7 +77,9 @@ export function ProfileHub({ className }: { className?: string }) {
   const hasEsims = (useMyEsimOrders().data?.orders.length ?? 0) > 0;
   // «Мой магазин» (docs/shop.md, «Как магазин появляется»): for an account
   // with a shop; an application that waits or was rejected keeps its own row,
-  // so its state is one tap away. «Стать продавцом» — while the section is open.
+  // so its state is one tap away. «Стать продавцом» is business: the
+  // organizer's side offers it while the section is open; a traveller finds it
+  // on /shop («Есть прокат или магазин?»).
   const shopState = useMyShopState().data;
   const hasShop = !!shopState?.seller;
   const hasApplication = !hasShop && !!shopState?.application;
@@ -243,8 +245,8 @@ export function ProfileHub({ className }: { className?: string }) {
       )}
 
       <Group label={t.settings}>
-        {/* «Всё для туристов» (docs/shop.md): on phones the tab bar has no place for it. */}
-        {shopOpen ? (
+        {/* «Снаряжение» (docs/shop.md) is for travellers: on phones the tab bar has no place for it. */}
+        {shopOpen && mode === "tourist" ? (
           <Row to={routeTo(lang, "/shop")} icon={Backpack} accent>
             {dict.nav.gear}
           </Row>
@@ -257,7 +259,7 @@ export function ProfileHub({ className }: { className?: string }) {
           <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
             {dict.nav.sellerApplication}
           </Row>
-        ) : shopOpen ? (
+        ) : shopOpen && mode === "organizer" ? (
           <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
             {dict.nav.becomeSeller}
           </Row>

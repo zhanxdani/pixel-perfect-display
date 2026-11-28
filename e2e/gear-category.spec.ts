@@ -52,7 +52,7 @@ test("the home page: the «Снаряжение» tile leads to the shop", async
   const tile = gearTile(page);
   await expect(tile).toHaveAttribute("href", "/shop");
   await expect(tile).toContainText("Снаряжение");
-  await expect(tile).toContainText("прокат и продажа");
+  await expect(tile).toContainText("продажа и прокат");
   await tile.click();
   await expect(page).toHaveURL(/\/shop$/);
   await expect(page.getByRole("heading", { level: 1, name: "Снаряжение" })).toBeVisible();
