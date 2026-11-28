@@ -1,9 +1,10 @@
 // A SQL test may apply its own migration again («\ir ../migrations/…») to
 // show that running it twice changes nothing. That is only true while the
 // migration is the latest word on what it defines: once a later migration
-// replaces one of its functions, policies, triggers or views, applying the
-// old file again puts the old body back inside the test's transaction, and
-// the test checks what the site no longer runs (health audit HA-0007).
+// replaces one of its functions, policies, triggers, views or named
+// constraints, applying the old file again puts the old body back inside the
+// test's transaction, and the test checks what the site no longer runs (health
+// audit HA-0007).
 //
 // This prints every such case and exits 1; scripts/sql-tests.sh runs it first.
 //
@@ -41,6 +42,13 @@ const PATTERNS = [
   [
     /\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)[\s\S]*?\bon\s+([\w."]+)/gi,
     (m) => `trigger ${name(m[2])}: ${name(m[1])}`,
+  ],
+  // A named constraint added again («alter table … add constraint»): the list
+  // of a queue's message kinds lives in one, and a later migration widens it
+  // (health audit HA-0037).
+  [
+    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([\w."]+)\s+add\s+constraint\s+("[^"]+"|\w+)/gi,
+    (m) => `constraint ${name(m[1])}: ${name(m[2])}`,
   ],
 ];
 // What a later migration may do to a function without redefining it.

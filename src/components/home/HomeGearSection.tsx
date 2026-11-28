@@ -5,6 +5,7 @@ import { usePageIdle } from "@/hooks/use-page-idle";
 import { useReveal } from "@/hooks/use-reveal";
 import { localePath, useLang, useT } from "@/i18n";
 import { SHOP_PAGE_SIZE, useShopItems, useShopOpen, type ShopSearch } from "@/lib/shop";
+import { useSiteFlags } from "@/lib/siteFlags";
 
 /** How many things the home page shows; the rest are a click away. */
 const HOME_GEAR_SHOWN = 12;
@@ -24,6 +25,8 @@ export function HomeGearSection() {
   const lang = useLang();
   const t = useT().home.gear;
   const open = useShopOpen();
+  // Rent off on the whole site: the line does not promise it (docs/shop.md, «Прокат выключен»).
+  const rentOn = useSiteFlags().shop_rent;
   const idle = usePageIdle();
   const controls = useCarouselControls();
   const revealRef = useReveal<HTMLElement>();
@@ -45,7 +48,7 @@ export function HomeGearSection() {
           <h2 id="home-gear-title" className="h2-display text-foreground max-lg:text-[22px]">
             {t.title}
           </h2>
-          <p className="mt-1 text-[15px] text-muted-foreground">{t.text}</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">{rentOn ? t.text : t.textNoRent}</p>
         </div>
         <div className="flex shrink-0 items-center gap-4">
           <SeeAllLink href={localePath(lang, "/shop")} />

@@ -80,9 +80,14 @@ export function shopHead(
 }
 
 /** /shop/sell — «Стать продавцом»; in search while the section is. */
-export function shopSellHead(lang: SiteLang, data: { shopOpen?: boolean } | undefined) {
+export function shopSellHead(
+  lang: SiteLang,
+  data: { shopOpen?: boolean; flags?: Partial<SiteFlags> } | undefined,
+) {
   const t = dictionary(lang).shop.sell;
-  return staticHead(lang, "shopSell", "/shop/sell", {
+  // Rent off on the whole site: no «прокат» in the title (health audit HA-0036).
+  const page = data?.flags?.shop_rent === false ? "shopSellNoRent" : "shopSell";
+  return staticHead(lang, page, "/shop/sell", {
     robots: listed(data) ? "index,follow" : "noindex,follow",
     nodes: [breadcrumbs(lang, shopTrail(lang, { name: t.title, path: "/shop/sell" }))],
   });

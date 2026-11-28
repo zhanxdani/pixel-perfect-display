@@ -41,6 +41,8 @@ const KINDS: readonly ShopSellerKind[] = ["rental", "shop", "both"];
 export function ShopSellPage() {
   const lang = useLang();
   const t = useT().shop.sell;
+  // Rent off on the whole site: the page does not promise it (docs/shop.md, «Прокат выключен»).
+  const rentOn = useSiteFlags().shop_rent;
   const { user, loading } = useAuth();
   const state = useMyShopState();
   const seller = state.data?.seller ?? null;
@@ -55,9 +57,11 @@ export function ShopSellPage() {
           </span>
           <h1 className="h1-display mt-5 text-foreground">{t.title}</h1>
           <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-foreground md:text-[19px]">
-            {t.lead}
+            {rentOn ? t.lead : t.leadNoRent}
           </p>
-          <p className="mt-3 max-w-2xl text-[15px] text-muted-foreground">{t.who}</p>
+          <p className="mt-3 max-w-2xl text-[15px] text-muted-foreground">
+            {rentOn ? t.who : t.whoNoRent}
+          </p>
         </div>
       </section>
 
