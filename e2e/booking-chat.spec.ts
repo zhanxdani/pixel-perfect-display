@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, open, runNotify, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, rpcAs, runNotify, signIn, signOut, sql } from "./support/helpers";
 
 // The chat of a booking (docs/booking-chat.md): the traveller writes to the
 // organizer from «Мои заявки»; the organizer gets one Telegram message for the
@@ -94,9 +94,11 @@ test("the traveller writes from «Мои заявки»; one Telegram message fo
   await expect(chat.getByTestId("chat-message").last()).toHaveAttribute("data-mine", "true");
   await expect(input).toHaveValue("");
 
-  await runNotify();
-  const messages = await sentTo(ORG_USER.chat);
-  const chatMessages = messages.filter((m) => m.text?.includes("Новое сообщение по заявке"));
+  // No one runs the mailer here: the site starts it after a message (health audit HA-0026).
+  const toOrganizer = async () =>
+    (await sentTo(ORG_USER.chat)).filter((m) => m.text?.includes("Новое сообщение по заявке"));
+  await expect.poll(async () => (await toOrganizer()).length, { timeout: 20_000 }).toBe(1);
+  const chatMessages = await toOrganizer();
   expect(chatMessages).toHaveLength(1);
   expect(chatMessages[0]!.text).toContain("Айжан · «Поход на Ала-Куль»");
   expect(chatMessages[0]!.text).toContain("Здравствуйте! Можно с ребёнком 10 лет?");
@@ -167,6 +169,50 @@ test("the traveller sees the answer and «Прочитано»; Telegram in thei
   await open(page, "/en/account/bookings");
   await expect(page.getByTestId("chat-open")).toContainText("Message the operator");
   await expect(page.getByTestId("chat-unread")).toHaveCount(0);
+  await signOut(page);
+});
+
+test("the traveller blocked the organizer: the chat is read only for both, no Telegram", async ({
+  page,
+}) => {
+  // Health audit HA-0034 (docs/booking-chat.md).
+  sql(
+    `insert into public.user_blocks (blocker_id, blocked_id) values ('${TOURIST.id}', '${ORG_USER.id}')`,
+  );
+  const before = (await sentTo(TOURIST.chat)).length;
+  const refused = await rpcAs(ORG_USER.email, "send_booking_message", {
+    p_booking: BOOKING,
+    p_body: "Ответьте, пожалуйста!",
+  });
+  expect(refused.status).toBeGreaterThanOrEqual(400);
+  expect(JSON.stringify(refused.body)).toContain("chat_user_blocked");
+
+  await signIn(page, TOURIST.email);
+  await open(page, `/account/bookings?chat=${BOOKING}`);
+  const chat = page.getByTestId("booking-chat");
+  await expect(chat.getByTestId("chat-message")).toHaveCount(3);
+  await expect(chat.getByTestId("chat-closed")).toContainText("Один из вас заблокировал другого");
+  await expect(chat.getByTestId("chat-input")).toHaveCount(0);
+  await signOut(page);
+
+  await signIn(page, ORG_USER.email);
+  await open(page, `/organizer/bookings?chat=${BOOKING}`);
+  await expect(chat.getByTestId("chat-message")).toHaveCount(3);
+  await expect(chat.getByTestId("chat-closed")).toContainText("Один из вас заблокировал другого");
+  await expect(chat.getByTestId("chat-input")).toHaveCount(0);
+  await signOut(page);
+
+  await runNotify();
+  expect((await sentTo(TOURIST.chat)).length).toBe(before);
+  expect(sql(`select count(*) from public.booking_messages where booking_id = '${BOOKING}'`)).toBe(
+    "3",
+  );
+
+  // Unblocked: the chat opens again.
+  sql(`delete from public.user_blocks where blocker_id = '${TOURIST.id}'`);
+  await signIn(page, TOURIST.email);
+  await open(page, `/account/bookings?chat=${BOOKING}`);
+  await expect(chat.getByTestId("chat-input")).toBeVisible();
   await signOut(page);
 });
 
