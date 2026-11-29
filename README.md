@@ -40,5 +40,6 @@ bun run lint
 - **Android app (Google Play):** [docs/android-app.md](docs/android-app.md).
 - **Browser tests on a local copy of the database:** [e2e/README.md](e2e/README.md).
 - **Rules for changes:** [AGENTS.md](AGENTS.md).
+- **Improvement plan and task specs (one task per session and pull request):** [docs/improvement-plan.md](docs/improvement-plan.md).
 
 Every push to `main` is built and deployed to tourricon.com.
