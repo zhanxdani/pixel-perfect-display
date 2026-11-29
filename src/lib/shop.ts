@@ -385,6 +385,8 @@ export type ShopRequest = {
     address: string | null;
     hours: string | null;
     whatsapp: string | null;
+    /** The staff deleted the shop (docs/shop.md, «Удалить магазин»). */
+    deleted?: boolean;
   };
   /** The traveller's review by this request. */
   review?: {
@@ -556,6 +558,14 @@ export type AdminShopSeller = {
   account: string | null;
   /** «Новая заявка» has a chat to go to. */
   telegram_ready: boolean;
+  /**
+   * Deleted by the staff: in the trash for 14 days (docs/shop.md, «Удалить
+   * магазин»). purged_at — wiped out, only the name is left for travellers'
+   * requests. A database without the deletion: absent.
+   */
+  deleted_at?: string | null;
+  deleted_reason?: string | null;
+  purged_at?: string | null;
 };
 
 export type AdminShopCategory = {
@@ -1000,6 +1010,24 @@ export function useDeleteShopItem() {
       const photos = await rpc<string[] | null>("admin_delete_shop_item", { p_id: id });
       await removeShopMedia(photos ?? []);
     },
+    onSettled: () => {
+      void invalidate();
+      void qc.invalidateQueries({ queryKey: ["trash"] });
+    },
+  });
+}
+
+/**
+ * «Удалить магазин» (docs/shop.md): to the trash for 14 days, its open
+ * requests closed. Resolves with how many requests were closed.
+ */
+export function useDeleteShop() {
+  const invalidate = useInvalidateShop();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; reason: string }) =>
+      rpc<number>("staff_delete_shop", { p_id: input.id, p_reason: input.reason }),
+    onSuccess: () => kickTelegramNotifications(),
     onSettled: () => {
       void invalidate();
       void qc.invalidateQueries({ queryKey: ["trash"] });

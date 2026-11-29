@@ -12,7 +12,8 @@ import { rpc } from "@/lib/rpc";
 
 export const TRASH_DAYS = 14;
 
-export type TrashKind = "tour" | "shop_item";
+/** A whole shop is deleted by the staff only (docs/shop.md, «Удалить магазин»). */
+export type TrashKind = "tour" | "shop_item" | "shop";
 
 export type TrashEntry = {
   id: string;
@@ -35,6 +36,9 @@ export type TrashEntry = {
   open_bookings?: number;
   /** A tour with travellers' requests: never wiped out. */
   kept: boolean;
+  /** A deleted shop: why, and how many things it has. */
+  reason?: string | null;
+  items?: number | null;
   /** For the staff: the owner's @nickname, who deleted it, the organizer or the shop. */
   owner?: string | null;
   deleted_by?: string | null;

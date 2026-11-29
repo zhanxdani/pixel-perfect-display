@@ -3567,6 +3567,7 @@ export const en: Dict = {
       sentAt: "Sent {date}",
       note: "The shop writes: {note}",
       pickup: "Where to pick up",
+      sellerDeleted: "The shop was removed from Tourricon",
       cancel: "Cancel the request",
       cancelTitle: "Cancel the request?",
       cancelText: "The shop will see that the request is cancelled.",
