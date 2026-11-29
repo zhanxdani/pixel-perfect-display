@@ -2,7 +2,7 @@
 
 Ошибки из браузеров посетителей и ошибки рендеринга на сервере пишутся в таблицу `app_errors` своей базы Supabase. Во внешние сервисы (Sentry и т. п.) ничего не уходит: код проприетарный (`AGENTS.md`). Оповещения админам о новых ошибках — задача R3 (`docs/improvement-plan.md`).
 
-Миграция — `supabase/migrations/20261129200000_cc_app_errors.sql`, браузер — `src/lib/errorReport.ts`, сервер — `src/lib/errorReport.server.ts`.
+Миграция — `supabase/migrations/20261129210000_cc_app_errors.sql`, браузер — `src/lib/errorReport.ts`, сервер — `src/lib/errorReport.server.ts`.
 
 ## Что пишется
 

@@ -70,8 +70,13 @@
 - [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `select status from public.booking_emails order by created_at desc limit 1` is `sent` and `booking_email_settings.last_run_at` moved.
 - [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
 
+# Business funnel /admin/funnel (docs/funnel.md)
+
+- [ ] Apply `supabase/migrations/20261129200000_cc_admin_funnel.sql` verbatim (one function `admin_funnel`, reads only); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the «Воронка» page shows «Не удалось загрузить данные.»; the rest of the admin panel works.
+- [ ] Check as an admin: `/admin/funnel` → 12 weeks → the numbers are there; `select * from admin_funnel(current_date - 27, current_date, 'total')` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
+
 # Error log (docs/errors.md)
 
-- [ ] Apply `supabase/migrations/20261129200000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
+- [ ] Apply `supabase/migrations/20261129210000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
 - [ ] Cloudflare → Workers → `tourricon` → Settings → Variables and Secrets: add the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret key). Without it server-side (SSR) errors are not written; browser errors are.
 - [ ] Check in the SQL editor: `select public.report_client_error('check', 'Error: check', null, '/check?token=x', 'manual', 'ru', null); select path, release from app_errors where fingerprint = 'check';` gives `/check`, `manual`; then `delete from app_errors where fingerprint = 'check';`. After the next deploy new rows carry the commit's first 7 characters in `release`.

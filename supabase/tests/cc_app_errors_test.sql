@@ -1,4 +1,4 @@
--- Tests for the site's error log — supabase/migrations/20261129200000_cc_app_errors.sql
+-- Tests for the site's error log — supabase/migrations/20261129210000_cc_app_errors.sql
 -- (docs/errors.md): who may write and read app_errors, the limits on a flood,
 -- what is cleaned out of a report, the 30-day purge.
 --

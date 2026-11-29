@@ -368,7 +368,7 @@ from (values
 -- No rights at all: the tables below are on no list above on purpose. Named
 -- here so that the table is known to exist and to stay closed (the check
 -- after grants_actual): the API reaches it only through its functions.
---   app_errors — 20261129200000_cc_app_errors.sql: written by
+--   app_errors — 20261129210000_cc_app_errors.sql: written by
 --     report_client_error / report_server_error, read in the SQL editor only.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors');

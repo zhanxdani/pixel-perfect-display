@@ -42,7 +42,7 @@ const PATH_LIMIT = 500;
  * What looks like a secret, replaced by «[token]»: a JWT (eyJ…), a Supabase
  * key (sb_…), a long hex string, a long base64/base64url string with letters
  * and digits. The same rules as public._app_error_scrub in
- * supabase/migrations/20261129200000_cc_app_errors.sql.
+ * supabase/migrations/20261129210000_cc_app_errors.sql.
  */
 const SECRETS: RegExp[] = [
   /eyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]+){0,2}/g,
