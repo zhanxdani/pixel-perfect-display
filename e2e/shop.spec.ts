@@ -492,6 +492,8 @@ test("the admin adds a shop and a thing with a photo: on /shop, on the shop's pa
   await dialog.getByLabel("Аккаунт магазина на Tourricon").fill(TOURIST.email);
   await dialog.getByRole("button", { name: "Добавить" }).click();
   await expect(page.getByText("Добавлено")).toBeVisible();
+  // The thing below gets the same toast: this one goes first, or both are on screen.
+  await expect(page.getByText("Добавлено")).toBeHidden();
   const shopRow = page.getByTestId("admin-shop-seller").filter({ hasText: "Ала-Тоо Прокат" });
   await expect(shopRow).toContainText("WhatsApp +996 555 123 456");
   await expect(shopRow).toContainText("Заявки придут");

@@ -31,13 +31,11 @@
 
 ## Запуск
 
-Расписания нет (Lovable не принимал pg_cron и pg_net в миграциях), как у eSIM. Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
+Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
 
-Если понадобится отправка без действий на сайте (например, письмо застряло после ошибки Resend) — любой внешний планировщик:
+**Расписание — страховка** (миграция `20261129180000_cc_worker_schedule.sql`): задание pg_cron `booking-emails-kick` каждую минуту вызывает `booking_emails_kick()`. Если в очереди есть письмо `pending` или застрявшее в `sending` дольше 15 минут, она через pg_net делает `POST` на `booking_email_settings.function_url` с заголовком `x-cron-secret` = `booking_email_settings.cron_secret`; функция считает такой запуск доверенным и ставит `last_run_at`. Пустая очередь — запроса нет (`'idle'`); нет адреса или pg_net — `'not_configured'`. Письмо, поставленное ночью, когда на сайте никого нет, уходит в течение 1–2 минут. Запуски с сайта остались: они доставляют сразу. Как проверить задание — `docs/deploy.md`, «Функции Supabase», «Расписание».
 
-- `POST https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/booking-emails`;
-- заголовок `x-cron-secret` = `select cron_secret from public.booking_email_settings`
-  (или `Authorization: Bearer <service role key>`).
+Вызвать функцию руками или снаружи: `POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/booking-emails` с `x-cron-secret` (или `Authorization: Bearer <service role key>`).
 
 Без `RESEND_API_KEY` функция ничего не шлёт и отвечает `skipped: "no RESEND_API_KEY"`; очередь ждёт.
 
@@ -49,5 +47,6 @@
 
 ## Тесты
 
-- `supabase/tests/cc_booking_emails_test.sql`: ни одна функция не делает HTTP и не трогает pg_cron; нет связей с `auth.users`; каждому виду письма — свой получатель, язык и данные; отмена туристом, организатором и админом; демо ничего не шлёт; права; claim и mark с повторами и `failed` после пяти попыток; ping раз в 10 секунд, гостю отказ.
+- `supabase/tests/cc_booking_emails_test.sql`: ни одна функция не делает HTTP и не трогает pg_cron, кроме `booking_emails_kick()`; нет связей с `auth.users`; каждому виду письма — свой получатель, язык и данные; отмена туристом, организатором и админом; демо ничего не шлёт; права; claim и mark с повторами и `failed` после пяти попыток; ping раз в 10 секунд, гостю отказ.
+- `supabase/tests/cc_worker_schedule_test.sql`: когда `booking_emails_kick()` видит работу (`pending`, застрявшее `sending`) и когда нет, права только у service role.
 - `e2e/booking-emails.spec.ts`: заявка и подтверждение через функцию с подменой Resend, второй запуск не шлёт ничего; ping с сайта.

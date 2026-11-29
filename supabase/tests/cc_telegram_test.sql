@@ -89,8 +89,10 @@ select pg_temp.check(not exists (select 1 from pg_proc p
       -- The one exception: the daily «Завтра поездка» run starts telegram-notify itself,
       -- as contest_emails_kick() does (20261118120000_cc_telegram_trip_reminder.sql).
       and p.proname <> 'telegram_trip_reminders_kick'
+      -- …and the every-minute safety net (20261129180000_cc_worker_schedule.sql).
+      and p.proname <> 'telegram_notify_kick'
       and (p.prosrc ~ 'net\.http' or p.prosrc ~ 'cron\.')),
-  '0) no function makes HTTP calls or touches pg_cron (but the daily reminder run)');
+  '0) no function makes HTTP calls or touches pg_cron (but the reminder run and the kick)');
 select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.telegram_accounts'::regclass, 'public.telegram_auth_requests'::regclass,

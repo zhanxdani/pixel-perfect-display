@@ -1,10 +1,11 @@
 // Edge Function booking-emails: sends the booking outbox (docs/booking-emails.md).
 // Started by the site: the page that created or changed a booking asks for a
 // run — booking_emails_ping() lets one start every 10 s. An outside scheduler
-// may call it too, with the header x-cron-secret, or the service role key.
-// pg_cron is not used (the first hosting refused HTTP jobs in migrations and
-// every-minute jobs; the site still starts the runs). One run: the pending emails, through Resend, for up to
-// 50 s; each with Idempotency-Key = dedupe_key, so a retry never sends twice.
+// may call it too, with the header x-cron-secret, or the service role key:
+// pg_cron does, every minute while an email waits (booking_emails_kick,
+// 20261129180000_cc_worker_schedule.sql). One run: the pending emails, through
+// Resend, for up to 50 s; each with Idempotency-Key = dedupe_key, so a retry
+// never sends twice.
 //
 // Secrets: RESEND_API_KEY, EMAIL_FROM. Optional: RESEND_API_URL (tests: a
 // mock server), RESEND_RPS, BOOKING_EMAILS_TIME_BUDGET_MS. SUPABASE_URL,
