@@ -56,6 +56,11 @@
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
 
+# Dependabot (docs/deploy.md, «Обновления зависимостей»)
+
+- [ ] After the merge: GitHub → Insights → Dependency graph → Dependabot lists four entries (bun `/`, npm `/e2e`, npm `/scripts/gen-types`, github-actions `/`) with no configuration error.
+- [ ] Merge a Dependabot pull request only when «Checks» is green; the build chain (`@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `vite`, `nitro`, `rolldown`) is updated by hand, together.
+
 # Background workers on a schedule (docs/deploy.md, «Функции Supabase», «Расписание»)
 
 - [ ] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
