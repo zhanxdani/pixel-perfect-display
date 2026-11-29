@@ -8,8 +8,8 @@
 
 begin;
 
-\ir ../migrations/20261121180000_cc_site_switches.sql
-\ir ../migrations/20261121180000_cc_site_switches.sql
+-- The migration is not applied again here: 20261129200000_cc_flag_rollout.sql
+-- replaced get_site_flags() and the key check (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -35,6 +35,11 @@ exception when others then
   return sqlerrm like _code || ':%' or sqlstate = _code;
 end $$;
 
+-- The yes/no switches only: the rollout flags (cc_flag_rollout_test.sql) are objects.
+create function pg_temp.switches() returns jsonb language sql as $$
+  select jsonb_object_agg(k, v) from jsonb_each(public.get_site_flags()) e(k, v)
+  where jsonb_typeof(v) = 'boolean' $$;
+
 create function pg_temp.owner() returns void language plpgsql as $$
 begin
   perform set_config('role', 'postgres', true);
@@ -51,11 +56,12 @@ from generate_series(1, 3) n;
 update public.profiles set is_admin = true where id = pg_temp.u(1);
 update public.profiles set is_moderator = true where id = pg_temp.u(2);
 -- Whatever the database had: the test starts with everything on.
-update public.site_flags set is_on = true;
+update public.site_flags set is_on = true
+where key in ('shop_rent', 'investors_link', 'shop', 'agents_credit');
 
 -- 1) Everyone reads the four switches; the new ones are on.
 select pg_temp.act_as(null, 'anon');
-select pg_temp.check(public.get_site_flags()
+select pg_temp.check(pg_temp.switches()
     = '{"shop_rent": true, "investors_link": true, "shop": true, "agents_credit": true}'::jsonb,
   '1) a guest reads the four switches, all on');
 select pg_temp.check(pg_temp.fails($q$ select 1 from public.site_flags $q$, '42501'), '1) the table stays closed');
@@ -84,7 +90,7 @@ select pg_temp.act_as(pg_temp.u(1));
 select public.admin_set_site_flag('agents_credit', false);
 select public.admin_set_site_flag('shop', true);
 select pg_temp.act_as(null, 'anon');
-select pg_temp.check(public.get_site_flags()
+select pg_temp.check(pg_temp.switches()
     = '{"shop_rent": true, "investors_link": true, "shop": true, "agents_credit": false}'::jsonb,
   '3) the shop is back, the credit is hidden');
 select pg_temp.owner();

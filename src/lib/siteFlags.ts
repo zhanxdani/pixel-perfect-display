@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequestHeader, getResponseHeader } from "@tanstack/react-start/server";
+import { useRouterState } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
+import { useLang, type SiteLang } from "@/i18n";
+import { useAuth } from "@/lib/auth";
+import { BUCKET_ATTR, bucketFromCookie, bucketSlot, parseBucket } from "@/lib/bucket";
 import { rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
+import { isStaff } from "@/lib/staff";
 
 /**
  * Yes/no switches of the site everyone reads (get_site_flags): rent in
@@ -24,12 +31,39 @@ const FLAGS_ON: SiteFlags = {
 };
 export type SiteFlagKey = "shop" | "agents_credit";
 
+/**
+ * Flags rolled out in stages (docs/flags.md): off, the staff, a share of the
+ * visitors, everyone — optionally on some languages only. A new feature adds
+ * its key here and in a migration (the key check and a row with audience
+ * 'off'), then asks useFlag(key).
+ */
+export const ROLLOUT_FLAGS = [
+  "weather_widget",
+  "web_push",
+  "organizer_analytics",
+  "participants_list",
+  "reply_templates",
+  "review_diff",
+] as const;
+export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
+export type FlagAudience = "all" | "staff" | "percent" | "off";
+/** A rollout flag as get_site_flags() gives it. */
+export type FlagRollout = {
+  audience: FlagAudience;
+  /** 0–100, for «percent» only. */
+  percent: number | null;
+  /** null: every language. */
+  langs: SiteLang[] | null;
+};
+/** get_site_flags(): the switches as true / false, the rollout flags as objects. */
+export type SiteFlagsAnswer = Partial<SiteFlags> & Partial<Record<FlagKey, FlagRollout>>;
+
 const KEY = ["site-flags"] as const;
 const STALE = 60_000;
 
 /** The switches as the database has them; a database without them: none. */
-const readSiteFlags = (): Promise<Partial<SiteFlags>> =>
-  rpc<Partial<SiteFlags>>("get_site_flags").catch(() => ({}));
+const readSiteFlags = (): Promise<SiteFlagsAnswer> =>
+  rpc<SiteFlagsAnswer>("get_site_flags").catch(() => ({}));
 
 export function useSiteFlagsQuery() {
   return useQuery({ queryKey: KEY, staleTime: STALE, queryFn: readSiteFlags });
@@ -42,14 +76,12 @@ export function useSiteFlagsQuery() {
  * switches the browser does not have yet. In the browser: the query the
  * header has already made, so a click on a filter asks nothing again.
  */
-export async function loadSiteFlags(queryClient?: QueryClient): Promise<Partial<SiteFlags>> {
+export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
   if (typeof window !== "undefined" && queryClient) {
     return queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags });
   }
   // A failed read is not kept by serverCached: it throws there and becomes «none» here.
-  return serverCached("site-flags", () => rpc<Partial<SiteFlags>>("get_site_flags")).catch(
-    () => ({}),
-  );
+  return serverCached("site-flags", () => rpc<SiteFlagsAnswer>("get_site_flags")).catch(() => ({}));
 }
 
 /**
@@ -66,6 +98,107 @@ export const LoaderSiteFlags = createContext<Partial<SiteFlags>>({});
 export function useSiteFlags(): SiteFlags {
   const fromLoader = useContext(LoaderSiteFlags);
   return { ...FLAGS_ON, ...(useSiteFlagsQuery().data ?? fromLoader) };
+}
+
+/* ---------------- Rollout flags ---------------- */
+
+/**
+ * The visitor's bucket (src/lib/bucket.ts): on the server from the request,
+ * or from the answer's Set-Cookie when this very request got a new one
+ * (src/start.ts); in the browser from the page's <html data-bucket> the server
+ * wrote — the same number on both sides.
+ */
+export const visitorBucket = createIsomorphicFn()
+  .server(
+    (): number | null =>
+      bucketFromCookie(getRequestHeader("cookie")) ??
+      bucketFromCookie(getResponseHeader("set-cookie")),
+  )
+  .client((): number | null => {
+    try {
+      return (
+        parseBucket(document.documentElement.getAttribute(BUCKET_ATTR)) ??
+        bucketFromCookie(document.cookie)
+      );
+    } catch {
+      return null;
+    }
+  });
+
+/** Who is looking at the page, for a rollout flag. */
+export type FlagViewer = { staff: boolean; bucket: number | null; lang: SiteLang };
+
+/**
+ * Is the flag on for this viewer: the page's language first (if the flag
+ * names languages), then the audience. The staff are in every share, so a
+ * feature rolled out to 5 % of visitors stays on for those who check it. A
+ * flag the database does not have is off.
+ */
+export function flagOn(key: FlagKey, rollout: FlagRollout | undefined, who: FlagViewer): boolean {
+  if (!rollout) return false;
+  if (rollout.langs?.length && !rollout.langs.includes(who.lang)) return false;
+  switch (rollout.audience) {
+    case "all":
+      return true;
+    case "staff":
+      return who.staff;
+    case "percent":
+      return (
+        who.staff || (who.bucket !== null && bucketSlot(who.bucket, key) < (rollout.percent ?? 0))
+      );
+    default:
+      return false;
+  }
+}
+
+/**
+ * The flags the root loader read for the page drawn on the server
+ * (src/routes/__root.tsx): the browser gets the same ones with the page, so
+ * its first render decides like the server's did.
+ */
+function useRootSiteFlags(): SiteFlagsAnswer | undefined {
+  return useRouterState({
+    select: (s) =>
+      (s.matches[0]?.loaderData as { siteFlags?: SiteFlagsAnswer } | undefined)?.siteFlags,
+  });
+}
+
+/**
+ * Is a rollout flag on for the one looking at the page (docs/flags.md). Off
+ * until the flags are known. A guest sees the same answer on the server and in
+ * the browser (no flash); the staff — once their profile is known in the
+ * browser (the server does not know who is signed in).
+ */
+export function useFlag(key: FlagKey): boolean {
+  return flagOn(key, useFlagRollouts()[key], useFlagViewer());
+}
+
+/** Every rollout flag as the database has it: the browser's fresh read, else the page's. */
+export function useFlagRollouts(): Partial<Record<FlagKey, FlagRollout>> {
+  const fresh = useSiteFlagsQuery().data;
+  const fromRoot = useRootSiteFlags();
+  return fresh ?? fromRoot ?? {};
+}
+
+/** The one looking at the page: staff or not, the bucket, the page's language. */
+export function useFlagViewer(): FlagViewer {
+  const { profile } = useAuth();
+  return { staff: isStaff(profile), bucket: visitorBucket(), lang: useLang() };
+}
+
+/** A flag's audience, share and languages (administrators). */
+export function useSetFlagRollout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { key: FlagKey } & FlagRollout) =>
+      rpc<FlagRollout>("admin_set_site_flag_rollout", {
+        p_key: v.key,
+        p_audience: v.audience,
+        p_percent: v.audience === "percent" ? v.percent : null,
+        p_langs: v.langs ?? [],
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
 }
 
 /** The shop's section or the credit on or off (administrators). */

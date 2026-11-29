@@ -103,7 +103,9 @@ select pg_temp.check((select user_id from public.shop_sellers where name = 'Ай
 -- ====================================================================
 select pg_temp.act_as(null, 'anon');
 -- «shop» and «agents_credit» came with 20261121180000_cc_site_switches.sql.
-select pg_temp.check(public.get_site_flags()
+-- The rollout flags of 20261129200000_cc_flag_rollout.sql are objects, not switches.
+select pg_temp.check((select jsonb_object_agg(k, v) from jsonb_each(public.get_site_flags()) e(k, v)
+    where jsonb_typeof(v) = 'boolean')
     = '{"shop_rent": true, "investors_link": true, "shop": true, "agents_credit": true}'::jsonb,
   '2) a guest reads the flags: all on');
 select pg_temp.check(pg_temp.fails($q$ select 1 from public.site_flags $q$, '42501'), '2) the table is closed');
