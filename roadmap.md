@@ -56,8 +56,27 @@
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
 
+# Dependabot (docs/deploy.md, «Обновления зависимостей»)
+
+- [ ] After the merge: GitHub → Insights → Dependency graph → Dependabot lists four entries (bun `/`, npm `/e2e`, npm `/scripts/gen-types`, github-actions `/`) with no configuration error.
+- [ ] Merge a Dependabot pull request only when «Checks» is green; the build chain (`@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `vite`, `nitro`, `rolldown`) is updated by hand, together.
+
+# Background workers on a schedule (docs/deploy.md, «Функции Supabase», «Расписание»)
+
+- [ ] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
+- [ ] Check the jobs: `select jobname, schedule, active from cron.job order by jobname;` lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily`.
+- [ ] Check the addresses: `select 'contest' t, function_url from contest_email_settings union all select 'esim', function_url from esim_settings union all select 'booking', function_url from booking_email_settings union all select 'telegram', function_url from telegram_settings;` — every one starts with `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/`.
+- [ ] After a few minutes: `select j.jobname, d.status, d.return_message, d.start_time from cron.job_run_details d join cron.job j using (jobid) order by d.start_time desc limit 20;` — the new jobs `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
+- [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `select status from public.booking_emails order by created_at desc limit 1` is `sent` and `booking_email_settings.last_run_at` moved.
+- [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
+
+# Business funnel /admin/funnel (docs/funnel.md)
+
+- [ ] Apply `supabase/migrations/20261129200000_cc_admin_funnel.sql` verbatim (one function `admin_funnel`, reads only); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the «Воронка» page shows «Не удалось загрузить данные.»; the rest of the admin panel works.
+- [ ] Check as an admin: `/admin/funnel` → 12 weeks → the numbers are there; `select * from admin_funnel(current_date - 27, current_date, 'total')` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
+
 # Staged rollout of features (docs/flags.md)
 
-- [ ] Apply `supabase/migrations/20261129200000_cc_flag_rollout.sql` verbatim (site_flags: audience, percent, langs; six new flags, all off; `get_site_flags()` adds them as objects; `admin_set_site_flag_rollout`; the log trigger logs rollout changes). Until it is applied the site works as before: every new flag is off and the panel's rollout rows show «Выключена» (saving there fails).
+- [ ] Apply `supabase/migrations/20261129220000_cc_flag_rollout.sql` verbatim (site_flags: audience, percent, langs; six new flags, all off; `get_site_flags()` adds them as objects; `admin_set_site_flag_rollout`; the log trigger logs rollout changes). Until it is applied the site works as before: every new flag is off and the panel's rollout rows show «Выключена» (saving there fails).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).

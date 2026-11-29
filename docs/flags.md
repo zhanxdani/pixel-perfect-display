@@ -27,7 +27,7 @@
 | `reply_templates`     | O3. Шаблоны быстрых ответов         |
 | `review_diff`         | M2. Сравнение версий тура           |
 
-Миграция — `supabase/migrations/20261129200000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
+Миграция — `supabase/migrations/20261129220000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 
 ## Кому включён флаг
 
