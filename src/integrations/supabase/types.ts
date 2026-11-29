@@ -6832,6 +6832,23 @@ export type Database = {
       }
       admin_esim_save_settings: { Args: { p_data: Json }; Returns: undefined }
       admin_esim_waiting: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_funnel: {
+        Args: { p_from: string; p_group: string; p_to: string }
+        Returns: {
+          accepted: number
+          answered: number
+          bookings: number
+          cancelled: number
+          clicks: number
+          completed: number
+          group_key: string
+          group_label: string
+          rejected: number
+          response_hours: number
+          views: number
+          whatsapp: number
+        }[]
+      }
       admin_i18n_reference_check: {
         Args: Record<PropertyKey, never>
         Returns: {
