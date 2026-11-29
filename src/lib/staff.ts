@@ -33,6 +33,7 @@ export type AdminSection = {
     | "chat"
     | "tours"
     | "bookings"
+    | "funnel"
     | "reviews"
     | "references"
     | "featured"
@@ -65,6 +66,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/featured", key: "featured", access: "moderator", exact: false },
   { to: "/admin/world", key: "world", access: "moderator", exact: false },
   { to: "/admin/bookings", key: "bookings", access: "admin", exact: false },
+  // Views → bookings → confirmations → trips (docs/funnel.md).
+  { to: "/admin/funnel", key: "funnel", access: "admin", exact: false },
   { to: "/admin/reviews", key: "reviews", access: "moderator", exact: false },
   { to: "/admin/references", key: "references", access: "admin", exact: false },
   { to: "/admin/contests", key: "contests", access: "moderator", exact: false },

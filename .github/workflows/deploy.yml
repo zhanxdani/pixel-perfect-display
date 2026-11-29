@@ -36,7 +36,8 @@ jobs:
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
-      - run: bun run build
+      # The build's name in the error log (docs/errors.md): the commit's first 7 characters.
+      - run: VITE_RELEASE="${GITHUB_SHA::7}" bun run build
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

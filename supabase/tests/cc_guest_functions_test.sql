@@ -71,6 +71,8 @@ insert into expected values
   -- eSIM
   ('esim_destinations()'),
   ('esim_packages_for(p_code text)'),
+  -- журнал ошибок сайта (docs/errors.md): браузер гостя тоже сообщает об ошибке
+  ('report_client_error(p_fingerprint text, p_message text, p_stack text, p_path text, p_release text, p_lang text, p_user_agent text)'),
   -- выключатели сайта, вход через Telegram
   ('get_site_flags()'),
   ('telegram_bot_username()'),

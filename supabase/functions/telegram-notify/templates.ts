@@ -9,6 +9,9 @@
 // The ram (docs/kochkor-helper.md, «В Telegram»): «Заявка подтверждена» and
 // «Завтра поездка» (trip_reminder, the evening before) carry the organizer's
 // «Что взять с собой» and a button to the ram's full list on the tour page.
+// «Заявка ждёт ответа» (booking_reminder, docs/booking-emails.md,
+// «Напоминания»): 12 and 36 hours after a request nobody answered, the same
+// facts and buttons as «Новая заявка».
 
 import {
   appButton,
@@ -24,6 +27,7 @@ export type TelegramJob = {
   id: string;
   kind:
     | "booking_new"
+    | "booking_reminder"
     | "booking_accepted"
     | "booking_rejected"
     | "booking_cancelled_by_tourist"
@@ -61,6 +65,9 @@ export type TelegramJob = {
     note?: string | null;
     /** A booking of a group trip (docs/social.md): first names, no contacts. */
     group?: BookingGroup;
+    /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
+    step?: number;
+    hours?: number;
     /** The ram: the tour's page and the organizer's «Что взять с собой». */
     tour_slug?: string;
     what_to_bring?: string[];
@@ -123,6 +130,13 @@ export const T = {
     review: "Оставить отзыв",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>Новая заявка</b>\n${name} хочет поехать с вами: «${tour}».`,
+    booking_reminder: (step: number, name: string, tour: string) =>
+      step > 1
+        ? `⏰ <b>Турист всё ещё ждёт ответа</b>\n${name} оставил заявку на «${tour}», и ответа пока нет.`
+        : `⏰ <b>Заявка ждёт ответа</b>\n${name} хочет поехать с вами: «${tour}».`,
+    waiting: (hours: number) => `Ждёт ответа: ${hours} ч`,
+    answerHint:
+      "Подтвердите или отклоните заявку: без ответа турист уходит к другим организаторам.",
     booking_accepted: (org: string, tour: string) =>
       `✅ <b>Заявка подтверждена</b>\n${org} подтвердил вашу заявку на тур «${tour}». Свяжитесь с организатором, чтобы договориться о деталях.`,
     booking_rejected: (org: string, tour: string) =>
@@ -191,6 +205,13 @@ export const T = {
     review: "Write a review",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>New request</b>\n${name} wants to go with you: “${tour}”.`,
+    booking_reminder: (step: number, name: string, tour: string) =>
+      step > 1
+        ? `⏰ <b>The traveller is still waiting</b>\n${name} asked for “${tour}” and has no answer yet.`
+        : `⏰ <b>A request is waiting for your answer</b>\n${name} wants to go with you: “${tour}”.`,
+    waiting: (hours: number) => `Waiting: ${hours} h`,
+    answerHint:
+      "Accept or decline the request: without an answer the traveller goes to other operators.",
     booking_accepted: (org: string, tour: string) =>
       `✅ <b>Request accepted</b>\n${org} accepted your request for “${tour}”. Get in touch with the operator to agree on the details.`,
     booking_rejected: (org: string, tour: string) =>
@@ -260,6 +281,13 @@ export const T = {
     review: "Пикир жазуу",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>Жаңы өтүнмө</b>\n${name} сиз менен барууну каалайт: «${tour}».`,
+    booking_reminder: (step: number, name: string, tour: string) =>
+      step > 1
+        ? `⏰ <b>Турист дагы эле жооп күтүп жатат</b>\n${name} «${tour}» турга өтүнмө калтырган, жооп али жок.`
+        : `⏰ <b>Өтүнмө жооп күтүп жатат</b>\n${name} сиз менен барууну каалайт: «${tour}».`,
+    waiting: (hours: number) => `Жооп күтүүдө: ${hours} саат`,
+    answerHint:
+      "Өтүнмөнү ырастаңыз же четке кагыңыз: жооп болбосо турист башка уюштуруучуларга кетет.",
     booking_accepted: (org: string, tour: string) =>
       `✅ <b>Өтүнмө ырасталды</b>\n${org} «${tour}» турга өтүнмөңүздү ырастады. Деталдарды макулдашуу үчүн уюштуруучу менен байланышыңыз.`,
     booking_rejected: (org: string, tour: string) =>
@@ -422,8 +450,13 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
   let button: InlineButton;
   let keyboardRows: InlineKeyboard["inline_keyboard"] = [];
   switch (job.kind) {
-    case "booking_new": {
-      head = t.booking_new(tourist, tour);
+    case "booking_new":
+    case "booking_reminder": {
+      head =
+        job.kind === "booking_reminder"
+          ? t.booking_reminder(d.step ?? 1, tourist, tour)
+          : t.booking_new(tourist, tour);
+      if (job.kind === "booking_reminder" && d.hours) facts.unshift(t.waiting(d.hours));
       if (d.comment) facts.push(`${t.comment}: ${e(d.comment)}`);
       const contacts = [d.tourist_phone, d.tourist_email]
         .filter(Boolean)
@@ -510,8 +543,9 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       break;
   }
   keyboardRows.push([button]);
+  const tail = job.kind === "booking_reminder" ? `\n\n${t.answerHint}` : "";
   return {
-    text: `${head}\n\n${facts.join("\n")}`,
+    text: `${head}\n\n${facts.join("\n")}${tail}`,
     reply_markup: { inline_keyboard: keyboardRows },
   };
 }
