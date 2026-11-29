@@ -1,0 +1,95 @@
+# Weekly dependency updates (docs/deploy.md, «Обновления зависимостей»).
+# Every entry: minor and patch updates in one grouped pull request, each major
+# update in a pull request of its own. A Dependabot pull request is merged only
+# when «Checks» is green.
+#
+# open-pull-requests-limit counts per entry; the limits below add up to 5
+# open pull requests for the whole repository.
+version: 2
+
+updates:
+  # The site. Dependabot reads the text bun.lock (bun >= 1.1.39).
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Bishkek"
+    open-pull-requests-limit: 2
+    # bunfig.toml refuses versions younger than 24 hours; waiting three days
+    # keeps Dependabot from proposing one that `bun install` would reject.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "Зависимости"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # The build chain is pinned on purpose and moves only by hand, all at once:
+    # TanStack Start and its router (exact versions), the Vite and Nitro
+    # versions they are built with, and rolldown held by "overrides".
+    ignore:
+      - dependency-name: "rolldown"
+      - dependency-name: "vite"
+      - dependency-name: "nitro"
+      - dependency-name: "@tanstack/react-router"
+      - dependency-name: "@tanstack/react-start"
+      - dependency-name: "@tanstack/router-plugin"
+
+  # Playwright of the e2e specs (e2e/README.md).
+  - package-ecosystem: "npm"
+    directory: "/e2e"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Bishkek"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "Зависимости"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The generator of src/integrations/supabase/types.ts (docs/deploy.md,
+  # «Типы базы»): a new version may write the file differently, and then the
+  # pull request also carries types.ts generated again.
+  - package-ecosystem: "npm"
+    directory: "/scripts/gen-types"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Bishkek"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "Зависимости"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The actions of .github/workflows/.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Asia/Bishkek"
+    open-pull-requests-limit: 1
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "Зависимости"
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
