@@ -29,11 +29,12 @@ bun run lint
 - **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
 - **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
 - **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`, затем smoke-тест — см. «Smoke-тест и откат» ниже). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
-- **Версия сборки:** запуск передаёт сборке `VITE_RELEASE` — первые 7 символов коммита (`src/lib/release.ts`); локальная сборка и dev-сервер — `dev`. Её отдаёт `/api/health`.
+- **Версия сборки:** запуск передаёт сборке `VITE_RELEASE` — первые 7 символов коммита (`src/lib/release.ts`); локальная сборка и dev-сервер — `dev`. Ею подписаны записи журнала ошибок, её отдаёт `/api/health` и сверяет smoke-тест.
 - **Вручную:** `bun run build && npx wrangler deploy` с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении.
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
+- **Журнал ошибок:** ошибки браузеров и сервера — в таблице `app_errors` (`docs/errors.md`). Сборка подписана `VITE_RELEASE` — первые 7 знаков коммита, их ставит `deploy.yml`.
 
 ### Smoke-тест и откат
 
@@ -167,19 +168,20 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 
 Попадают в код сайта при сборке, значения не секретные.
 
-| Имя                                                         | Что                                                              |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                           |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                   |
-| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                       |
-| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                     |
-| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)           |
-| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)    |
-| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)     |
-| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com` |
-| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |
-| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)             |
-| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)  |
+| Имя                                                         | Что                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                                    |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                            |
+| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                                |
+| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                              |
+| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)                    |
+| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)             |
+| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)              |
+| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com`          |
+| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                            |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)                      |
+| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)           |
+| `VITE_RELEASE`                                              | сборка в журнале ошибок и `/api/health`; ставит `deploy.yml`, иначе `dev` |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
@@ -193,6 +195,7 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 | `INDEXNOW_KEY`                        | нет         | ключ IndexNow, сайт отдаёт файл `/<ключ>.txt` (`docs/seo.md`)                             |
 | `SERVER_CACHE`                        | нет         | `off` выключает кэш чтений на сервере                                                     |
 | `MAINTENANCE`                         | нет         | `on` закрывает сайт на обслуживание (см. «Режим обслуживания»)                            |
+| `SUPABASE_SERVICE_ROLE_KEY`           | нет         | секрет: без него ошибки сервера не пишутся в журнал (`docs/errors.md`)                    |
 | `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | нет         | секрет для серверных маршрутов по расписанию (`cron-auth.ts`); сейчас таких маршрутов нет |
 
 ### Edge-функции (Supabase → Edge Functions → Secrets)

@@ -27,7 +27,8 @@ jobs:
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
-      # The release the site reports in /api/health (src/lib/release.ts).
+      # The build's name: the commit's first 7 characters (src/lib/release.ts), in
+      # the error log (docs/errors.md) and in /api/health, which the smoke test checks.
       - name: Release
         id: release
         run: echo "release=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
