@@ -81,9 +81,9 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/sql-
 
 ### WebKit по ночам
 
-Telegram Mini App на iPhone и все браузеры iPhone работают на WebKit. Спеки того, что работает внутри Telegram и на iPhone (список — `e2e/webkit-specs.txt`), каждую ночь гоняет в WebKit workflow «Nightly WebKit» (`.github/workflows/nightly-webkit.yml`): в 03:17 по Бишкеку, двумя частями «WebKit (1/2)» и «WebKit (2/2)», в том же окружении, что «E2E» в «Checks». Pull request он не проверяет и слияние не останавливает: красный ночной запуск значит, что что-то сломалось в WebKit с прошлой ночи, — смотрите, какие pull request слиты за день.
+Telegram Mini App на iPhone и все браузеры iPhone работают на WebKit. Спеки того, что работает внутри Telegram и на iPhone (список — `e2e/webkit-specs.txt`), каждую ночь гоняет в WebKit workflow «Nightly WebKit» (`.github/workflows/nightly-webkit.yml`): в 03:17 по Бишкеку, двумя частями «WebKit (1/2)» и «WebKit (2/2)», в том же окружении, что «E2E» в «Checks», с одной повторной попыткой упавшего теста. Pull request он не проверяет и слияние не останавливает: красный ночной запуск значит, что что-то сломалось в WebKit с прошлой ночи, — смотрите, какие pull request слиты за день.
 
-- **Запустить вручную:** GitHub → Actions → «Nightly WebKit» → Run workflow (ветка — любая; по умолчанию `main`). Так проверяют ветку с изменением для Telegram или iPhone до слияния.
+- **Запустить вручную:** GitHub → Actions → «Nightly WebKit» → Run workflow (ветка — любая; по умолчанию `main`). Кнопка появляется, когда workflow уже есть в `main`. Так проверяют ветку с изменением для Telegram или iPhone до слияния.
 - **Упал:** в запуске лежит артефакт `webkit-N` (хранится 7 дней) — трасса и снимок экрана каждого упавшего теста и логи сайта и заглушек. О красном запуске по расписанию GitHub пишет тому, кто создал workflow или последним менял его расписание.
 - **Локально:** `./run.sh --project=webkit …` (`e2e/README.md`, «WebKit»).
 

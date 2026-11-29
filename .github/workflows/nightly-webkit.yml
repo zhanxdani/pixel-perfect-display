@@ -62,9 +62,12 @@ jobs:
         working-directory: e2e
       # No PostgREST on the runner: run.sh serves its API with
       # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»).
+      # One retry: Playwright's WebKit for Linux now and then loses a page
+      # («WebKit encountered an internal error»); a test that passes on the
+      # retry is reported as flaky, one that fails twice fails the run.
       - run: |
           mkdir -p "$E2E_LOGS"
-          ./run.sh --project=webkit --shard=${{ matrix.part }}/2 $(grep -v '^#' webkit-specs.txt)
+          ./run.sh --project=webkit --retries=1 --shard=${{ matrix.part }}/2 $(grep -v '^#' webkit-specs.txt)
         working-directory: e2e
         env:
           E2E_PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
