@@ -3,6 +3,7 @@ import { ArrowRight, Inbox, Map, MapPinPlus, Plus, Star, TrendingUp } from "luci
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
+import { ResponseTimeCard } from "@/components/organizer/ResponseTimeCard";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
@@ -61,6 +62,9 @@ function OrganizerHome() {
           }
         />
       </div>
+
+      {/* How fast requests are answered, 30 days (docs/booking-emails.md, «Время ответа»). */}
+      <ResponseTimeCard />
 
       {/* What travellers asked the ram for and did not find (docs/kochkor-helper.md). */}
       <TourDemandCard />

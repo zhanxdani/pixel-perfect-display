@@ -68,11 +68,21 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
  * тур» (tour_edited, docs/moderators.md); p_whatsapp_login: «Новый вход
  * через WhatsApp» (docs/whatsapp.md); p_trip_reminders: «Завтра поездка»
  * (docs/kochkor-helper.md); p_seat_free: «Освободилось место» (docs/departures.md);
- * p_trash_warnings: «Удалённый тур скоро сотрётся» (docs/trash.md). A database
+ * p_trash_warnings: «Удалённый тур скоро сотрётся» (docs/trash.md);
+ * p_booking_reminders: «Заявка ждёт ответа» (docs/booking-emails.md). A database
  * without an argument yet (the migration not applied) answers 404 — then the
  * messages it has, as before.
  */
 const CLAIMS: Record<string, unknown>[] = [
+  {
+    p_limit: 20,
+    p_tour_edits: true,
+    p_whatsapp_login: true,
+    p_trip_reminders: true,
+    p_seat_free: true,
+    p_trash_warnings: true,
+    p_booking_reminders: true,
+  },
   {
     p_limit: 20,
     p_tour_edits: true,

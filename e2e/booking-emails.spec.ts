@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { SUPABASE_URL, rpcAs, sql } from "./support/helpers";
+import { SUPABASE_URL, rpcAs, runMailer, sql } from "./support/helpers";
 
 // Booking emails (docs/booking-emails.md): the outbox filled by the trigger on
 // bookings and sent by the function booking-emails through the Resend stand-in
@@ -9,18 +9,6 @@ import { SUPABASE_URL, rpcAs, sql } from "./support/helpers";
 
 const TOURIST = "aigul@e2e.kg";
 const ORGANIZER = "altyn@e2e.kg";
-
-/** One run of the mailer, as an outside scheduler calls it. */
-async function runMailer() {
-  const secret = sql("select cron_secret from public.booking_email_settings");
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/booking-emails`, {
-    method: "POST",
-    headers: { "x-cron-secret": secret, "content-type": "application/json" },
-    body: "{}",
-  });
-  expect(res.status).toBe(200);
-  return (await res.json()) as { sent: number; failed: number };
-}
 
 const inDays = (n: number) => {
   const d = new Date();

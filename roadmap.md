@@ -55,3 +55,10 @@
 - [x] Apply 20261106090000_cc_whatsapp_message_login.sql unchanged as 0040; copy byte-identical, generated types refreshed.
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
+
+# Reminders about unanswered requests (docs/booking-emails.md, «Напоминания»)
+
+- [ ] Apply `supabase/migrations/20261129200000_cc_booking_nudges.sql` verbatim. It creates the pg_cron job `booking-nudges` (every hour at :05 UTC) where pg_cron is installed: check with `select jobname, schedule from cron.job where jobname = 'booking-nudges'`.
+- [ ] Redeploy `telegram-notify` and `booking-emails` (both render `booking_reminder` now). Either order is safe: the new functions fall back to the old claim on a database without the migration, and an older function never takes the reminders, which wait in the queues.
+- [ ] The job wakes the workers through `telegram_settings.function_url` and `booking_email_settings.function_url`: both must point to `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/…` (improvement plan, В-2 / R1). Without them the reminders go out on the next run started by the site.
+- [ ] Check after an hour: `select rule, count(*) from public.booking_nudge_log group by 1`; `select kind, status, last_error from public.telegram_notifications where kind = 'booking_reminder' order by created_at desc limit 20`.

@@ -2467,6 +2467,18 @@ export const ru = {
           upTo: "до {price} сом",
           formats: { group: "в группе", individual: "своей компанией" },
         },
+        /** «Среднее время ответа» (src/components/organizer/ResponseTimeCard.tsx, docs/booking-emails.md). */
+        response: {
+          title: "Среднее время ответа за 30 дней",
+          median: "Медиана — {value}",
+          none: "За 30 дней ответов на заявки ещё не было.",
+          slow: "Туристы ждут вашего ответа больше суток. Чем быстрее ответ, тем чаще заявка становится поездкой: подключите Telegram — подтверждать заявки можно прямо из бота.",
+          waiting: "Ждут ответа больше суток",
+          openBookings: "Открыть заявки",
+          minutes: "{n} мин",
+          hours: "{n} ч",
+          days: "{n} д",
+        },
         title: "Главная",
         stats: {
           published: "Опубликованные туры",
@@ -4068,6 +4080,8 @@ export const ru = {
         rejected: "Отклонены",
         cancelled: "Отменены",
       },
+      /** The admin's list «Без ответа» (docs/booking-emails.md, «Напоминания»). */
+      unanswered: "Без ответа > 48 ч",
       reviews: "Отзывы",
       reviewsPublished: "Опубликованы",
       reviewsHidden: "Скрыты",
@@ -4317,6 +4331,11 @@ export const ru = {
       confirm: "Сменить статус",
       cancel: "Отмена",
       reason: "Причина: {reason}",
+      /** «Без ответа» (docs/booking-emails.md, «Напоминания»). */
+      unanswered: "Без ответа",
+      unansweredAny: "Любое время ответа",
+      unansweredOver: "Без ответа > {hours} ч",
+      waiting: "Ждёт ответа {hours} ч",
     },
     reviews: {
       title: "Отзывы",
