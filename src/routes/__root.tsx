@@ -46,7 +46,7 @@ import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 import { COUNTRY_ATTR, countryCurrencyNow } from "@/lib/currency";
 import { BUCKET_ATTR } from "@/lib/bucket";
 import { rememberedLang } from "@/lib/langMemory";
-import { loadSiteFlags, visitorBucket } from "@/lib/siteFlags";
+import { loadRootSiteFlags, visitorBucket } from "@/lib/siteFlags";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
 
@@ -108,7 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // browser gets the same ones with the page, so a flag rolled out to a share
   // of visitors shows the same on both sides. Read once, with the first page;
   // after that the browser's own query keeps them fresh (src/lib/siteFlags.ts).
-  loader: async ({ context }) => ({ siteFlags: await loadSiteFlags(context.queryClient) }),
+  // Never more than 1.5 s: a slow database draws the page without them.
+  loader: async ({ context }) => ({ siteFlags: await loadRootSiteFlags(context.queryClient) }),
   shouldReload: false,
   // Defaults in the page's language; every page sets its own. Only the root
   // matched: an unknown address — the 404 texts and noindex (docs/seo.md).

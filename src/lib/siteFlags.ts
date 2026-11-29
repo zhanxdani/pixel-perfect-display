@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { BUCKET_ATTR, bucketFromCookie, bucketSlot, parseBucket } from "@/lib/bucket";
 import { rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
+import { loaderRead } from "@/lib/loaderRead";
 import { isStaff } from "@/lib/staff";
 
 /**
@@ -82,6 +83,27 @@ export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlag
   }
   // A failed read is not kept by serverCached: it throws there and becomes «none» here.
   return serverCached("site-flags", () => rpc<SiteFlagsAnswer>("get_site_flags")).catch(() => ({}));
+}
+
+/** How long the root loader waits for the flags (docs/seo.md, «Ответ сервера»). */
+const ROOT_FLAGS_TIMEOUT_MS = 1500;
+
+/**
+ * For the root loader (src/routes/__root.tsx): the flags for the page drawn
+ * on the server, never holding it up. Not in time — none: every rollout flag
+ * is off on the server and in the browser's first render alike, and the
+ * browser's own query brings them a moment later. Not put into the request's
+ * query cache (health audit HA-0022, loaderRead).
+ */
+export async function loadRootSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
+  return (
+    (await loaderRead({
+      queryKey: KEY,
+      read: () => loadSiteFlags(queryClient),
+      timeoutMs: ROOT_FLAGS_TIMEOUT_MS,
+      label: "site flags",
+    })) ?? {}
+  );
 }
 
 /**
