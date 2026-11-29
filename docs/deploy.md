@@ -33,6 +33,7 @@ bun run lint
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
+- **Журнал ошибок:** ошибки браузеров и сервера — в таблице `app_errors` (`docs/errors.md`). Сборка подписана `VITE_RELEASE` — первые 7 знаков коммита, их ставит `deploy.yml`.
 
 ### Старая вкладка после выкладки
 
@@ -166,6 +167,7 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 | `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |
 | `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)             |
 | `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)  |
+| `VITE_RELEASE`                                              | сборка в журнале ошибок; ставит `deploy.yml`, иначе `dev`        |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
@@ -179,6 +181,7 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 | `INDEXNOW_KEY`                        | нет         | ключ IndexNow, сайт отдаёт файл `/<ключ>.txt` (`docs/seo.md`)                             |
 | `SERVER_CACHE`                        | нет         | `off` выключает кэш чтений на сервере                                                     |
 | `MAINTENANCE`                         | нет         | `on` закрывает сайт на обслуживание (см. «Режим обслуживания»)                            |
+| `SUPABASE_SERVICE_ROLE_KEY`           | нет         | секрет: без него ошибки сервера не пишутся в журнал (`docs/errors.md`)                    |
 | `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | нет         | секрет для серверных маршрутов по расписанию (`cron-auth.ts`); сейчас таких маршрутов нет |
 
 ### Edge-функции (Supabase → Edge Functions → Secrets)

@@ -1,10 +1,8 @@
-import { isStaleBuildError, reloadForNewBuild } from "@/lib/staleBuild";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   createRootRouteWithContext,
   redirect,
-  useRouter,
   useRouterState,
   HeadContent,
   Scripts,
@@ -18,6 +16,7 @@ import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { GuestAuthBar } from "@/components/app-shell/GuestAuthBar";
 import { KochkorHelper } from "@/components/kochkor/KochkorHelper";
 import { NotFoundPage } from "@/components/NotFoundPage";
+import { PageError } from "@/components/PageError";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import {
@@ -27,9 +26,7 @@ import {
   langFromPath,
   rememberedLangPath,
   rememberLang,
-  routeTo,
   stripLang,
-  useLang,
   useT,
   type SiteLang,
 } from "@/i18n";
@@ -39,6 +36,7 @@ import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
+import { startErrorReports } from "@/lib/errorReport";
 import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
@@ -46,48 +44,6 @@ import { COUNTRY_ATTR, countryCurrencyNow } from "@/lib/currency";
 import { rememberedLang } from "@/lib/langMemory";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
-
-function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
-  console.error(error);
-  const router = useRouter();
-  const lang = useLang();
-  const t = useT();
-  const text = t.common.pageError;
-  // The page's code is gone after a deploy: the new version loads on a reload.
-  const stale = isStaleBuildError(error);
-  useEffect(() => {
-    // Offline it is not a new build: the reload would only show the browser's «no network».
-    if (stale && window.navigator.onLine !== false) reloadForNewBuild();
-  }, [stale]);
-
-  return (
-    <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
-      <h1 className="h2-display text-foreground">{text.title}</h1>
-      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">{text.text}</p>
-      <div className="mt-10 flex flex-wrap gap-3">
-        <button
-          onClick={() => {
-            if (stale) {
-              window.location.reload();
-              return;
-            }
-            router.invalidate();
-            reset();
-          }}
-          className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-        >
-          {text.reload}
-        </button>
-        <a
-          href={routeTo(lang, "/")}
-          className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
-        >
-          {t.common.backHome}
-        </a>
-      </div>
-    </div>
-  );
-}
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // An address without a language for a person who reads Kyrgyz or English:
@@ -142,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: () => <NotFoundPage />,
-  errorComponent: ErrorComponent,
+  errorComponent: PageError,
 });
 
 /**
@@ -241,6 +197,8 @@ function RootComponent() {
   }, [pathname]);
   // Service worker, update checks, installed-mode analytics (src/lib/pwa.ts).
   useEffect(() => startPwa(), []);
+  // Uncaught errors and unhandled rejections to the error log (src/lib/errorReport.ts).
+  useEffect(() => startErrorReports(), []);
   // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).
   useEffect(() => startPostHog(), []);
   // Demo overlay «AI Agents Building» (src/demo): dev only, ?demo=1 or Shift+D.
