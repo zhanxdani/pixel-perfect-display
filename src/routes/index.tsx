@@ -5,12 +5,23 @@ import { heroPreloadLinks } from "@/components/home/hero/heroMedia";
 import { loadHomePage } from "@/lib/livingHome";
 import { organization, website } from "@/lib/jsonld";
 import { staticHead } from "@/lib/pageSeo";
+import { loadSharePreview, shareHeadOptions } from "@/lib/sharePreview";
 
 export const Route = createFileRoute("/")({
   // The hero from the admin panel, rendered on the server with the page.
-  loader: ({ context }) => loadHomePage("ru", context.queryClient),
+  // …and the link preview set there (docs/share-preview.md).
+  loader: async ({ context }) => {
+    const [home, share] = await Promise.all([
+      loadHomePage("ru", context.queryClient),
+      loadSharePreview(),
+    ]);
+    return { ...home, share };
+  },
   head: ({ loaderData }) => {
-    const head = staticHead("ru", "home", "/", { nodes: [organization("ru"), website("ru")] });
+    const head = staticHead("ru", "home", "/", {
+      nodes: [organization("ru"), website("ru")],
+      ...shareHeadOptions(loaderData?.share, "ru"),
+    });
     return { ...head, links: [...heroPreloadLinks(loaderData?.heroData, "ru"), ...head.links] };
   },
   component: Home,

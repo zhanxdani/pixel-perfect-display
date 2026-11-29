@@ -91,6 +91,7 @@ export function seo({
   type = "website",
   lang = "ru",
   robots = "index,follow",
+  share,
 }: {
   title: string;
   description: string;
@@ -104,11 +105,20 @@ export function seo({
   /** The page's language (Russian by default). */
   lang?: SiteLang;
   robots?: Robots;
+  /**
+   * The link preview's own title and description (Open Graph and the Twitter
+   * card), when they differ from the page's: the home page's offer from the
+   * admin panel (docs/share-preview.md). <title> and the meta description —
+   * what search shows — stay the page's.
+   */
+  share?: { title?: string | null; description?: string | null };
 }) {
   if (import.meta.env.DEV && title.length > TITLE_MAX) {
     console.warn(`[seo] title longer than ${TITLE_MAX} characters (${title.length}): ${title}`);
   }
   const text = metaDescription(description);
+  const shareTitle = share?.title || title;
+  const shareText = share?.description ? metaDescription(share.description, 300) : text;
   const img = absolute(image || shareImage);
   const size = image
     ? imageWidth && imageHeight
@@ -125,14 +135,14 @@ export function seo({
     { property: "og:site_name", content: "Tourricon" },
     { property: "og:locale", content: OG_LOCALES[lang] },
     { property: "og:type", content: type },
-    { property: "og:title", content: title },
-    { property: "og:description", content: text },
+    { property: "og:title", content: shareTitle },
+    { property: "og:description", content: shareText },
     { property: "og:url", content: absolute(path) },
     { property: "og:image", content: img },
-    { property: "og:image:alt", content: imageAlt ?? title },
+    { property: "og:image:alt", content: imageAlt ?? shareTitle },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: title },
-    { name: "twitter:description", content: text },
+    { name: "twitter:title", content: shareTitle },
+    { name: "twitter:description", content: shareText },
     { name: "twitter:image", content: img },
   ];
   if (size) {

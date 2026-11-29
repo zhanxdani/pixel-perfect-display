@@ -783,7 +783,7 @@ const publicUrl = (path: string) =>
  */
 export async function uploadSiteMedia(
   file: Blob,
-  folder: "hero" | "categories" | "partners" | "esim" | "about" | "tutorials" | "shop",
+  folder: "hero" | "categories" | "partners" | "esim" | "about" | "tutorials" | "shop" | "share",
   onProgress: (percent: number) => void = () => {},
 ): Promise<string> {
   const path = `${folder}/${crypto.randomUUID()}.${EXT[file.type] ?? "bin"}`;

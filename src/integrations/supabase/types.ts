@@ -3221,6 +3221,52 @@ export type Database = {
           },
         ]
       }
+      share_preview: {
+        Row: {
+          description_en: string | null
+          description_ky: string | null
+          description_ru: string | null
+          id: boolean
+          image_alt_en: string | null
+          image_alt_ky: string | null
+          image_alt_ru: string | null
+          image_url: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          id?: boolean
+          image_alt_en?: string | null
+          image_alt_ky?: string | null
+          image_alt_ru?: string | null
+          image_url?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string | null
+          updated_at?: string
+        }
+        Update: {
+          description_en?: string | null
+          description_ky?: string | null
+          description_ru?: string | null
+          id?: boolean
+          image_alt_en?: string | null
+          image_alt_ky?: string | null
+          image_alt_ru?: string | null
+          image_url?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       shop_categories: {
         Row: {
           created_at: string
@@ -7060,6 +7106,7 @@ export type Database = {
         Args: { _id: string; _name_en: string; _name_ru: string }
         Returns: string
       }
+      admin_save_share_preview: { Args: { p_data: Json }; Returns: Json }
       admin_save_shop_category: {
         Args: { p_data: Json; p_id: string }
         Returns: string
