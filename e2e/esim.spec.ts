@@ -56,6 +56,9 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
 
   // The shop in this very tab (a link, no page load): Georgia's $1.95 + 20 %.
   const toShop = async () => {
+    // The toasts of «Сохранить» open over the header's menu, and stay for as
+    // long as the pointer is on them: wait until they are gone.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await page.locator("header").getByRole("button", { name: "Сервисы" }).click();
     await page.getByRole("menuitem", { name: "Купить eSIM" }).click();
     await expect(page).toHaveURL(/\/esim$/);

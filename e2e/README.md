@@ -129,7 +129,7 @@
 - PostgreSQL 15+ с правами суперпользователя (локальный);
 - `psql`;
 - [PostgREST](https://postgrest.org) 12 (`postgrest` в `PATH` или путь в `E2E_POSTGREST_BIN`);
-- Node.js 20+;
+- Node.js 22.18+: замена Supabase импортирует Edge Functions из `supabase/functions` как есть, на TypeScript, а Node 20 этого не умеет;
 - желательно [pg-safeupdate](https://github.com/eradman/pg-safeupdate): рабочая база отказывает в `UPDATE` и `DELETE` без `WHERE`, и с библиотекой стенд отказывает так же. Без неё `run.sh` предупреждает и идёт дальше; такие запросы в функциях базы всё равно ловит SQL-тест `supabase/tests/cc_update_where_test.sql`.
 
 ## Запуск
@@ -160,6 +160,18 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 | `trek@e2e.kg`   | `password123` | организатор «Ала-Тоо Трек» с пятью турами для каруселей             |
 | `nurbek@e2e.kg` | `password123` | путешественник с двумя отзывами                                     |
 | `aigul@e2e.kg`  | `password123` | путешественник                                                      |
+
+## В Checks
+
+На каждый pull request «Checks» (`.github/workflows/checks.yml`) запускает все спеки в Chromium — тем же `run.sh`. Набор целиком идёт около 50 минут в один поток, поэтому он разрезан на четыре части по файлам (`--shard=N/4`); у каждой части свой запуск `run.sh` и своя база. PostgREST на раннере нет — работает `support/postgrest-lite.mjs`.
+
+Упала часть — в запуске лежит артефакт `e2e-N`: `test-results` (трасса и снимок экрана каждого упавшего теста) и логи сайта и заглушек. Ту же часть локально:
+
+```sh
+E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh --shard=2/4
+```
+
+Спек не должен зависеть от того, какой файл шёл перед ним: в «Checks» соседи у него другие, чем в полном прогоне. WebKit в «Checks» не входит.
 
 ## Если нет PostgREST
 

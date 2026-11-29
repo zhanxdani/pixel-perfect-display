@@ -1,10 +1,8 @@
 # The checks of AGENTS.md («Check before merging») on every pull request, so
 # that they do not depend on who wrote it (docs/deploy.md, «Проверки перед
 # слиянием»; health audit HA-0003): lint, types, the build, and the SQL tests
-# on a database built from the migrations.
-#
-# The e2e specs are not here yet: they are run by hand for what a change
-# touches (e2e/README.md).
+# on a database built from the migrations, and the e2e specs in a browser
+# (e2e/README.md, «В Checks»).
 name: Checks
 
 on:
@@ -74,3 +72,67 @@ jobs:
           scripts/gen-types.sh --check
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+
+  # Every spec of e2e/, in Chromium, the way e2e/run.sh runs them on a
+  # developer's machine: its own database from the migrations, the local
+  # Supabase stand-in, the site under vite dev. The specs share one database
+  # and run one after another, so the suite is cut into parts by file and each
+  # part gets a database of its own. WebKit is still checked by hand.
+  e2e:
+    name: E2E (${{ matrix.part }}/4)
+    # Not ubuntu-latest: the Playwright of e2e/package.json installs its
+    # Chromium only on the Ubuntu versions it knows, and 1.56 knows up to 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      # One red part does not hide what the others would have said.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # A throwaway database inside this job: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      # 22, not 20: the Supabase stand-in imports the Edge Functions as they
+      # are, in TypeScript (e2e/README.md, «Что нужно»).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      # No PostgREST on the runner: run.sh serves its API with
+      # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»).
+      - run: |
+          mkdir -p "$E2E_LOGS"
+          ./run.sh --shard=${{ matrix.part }}/4
+        working-directory: e2e
+        env:
+          E2E_PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+          E2E_LOGS: ${{ runner.temp }}/e2e-logs
+      # What a failed spec left: the trace and the screenshot of each failure,
+      # and the logs of the site and the stand-ins.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.part }}
+          path: |
+            e2e/test-results
+            ${{ runner.temp }}/e2e-logs
+          retention-days: 7

@@ -6,7 +6,7 @@
 #   2. starts PostgREST, the local Supabase stand-in and the app (vite dev);
 #   3. runs Playwright; stops everything on exit.
 #
-# Needs: psql, postgrest (https://postgrest.org), node >= 20, and a local
+# Needs: psql, postgrest (https://postgrest.org), node >= 22.18, and a local
 # PostgreSQL superuser URL:
 #   E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres e2e/run.sh [playwright args]
 set -euo pipefail
