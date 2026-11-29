@@ -161,6 +161,18 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 | `nurbek@e2e.kg` | `password123` | путешественник с двумя отзывами                                     |
 | `aigul@e2e.kg`  | `password123` | путешественник                                                      |
 
+## В Checks
+
+На каждый pull request «Checks» (`.github/workflows/checks.yml`) запускает все спеки в Chromium — тем же `run.sh`. Набор целиком идёт около 50 минут в один поток, поэтому он разрезан на четыре части по файлам (`--shard=N/4`); у каждой части свой запуск `run.sh` и своя база. PostgREST на раннере нет — работает `support/postgrest-lite.mjs`.
+
+Упала часть — в запуске лежит артефакт `e2e-N`: `test-results` (трасса и снимок экрана каждого упавшего теста) и логи сайта и заглушек. Ту же часть локально:
+
+```sh
+E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh --shard=2/4
+```
+
+Спек не должен зависеть от того, какой файл шёл перед ним: в «Checks» соседи у него другие, чем в полном прогоне. WebKit в «Checks» не входит.
+
 ## Если нет PostgREST
 
 Когда бинарника `postgrest` нет в `PATH` (и `E2E_POSTGREST_BIN` не задан), `run.sh` поднимает вместо него `support/postgrest-lite.mjs` — небольшую замену на Node поверх пакета `postgres` приложения. Она умеет ту часть API PostgREST, которой пользуются supabase-js и этот сайт: `select` с псевдонимами и вложенными таблицами (`tour_media(url)`, `tours!inner(…)`), фильтры `eq / neq / gt / in / is / like / cs / or`, `order`, `limit` / `offset`, `Prefer: count=exact`, одиночный объект (`single` / `maybeSingle`), вставку с `on_conflict`, обновление, удаление и `rpc` с типизацией аргументов по схеме. Каждый запрос — одна транзакция от роли из JWT с `request.jwt.claims`, как у PostgREST; ошибки — `{code, message, details, hint}` с теми же статусами. Это не полный PostgREST: при странном поведении запустите настоящий.
