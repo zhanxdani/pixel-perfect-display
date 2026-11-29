@@ -1,6 +1,6 @@
 # The checks of AGENTS.md («Check before merging») on every pull request, so
 # that they do not depend on who wrote it (docs/deploy.md, «Проверки перед
-# слиянием»; health audit HA-0003): lint, types, the build, and the SQL tests
+# слиянием»; health audit HA-0003): lint, the formatting, types, the build, and the SQL tests
 # on a database built from the migrations, and the e2e specs in a browser
 # (e2e/README.md, «В Checks»).
 name: Checks
@@ -36,6 +36,9 @@ jobs:
           fi
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # ESLint reads the formatting of the code only; this reads every file
+      # Prettier knows: the documents, the workflows, JSON, CSS.
+      - run: bun run format:check
       - run: bunx tsc --noEmit -p tsconfig.json
       - run: bun run build
 
