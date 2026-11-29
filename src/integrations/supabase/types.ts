@@ -597,6 +597,33 @@ export type Database = {
           },
         ]
       }
+      booking_nudge_log: {
+        Row: {
+          booking_id: string
+          created_at: string
+          rule: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          created_at?: string
+          rule: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          rule?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_nudge_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_status_history: {
         Row: {
           booking_id: string
@@ -6221,6 +6248,10 @@ export type Database = {
         Returns: string
       }
       _booking_group: { Args: { _booking_id: string }; Returns: Json }
+      _booking_remind: {
+        Args: { _booking_id: string; _rule: string }
+        Returns: undefined
+      }
       _change_booking_status: {
         Args: {
           _actor: string
@@ -6379,6 +6410,10 @@ export type Database = {
         }
       }
       _organizer_mark: { Args: { _uid: string }; Returns: Json }
+      _organizer_response_stats: {
+        Args: { _organizer_user: string; _since: string }
+        Returns: Json
+      }
       _own_tour: {
         Args: { _tour_id: string }
         Returns: {
@@ -6955,6 +6990,7 @@ export type Database = {
           _search?: string
           _status?: string
           _tour_id?: string
+          _unanswered_hours?: number
         }
         Returns: {
           cancel_reason: string
@@ -7325,7 +7361,10 @@ export type Database = {
       booking_chat: { Args: { p_booking: string }; Returns: Json }
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
-      booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      booking_emails_claim: {
+        Args: { p_limit?: number; p_reminders?: boolean }
+        Returns: Json
+      }
       booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
       booking_emails_mark: {
         Args: {
@@ -7355,6 +7394,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      booking_nudges: { Args: Record<PropertyKey, never>; Returns: Json }
       can_see: {
         Args: { owner: string; viewer: string; visibility: string }
         Returns: boolean
@@ -8032,6 +8072,10 @@ export type Database = {
       }
       organizer_group_bookings: {
         Args: { p_booking_ids?: string[] }
+        Returns: Json
+      }
+      organizer_response_stats: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       organizer_reviews: {
@@ -8758,6 +8802,7 @@ export type Database = {
       }
       telegram_notifications_claim: {
         Args: {
+          p_booking_reminders?: boolean
           p_limit?: number
           p_seat_free?: boolean
           p_tour_edits?: boolean
