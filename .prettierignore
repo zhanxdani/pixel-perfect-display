@@ -13,3 +13,9 @@ android/**/build
 android/.gradle
 android/app/src/main/res/raw/web_app_manifest.json
 android/twa-manifest.json
+# The mind maps (docs/mindmaps/README.md): the page all of them share, kept as
+# it was drawn, and the pages scripts/mindmap.mjs writes from it.
+docs/mindmaps/template.html
+docs/*-mindmap.html
+# What a local e2e run leaves behind.
+e2e/test-results

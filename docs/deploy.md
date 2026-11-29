@@ -59,7 +59,7 @@ bun run lint
 
 | Задача             | Что делает                                                                                                                                                                                                                        |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `tsc --noEmit`, `bun run build`                                                                                                                                                  |
+| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check`, `tsc --noEmit`, `bun run build`                                                                                                                          |
 | SQL tests          | `scripts/sql-tests.sh`: чистая база из `e2e/db/bootstrap.sql` и всех миграций в порядке применения, затем каждый `supabase/tests/*_test.sql`; затем `scripts/gen-types.sh --check`: `types.ts` совпадает с тем, что дают миграции |
 | E2E (1/4 … 4/4)    | `e2e/run.sh --shard=N/4`: все спеки `e2e/` в Chromium четырьмя частями, у каждой своя база из миграций, заглушка Supabase и сайт под `vite dev` (`e2e/README.md`, «В Checks»)                                                     |
 

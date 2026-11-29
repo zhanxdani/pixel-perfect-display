@@ -534,7 +534,7 @@
             "name": "GitHub Actions: Checks",
             "subtitle": "PR Gate · Postgres 16",
             "color": 6,
-            "summary": "Проверки PR: bun.lock, ESLint 9, tsc, build, 70 SQL-тестов, сверка types.ts и все e2e-спеки в Chromium.",
+            "summary": "Проверки PR: bun.lock, ESLint 9, Prettier, tsc, build, 70 SQL-тестов, сверка types.ts и все e2e-спеки в Chromium.",
             "details": [
               "Поднимает временный Postgres 16, накатывает все миграции и проверяет совпадение типов (--check)."
             ],
