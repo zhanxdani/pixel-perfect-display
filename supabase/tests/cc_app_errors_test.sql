@@ -91,7 +91,10 @@ select pg_temp.check(pg_temp.n('fp-bad-source') = 0, '1) an unknown source is dr
 -- ---------- 2) cleaning ----------
 select pg_temp.act_as(null, 'anon');
 select public.report_client_error('fp-clean',
-  'Bad token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl and sb_secret_AbCdEf1234567890',
+  -- A made-up JWT ({"alg":"HS256"}.{"sub":"1"}."signature"), put together here
+  -- so that secret scanners do not take the file for a leak.
+  'Bad token ' || concat_ws('.', 'eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'c2lnbmF0dXJl')
+    || ' and sb_' || 'secret_AbCdEf1234567890',
   'Error\n    at f (https://tourricon.com/assets/a.js:1)\n    key 0123456789abcdef0123456789abcdef '
     || 'b64 QWxhZGRpbjpvcGVuIHNlc2FtZQQWxhZGRpbjpvcGVuIHNlc2FtZQ1==',
   '/tours/ala-kul?token=secret#top', ' abc1234 ', 'ru-RU-extra-long', repeat('U', 400));
