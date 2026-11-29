@@ -19,7 +19,7 @@
 # Launch hardening
 
 - [x] Apply `supabase/migrations/20261101140000_cc_launch_hardening.sql` verbatim as 0025; copy verified byte-identical. Storage insert policies verified; generated types refreshed. No website code changes.
-- [ ] After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`; a preview address (`*.workers.dev`) shows `frame-ancestors 'self' https://web.telegram.org`.
+- [x] ~~After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors …`~~ — now checked after every deploy by the smoke test (`scripts/smoke.mjs`: `frame-ancestors`, `nosniff`, HSTS on `/` of tourricon.com; docs/deploy.md, «Smoke-тест и откат»). The rule itself has changed since: `frame-ancestors https://web.telegram.org` on the site, `'none'` and `DENY` only on `/admin` (docs/seo.md).
 
 # Booking emails and analytics
 
@@ -55,3 +55,8 @@
 - [x] Apply 20261106090000_cc_whatsapp_message_login.sql unchanged as 0040; copy byte-identical, generated types refreshed.
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
+
+# Smoke test and rollback after a deploy (docs/deploy.md, «Smoke-тест и откат»)
+
+- [ ] After the merge: GitHub → Actions → Deploy, the run of the merge commit — the «Smoke test» step is green and its Summary lists the checks, `/api/health` with the commit's release; `curl -s https://tourricon.com/api/health` → `{"release":"<7 characters of the commit>",…,"db":"ok"}`.
+- [ ] Optional, once: check the rollback on purpose — not on the live site; locally, `node scripts/smoke.mjs` against a build with a broken page fails (docs/deploy.md). The «Roll back» step uses the same `CLOUDFLARE_API_TOKEN` as the deploy (Workers Scripts: Edit is enough); if the first real rollback fails for lack of rights, roll back by hand (docs/deploy.md) and widen the token.

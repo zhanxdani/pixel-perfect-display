@@ -1,5 +1,8 @@
 # Builds the site and deploys it to Cloudflare Workers (docs/deploy.md,
-# «Сборка и деплой»): every push to main is the live site.
+# «Сборка и деплой»): every push to main is the live site. After the deploy a
+# smoke test checks https://tourricon.com from the outside; when it fails the
+# worker goes back to the version before this one and the run is red
+# (docs/deploy.md, «Smoke-тест и откат»).
 name: Deploy
 
 on:
@@ -24,8 +27,35 @@ jobs:
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
+      # The release the site reports in /api/health (src/lib/release.ts).
+      - name: Release
+        id: release
+        run: echo "release=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - run: bun run build
+        env:
+          VITE_RELEASE: ${{ steps.release.outputs.release }}
       - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      - name: Smoke test
+        id: smoke
+        run: node scripts/smoke.mjs https://tourricon.com
+        env:
+          EXPECTED_RELEASE: ${{ steps.release.outputs.release }}
+      # Without a version id wrangler goes back to the version deployed before
+      # the current one, i.e. before this run's deploy.
+      - name: Roll back
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          npx wrangler rollback --name tourricon --message "smoke failed ${GITHUB_SHA::7}" --yes
+          {
+            echo "### Откат"
+            echo ""
+            echo "Smoke-тест не прошёл: воркер \`tourricon\` возвращён к версии до \`${GITHUB_SHA::7}\` (\`wrangler rollback\`). Запуск красный."
+            echo "Исправьте и выложите заново: push в \`main\` или Actions → Deploy → Run workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
