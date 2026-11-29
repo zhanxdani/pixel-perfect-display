@@ -204,6 +204,15 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 
 **Что в наборе.** Спеки того, что работает внутри Telegram (`telegram-miniapp`, `kochkor-telegram`), и того, что сделано для телефона: оболочка приложения (`app-shell`, `app-mode`, `auth-bar`, `profile-hub`), касания и движение (`carousels-ui`, `home-hero`, `living-motion`), телефонные экраны каталога, редактора тура и чата с командой (`catalog`, `tour-editor`, `team-chat`). Новый спек про Telegram или iPhone дописывают в `webkit-specs.txt`, одна строка — один файл.
 
+**Что в WebKit не идёт.** Часть тестов опирается на то, что есть только у Chromium из Playwright, а не на поведение сайта. Такие тесты в WebKit помечены пропущенными с причиной: `chromiumOnly(page, …)` из `support/helpers.ts` или `test.skip(browserName !== "chromium", …)`.
+
+- Свайпы пальцем и эмуляция `prefers-reduced-transparency` идут через CDP (`newCDPSession`): `carousels-ui` (свайп карусели), `living-motion` (свайпы полосы и ленты), `app-mode` 7 и 8 (прозрачность, установка приложения).
+- Ролик для фона записывается в браузере через `MediaRecorder`, а в WebKit из Playwright его нет: `uploadClip` (`home-hero`, `living-motion` 4).
+- Офлайн-режим Playwright в WebKit роняет переход («WebKit encountered an internal error») раньше, чем его увидит сервис-воркер, даже на минимальном воркере, который отвечает на всё сам: офлайн-экран `app-mode`.
+- `app-mode` на Pixel 7: на Android работает Chromium.
+
+Новый спек для набора пишут так, чтобы он шёл в обоих движках. Пропуск в WebKit ставят только для такой разницы в инструментах и с причиной в тексте.
+
 ## Если нет PostgREST
 
 Когда бинарника `postgrest` нет в `PATH` (и `E2E_POSTGREST_BIN` не задан), `run.sh` поднимает вместо него `support/postgrest-lite.mjs` — небольшую замену на Node поверх пакета `postgres` приложения. Она умеет ту часть API PostgREST, которой пользуются supabase-js и этот сайт: `select` с псевдонимами и вложенными таблицами (`tour_media(url)`, `tours!inner(…)`), фильтры `eq / neq / gt / in / is / like / cs / or`, `order`, `limit` / `offset`, `Prefer: count=exact`, одиночный объект (`single` / `maybeSingle`), вставку с `on_conflict`, обновление, удаление и `rpc` с типизацией аргументов по схеме. Каждый запрос — одна транзакция от роли из JWT с `request.jwt.claims`, как у PostgREST; ошибки — `{code, message, details, hint}` с теми же статусами. Это не полный PostgREST: при странном поведении запустите настоящий.

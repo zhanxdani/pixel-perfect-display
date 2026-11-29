@@ -1,10 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
 export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:54321";
 export const PASSWORD = "password123";
+
+/**
+ * Skips the running test outside Chromium: for what only Chromium gives the
+ * tests (CDP — touch swipes, media emulation; MediaRecorder in Playwright's
+ * WebKit), not for what the site does (README.md, «WebKit»).
+ */
+export function chromiumOnly(page: Page, why: string) {
+  test.skip(page.context().browser()?.browserType().name() !== "chromium", why);
+}
 
 /** Runs SQL on the e2e database as the owner (bypasses RLS) and returns the text output. */
 export function sql(query: string): string {
@@ -173,6 +182,7 @@ export function watchGoogleSignIn(page: Page) {
  * WebM, uploaded to the storage stand-in as the hero's MP4 and WebM.
  */
 export async function uploadClip(page: Page): Promise<string> {
+  chromiumOnly(page, "the clip is recorded with MediaRecorder, which Playwright's WebKit lacks");
   const b64 = await page.evaluate(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 1920;
