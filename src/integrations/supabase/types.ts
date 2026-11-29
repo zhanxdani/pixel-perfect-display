@@ -389,6 +389,49 @@ export type Database = {
         }
         Relationships: []
       }
+      app_errors: {
+        Row: {
+          created_at: string
+          fingerprint: string
+          id: number
+          lang: string | null
+          message: string
+          path: string | null
+          release: string | null
+          source: string
+          stack: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fingerprint: string
+          id?: never
+          lang?: string | null
+          message?: string
+          path?: string | null
+          release?: string | null
+          source: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string
+          id?: never
+          lang?: string | null
+          message?: string
+          path?: string | null
+          release?: string | null
+          source?: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       booking_chat_reads: {
         Row: {
           booking_id: string
@@ -6166,6 +6209,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _app_error_scrub: { Args: { _text: string }; Returns: string }
+      _app_error_write: {
+        Args: {
+          _fingerprint: string
+          _lang: string
+          _message: string
+          _path: string
+          _release: string
+          _source: string
+          _stack: string
+          _user_agent: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
       _bishkek_today: { Args: Record<PropertyKey, never>; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
@@ -7258,6 +7316,7 @@ export type Database = {
       }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
+      app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
       apply_category_order: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8072,6 +8131,18 @@ export type Database = {
         }
         Returns: Json
       }
+      report_client_error: {
+        Args: {
+          p_fingerprint: string
+          p_lang: string
+          p_message: string
+          p_path: string
+          p_release: string
+          p_stack: string
+          p_user_agent: string
+        }
+        Returns: undefined
+      }
       report_contest_content: {
         Args: {
           p_comment?: string
@@ -8087,6 +8158,19 @@ export type Database = {
       }
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
+        Returns: undefined
+      }
+      report_server_error: {
+        Args: {
+          p_fingerprint: string
+          p_lang: string
+          p_message: string
+          p_path: string
+          p_release: string
+          p_source: string
+          p_stack: string
+          p_user_agent: string
+        }
         Returns: undefined
       }
       report_shop_review: {

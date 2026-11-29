@@ -1,7 +1,11 @@
 import "./lib/error-capture";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage, renderMaintenancePage } from "./lib/error-page";
+import { SERVER_ERROR_HOOK } from "./lib/errorReport";
+import { reportServerError, waitUntilOf, type WaitUntil } from "./lib/errorReport.server";
 import {
   COUNTRY_HEADER,
   DUPLICATE_HOSTS,
@@ -16,6 +20,18 @@ type ServerEntry = {
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
+/**
+ * The request being rendered, for errors that never reach a catch here: a
+ * loader or a component that throws is drawn with PageError (500), which
+ * passes the error to reportError → SERVER_ERROR_HOOK → the error log
+ * (docs/errors.md) with this request's path and waitUntil.
+ */
+const rendering = new AsyncLocalStorage<{ request: Request; waitUntil: WaitUntil | undefined }>();
+(globalThis as Record<symbol, unknown>)[SERVER_ERROR_HOOK] = (error: unknown) => {
+  const scope = rendering.getStore();
+  if (scope) void reportServerError(error, scope.request, scope.waitUntil);
+};
+
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
     serverEntryPromise = import("@tanstack/react-start/server-entry").then(
@@ -27,7 +43,11 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+async function normalizeCatastrophicSsrResponse(
+  response: Response,
+  request: Request,
+  waitUntil: WaitUntil | undefined,
+): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
@@ -35,7 +55,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  const error = consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`);
+  console.error(error);
+  // The error log (docs/errors.md); the answer does not wait for it.
+  void reportServerError(error, request, waitUntil);
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -204,7 +227,11 @@ function withCountry(request: Request): Request {
 
 export default {
   async fetch(incoming: Request, env: unknown, ctx: unknown) {
+    const waitUntil = waitUntilOf(incoming, ctx);
     const request = withCountry(incoming);
+    // errorMiddleware (src/start.ts) gets this request: it keeps the Worker's
+    // waitUntil that nitro put on the original one.
+    if (request !== incoming && waitUntil) Object.assign(request, { waitUntil });
     const host = requestHost(new URL(request.url), request.headers.get("x-forwarded-host"));
     const redirect = canonicalRedirect(request, host);
     if (redirect) return redirect;
@@ -217,16 +244,19 @@ export default {
       const cold = !serverEntryPromise;
       const handler = await getServerEntry();
       const booted = Date.now();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await rendering.run({ request, waitUntil }, () =>
+        handler.fetch(request, env, ctx),
+      );
       const timing = serverTiming(cold ? booted - started : null, Date.now() - started);
       return withSiteHeaders(
-        await normalizeCatastrophicSsrResponse(response),
+        await normalizeCatastrophicSsrResponse(response, request, waitUntil),
         host,
         new URL(request.url).pathname,
         timing,
       );
     } catch (error) {
       console.error(error);
+      void reportServerError(error, request, waitUntil);
       return new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },

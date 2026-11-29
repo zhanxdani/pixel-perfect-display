@@ -10,7 +10,7 @@
 | Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)   |
 | Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе            |
 | Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts` |
-| Напоминания    | `supabase/migrations/20261129210000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron |
+| Напоминания    | `supabase/migrations/20261129220000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron |
 
 ## Кому и когда
 

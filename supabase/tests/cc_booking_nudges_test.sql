@@ -1,5 +1,5 @@
 -- Tests for the reminders about unanswered requests —
--- supabase/migrations/20261129210000_cc_booking_nudges.sql
+-- supabase/migrations/20261129220000_cc_booking_nudges.sql
 -- (docs/booking-emails.md, «Напоминания»; docs/telegram.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_booking_nudges_test.sql
@@ -10,7 +10,7 @@
 begin;
 
 -- Applying the migration again is safe.
-\ir ../migrations/20261129210000_cc_booking_nudges.sql
+\ir ../migrations/20261129220000_cc_booking_nudges.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
