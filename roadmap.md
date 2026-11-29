@@ -69,3 +69,8 @@
 - [ ] After a few minutes: `select j.jobname, d.status, d.return_message, d.start_time from cron.job_run_details d join cron.job j using (jobid) order by d.start_time desc limit 20;` — the new jobs `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
 - [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `select status from public.booking_emails order by created_at desc limit 1` is `sent` and `booking_email_settings.last_run_at` moved.
 - [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
+
+# Business funnel /admin/funnel (docs/funnel.md)
+
+- [ ] Apply `supabase/migrations/20261129200000_cc_admin_funnel.sql` verbatim (one function `admin_funnel`, reads only); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the «Воронка» page shows «Не удалось загрузить данные.»; the rest of the admin panel works.
+- [ ] Check as an admin: `/admin/funnel` → 12 weeks → the numbers are there; `select * from admin_funnel(current_date - 27, current_date, 'total')` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.

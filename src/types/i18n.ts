@@ -495,6 +495,9 @@ export type DbErrorCode =
   | "esim_too_many_unpaid"
   | "esim_order_not_cancellable"
   | "esim_order_not_found"
+  // The business funnel of /admin/funnel (docs/funnel.md).
+  | "funnel_invalid_group"
+  | "funnel_invalid_period"
   // Friends and group trips (docs/social.md).
   | "not_found"
   | "username_required"
