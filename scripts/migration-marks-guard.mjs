@@ -1,4 +1,4 @@
-// Every migration from 20261129173000_cc_migration_marks.sql on ends with an
+// Every migration from 20261129223000_cc_migration_marks.sql on ends with an
 // insert of its own name into public.cc_migration_marks: the Deploy workflow
 // reads the marks (scripts/migrations-applied.mjs) and stops while one is
 // missing (docs/deploy.md, «База»). A migration without its mark, or with the

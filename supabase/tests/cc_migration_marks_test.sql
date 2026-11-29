@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261129173000_cc_migration_marks.sql: the
+-- Tests for supabase/migrations/20261129223000_cc_migration_marks.sql: the
 -- marks the Deploy workflow reads before it puts the site out (docs/deploy.md,
 -- «База»).
 --
@@ -60,11 +60,11 @@ select pg_temp.check_error(
 
 -- ---------- what the service reads ----------
 select pg_temp.act_as('service_role');
-select pg_temp.check('20261129173000_cc_migration_marks' = any (public.cc_migration_marks()),
+select pg_temp.check('20261129223000_cc_migration_marks' = any (public.cc_migration_marks()),
   'the migration left its own mark');
 select pg_temp.check(
   not exists (select 1 from unnest(public.cc_migration_marks()) n
-              where n < '20261129173000_cc_migration_marks'),
+              where n < '20261129223000_cc_migration_marks'),
   'no marks for the migrations before it: the check starts here');
 
 -- Later migrations add their own marks: compare with what is there now.
@@ -82,7 +82,7 @@ select pg_temp.check(
 
 -- Running the migration again changes nothing.
 select pg_temp.act_as('postgres');
-\ir ../migrations/20261129173000_cc_migration_marks.sql
+\ir ../migrations/20261129223000_cc_migration_marks.sql
 select pg_temp.check(
   (select count(*) from public.cc_migration_marks) = cardinality((select names from marks_before)) + 2,
   'running the migration again adds nothing');

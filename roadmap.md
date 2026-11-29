@@ -58,7 +58,7 @@
 
 # Migration marks before deploy (docs/deploy.md, «Сверка миграций»)
 
-- [ ] Apply `supabase/migrations/20261129173000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129173000_cc_migration_marks}`.
+- [ ] Apply `supabase/migrations/20261129223000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129223000_cc_migration_marks}`.
 - [ ] Then add the repository secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret key; GitHub → Settings → Secrets and variables → Actions). Until it is set, Deploy only warns and does not check.
 - [ ] Re-run Actions → Deploy → Run workflow: the step «Migrations applied in production» is green and the summary says every marked migration is applied.
 - [ ] From now on: apply a PR's migration before merging it (or re-run Deploy after applying); each new migration ends with its own mark.

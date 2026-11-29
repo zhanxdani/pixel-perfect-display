@@ -4,7 +4,7 @@
 //
 // Production got its migrations under other names, so the files are compared
 // with the marks, not with `supabase migration list`. The marks start with
-// 20261129173000_cc_migration_marks.sql: every file of supabase/migrations
+// 20261129223000_cc_migration_marks.sql: every file of supabase/migrations
 // named after it (and that one) ends with
 //
 //   insert into public.cc_migration_marks(name) values ('<file name without .sql>') on conflict do nothing;
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const MIGRATIONS_DIR = join(root, "supabase/migrations");
-export const FIRST_MARKED = "20261129173000_cc_migration_marks";
+export const FIRST_MARKED = "20261129223000_cc_migration_marks";
 
 export const markLine = (name) =>
   `insert into public.cc_migration_marks(name) values ('${name}') on conflict do nothing;`;

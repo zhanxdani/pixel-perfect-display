@@ -38,4 +38,4 @@ $$;
 revoke all on function public.cc_migration_marks() from public, anon, authenticated;
 grant execute on function public.cc_migration_marks() to service_role;
 
-insert into public.cc_migration_marks(name) values ('20261129173000_cc_migration_marks') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261129223000_cc_migration_marks') on conflict do nothing;
