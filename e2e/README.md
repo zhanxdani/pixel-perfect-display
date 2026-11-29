@@ -129,7 +129,7 @@
 - PostgreSQL 15+ с правами суперпользователя (локальный);
 - `psql`;
 - [PostgREST](https://postgrest.org) 12 (`postgrest` в `PATH` или путь в `E2E_POSTGREST_BIN`);
-- Node.js 20+;
+- Node.js 22.18+: замена Supabase импортирует Edge Functions из `supabase/functions` как есть, на TypeScript, а Node 20 этого не умеет;
 - желательно [pg-safeupdate](https://github.com/eradman/pg-safeupdate): рабочая база отказывает в `UPDATE` и `DELETE` без `WHERE`, и с библиотекой стенд отказывает так же. Без неё `run.sh` предупреждает и идёт дальше; такие запросы в функциях базы всё равно ловит SQL-тест `supabase/tests/cc_update_where_test.sql`.
 
 ## Запуск

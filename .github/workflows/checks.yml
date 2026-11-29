@@ -107,9 +107,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
+      # 22, not 20: the Supabase stand-in imports the Edge Functions as they
+      # are, in TypeScript (e2e/README.md, «Что нужно»).
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: bun install --frozen-lockfile
       - run: npm ci
         working-directory: e2e
