@@ -217,6 +217,26 @@ export function useSellerShop(enabled = true) {
   });
 }
 
+/**
+ * The staff deleted this account's shop (docs/shop.md, «Удалить магазин»):
+ * why and when it is wiped out. null — not deleted, or a database without it.
+ */
+export type ShopDeleted = { deleted_at: string; reason: string | null; purge_after: string | null };
+
+export function useMyShopDeleted(enabled = true) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: ["shop", "cabinet-deleted", uid],
+    enabled: !!uid && enabled,
+    queryFn: () =>
+      rpc<ShopDeleted | null>("my_shop_deleted").then(
+        (x) => x ?? null,
+        () => null,
+      ),
+  });
+}
+
 function useInvalidateCabinet() {
   const qc = useQueryClient();
   return () => {

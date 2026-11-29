@@ -21,7 +21,9 @@ type Search = { kind?: TrashKind };
 export const Route = createFileRoute("/admin/trash")({
   head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search =>
-    s["kind"] === "tour" || s["kind"] === "shop_item" ? { kind: s["kind"] } : {},
+    s["kind"] === "tour" || s["kind"] === "shop_item" || s["kind"] === "shop"
+      ? { kind: s["kind"] }
+      : {},
   component: TrashPage,
 });
 
@@ -53,6 +55,7 @@ function TrashPage() {
           { value: "all", label: t.filters.all, count: all.length },
           { value: "tour", label: t.filters.tour, count: count("tour") },
           { value: "shop_item", label: t.filters.shop_item, count: count("shop_item") },
+          { value: "shop", label: t.filters.shop, count: count("shop") },
         ]}
       />
       {list.isPending ? (

@@ -223,14 +223,27 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
           {t.my.pickup}
         </p>
         <p className="mt-1.5 text-[15px] font-semibold text-foreground">
-          <Link
-            to={routeTo(lang, "/shop/sellers/$slug")}
-            params={{ slug: r.seller.slug }}
-            className="hover:text-primary"
-          >
-            {r.seller.name}
-          </Link>
+          {r.seller.deleted ? (
+            r.seller.name
+          ) : (
+            <Link
+              to={routeTo(lang, "/shop/sellers/$slug")}
+              params={{ slug: r.seller.slug }}
+              className="hover:text-primary"
+            >
+              {r.seller.name}
+            </Link>
+          )}
         </p>
+        {/* The staff deleted the shop (docs/shop.md, «Удалить магазин»): no page, no contacts. */}
+        {r.seller.deleted ? (
+          <p
+            data-testid="shop-request-seller-deleted"
+            className="mt-1 text-[14px] text-muted-foreground"
+          >
+            {t.my.sellerDeleted}
+          </p>
+        ) : null}
         <ul className="mt-1 flex flex-col gap-1 text-[14px] text-muted-foreground">
           {r.seller.city || r.seller.address ? (
             <li className="flex gap-2">
@@ -246,7 +259,7 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
           ) : null}
         </ul>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {r.seller.whatsapp ? (
+          {r.seller.whatsapp && !r.seller.deleted ? (
             <a
               href={waLink(r.seller.whatsapp, message)}
               target="_blank"

@@ -60,6 +60,7 @@ import {
 import { useSiteFlags } from "@/lib/siteFlags";
 import {
   sellerProfilePayload,
+  useMyShopDeleted,
   useMyShopState,
   useSellerDeleteItem,
   useSellerReplyReview,
@@ -113,6 +114,8 @@ export function ShopCabinetPage({
   const state = useMyShopState();
   const hasShop = !!state.data?.seller;
   const shop = useSellerShop(hasShop);
+  // Deleted by the team (docs/shop.md, «Удалить магазин»): its own notice.
+  const deleted = useMyShopDeleted(hasShop);
   const [telegram, setTelegram] = useState<"closed" | "ask" | "saved">("closed");
 
   if (state.isPending || (hasShop && shop.isPending)) {
@@ -132,6 +135,7 @@ export function ShopCabinetPage({
   }
   const data = shop.data;
   const s = data.seller;
+  const removed = deleted.data;
 
   return (
     <div className="container-page section-y">
@@ -152,7 +156,40 @@ export function ShopCabinetPage({
         </a>
       </header>
 
-      {s.is_active ? null : (
+      {/* Deleted by the team: why, and when it is wiped out; the chat with the team is the way to dispute it. */}
+      {removed ? (
+        <div
+          data-testid="shop-cabinet-deleted"
+          role="status"
+          className="mt-4 rounded-[12px] border border-destructive/30 bg-destructive/5 px-4 py-3 text-[15px] text-foreground"
+        >
+          <p className="flex items-start gap-2">
+            <Trash2 className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
+            {t.deleted.replace(
+              "{date}",
+              removed.purge_after
+                ? new Intl.DateTimeFormat("ru-RU", {
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "Asia/Bishkek",
+                  }).format(new Date(removed.purge_after))
+                : "Через 14 дней",
+            )}
+          </p>
+          {removed.reason ? (
+            <p className="mt-1 pl-6 text-[14px] text-muted-foreground">
+              {t.deletedReason.replace("{reason}", removed.reason)}
+            </p>
+          ) : null}
+          <Link
+            to="/account/messages"
+            search={{ with: "team" }}
+            className="mt-2 ml-6 inline-flex text-[14px] font-semibold text-primary hover:underline"
+          >
+            {t.deletedWrite}
+          </Link>
+        </div>
+      ) : s.is_active ? null : (
         <p
           data-testid="shop-cabinet-inactive"
           className="mt-4 flex items-start gap-2 rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground"

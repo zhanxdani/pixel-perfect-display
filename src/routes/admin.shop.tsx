@@ -51,6 +51,7 @@ import {
   shopSellerPayload,
   useAdminShop,
   useAdminShopRequests,
+  useDeleteShop,
   useDeleteShopItem,
   useSaveShopCategory,
   useSaveShopItem,
@@ -549,8 +550,11 @@ function DeleteItemDialog({ item, onClose }: { item: AdminShopItem | null; onClo
 function SellersTab({ data }: { data: AdminShopOverview }) {
   const s = t.sellers;
   const [editing, setEditing] = useState<AdminShopSeller | "new" | null>(null);
+  const [deleting, setDeleting] = useState<AdminShopSeller | null>(null);
   const save = useSaveShopSeller();
   const rent = useSetShopRent();
+  // Wiped out: only the name is left for travellers' requests (docs/shop.md, «Удалить магазин»).
+  const sellers = data.sellers.filter((x) => !x.purged_at);
   const toggle = (x: AdminShopSeller, v: boolean) =>
     save.mutate(
       { id: x.id, payload: { ...shopSellerPayload(x), is_active: v }, previousLogo: x.logo_url },
@@ -559,6 +563,90 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
         onError: (e) => toast.error(message(e)),
       },
     );
+  const rentSwitch = (x: AdminShopSeller) => (
+    <Switch
+      checked={x.rent_allowed !== false}
+      disabled={rent.isPending || !!x.deleted_at}
+      aria-label={t.rent.sellerLabel.replace("{name}", x.name)}
+      data-testid="shop-rent-seller"
+      onCheckedChange={(on) =>
+        rent.mutate(
+          { scope: "seller", id: x.id, on },
+          {
+            onSuccess: () =>
+              toast.success((on ? t.rent.onNow : t.rent.offNow).replace("{name}", x.name)),
+            onError: (e) => toast.error(message(e)),
+          },
+        )
+      }
+    />
+  );
+  const shownSwitch = (x: AdminShopSeller) => (
+    <Switch
+      checked={x.is_active}
+      disabled={save.isPending || !!x.deleted_at}
+      aria-label={t.showLabel.replace("{name}", x.name)}
+      onCheckedChange={(v) => toggle(x, v)}
+    />
+  );
+  const actions = (x: AdminShopSeller) =>
+    x.deleted_at ? (
+      <a
+        href="/admin/trash?kind=shop"
+        className={cn(rowButton, "text-primary hover:bg-secondary")}
+        data-testid="shop-seller-in-trash"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+        {s.inTrash}
+      </a>
+    ) : (
+      <>
+        <button
+          type="button"
+          onClick={() => setEditing(x)}
+          className={cn(rowButton, "text-primary hover:bg-secondary")}
+        >
+          <Pencil className="h-3.5 w-3.5" />
+          {t.edit}
+        </button>
+        <button
+          type="button"
+          onClick={() => setDeleting(x)}
+          aria-label={`${s.delete}: ${x.name}`}
+          data-testid="shop-seller-delete"
+          className={cn(rowButton, "text-destructive hover:bg-destructive/10")}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          {s.delete}
+        </button>
+      </>
+    );
+  const name = (x: AdminShopSeller) => (
+    <span className="flex items-center gap-3">
+      <Thumb url={x.logo_url} />
+      <span className="min-w-0">
+        <a
+          href={`/shop/sellers/${x.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-foreground hover:text-primary hover:underline"
+        >
+          {x.name}
+        </a>
+        <span className="block text-[13px] text-muted-foreground">
+          {ru.shop.sellers.kind[x.kind]}
+        </span>
+        {x.deleted_at ? (
+          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            <Tag tone="destructive">{s.deletedTag}</Tag>
+            {x.deleted_reason ? (
+              <span className="text-[12px] text-muted-foreground">{x.deleted_reason}</span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
   return (
     <div>
       <div className="mb-4 flex justify-end">
@@ -567,7 +655,46 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
           {s.add}
         </button>
       </div>
-      <div className={table.wrap}>
+
+      {/* Phones: a card per shop, its name first — the table had no room for it. */}
+      <ul className="flex flex-col gap-3 md:hidden">
+        {sellers.length === 0 ? (
+          <li className="rounded-[12px] border border-border bg-card px-4 py-8 text-center text-[14px] text-muted-foreground">
+            {s.empty}
+          </li>
+        ) : (
+          sellers.map((x) => (
+            <li
+              key={x.id}
+              data-testid="admin-shop-seller-card"
+              className="rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]"
+            >
+              {name(x)}
+              <p className="mt-2 text-[13px] text-muted-foreground">
+                {[x.city, s.cardItems.replace("{n}", String(x.items))].filter(Boolean).join(" · ")}
+              </p>
+              <p className="mt-2">
+                <Tag tone={x.telegram_ready ? "success" : "muted"}>
+                  {x.telegram_ready ? s.telegramReady : s.telegramOff}
+                </Tag>
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px]">
+                <label className="flex items-center gap-2">
+                  {rentSwitch(x)}
+                  {t.rent.column}
+                </label>
+                <label className="flex items-center gap-2">
+                  {shownSwitch(x)}
+                  {s.columns.shown}
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap justify-end gap-1">{actions(x)}</div>
+            </li>
+          ))
+        )}
+      </ul>
+
+      <div className={cn(table.wrap, "hidden md:block")}>
         <table className={table.table}>
           <thead>
             <tr>
@@ -584,29 +711,12 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
             </tr>
           </thead>
           <tbody>
-            {data.sellers.length === 0 ? (
+            {sellers.length === 0 ? (
               <TableMessage colSpan={8}>{s.empty}</TableMessage>
             ) : (
-              data.sellers.map((x) => (
+              sellers.map((x) => (
                 <tr key={x.id} className={table.row} data-testid="admin-shop-seller">
-                  <td className={table.td}>
-                    <span className="flex items-center gap-3">
-                      <Thumb url={x.logo_url} />
-                      <span className="min-w-0">
-                        <a
-                          href={`/shop/sellers/${x.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-foreground hover:text-primary hover:underline"
-                        >
-                          {x.name}
-                        </a>
-                        <span className="block text-[13px] text-muted-foreground">
-                          {ru.shop.sellers.kind[x.kind]}
-                        </span>
-                      </span>
-                    </span>
-                  </td>
+                  <td className={table.td}>{name(x)}</td>
                   <td className={cn(table.td, "hidden md:table-cell")}>{x.city ?? "—"}</td>
                   <td className={cn(table.td, "hidden text-[13px] lg:table-cell")}>
                     <p>{x.whatsapp ? `WhatsApp ${formatWa(x.whatsapp)}` : s.noWhatsapp}</p>
@@ -619,43 +729,10 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
                       {x.telegram_ready ? s.telegramReady : s.telegramOff}
                     </Tag>
                   </td>
-                  <td className={table.td}>
-                    <Switch
-                      checked={x.rent_allowed !== false}
-                      disabled={rent.isPending}
-                      aria-label={t.rent.sellerLabel.replace("{name}", x.name)}
-                      data-testid="shop-rent-seller"
-                      onCheckedChange={(on) =>
-                        rent.mutate(
-                          { scope: "seller", id: x.id, on },
-                          {
-                            onSuccess: () =>
-                              toast.success(
-                                (on ? t.rent.onNow : t.rent.offNow).replace("{name}", x.name),
-                              ),
-                            onError: (e) => toast.error(message(e)),
-                          },
-                        )
-                      }
-                    />
-                  </td>
-                  <td className={table.td}>
-                    <Switch
-                      checked={x.is_active}
-                      disabled={save.isPending}
-                      aria-label={t.showLabel.replace("{name}", x.name)}
-                      onCheckedChange={(v) => toggle(x, v)}
-                    />
-                  </td>
+                  <td className={table.td}>{rentSwitch(x)}</td>
+                  <td className={table.td}>{shownSwitch(x)}</td>
                   <td className={cn(table.td, "text-right")}>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(x)}
-                      className={cn(rowButton, "text-primary hover:bg-secondary")}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      {t.edit}
-                    </button>
+                    <span className="inline-flex justify-end gap-1">{actions(x)}</span>
                   </td>
                 </tr>
               ))
@@ -664,7 +741,98 @@ function SellersTab({ data }: { data: AdminShopOverview }) {
         </table>
       </div>
       <SellerDialog value={editing} onClose={() => setEditing(null)} />
+      <DeleteShopDialog seller={deleting} onClose={() => setDeleting(null)} />
     </div>
+  );
+}
+
+/**
+ * «Удалить магазин» (docs/shop.md): a reason the owner sees, then the shop
+ * goes to the trash for 14 days; its open requests are closed.
+ */
+function DeleteShopDialog({
+  seller,
+  onClose,
+}: {
+  seller: AdminShopSeller | null;
+  onClose: () => void;
+}) {
+  const s = t.sellers;
+  const remove = useDeleteShop();
+  const [last, setLast] = useState(seller);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (seller && seller !== last) {
+    setLast(seller);
+    setReason("");
+    setError(null);
+  }
+  const shown = seller ?? last;
+  const confirm = () => {
+    if (!seller) return;
+    const text = reason.trim();
+    if (text.length < 3 || text.length > 500) {
+      setError(s.deleteReasonRequired);
+      return;
+    }
+    remove.mutate(
+      { id: seller.id, reason: text },
+      {
+        onSuccess: (closed) => {
+          toast.success(s.deleted.replace("{name}", seller.name).replace("{n}", String(closed)));
+          onClose();
+        },
+        onError: (e) => setError(message(e)),
+      },
+    );
+  };
+  return (
+    <AlertDialog open={!!seller} onOpenChange={(v) => !v && !remove.isPending && onClose()}>
+      <AlertDialogContent className="max-w-[480px] rounded-[16px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[20px]">
+            {s.deleteTitle.replace("{name}", shown?.name ?? "")}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[15px]">{s.deleteText}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[14px] font-semibold text-foreground">{s.deleteReason}</span>
+          <textarea
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setError(null);
+            }}
+            rows={3}
+            maxLength={500}
+            data-testid="shop-delete-reason"
+            className="resize-y rounded-[10px] border border-input bg-card px-3 py-2 text-[15px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+          />
+          {error ? (
+            <span role="alert" className="text-[13px] text-destructive">
+              {error}
+            </span>
+          ) : null}
+        </label>
+        <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogCancel
+            disabled={remove.isPending}
+            className="h-10 rounded-[10px] px-4 text-[14px] font-semibold"
+          >
+            {t.cancel}
+          </AlertDialogCancel>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={remove.isPending}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+          >
+            {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {s.deleteConfirm}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

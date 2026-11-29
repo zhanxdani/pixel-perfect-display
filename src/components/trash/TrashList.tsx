@@ -126,6 +126,16 @@ export function TrashList({
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
+                {e.kind === "shop" && staff ? (
+                  <p className="mt-0.5 text-[13px] text-muted-foreground" data-testid="trash-shop">
+                    {[
+                      e.reason ? t.shopReason.replace("{reason}", e.reason) : null,
+                      e.items != null ? t.shopItems.replace("{n}", String(e.items)) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                ) : null}
                 <p
                   data-testid="trash-when"
                   className={cn(

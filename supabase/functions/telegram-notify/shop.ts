@@ -27,6 +27,8 @@ export const SHOP_KINDS = [
   "shop_item_reviewed",
   "shop_review_new",
   "shop_item_purge_soon",
+  "shop_deleted",
+  "shop_purge_soon",
 ] as const;
 type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -314,6 +316,45 @@ export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: 
       reply_markup: {
         inline_keyboard: [
           [pageButton(job, m.openApplication, `${base(job.site_url)}${prefix(lang)}/shop/sell`)],
+        ],
+      },
+    };
+  }
+
+  // «Магазин удалён» (docs/shop.md, «Удалить магазин»): the team deleted it, why, when it is
+  // wiped out; disputing it is the chat with the team. In Russian like the cabinet.
+  if (job.kind === "shop_deleted") {
+    const date = formatDate(d.purge_after?.slice(0, 10), "ru");
+    return {
+      text: [
+        "🗑 <b>Магазин удалён командой Tourricon</b>",
+        `«${e(d.seller_name)}» и его товары скрыты с сайта, открытые заявки закрыты.`,
+        d.reason ? `Причина: ${e(d.reason)}` : null,
+        `${e(date)} магазин сотрётся насовсем вместе с товарами, фото и отзывами.`,
+        "Если это ошибка, напишите нам — разберёмся.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [pageButton(job, "Написать команде", `${base(job.site_url)}/account/messages?with=team`)],
+        ],
+      },
+    };
+  }
+
+  // «Удалённый магазин скоро сотрётся»: two days before.
+  if (job.kind === "shop_purge_soon") {
+    const date = formatDate(d.purge_after?.slice(0, 10), "ru");
+    return {
+      text: [
+        "🗑 <b>Удалённый магазин скоро сотрётся насовсем</b>",
+        `«${e(d.title)}» сотрётся вместе с товарами, фото и отзывами ${e(date)}.`,
+        "Если это ошибка, напишите нам.",
+      ].join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [pageButton(job, "Написать команде", `${base(job.site_url)}/account/messages?with=team`)],
         ],
       },
     };

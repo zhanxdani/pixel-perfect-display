@@ -3606,6 +3606,7 @@ export const ky: Dict = {
       sentAt: "{date} жөнөтүлдү",
       note: "Дүкөн жазат: {note}",
       pickup: "Кайдан алуу керек",
+      sellerDeleted: "Дүкөн Tourricon'дон өчүрүлдү",
       cancel: "Өтүнмөнү жокко чыгаруу",
       cancelTitle: "Өтүнмөнү жокко чыгарасызбы?",
       cancelText: "Дүкөн өтүнмө жокко чыгарылганын көрөт.",
