@@ -1,5 +1,6 @@
 # Builds the site and deploys it to Cloudflare Workers (docs/deploy.md,
-# «Сборка и деплой»): every push to main is the live site.
+# «Сборка и деплой»): every push to main is the live site, once production has
+# the migrations it needs.
 name: Deploy
 
 on:
@@ -20,6 +21,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # The site goes out only once production has every migration it needs:
+      # a missing mark in cc_migration_marks stops the run here, and the site
+      # stays on its previous version (docs/deploy.md, «Сверка миграций»).
+      # Without the secret: a warning in the summary, the deploy goes on.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Migrations applied in production
+        run: node scripts/migrations-applied.mjs
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"

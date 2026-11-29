@@ -28,7 +28,8 @@ bun run lint
 
 - **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
 - **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
-- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (сверка миграций, `bun run build`, затем `npx wrangler deploy`). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Сначала база, потом сайт.** Если в боевой базе нет миграции, которую принёс `main`, деплой останавливается до сборки и сайт остаётся на прошлой версии («Сверка миграций» ниже). Порядок для PR с миграцией: применить миграцию («База») → слить PR. Слили раньше — запуск Deploy красный с текстом «Сначала примените миграцию …»: применить её и перезапустить деплой (Actions → Deploy → Run workflow).
 - **Вручную:** `bun run build && npx wrangler deploy` с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении.
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
@@ -57,11 +58,11 @@ bun run lint
 
 На каждый pull request GitHub сам запускает «Checks» (`.github/workflows/checks.yml`):
 
-| Задача             | Что делает                                                                                                                                                                                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check`, `tsc --noEmit`, `bun run build`                                                                                                                          |
-| SQL tests          | `scripts/sql-tests.sh`: чистая база из `e2e/db/bootstrap.sql` и всех миграций в порядке применения, затем каждый `supabase/tests/*_test.sql`; затем `scripts/gen-types.sh --check`: `types.ts` совпадает с тем, что дают миграции |
-| E2E (1/4 … 4/4)    | `e2e/run.sh --shard=N/4`: все спеки `e2e/` в Chromium четырьмя частями, у каждой своя база из миграций, заглушка Supabase и сайт под `vite dev` (`e2e/README.md`, «В Checks»)                                                     |
+| Задача             | Что делает                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check`, `tsc --noEmit`, `bun run build`                                                                                                                                                                                                                                                   |
+| SQL tests          | `scripts/migration-marks-guard.mjs` и его тесты: каждая новая миграция заканчивается своей отметкой («Сверка миграций»); `scripts/sql-tests.sh`: чистая база из `e2e/db/bootstrap.sql` и всех миграций в порядке применения, затем каждый `supabase/tests/*_test.sql`; затем `scripts/gen-types.sh --check`: `types.ts` совпадает с тем, что дают миграции |
+| E2E (1/4 … 4/4)    | `e2e/run.sh --shard=N/4`: все спеки `e2e/` в Chromium четырьмя частями, у каждой своя база из миграций, заглушка Supabase и сайт под `vite dev` (`e2e/README.md`, «В Checks»)                                                                                                                                                                              |
 
 Красная проверка видна в pull request до слияния. Сама она слияние не запрещает: чтобы запрещала, включите в GitHub → Settings → Branches правило для `main` с обязательными проверками «Lint, types, build», «SQL tests» и четырьмя «E2E».
 
@@ -98,6 +99,29 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 `supabase/tests/cc_update_where_test.sql` читает текст всех функций `public` и находит `UPDATE` и `DELETE` без `WHERE` (аудит HA-0011). Рабочая база отказывает в них (pg-safeupdate), а в тестовой базе и в CI этой библиотеки нет, поэтому без теста такой запрос проходил все проверки и падал только на сайте (#166). Запрос по всем строкам намеренно — `where true`.
 
 `supabase/tests/cc_guest_functions_test.sql` держит точный список функций `security definer`, которые может вызвать гость (`anon`), с аргументами (аудит HA-0008). Supabase открывает новую функцию всем. Если миграция забыла `revoke all on function … from public, anon`, тест назовёт функцию. Если гость действительно должен её вызывать, её дописывают в список.
+
+## Сверка миграций
+
+Сайт выкладывается сам, а миграции применяют руками. Чтобы код не ушёл в прод раньше базы, которая ему нужна, деплой сверяет отметки.
+
+- **Почему отметки.** В боевой базе миграции записаны под другими именами (`0025_…`, `0035_cc_social_part1` — `roadmap.md`), поэтому `supabase migration list` и `supabase db push` с файлами не сравнить. Вместо этого миграция сама пишет своё имя в таблицу `cc_migration_marks` (`20261129173000_cc_migration_marks.sql`). Миграциям до неё отметки задним числом не ставили: сверка начинается с этой миграции.
+- **В Checks** (`SQL tests`): `scripts/migration-marks-guard.mjs` проверяет, что каждая миграция с именем не раньше `20261129173000_cc_migration_marks` заканчивается отметкой со своим именем (не чужим, скопированным из прошлого файла, и последней строкой). Тесты сторожа и сверки — `scripts/migration-marks.test.mjs` (`node --test`). Общий код обоих скриптов — `scripts/migration-marks.mjs`.
+- **В Deploy**, до сборки и `wrangler deploy`: `scripts/migrations-applied.mjs` вызывает `cc_migration_marks()` по REST (`SUPABASE_URL` из `wrangler.jsonc`) сервисным ключом и сравнивает со списком файлов.
+  - Все отметки на месте — шаг зелёный, в итоге запуска «Все N миграций с отметкой применены».
+  - Нет хотя бы одной — запуск красный: «Сначала примените миграцию `<имя>` …» и список недостающих. Сайт остаётся на прошлой версии. Применить («База») → Actions → Deploy → Run workflow.
+  - Нет функции `cc_migration_marks` (сама миграция отметок не применена) — то же самое, с её именем.
+  - Ключ не подходит (401/403) или база не ответила за три попытки — запуск красный с этим текстом; сайт остаётся на прошлой версии.
+  - Нет секрета — предупреждение в итоге запуска, деплой идёт дальше без сверки.
+- **Функция** `cc_migration_marks()` доступна только `service_role` (`supabase/tests/cc_migration_marks_test.sql`); таблицу гость и вошедший не видят.
+- **Секрет** `SUPABASE_SERVICE_ROLE_KEY`, один раз:
+  1. Supabase → Project Settings → **API Keys** → секретный ключ (`sb_secret_…`; или старый `service_role` на вкладке Legacy API keys). Ключ даёт полный доступ к базе: только в секреты, не в код и не в чат.
+  2. GitHub → репозиторий → Settings → Secrets and variables → **Actions** → New repository secret: имя `SUPABASE_SERVICE_ROLE_KEY`, значение — ключ.
+  - Сначала применить `20261129173000_cc_migration_marks.sql`, потом задать секрет: с секретом и без миграции деплой остановится.
+- **Проверить сверку без деплоя:**
+
+```sh
+SUPABASE_SERVICE_ROLE_KEY=… node scripts/migrations-applied.mjs
+```
 
 ## Режим обслуживания
 
@@ -165,6 +189,10 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 ## База
 
 - Новые миграции кладутся в `supabase/migrations/` с именем `<время>_cc_<что>.sql`. Применённые файлы и `drizzle/migrations/` (копии времён Lovable) не меняются.
+- **Отметка.** Каждая миграция, начиная с `20261129173000_cc_migration_marks.sql`, заканчивается строкой
+  `insert into public.cc_migration_marks(name) values ('<имя файла без .sql>') on conflict do nothing;` — по ней деплой узнаёт, что миграция применена («Сверка миграций»).
+- **Применяют вручную**, текст файла целиком (SQL-редактор Supabase или `apply_migration`; имя записи в истории Supabase может быть любым — `0025_…`, как в `roadmap.md`, сверка на него не смотрит). Файл выполняется одной транзакцией, отметка стоит последней: упавшая на середине миграция отметки не оставляет. Если миграцию приходится применять частями, отметка уходит с последней частью.
+- После применения: перезапустить деплой, если он остановился (Actions → Deploy → Run workflow), или слить PR.
 - Порядок всех миграций с нуля — `node e2e/support/migrations.mjs .` (обе папки, без повторов).
 - Бакеты Storage: `avatars`, `organizer-logos`, `tour-media`, `contest-entries`, `site-media`, `shop-media` (файлы открываются по публичной ссылке), `partner-requests` и `shop-documents` (приватные, 10 МБ на файл). Старые бакеты миграциями не создаются. `shop-media` и `shop-documents` создаёт миграция `20261120100100_cc_shop_sellers_storage.sql`, если в базе есть `storage.buckets` (docs/shop.md, «Хранилище»). Политики на файлы — в миграциях.
 - Расширения: `pg_cron`, `pg_net`, `pg_trgm` (в схеме `extensions`).

@@ -64,6 +64,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Every migration since 20261129173000_cc_migration_marks.sql ends with
+      # its own mark: Deploy waits for the marks in production (docs/deploy.md,
+      # «Сверка миграций»). First the guard's own tests, then the guard.
+      - name: Every new migration ends with its mark
+        run: |
+          node --test scripts/migration-marks.test.mjs
+          node scripts/migration-marks-guard.mjs
       - run: scripts/sql-tests.sh
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
