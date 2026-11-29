@@ -312,7 +312,7 @@ insert into grants_allowed
 select t, r, 'SELECT', '*'
 from unnest(array['about_roadmap_items', 'about_settings', 'about_team_members', 'categories',
   'contest_translations', 'contests', 'home_hero_settings', 'home_hero_slides', 'locations',
-  'partners', 'regions', 'reviews', 'site_hero_media', 'site_live_signal', 'tour_activities',
+  'partners', 'regions', 'reviews', 'share_preview', 'site_hero_media', 'site_live_signal', 'tour_activities',
   'tour_categories', 'tour_days', 'tour_locations', 'tour_media', 'tour_stops', 'tours',
   'travel_activities', 'tutorial_videos', 'world_cities', 'world_countries']) t,
   unnest(array['anon', 'authenticated']) r;

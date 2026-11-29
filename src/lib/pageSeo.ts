@@ -99,11 +99,14 @@ export function staticHead(
     robots,
     nodes = [],
     image,
+    share,
   }: {
     robots?: Robots;
     nodes?: (JsonLdNode | null | undefined)[];
     /** The picture of the page's link preview (the site's own otherwise). */
     image?: { url: string; width: number; height: number; alt: string };
+    /** The link preview's own title and description (seo(), «share»). */
+    share?: { title?: string | null; description?: string | null };
   } = {},
 ) {
   const t = dictionary(lang).seo.pages[page];
@@ -114,6 +117,7 @@ export function staticHead(
       path: localePath(lang, path),
       lang,
       ...(robots ? { robots } : {}),
+      ...(share ? { share } : {}),
       ...(image
         ? {
             image: image.url,

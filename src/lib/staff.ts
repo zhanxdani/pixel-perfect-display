@@ -40,6 +40,7 @@ export type AdminSection = {
     | "contests"
     | "home"
     | "hero"
+    | "share"
     | "partners"
     | "partnerRequests"
     | "shop"
@@ -69,6 +70,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/contests", key: "contests", access: "moderator", exact: false },
   { to: "/admin/home", key: "home", access: "admin", exact: false },
   { to: "/admin/hero", key: "hero", access: "admin", exact: false },
+  // The link preview of tourricon.com in messengers (docs/share-preview.md).
+  { to: "/admin/share", key: "share", access: "admin", exact: false },
   { to: "/admin/partners", key: "partners", access: "admin", exact: false },
   // Requests from /partnership (docs/partners.md, «Стать партнёром»): moderators too.
   { to: "/admin/partner-requests", key: "partnerRequests", access: "moderator", exact: false },
