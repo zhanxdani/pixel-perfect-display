@@ -5,17 +5,25 @@ Source code of [tourricon.com](https://tourricon.com) — a marketplace of tours
 **Copyright © 2026 Zhantai Daniiarov (Жантай Данияров). All rights reserved.**
 The code, database schema, migrations, functions, texts and design in this repository were created by Zhantai Daniiarov, founder of Tourricon, who holds the exclusive rights to them as the author. Highland Haven LLC (ОсОО «Хайленд Хэйвен») operates tourricon.app under a licence agreement with the author. The repository is proprietary and not open source: see [LICENSE](LICENSE). Keeping the code on GitHub does not grant anyone a licence to copy, fork, modify or run it.
 
-## Technology stack
+## Maps of the project
 
-[![Mind map of the Tourricon technology stack: frontend, build and edge, delivery platforms, database, external services, tests and CI/CD](docs/images/stack-mindmap.webp)](docs/stack-mindmap.html)
+Two mind maps: what the site is built from, and what it does for people.
 
-The interactive version is [docs/stack-mindmap.html](docs/stack-mindmap.html): search, collapsible branches, and for every node a description with the files behind it. It is one self-contained file that loads nothing from the network. GitHub shows its source rather than the page, so open it from a local copy of the repository:
+**Technology stack** — frontend, build and edge, delivery platforms, database, external services, tests and CI/CD.
+
+[![Mind map of the Tourricon technology stack](docs/images/stack-mindmap.webp)](docs/stack-mindmap.html)
+
+**Product** — roles, the tourist's and the organizer's path around a booking, community, services, trust and moderation.
+
+[![Mind map of the Tourricon product: roles and the path of a booking](docs/images/product-mindmap.webp)](docs/product-mindmap.html)
+
+Each picture has an interactive version, [docs/stack-mindmap.html](docs/stack-mindmap.html) and [docs/product-mindmap.html](docs/product-mindmap.html): search, collapsible branches, and for every node a description with the files behind it. Each is one self-contained file that loads nothing from the network. GitHub shows its source rather than the page, so open it from a local copy of the repository:
 
 ```sh
-open docs/stack-mindmap.html        # macOS; xdg-open on Linux, start on Windows
+open docs/product-mindmap.html      # macOS; xdg-open on Linux, start on Windows
 ```
 
-The numbers on the map (routes, migrations, tests, documents) are a snapshot of 29 November 2026.
+The pages and the pictures are written by `node scripts/mindmap.mjs` from the data in `docs/mindmaps/`; how to change a map or add one — [docs/mindmaps/README.md](docs/mindmaps/README.md). The numbers on the stack map (routes, migrations, tests, documents) are a snapshot of 29 November 2026.
 
 ## Development
 

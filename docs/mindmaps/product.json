@@ -1,0 +1,636 @@
+{
+  "slug": "product",
+  "heading": "Tourricon Product Map",
+  "title": "Tourricon — карта продукта: роли и путь заявки",
+  "searchPlaceholder": "Найти узел (заявка, модератор, eSIM...)",
+  "root": {
+    "id": "root",
+    "name": "Tourricon",
+    "subtitle": "Маркетплейс туров",
+    "summary": "Маркетплейс туров по Кыргызстану и за границу: туристы находят туры и записываются, организаторы ведут туры и отвечают на заявки.",
+    "details": [
+      "Один аккаунт для всех ролей; права проверяет база.",
+      "Вокруг заявки — чат, письма, Telegram, друзья и поездки вместе, eSIM и снаряжение."
+    ],
+    "files": ["README.md", "docs/dual-mode.md", "docs/about.md"],
+    "related": ["booking", "role-tourist", "role-organizer", "moderation"],
+    "color": 0,
+    "children": [
+      {
+        "id": "branch-people",
+        "name": "Люди и роли",
+        "subtitle": "Один аккаунт · права в базе",
+        "summary": "Кто пользуется Tourricon и что каждому разрешено. Аккаунт один, права проверяет база, а не интерфейс.",
+        "details": [
+          "Режим «турист / организатор» — только настройка интерфейса: ни одна проверка прав его не читает.",
+          "Заблокированный аккаунт не может ничего ни в одном режиме."
+        ],
+        "files": ["docs/dual-mode.md", "docs/moderators.md"],
+        "related": ["branch-trust"],
+        "side": -1,
+        "color": 1,
+        "legend": "Люди и роли",
+        "children": [
+          {
+            "id": "role-guest",
+            "name": "Гость",
+            "subtitle": "Без аккаунта",
+            "summary": "Смотрит туры, организаторов, конкурсы и открытую часть профилей; может оставить заявку без аккаунта.",
+            "details": [
+              "У гостевой заявки нет чата: организатор связывается по телефону или WhatsApp."
+            ],
+            "files": ["docs/booking-chat.md", "src/routes/tours.$slug.tsx"],
+            "related": ["booking"],
+            "color": 1
+          },
+          {
+            "id": "role-tourist",
+            "name": "Турист",
+            "subtitle": "Режим по умолчанию",
+            "summary": "Новый аккаунт — всегда турист: заявки, отзывы, друзья, поездки вместе, сообщения, eSIM.",
+            "details": [
+              "Роль при регистрации не спрашивают; организатором становятся позже одной кнопкой."
+            ],
+            "files": [
+              "docs/dual-mode.md",
+              "src/routes/account.tsx",
+              "src/routes/account.bookings.tsx"
+            ],
+            "related": ["branch-tourist", "branch-community"],
+            "color": 1
+          },
+          {
+            "id": "role-organizer",
+            "name": "Организатор",
+            "subtitle": "Профиль организатора",
+            "summary": "Тот же аккаунт с профилем организатора: туры, выезды, заявки, отзывы, страница организатора.",
+            "details": [
+              "Профиль появляется через become_organizer(); значок «Организатор» виден рядом с именем."
+            ],
+            "files": [
+              "docs/dual-mode.md",
+              "src/routes/organizer.onboarding.tsx",
+              "src/routes/organizers.$slug.tsx"
+            ],
+            "related": ["branch-organizer"],
+            "color": 1
+          },
+          {
+            "id": "role-seller",
+            "name": "Продавец снаряжения",
+            "subtitle": "Режим магазина",
+            "summary": "Магазин или прокат: ведёт свои товары и отвечает на заявки в кабинете магазина.",
+            "details": [
+              "Сначала анкета «Стать продавцом», команда одобряет; новые товары проходят модерацию."
+            ],
+            "files": ["docs/shop.md", "src/routes/shop.sell.tsx", "src/routes/shop-cabinet.tsx"],
+            "related": ["shop"],
+            "color": 1
+          },
+          {
+            "id": "role-moderator",
+            "name": "Модератор",
+            "subtitle": "Урезанная админ-панель",
+            "summary": "Разбирает очереди: туры, отзывы, жалобы, работы и комментарии конкурсов, блокировки пользователей.",
+            "details": [
+              "Роль выдаёт администратор в /admin/users; остальное в админке модератору закрыто базой."
+            ],
+            "files": ["docs/moderators.md", "src/routes/admin.users.tsx"],
+            "related": ["moderation"],
+            "color": 1
+          },
+          {
+            "id": "role-admin",
+            "name": "Администратор",
+            "subtitle": "Всё остальное",
+            "summary": "Управляет сайтом: главная, конкурсы, eSIM, партнёры, магазины, роли. Администратор — всегда и модератор.",
+            "details": ["Права выдаются и снимаются только функцией admin_set_admin()."],
+            "files": ["docs/dual-mode.md", "src/routes/admin.tsx", "src/routes/admin.index.tsx"],
+            "related": ["admin-site"],
+            "color": 1
+          }
+        ]
+      },
+      {
+        "id": "branch-tourist",
+        "name": "Путь туриста",
+        "subtitle": "Найти → заявка → поездка",
+        "summary": "От первого захода на сайт до отзыва после поездки.",
+        "details": ["Статусы заявки: новая → подтверждена или отклонена → завершена или отменена."],
+        "files": ["docs/catalog.md", "docs/departures.md", "docs/booking-chat.md"],
+        "related": ["branch-organizer"],
+        "side": -1,
+        "color": 2,
+        "legend": "Путь туриста",
+        "children": [
+          {
+            "id": "find-tour",
+            "name": "Найти тур",
+            "subtitle": "Главная · Каталог · Квиз",
+            "summary": "Живая главная с каруселями, каталог /tours с картой регионов и фильтрами, тест «Какой вы путешественник?».",
+            "details": [
+              "Барашек-помощник подбирает тур теми же фильтрами, что каталог, — правилами, без ИИ.",
+              "«Топ-выбор» ставит команда, 👍 — вошедшие люди, «Популярное» считается само за 14 дней."
+            ],
+            "files": [
+              "docs/catalog.md",
+              "docs/living-home.md",
+              "docs/carousels.md",
+              "docs/quiz.md",
+              "docs/kochkor-helper.md",
+              "docs/top-picks.md"
+            ],
+            "related": ["admin-site"],
+            "color": 2
+          },
+          {
+            "id": "tour-page",
+            "name": "Страница тура",
+            "subtitle": "Выезды · цены · WhatsApp",
+            "summary": "Описание, фото, ближайшие выезды со свободными местами, цены с пересчётом в другие валюты, кнопка «Написать в WhatsApp».",
+            "details": [
+              "В WhatsApp уже стоит текст с названием и ссылкой на тур — организатор видит, откуда пришёл человек."
+            ],
+            "files": [
+              "src/routes/tours.$slug.tsx",
+              "src/components/booking/",
+              "docs/whatsapp-button.md"
+            ],
+            "related": ["departures", "lang-currency"],
+            "color": 2
+          },
+          {
+            "id": "booking",
+            "name": "Заявка на тур",
+            "subtitle": "3 способа записаться",
+            "summary": "Турист оставляет заявку, организатор отвечает. Место держится, пока заявка новая или подтверждена.",
+            "details": ["Отказ и отмена возвращают место в выезд."],
+            "files": ["docs/departures.md", "src/lib/booking.ts", "src/lib/departures.ts"],
+            "related": ["org-bookings", "notify"],
+            "children": [
+              {
+                "id": "book-departure",
+                "name": "Запись на выезд",
+                "subtitle": "Дата и места",
+                "summary": "Групповой тур: турист выбирает выезд и записывается в один шаг.",
+                "details": ["На странице видно, сколько мест осталось."],
+                "files": ["docs/departures.md"],
+                "color": 2
+              },
+              {
+                "id": "book-custom",
+                "name": "«Другая дата»",
+                "subtitle": "Желаемая дата",
+                "summary": "Турист предлагает свою дату — пока организатор не выключил этот способ.",
+                "details": ["Так заявки работали до появления выездов."],
+                "files": ["docs/departures.md"],
+                "color": 2
+              },
+              {
+                "id": "book-waitlist",
+                "name": "Лист ожидания",
+                "subtitle": "Выезд полон",
+                "summary": "Когда место освободится, придёт уведомление в колокольчик и в Telegram.",
+                "details": ["Вид уведомления — seat_free."],
+                "files": ["docs/departures.md"],
+                "color": 2
+              }
+            ],
+            "color": 2
+          },
+          {
+            "id": "booking-chat",
+            "name": "Чат по заявке",
+            "subtitle": "Только двое",
+            "summary": "Турист и организатор переписываются внутри заявки. Команда Tourricon переписку не читает.",
+            "details": ["Только текст, с предупреждениями об обмане до перевода денег."],
+            "files": ["docs/booking-chat.md", "docs/chat-safety.md", "src/components/chat/"],
+            "related": ["chat-safety"],
+            "color": 2
+          },
+          {
+            "id": "notify",
+            "name": "Уведомления",
+            "subtitle": "Письмо · Telegram · колокольчик",
+            "summary": "О заявке и ответе на неё обе стороны узнают письмом, сообщением бота и в колокольчике на сайте.",
+            "details": ["Telegram добавлен к письмам, а не заменяет их."],
+            "files": [
+              "docs/booking-emails.md",
+              "docs/telegram.md",
+              "src/routes/account.notifications.tsx"
+            ],
+            "related": ["org-bookings"],
+            "color": 2
+          },
+          {
+            "id": "reviews",
+            "name": "Отзывы",
+            "subtitle": "После поездки",
+            "summary": "Турист пишет отзыв о туре; организатор видит отзывы в кабинете.",
+            "details": ["Отзывы и жалобы на них разбирают модераторы."],
+            "files": [
+              "src/routes/account.reviews.tsx",
+              "src/routes/organizer._cabinet.reviews.tsx",
+              "src/components/reviews/"
+            ],
+            "related": ["moderation"],
+            "color": 2
+          }
+        ]
+      },
+      {
+        "id": "branch-organizer",
+        "name": "Путь организатора",
+        "subtitle": "Тур → публикация → заявки",
+        "summary": "От решения проводить туры до подтверждённой заявки.",
+        "details": [
+          "Туры меняются только через функции базы (save_tour и другие), а не прямой записью в таблицу."
+        ],
+        "files": ["docs/tour-wizard.md", "docs/departures.md", "docs/dual-mode.md"],
+        "related": ["branch-tourist"],
+        "side": -1,
+        "color": 5,
+        "legend": "Путь организатора",
+        "children": [
+          {
+            "id": "become-organizer",
+            "name": "Стать организатором",
+            "subtitle": "Одна кнопка",
+            "summary": "Турист заводит профиль организатора и получает кабинет организатора.",
+            "details": ["Страница для будущих организаторов — /for-organizers."],
+            "files": [
+              "src/routes/for-organizers.tsx",
+              "src/routes/organizer.onboarding.tsx",
+              "docs/dual-mode.md"
+            ],
+            "related": ["role-organizer"],
+            "color": 5
+          },
+          {
+            "id": "tour-wizard",
+            "name": "Мастер создания тура",
+            "subtitle": "По шагам",
+            "summary": "Тур заполняется по шагам; справа живая карточка «Так тур увидят туристы», под ней барашек с подсказками.",
+            "details": ["Черновиков нет: тур сохраняется сам, главное действие — «Опубликовать»."],
+            "files": [
+              "docs/tour-wizard.md",
+              "src/routes/organizer._cabinet.tours.new.tsx",
+              "src/routes/organizer._cabinet.tours.$tourId.edit.tsx"
+            ],
+            "related": ["tour-review"],
+            "color": 5
+          },
+          {
+            "id": "tour-review",
+            "name": "Проверка и публикация",
+            "subtitle": "На проверке → опубликован",
+            "summary": "Тур уходит на проверку; после модерации появляется в каталоге.",
+            "details": ["Модератор может поправить тур сам — если ему выдано это право."],
+            "files": ["docs/moderators.md", "src/routes/admin.moderation.index.tsx"],
+            "related": ["moderation"],
+            "color": 5
+          },
+          {
+            "id": "departures",
+            "name": "Выезды и места",
+            "subtitle": "Дата · число мест",
+            "summary": "У группового тура организатор заводит выезды: дату и число мест.",
+            "details": ["Туристы видят «Ближайшие выезды» и сколько мест осталось."],
+            "files": [
+              "docs/departures.md",
+              "src/routes/organizer._cabinet.tours.$tourId.departures.tsx"
+            ],
+            "related": ["booking"],
+            "color": 5
+          },
+          {
+            "id": "org-bookings",
+            "name": "Ответ на заявки",
+            "subtitle": "Кабинет или Telegram",
+            "summary": "Организатор подтверждает или отклоняет заявку в кабинете — или прямо кнопкой в сообщении бота.",
+            "details": ["После подтверждения турист получает контакты организатора."],
+            "files": [
+              "src/routes/organizer._cabinet.bookings.tsx",
+              "docs/telegram.md",
+              "docs/booking-emails.md"
+            ],
+            "related": ["booking", "notify"],
+            "color": 5
+          },
+          {
+            "id": "trash",
+            "name": "Корзина",
+            "subtitle": "14 дней",
+            "summary": "Удалённый тур 14 дней лежит в корзине: его можно вернуть, потом он стирается вместе с фото.",
+            "details": [
+              "Тур, на который были заявки, не стирается никогда: заявки, история поездок и отзывы остаются."
+            ],
+            "files": ["docs/trash.md", "src/components/trash/"],
+            "related": ["shop"],
+            "color": 5
+          }
+        ]
+      },
+      {
+        "id": "branch-community",
+        "name": "Сообщество",
+        "subtitle": "Друзья · поездки · конкурсы",
+        "summary": "Маленькая соцсеть путешественников внутри Tourricon и фотоконкурсы.",
+        "details": ["Новой вкладки нет: всё встроено в экраны, которые уже были."],
+        "files": ["docs/social.md", "docs/contests.md"],
+        "related": ["branch-tourist"],
+        "side": 1,
+        "color": 3,
+        "legend": "Сообщество",
+        "children": [
+          {
+            "id": "friends",
+            "name": "Друзья и профиль",
+            "subtitle": "/u/<ник>",
+            "summary": "Взаимные друзья, профиль путешественника, «Хочу поехать» из 👍, лента друзей.",
+            "details": ["Гость видит только открытую часть профиля."],
+            "files": [
+              "docs/social.md",
+              "src/routes/u.$username.tsx",
+              "src/routes/account.friends.tsx",
+              "src/components/social/"
+            ],
+            "related": ["role-tourist"],
+            "color": 3
+          },
+          {
+            "id": "trips",
+            "name": "Поездки вместе",
+            "subtitle": "/trips/<код>",
+            "summary": "Друзья собираются в поездку и отправляют организатору одну заявку на всех.",
+            "details": ["Страницу поездки по ссылке видит и гость."],
+            "files": ["docs/social.md", "src/routes/trips.$code.tsx"],
+            "related": ["booking"],
+            "color": 3
+          },
+          {
+            "id": "friend-chat",
+            "name": "Сообщения друзей",
+            "subtitle": "Один на один",
+            "summary": "Взаимные друзья переписываются в разделе «Сообщения».",
+            "details": [
+              "Перестали дружить — переписка остаётся только для чтения; блокировка прячет её от обоих."
+            ],
+            "files": ["docs/friend-chat.md", "src/routes/account.messages.tsx"],
+            "related": ["chat-safety"],
+            "color": 3
+          },
+          {
+            "id": "team-chat",
+            "name": "Переписка с командой",
+            "subtitle": "Золотая",
+            "summary": "У каждого аккаунта есть одна переписка с командой Tourricon — модераторами и администраторами.",
+            "details": ["Выделена золотым, чтобы её нельзя было спутать с перепиской с другом."],
+            "files": ["docs/team-chat.md", "src/routes/admin.chat.tsx"],
+            "related": ["role-moderator"],
+            "color": 3
+          },
+          {
+            "id": "contests",
+            "name": "Фотоконкурсы",
+            "subtitle": "Лайки · баллы · победители",
+            "summary": "Админ создаёт конкурс, участники загружают фото, остальные ставят лайки и пишут комментарии.",
+            "details": [
+              "Лайки и содержательные комментарии дают баллы; победителей публикует админ."
+            ],
+            "files": [
+              "docs/contests.md",
+              "src/routes/contests.index.tsx",
+              "src/routes/contests.$slug.tsx",
+              "src/routes/admin.contests.index.tsx"
+            ],
+            "related": ["moderation"],
+            "color": 3
+          },
+          {
+            "id": "chat-safety",
+            "name": "Безопасность переписки",
+            "subtitle": "Предупреждения · жалобы · фильтр",
+            "summary": "Три слоя защиты от обмана: предупреждения, жалоба на переписку с модерацией, автоматический фильтр.",
+            "details": [
+              "Писать можно только своему организатору по заявке или взаимному другу; до 30 сообщений за 10 минут."
+            ],
+            "files": ["docs/chat-safety.md"],
+            "related": ["booking-chat", "friend-chat", "moderation"],
+            "color": 3
+          }
+        ]
+      },
+      {
+        "id": "branch-services",
+        "name": "Сервисы вокруг поездки",
+        "subtitle": "eSIM · снаряжение · билеты",
+        "summary": "То, что нужно путешественнику кроме самого тура.",
+        "details": ["Раздел «Снаряжение» и продажа eSIM включаются в админке."],
+        "files": ["docs/extra.md", "docs/shop.md", "docs/world-tours.md"],
+        "related": ["branch-tourist"],
+        "side": 1,
+        "color": 4,
+        "legend": "Сервисы",
+        "children": [
+          {
+            "id": "esim",
+            "name": "eSIM Travel",
+            "subtitle": "Интернет в поездке",
+            "summary": "Пакеты eSIM через TransitPay: покупка, выдача и установка по QR-коду в «Мои eSIM».",
+            "details": ["Продажа включается в админке, когда подключён ключ TransitPay."],
+            "files": [
+              "docs/extra.md",
+              "src/routes/esim.tsx",
+              "src/routes/account.esim.tsx",
+              "src/routes/admin.esim.tsx"
+            ],
+            "related": ["world-tours"],
+            "color": 4
+          },
+          {
+            "id": "shop",
+            "name": "«Снаряжение»",
+            "subtitle": "Прокат и продажа",
+            "summary": "Витрина местных магазинов и прокатов: турист оставляет заявку, магазин подтверждает и выдаёт вещь.",
+            "details": [
+              "Своего склада у Tourricon нет, деньги через сайт не идут: турист платит в магазине.",
+              "У продавца есть рейтинг и отзывы."
+            ],
+            "files": [
+              "docs/shop.md",
+              "src/routes/shop.index.tsx",
+              "src/routes/shop.$seller.$item.tsx",
+              "src/routes/admin.shop.tsx"
+            ],
+            "related": ["role-seller", "trash"],
+            "color": 4
+          },
+          {
+            "id": "world-tours",
+            "name": "«Вокруг света»",
+            "subtitle": "Туры за границу",
+            "summary": "Вид тура со странами и городами маршрута, активностями и составом пакета; по ним фильтруется каталог.",
+            "details": ["На странице тура сайт советует eSIM для стран маршрута."],
+            "files": ["docs/world-tours.md", "src/routes/admin.world.tsx", "src/components/world/"],
+            "related": ["esim", "find-tour"],
+            "color": 4
+          },
+          {
+            "id": "partners",
+            "name": "Партнёры",
+            "subtitle": "Лента под Hero",
+            "summary": "Логотипы партнёров на главной и страница каждого партнёра; заявка на партнёрство.",
+            "details": ["Партнёрами управляет админ в /admin/partners."],
+            "files": [
+              "docs/partners.md",
+              "src/routes/partners.index.tsx",
+              "src/routes/partnership.tsx",
+              "src/routes/admin.partners.tsx"
+            ],
+            "related": ["admin-site"],
+            "color": 4
+          },
+          {
+            "id": "tutorials",
+            "name": "Видеоуроки",
+            "subtitle": "/tutorials",
+            "summary": "Короткие вертикальные видео о том, как пользоваться сайтом.",
+            "details": ["Урок без видео показывается как «Скоро»."],
+            "files": [
+              "docs/tutorials.md",
+              "src/routes/tutorials.tsx",
+              "src/routes/admin.tutorials.tsx"
+            ],
+            "related": ["admin-site"],
+            "color": 4
+          },
+          {
+            "id": "tickets",
+            "name": "Buy Tickets",
+            "subtitle": "В разработке",
+            "summary": "Покупка билетов — пока страница-заглушка.",
+            "details": ["До запуска на неё нет ни одной ссылки: открывается только по адресу."],
+            "files": ["docs/extra.md", "src/routes/tickets.tsx"],
+            "color": 4
+          }
+        ]
+      },
+      {
+        "id": "branch-trust",
+        "name": "Доверие и управление",
+        "subtitle": "Вход · модерация · админка",
+        "summary": "Как люди входят, кто следит за порядком и чем управляет команда.",
+        "details": ["Интерфейс лишь прячет то, что база всё равно не пропустит."],
+        "files": ["docs/moderators.md", "docs/dual-mode.md", "docs/about.md"],
+        "related": ["branch-people"],
+        "side": 1,
+        "color": 6,
+        "legend": "Доверие и управление",
+        "children": [
+          {
+            "id": "login",
+            "name": "Вход и регистрация",
+            "subtitle": "Google · email · Telegram · WhatsApp",
+            "summary": "Четыре способа входа, аккаунт один.",
+            "details": [
+              "В WhatsApp по умолчанию вход сообщением (бесплатно), запасной — по коду.",
+              "Внутри Telegram Mini App сайт входит в аккаунт сам."
+            ],
+            "files": [
+              "docs/telegram.md",
+              "docs/whatsapp.md",
+              "docs/telegram-mini-app.md",
+              "src/routes/login.tsx",
+              "src/routes/register.tsx"
+            ],
+            "related": ["role-tourist"],
+            "color": 6
+          },
+          {
+            "id": "moderation",
+            "name": "Модерация",
+            "subtitle": "Очереди",
+            "summary": "Туры, отзывы и жалобы, работы и комментарии конкурсов, жалобы на переписку, товары магазинов.",
+            "details": ["Блокировка пользователя закрывает ему всё сразу во всех режимах."],
+            "files": [
+              "docs/moderators.md",
+              "docs/chat-safety.md",
+              "src/routes/admin.moderation.index.tsx",
+              "src/routes/admin.reviews.tsx"
+            ],
+            "related": ["role-moderator", "tour-review"],
+            "color": 6
+          },
+          {
+            "id": "admin-site",
+            "name": "Админка сайта",
+            "subtitle": "Главная · подборки · справочники",
+            "summary": "Фон и заголовок Hero, фото категорий, «Топ-выбор», партнёры, видеоуроки, журнал действий.",
+            "details": ["Категории и фон меняются на уже открытых страницах — «живая главная»."],
+            "files": [
+              "docs/living-home.md",
+              "docs/home-hero.md",
+              "docs/top-picks.md",
+              "src/routes/admin.home.tsx",
+              "src/routes/admin.hero.tsx",
+              "src/routes/admin.featured.tsx",
+              "src/routes/admin.log.tsx"
+            ],
+            "related": ["role-admin", "find-tour"],
+            "color": 6
+          },
+          {
+            "id": "lang-currency",
+            "name": "Языки и валюты",
+            "subtitle": "RU · EN · KY",
+            "summary": "Сайт на трёх языках; цены в сомах с примерным пересчётом в другие валюты.",
+            "details": ["Курсы — Нацбанка Кыргызской Республики."],
+            "files": [
+              "docs/i18n.md",
+              "src/i18n/",
+              "src/components/ApproxPrice.tsx",
+              "src/routes/api.rates.ts"
+            ],
+            "related": ["tour-page"],
+            "color": 6
+          },
+          {
+            "id": "about",
+            "name": "«О нас» и «Инвесторам»",
+            "subtitle": "Страницы доверия",
+            "summary": "История основателя, команда, публичный roadmap со счётчиком выполненных обещаний, страница для инвестора.",
+            "details": ["Обе страницы берут данные из одного места — /admin/about."],
+            "files": [
+              "docs/about.md",
+              "docs/investors.md",
+              "src/routes/about.tsx",
+              "src/routes/investors.tsx",
+              "src/routes/admin.about.tsx"
+            ],
+            "related": ["role-admin"],
+            "color": 6
+          },
+          {
+            "id": "legal",
+            "name": "Право и удаление аккаунта",
+            "subtitle": "Политика · соглашение",
+            "summary": "Политика конфиденциальности, Соглашение и удаление аккаунта самим человеком.",
+            "details": [
+              "Пока у аккаунта есть открытые заявки, он не удаляется: никто не остаётся ждать."
+            ],
+            "files": [
+              "docs/account-deletion.md",
+              "docs/legal/",
+              "src/routes/privacy.tsx",
+              "src/routes/terms.tsx",
+              "src/routes/delete-account.tsx"
+            ],
+            "related": ["role-tourist"],
+            "color": 6
+          }
+        ]
+      }
+    ]
+  }
+}

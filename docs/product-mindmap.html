@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<!-- Written by scripts/mindmap.mjs from docs/mindmaps/product.json and docs/mindmaps/template.html: change those, not this file. -->
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tourricon — карта продукта: роли и путь заявки</title>
+  <style>
+:root {
+  --background: #111318;
+  --content: #151821;
+  --card: #191c24;
+  --sidebar: #141720;
+  --border: #2a3040;
+  --card-border: #232836;
+  --foreground: #f3f4f6;
+  --muted-foreground: #9ca3af;
+  --placeholder: #6b7280;
+  --code-foreground: #93c5fd;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #222736;
+  --secondary-foreground: #e5e7eb;
+  --accent: #272d3d;
+  --link: #60a5fa;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #f87171;
+  --chart-1: #60a5fa;
+  --chart-2: #34d399;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #f472b6;
+  --chart-6: #22d3ee;
+}
+*, *::before, *::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: var(--border); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; background: transparent; }
+button { cursor: pointer; }
+ul { list-style: none; margin: 0; padding: 0; }
+h2, p { margin: 0; }
+.antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.fixed { position: fixed; }
+.hidden { display: none !important; }
+.block { display: block; }
+.inline-block { display: inline-block; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.gap-0\.5 { gap: 2px; }
+.gap-1 { gap: 4px; }
+.gap-1\.5 { gap: 6px; }
+.gap-2 { gap: 8px; }
+.gap-2\.5 { gap: 10px; }
+.gap-3 { gap: 12px; }
+.space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 4px; }
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 6px; }
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px; }
+.w-full { width: 100%; }
+.h-full { height: 100%; }
+.w-px { width: 1px; }
+.w-1 { width: 4px; }
+.w-1\.5 { width: 6px; }
+.h-1\.5 { height: 6px; }
+.w-2 { width: 8px; }
+.h-2 { height: 8px; }
+.w-2\.5 { width: 10px; }
+.h-2\.5 { height: 10px; }
+.w-3\.5 { width: 14px; }
+.h-3\.5 { height: 14px; }
+.h-4 { height: 16px; }
+.h-6 { height: 24px; }
+.w-7 { width: 28px; }
+.h-7 { height: 28px; }
+.w-11 { width: 44px; }
+.w-52 { width: 208px; }
+.w-60 { width: 240px; }
+.w-\[calc\(100\%-24px\)\] { width: calc(100% - 24px); }
+.min-w-\[24px\] { min-width: 24px; }
+.top-0 { top: 0; }
+.top-2 { top: 8px; }
+.top-3 { top: 12px; }
+.top-16 { top: 64px; }
+.top-1\/2 { top: 50%; }
+.bottom-2 { bottom: 8px; }
+.bottom-3 { bottom: 12px; }
+.bottom-4 { bottom: 16px; }
+.left-0 { left: 0; }
+.left-2\.5 { left: 10px; }
+.left-3 { left: 12px; }
+.left-1\/2 { left: 50%; }
+.right-0 { right: 0; }
+.right-1\.5 { right: 6px; }
+.right-3 { right: 12px; }
+.-translate-x-1\/2 { transform: translateX(-50%); }
+.-translate-y-1\/2 { transform: translateY(-50%); }
+.origin-top-left { transform-origin: top left; }
+.will-change-transform { will-change: transform; }
+.overflow-hidden { overflow: hidden; }
+.overflow-visible { overflow: visible; }
+.overflow-y-auto { overflow-y: auto; }
+.pointer-events-none { pointer-events: none; }
+.pointer-events-auto { pointer-events: auto; }
+.cursor-pointer { cursor: pointer; }
+.z-10 { z-index: 10; }
+.z-20 { z-index: 20; }
+.z-30 { z-index: 30; }
+.z-50 { z-index: 50; }
+.p-1\.5 { padding: 6px; }
+.p-4 { padding: 16px; }
+.px-1 { padding-left: 4px; padding-right: 4px; }
+.px-2 { padding-left: 8px; padding-right: 8px; }
+.px-2\.5 { padding-left: 10px; padding-right: 10px; }
+.px-3 { padding-left: 12px; padding-right: 12px; }
+.px-3\.5 { padding-left: 14px; padding-right: 14px; }
+.px-4 { padding-left: 16px; padding-right: 16px; }
+.py-0\.5 { padding-top: 2px; padding-bottom: 2px; }
+.py-1 { padding-top: 4px; padding-bottom: 4px; }
+.py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+.py-2 { padding-top: 8px; padding-bottom: 8px; }
+.py-3 { padding-top: 12px; padding-bottom: 12px; }
+.pl-1\.5 { padding-left: 6px; }
+.pl-8 { padding-left: 32px; }
+.pr-1\.5 { padding-right: 6px; }
+.pr-2 { padding-right: 8px; }
+.pr-7 { padding-right: 28px; }
+.pt-2 { padding-top: 8px; }
+.mt-0\.5 { margin-top: 2px; }
+.mt-1\.5 { margin-top: 6px; }
+.mt-2 { margin-top: 8px; }
+.mx-0\.5 { margin-left: 2px; margin-right: 2px; }
+.border { border-width: 1px; }
+.border-b { border-bottom-width: 1px; }
+.border-r { border-right-width: 1px; }
+.border-t { border-top-width: 1px; }
+.rounded-md { border-radius: 6px; }
+.rounded-lg { border-radius: 8px; }
+.rounded-xl { border-radius: 12px; }
+.rounded-full { border-radius: 9999px; }
+.rounded-l-\[10px\] { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.rounded-r-\[10px\] { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+.shadow-sm { box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.shadow-lg { box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
+.shadow-xl { box-shadow: 0 20px 35px rgba(0,0,0,0.55); }
+.text-xs { font-size: 12px; line-height: 16px; }
+.text-sm { font-size: 14px; line-height: 20px; }
+.text-base { font-size: 16px; line-height: 22px; }
+.text-lg { font-size: 18px; line-height: 24px; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.uppercase { text-transform: uppercase; }
+.tracking-tight { letter-spacing: -0.02em; }
+.tracking-wider { letter-spacing: 0.05em; }
+.leading-tight { line-height: 1.25; }
+.leading-snug { line-height: 1.35; }
+.leading-relaxed { line-height: 1.6; }
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.transition-colors { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.bg-\[var\(--background\)\] { background-color: var(--background); }
+.bg-\[var\(--content\)\] { background-color: var(--content); }
+.bg-\[var\(--card\)\] { background-color: var(--card); }
+.bg-\[var\(--card-border\)\] { background-color: var(--card-border); }
+.bg-\[var\(--primary\)\] { background-color: var(--primary); }
+.bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+.border-\[var\(--border\)\] { border-color: var(--border); }
+.border-\[var\(--card-border\)\] { border-color: var(--card-border); }
+.border-\[var\(--primary\)\] { border-color: var(--primary); }
+.text-\[var\(--foreground\)\] { color: var(--foreground); }
+.text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+.text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+.text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+.text-\[var\(--code-foreground\)\] { color: var(--code-foreground); }
+.text-\[var\(--link\)\] { color: var(--link); }
+.placeholder\:text-\[var\(--placeholder\)\]::placeholder { color: var(--placeholder); }
+.focus\:outline-none:focus { outline: none; }
+.focus\:border-\[var\(--primary\)\]:focus { border-color: var(--primary); }
+.hover\:bg-\[var\(--secondary\)\]:hover { background-color: var(--secondary); }
+.hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+.hover\:opacity-90:hover { opacity: 0.9; }
+.hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+.hover\:text-\[var\(--link\)\]:hover { color: var(--link); }
+.hover\:underline:hover { text-decoration: underline; }
+@media (min-width: 640px) {
+  .sm\:inline { display: inline !important; }
+  .sm\:w-64 { width: 256px; }
+  .sm\:w-96 { width: 384px; }
+  .sm\:text-sm { font-size: 14px; line-height: 20px; }
+}
+@media (min-width: 768px) {
+  .md\:flex { display: flex !important; }
+}
+</style>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .mindmap-canvas {
+      background-color: var(--background);
+      background-image: radial-gradient(
+        color-mix(in srgb, var(--border) 75%, transparent) 1.1px,
+        transparent 1.1px
+      );
+      background-size: 24px 24px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .mindmap-canvas.panning {
+      cursor: grabbing;
+    }
+
+    /* Color helpers mapped strictly to semantic chart tokens */
+    .c-1 { --node-accent: var(--chart-1); }
+    .c-2 { --node-accent: var(--chart-2); }
+    .c-3 { --node-accent: var(--chart-3); }
+    .c-4 { --node-accent: var(--chart-4); }
+    .c-5 { --node-accent: var(--chart-5); }
+    .c-6 { --node-accent: var(--chart-6); }
+    .c-0 { --node-accent: var(--primary); }
+
+    .mm-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      transition: box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, background-color 0.16s ease;
+    }
+    .mm-node-card {
+      background: var(--card);
+      border: 1.5px solid color-mix(in srgb, var(--node-accent) 42%, var(--border));
+      border-radius: 12px;
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--foreground) 6%, transparent);
+    }
+    .mm-node-card:hover {
+      border-color: var(--node-accent);
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--node-accent) 22%, transparent);
+    }
+    .mm-node.root-node .mm-node-card {
+      background: color-mix(in srgb, var(--primary) 13%, var(--card));
+      border: 2px solid var(--primary);
+      border-radius: 16px;
+      box-shadow: 0 6px 24px color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+    .mm-node.selected .mm-node-card {
+      border-color: var(--node-accent);
+      background: color-mix(in srgb, var(--node-accent) 14%, var(--card));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-accent) 24%, transparent);
+    }
+    .mm-node.search-hit .mm-node-card {
+      border-color: var(--warning);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 32%, transparent);
+    }
+    .mm-node.dimmed {
+      opacity: 0.28;
+    }
+
+    .mm-accent-bar {
+      background: var(--node-accent);
+    }
+    .mm-badge {
+      background: color-mix(in srgb, var(--node-accent) 14%, transparent);
+      color: var(--node-accent);
+      border: 1px solid color-mix(in srgb, var(--node-accent) 32%, transparent);
+    }
+    .mm-toggle-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--card);
+      border: 1.5px solid var(--node-accent);
+      color: var(--node-accent);
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    }
+    .mm-toggle-btn:hover {
+      background: var(--node-accent);
+      color: var(--primary-foreground);
+      transform: translateY(-50%) scale(1.08);
+    }
+
+    .mm-edge {
+      fill: none;
+      stroke-linecap: round;
+      transition: opacity 0.16s ease, stroke-width 0.16s ease;
+    }
+
+    .inspector-drawer {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .inspector-drawer.closed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div class="relative w-full h-full overflow-hidden">
+
+    <!-- Top Floating Toolbar -->
+    <header class="absolute top-3 left-3 right-3 z-30 pointer-events-none flex flex-wrap items-center justify-between gap-2">
+      <!-- Title + Search -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3 py-2 shadow-sm">
+        <div class="flex items-center gap-2 pr-2 border-r border-[var(--card-border)]">
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)]"></span>
+          <span id="mapHeading" class="text-sm font-bold tracking-tight"></span>
+          <span class="hidden sm:inline font-mono text-xs text-[var(--muted-foreground)]">tourricon.com</span>
+        </div>
+
+        <div class="relative w-52 sm:w-64">
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder=""
+            class="w-full pl-8 pr-7 py-1 text-xs rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"
+          />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-xs px-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]">✕</button>
+        </div>
+        <span id="searchBadge" class="hidden text-xs font-medium px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums"></span>
+      </div>
+
+      <!-- Map Controls -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-[var(--card)] border border-[var(--border)] rounded-xl px-2 py-1.5 shadow-sm text-xs">
+        <button id="expandAllBtn" type="button" class="px-2.5 py-1 rounded-lg hover:bg-[var(--secondary)] text-[var(--foreground)] font-medium">Развернуть всё</button>
+        <button id="collapseBtn" type="button" class="px-2.5 py-1 rounded-lg hover:bg-[var(--secondary)] text-[var(--foreground)] font-medium">Только 1-й уровень</button>
+        <span class="w-px h-4 bg-[var(--card-border)] mx-0.5"></span>
+        <button id="zoomOutBtn" type="button" title="Уменьшить" class="w-7 h-7 rounded-lg hover:bg-[var(--secondary)] font-bold">−</button>
+        <span id="zoomReadout" class="w-11 text-center font-mono tabular-nums text-[var(--muted-foreground)]">100%</span>
+        <button id="zoomInBtn" type="button" title="Увеличить" class="w-7 h-7 rounded-lg hover:bg-[var(--secondary)] font-bold">+</button>
+        <button id="fitBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90">По экрану</button>
+        <button id="toggleInspectorBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] font-medium">Детали</button>
+        <span class="w-px h-4 bg-[var(--card-border)] mx-0.5"></span>
+        <!-- Download Dropdown -->
+        <div class="relative" id="exportMenuWrap">
+          <button id="exportMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:border-[var(--primary)] font-medium">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Скачать</span>
+          </button>
+          <div id="exportMenu" class="hidden absolute right-0 mt-1.5 w-60 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg p-1.5 z-50 space-y-1">
+            <button id="downloadPngBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--secondary)] flex flex-col gap-0.5">
+              <span class="text-xs font-semibold text-[var(--foreground)]">PNG — картинка (2× HD)</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Для презентаций, чатов и печати</span>
+            </button>
+            <button id="downloadSvgBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--secondary)] flex flex-col gap-0.5">
+              <span class="text-xs font-semibold text-[var(--foreground)]">SVG — векторная графика</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Идеальная чёткость · Figma / Preview</span>
+            </button>
+            <button id="downloadHtmlBtn" type="button" class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-[var(--secondary)] flex flex-col gap-0.5">
+              <span class="text-xs font-semibold text-[var(--foreground)]">HTML — интерактивный офлайн</span>
+              <span class="text-xs text-[var(--muted-foreground)]">Открывается в любом браузере со всеми стилями</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Export Toast -->
+    <div id="exportToast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--primary)] text-xs font-medium text-[var(--foreground)] shadow-lg"></div>
+
+    <!-- Bottom Floating Legend & Hint -->
+    <div class="absolute bottom-3 left-3 z-20 pointer-events-none hidden md:flex items-center gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3 py-1.5 text-xs text-[var(--muted-foreground)] shadow-sm">
+      <div id="legendItems" class="flex items-center gap-2.5"></div>
+      <span class="w-px h-3.5 bg-[var(--card-border)]"></span>
+      <span>Перетаскивайте фон · Колёсико = масштаб · Клик по узлу = детали</span>
+    </div>
+
+    <!-- Interactive Pan/Zoom Mind Map Canvas -->
+    <div id="canvasViewport" class="mindmap-canvas w-full h-full relative overflow-hidden">
+      <div id="worldLayer" class="absolute left-0 top-0 origin-top-left will-change-transform">
+        <svg id="edgesSvg" class="overflow-visible pointer-events-none absolute left-0 top-0" width="1" height="1"></svg>
+        <div id="nodesLayer" class="absolute left-0 top-0"></div>
+      </div>
+    </div>
+
+    <!-- Slide-over Inspector Drawer -->
+    <aside
+      id="inspectorDrawer"
+      class="inspector-drawer absolute top-16 bottom-3 right-3 z-30 w-[calc(100%-24px)] sm:w-96 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-xl flex flex-col overflow-hidden"
+    >
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--card-border)] shrink-0">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Инспектор узла</span>
+        <div class="flex items-center gap-1">
+          <button id="centerSelectedBtn" type="button" class="px-2 py-1 rounded-md text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]">Найти на карте</button>
+          <button id="closeInspectorBtn" type="button" aria-label="Закрыть" class="w-7 h-7 rounded-md text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]">✕</button>
+        </div>
+      </div>
+      <div id="inspectorBody" class="p-4 overflow-y-auto space-y-4 flex-1"></div>
+    </aside>
+
+  </div>
+
+  <script>
+    // Full Mind Map Data (Left side: client/edge/delivery; Right side: data/integrations/quality)
+    const MAP_FILE = {"slug":"product","heading":"Tourricon Product Map","title":"Tourricon — карта продукта: роли и путь заявки","searchPlaceholder":"Найти узел (заявка, модератор, eSIM...)","root":{"id":"root","name":"Tourricon","subtitle":"Маркетплейс туров","summary":"Маркетплейс туров по Кыргызстану и за границу: туристы находят туры и записываются, организаторы ведут туры и отвечают на заявки.","details":["Один аккаунт для всех ролей; права проверяет база.","Вокруг заявки — чат, письма, Telegram, друзья и поездки вместе, eSIM и снаряжение."],"files":["README.md","docs/dual-mode.md","docs/about.md"],"related":["booking","role-tourist","role-organizer","moderation"],"color":0,"children":[{"id":"branch-people","name":"Люди и роли","subtitle":"Один аккаунт · права в базе","summary":"Кто пользуется Tourricon и что каждому разрешено. Аккаунт один, права проверяет база, а не интерфейс.","details":["Режим «турист / организатор» — только настройка интерфейса: ни одна проверка прав его не читает.","Заблокированный аккаунт не может ничего ни в одном режиме."],"files":["docs/dual-mode.md","docs/moderators.md"],"related":["branch-trust"],"side":-1,"color":1,"legend":"Люди и роли","children":[{"id":"role-guest","name":"Гость","subtitle":"Без аккаунта","summary":"Смотрит туры, организаторов, конкурсы и открытую часть профилей; может оставить заявку без аккаунта.","details":["У гостевой заявки нет чата: организатор связывается по телефону или WhatsApp."],"files":["docs/booking-chat.md","src/routes/tours.$slug.tsx"],"related":["booking"],"color":1},{"id":"role-tourist","name":"Турист","subtitle":"Режим по умолчанию","summary":"Новый аккаунт — всегда турист: заявки, отзывы, друзья, поездки вместе, сообщения, eSIM.","details":["Роль при регистрации не спрашивают; организатором становятся позже одной кнопкой."],"files":["docs/dual-mode.md","src/routes/account.tsx","src/routes/account.bookings.tsx"],"related":["branch-tourist","branch-community"],"color":1},{"id":"role-organizer","name":"Организатор","subtitle":"Профиль организатора","summary":"Тот же аккаунт с профилем организатора: туры, выезды, заявки, отзывы, страница организатора.","details":["Профиль появляется через become_organizer(); значок «Организатор» виден рядом с именем."],"files":["docs/dual-mode.md","src/routes/organizer.onboarding.tsx","src/routes/organizers.$slug.tsx"],"related":["branch-organizer"],"color":1},{"id":"role-seller","name":"Продавец снаряжения","subtitle":"Режим магазина","summary":"Магазин или прокат: ведёт свои товары и отвечает на заявки в кабинете магазина.","details":["Сначала анкета «Стать продавцом», команда одобряет; новые товары проходят модерацию."],"files":["docs/shop.md","src/routes/shop.sell.tsx","src/routes/shop-cabinet.tsx"],"related":["shop"],"color":1},{"id":"role-moderator","name":"Модератор","subtitle":"Урезанная админ-панель","summary":"Разбирает очереди: туры, отзывы, жалобы, работы и комментарии конкурсов, блокировки пользователей.","details":["Роль выдаёт администратор в /admin/users; остальное в админке модератору закрыто базой."],"files":["docs/moderators.md","src/routes/admin.users.tsx"],"related":["moderation"],"color":1},{"id":"role-admin","name":"Администратор","subtitle":"Всё остальное","summary":"Управляет сайтом: главная, конкурсы, eSIM, партнёры, магазины, роли. Администратор — всегда и модератор.","details":["Права выдаются и снимаются только функцией admin_set_admin()."],"files":["docs/dual-mode.md","src/routes/admin.tsx","src/routes/admin.index.tsx"],"related":["admin-site"],"color":1}]},{"id":"branch-tourist","name":"Путь туриста","subtitle":"Найти → заявка → поездка","summary":"От первого захода на сайт до отзыва после поездки.","details":["Статусы заявки: новая → подтверждена или отклонена → завершена или отменена."],"files":["docs/catalog.md","docs/departures.md","docs/booking-chat.md"],"related":["branch-organizer"],"side":-1,"color":2,"legend":"Путь туриста","children":[{"id":"find-tour","name":"Найти тур","subtitle":"Главная · Каталог · Квиз","summary":"Живая главная с каруселями, каталог /tours с картой регионов и фильтрами, тест «Какой вы путешественник?».","details":["Барашек-помощник подбирает тур теми же фильтрами, что каталог, — правилами, без ИИ.","«Топ-выбор» ставит команда, 👍 — вошедшие люди, «Популярное» считается само за 14 дней."],"files":["docs/catalog.md","docs/living-home.md","docs/carousels.md","docs/quiz.md","docs/kochkor-helper.md","docs/top-picks.md"],"related":["admin-site"],"color":2},{"id":"tour-page","name":"Страница тура","subtitle":"Выезды · цены · WhatsApp","summary":"Описание, фото, ближайшие выезды со свободными местами, цены с пересчётом в другие валюты, кнопка «Написать в WhatsApp».","details":["В WhatsApp уже стоит текст с названием и ссылкой на тур — организатор видит, откуда пришёл человек."],"files":["src/routes/tours.$slug.tsx","src/components/booking/","docs/whatsapp-button.md"],"related":["departures","lang-currency"],"color":2},{"id":"booking","name":"Заявка на тур","subtitle":"3 способа записаться","summary":"Турист оставляет заявку, организатор отвечает. Место держится, пока заявка новая или подтверждена.","details":["Отказ и отмена возвращают место в выезд."],"files":["docs/departures.md","src/lib/booking.ts","src/lib/departures.ts"],"related":["org-bookings","notify"],"children":[{"id":"book-departure","name":"Запись на выезд","subtitle":"Дата и места","summary":"Групповой тур: турист выбирает выезд и записывается в один шаг.","details":["На странице видно, сколько мест осталось."],"files":["docs/departures.md"],"color":2},{"id":"book-custom","name":"«Другая дата»","subtitle":"Желаемая дата","summary":"Турист предлагает свою дату — пока организатор не выключил этот способ.","details":["Так заявки работали до появления выездов."],"files":["docs/departures.md"],"color":2},{"id":"book-waitlist","name":"Лист ожидания","subtitle":"Выезд полон","summary":"Когда место освободится, придёт уведомление в колокольчик и в Telegram.","details":["Вид уведомления — seat_free."],"files":["docs/departures.md"],"color":2}],"color":2},{"id":"booking-chat","name":"Чат по заявке","subtitle":"Только двое","summary":"Турист и организатор переписываются внутри заявки. Команда Tourricon переписку не читает.","details":["Только текст, с предупреждениями об обмане до перевода денег."],"files":["docs/booking-chat.md","docs/chat-safety.md","src/components/chat/"],"related":["chat-safety"],"color":2},{"id":"notify","name":"Уведомления","subtitle":"Письмо · Telegram · колокольчик","summary":"О заявке и ответе на неё обе стороны узнают письмом, сообщением бота и в колокольчике на сайте.","details":["Telegram добавлен к письмам, а не заменяет их."],"files":["docs/booking-emails.md","docs/telegram.md","src/routes/account.notifications.tsx"],"related":["org-bookings"],"color":2},{"id":"reviews","name":"Отзывы","subtitle":"После поездки","summary":"Турист пишет отзыв о туре; организатор видит отзывы в кабинете.","details":["Отзывы и жалобы на них разбирают модераторы."],"files":["src/routes/account.reviews.tsx","src/routes/organizer._cabinet.reviews.tsx","src/components/reviews/"],"related":["moderation"],"color":2}]},{"id":"branch-organizer","name":"Путь организатора","subtitle":"Тур → публикация → заявки","summary":"От решения проводить туры до подтверждённой заявки.","details":["Туры меняются только через функции базы (save_tour и другие), а не прямой записью в таблицу."],"files":["docs/tour-wizard.md","docs/departures.md","docs/dual-mode.md"],"related":["branch-tourist"],"side":-1,"color":5,"legend":"Путь организатора","children":[{"id":"become-organizer","name":"Стать организатором","subtitle":"Одна кнопка","summary":"Турист заводит профиль организатора и получает кабинет организатора.","details":["Страница для будущих организаторов — /for-organizers."],"files":["src/routes/for-organizers.tsx","src/routes/organizer.onboarding.tsx","docs/dual-mode.md"],"related":["role-organizer"],"color":5},{"id":"tour-wizard","name":"Мастер создания тура","subtitle":"По шагам","summary":"Тур заполняется по шагам; справа живая карточка «Так тур увидят туристы», под ней барашек с подсказками.","details":["Черновиков нет: тур сохраняется сам, главное действие — «Опубликовать»."],"files":["docs/tour-wizard.md","src/routes/organizer._cabinet.tours.new.tsx","src/routes/organizer._cabinet.tours.$tourId.edit.tsx"],"related":["tour-review"],"color":5},{"id":"tour-review","name":"Проверка и публикация","subtitle":"На проверке → опубликован","summary":"Тур уходит на проверку; после модерации появляется в каталоге.","details":["Модератор может поправить тур сам — если ему выдано это право."],"files":["docs/moderators.md","src/routes/admin.moderation.index.tsx"],"related":["moderation"],"color":5},{"id":"departures","name":"Выезды и места","subtitle":"Дата · число мест","summary":"У группового тура организатор заводит выезды: дату и число мест.","details":["Туристы видят «Ближайшие выезды» и сколько мест осталось."],"files":["docs/departures.md","src/routes/organizer._cabinet.tours.$tourId.departures.tsx"],"related":["booking"],"color":5},{"id":"org-bookings","name":"Ответ на заявки","subtitle":"Кабинет или Telegram","summary":"Организатор подтверждает или отклоняет заявку в кабинете — или прямо кнопкой в сообщении бота.","details":["После подтверждения турист получает контакты организатора."],"files":["src/routes/organizer._cabinet.bookings.tsx","docs/telegram.md","docs/booking-emails.md"],"related":["booking","notify"],"color":5},{"id":"trash","name":"Корзина","subtitle":"14 дней","summary":"Удалённый тур 14 дней лежит в корзине: его можно вернуть, потом он стирается вместе с фото.","details":["Тур, на который были заявки, не стирается никогда: заявки, история поездок и отзывы остаются."],"files":["docs/trash.md","src/components/trash/"],"related":["shop"],"color":5}]},{"id":"branch-community","name":"Сообщество","subtitle":"Друзья · поездки · конкурсы","summary":"Маленькая соцсеть путешественников внутри Tourricon и фотоконкурсы.","details":["Новой вкладки нет: всё встроено в экраны, которые уже были."],"files":["docs/social.md","docs/contests.md"],"related":["branch-tourist"],"side":1,"color":3,"legend":"Сообщество","children":[{"id":"friends","name":"Друзья и профиль","subtitle":"/u/\u003cник>","summary":"Взаимные друзья, профиль путешественника, «Хочу поехать» из 👍, лента друзей.","details":["Гость видит только открытую часть профиля."],"files":["docs/social.md","src/routes/u.$username.tsx","src/routes/account.friends.tsx","src/components/social/"],"related":["role-tourist"],"color":3},{"id":"trips","name":"Поездки вместе","subtitle":"/trips/\u003cкод>","summary":"Друзья собираются в поездку и отправляют организатору одну заявку на всех.","details":["Страницу поездки по ссылке видит и гость."],"files":["docs/social.md","src/routes/trips.$code.tsx"],"related":["booking"],"color":3},{"id":"friend-chat","name":"Сообщения друзей","subtitle":"Один на один","summary":"Взаимные друзья переписываются в разделе «Сообщения».","details":["Перестали дружить — переписка остаётся только для чтения; блокировка прячет её от обоих."],"files":["docs/friend-chat.md","src/routes/account.messages.tsx"],"related":["chat-safety"],"color":3},{"id":"team-chat","name":"Переписка с командой","subtitle":"Золотая","summary":"У каждого аккаунта есть одна переписка с командой Tourricon — модераторами и администраторами.","details":["Выделена золотым, чтобы её нельзя было спутать с перепиской с другом."],"files":["docs/team-chat.md","src/routes/admin.chat.tsx"],"related":["role-moderator"],"color":3},{"id":"contests","name":"Фотоконкурсы","subtitle":"Лайки · баллы · победители","summary":"Админ создаёт конкурс, участники загружают фото, остальные ставят лайки и пишут комментарии.","details":["Лайки и содержательные комментарии дают баллы; победителей публикует админ."],"files":["docs/contests.md","src/routes/contests.index.tsx","src/routes/contests.$slug.tsx","src/routes/admin.contests.index.tsx"],"related":["moderation"],"color":3},{"id":"chat-safety","name":"Безопасность переписки","subtitle":"Предупреждения · жалобы · фильтр","summary":"Три слоя защиты от обмана: предупреждения, жалоба на переписку с модерацией, автоматический фильтр.","details":["Писать можно только своему организатору по заявке или взаимному другу; до 30 сообщений за 10 минут."],"files":["docs/chat-safety.md"],"related":["booking-chat","friend-chat","moderation"],"color":3}]},{"id":"branch-services","name":"Сервисы вокруг поездки","subtitle":"eSIM · снаряжение · билеты","summary":"То, что нужно путешественнику кроме самого тура.","details":["Раздел «Снаряжение» и продажа eSIM включаются в админке."],"files":["docs/extra.md","docs/shop.md","docs/world-tours.md"],"related":["branch-tourist"],"side":1,"color":4,"legend":"Сервисы","children":[{"id":"esim","name":"eSIM Travel","subtitle":"Интернет в поездке","summary":"Пакеты eSIM через TransitPay: покупка, выдача и установка по QR-коду в «Мои eSIM».","details":["Продажа включается в админке, когда подключён ключ TransitPay."],"files":["docs/extra.md","src/routes/esim.tsx","src/routes/account.esim.tsx","src/routes/admin.esim.tsx"],"related":["world-tours"],"color":4},{"id":"shop","name":"«Снаряжение»","subtitle":"Прокат и продажа","summary":"Витрина местных магазинов и прокатов: турист оставляет заявку, магазин подтверждает и выдаёт вещь.","details":["Своего склада у Tourricon нет, деньги через сайт не идут: турист платит в магазине.","У продавца есть рейтинг и отзывы."],"files":["docs/shop.md","src/routes/shop.index.tsx","src/routes/shop.$seller.$item.tsx","src/routes/admin.shop.tsx"],"related":["role-seller","trash"],"color":4},{"id":"world-tours","name":"«Вокруг света»","subtitle":"Туры за границу","summary":"Вид тура со странами и городами маршрута, активностями и составом пакета; по ним фильтруется каталог.","details":["На странице тура сайт советует eSIM для стран маршрута."],"files":["docs/world-tours.md","src/routes/admin.world.tsx","src/components/world/"],"related":["esim","find-tour"],"color":4},{"id":"partners","name":"Партнёры","subtitle":"Лента под Hero","summary":"Логотипы партнёров на главной и страница каждого партнёра; заявка на партнёрство.","details":["Партнёрами управляет админ в /admin/partners."],"files":["docs/partners.md","src/routes/partners.index.tsx","src/routes/partnership.tsx","src/routes/admin.partners.tsx"],"related":["admin-site"],"color":4},{"id":"tutorials","name":"Видеоуроки","subtitle":"/tutorials","summary":"Короткие вертикальные видео о том, как пользоваться сайтом.","details":["Урок без видео показывается как «Скоро»."],"files":["docs/tutorials.md","src/routes/tutorials.tsx","src/routes/admin.tutorials.tsx"],"related":["admin-site"],"color":4},{"id":"tickets","name":"Buy Tickets","subtitle":"В разработке","summary":"Покупка билетов — пока страница-заглушка.","details":["До запуска на неё нет ни одной ссылки: открывается только по адресу."],"files":["docs/extra.md","src/routes/tickets.tsx"],"color":4}]},{"id":"branch-trust","name":"Доверие и управление","subtitle":"Вход · модерация · админка","summary":"Как люди входят, кто следит за порядком и чем управляет команда.","details":["Интерфейс лишь прячет то, что база всё равно не пропустит."],"files":["docs/moderators.md","docs/dual-mode.md","docs/about.md"],"related":["branch-people"],"side":1,"color":6,"legend":"Доверие и управление","children":[{"id":"login","name":"Вход и регистрация","subtitle":"Google · email · Telegram · WhatsApp","summary":"Четыре способа входа, аккаунт один.","details":["В WhatsApp по умолчанию вход сообщением (бесплатно), запасной — по коду.","Внутри Telegram Mini App сайт входит в аккаунт сам."],"files":["docs/telegram.md","docs/whatsapp.md","docs/telegram-mini-app.md","src/routes/login.tsx","src/routes/register.tsx"],"related":["role-tourist"],"color":6},{"id":"moderation","name":"Модерация","subtitle":"Очереди","summary":"Туры, отзывы и жалобы, работы и комментарии конкурсов, жалобы на переписку, товары магазинов.","details":["Блокировка пользователя закрывает ему всё сразу во всех режимах."],"files":["docs/moderators.md","docs/chat-safety.md","src/routes/admin.moderation.index.tsx","src/routes/admin.reviews.tsx"],"related":["role-moderator","tour-review"],"color":6},{"id":"admin-site","name":"Админка сайта","subtitle":"Главная · подборки · справочники","summary":"Фон и заголовок Hero, фото категорий, «Топ-выбор», партнёры, видеоуроки, журнал действий.","details":["Категории и фон меняются на уже открытых страницах — «живая главная»."],"files":["docs/living-home.md","docs/home-hero.md","docs/top-picks.md","src/routes/admin.home.tsx","src/routes/admin.hero.tsx","src/routes/admin.featured.tsx","src/routes/admin.log.tsx"],"related":["role-admin","find-tour"],"color":6},{"id":"lang-currency","name":"Языки и валюты","subtitle":"RU · EN · KY","summary":"Сайт на трёх языках; цены в сомах с примерным пересчётом в другие валюты.","details":["Курсы — Нацбанка Кыргызской Республики."],"files":["docs/i18n.md","src/i18n/","src/components/ApproxPrice.tsx","src/routes/api.rates.ts"],"related":["tour-page"],"color":6},{"id":"about","name":"«О нас» и «Инвесторам»","subtitle":"Страницы доверия","summary":"История основателя, команда, публичный roadmap со счётчиком выполненных обещаний, страница для инвестора.","details":["Обе страницы берут данные из одного места — /admin/about."],"files":["docs/about.md","docs/investors.md","src/routes/about.tsx","src/routes/investors.tsx","src/routes/admin.about.tsx"],"related":["role-admin"],"color":6},{"id":"legal","name":"Право и удаление аккаунта","subtitle":"Политика · соглашение","summary":"Политика конфиденциальности, Соглашение и удаление аккаунта самим человеком.","details":["Пока у аккаунта есть открытые заявки, он не удаляется: никто не остаётся ждать."],"files":["docs/account-deletion.md","docs/legal/","src/routes/privacy.tsx","src/routes/terms.tsx","src/routes/delete-account.tsx"],"related":["role-tourist"],"color":6}]}]}};
+    const MINDMAP = MAP_FILE.root;
+    const FILE_BASE = `tourricon-${MAP_FILE.slug}-mindmap`;
+
+    // Index nodes
+    const nodeMap = new Map();
+    const parentMap = new Map();
+    const sideMap = new Map();
+    const depthMap = new Map();
+
+    function indexData(node, parent = null, side = 0, depth = 0) {
+      const mySide = depth === 1 ? node.side : side;
+      nodeMap.set(node.id, node);
+      if (parent) parentMap.set(node.id, parent.id);
+      sideMap.set(node.id, mySide);
+      depthMap.set(node.id, depth);
+      if (node.children) {
+        node.children.forEach((c) => indexData(c, node, mySide, depth + 1));
+      }
+    }
+    indexData(MINDMAP);
+
+    // State
+    const expanded = new Set(["root", ...MINDMAP.children.map((c) => c.id)]);
+    let selectedId = "root";
+    // On a phone the drawer would cover the whole map, so it starts closed there.
+    let inspectorOpen = window.innerWidth >= 640;
+    let searchQuery = "";
+    let scale = 0.72;
+    let panX = 0;
+    let panY = 0;
+    let positions = new Map(); // id -> { x, y, w, h, side, depth }
+
+    // Layout constants
+    const NODE_SIZES = {
+      0: { w: 204, h: 68 },
+      1: { w: 218, h: 52 },
+      2: { w: 268, h: 50 },
+      3: { w: 232, h: 46 }
+    };
+    const LEVEL_X = {
+      0: 0,
+      1: 275,
+      2: 598,
+      3: 924
+    };
+    const V_GAP = 14;
+    const BRANCH_GAP = 26;
+
+    // DOM references
+    const viewport = document.getElementById("canvasViewport");
+    const worldLayer = document.getElementById("worldLayer");
+    const edgesSvg = document.getElementById("edgesSvg");
+    const nodesLayer = document.getElementById("nodesLayer");
+    const inspectorDrawer = document.getElementById("inspectorDrawer");
+    const inspectorBody = document.getElementById("inspectorBody");
+    const zoomReadout = document.getElementById("zoomReadout");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const searchBadge = document.getElementById("searchBadge");
+
+    // What differs from map to map comes from the data file.
+    const LEGEND = MINDMAP.children
+      .map((c) => ({ c: c.color, label: c.legend || c.name }))
+      .sort((x, y) => x.c - y.c);
+    document.getElementById("mapHeading").textContent = MAP_FILE.heading;
+    searchInput.placeholder = MAP_FILE.searchPlaceholder;
+    inspectorDrawer.classList.toggle("closed", !inspectorOpen);
+    document.getElementById("legendItems").innerHTML = LEGEND.map(
+      (item) =>
+        `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--chart-${item.c})"></span>${escapeHtml(item.label)}</span>`
+    ).join("");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function matchesQuery(node, q) {
+      if (!q) return false;
+      const text = [
+        node.name,
+        node.subtitle || "",
+        node.summary || "",
+        ...(node.details || []),
+        ...(node.files || [])
+      ].join(" ").toLowerCase();
+      return text.includes(q);
+    }
+
+    function getAncestorPath(id) {
+      const set = new Set();
+      let curr = id;
+      while (curr) {
+        set.add(curr);
+        curr = parentMap.get(curr);
+      }
+      return set;
+    }
+
+    function expandAncestors(id) {
+      let curr = parentMap.get(id);
+      while (curr) {
+        expanded.add(curr);
+        curr = parentMap.get(curr);
+      }
+    }
+
+    // Compute tidy bilateral mind-map coordinates
+    function computeLayout() {
+      positions = new Map();
+      const visibleChildren = (node) =>
+        expanded.has(node.id) && node.children ? node.children : [];
+
+      const heightMemo = new Map();
+      function subtreeHeight(node) {
+        const d = depthMap.get(node.id);
+        const h = NODE_SIZES[d].h;
+        const kids = visibleChildren(node);
+        if (!kids.length) {
+          heightMemo.set(node.id, h);
+          return h;
+        }
+        const totalKids = kids.reduce((sum, c) => sum + subtreeHeight(c), 0) + V_GAP * (kids.length - 1);
+        const res = Math.max(h, totalKids);
+        heightMemo.set(node.id, res);
+        return res;
+      }
+
+      // Root at (0, 0)
+      positions.set("root", { x: 0, y: 0, ...NODE_SIZES[0], side: 0, depth: 0 });
+
+      function placeSubtree(node, centerY) {
+        const d = depthMap.get(node.id);
+        const side = sideMap.get(node.id);
+        const size = NODE_SIZES[d];
+        const x = side * LEVEL_X[d];
+        positions.set(node.id, { x, y: centerY, ...size, side, depth: d });
+
+        const kids = visibleChildren(node);
+        if (!kids.length) return;
+
+        const kidsTotalH = kids.reduce((sum, c) => sum + heightMemo.get(c.id), 0) + V_GAP * (kids.length - 1);
+        let curY = centerY - kidsTotalH / 2;
+        for (const c of kids) {
+          const ch = heightMemo.get(c.id);
+          placeSubtree(c, curY + ch / 2);
+          curY += ch + V_GAP;
+        }
+      }
+
+      const leftBranches = MINDMAP.children.filter((c) => c.side === -1);
+      const rightBranches = MINDMAP.children.filter((c) => c.side === 1);
+
+      [leftBranches, rightBranches].forEach((group) => {
+        if (!expanded.has("root") || !group.length) return;
+        group.forEach((b) => subtreeHeight(b));
+        const totalH = group.reduce((sum, b) => sum + heightMemo.get(b.id), 0) + BRANCH_GAP * (group.length - 1);
+        let curY = -totalH / 2;
+        for (const b of group) {
+          const bh = heightMemo.get(b.id);
+          placeSubtree(b, curY + bh / 2);
+          curY += bh + BRANCH_GAP;
+        }
+      });
+    }
+
+    function applyTransform() {
+      worldLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomReadout.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitToView(animate = false) {
+      if (!positions.size) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of positions.values()) {
+        minX = Math.min(minX, p.x - p.w / 2 - 28);
+        maxX = Math.max(maxX, p.x + p.w / 2 + 28);
+        minY = Math.min(minY, p.y - p.h / 2 - 20);
+        maxY = Math.max(maxY, p.y + p.h / 2 + 20);
+      }
+
+      const rect = viewport.getBoundingClientRect();
+      const drawerW = inspectorOpen && rect.width >= 640 ? 404 : 0;
+      const availW = Math.max(260, rect.width - drawerW - 48);
+      const availH = Math.max(240, rect.height - 128);
+
+      const contentW = Math.max(1, maxX - minX);
+      const contentH = Math.max(1, maxY - minY);
+      scale = Math.min(1.05, Math.max(0.32, Math.min(availW / contentW, availH / contentH)));
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const targetScreenX = (rect.width - drawerW) / 2;
+      const targetScreenY = rect.height / 2 + 16;
+
+      panX = targetScreenX - cx * scale;
+      panY = targetScreenY - cy * scale;
+
+      if (animate) {
+        worldLayer.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
+        applyTransform();
+        setTimeout(() => { worldLayer.style.transition = ""; }, 260);
+      } else {
+        applyTransform();
+      }
+    }
+
+    function centerOnNode(id) {
+      const p = positions.get(id);
+      if (!p) return;
+      const rect = viewport.getBoundingClientRect();
+      const drawerW = inspectorOpen && rect.width >= 640 ? 404 : 0;
+      const targetX = (rect.width - drawerW) / 2;
+      const targetY = rect.height / 2 + 10;
+      if (scale < 0.72) scale = 0.85;
+      panX = targetX - p.x * scale;
+      panY = targetY - p.y * scale;
+      worldLayer.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+      applyTransform();
+      setTimeout(() => { worldLayer.style.transition = ""; }, 290);
+    }
+
+    function colorVar(colorNum) {
+      return colorNum === 0 ? "var(--primary)" : `var(--chart-${colorNum})`;
+    }
+
+    function renderMap() {
+      computeLayout();
+
+      const q = searchQuery.trim().toLowerCase();
+      const hits = new Set();
+      const hitPaths = new Set();
+      if (q) {
+        for (const [id, node] of nodeMap.entries()) {
+          if (matchesQuery(node, q)) {
+            hits.add(id);
+            getAncestorPath(id).forEach((aid) => hitPaths.add(aid));
+          }
+        }
+      }
+
+      clearSearchBtn.classList.toggle("hidden", !q);
+      if (q) {
+        searchBadge.classList.remove("hidden");
+        searchBadge.textContent = hits.size ? `Найдено: ${hits.size}` : "0 совпадений";
+      } else {
+        searchBadge.classList.add("hidden");
+      }
+
+      const selectedPath = getAncestorPath(selectedId);
+
+      // 1. Render SVG Bezier Edges
+      const edges = [];
+      for (const [id, pos] of positions.entries()) {
+        if (id === "root") continue;
+        const pId = parentMap.get(id);
+        const pPos = positions.get(pId);
+        if (!pPos) continue;
+
+        const node = nodeMap.get(id);
+        const side = pos.side;
+        const x1 = pPos.x + side * (pPos.w / 2);
+        const y1 = pPos.y;
+        const x2 = pos.x - side * (pos.w / 2);
+        const y2 = pos.y;
+        const dx = Math.abs(x2 - x1) * 0.52;
+        const cx1 = x1 + side * dx;
+        const cx2 = x2 - side * dx;
+
+        const isActiveEdge = selectedPath.has(id) && selectedPath.has(pId);
+        const isDimmed = q ? !hitPaths.has(id) : false;
+        const strokeWidth = pos.depth === 1 ? (isActiveEdge ? 3.2 : 2.5) : (isActiveEdge ? 2.6 : 1.8);
+        const opacity = isDimmed ? 0.16 : (isActiveEdge ? 0.95 : 0.55);
+
+        edges.push(
+          `<path class="mm-edge" d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" stroke="${colorVar(node.color)}" stroke-width="${strokeWidth}" opacity="${opacity}" />`
+        );
+      }
+      edgesSvg.innerHTML = edges.join("");
+
+      // 2. Render HTML Mind Map Nodes
+      const nodesHtml = [];
+      for (const [id, pos] of positions.entries()) {
+        const node = nodeMap.get(id);
+        const isRoot = id === "root";
+        const isSelected = selectedId === id;
+        const isHit = hits.has(id);
+        const isDimmed = q ? (!isHit && !hitPaths.has(id)) : false;
+        const hasKids = Array.isArray(node.children) && node.children.length > 0;
+        const isOpen = expanded.has(id);
+
+        let toggleBtn = "";
+        if (hasKids && !isRoot) {
+          const edgeStyle = pos.side === 1 ? "right: -13px;" : "left: -13px;";
+          const label = isOpen ? "−" : `+${node.children.length}`;
+          toggleBtn = `
+            <button
+              type="button"
+              data-toggle="${id}"
+              style="${edgeStyle}"
+              title="${isOpen ? "Свернуть ветку" : "Раскрыть ветку"}"
+              class="mm-toggle-btn h-6 min-w-[24px] px-1 rounded-full text-xs font-bold flex items-center justify-center z-10 cursor-pointer"
+            >${label}</button>
+          `;
+        }
+
+        const accentSide = pos.side === -1 ? "right-0 rounded-r-[10px]" : "left-0 rounded-l-[10px]";
+
+        nodesHtml.push(`
+          <div
+            data-node="${id}"
+            style="left:${pos.x}px; top:${pos.y}px; width:${pos.w}px; height:${pos.h}px;"
+            class="mm-node c-${node.color} ${isRoot ? "root-node" : ""} ${isSelected ? "selected" : ""} ${isHit ? "search-hit" : ""} ${isDimmed ? "dimmed" : ""} cursor-pointer"
+          >
+            <div class="mm-node-card relative w-full h-full px-3 flex flex-col justify-center ${isRoot ? "items-center text-center" : ""}">
+              ${!isRoot ? `<span class="mm-accent-bar absolute top-2 bottom-2 w-1 ${accentSide}"></span>` : ""}
+              <div class="${isRoot ? "text-base font-extrabold" : pos.depth === 1 ? "text-sm font-bold" : "text-xs font-semibold"} leading-tight truncate w-full ${!isRoot ? (pos.side === -1 ? "pr-1.5 text-right" : "pl-1.5 text-left") : ""}">
+                ${escapeHtml(node.name)}
+              </div>
+              ${node.subtitle ? `
+                <div class="text-xs text-[var(--muted-foreground)] font-mono truncate w-full mt-0.5 ${!isRoot ? (pos.side === -1 ? "pr-1.5 text-right" : "pl-1.5 text-left") : ""}">
+                  ${escapeHtml(node.subtitle)}
+                </div>
+              ` : ""}
+              ${toggleBtn}
+            </div>
+          </div>
+        `);
+      }
+      nodesLayer.innerHTML = nodesHtml.join("");
+
+      // Bind node clicks & toggles
+      nodesLayer.querySelectorAll("[data-toggle]").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => e.stopPropagation());
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.toggle;
+          if (expanded.has(id)) expanded.delete(id);
+          else expanded.add(id);
+          renderMap();
+          renderInspector();
+        });
+      });
+
+      nodesLayer.querySelectorAll("[data-node]").forEach((el) => {
+        el.addEventListener("mousedown", (e) => e.stopPropagation());
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = el.dataset.node;
+          selectedId = id;
+          inspectorOpen = true;
+          inspectorDrawer.classList.remove("closed");
+          renderMap();
+          renderInspector();
+        });
+        el.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          const id = el.dataset.node;
+          const node = nodeMap.get(id);
+          if (node && node.children && node.children.length && id !== "root") {
+            if (expanded.has(id)) expanded.delete(id);
+            else expanded.add(id);
+            renderMap();
+            renderInspector();
+          }
+        });
+      });
+    }
+
+    function renderInspector() {
+      const node = nodeMap.get(selectedId) || MINDMAP;
+
+      // Breadcrumbs
+      const crumbs = [];
+      let curr = node;
+      while (curr) {
+        crumbs.unshift(curr);
+        const pid = parentMap.get(curr.id);
+        curr = pid ? nodeMap.get(pid) : null;
+      }
+
+      const crumbsHtml = crumbs.map((c, idx) => {
+        const last = idx === crumbs.length - 1;
+        return last
+          ? `<span class="text-[var(--foreground)] font-medium">${escapeHtml(c.name)}</span>`
+          : `<button type="button" data-jump="${c.id}" class="text-[var(--muted-foreground)] hover:text-[var(--link)] hover:underline">${escapeHtml(c.name)}</button><span class="text-[var(--muted-foreground)]">›</span>`;
+      }).join(" ");
+
+      const detailsHtml = (node.details || []).map((d) => `
+        <li class="flex items-start gap-2 text-xs sm:text-sm leading-relaxed">
+          <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0" style="background:${colorVar(node.color)}"></span>
+          <span>${escapeHtml(d)}</span>
+        </li>
+      `).join("");
+
+      const filesHtml = (node.files || []).length
+        ? `
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Файлы в репозитории</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${node.files.map((f) => `<code class="px-2 py-0.5 rounded-md text-xs font-mono bg-[var(--content)] border border-[var(--card-border)] text-[var(--code-foreground)]">${escapeHtml(f)}</code>`).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      const kidsHtml = (node.children || []).length
+        ? `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Дочерние ветки (${node.children.length})</div>
+              ${node.id !== "root" ? `
+                <button type="button" id="inspectorToggleBranch" class="text-xs text-[var(--link)] hover:underline">
+                  ${expanded.has(node.id) ? "Свернуть на карте" : "Раскрыть на карте"}
+                </button>
+              ` : ""}
+            </div>
+            <div class="space-y-1">
+              ${node.children.map((ch) => `
+                <button type="button" data-jump="${ch.id}" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left bg-[var(--content)] border border-[var(--card-border)] hover:border-[var(--primary)] transition-colors">
+                  <span class="text-xs font-semibold truncate">${escapeHtml(ch.name)}</span>
+                  <span class="text-xs font-mono text-[var(--muted-foreground)] shrink-0">${escapeHtml(ch.subtitle || "→")}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      const relatedHtml = (node.related || []).filter((id) => nodeMap.has(id)).length
+        ? `
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Связанные узлы</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${node.related.filter((id) => nodeMap.has(id)).map((rid) => {
+                const target = nodeMap.get(rid);
+                return `
+                  <button type="button" data-jump="${rid}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:border-[var(--primary)]">
+                    <span class="w-2 h-2 rounded-full" style="background:${colorVar(target.color)}"></span>
+                    <span>${escapeHtml(target.name)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      inspectorBody.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-1 text-xs">${crumbsHtml}</div>
+          <div class="space-y-1">
+            <h2 class="text-lg font-bold leading-snug">${escapeHtml(node.name)}</h2>
+            ${node.subtitle ? `<span class="inline-block text-xs font-mono px-2 py-0.5 rounded-md mm-badge c-${node.color}">${escapeHtml(node.subtitle)}</span>` : ""}
+          </div>
+          <p class="text-sm text-[var(--muted-foreground)] leading-relaxed pt-2 border-t border-[var(--card-border)]">${escapeHtml(node.summary)}</p>
+        </div>
+
+        ${detailsHtml ? `<div class="space-y-1.5"><div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Детали</div><ul class="space-y-1.5">${detailsHtml}</ul></div>` : ""}
+        ${filesHtml}
+        ${kidsHtml}
+        ${relatedHtml}
+      `;
+
+      inspectorBody.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.dataset.jump;
+          expandAncestors(targetId);
+          selectedId = targetId;
+          renderMap();
+          renderInspector();
+          centerOnNode(targetId);
+        });
+      });
+
+      const toggleBranchBtn = document.getElementById("inspectorToggleBranch");
+      if (toggleBranchBtn) {
+        toggleBranchBtn.addEventListener("click", () => {
+          if (expanded.has(node.id)) expanded.delete(node.id);
+          else expanded.add(node.id);
+          renderMap();
+          renderInspector();
+        });
+      }
+    }
+
+    // Pan & Zoom interactions
+    let isPanning = false;
+    let startX = 0, startY = 0, startPanX = 0, startPanY = 0;
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      isPanning = true;
+      viewport.classList.add("panning");
+      startX = e.clientX;
+      startY = e.clientY;
+      startPanX = panX;
+      startPanY = panY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      panX = startPanX + (e.clientX - startX);
+      panY = startPanY + (e.clientY - startY);
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!isPanning) return;
+      isPanning = false;
+      viewport.classList.remove("panning");
+    });
+
+    // Touch pan
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      isPanning = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startPanX = panX;
+      startPanY = panY;
+    }, { passive: true });
+
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isPanning || e.touches.length !== 1) return;
+      panX = startPanX + (e.touches[0].clientX - startX);
+      panY = startPanY + (e.touches[0].clientY - startY);
+      applyTransform();
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", () => { isPanning = false; });
+
+    // Wheel zoom centered at pointer
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.1 : 0.91;
+      const nextScale = Math.min(1.8, Math.max(0.28, scale * factor));
+      const ratio = nextScale / scale;
+      panX = mx - (mx - panX) * ratio;
+      panY = my - (my - panY) * ratio;
+      scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    function zoomBy(factor) {
+      const rect = viewport.getBoundingClientRect();
+      const drawerW = inspectorOpen && rect.width >= 640 ? 404 : 0;
+      const cx = (rect.width - drawerW) / 2;
+      const cy = rect.height / 2;
+      const nextScale = Math.min(1.8, Math.max(0.28, scale * factor));
+      const ratio = nextScale / scale;
+      panX = cx - (cx - panX) * ratio;
+      panY = cy - (cy - panY) * ratio;
+      scale = nextScale;
+      applyTransform();
+    }
+
+    // Toolbar buttons
+    document.getElementById("zoomInBtn").addEventListener("click", () => zoomBy(1.18));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => zoomBy(0.84));
+    document.getElementById("fitBtn").addEventListener("click", () => fitToView(true));
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      for (const [id, node] of nodeMap.entries()) {
+        if (node.children && node.children.length) expanded.add(id);
+      }
+      renderMap();
+      renderInspector();
+      fitToView(true);
+    });
+
+    document.getElementById("collapseBtn").addEventListener("click", () => {
+      expanded.clear();
+      expanded.add("root");
+      renderMap();
+      renderInspector();
+      fitToView(true);
+    });
+
+    document.getElementById("toggleInspectorBtn").addEventListener("click", () => {
+      inspectorOpen = !inspectorOpen;
+      inspectorDrawer.classList.toggle("closed", !inspectorOpen);
+    });
+
+    document.getElementById("closeInspectorBtn").addEventListener("click", () => {
+      inspectorOpen = false;
+      inspectorDrawer.classList.add("closed");
+    });
+
+    document.getElementById("centerSelectedBtn").addEventListener("click", () => {
+      expandAncestors(selectedId);
+      renderMap();
+      centerOnNode(selectedId);
+    });
+
+    // Search auto-expands matching branches
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      const q = searchQuery.trim().toLowerCase();
+      if (q) {
+        let firstHit = null;
+        for (const [id, node] of nodeMap.entries()) {
+          if (matchesQuery(node, q)) {
+            expandAncestors(id);
+            if (!firstHit) firstHit = id;
+          }
+        }
+        renderMap();
+        if (firstHit) centerOnNode(firstHit);
+      } else {
+        renderMap();
+      }
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      renderMap();
+      fitToView(true);
+    });
+
+    window.addEventListener("resize", () => fitToView(false));
+    window.addEventListener("themechange", () => renderMap());
+
+    // =========================================================================
+    // Export & Download (PNG 2x HD, Pure Vector SVG, Offline Interactive HTML)
+    // =========================================================================
+    const exportMenuBtn = document.getElementById("exportMenuBtn");
+    const exportMenu = document.getElementById("exportMenu");
+    const exportMenuWrap = document.getElementById("exportMenuWrap");
+    const exportToast = document.getElementById("exportToast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      exportToast.textContent = msg;
+      exportToast.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => exportToast.classList.add("hidden"), 3200);
+    }
+
+    exportMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      exportMenu.classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (!exportMenuWrap.contains(e.target)) exportMenu.classList.add("hidden");
+    });
+
+    // Convert any CSS color / var() / color-mix() into universal rgba/hex for SVG & Canvas
+    const colorProbeCanvas = document.createElement("canvas");
+    colorProbeCanvas.width = 1;
+    colorProbeCanvas.height = 1;
+    const colorProbeCtx = colorProbeCanvas.getContext("2d", { willReadFrequently: true });
+
+    function resolveCssColor(cssExpr, fallback = "#3b82f6") {
+      try {
+        const probe = document.createElement("span");
+        probe.style.position = "fixed";
+        probe.style.left = "-9999px";
+        probe.style.color = cssExpr;
+        document.body.appendChild(probe);
+        const computed = getComputedStyle(probe).color;
+        document.body.removeChild(probe);
+        if (!computed || !colorProbeCtx) return fallback;
+        colorProbeCtx.clearRect(0, 0, 1, 1);
+        colorProbeCtx.fillStyle = computed;
+        colorProbeCtx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = colorProbeCtx.getImageData(0, 0, 1, 1).data;
+        if (a === 255) {
+          return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+        }
+        return `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(3)})`;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const measureCanvas = document.createElement("canvas");
+    const measureCtx = measureCanvas.getContext("2d");
+    function fitSvgText(text, maxWidth, fontCss) {
+      if (!measureCtx) return text;
+      measureCtx.font = fontCss;
+      if (measureCtx.measureText(text).width <= maxWidth) return text;
+      let out = text;
+      while (out.length > 2 && measureCtx.measureText(out + "…").width > maxWidth) {
+        out = out.slice(0, -1);
+      }
+      return out + "…";
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    function buildStandaloneSvg() {
+      computeLayout();
+      const padX = 72;
+      const padTop = 86;
+      const padBottom = 68;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of positions.values()) {
+        minX = Math.min(minX, p.x - p.w / 2 - 20);
+        maxX = Math.max(maxX, p.x + p.w / 2 + 20);
+        minY = Math.min(minY, p.y - p.h / 2 - 10);
+        maxY = Math.max(maxY, p.y + p.h / 2 + 10);
+      }
+      const width = Math.ceil(maxX - minX + padX * 2);
+      const height = Math.ceil(maxY - minY + padTop + padBottom);
+      const ox = -minX + padX;
+      const oy = -minY + padTop;
+
+      const palette = {
+        bg: resolveCssColor("var(--background)", "#0f1117"),
+        card: resolveCssColor("var(--card)", "#181b24"),
+        border: resolveCssColor("var(--border)", "#2c3140"),
+        dot: resolveCssColor("color-mix(in srgb, var(--border) 75%, transparent)", "rgba(128,128,128,0.28)"),
+        fg: resolveCssColor("var(--foreground)", "#f3f4f6"),
+        muted: resolveCssColor("var(--muted-foreground)", "#9ca3af"),
+        primary: resolveCssColor("var(--primary)", "#3b82f6"),
+        rootBg: resolveCssColor("color-mix(in srgb, var(--primary) 13%, var(--card))", "#1d263b"),
+        shadow: resolveCssColor("color-mix(in srgb, var(--foreground) 10%, transparent)", "rgba(0,0,0,0.12)"),
+        charts: {
+          0: resolveCssColor("var(--primary)", "#3b82f6"),
+          1: resolveCssColor("var(--chart-1)", "#3b82f6"),
+          2: resolveCssColor("var(--chart-2)", "#10b981"),
+          3: resolveCssColor("var(--chart-3)", "#f59e0b"),
+          4: resolveCssColor("var(--chart-4)", "#8b5cf6"),
+          5: resolveCssColor("var(--chart-5)", "#ec4899"),
+          6: resolveCssColor("var(--chart-6)", "#06b6d4")
+        },
+        borders: {
+          0: resolveCssColor("var(--primary)", "#3b82f6"),
+          1: resolveCssColor("color-mix(in srgb, var(--chart-1) 46%, var(--border))", "#3b82f6"),
+          2: resolveCssColor("color-mix(in srgb, var(--chart-2) 46%, var(--border))", "#10b981"),
+          3: resolveCssColor("color-mix(in srgb, var(--chart-3) 46%, var(--border))", "#f59e0b"),
+          4: resolveCssColor("color-mix(in srgb, var(--chart-4) 46%, var(--border))", "#8b5cf6"),
+          5: resolveCssColor("color-mix(in srgb, var(--chart-5) 46%, var(--border))", "#ec4899"),
+          6: resolveCssColor("color-mix(in srgb, var(--chart-6) 46%, var(--border))", "#06b6d4")
+        }
+      };
+
+      const fontSans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+      const fontMono = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+      // Build edges
+      const edgeParts = [];
+      for (const [id, pos] of positions.entries()) {
+        if (id === "root") continue;
+        const pId = parentMap.get(id);
+        const pPos = positions.get(pId);
+        if (!pPos) continue;
+        const node = nodeMap.get(id);
+        const side = pos.side;
+        const x1 = ox + pPos.x + side * (pPos.w / 2);
+        const y1 = oy + pPos.y;
+        const x2 = ox + pos.x - side * (pos.w / 2);
+        const y2 = oy + pos.y;
+        const dx = Math.abs(x2 - x1) * 0.52;
+        const cx1 = x1 + side * dx;
+        const cx2 = x2 - side * dx;
+        const sw = pos.depth === 1 ? 2.6 : 1.9;
+        edgeParts.push(
+          `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${cx1.toFixed(1)} ${y1.toFixed(1)}, ${cx2.toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${palette.charts[node.color]}" stroke-width="${sw}" stroke-linecap="round" opacity="0.72" />`
+        );
+      }
+
+      // Build nodes
+      const nodeParts = [];
+      for (const [id, pos] of positions.entries()) {
+        const node = nodeMap.get(id);
+        const isRoot = id === "root";
+        const rx = ox + pos.x - pos.w / 2;
+        const ry = oy + pos.y - pos.h / 2;
+        const fill = isRoot ? palette.rootBg : palette.card;
+        const stroke = palette.borders[node.color];
+        const strokeW = isRoot ? 2.2 : 1.5;
+        const radius = isRoot ? 16 : 12;
+        const accent = palette.charts[node.color];
+
+        const titleSize = isRoot ? 16 : pos.depth === 1 ? 13.5 : 12;
+        const titleWeight = isRoot ? 800 : pos.depth === 1 ? 700 : 600;
+        const subSize = 11;
+        const maxTextW = pos.w - 28;
+        const titleText = fitSvgText(node.name, maxTextW, `${titleWeight} ${titleSize}px ${fontSans}`);
+        const subText = node.subtitle ? fitSvgText(node.subtitle, maxTextW, `400 ${subSize}px ${fontMono}`) : "";
+
+        let anchor = "middle";
+        let textX = rx + pos.w / 2;
+        let accentBar = "";
+        if (!isRoot) {
+          if (pos.side === -1) {
+            anchor = "end";
+            textX = rx + pos.w - 16;
+            accentBar = `<rect x="${(rx + pos.w - 4.5).toFixed(1)}" y="${(ry + 8).toFixed(1)}" width="4" height="${(pos.h - 16).toFixed(1)}" rx="2" fill="${accent}" />`;
+          } else {
+            anchor = "start";
+            textX = rx + 16;
+            accentBar = `<rect x="${(rx + 0.5).toFixed(1)}" y="${(ry + 8).toFixed(1)}" width="4" height="${(pos.h - 16).toFixed(1)}" rx="2" fill="${accent}" />`;
+          }
+        }
+
+        const titleY = subText ? ry + pos.h / 2 - 4 : ry + pos.h / 2 + 4;
+        const subY = ry + pos.h / 2 + 12;
+
+        // Collapsed +N badge
+        let collapsedBadge = "";
+        if (!isRoot && node.children && node.children.length && !expanded.has(id)) {
+          const bx = pos.side === 1 ? rx + pos.w + 1 : rx - 1;
+          const by = ry + pos.h / 2;
+          collapsedBadge = `
+            <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="11" fill="${palette.card}" stroke="${accent}" stroke-width="1.5" />
+            <text x="${bx.toFixed(1)}" y="${(by + 3.5).toFixed(1)}" text-anchor="middle" font-family='${fontSans}' font-size="10.5" font-weight="700" fill="${accent}">+${node.children.length}</text>
+          `;
+        }
+
+        nodeParts.push(`
+          <g filter="url(#cardShadow)">
+            <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${pos.w}" height="${pos.h}" rx="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
+            ${accentBar}
+            <text x="${textX.toFixed(1)}" y="${titleY.toFixed(1)}" text-anchor="${anchor}" font-family='${fontSans}' font-size="${titleSize}" font-weight="${titleWeight}" fill="${palette.fg}">${escapeXml(titleText)}</text>
+            ${subText ? `<text x="${textX.toFixed(1)}" y="${subY.toFixed(1)}" text-anchor="${anchor}" font-family='${fontMono}' font-size="${subSize}" fill="${palette.muted}">${escapeXml(subText)}</text>` : ""}
+            ${collapsedBadge}
+          </g>
+        `);
+      }
+
+      // Legend items
+      const legendItems = LEGEND;
+      let lx = 36;
+      const ly = height - 26;
+      const legendSvg = legendItems.map((item) => {
+        const chunk = `
+          <circle cx="${lx}" cy="${ly - 4}" r="4.5" fill="${palette.charts[item.c]}" />
+          <text x="${lx + 11}" y="${ly}" font-family='${fontSans}' font-size="12" font-weight="500" fill="${palette.muted}">${escapeXml(item.label)}</text>
+        `;
+        lx += 24 + item.label.length * 7.2;
+        return chunk;
+      }).join("");
+
+      const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.15" fill="${palette.dot}" />
+    </pattern>
+    <filter id="cardShadow" x="-10%" y="-15%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="${palette.shadow}" flood-opacity="1" />
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" fill="${palette.bg}" />
+  <rect width="100%" height="100%" fill="url(#dotGrid)" />
+  <g>
+    <circle cx="38" cy="36" r="5" fill="${palette.primary}" />
+    <text x="52" y="41" font-family='${fontSans}' font-size="16" font-weight="700" fill="${palette.fg}">${escapeXml(MAP_FILE.title)}</text>
+    <text x="${width - 36}" y="41" text-anchor="end" font-family='${fontMono}' font-size="12" fill="${palette.muted}">tourricon.com · zhanxdani/pixel-perfect-display</text>
+  </g>
+  <g>${edgeParts.join("\n")}</g>
+  <g>${nodeParts.join("\n")}</g>
+  <g>${legendSvg}</g>
+</svg>`;
+      return { svg, width, height };
+    }
+
+    function triggerDownload(blobOrUrl, filename) {
+      const isUrl = typeof blobOrUrl === "string";
+      const url = isUrl ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (!isUrl) setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    document.getElementById("downloadSvgBtn").addEventListener("click", () => {
+      exportMenu.classList.add("hidden");
+      const { svg } = buildStandaloneSvg();
+      triggerDownload(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), `${FILE_BASE}.svg`);
+      showToast(`Сохранено: ${FILE_BASE}.svg`);
+    });
+
+    document.getElementById("downloadPngBtn").addEventListener("click", () => {
+      exportMenu.classList.add("hidden");
+      const { svg, width, height } = buildStandaloneSvg();
+      const maxDim = 4200;
+      const ratio = Math.min(2, maxDim / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const ctx = canvas.getContext("2d");
+
+      const img = new Image();
+      const encoded = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      img.onload = () => {
+        ctx.scale(ratio, ratio);
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (blob) {
+            triggerDownload(blob, `${FILE_BASE}.png`);
+            showToast(`Сохранено: ${FILE_BASE}.png (${canvas.width}×${canvas.height})`);
+          } else {
+            triggerDownload(canvas.toDataURL("image/png"), `${FILE_BASE}.png`);
+            showToast(`Сохранено: ${FILE_BASE}.png`);
+          }
+        }, "image/png");
+      };
+      img.onerror = () => showToast("Не удалось отрендерить PNG — попробуйте SVG");
+      img.src = encoded;
+    });
+
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      exportMenu.classList.add("hidden");
+      const tokenNames = [
+        "--background", "--content", "--card", "--sidebar",
+        "--border", "--card-border", "--foreground", "--muted-foreground",
+        "--placeholder", "--code-foreground", "--primary", "--primary-foreground",
+        "--secondary", "--secondary-foreground", "--accent", "--link",
+        "--success", "--warning", "--error",
+        "--chart-1", "--chart-2", "--chart-3", "--chart-4", "--chart-5", "--chart-6"
+      ];
+      const themeLines = tokenNames.map((name) => {
+        const val = resolveCssColor(`var(${name})`, "");
+        return val ? `  ${name}: ${val};` : "";
+      }).filter(Boolean).join("\n");
+
+      const compiledCss = Array.from(document.querySelectorAll("style"))
+        .map((s) => s.textContent || "")
+        .join("\n");
+
+      // Clone document cleanly so offline HTML starts fresh and interactive with zero CDN dependencies
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('script[src*="tailwindcss"]').forEach((el) => el.remove());
+      clone.querySelectorAll("style").forEach((el) => el.remove());
+      const head = clone.querySelector("head");
+      const offlineStyle = document.createElement("style");
+      offlineStyle.textContent = `:root {\n${themeLines}\n}\nbody { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 14px; }\n${compiledCss}`;
+      head.appendChild(offlineStyle);
+
+      // Clear dynamically rendered DOM so the inline script re-renders cleanly on open
+      const cEdges = clone.querySelector("#edgesSvg");
+      const cNodes = clone.querySelector("#nodesLayer");
+      const cBody = clone.querySelector("#inspectorBody");
+      const cToast = clone.querySelector("#exportToast");
+      const cMenu = clone.querySelector("#exportMenu");
+      if (cEdges) cEdges.innerHTML = "";
+      if (cNodes) cNodes.innerHTML = "";
+      if (cBody) cBody.innerHTML = "";
+      if (cToast) cToast.classList.add("hidden");
+      if (cMenu) cMenu.classList.add("hidden");
+
+      const htmlDoc = "<!DOCTYPE html>\n" + clone.outerHTML;
+      triggerDownload(new Blob([htmlDoc], { type: "text/html;charset=utf-8" }), `${FILE_BASE}-interactive.html`);
+      showToast(`Сохранено: ${FILE_BASE}-interactive.html`);
+    });
+
+    // Initial render
+    renderMap();
+    renderInspector();
+    requestAnimationFrame(() => fitToView(false));
+  </script>
+</body>
+</html>
