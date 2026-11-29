@@ -60,3 +60,9 @@
 
 - [ ] After the merge: GitHub → Insights → Dependency graph → Dependabot lists four entries (bun `/`, npm `/e2e`, npm `/scripts/gen-types`, github-actions `/`) with no configuration error.
 - [ ] Merge a Dependabot pull request only when «Checks» is green; the build chain (`@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin`, `vite`, `nitro`, `rolldown`) is updated by hand, together.
+
+# Error log (docs/errors.md)
+
+- [ ] Apply `supabase/migrations/20261129200000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
+- [ ] Cloudflare → Workers → `tourricon` → Settings → Variables and Secrets: add the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret key). Without it server-side (SSR) errors are not written; browser errors are.
+- [ ] Check in the SQL editor: `select public.report_client_error('check', 'Error: check', null, '/check?token=x', 'manual', 'ru', null); select path, release from app_errors where fingerprint = 'check';` gives `/check`, `manual`; then `delete from app_errors where fingerprint = 'check';`. After the next deploy new rows carry the commit's first 7 characters in `release`.

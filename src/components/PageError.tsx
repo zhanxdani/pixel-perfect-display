@@ -1,0 +1,59 @@
+import { useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
+
+import { routeTo, useLang, useT } from "@/i18n";
+import { reportError } from "@/lib/errorReport";
+import { isStaleBuildError, reloadForNewBuild } from "@/lib/staleBuild";
+
+/**
+ * A page that failed to load or draw: the site's own error page in the page's
+ * language, for the root and — as the router's defaultErrorComponent
+ * (src/router.tsx) — for every page (without it a page's error showed the
+ * router's English «Something went wrong!»). The error goes to the error log
+ * (docs/errors.md).
+ */
+export function PageError({ error, reset }: { error: unknown; reset: () => void }) {
+  console.error(error);
+  const router = useRouter();
+  const lang = useLang();
+  const t = useT();
+  const text = t.common.pageError;
+  // The page's code is gone after a deploy: the new version loads on a reload.
+  const stale = isStaleBuildError(error);
+  // The error log (docs/errors.md); a stale build, offline and the like are left out there.
+  // On the server effects do not run: the page drawn with this error is reported here.
+  if (typeof window === "undefined") reportError(error);
+  useEffect(() => reportError(error), [error]);
+  useEffect(() => {
+    // Offline it is not a new build: the reload would only show the browser's «no network».
+    if (stale && window.navigator.onLine !== false) reloadForNewBuild();
+  }, [stale]);
+
+  return (
+    <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">
+      <h1 className="h2-display text-foreground">{text.title}</h1>
+      <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">{text.text}</p>
+      <div className="mt-10 flex flex-wrap gap-3">
+        <button
+          onClick={() => {
+            if (stale) {
+              window.location.reload();
+              return;
+            }
+            router.invalidate();
+            reset();
+          }}
+          className="inline-flex h-12 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+        >
+          {text.reload}
+        </button>
+        <a
+          href={routeTo(lang, "/")}
+          className="inline-flex h-12 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+        >
+          {t.common.backHome}
+        </a>
+      </div>
+    </div>
+  );
+}
