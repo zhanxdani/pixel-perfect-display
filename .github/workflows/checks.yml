@@ -80,7 +80,7 @@ jobs:
   # developer's machine: its own database from the migrations, the local
   # Supabase stand-in, the site under vite dev. The specs share one database
   # and run one after another, so the suite is cut into parts by file and each
-  # part gets a database of its own. WebKit is still checked by hand.
+  # part gets a database of its own. WebKit runs at night: nightly-webkit.yml.
   e2e:
     name: E2E (${{ matrix.part }}/4)
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its

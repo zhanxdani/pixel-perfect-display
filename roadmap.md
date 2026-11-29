@@ -55,3 +55,8 @@
 - [x] Apply 20261106090000_cc_whatsapp_message_login.sql unchanged as 0040; copy byte-identical, generated types refreshed.
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
+
+# Nightly WebKit (docs/deploy.md, «WebKit по ночам»)
+
+- [ ] After the merge: GitHub → Actions → «Nightly WebKit» → Run workflow on `main` once; both parts «WebKit (1/2)» and «WebKit (2/2)» should be green. The schedule (03:17 Bishkek) runs only from the default branch, so the first nightly run comes after the merge.
+- [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red nightly run reaches the owner.

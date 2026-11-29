@@ -141,7 +141,7 @@
 ```sh
 cd e2e
 npm install
-npx playwright install chromium   # один раз
+npx playwright install chromium   # один раз; WebKit — «WebKit» ниже
 E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 ```
 
@@ -175,7 +175,34 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh --shard=2/4
 ```
 
-Спек не должен зависеть от того, какой файл шёл перед ним: в «Checks» соседи у него другие, чем в полном прогоне. WebKit в «Checks» не входит.
+Спек не должен зависеть от того, какой файл шёл перед ним: в «Checks» соседи у него другие, чем в полном прогоне. WebKit в «Checks» не входит — он идёт по ночам (ниже).
+
+## WebKit
+
+Telegram Mini App на iPhone и все браузеры iPhone — это WebKit, а «Checks» гоняет только Chromium. В `playwright.config.ts` два проекта: `chromium` и `webkit`. `run.sh` без `--project` запускает `chromium`, поэтому WebKit идёт только тогда, когда его назвали. Размеры телефонов в спеках свои (`devices["iPhone 15"]` без `defaultBrowserType`, `isMobile`, `hasTouch`); проект меняет только движок.
+
+Один раз поставить WebKit (на Linux `--with-deps` ставит и системные библиотеки, нужен `sudo`):
+
+```sh
+cd e2e
+npx playwright install --with-deps webkit
+```
+
+Любой спек в WebKit:
+
+```sh
+E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh --project=webkit telegram-miniapp.spec.ts
+```
+
+Набор Telegram и iPhone — все спеки из `webkit-specs.txt`, как ночью:
+
+```sh
+E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh --project=webkit $(grep -v '^#' webkit-specs.txt)
+```
+
+**По ночам.** «Nightly WebKit» (`.github/workflows/nightly-webkit.yml`) каждую ночь в 03:17 по Бишкеку запускает набор из `webkit-specs.txt` в том же окружении, что «Checks», двумя частями (`--shard=N/2`). Вручную — GitHub → Actions → «Nightly WebKit» → Run workflow, на любой ветке: так проверяют изменение для Telegram или iPhone до слияния. Упала часть — артефакт `webkit-N` (7 дней): трассы и снимки упавших тестов и логи сайта и заглушек. Ту же часть локально — тот же запуск с `--shard=N/2`.
+
+**Что в наборе.** Спеки того, что работает внутри Telegram (`telegram-miniapp`, `kochkor-telegram`), и того, что сделано для телефона: оболочка приложения (`app-shell`, `app-mode`, `auth-bar`, `profile-hub`), касания и движение (`carousels-ui`, `home-hero`, `living-motion`), телефонные экраны каталога, редактора тура и чата с командой (`catalog`, `tour-editor`, `team-chat`). Новый спек про Telegram или iPhone дописывают в `webkit-specs.txt`, одна строка — один файл.
 
 ## Если нет PostgREST
 
