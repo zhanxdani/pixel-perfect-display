@@ -86,8 +86,11 @@ grant all on ids to authenticated, anon, service_role;
 -- ---------- 0) the migration ----------
 select pg_temp.check(not exists (select 1 from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'booking_emails%'
+      -- The one exception: the pg_cron safety net starts booking-emails itself
+      -- (20261129180000_cc_worker_schedule.sql, supabase/tests/cc_worker_schedule_test.sql).
+      and p.proname <> 'booking_emails_kick'
       and (p.prosrc ~ 'net\.http' or p.prosrc ~ 'cron\.')),
-  '0) no function makes HTTP calls or touches pg_cron (Lovable refuses both)');
+  '0) no function makes HTTP calls or touches pg_cron (but the scheduled kick)');
 select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.booking_emails'::regclass, 'public.booking_email_settings'::regclass)),
