@@ -80,7 +80,9 @@ jobs:
   # part gets a database of its own. WebKit is still checked by hand.
   e2e:
     name: E2E (${{ matrix.part }}/4)
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: the Playwright of e2e/package.json installs its
+    # Chromium only on the Ubuntu versions it knows, and 1.56 knows up to 24.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       # One red part does not hide what the others would have said.
