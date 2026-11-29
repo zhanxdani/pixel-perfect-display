@@ -55,3 +55,12 @@
 - [x] Apply 20261106090000_cc_whatsapp_message_login.sql unchanged as 0040; copy byte-identical, generated types refreshed.
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
+
+# Background workers on a schedule (docs/deploy.md, «Функции Supabase», «Расписание»)
+
+- [ ] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
+- [ ] Check the jobs: `select jobname, schedule, active from cron.job order by jobname;` lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily`.
+- [ ] Check the addresses: `select 'contest' t, function_url from contest_email_settings union all select 'esim', function_url from esim_settings union all select 'booking', function_url from booking_email_settings union all select 'telegram', function_url from telegram_settings;` — every one starts with `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/`.
+- [ ] After a few minutes: `select j.jobname, d.status, d.return_message, d.start_time from cron.job_run_details d join cron.job j using (jobid) order by d.start_time desc limit 20;` — the new jobs `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
+- [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `select status from public.booking_emails order by created_at desc limit 1` is `sent` and `booking_email_settings.last_run_at` moved.
+- [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
