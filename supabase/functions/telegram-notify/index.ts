@@ -1,7 +1,9 @@
 // Edge Function telegram-notify: sends the Telegram outbox (docs/telegram.md).
 // Started by the site right after a booking changed (telegram_notifications_ping
 // lets one run start every 10 s), by telegram-webhook after an action in the
-// chat, or by an outside scheduler with x-cron-secret / the service role key.
+// chat, or by a scheduler with x-cron-secret / the service role key: pg_cron,
+// every minute while a queue has work (telegram_notify_kick,
+// 20261129180000_cc_worker_schedule.sql).
 // Limits: one message per second per chat, at most 25 per second overall.
 // 403 (the person blocked the bot) marks the chat blocked and the message
 // failed; 429 waits retry_after and tries again later.

@@ -17,7 +17,9 @@
 --    still in «new» whose trip date is not past (Bishkek):
 --      12 h → the first reminder, 36 h → the second, 48 h → the admin's list
 --      «Без ответа» (/admin/bookings?unanswered=48).
---    Then it wakes telegram-notify and booking-emails, as the trip reminders do.
+--    It sends nothing itself: the every-minute jobs of
+--    20261129180000_cc_worker_schedule.sql (telegram-notify-kick,
+--    booking-emails-kick) wake the workers while the queues hold something.
 -- 5) admin_list_bookings(..., _unanswered_hours): the admin's filter «Без
 --    ответа > 24 ч» (and > 48 ч), the oldest first.
 -- 6) organizer_response_stats(): the organizer's average and median time to
@@ -252,9 +254,6 @@ declare
   _n12 integer := 0;
   _n36 integer := 0;
   _n48 integer := 0;
-  _ts public.telegram_settings%rowtype;
-  _es public.booking_email_settings%rowtype;
-  _headers jsonb;
 begin
   for _r in
     with due as (
@@ -290,23 +289,6 @@ begin
       _n36 := _n36 + 1;
     end if;
   end loop;
-
-  -- Wake the workers (as telegram_trip_reminders_kick): without an address or
-  -- pg_net the reminders wait for the next run from the site.
-  if _n12 + _n36 > 0 and exists (select 1 from pg_extension where extname = 'pg_net') then
-    select * into _ts from public.telegram_settings where id;
-    if _ts.function_url is not null then
-      _headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', _ts.cron_secret::text);
-      execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
-        using _ts.function_url, '{}'::jsonb, _headers;
-    end if;
-    select * into _es from public.booking_email_settings where id;
-    if _es.function_url is not null then
-      _headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', _es.cron_secret::text);
-      execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 10000)'
-        using _es.function_url, '{}'::jsonb, _headers;
-    end if;
-  end if;
 
   return jsonb_build_object('reminder12', _n12, 'reminder36', _n36, 'unanswered48', _n48);
 end

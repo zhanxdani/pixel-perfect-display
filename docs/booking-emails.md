@@ -10,7 +10,7 @@
 | Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)   |
 | Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе            |
 | Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts` |
-| Напоминания    | `supabase/migrations/20261129200000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron |
+| Напоминания    | `supabase/migrations/20261129210000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron |
 
 ## Кому и когда
 
@@ -46,7 +46,7 @@
 - **Один раз.** Что сработало, записано в `booking_nudge_log` (заявка, правило; клиентам таблица закрыта). Заявка, которую задание впервые увидело уже 40-часовой (например, сразу после выкатки), получает только второе напоминание, а не оба сразу. В очередях `dedupe_key` — `reminder12:<id>` и `reminder36:<id>`, у Resend тот же `Idempotency-Key`.
 - **Кому и как.** Организатору тура, на его языке (`profiles.preferred_language`), по тем же условиям, что `booking_new`: письмо — если у аккаунта есть адрес и не выключены письма (`profiles.notify_email`), сообщение — если бот может писать и включён `notify_bookings`. У организатора без обоих каналов правило всё равно отмечается: позже ему не напомнят.
 - **Подтвердил или отклонил** — заявка больше не `new`, напоминаний нет. Отмена туристом — тоже.
-- **Запуск воркеров.** Поставив напоминания, `booking_nudges()` сразу зовёт `telegram-notify` и `booking-emails` через `net.http_post` с их `cron_secret` — по адресам `telegram_settings.function_url` и `booking_email_settings.function_url`. Без адреса или pg_net напоминания ждут следующего запуска с сайта (см. «Запуск»).
+- **Отправка.** Сама `booking_nudges()` ничего не шлёт по сети: поставленные напоминания в течение минуты забирают `telegram-notify` и `booking-emails` — их будят задания `telegram-notify-kick` и `booking-emails-kick` (см. «Запуск»).
 - **Старые функции их не видят.** `booking_emails_claim(p_limit, p_reminders)` и `telegram_notifications_claim(…, p_booking_reminders)` отдают `booking_reminder` только функции, которая умеет его писать; на базе без миграции функции получают 404 и работают по-старому.
 - **Сводки в Telegram для администратора нет**: её добавит R3 («Оповещения админам»), прочитав `booking_nudge_log` (`rule = 'unanswered48'`).
 
@@ -60,20 +60,17 @@
 
 Время ответа — от создания заявки до её первого перехода из `new` в `accepted` или `rejected` (`booking_status_history`): так считается и ответ кнопкой в Telegram, и ответ в кабинете. Отдельных колонок `responded_at` нет.
 
-- `organizer_response_stats()` — для вошедшего организатора за 30 дней: сколько заявок (без демо), сколько отвечено, среднее и медиана в минутах, сколько ждут больше суток. Считает внутренняя `_organizer_response_stats(организатор, с какого времени)` — её же возьмёт карточка пользователя в админке (M4).
+- `organizer_response_stats()` — для вошедшего организатора за 30 дней: сколько заявок (без демо), сколько отвечено, среднее и медиана в минутах, сколько ждут больше суток. Считает внутренняя `_organizer_response_stats(организатор, с какого времени)` — её же может взять карточка пользователя в админке (M4).
+- Администратор видит медиану ответа по каждому организатору в воронке (`/admin/funnel`, группировка «Организатор», [funnel.md](funnel.md)) — определение то же.
 - Главная кабинета (`/organizer`) — карточка «Среднее время ответа за 30 дней» (`ResponseTimeCard`): среднее, медиана, «Ждут ответа больше суток: N» со ссылкой на заявки. Если среднее больше суток — подсказка подключить Telegram. Без заявок за 30 дней или без миграции карточки нет.
 
 ## Запуск
 
-Расписания нет (Lovable не принимал pg_cron и pg_net в миграциях), как у eSIM. Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
+Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
 
-Напоминания о заявках без ответа будит само задание `booking-nudges` (раздел «Напоминания»).
+**Расписание — страховка** (миграция `20261129180000_cc_worker_schedule.sql`): задание pg_cron `booking-emails-kick` каждую минуту вызывает `booking_emails_kick()`. Если в очереди есть письмо `pending` или застрявшее в `sending` дольше 15 минут, она через pg_net делает `POST` на `booking_email_settings.function_url` с заголовком `x-cron-secret` = `booking_email_settings.cron_secret`; функция считает такой запуск доверенным и ставит `last_run_at`. Пустая очередь — запроса нет (`'idle'`); нет адреса или pg_net — `'not_configured'`. Письмо, поставленное ночью, когда на сайте никого нет, уходит в течение 1–2 минут. Запуски с сайта остались: они доставляют сразу. Как проверить задание — `docs/deploy.md`, «Функции Supabase», «Расписание».
 
-Если понадобится отправка без действий на сайте (например, письмо застряло после ошибки Resend) — любой внешний планировщик:
-
-- `POST https://kjerylrrcryvcqzlcpac.supabase.co/functions/v1/booking-emails`;
-- заголовок `x-cron-secret` = `select cron_secret from public.booking_email_settings`
-  (или `Authorization: Bearer <service role key>`).
+Вызвать функцию руками или снаружи: `POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/booking-emails` с `x-cron-secret` (или `Authorization: Bearer <service role key>`).
 
 Без `RESEND_API_KEY` функция ничего не шлёт и отвечает `skipped: "no RESEND_API_KEY"`; очередь ждёт.
 
@@ -85,7 +82,8 @@
 
 ## Тесты
 
-- `supabase/tests/cc_booking_emails_test.sql`: ни одна функция не делает HTTP и не трогает pg_cron; нет связей с `auth.users`; каждому виду письма — свой получатель, язык и данные; отмена туристом, организатором и админом; демо ничего не шлёт; права; claim и mark с повторами и `failed` после пяти попыток; ping раз в 10 секунд, гостю отказ.
+- `supabase/tests/cc_booking_emails_test.sql`: ни одна функция не делает HTTP и не трогает pg_cron, кроме `booking_emails_kick()`; нет связей с `auth.users`; каждому виду письма — свой получатель, язык и данные; отмена туристом, организатором и админом; демо ничего не шлёт; права; claim и mark с повторами и `failed` после пяти попыток; ping раз в 10 секунд, гостю отказ.
+- `supabase/tests/cc_worker_schedule_test.sql`: когда `booking_emails_kick()` видит работу (`pending`, застрявшее `sending`) и когда нет, права только у service role.
 - `e2e/booking-emails.spec.ts`: заявка и подтверждение через функцию с подменой Resend, второй запуск не шлёт ничего; ping с сайта.
 - `supabase/tests/cc_booking_nudges_test.sql`: каждое правило пишет ровно одну запись и одно напоминание в каждый канал; принятые, прошедшие, свежие и демо-заявки не трогаются; второй запуск ничего не ставит; выключенные письма и организатор без каналов; `claim` без нового аргумента не отдаёт `booking_reminder`; фильтр «Без ответа» и его права; время ответа (среднее, медиана, только свои заявки); права функций и закрытая `booking_nudge_log`.
 - `e2e/booking-nudges.spec.ts`: напоминания через `runNotify()` и `runMailer()` (текст, часы, кнопки с id заявки, один раз); фильтр «Без ответа > 24 ч» показывает старую заявку и не показывает свежую и отвеченную; счётчик «Без ответа > 48 ч» на «Обзоре» ведёт в список; карточка времени ответа в кабинете.
