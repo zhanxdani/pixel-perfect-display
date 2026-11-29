@@ -299,3 +299,18 @@ export async function runNotify(): Promise<{ sent: number; failed: number }> {
   expect(res.status).toBe(200);
   return (await res.json()) as { sent: number; failed: number };
 }
+
+/**
+ * Runs booking-emails once, as a scheduler calls it (its secret from the
+ * database), and returns what it sent (docs/booking-emails.md).
+ */
+export async function runMailer(): Promise<{ sent: number; failed: number }> {
+  const secret = sql("select cron_secret from public.booking_email_settings");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/booking-emails`, {
+    method: "POST",
+    headers: { "x-cron-secret": secret, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as { sent: number; failed: number };
+}
