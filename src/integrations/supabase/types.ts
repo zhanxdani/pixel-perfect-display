@@ -1110,6 +1110,7 @@ export type Database = {
           cron_secret: string
           function_url: string | null
           id: boolean
+          last_run_at: string | null
           site_url: string
         }
         ComputedFields: never
@@ -1117,12 +1118,14 @@ export type Database = {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          last_run_at?: string | null
           site_url: string
         }
         Update: {
           cron_secret?: string
           function_url?: string | null
           id?: boolean
+          last_run_at?: string | null
           site_url?: string
         }
         Relationships: []
@@ -6620,6 +6623,7 @@ export type Database = {
       _trip_seat_range: { Args: { _tour_id: string }; Returns: unknown }
       _trip_taken: { Args: { _trip_id: string }; Returns: number }
       _vis_rank: { Args: { _v: string }; Returns: number }
+      _worker_urls_fix: { Args: Record<PropertyKey, never>; Returns: number }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -7246,6 +7250,7 @@ export type Database = {
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
       booking_emails_mark: {
         Args: {
           p_error?: string
@@ -7376,6 +7381,10 @@ export type Database = {
           p_ok: boolean
           p_provider_id?: string
         }
+        Returns: undefined
+      }
+      contest_emails_mark_run: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       contest_entries_open: {
@@ -7621,6 +7630,7 @@ export type Database = {
         Returns: number
       }
       esim_time: { Args: { _v: string }; Returns: string }
+      esim_worker_kick: { Args: Record<PropertyKey, never>; Returns: string }
       esim_worker_ping: { Args: Record<PropertyKey, never>; Returns: boolean }
       esim_worker_state: { Args: Record<PropertyKey, never>; Returns: Json }
       friend_chat: { Args: { p_username: string }; Returns: Json }
@@ -8669,6 +8679,10 @@ export type Database = {
       telegram_notifications_ping: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      telegram_notify_kick: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       telegram_required_for_organizers: {
         Args: Record<PropertyKey, never>
