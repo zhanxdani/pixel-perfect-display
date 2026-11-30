@@ -1,10 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
 export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:54321";
 export const PASSWORD = "password123";
+
+/**
+ * Skips the running test outside Chromium: for what only Chromium gives the
+ * tests (CDP — touch swipes, media emulation; MediaRecorder in Playwright's
+ * WebKit), not for what the site does (README.md, «WebKit»).
+ */
+export function chromiumOnly(page: Page, why: string) {
+  test.skip(page.context().browser()?.browserType().name() !== "chromium", why);
+}
 
 /** Runs SQL on the e2e database as the owner (bypasses RLS) and returns the text output. */
 export function sql(query: string): string {
@@ -173,6 +182,7 @@ export function watchGoogleSignIn(page: Page) {
  * WebM, uploaded to the storage stand-in as the hero's MP4 and WebM.
  */
 export async function uploadClip(page: Page): Promise<string> {
+  chromiumOnly(page, "the clip is recorded with MediaRecorder, which Playwright's WebKit lacks");
   const b64 = await page.evaluate(async () => {
     const canvas = document.createElement("canvas");
     canvas.width = 1920;
@@ -292,6 +302,21 @@ export async function createDraftTour(
 export async function runNotify(): Promise<{ sent: number; failed: number }> {
   const secret = sql("select cron_secret from public.telegram_settings");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-notify`, {
+    method: "POST",
+    headers: { "x-cron-secret": secret, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as { sent: number; failed: number };
+}
+
+/**
+ * Runs booking-emails once, as a scheduler calls it (its secret from the
+ * database), and returns what it sent (docs/booking-emails.md).
+ */
+export async function runMailer(): Promise<{ sent: number; failed: number }> {
+  const secret = sql("select cron_secret from public.booking_email_settings");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/booking-emails`, {
     method: "POST",
     headers: { "x-cron-secret": secret, "content-type": "application/json" },
     body: "{}",

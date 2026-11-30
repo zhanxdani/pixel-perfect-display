@@ -32,10 +32,12 @@ import {
   formatDateTime,
   formatDay,
   PAGE_SIZE,
+  UNANSWERED_HOURS,
   useAdminBookings,
   useAdminTourOptions,
   useChangeBookingStatus,
   type AdminBooking,
+  type UnansweredHours,
 } from "@/lib/admin";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,8 @@ type Search = {
   to?: string;
   q?: string;
   page?: number;
+  /** «Без ответа > 24 ч» / «> 48 ч»: still «new», the oldest first. */
+  unanswered?: UnansweredHours;
 };
 
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -64,6 +68,9 @@ export const Route = createFileRoute("/admin/bookings")({
     ...(isDay(s["to"]) ? { to: s["to"] } : {}),
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
     ...(typeof s["page"] === "number" && s["page"] > 1 ? { page: Math.floor(s["page"]) } : {}),
+    ...(UNANSWERED_HOURS.includes(Number(s["unanswered"]) as UnansweredHours)
+      ? { unanswered: Number(s["unanswered"]) as UnansweredHours }
+      : {}),
   }),
   component: BookingsPage,
 });
@@ -71,6 +78,7 @@ export const Route = createFileRoute("/admin/bookings")({
 const t = ru.admin.bookings;
 const cols = t.columns;
 const statusLabel = ru.booking.status;
+const HOUR = 60 * 60 * 1000;
 
 function BookingsPage() {
   const search = Route.useSearch();
@@ -91,12 +99,22 @@ function BookingsPage() {
         if (merged.to) next.to = String(merged.to);
         if (merged.q) next.q = String(merged.q);
         if (typeof merged.page === "number" && merged.page > 1) next.page = merged.page;
+        if (merged.unanswered) next.unanswered = Number(merged.unanswered) as UnansweredHours;
         return next;
       },
       replace: true,
     });
 
-  const filtered = !!(search.status || search.tour || search.from || search.to || search.q);
+  const filtered = !!(
+    search.status ||
+    search.tour ||
+    search.from ||
+    search.to ||
+    search.q ||
+    search.unanswered
+  );
+  // Rendered once per list: how long a «new» request has waited.
+  const now = Date.now();
 
   return (
     <div>
@@ -124,6 +142,19 @@ function BookingsPage() {
           allLabel={t.allTours}
           options={(tours.data ?? []).map((o) => ({ value: o.id, label: o.title }))}
           className="w-[calc(50%-4px)] sm:w-60"
+        />
+        <SelectField
+          label={t.unanswered}
+          value={search.unanswered ? String(search.unanswered) : undefined}
+          onChange={(unanswered) =>
+            set({ unanswered: unanswered ? Number(unanswered) : undefined })
+          }
+          allLabel={t.unansweredAny}
+          options={UNANSWERED_HOURS.map((h) => ({
+            value: String(h),
+            label: t.unansweredOver.replace("{hours}", String(h)),
+          }))}
+          className="w-[calc(50%-4px)] sm:w-52"
         />
         <DateField label={t.dateFrom} value={search.from} onChange={(from) => set({ from })} />
         <DateField label={t.dateTo} value={search.to} onChange={(to) => set({ to })} />
@@ -207,6 +238,7 @@ function BookingsPage() {
                           status={b.status as BookingStatus}
                           className="whitespace-nowrap px-2 py-0.5 text-[12px]"
                         />
+                        <Waiting booking={b} now={now} />
                         {b.cancel_reason &&
                         (b.status === "rejected" || b.status === "cancelled") ? (
                           <p className="mt-1 max-w-[220px] text-[13px] text-muted-foreground">
@@ -251,6 +283,18 @@ function BookingsPage() {
 
       <StatusDialog booking={editing} onClose={() => setEditing(null)} />
     </div>
+  );
+}
+
+/** «Ждёт ответа 30 ч» under a request nobody answered for more than a day. */
+function Waiting({ booking: b, now }: { booking: AdminBooking; now: number }) {
+  if (b.status !== "new") return null;
+  const hours = Math.floor((now - new Date(b.created_at).getTime()) / HOUR);
+  if (hours < 24) return null;
+  return (
+    <p className="mt-1 whitespace-nowrap text-[13px] font-semibold text-warning">
+      {t.waiting.replace("{hours}", String(hours))}
+    </p>
   );
 }
 

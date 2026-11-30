@@ -89,8 +89,8 @@ select pg_temp.check(
     and has_function_privilege('service_role', 'public.telegram_trip_reminders_enqueue()', 'execute'),
   'telegram_trip_reminders_enqueue: service_role only');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute'),
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute'),
   'telegram_notifications_claim: service_role only');
 
 -- The daily run: the same rights; without function_url it only queues.

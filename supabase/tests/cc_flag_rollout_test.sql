@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261129220000_cc_flag_rollout.sql
+-- Tests for supabase/migrations/20261129221000_cc_flag_rollout.sql
 -- (docs/flags.md): rollout flags of site_flags — audience, percent, languages.
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_flag_rollout_test.sql
@@ -7,8 +7,8 @@
 
 begin;
 
-\ir ../migrations/20261129220000_cc_flag_rollout.sql
-\ir ../migrations/20261129220000_cc_flag_rollout.sql
+\ir ../migrations/20261129221000_cc_flag_rollout.sql
+\ir ../migrations/20261129221000_cc_flag_rollout.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin

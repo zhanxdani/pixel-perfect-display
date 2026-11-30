@@ -19,7 +19,7 @@
 # Launch hardening
 
 - [x] Apply `supabase/migrations/20261101140000_cc_launch_hardening.sql` verbatim as 0025; copy verified byte-identical. Storage insert policies verified; generated types refreshed. No website code changes.
-- [ ] After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`; a preview address (`*.workers.dev`) shows `frame-ancestors 'self' https://web.telegram.org`.
+- [x] ~~After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors …`~~ — now checked after every deploy by the smoke test (`scripts/smoke.mjs`: `frame-ancestors`, `nosniff`, HSTS on `/` of tourricon.com; docs/deploy.md, «Smoke-тест и откат»). The rule itself has changed since: `frame-ancestors https://web.telegram.org` on the site, `'none'` and `DENY` only on `/admin` (docs/seo.md).
 
 # Booking emails and analytics
 
@@ -56,6 +56,13 @@
 - [x] Redeploy whatsapp-auth and telegram-notify without source changes.
 - [ ] Store WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN and WHATSAPP_BUSINESS_NUMBER through the secure form; waiting for owner-provided values.
 
+# Migration marks before deploy (docs/deploy.md, «Сверка миграций»)
+
+- [ ] Apply `supabase/migrations/20261129223000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129223000_cc_migration_marks}`.
+- [ ] Then add the repository secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret key; GitHub → Settings → Secrets and variables → Actions). Until it is set, Deploy only warns and does not check.
+- [ ] Re-run Actions → Deploy → Run workflow: the step «Migrations applied in production» is green and the summary says every marked migration is applied.
+- [ ] From now on: apply a PR's migration before merging it (or re-run Deploy after applying); each new migration ends with its own mark.
+
 # Dependabot (docs/deploy.md, «Обновления зависимостей»)
 
 - [ ] After the merge: GitHub → Insights → Dependency graph → Dependabot lists four entries (bun `/`, npm `/e2e`, npm `/scripts/gen-types`, github-actions `/`) with no configuration error.
@@ -75,8 +82,31 @@
 - [ ] Apply `supabase/migrations/20261129200000_cc_admin_funnel.sql` verbatim (one function `admin_funnel`, reads only); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the «Воронка» page shows «Не удалось загрузить данные.»; the rest of the admin panel works.
 - [ ] Check as an admin: `/admin/funnel` → 12 weeks → the numbers are there; `select * from admin_funnel(current_date - 27, current_date, 'total')` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
 
+# Error log (docs/errors.md)
+
+- [ ] Apply `supabase/migrations/20261129210000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
+- [ ] Cloudflare → Workers → `tourricon` → Settings → Variables and Secrets: add the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret key). Without it server-side (SSR) errors are not written; browser errors are.
+- [ ] Check in the SQL editor: `select public.report_client_error('check', 'Error: check', null, '/check?token=x', 'manual', 'ru', null); select path, release from app_errors where fingerprint = 'check';` gives `/check`, `manual`; then `delete from app_errors where fingerprint = 'check';`. After the next deploy new rows carry the commit's first 7 characters in `release`.
+
+# Reminders about unanswered requests (docs/booking-emails.md, «Напоминания»)
+
+- [ ] Apply `supabase/migrations/20261129220000_cc_booking_nudges.sql` verbatim. It creates the pg_cron job `booking-nudges` (every hour at :05 UTC) where pg_cron is installed: check with `select jobname, schedule from cron.job where jobname = 'booking-nudges'`.
+- [ ] Redeploy `telegram-notify` and `booking-emails` (both render `booking_reminder` now). Either order is safe: the new functions fall back to the old claim on a database without the migration, and an older function never takes the reminders, which wait in the queues.
+- [ ] Apply after `20261129180000_cc_worker_schedule.sql` (R1): its every-minute jobs `telegram-notify-kick` and `booking-emails-kick` send the queued reminders.
+- [ ] Check after an hour: `select rule, count(*) from public.booking_nudge_log group by 1`; `select kind, status, last_error from public.telegram_notifications where kind = 'booking_reminder' order by created_at desc limit 20`.
+
+# Smoke test and rollback after a deploy (docs/deploy.md, «Smoke-тест и откат»)
+
+- [ ] After the merge: GitHub → Actions → Deploy, the run of the merge commit — the «Smoke test» step is green and its Summary lists the checks, `/api/health` with the commit's release; `curl -s https://tourricon.com/api/health` → `{"release":"<7 characters of the commit>",…,"db":"ok"}`.
+- [ ] Optional, once: check the rollback on purpose — not on the live site; locally, `node scripts/smoke.mjs` against a build with a broken page fails (docs/deploy.md). The «Roll back» step uses the same `CLOUDFLARE_API_TOKEN` as the deploy (Workers Scripts: Edit is enough); if the first real rollback fails for lack of rights, roll back by hand (docs/deploy.md) and widen the token.
+
+# Nightly WebKit (docs/deploy.md, «WebKit по ночам»)
+
+- [ ] After the merge: GitHub → Actions → «Nightly WebKit» → Run workflow on `main` once; both parts «WebKit (1/2)» and «WebKit (2/2)» should be green. The schedule (03:17 Bishkek) runs only from the default branch, so the first nightly run comes after the merge.
+- [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red nightly run reaches the owner.
+
 # Staged rollout of features (docs/flags.md)
 
-- [x] Applied `supabase/migrations/20261129220000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
+- [x] Applied `supabase/migrations/20261129221000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026; then still named `20261129200000_…`/`20261129220000_…`, renamed since for a unique timestamp before the migration marks — same text, no mark needed). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).

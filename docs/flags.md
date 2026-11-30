@@ -27,7 +27,7 @@
 | `reply_templates`     | O3. Шаблоны быстрых ответов         |
 | `review_diff`         | M2. Сравнение версий тура           |
 
-Миграция — `supabase/migrations/20261129220000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
+Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 
 ## Кому включён флаг
 
@@ -84,7 +84,10 @@
        'my_feature'));
    insert into public.site_flags (key, is_on, audience) values ('my_feature', false, 'off')
    on conflict (key) do nothing;
+   insert into public.cc_migration_marks(name) values ('<имя файла без .sql>') on conflict do nothing;
    ```
+
+   Последняя строка — отметка миграции: без неё деплой не выйдет (`AGENTS.md`, docs/deploy.md «Сверка миграций»).
 
    Список скопируйте из последней миграции, которая задаёт `site_flags_key_check`, чтобы не потерять чужой ключ. `get_site_flags()`, `admin_set_site_flag_rollout` и журнал менять не нужно: они берут все ключи, кроме четырёх выключателей. Если флаг уже заведён (шесть ключей выше), миграция не нужна.
 

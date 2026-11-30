@@ -8,7 +8,7 @@
 
 begin;
 
--- The migration is not applied again here: 20261129220000_cc_flag_rollout.sql
+-- The migration is not applied again here: 20261129221000_cc_flag_rollout.sql
 -- replaced get_site_flags() and the key check (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$

@@ -3291,6 +3291,7 @@ export const en: Dict = {
       "your conversations with friends in “Messages” — whole, with their answers;",
       "your chat with the Tourricon team in “Messages” — whole, with the team's answers;",
       "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
+      "the records of the site's errors that happened to you while signed in;",
       "the documents attached to the “Become a seller” form: the files are deleted within a day;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],

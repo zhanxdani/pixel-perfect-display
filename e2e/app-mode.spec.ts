@@ -16,7 +16,8 @@ process.env["PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS"] = "1";
 // The logged-in phone experience (docs/app-shell.md) on two phones: the tab
 // bar, layers that hide it, scroll, preferences, the installed app (manifest,
 // service worker, offline screen, update toast) and the install prompt.
-// Chromium only here: the iPhone profile keeps its size and Safari user agent.
+// The iPhone profile keeps its size and Safari user agent in either engine; in
+// WebKit (--project=webkit, README.md «WebKit») the iPhone runs, Pixel 7 does not.
 
 const PHONES = ["iPhone 15", "Pixel 7"] as const;
 
@@ -64,6 +65,11 @@ PHONES.forEach((phone, i) => {
 
   test.describe(phone, () => {
     test.use(device);
+    // Android phones run Chromium: their profile means nothing in WebKit.
+    test.skip(
+      ({ browserName }) => browserName === "webkit" && phone === "Pixel 7",
+      "Android: Chromium only",
+    );
 
     test.beforeAll(() => {
       sql(`
@@ -203,8 +209,16 @@ PHONES.forEach((phone, i) => {
     test("5) no bar on /login, in the tour wizard, in /admin", async ({ page }) => {
       await open(page, "/login");
       await expect(page.locator(".app-tabbar")).toHaveCount(0);
-      await page.getByLabel("Email").fill(DUAL.email);
-      await page.getByLabel("Пароль", { exact: true }).fill(PASSWORD);
+      // WebKit empties a field filled before the page comes alive (signIn does the same).
+      const email = page.getByLabel("Email");
+      const password = page.getByLabel("Пароль", { exact: true });
+      await expect(async () => {
+        await email.fill(DUAL.email);
+        await password.fill(PASSWORD);
+        await page.waitForTimeout(150);
+        await expect(email).toHaveValue(DUAL.email, { timeout: 1000 });
+        await expect(password).toHaveValue(PASSWORD, { timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
       await page.locator("form button[type=submit]").click();
       await expect(page).not.toHaveURL(/\/login/);
       await expect(page.locator(".app-tabbar")).toHaveCount(1);
@@ -242,7 +256,9 @@ PHONES.forEach((phone, i) => {
 
     test("7) reduced transparency and reduced motion: an opaque bar, no animations", async ({
       page,
+      browserName,
     }) => {
+      test.skip(browserName !== "chromium", "the media features are set through CDP");
       await signIn(page, TRAVELLER.email);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Emulation.setEmulatedMedia", {
@@ -279,7 +295,12 @@ PHONES.forEach((phone, i) => {
     test("8) the manifest is installable; the service worker never caches Supabase", async ({
       page,
       context,
+      browserName,
     }) => {
+      test.skip(
+        browserName !== "chromium",
+        "installability and the worker's requests come from CDP",
+      );
       const res = await page.request.get("/manifest.webmanifest");
       expect(res.ok()).toBe(true);
       const manifest = (await res.json()) as {
@@ -358,7 +379,18 @@ PHONES.forEach((phone, i) => {
       expect(cached.some((u) => /\/(tours|account)/.test(new URL(u).pathname))).toBe(false);
     });
 
-    test("offline: the «Нет соединения» screen with a retry button", async ({ page, context }) => {
+    test("offline: the «Нет соединения» screen with a retry button", async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      // Playwright's offline mode in WebKit fails a navigation before the service
+      // worker sees it («WebKit encountered an internal error»), even with a worker
+      // that answers every navigation itself.
+      test.skip(
+        browserName !== "chromium",
+        "Playwright's offline mode bypasses the worker in WebKit",
+      );
       await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
       await open(page, "/");
       await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {

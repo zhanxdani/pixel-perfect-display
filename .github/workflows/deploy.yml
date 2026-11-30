@@ -1,5 +1,9 @@
 # Builds the site and deploys it to Cloudflare Workers (docs/deploy.md,
-# «Сборка и деплой»): every push to main is the live site.
+# «Сборка и деплой»): every push to main is the live site, once production has
+# the migrations it needs. After the deploy a smoke test checks
+# https://tourricon.com from the outside; when it fails the worker goes back to
+# the version before this one and the run is red (docs/deploy.md, «Smoke-тест и
+# откат»).
 name: Deploy
 
 on:
@@ -20,12 +24,50 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # The site goes out only once production has every migration it needs:
+      # a missing mark in cc_migration_marks stops the run here, and the site
+      # stays on its previous version (docs/deploy.md, «Сверка миграций»).
+      # Without the secret: a warning in the summary, the deploy goes on.
+      # The runner's own Node runs it: no setup-node here, since pinning an
+      # older Node would also be the one `npx wrangler` gets (it needs 22.12+).
+      - name: Migrations applied in production
+        run: node scripts/migrations-applied.mjs
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
+      # The build's name: the commit's first 7 characters (src/lib/release.ts), in
+      # the error log (docs/errors.md) and in /api/health, which the smoke test checks.
+      - name: Release
+        id: release
+        run: echo "release=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - run: bun run build
+        env:
+          VITE_RELEASE: ${{ steps.release.outputs.release }}
       - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+      - name: Smoke test
+        id: smoke
+        run: node scripts/smoke.mjs https://tourricon.com
+        env:
+          EXPECTED_RELEASE: ${{ steps.release.outputs.release }}
+      # Without a version id wrangler goes back to the version deployed before
+      # the current one, i.e. before this run's deploy.
+      - name: Roll back
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          npx wrangler rollback --name tourricon --message "smoke failed ${GITHUB_SHA::7}" --yes
+          {
+            echo "### Откат"
+            echo ""
+            echo "Smoke-тест не прошёл: воркер \`tourricon\` возвращён к версии до \`${GITHUB_SHA::7}\` (\`wrangler rollback\`). Запуск красный."
+            echo "Исправьте и выложите заново: push в \`main\` или Actions → Deploy → Run workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

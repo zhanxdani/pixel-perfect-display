@@ -5,7 +5,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { BUCKET_COOKIE, BUCKET_MAX_AGE, bucketFromCookie, newBucket } from "@/lib/bucket";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
   } catch (error) {
@@ -13,6 +13,13 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
       throw error;
     }
     console.error(error);
+    // The error log (docs/errors.md): loaded here, so the browser's bundle
+    // never sees the service client; the answer does not wait for the write.
+    const write = import("./lib/errorReport.server")
+      .then(({ reportServerError }) => reportServerError(error, request))
+      .catch(() => {});
+    // The Worker's waitUntil, which src/server.ts keeps on the request.
+    (request as Request & { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(write);
     return new Response(renderErrorPage(), {
       status: 500,
       headers: { "content-type": "text/html; charset=utf-8" },

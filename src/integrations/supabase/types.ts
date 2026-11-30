@@ -389,6 +389,49 @@ export type Database = {
         }
         Relationships: []
       }
+      app_errors: {
+        Row: {
+          created_at: string
+          fingerprint: string
+          id: number
+          lang: string | null
+          message: string
+          path: string | null
+          release: string | null
+          source: string
+          stack: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fingerprint: string
+          id?: never
+          lang?: string | null
+          message?: string
+          path?: string | null
+          release?: string | null
+          source: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string
+          id?: never
+          lang?: string | null
+          message?: string
+          path?: string | null
+          release?: string | null
+          source?: string
+          stack?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       booking_chat_reads: {
         Row: {
           booking_id: string
@@ -550,6 +593,33 @@ export type Database = {
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_nudge_log: {
+        Row: {
+          booking_id: string
+          created_at: string
+          rule: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          created_at?: string
+          rule: string
+        }
+        Update: {
+          booking_id?: string
+          created_at?: string
+          rule?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_nudge_log_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
             referencedColumns: ["id"]
           },
         ]
@@ -747,6 +817,22 @@ export type Database = {
           slug?: string
           sort_order?: number
           synonyms?: string[]
+        }
+        Relationships: []
+      }
+      cc_migration_marks: {
+        Row: {
+          applied_at: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          name: string
+        }
+        Update: {
+          applied_at?: string
+          name?: string
         }
         Relationships: []
       }
@@ -6148,6 +6234,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _app_error_scrub: { Args: { _text: string }; Returns: string }
+      _app_error_write: {
+        Args: {
+          _fingerprint: string
+          _lang: string
+          _message: string
+          _path: string
+          _release: string
+          _source: string
+          _stack: string
+          _user_agent: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
       _bishkek_today: { Args: Record<PropertyKey, never>; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
@@ -6172,6 +6273,10 @@ export type Database = {
         Returns: string
       }
       _booking_group: { Args: { _booking_id: string }; Returns: Json }
+      _booking_remind: {
+        Args: { _booking_id: string; _rule: string }
+        Returns: undefined
+      }
       _change_booking_status: {
         Args: {
           _actor: string
@@ -6330,6 +6435,10 @@ export type Database = {
         }
       }
       _organizer_mark: { Args: { _uid: string }; Returns: Json }
+      _organizer_response_stats: {
+        Args: { _organizer_user: string; _since: string }
+        Returns: Json
+      }
       _own_tour: {
         Args: { _tour_id: string }
         Returns: {
@@ -6906,6 +7015,7 @@ export type Database = {
           _search?: string
           _status?: string
           _tour_id?: string
+          _unanswered_hours?: number
         }
         Returns: {
           cancel_reason: string
@@ -7240,6 +7350,7 @@ export type Database = {
       }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
+      app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
       apply_category_order: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7284,7 +7395,10 @@ export type Database = {
       booking_chat: { Args: { p_booking: string }; Returns: Json }
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
-      booking_emails_claim: { Args: { p_limit?: number }; Returns: Json }
+      booking_emails_claim: {
+        Args: { p_limit?: number; p_reminders?: boolean }
+        Returns: Json
+      }
       booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
       booking_emails_mark: {
         Args: {
@@ -7314,6 +7428,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      booking_nudges: { Args: Record<PropertyKey, never>; Returns: Json }
       can_see: {
         Args: { owner: string; viewer: string; visibility: string }
         Returns: boolean
@@ -7333,6 +7448,10 @@ export type Database = {
           _lang: string
         }
         Returns: Json
+      }
+      cc_migration_marks: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
@@ -7993,6 +8112,10 @@ export type Database = {
         Args: { p_booking_ids?: string[] }
         Returns: Json
       }
+      organizer_response_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       organizer_reviews: {
         Args: { _limit?: number }
         Returns: {
@@ -8046,6 +8169,18 @@ export type Database = {
         }
         Returns: Json
       }
+      report_client_error: {
+        Args: {
+          p_fingerprint: string
+          p_lang: string
+          p_message: string
+          p_path: string
+          p_release: string
+          p_stack: string
+          p_user_agent: string
+        }
+        Returns: undefined
+      }
       report_contest_content: {
         Args: {
           p_comment?: string
@@ -8061,6 +8196,19 @@ export type Database = {
       }
       report_review: {
         Args: { _comment?: string; _reason: string; _review_id: string }
+        Returns: undefined
+      }
+      report_server_error: {
+        Args: {
+          p_fingerprint: string
+          p_lang: string
+          p_message: string
+          p_path: string
+          p_release: string
+          p_source: string
+          p_stack: string
+          p_user_agent: string
+        }
         Returns: undefined
       }
       report_shop_review: {
@@ -8692,6 +8840,7 @@ export type Database = {
       }
       telegram_notifications_claim: {
         Args: {
+          p_booking_reminders?: boolean
           p_limit?: number
           p_seat_free?: boolean
           p_tour_edits?: boolean
