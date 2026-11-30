@@ -8,7 +8,7 @@ import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { useAdminStats, useModeratorQueue } from "@/lib/admin";
+import { useAdminStats, useModeratorQueue, useUnansweredCount } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
@@ -111,6 +111,8 @@ function AdminOverview() {
 
 function AdminStats() {
   const stats = useAdminStats();
+  // The admin's list «Без ответа» (docs/booking-emails.md, «Напоминания»); null before the migration.
+  const unanswered = useUnansweredCount(48).data ?? null;
 
   if (stats.isPending) return <StatsSkeleton />;
   if (stats.isError || !stats.data) return <ErrorBlock onRetry={() => void stats.refetch()} />;
@@ -167,8 +169,21 @@ function AdminStats() {
         </Card>
 
         <Card title={t.bookings} icon={Inbox} className="md:col-span-2 xl:col-span-6">
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-1",
+              unanswered === null ? "sm:grid-cols-5" : "sm:grid-cols-6",
+            )}
+          >
             <Stat label={t.bookingStatuses.new} value={s.bookings_new} />
+            {unanswered === null ? null : (
+              <Stat
+                label={t.unanswered}
+                value={unanswered}
+                tone={unanswered > 0 ? "warning" : undefined}
+                link={{ to: "/admin/bookings", search: { unanswered: 48 } }}
+              />
+            )}
             <Stat label={t.bookingStatuses.accepted} value={s.bookings_accepted} />
             <Stat label={t.bookingStatuses.completed} value={s.bookings_completed} />
             <Stat label={t.bookingStatuses.rejected} value={s.bookings_rejected} />

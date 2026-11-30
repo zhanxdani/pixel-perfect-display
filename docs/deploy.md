@@ -28,11 +28,26 @@ bun run lint
 
 - **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
 - **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
-- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`, затем smoke-тест — см. «Smoke-тест и откат» ниже). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Версия сборки:** запуск передаёт сборке `VITE_RELEASE` — первые 7 символов коммита (`src/lib/release.ts`); локальная сборка и dev-сервер — `dev`. Ею подписаны записи журнала ошибок, её отдаёт `/api/health` и сверяет smoke-тест.
 - **Вручную:** `bun run build && npx wrangler deploy` с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении.
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
+- **Журнал ошибок:** ошибки браузеров и сервера — в таблице `app_errors` (`docs/errors.md`). Сборка подписана `VITE_RELEASE` — первые 7 знаков коммита, их ставит `deploy.yml`.
+
+### Smoke-тест и откат
+
+Сразу после `wrangler deploy` запуск Deploy проверяет `https://tourricon.com` снаружи, как посетитель: `node scripts/smoke.mjs https://tourricon.com` с `EXPECTED_RELEASE` — версией этого коммита.
+
+- **Что проверяется.** `/`, `/tours`, `/en`, `/ky` и страница первого тура из `/sitemap-tours.xml`: ответ 200, HTML, не страница ошибки (`renderErrorPage` из `src/lib/error-page.ts`, экран «Страница не загрузилась» из `src/routes/__root.tsx`). Заголовки `/`: `content-security-policy` с `frame-ancestors`, `x-content-type-options: nosniff`, на `tourricon.com` ещё `strict-transport-security`. `/api/health`: 200, `db: "ok"`, `release` совпадает с ожидаемым, `cache-control: no-store`. `/api/rates`: ответ JSON; 502 `no rates` (Нацбанк не отвечает) — не провал: это сбой банка, а не сборки.
+- **Две попытки** с паузой 10 секунд: новая версия расходится по дата-центрам за несколько секунд. Решает вторая.
+- **`/api/health`** (`src/routes/api.health.ts`) — `{ release, time, db }`, `db` — вызов `get_site_flags` мимо серверного кэша за 3 секунды; при `db: "fail"` статус 503. Никогда не кэшируется.
+- **Режим обслуживания.** При `MAINTENANCE=on` главная отдаёт 503 со страницей «Обновляем сайт»: проверять нечего, тест пишет «пропущен» и запуск остаётся зелёным. Перед снятием флага сайт проверяют на `*.workers.dev` (можно тем же скриптом).
+- **Откат.** Если smoke-тест не прошёл, следующий шаг выполняет `npx wrangler rollback --name tourricon --message "smoke failed <sha>" --yes`: без id версии wrangler возвращает воркер к версии, выложенной до текущей, то есть до этого запуска. Запуск красный, итог проверок и отката — в его Summary. Тот же токен `CLOUDFLARE_API_TOKEN`, что и для деплоя.
+- **Откатить руками:** в папке проекта с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении — `npx wrangler rollback --name tourricon` (к прошлой версии) или `npx wrangler rollback <id версии> --name tourricon`; список версий — `npx wrangler deployments list --name tourricon`. Или Cloudflare → Workers → `tourricon` → Deployments → Rollback.
+- **Выложить заново** после исправления — push в `main` или GitHub → Actions → Deploy → Run workflow (выкладывает текущий `main`).
+- **Проверить вручную** любой адрес: `node scripts/smoke.mjs <адрес>` (Node 20+, без зависимостей), например `node scripts/smoke.mjs http://127.0.0.1:5188` на поднятом e2e-окружении. `EXPECTED_RELEASE` — ожидаемая версия (без него любая), `SMOKE_ATTEMPTS`, `SMOKE_PAUSE_MS` и `SMOKE_TIMEOUT_MS` — число попыток, пауза между ними и время на один запрос. Код выхода: 0 — прошёл или сайт на обслуживании, 1 — не прошёл, 2 — неверные аргументы. Выключенный сервер: «The site does not answer at …».
 
 ### Старая вкладка после выкладки
 
@@ -52,6 +67,35 @@ bun run lint
 - **С компьютера:** в папке проекта `npx supabase login`, затем `npx supabase functions deploy <имя> --project-ref uetrlqujkjnmpfklrlwm`.
 - Секреты функций (`TELEGRAM_*`, `RESEND_API_KEY` и т. д.) деплой не трогает: они живут в Supabase → Edge Functions → Secrets («Переменные» ниже). `all` выкладывает и функции, которые ещё не включены (например, `whatsapp-auth`): без своих секретов они отвечают `not_configured` и ничего не делают.
 - **Миграции** этот запуск не применяет: их по-прежнему применяют вручную («База» ниже).
+
+### Расписание
+
+Фоновые функции запускает pg_cron. Задание зовёт функцию базы, та при необходимости делает `POST` на функцию через pg_net с заголовком `x-cron-secret`. Адрес и секрет берутся из таблицы настроек.
+
+| Задание pg_cron           | Когда (UTC)     | Функция базы                     | Edge-функция      | Таблица настроек         |
+| ------------------------- | --------------- | -------------------------------- | ----------------- | ------------------------ |
+| `booking-emails-kick`     | каждую минуту   | `booking_emails_kick()`          | `booking-emails`  | `booking_email_settings` |
+| `telegram-notify-kick`    | каждую минуту   | `telegram_notify_kick()`         | `telegram-notify` | `telegram_settings`      |
+| `esim-worker-kick`        | каждую минуту   | `esim_worker_kick()`             | `esim-orders`     | `esim_settings`          |
+| `contest-emails`          | каждую минуту   | `contest_emails_kick()`          | `contest-emails`  | `contest_email_settings` |
+| `contests-advance-stages` | каждые 5 минут  | `contest_advance_stages()`       | —                 | —                        |
+| `telegram-trip-reminders` | 13:00 ежедневно | `telegram_trip_reminders_kick()` | `telegram-notify` | `telegram_settings`      |
+| `trash-daily`             | 04:20 ежедневно | `trash_daily()`                  | `telegram-notify` | `telegram_settings`      |
+
+- Три задания `*-kick` (миграция `20261129180000_cc_worker_schedule.sql`) — страховка: письма о заявках, сообщения в Telegram и заказы eSIM сайт по-прежнему запускает сразу после действия (`kick*` в `src/lib/`), а задание подбирает то, что осталось, когда на сайте никого нет. Запрос уходит, только если в очереди есть работа (функция отвечает `'sent'`); пустая очередь — `'idle'`, нет адреса или pg_net — `'not_configured'`. Поэтому `last_run_at` в настройках меняется, только когда было что делать (и при запусках с сайта).
+- Задания создаются миграцией, если в базе есть `pg_cron` и `pg_net`; повторное применение пересоздаёт их. В тестовых базах расширений нет — миграция пишет notice и пропускает расписание.
+- **Проверить**, что задания есть и работают:
+
+  ```sql
+  select jobname, schedule, active from cron.job order by jobname;
+  select j.jobname, d.status, d.return_message, d.start_time
+  from cron.job_run_details d join cron.job j using (jobid)
+  order by d.start_time desc limit 20;
+  ```
+
+  Что функция вернула — `select public.booking_emails_kick();` (то же для `telegram_notify_kick`, `esim_worker_kick`) в SQL-редакторе; если в очереди есть работа, этот вызов и запустит функцию, как задание. Ответы функций на запросы pg_net — `select status_code, content::text, created from net._http_response order by created desc limit 20;`.
+
+- **Адреса функций** (`function_url`) указывают на текущий проект: `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/<функция>`. В миграциях времён Lovable был засеян адрес старого проекта `kjerylrrcryvcqzlcpac`; `20261129180000_cc_worker_schedule.sql` заменила его в строках, где он был, и заполнила пустой `telegram_settings.function_url`. Адрес, поставленный руками, она не трогает.
 
 ## Проверки перед слиянием
 
@@ -107,6 +151,16 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 
 `supabase/tests/cc_guest_functions_test.sql` держит точный список функций `security definer`, которые может вызвать гость (`anon`), с аргументами (аудит HA-0008). Supabase открывает новую функцию всем. Если миграция забыла `revoke all on function … from public, anon`, тест назовёт функцию. Если гость действительно должен её вызывать, её дописывают в список.
 
+## Обновления зависимостей
+
+Dependabot (`.github/dependabot.yml`) раз в неделю, в понедельник утром по Бишкеку, проверяет пакеты сайта (`bun.lock` в корне), Playwright в `e2e/`, генератор типов в `scripts/gen-types/` и actions в `.github/workflows/`. Все minor- и patch-обновления одного места приходят одним pull request, каждое мажорное — отдельным. Открытых pull request от него не больше пяти на весь репозиторий: два для сайта и по одному для остальных. Следующие он откроет, когда эти сольют или закроют. Версию, вышедшую меньше трёх дней назад, он не предлагает: `bunfig.toml` не ставит пакеты моложе суток.
+
+**Pull request от Dependabot сливают, только когда «Checks» зелёные.** Красный разбирают как любой другой: чинят код в той же ветке или закрывают pull request. Мажорное обновление ещё читают по списку изменений пакета. Если обновился генератор в `scripts/gen-types/` и «SQL tests» показывает разницу в `types.ts`, в ветке запускают `scripts/gen-types.sh` и коммитят новый файл (раздел «Типы базы»).
+
+Не обновляются автоматически пакеты сборки, закреплённые намеренно: `@tanstack/react-router`, `@tanstack/react-start`, `@tanstack/router-plugin` (точные версии), `vite`, `nitro` и `rolldown` (в `overrides`). Они работают только в согласованных версиях, поэтому их поднимают руками, все вместе, и проверяют сборку и e2e. `@tanstack/react-query` закреплён по `^` и обновляется как остальные.
+
+Проверить, что GitHub принял файл: Insights → Dependency graph → Dependabot. Там видна каждая запись и время последней проверки, ошибка файла — тоже там.
+
 ## Режим обслуживания
 
 Переменная воркера `MAINTENANCE=on` закрывает сайт: любой запрос получает 503, заголовок `Retry-After` и страницу «Обновляем сайт» на языке адреса (`src/server.ts`, `renderMaintenancePage`). До приложения и базы запросы не доходят. Поисковики воспринимают 503 как «зайдите позже» и страницы из выдачи не убирают.
@@ -122,19 +176,20 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 
 Попадают в код сайта при сборке, значения не секретные.
 
-| Имя                                                         | Что                                                              |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                           |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                   |
-| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                       |
-| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                     |
-| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)           |
-| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)    |
-| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)     |
-| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com` |
-| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |
-| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)             |
-| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)  |
+| Имя                                                         | Что                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                                    |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                            |
+| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                                |
+| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                              |
+| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)                    |
+| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)             |
+| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)              |
+| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com`          |
+| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                            |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)                      |
+| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)           |
+| `VITE_RELEASE`                                              | сборка в журнале ошибок и `/api/health`; ставит `deploy.yml`, иначе `dev` |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
@@ -148,6 +203,7 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 | `INDEXNOW_KEY`                        | нет         | ключ IndexNow, сайт отдаёт файл `/<ключ>.txt` (`docs/seo.md`)                             |
 | `SERVER_CACHE`                        | нет         | `off` выключает кэш чтений на сервере                                                     |
 | `MAINTENANCE`                         | нет         | `on` закрывает сайт на обслуживание (см. «Режим обслуживания»)                            |
+| `SUPABASE_SERVICE_ROLE_KEY`           | нет         | секрет: без него ошибки сервера не пишутся в журнал (`docs/errors.md`)                    |
 | `CRON_SECRET`, `CRON_SECRET_PREVIOUS` | нет         | секрет для серверных маршрутов по расписанию (`cron-auth.ts`); сейчас таких маршрутов нет |
 
 ### Edge-функции (Supabase → Edge Functions → Secrets)
@@ -175,7 +231,7 @@ PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-
 - Новые миграции кладутся в `supabase/migrations/` с именем `<время>_cc_<что>.sql`. Применённые файлы и `drizzle/migrations/` (копии времён Lovable) не меняются.
 - Порядок всех миграций с нуля — `node e2e/support/migrations.mjs .` (обе папки, без повторов).
 - Бакеты Storage: `avatars`, `organizer-logos`, `tour-media`, `contest-entries`, `site-media`, `shop-media` (файлы открываются по публичной ссылке), `partner-requests` и `shop-documents` (приватные, 10 МБ на файл). Старые бакеты миграциями не создаются. `shop-media` и `shop-documents` создаёт миграция `20261120100100_cc_shop_sellers_storage.sql`, если в базе есть `storage.buckets` (docs/shop.md, «Хранилище»). Политики на файлы — в миграциях.
-- Расширения: `pg_cron`, `pg_net`, `pg_trgm` (в схеме `extensions`).
+- Расширения: `pg_cron`, `pg_net`, `pg_trgm` (в схеме `extensions`). Задания pg_cron и как их проверить — «Функции Supabase», «Расписание».
 
 ## Вход через Google
 

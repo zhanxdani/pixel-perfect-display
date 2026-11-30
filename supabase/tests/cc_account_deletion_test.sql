@@ -200,6 +200,9 @@ insert into public.chat_restrictions (user_id, muted_until) values ('00000000-00
 -- The filter noticed him (docs/chat-safety.md, шаг 3).
 insert into public.chat_filter_hits (user_id, kind, category) values ('00000000-0000-4000-8000-00000000fb02', 'banned', 'drugs');
 insert into public.chat_signals (user_id, kind, categories) values ('00000000-0000-4000-8000-00000000fb02', 'banned', '{drugs}');
+-- An error the site logged for him (docs/errors.md).
+insert into public.app_errors (source, fingerprint, message, user_id)
+values ('client', 'fb02-error', 'TypeError: x', '00000000-0000-4000-8000-00000000fb02');
 select pg_temp.act_as('00000000-0000-4000-8000-00000000fb02');
 select public.delete_own_account();
 select pg_temp.act_as_system();
@@ -222,6 +225,9 @@ select pg_temp.check(
   not exists (select 1 from public.chat_filter_hits where user_id = '00000000-0000-4000-8000-00000000fb02')
     and not exists (select 1 from public.chat_signals where user_id = '00000000-0000-4000-8000-00000000fb02'),
   '2) the filter''s marks and signals about him go with the account');
+select pg_temp.check(
+  not exists (select 1 from public.app_errors where fingerprint = 'fb02-error'),
+  '2) the errors the site logged for him go with the account');
 select pg_temp.check(
   (select r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null
      and r.status = 'done' and r.item_title = 'Спальник' and r.total > 0
@@ -288,7 +294,7 @@ select pg_temp.check(
 do $$
 declare
   _known text[] := array[
-    'admin_audit_log', 'booking_chat_reads', 'booking_messages', 'booking_status_history', 'bookings',
+    'admin_audit_log', 'app_errors', 'booking_chat_reads', 'booking_messages', 'booking_status_history', 'bookings',
     'chat_filter_hits', 'chat_filter_terms', 'chat_reports', 'chat_restrictions', 'chat_signals',
     'contest_comments', 'contest_emails', 'contest_entries', 'contest_news_tokens', 'contest_reports',
     'contest_votes', 'contests', 'departure_waitlist', 'esim_orders', 'friend_chat_reads', 'friend_chats',

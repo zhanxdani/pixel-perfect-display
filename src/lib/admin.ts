@@ -5,6 +5,7 @@ import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
+import { rpc } from "@/lib/rpc";
 import { isAdminProfile } from "@/lib/staff";
 import { untypedSupabase } from "@/lib/tours";
 import { fetchPublicTour, fetchTourPage, kickNotifications, type PublicTour } from "@/lib/booking";
@@ -414,6 +415,10 @@ export const useSetTourEditor = () =>
 
 /* ---------------- Bookings ---------------- */
 
+/** «Без ответа > 24 ч» / «> 48 ч» (docs/booking-emails.md, «Напоминания»). */
+export const UNANSWERED_HOURS = [24, 48] as const;
+export type UnansweredHours = (typeof UNANSWERED_HOURS)[number];
+
 export type BookingFilters = {
   status?: BookingStatus;
   tour?: string;
@@ -421,6 +426,8 @@ export type BookingFilters = {
   to?: string;
   q?: string;
   page?: number;
+  /** Still «new» and older than that many hours, the oldest first. */
+  unanswered?: UnansweredHours;
 };
 
 export function useAdminBookings(filters: BookingFilters) {
@@ -436,11 +443,36 @@ export function useAdminBookings(filters: BookingFilters) {
         ...(filters.from ? { _date_from: filters.from } : {}),
         ...(filters.to ? { _date_to: filters.to } : {}),
         ...(filters.q ? { _search: filters.q } : {}),
+        // Only with the filter: the list works before the migration that adds it.
+        ...(filters.unanswered ? { _unanswered_hours: filters.unanswered } : {}),
         _limit: PAGE_SIZE,
         _offset: ((filters.page ?? 1) - 1) * PAGE_SIZE,
       });
       if (error) throw error;
       return { rows: data ?? [], total: Number(data?.[0]?.total_count ?? 0) };
+    },
+  });
+}
+
+/**
+ * How many requests nobody answered for `hours` hours — the admin's list «Без
+ * ответа» on the overview. null when it cannot be read (before the migration).
+ */
+export function useUnansweredCount(hours: UnansweredHours, enabled = true) {
+  const { uid, key } = useAdminKey();
+  return useQuery({
+    queryKey: [...key, "bookings-unanswered", hours],
+    enabled: !!uid && enabled,
+    queryFn: async (): Promise<number | null> => {
+      try {
+        const rows = await rpc<AdminBooking[]>("admin_list_bookings", {
+          _unanswered_hours: hours,
+          _limit: 1,
+        });
+        return Number(rows?.[0]?.total_count ?? 0);
+      } catch {
+        return null;
+      }
     },
   });
 }

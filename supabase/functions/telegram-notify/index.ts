@@ -1,7 +1,9 @@
 // Edge Function telegram-notify: sends the Telegram outbox (docs/telegram.md).
 // Started by the site right after a booking changed (telegram_notifications_ping
 // lets one run start every 10 s), by telegram-webhook after an action in the
-// chat, or by an outside scheduler with x-cron-secret / the service role key.
+// chat, or by a scheduler with x-cron-secret / the service role key: pg_cron,
+// every minute while a queue has work (telegram_notify_kick,
+// 20261129180000_cc_worker_schedule.sql).
 // Limits: one message per second per chat, at most 25 per second overall.
 // 403 (the person blocked the bot) marks the chat blocked and the message
 // failed; 429 waits retry_after and tries again later.
@@ -68,11 +70,21 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
  * тур» (tour_edited, docs/moderators.md); p_whatsapp_login: «Новый вход
  * через WhatsApp» (docs/whatsapp.md); p_trip_reminders: «Завтра поездка»
  * (docs/kochkor-helper.md); p_seat_free: «Освободилось место» (docs/departures.md);
- * p_trash_warnings: «Удалённый тур скоро сотрётся» (docs/trash.md). A database
+ * p_trash_warnings: «Удалённый тур скоро сотрётся» (docs/trash.md);
+ * p_booking_reminders: «Заявка ждёт ответа» (docs/booking-emails.md). A database
  * without an argument yet (the migration not applied) answers 404 — then the
  * messages it has, as before.
  */
 const CLAIMS: Record<string, unknown>[] = [
+  {
+    p_limit: 20,
+    p_tour_edits: true,
+    p_whatsapp_login: true,
+    p_trip_reminders: true,
+    p_seat_free: true,
+    p_trash_warnings: true,
+    p_booking_reminders: true,
+  },
   {
     p_limit: 20,
     p_tour_edits: true,
