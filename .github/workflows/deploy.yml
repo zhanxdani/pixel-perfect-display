@@ -28,9 +28,8 @@ jobs:
       # a missing mark in cc_migration_marks stops the run here, and the site
       # stays on its previous version (docs/deploy.md, «Сверка миграций»).
       # Without the secret: a warning in the summary, the deploy goes on.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+      # The runner's own Node runs it: no setup-node here, since pinning an
+      # older Node would also be the one `npx wrangler` gets (it needs 22.12+).
       - name: Migrations applied in production
         run: node scripts/migrations-applied.mjs
         env:
