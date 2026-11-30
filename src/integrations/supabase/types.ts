@@ -4077,21 +4077,30 @@ export type Database = {
       }
       site_flags: {
         Row: {
+          audience: string
           is_on: boolean
           key: string
+          langs: string[] | null
+          percent: number | null
           updated_at: string
           updated_by: string | null
         }
         ComputedFields: never
         Insert: {
+          audience?: string
           is_on?: boolean
           key: string
+          langs?: string[] | null
+          percent?: number | null
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          audience?: string
           is_on?: boolean
           key?: string
+          langs?: string[] | null
+          percent?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -7036,6 +7045,7 @@ export type Database = {
           whatsapp: number
         }[]
       }
+      admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_i18n_reference_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7373,6 +7383,15 @@ export type Database = {
       admin_set_site_flag: {
         Args: { p_key: string; p_on: boolean }
         Returns: boolean
+      }
+      admin_set_site_flag_rollout: {
+        Args: {
+          p_audience: string
+          p_key: string
+          p_langs: string[]
+          p_percent: number
+        }
+        Returns: Json
       }
       admin_set_tour_editor: {
         Args: { user_id: string; value: boolean }
