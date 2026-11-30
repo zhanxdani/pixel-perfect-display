@@ -92,3 +92,8 @@
 
 - [ ] After the merge: GitHub → Actions → Deploy, the run of the merge commit — the «Smoke test» step is green and its Summary lists the checks, `/api/health` with the commit's release; `curl -s https://tourricon.com/api/health` → `{"release":"<7 characters of the commit>",…,"db":"ok"}`.
 - [ ] Optional, once: check the rollback on purpose — not on the live site; locally, `node scripts/smoke.mjs` against a build with a broken page fails (docs/deploy.md). The «Roll back» step uses the same `CLOUDFLARE_API_TOKEN` as the deploy (Workers Scripts: Edit is enough); if the first real rollback fails for lack of rights, roll back by hand (docs/deploy.md) and widen the token.
+
+# Nightly WebKit (docs/deploy.md, «WebKit по ночам»)
+
+- [ ] After the merge: GitHub → Actions → «Nightly WebKit» → Run workflow on `main` once; both parts «WebKit (1/2)» and «WebKit (2/2)» should be green. The schedule (03:17 Bishkek) runs only from the default branch, so the first nightly run comes after the merge.
+- [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red nightly run reaches the owner.

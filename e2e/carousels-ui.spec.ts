@@ -314,7 +314,11 @@ test.describe("carousels UI", () => {
     await context.close();
   });
 
-  test("mobile: a swipe moves the carousel, not the card photos", async ({ browser }) => {
+  test("mobile: a swipe moves the carousel, not the card photos", async ({
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "touch swipes go through CDP");
     const context = await browser.newContext({
       viewport: { width: 375, height: 812 },
       isMobile: true,

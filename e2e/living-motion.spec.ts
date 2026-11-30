@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { open, signIn, sql, uploadClip } from "./support/helpers";
+import { chromiumOnly, open, signIn, sql, uploadClip } from "./support/helpers";
 
 // The living home page (docs/living-home.md) on a 1440px desktop and an
 // iPhone 15: the hero's moving rows (desktop) or the strip of categories under
 // it (phones), a category's photo, live changes, the video, «Что происходит
 // на Tourricon», reduced motion and the tab bar.
-// Chromium only: the iPhone profile keeps its size and touch.
+// The iPhone profile keeps its size and touch in either engine; swipes (CDP)
+// and the recorded clip (MediaRecorder) run in Chromium only (README.md «WebKit»).
 
 const photo = readFileSync(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
 
@@ -146,6 +147,7 @@ const strip = (page: Page) => page.getByRole("navigation", { name: TOP, exact: t
 
 /** A sideways swipe to the left over an element (CDP touch events, like a finger). */
 async function swipeLeft(page: Page, target: Locator) {
+  chromiumOnly(page, "touch swipes go through CDP");
   const box = (await target.boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   const x = Math.round(box.x + box.width * 0.8);
@@ -162,6 +164,7 @@ async function swipeLeft(page: Page, target: Locator) {
 
 /** A vertical swipe over an element (CDP touch events, like a finger). */
 async function swipeUp(page: Page, target: Locator) {
+  chromiumOnly(page, "touch swipes go through CDP");
   const box = (await target.boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   const x = Math.round(box.x + box.width / 2);
