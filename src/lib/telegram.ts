@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { rpc } from "@/lib/rpc";
 import { untypedSupabase } from "@/lib/tours";
 import { safeRedirect, useAuth } from "@/lib/auth";
 import { isSiteLang, type SiteLang } from "@/i18n";
@@ -141,6 +142,12 @@ export type TelegramStatus = {
   notify_bookings: boolean;
   /** Friends and group trips (docs/social.md); undefined before that migration. */
   notify_social?: boolean;
+  /**
+   * Alerts of site failures (docs/errors.md, «Оповещения админам»): a boolean
+   * for an active administrator, null for everyone else, undefined before
+   * that migration.
+   */
+  notify_ops?: boolean | null;
   notify_email: boolean;
   telegram_only_login: boolean;
   bot_username: string | null;
@@ -212,6 +219,17 @@ export const useSetTelegramSocialNotifications = () =>
   useTelegramMutation((enabled: boolean) =>
     untypedSupabase.rpc("set_telegram_social_notifications", { enabled }),
   );
+
+/** «Сбои сайта в Telegram» — administrators only (docs/errors.md). */
+export const useSetTelegramOpsNotifications = () =>
+  useTelegramMutation(async (enabled: boolean) => {
+    try {
+      await rpc("set_telegram_ops_notifications", { enabled });
+      return { error: null };
+    } catch (error) {
+      return { error };
+    }
+  });
 
 export const useSetEmailNotifications = () =>
   useTelegramMutation((enabled: boolean) => supabase.rpc("set_email_notifications", { enabled }));

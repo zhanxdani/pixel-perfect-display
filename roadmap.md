@@ -110,3 +110,10 @@
 
 - [ ] After the merge: GitHub → Actions → «Nightly WebKit» → Run workflow on `main` once; both parts «WebKit (1/2)» and «WebKit (2/2)» should be green. The schedule (03:17 Bishkek) runs only from the default branch, so the first nightly run comes after the merge.
 - [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red nightly run reaches the owner.
+
+# Alerts to the administrators in Telegram (docs/errors.md, «Оповещения админам»)
+
+- [ ] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
+- [ ] `telegram-notify` deploys itself on merge and renders `ops_alert`; until then the alerts wait in the queue (an older function does not claim the kind).
+- [ ] Each administrator: link Telegram and connect the bot (profile → «Telegram»); «Сбои сайта в Telegram» is on by default.
+- [ ] Check once: `select public.ops_check();` answers `{"items": [], "sent": 0}` on a healthy site. Optional end-to-end: `insert into public.esim_emails (dedupe_key, kind, to_email, created_at) values ('ops-check-test', 'admin_errors', 'nobody@tourricon.com', now() - interval '20 minutes');` then within 5 minutes Telegram brings «Очередь «Письма eSIM» стоит» — delete that row at once (`delete from public.esim_emails where dedupe_key = 'ops-check-test';`, before the eSIM worker sends it), and within 5 more minutes «✅ Tourricon: восстановлено». `select * from ops_alert_state;` shows the rule.

@@ -15,6 +15,7 @@ import {
   useSetTelegramNotifications,
   useUnlinkTelegram,
   useSetTelegramSocialNotifications,
+  useSetTelegramOpsNotifications,
 } from "@/lib/telegram";
 
 /** «Telegram» on the profile page: the link, the bot, both channels, a test message (docs/telegram.md). */
@@ -28,6 +29,7 @@ export function TelegramSection({ social = false }: { social?: boolean } = {}) {
   const setTelegram = useSetTelegramNotifications();
   const setEmail = useSetEmailNotifications();
   const setSocial = useSetTelegramSocialNotifications();
+  const setOps = useSetTelegramOpsNotifications();
   const sendTest = useSendTelegramTest();
   const [error, setError] = useState<string | null>(null);
   const connected = telegramConnected(s);
@@ -83,6 +85,27 @@ export function TelegramSection({ social = false }: { social?: boolean } = {}) {
                   }}
                 />
               </label>
+            </div>
+          ) : null}
+          {/* Administrators only: alerts of site failures (docs/errors.md, «Оповещения админам»). */}
+          {typeof s.notify_ops === "boolean" ? (
+            <div
+              className="flex flex-col gap-2 border-t border-border pt-4"
+              data-testid="telegram-ops"
+            >
+              <h3 className="text-[15px] font-semibold text-foreground">{t.opsHeading}</h3>
+              <label className="flex items-center justify-between gap-4 text-[15px] text-foreground">
+                {t.notifyOps}
+                <Switch
+                  checked={s.notify_ops}
+                  disabled={!connected || setOps.isPending}
+                  onCheckedChange={(v) => {
+                    setError(null);
+                    setOps.mutate(v, { onError: fail });
+                  }}
+                />
+              </label>
+              <p className="text-[14px] text-muted-foreground">{t.opsHint}</p>
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
