@@ -77,6 +77,6 @@
 
 # Staged rollout of features (docs/flags.md)
 
-- [ ] Apply `supabase/migrations/20261129220000_cc_flag_rollout.sql` verbatim (site_flags: audience, percent, langs; six new flags, all off; `get_site_flags()` adds them as objects; `admin_set_site_flag_rollout`; the log trigger logs rollout changes). Until it is applied the site works as before: every new flag is off and the panel's rollout rows show «Выключена» (saving there fails).
+- [x] Applied `supabase/migrations/20261129220000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).
