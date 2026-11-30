@@ -117,3 +117,9 @@
 - [ ] `telegram-notify` deploys itself on merge and renders `ops_alert`; until then the alerts wait in the queue (an older function does not claim the kind).
 - [ ] Each administrator: link Telegram and connect the bot (profile → «Telegram»); «Сбои сайта в Telegram» is on by default.
 - [ ] Check once: `select public.ops_check();` answers `{"items": [], "sent": 0}` on a healthy site. Optional end-to-end: `insert into public.esim_emails (dedupe_key, kind, to_email, created_at) values ('ops-check-test', 'admin_errors', 'nobody@tourricon.com', now() - interval '20 minutes');` then within 5 minutes Telegram brings «Очередь «Письма eSIM» стоит» — delete that row at once (`delete from public.esim_emails where dedupe_key = 'ops-check-test';`, before the eSIM worker sends it), and within 5 more minutes «✅ Tourricon: восстановлено». `select * from ops_alert_state;` shows the rule.
+
+# Staged rollout of features (docs/flags.md)
+
+- [x] Applied `supabase/migrations/20261129221000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026; then still named `20261129200000_…`/`20261129220000_…`, renamed since for a unique timestamp before the migration marks — same text, no mark needed). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
+- [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
+- [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).
