@@ -1454,6 +1454,10 @@ export const ky: Dict = {
         notifyTelegram: "Telegramга",
         notifySocial: "Достор жана сапарлар Telegramга",
         socialHeading: "Достор жана сапарлар",
+        opsHeading: "Администраторго",
+        notifyOps: "Сайттагы бузулуулар Telegramга",
+        opsHint:
+          "Кезек токтоду, жөнөтүлбөй калды, воркер үнсүз, eSIM тыныгууда, каталар көбөйдү — жана «Калыбына келди».",
         notifyEmail: "Emailге",
         sendTest: "Сыноо билдирүүсүн жөнөтүү",
         testSent: "Жөнөтүлдү. Telegramды текшериңиз.",
