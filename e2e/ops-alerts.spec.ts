@@ -76,8 +76,8 @@ test("a stuck queue: one alert to the administrator, then «Восстановл
   expect(alerts).toHaveLength(1);
   expect(alerts[0]!.text).toContain("Очередь «Письма eSIM» стоит: ждут 1, самое старое — 20 мин");
   expect(buttonOf(alerts[0]!)).toEqual({
-    text: "Открыть админку",
-    url: expect.stringMatching(/\/admin$/) as string,
+    text: "Открыть пульт",
+    url: expect.stringMatching(/\/admin\/health$/) as string,
   });
   // Not a moderator, not a traveller.
   expect(await sentTo(MOD.chat)).toHaveLength(0);

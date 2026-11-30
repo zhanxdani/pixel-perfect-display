@@ -7036,6 +7036,7 @@ export type Database = {
           whatsapp: number
         }[]
       }
+      admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_i18n_reference_check: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -40,6 +40,7 @@ bun run lint
 - **Android app (Google Play):** [docs/android-app.md](docs/android-app.md).
 - **Browser tests on a local copy of the database:** [e2e/README.md](e2e/README.md).
 - **The site's error log (browser and server errors in the project's own database):** [docs/errors.md](docs/errors.md).
+- **The «System health» dashboard (`/admin/health`: queues, workers, pg_cron, errors, alerts):** [docs/health.md](docs/health.md).
 - **Rules for changes:** [AGENTS.md](AGENTS.md).
 
 Every push to `main` is built and deployed to tourricon.com.

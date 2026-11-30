@@ -57,6 +57,7 @@ import { Route as AdminChatRouteImport } from './routes/admin.chat'
 import { Route as AdminEsimRouteImport } from './routes/admin.esim'
 import { Route as AdminFeaturedRouteImport } from './routes/admin.featured'
 import { Route as AdminFunnelRouteImport } from './routes/admin.funnel'
+import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
@@ -445,6 +446,11 @@ const AdminFeaturedRoute = AdminFeaturedRouteImport.update({
 const AdminFunnelRoute = AdminFunnelRouteImport.update({
   id: '/funnel',
   path: '/funnel',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHealthRoute = AdminHealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminHeroRoute = AdminHeroRouteImport.update({
@@ -1250,6 +1256,7 @@ export interface FileRoutesByFullPath {
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
   '/admin/funnel': typeof AdminFunnelRoute
+  '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1446,6 +1453,7 @@ export interface FileRoutesByTo {
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
   '/admin/funnel': typeof AdminFunnelRoute
+  '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1642,6 +1650,7 @@ export interface FileRoutesById {
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
   '/admin/funnel': typeof AdminFunnelRoute
+  '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1843,6 +1852,7 @@ export interface FileRouteTypes {
     | '/admin/esim'
     | '/admin/featured'
     | '/admin/funnel'
+    | '/admin/health'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -2039,6 +2049,7 @@ export interface FileRouteTypes {
     | '/admin/esim'
     | '/admin/featured'
     | '/admin/funnel'
+    | '/admin/health'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -2234,6 +2245,7 @@ export interface FileRouteTypes {
     | '/admin/esim'
     | '/admin/featured'
     | '/admin/funnel'
+    | '/admin/health'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -2844,6 +2856,13 @@ declare module '@tanstack/react-router' {
       path: '/funnel'
       fullPath: '/admin/funnel'
       preLoaderRoute: typeof AdminFunnelRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/health': {
+      id: '/admin/health'
+      path: '/health'
+      fullPath: '/admin/health'
+      preLoaderRoute: typeof AdminHealthRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/hero': {
@@ -3932,6 +3951,7 @@ interface AdminRouteChildren {
   AdminEsimRoute: typeof AdminEsimRoute
   AdminFeaturedRoute: typeof AdminFeaturedRoute
   AdminFunnelRoute: typeof AdminFunnelRoute
+  AdminHealthRoute: typeof AdminHealthRoute
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHomeRoute: typeof AdminHomeRoute
   AdminLogRoute: typeof AdminLogRoute
@@ -3965,6 +3985,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminEsimRoute: AdminEsimRoute,
   AdminFeaturedRoute: AdminFeaturedRoute,
   AdminFunnelRoute: AdminFunnelRoute,
+  AdminHealthRoute: AdminHealthRoute,
   AdminHeroRoute: AdminHeroRoute,
   AdminHomeRoute: AdminHomeRoute,
   AdminLogRoute: AdminLogRoute,

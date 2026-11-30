@@ -421,8 +421,8 @@ const OPS_PAUSE: Record<string, string> = {
   not_set_up: "TransitPay ответил 404: аккаунт не настроен",
   not_configured: "нет секрета TRANSITPAY_API_KEY или ESIM_DATA_KEY",
 };
-/** Where the message's button leads. A1 («Здоровье системы») makes it /admin/health. */
-export const OPS_ADMIN_PATH = "/admin";
+/** Where the message's button leads: the «Здоровье системы» dashboard (docs/health.md). */
+export const OPS_ADMIN_PATH = "/admin/health";
 
 const minutesText = (m: number | null | undefined) => {
   if (m == null || !Number.isFinite(m)) return "—";
@@ -495,7 +495,7 @@ export function renderOpsAlert(job: ChatJob): { text: string; reply_markup: Inli
   return {
     text: lines.join("\n"),
     reply_markup: {
-      inline_keyboard: [[appButton("Открыть админку", `${base(job.site_url)}${OPS_ADMIN_PATH}`)]],
+      inline_keyboard: [[appButton("Открыть пульт", `${base(job.site_url)}${OPS_ADMIN_PATH}`)]],
     },
   };
 }
