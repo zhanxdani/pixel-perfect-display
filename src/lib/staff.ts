@@ -34,6 +34,7 @@ export type AdminSection = {
     | "tours"
     | "bookings"
     | "funnel"
+    | "health"
     | "reviews"
     | "references"
     | "featured"
@@ -58,6 +59,8 @@ export type AdminSection = {
 /** The panel's sections in nav order with who may open them. */
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin", key: "overview", access: "moderator", exact: true },
+  // Queues, workers, pg_cron, the error log, the alerts (docs/health.md).
+  { to: "/admin/health", key: "health", access: "admin", exact: false },
   { to: "/admin/moderation", key: "moderation", access: "moderator", exact: false },
   { to: "/admin/users", key: "users", access: "moderator", exact: false },
   // Chats with the team (docs/team-chat.md), reports about chats, the filter's signals, its word list (docs/chat-safety.md).

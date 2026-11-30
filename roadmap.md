@@ -25,7 +25,7 @@
 
 - [x] Apply `supabase/migrations/20261101160000_cc_booking_emails.sql` verbatim as 0026; copy verified byte-identical. Generated types include `booking_emails_ping`; outbox empty, settings and trigger verified. No website code changes.
 - [x] Deploy the existing function `booking-emails` without source changes; `RESEND_API_KEY` and `EMAIL_FROM` confirmed configured. Authenticated cron invocation remains unverified: no secret-safe database-to-request handoff is available.
-- [ ] Check with a test tour: a request → the organizer's email; accept it → the tourist's email with the contacts. `select kind, to_email, status, last_error from public.booking_emails order by created_at desc`.
+- [ ] Check with a test tour: a request → the organizer's email; accept it → the tourist's email with the contacts. The queue: `/admin/health` → card «Письма о заявках» (docs/health.md).
 - [ ] Analytics: create a PostHog project (EU), set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` if not `https://eu.i.posthog.com`) in the repository `.env` (docs/deploy.md, «Переменные»), push to `main` (autodeploy, docs/deploy.md, «Сборка и деплой»); events from `src/lib/analytics.ts` and page views start arriving. Add a line about analytics to the privacy policy.
 
 # Telegram (docs/telegram.md)
@@ -35,7 +35,7 @@
 - [x] Apply `supabase/migrations/20261101180000_cc_telegram.sql` verbatim as `0027_cc_telegram.sql`; copy verified byte-identical and types regenerated. Settings: bot_username null, site_url https://tourricon.app; telegram_accounts count 0.
 - [x] Deploy `telegram-auth`, `telegram-webhook`, `telegram-notify` unchanged; deployment tool confirmed all three succeeded. No setup invocation or sign-in flow test requested.
 - [ ] Once: `/admin` → «Telegram-бот» → «Настроить бота» (or `curl -X POST …/functions/v1/telegram-webhook/setup -H "Authorization: Bearer <service role key>"`) → `{"bot":…,"webhook":true,"commands":true}`.
-- [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `select kind, status, last_error from public.telegram_notifications order by created_at desc limit 20`.
+- [ ] Check on tourricon.app: sign in with Telegram → the completion screen → the cabinet; «Подключить бота» → Start; a booking → the organizer's message with buttons → «Подтвердить» → the tourist's message. Queue: `/admin/health` → card «Telegram: заявки» (docs/health.md).
 
 # About page (docs/about.md)
 
@@ -71,16 +71,22 @@
 # Background workers on a schedule (docs/deploy.md, «Функции Supabase», «Расписание»)
 
 - [ ] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
-- [ ] Check the jobs: `select jobname, schedule, active from cron.job order by jobname;` lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily`.
+- [ ] Check the jobs: `/admin/health` → «Задания pg_cron» lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily` (docs/health.md).
 - [ ] Check the addresses: `select 'contest' t, function_url from contest_email_settings union all select 'esim', function_url from esim_settings union all select 'booking', function_url from booking_email_settings union all select 'telegram', function_url from telegram_settings;` — every one starts with `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/`.
-- [ ] After a few minutes: `select j.jobname, d.status, d.return_message, d.start_time from cron.job_run_details d join cron.job j using (jobid) order by d.start_time desc limit 20;` — the new jobs `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
-- [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `select status from public.booking_emails order by created_at desc limit 1` is `sent` and `booking_email_settings.last_run_at` moved.
+- [ ] After a few minutes: `/admin/health` → «Задания pg_cron» — the new jobs' last run is `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
+- [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `/admin/health` → card «Письма о заявках» shows nothing waiting and «Воркер запускался: только что».
 - [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
 
 # Business funnel /admin/funnel (docs/funnel.md)
 
 - [ ] Apply `supabase/migrations/20261129200000_cc_admin_funnel.sql` verbatim (one function `admin_funnel`, reads only); merge to `main` (autodeploy, docs/deploy.md). Until it is applied the «Воронка» page shows «Не удалось загрузить данные.»; the rest of the admin panel works.
 - [ ] Check as an admin: `/admin/funnel` → 12 weeks → the numbers are there; `select * from admin_funnel(current_date - 27, current_date, 'total')` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
+
+# System health dashboard /admin/health (docs/health.md)
+
+- [ ] Apply `supabase/migrations/20261130120000_cc_admin_health.sql` verbatim (one function `admin_health`, reads only, and seven partial indexes on failed outbox rows); it ends with its mark `20261130120000_cc_admin_health`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). Until it is applied the page says «Пульт ещё не подключён к базе»; the rest of the admin panel works.
+- [ ] Check as an admin: `/admin/health` — the cards of the seven queues and four workers are coloured, «Задания pg_cron» lists the jobs (production has pg_cron), «Версия сайта» shows the same commit for the tab and the server. `select public.admin_health()` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
+- [ ] «Оповещения» shows «Нет данных» until R3 (`ops_alert_state`) is merged and applied; R3's messages should link to `/admin/health`.
 
 # Error log (docs/errors.md)
 
