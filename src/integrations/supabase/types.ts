@@ -820,6 +820,22 @@ export type Database = {
         }
         Relationships: []
       }
+      cc_migration_marks: {
+        Row: {
+          applied_at: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          name: string
+        }
+        Update: {
+          applied_at?: string
+          name?: string
+        }
+        Relationships: []
+      }
       chat_filter_hits: {
         Row: {
           category: string | null
@@ -7414,6 +7430,10 @@ export type Database = {
           _lang: string
         }
         Returns: Json
+      }
+      cc_migration_marks: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       change_booking_status: {
         Args: { booking_id: string; new_status: string; reason?: string }
