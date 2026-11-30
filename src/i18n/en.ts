@@ -1446,6 +1446,10 @@ export const en: Dict = {
         notifyTelegram: "In Telegram",
         notifySocial: "Friends and trips in Telegram",
         socialHeading: "Friends and trips",
+        opsHeading: "For administrators",
+        notifyOps: "Site failures in Telegram",
+        opsHint:
+          "A stuck queue, failures, a silent worker, the eSIM pause, a spike of errors — and “Recovered”.",
         notifyEmail: "By email",
         sendTest: "Send a test message",
         testSent: "Sent. Check Telegram.",

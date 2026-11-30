@@ -8,8 +8,8 @@
 
 begin;
 
-\ir ../migrations/20261128160000_cc_team_chat.sql
-\ir ../migrations/20261128160000_cc_team_chat.sql
+-- The migration is not applied again here: 20261130120000_cc_ops_alerts.sql
+-- widened the chat queue's kinds after it (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin

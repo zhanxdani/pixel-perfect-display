@@ -501,6 +501,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -518,6 +519,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -534,6 +536,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -1223,6 +1226,7 @@ export type Database = {
           created_at: string
           dedupe_key: string
           entry_id: string | null
+          failed_at: string | null
           id: string
           kind: string
           last_error: string | null
@@ -1239,6 +1243,7 @@ export type Database = {
           created_at?: string
           dedupe_key: string
           entry_id?: string | null
+          failed_at?: string | null
           id?: string
           kind: string
           last_error?: string | null
@@ -1254,6 +1259,7 @@ export type Database = {
           created_at?: string
           dedupe_key?: string
           entry_id?: string | null
+          failed_at?: string | null
           id?: string
           kind?: string
           last_error?: string | null
@@ -1809,6 +1815,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -1826,6 +1833,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -1842,6 +1850,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -2651,6 +2660,37 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      ops_alert_state: {
+        Row: {
+          active: boolean
+          announced: boolean
+          last_sent_at: string | null
+          last_value: Json | null
+          rule: string
+          since: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          announced?: boolean
+          last_sent_at?: string | null
+          last_value?: Json | null
+          rule: string
+          since?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          announced?: boolean
+          last_sent_at?: string | null
+          last_value?: Json | null
+          rule?: string
+          since?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       organizer_profiles: {
         Row: {
@@ -4421,6 +4461,7 @@ export type Database = {
           last_name: string | null
           linked_at: string
           notify_bookings: boolean
+          notify_ops: boolean
           notify_social: boolean
           phone: string | null
           photo_url: string | null
@@ -4438,6 +4479,7 @@ export type Database = {
           last_name?: string | null
           linked_at?: string
           notify_bookings?: boolean
+          notify_ops?: boolean
           notify_social?: boolean
           phone?: string | null
           photo_url?: string | null
@@ -4454,6 +4496,7 @@ export type Database = {
           last_name?: string | null
           linked_at?: string
           notify_bookings?: boolean
+          notify_ops?: boolean
           notify_social?: boolean
           phone?: string | null
           photo_url?: string | null
@@ -4522,6 +4565,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -4540,6 +4584,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -4557,6 +4602,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -4622,6 +4668,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -4640,6 +4687,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -4657,6 +4705,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -4758,6 +4807,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -4776,6 +4826,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -4793,6 +4844,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -4828,6 +4880,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           lang: string
@@ -4845,6 +4898,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           lang?: string
@@ -4861,6 +4915,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -6433,6 +6488,25 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      _ops_alert_send: { Args: { _items: Json }; Returns: number }
+      _ops_item: {
+        Args: {
+          _firing: boolean
+          _repeat?: boolean
+          _rule: string
+          _value: Json
+        }
+        Returns: Json
+      }
+      _ops_rule: {
+        Args: {
+          _firing: boolean
+          _repeat?: boolean
+          _rule: string
+          _value: Json
+        }
+        Returns: string
       }
       _organizer_mark: { Args: { _uid: string }; Returns: Json }
       _organizer_response_stats: {
@@ -8089,6 +8163,7 @@ export type Database = {
       my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
       my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
+      ops_check: { Args: Record<PropertyKey, never>; Returns: Json }
       organizer_add_departures: {
         Args: { p_dates: string[]; p_seats: number; p_tour_id: string }
         Returns: number
@@ -8342,6 +8417,10 @@ export type Database = {
       }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_telegram_notifications: {
+        Args: { enabled: boolean }
+        Returns: undefined
+      }
+      set_telegram_ops_notifications: {
         Args: { enabled: boolean }
         Returns: undefined
       }

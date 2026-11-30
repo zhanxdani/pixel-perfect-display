@@ -584,6 +584,10 @@ export const ru = {
         notifyTelegram: "В Telegram",
         notifySocial: "Друзья и поездки в Telegram",
         socialHeading: "Друзья и поездки",
+        opsHeading: "Администратору",
+        notifyOps: "Сбои сайта в Telegram",
+        opsHint:
+          "Очередь стоит, отказы, воркер молчит, eSIM на паузе, всплеск ошибок — и «Восстановлено».",
         notifyEmail: "На email",
         sendTest: "Отправить тестовое сообщение",
         testSent: "Отправили. Проверьте Telegram.",
