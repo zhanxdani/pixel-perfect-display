@@ -370,8 +370,10 @@ from (values
 -- after grants_actual): the API reaches it only through its functions.
 --   app_errors — 20261129210000_cc_app_errors.sql: written by
 --     report_client_error / report_server_error, read in the SQL editor only.
+--   ops_alert_state — 20261130120000_cc_ops_alerts.sql: kept by ops_check()
+--     (the service role) only.
 create temp table grants_none (tbl text);
-insert into grants_none values ('app_errors');
+insert into grants_none values ('app_errors'), ('ops_alert_state');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
