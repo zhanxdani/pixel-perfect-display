@@ -19,7 +19,7 @@
 # Launch hardening
 
 - [x] Apply `supabase/migrations/20261101140000_cc_launch_hardening.sql` verbatim as 0025; copy verified byte-identical. Storage insert policies verified; generated types refreshed. No website code changes.
-- [ ] After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`; a preview address (`*.workers.dev`) shows `frame-ancestors 'self' https://web.telegram.org`.
+- [x] ~~After the deploy: `curl -sI https://tourricon.app/tours` shows `content-security-policy: frame-ancestors …`~~ — now checked after every deploy by the smoke test (`scripts/smoke.mjs`: `frame-ancestors`, `nosniff`, HSTS on `/` of tourricon.com; docs/deploy.md, «Smoke-тест и откат»). The rule itself has changed since: `frame-ancestors https://web.telegram.org` on the site, `'none'` and `DENY` only on `/admin` (docs/seo.md).
 
 # Booking emails and analytics
 
@@ -94,3 +94,8 @@
 - [ ] Redeploy `telegram-notify` and `booking-emails` (both render `booking_reminder` now). Either order is safe: the new functions fall back to the old claim on a database without the migration, and an older function never takes the reminders, which wait in the queues.
 - [ ] Apply after `20261129180000_cc_worker_schedule.sql` (R1): its every-minute jobs `telegram-notify-kick` and `booking-emails-kick` send the queued reminders.
 - [ ] Check after an hour: `select rule, count(*) from public.booking_nudge_log group by 1`; `select kind, status, last_error from public.telegram_notifications where kind = 'booking_reminder' order by created_at desc limit 20`.
+
+# Smoke test and rollback after a deploy (docs/deploy.md, «Smoke-тест и откат»)
+
+- [ ] After the merge: GitHub → Actions → Deploy, the run of the merge commit — the «Smoke test» step is green and its Summary lists the checks, `/api/health` with the commit's release; `curl -s https://tourricon.com/api/health` → `{"release":"<7 characters of the commit>",…,"db":"ok"}`.
+- [ ] Optional, once: check the rollback on purpose — not on the live site; locally, `node scripts/smoke.mjs` against a build with a broken page fails (docs/deploy.md). The «Roll back» step uses the same `CLOUDFLARE_API_TOKEN` as the deploy (Workers Scripts: Edit is enough); if the first real rollback fails for lack of rights, roll back by hand (docs/deploy.md) and widen the token.
