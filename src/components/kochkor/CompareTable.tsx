@@ -126,7 +126,8 @@ export function CompareTable({
       <table className="w-full table-fixed border-collapse text-left text-[13px]">
         <thead>
           <tr>
-            <th className="w-[84px] p-2" />
+            {/* The empty corner is a plain cell: an empty <th> here is announced as a column header. */}
+            <td className="w-[84px] p-2" />
             {tours.map((x) => {
               const href = localePath(lang, `/tours/${x.slug}`);
               return (
