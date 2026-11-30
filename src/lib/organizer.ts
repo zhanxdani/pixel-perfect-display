@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
+import { rpc } from "@/lib/rpc";
 import type { SiteLang } from "@/i18n";
 import { toTourCardRow, untypedSupabase } from "@/lib/tours";
 import type { OrganizerPage } from "@/types/i18n";
@@ -50,6 +51,7 @@ export const LOGO_BUCKET = "organizer-logos";
 const keys = {
   profile: (uid: string | null) => ["organizer", uid, "profile"] as const,
   stats: (uid: string | null) => ["organizer", uid, "stats"] as const,
+  response: (uid: string | null) => ["organizer", uid, "response"] as const,
   tours: (uid: string | null) => ["organizer", uid, "tours"] as const,
   reviews: (uid: string | null, limit: number) => ["organizer", uid, "reviews", limit] as const,
   all: (uid: string | null) => ["organizer", uid] as const,
@@ -105,6 +107,33 @@ export function useOrganizerStats(enabled = true) {
       const { data, error } = await supabase.rpc("organizer_dashboard_stats");
       if (error) throw error;
       return data?.[0] ?? null;
+    },
+  });
+}
+
+/** organizer_response_stats(): the time to answer requests over 30 days (docs/booking-emails.md, «Время ответа»). */
+export type OrganizerResponseStats = {
+  requests: number;
+  answered: number;
+  avg_minutes: number | null;
+  median_minutes: number | null;
+  waiting_over_day: number;
+};
+
+/** The signed-in organizer's time to answer; null when it cannot be read (before the migration). */
+export function useOrganizerResponseStats(enabled = true) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: keys.response(uid),
+    enabled: !!uid && enabled,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<OrganizerResponseStats | null> => {
+      try {
+        return await rpc<OrganizerResponseStats>("organizer_response_stats");
+      } catch {
+        return null;
+      }
     },
   });
 }

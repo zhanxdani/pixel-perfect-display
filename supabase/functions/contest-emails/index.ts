@@ -159,6 +159,10 @@ deno.serve(async (req) => {
   const allowed =
     (!!SERVICE_KEY && bearer === SERVICE_KEY) || (!!secret && secret === (await cronSecret()));
   if (!allowed) return json(401, { error: "unauthorized" });
+  // The time of the last run (contest_email_settings.last_run_at), as the
+  // other workers keep it. Before 20261129180000_cc_worker_schedule.sql is
+  // applied the function is missing: the run goes on without the mark.
+  await rpc("contest_emails_mark_run", {}).catch(() => null);
   if (!RESEND_API_KEY) return json(500, { error: "RESEND_API_KEY is not set" });
 
   try {

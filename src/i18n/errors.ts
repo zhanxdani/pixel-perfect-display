@@ -248,6 +248,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   esim_too_many_unpaid: "You already have three unpaid orders — pay for or cancel one of them.",
   esim_order_not_cancellable: "This order can no longer be cancelled. Refresh the page.",
   esim_order_not_found: "Order not found.",
+  funnel_invalid_group: "Unknown grouping.",
+  funnel_invalid_period: "Check the dates of the period.",
   // Friends and group trips (docs/social.md).
   not_found: "Not found.",
   username_required: "Choose a username first.",
@@ -432,6 +434,8 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   esim_too_many_unpaid: "Сизде үч төлөнбөгөн буйрутма бар — бирөөнү төлөңүз же жокко чыгарыңыз.",
   esim_order_not_cancellable: "Бул буйрутманы жокко чыгарууга болбойт. Баракты жаңыртыңыз.",
   esim_order_not_found: "Буйрутма табылган жок.",
+  funnel_invalid_group: "Белгисиз топтоо.",
+  funnel_invalid_period: "Мезгилдин даталарын текшериңиз.",
   // Friends and group trips (docs/social.md).
   not_found: "Табылган жок.",
   username_required: "Адегенде никнейм тандаңыз.",

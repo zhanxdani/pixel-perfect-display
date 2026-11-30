@@ -1446,6 +1446,10 @@ export const en: Dict = {
         notifyTelegram: "In Telegram",
         notifySocial: "Friends and trips in Telegram",
         socialHeading: "Friends and trips",
+        opsHeading: "For administrators",
+        notifyOps: "Site failures in Telegram",
+        opsHint:
+          "A stuck queue, failures, a silent worker, the eSIM pause, a spike of errors — and “Recovered”.",
         notifyEmail: "By email",
         sendTest: "Send a test message",
         testSent: "Sent. Check Telegram.",
@@ -3291,6 +3295,7 @@ export const en: Dict = {
       "your conversations with friends in “Messages” — whole, with their answers;",
       "your chat with the Tourricon team in “Messages” — whole, with the team's answers;",
       "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
+      "the records of the site's errors that happened to you while signed in;",
       "the documents attached to the “Become a seller” form: the files are deleted within a day;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],

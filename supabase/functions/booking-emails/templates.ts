@@ -2,11 +2,14 @@
 // from booking_emails_claim() (docs/booking-emails.md). The tourist's emails
 // are in the booking's language and link to «Мои поездки»; the organizer's
 // are in the organizer's language and link to the cabinet (Russian only).
+// booking_reminder (docs/booking-emails.md, «Напоминания»): 12 and 36 hours
+// after a request nobody answered, the facts of «Новая заявка» again.
 
 export type Lang = "ru" | "en" | "ky";
 
 export type BookingEmailKind =
   | "booking_new"
+  | "booking_reminder"
   | "booking_accepted"
   | "booking_rejected"
   | "booking_cancelled_by_tourist"
@@ -36,6 +39,9 @@ export type BookingEmailJob = {
     whatsapp?: string | null;
     telegram?: string | null;
     reason?: string | null;
+    /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
+    step?: number;
+    hours?: number;
     /** A booking of a group trip (docs/social.md): first names, no contacts. */
     group?: {
       people?: number;
@@ -95,10 +101,18 @@ const T = {
     language: "Язык туриста",
     group: "Группа друзей",
     groupWithout: (n: number) => `+${n} без аккаунта`,
+    waiting: "Ждёт ответа",
+    hours: (n: number) => `${n} ч`,
     booking_new: {
       subject: (tour: string) => `Новая заявка: ${tour}`,
       lead: (name: string, tour: string) => `${name} хочет поехать с вами: «${tour}».`,
       hint: "Ответьте в кабинете: подтвердите заявку или отклоните её. После подтверждения турист увидит ваши контакты.",
+      button: "Открыть заявки",
+    },
+    booking_reminder: {
+      subject: (tour: string) => `Заявка ждёт ответа: ${tour}`,
+      lead: (name: string, tour: string) => `${name} ждёт ответа на заявку «${tour}».`,
+      hint: "Подтвердите заявку или отклоните её в кабинете: без ответа турист уходит к другим организаторам.",
       button: "Открыть заявки",
     },
     booking_accepted: {
@@ -144,10 +158,18 @@ const T = {
     language: "Traveller's language",
     group: "Group of friends",
     groupWithout: (n: number) => `+${n} without an account`,
+    waiting: "Waiting",
+    hours: (n: number) => `${n} h`,
     booking_new: {
       subject: (tour: string) => `New request: ${tour}`,
       lead: (name: string, tour: string) => `${name} wants to go with you: “${tour}”.`,
       hint: "Answer in your cabinet: accept the request or decline it. Once accepted, the traveller sees your contacts.",
+      button: "Open requests",
+    },
+    booking_reminder: {
+      subject: (tour: string) => `A request is waiting for your answer: ${tour}`,
+      lead: (name: string, tour: string) => `${name} is waiting for your answer about “${tour}”.`,
+      hint: "Accept or decline the request in your cabinet: without an answer the traveller goes to other operators.",
       button: "Open requests",
     },
     booking_accepted: {
@@ -193,10 +215,18 @@ const T = {
     language: "Туристтин тили",
     group: "Достор тобу",
     groupWithout: (n: number) => `+${n} аккаунтсуз`,
+    waiting: "Жооп күтүүдө",
+    hours: (n: number) => `${n} саат`,
     booking_new: {
       subject: (tour: string) => `Жаңы өтүнмө: ${tour}`,
       lead: (name: string, tour: string) => `${name} сиз менен барууну каалайт: «${tour}».`,
       hint: "Кабинетте жооп бериңиз: өтүнмөнү ырастаңыз же четке кагыңыз. Ырастагандан кийин турист байланыштарыңызды көрөт.",
+      button: "Өтүнмөлөрдү ачуу",
+    },
+    booking_reminder: {
+      subject: (tour: string) => `Өтүнмө жооп күтүп жатат: ${tour}`,
+      lead: (name: string, tour: string) => `${name} «${tour}» боюнча өтүнмөгө жооп күтүп жатат.`,
+      hint: "Кабинетте өтүнмөнү ырастаңыз же четке кагыңыз: жооп болбосо турист башка уюштуруучуларга кетет.",
       button: "Өтүнмөлөрдү ачуу",
     },
     booking_accepted: {
@@ -316,9 +346,11 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
   let url: string;
 
   switch (job.kind) {
-    case "booking_new": {
+    case "booking_new":
+    case "booking_reminder": {
       lead = k.lead(tourist, tour);
       url = urls.organizerBookings(job.site_url);
+      if (job.kind === "booking_reminder" && d.hours) facts.unshift([t.waiting, t.hours(d.hours)]);
       if (d.comment) facts.push([t.comment, d.comment]);
       const contacts = [d.tourist_phone, d.tourist_email].filter(Boolean).join(", ");
       if (contacts) facts.push([t.tourist_contacts, contacts]);

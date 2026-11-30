@@ -56,6 +56,7 @@ import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
 import { Route as AdminChatRouteImport } from './routes/admin.chat'
 import { Route as AdminEsimRouteImport } from './routes/admin.esim'
 import { Route as AdminFeaturedRouteImport } from './routes/admin.featured'
+import { Route as AdminFunnelRouteImport } from './routes/admin.funnel'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
@@ -63,12 +64,14 @@ import { Route as AdminPartnerRequestsRouteImport } from './routes/admin.partner
 import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
 import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
+import { Route as AdminShareRouteImport } from './routes/admin.share'
 import { Route as AdminShopRouteImport } from './routes/admin.shop'
 import { Route as AdminTrashRouteImport } from './routes/admin.trash'
 import { Route as AdminTutorialsRouteImport } from './routes/admin.tutorials'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminWhatsappRouteImport } from './routes/admin.whatsapp'
 import { Route as AdminWorldRouteImport } from './routes/admin.world'
+import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiRatesRouteImport } from './routes/api.rates'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
@@ -439,6 +442,11 @@ const AdminFeaturedRoute = AdminFeaturedRouteImport.update({
   path: '/featured',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFunnelRoute = AdminFunnelRouteImport.update({
+  id: '/funnel',
+  path: '/funnel',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminHeroRoute = AdminHeroRouteImport.update({
   id: '/hero',
   path: '/hero',
@@ -474,6 +482,11 @@ const AdminReviewsRoute = AdminReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminShareRoute = AdminShareRouteImport.update({
+  id: '/share',
+  path: '/share',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminShopRoute = AdminShopRouteImport.update({
   id: '/shop',
   path: '/shop',
@@ -503,6 +516,11 @@ const AdminWorldRoute = AdminWorldRouteImport.update({
   id: '/world',
   path: '/world',
   getParentRoute: () => AdminRoute,
+} as any)
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRatesRoute = ApiRatesRouteImport.update({
   id: '/api/rates',
@@ -1231,6 +1249,7 @@ export interface FileRoutesByFullPath {
   '/admin/chat': typeof AdminChatRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
+  '/admin/funnel': typeof AdminFunnelRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1238,12 +1257,14 @@ export interface FileRoutesByFullPath {
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
@@ -1424,6 +1445,7 @@ export interface FileRoutesByTo {
   '/admin/chat': typeof AdminChatRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
+  '/admin/funnel': typeof AdminFunnelRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1431,12 +1453,14 @@ export interface FileRoutesByTo {
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
@@ -1617,6 +1641,7 @@ export interface FileRoutesById {
   '/admin/chat': typeof AdminChatRoute
   '/admin/esim': typeof AdminEsimRoute
   '/admin/featured': typeof AdminFeaturedRoute
+  '/admin/funnel': typeof AdminFunnelRoute
   '/admin/hero': typeof AdminHeroRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/log': typeof AdminLogRoute
@@ -1624,12 +1649,14 @@ export interface FileRoutesById {
   '/admin/partners': typeof AdminPartnersRoute
   '/admin/references': typeof AdminReferencesRoute
   '/admin/reviews': typeof AdminReviewsRoute
+  '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
   '/admin/whatsapp': typeof AdminWhatsappRoute
   '/admin/world': typeof AdminWorldRoute
+  '/api/health': typeof ApiHealthRoute
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
@@ -1815,6 +1842,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/esim'
     | '/admin/featured'
+    | '/admin/funnel'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -1822,12 +1850,14 @@ export interface FileRouteTypes {
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
+    | '/admin/share'
     | '/admin/shop'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/health'
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
@@ -2008,6 +2038,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/esim'
     | '/admin/featured'
+    | '/admin/funnel'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -2015,12 +2046,14 @@ export interface FileRouteTypes {
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
+    | '/admin/share'
     | '/admin/shop'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/health'
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
@@ -2200,6 +2233,7 @@ export interface FileRouteTypes {
     | '/admin/chat'
     | '/admin/esim'
     | '/admin/featured'
+    | '/admin/funnel'
     | '/admin/hero'
     | '/admin/home'
     | '/admin/log'
@@ -2207,12 +2241,14 @@ export interface FileRouteTypes {
     | '/admin/partners'
     | '/admin/references'
     | '/admin/reviews'
+    | '/admin/share'
     | '/admin/shop'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
     | '/admin/whatsapp'
     | '/admin/world'
+    | '/api/health'
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
@@ -2381,6 +2417,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TicketsRoute: typeof TicketsRoute
   TutorialsRoute: typeof TutorialsRoute
+  ApiHealthRoute: typeof ApiHealthRoute
   ApiRatesRoute: typeof ApiRatesRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
@@ -2802,6 +2839,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminFeaturedRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/funnel': {
+      id: '/admin/funnel'
+      path: '/funnel'
+      fullPath: '/admin/funnel'
+      preLoaderRoute: typeof AdminFunnelRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/hero': {
       id: '/admin/hero'
       path: '/hero'
@@ -2851,6 +2895,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminReviewsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/share': {
+      id: '/admin/share'
+      path: '/share'
+      fullPath: '/admin/share'
+      preLoaderRoute: typeof AdminShareRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/shop': {
       id: '/admin/shop'
       path: '/shop'
@@ -2892,6 +2943,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/world'
       preLoaderRoute: typeof AdminWorldRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/rates': {
       id: '/api/rates'
@@ -3873,6 +3931,7 @@ interface AdminRouteChildren {
   AdminChatRoute: typeof AdminChatRoute
   AdminEsimRoute: typeof AdminEsimRoute
   AdminFeaturedRoute: typeof AdminFeaturedRoute
+  AdminFunnelRoute: typeof AdminFunnelRoute
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHomeRoute: typeof AdminHomeRoute
   AdminLogRoute: typeof AdminLogRoute
@@ -3880,6 +3939,7 @@ interface AdminRouteChildren {
   AdminPartnersRoute: typeof AdminPartnersRoute
   AdminReferencesRoute: typeof AdminReferencesRoute
   AdminReviewsRoute: typeof AdminReviewsRoute
+  AdminShareRoute: typeof AdminShareRoute
   AdminShopRoute: typeof AdminShopRoute
   AdminTrashRoute: typeof AdminTrashRoute
   AdminTutorialsRoute: typeof AdminTutorialsRoute
@@ -3904,6 +3964,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminChatRoute: AdminChatRoute,
   AdminEsimRoute: AdminEsimRoute,
   AdminFeaturedRoute: AdminFeaturedRoute,
+  AdminFunnelRoute: AdminFunnelRoute,
   AdminHeroRoute: AdminHeroRoute,
   AdminHomeRoute: AdminHomeRoute,
   AdminLogRoute: AdminLogRoute,
@@ -3911,6 +3972,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminPartnersRoute: AdminPartnersRoute,
   AdminReferencesRoute: AdminReferencesRoute,
   AdminReviewsRoute: AdminReviewsRoute,
+  AdminShareRoute: AdminShareRoute,
   AdminShopRoute: AdminShopRoute,
   AdminTrashRoute: AdminTrashRoute,
   AdminTutorialsRoute: AdminTutorialsRoute,
@@ -4085,6 +4147,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TicketsRoute: TicketsRoute,
   TutorialsRoute: TutorialsRoute,
+  ApiHealthRoute: ApiHealthRoute,
   ApiRatesRoute: ApiRatesRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,

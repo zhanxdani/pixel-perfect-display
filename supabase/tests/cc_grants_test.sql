@@ -312,7 +312,7 @@ insert into grants_allowed
 select t, r, 'SELECT', '*'
 from unnest(array['about_roadmap_items', 'about_settings', 'about_team_members', 'categories',
   'contest_translations', 'contests', 'home_hero_settings', 'home_hero_slides', 'locations',
-  'partners', 'regions', 'reviews', 'site_hero_media', 'site_live_signal', 'tour_activities',
+  'partners', 'regions', 'reviews', 'share_preview', 'site_hero_media', 'site_live_signal', 'tour_activities',
   'tour_categories', 'tour_days', 'tour_locations', 'tour_media', 'tour_stops', 'tours',
   'travel_activities', 'tutorial_videos', 'world_cities', 'world_countries']) t,
   unnest(array['anon', 'authenticated']) r;
@@ -365,6 +365,16 @@ from (values
           'updated_at'])
 ) g(tbl, roles, priv, cols), unnest(g.roles) r, unnest(g.cols) c;
 
+-- No rights at all: the tables below are on no list above on purpose. Named
+-- here so that the table is known to exist and to stay closed (the check
+-- after grants_actual): the API reaches it only through its functions.
+--   app_errors — 20261129210000_cc_app_errors.sql: written by
+--     report_client_error / report_server_error, read in the SQL editor only.
+--   ops_alert_state — 20261130120000_cc_ops_alerts.sql: kept by ops_check()
+--     (the service role) only.
+create temp table grants_none (tbl text);
+insert into grants_none values ('app_errors'), ('ops_alert_state');
+
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
 with rels as (
@@ -410,6 +420,12 @@ from (select pg_temp.grants_text(array_agg(format('%s %s on %s%s', g.role, g.pri
       where not exists (select 1 from grants_actual a
                         where a.tbl = g.tbl and a.role = g.role and a.priv = g.priv
                           and a.col in (g.col, '*'))) d;
+
+select pg_temp.check(to_regclass('public.' || n.tbl) is not null
+    and not exists (select 1 from grants_actual a where a.tbl = n.tbl)
+    and not exists (select 1 from grants_allowed g where g.tbl = n.tbl),
+  '5) anon and authenticated have no right at all on ' || n.tbl)
+from grants_none n;
 
 select pg_temp.check(d.list is null,
   '5) no sequence in public is granted to anon or authenticated' || coalesce(' — granted: ' || d.list, ''))

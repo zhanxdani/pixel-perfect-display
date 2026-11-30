@@ -1,10 +1,11 @@
 // Edge Function booking-emails: sends the booking outbox (docs/booking-emails.md).
 // Started by the site: the page that created or changed a booking asks for a
 // run — booking_emails_ping() lets one start every 10 s. An outside scheduler
-// may call it too, with the header x-cron-secret, or the service role key.
-// pg_cron is not used (the first hosting refused HTTP jobs in migrations and
-// every-minute jobs; the site still starts the runs). One run: the pending emails, through Resend, for up to
-// 50 s; each with Idempotency-Key = dedupe_key, so a retry never sends twice.
+// may call it too, with the header x-cron-secret, or the service role key:
+// pg_cron does, every minute while an email waits (booking_emails_kick,
+// 20261129180000_cc_worker_schedule.sql). One run: the pending emails, through
+// Resend, for up to 50 s; each with Idempotency-Key = dedupe_key, so a retry
+// never sends twice.
 //
 // Secrets: RESEND_API_KEY, EMAIL_FROM. Optional: RESEND_API_URL (tests: a
 // mock server), RESEND_RPS, BOOKING_EMAILS_TIME_BUDGET_MS. SUPABASE_URL,
@@ -65,6 +66,25 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * The next emails. p_reminders: this version renders «Заявка ждёт ответа»
+ * (booking_reminder, docs/booking-emails.md, «Напоминания»). A database
+ * without the argument yet (the migration not applied) answers 404 — then the
+ * emails it has, as before.
+ */
+const CLAIMS: Record<string, unknown>[] = [{ p_limit: 20, p_reminders: true }, { p_limit: 20 }];
+let claimArgs = 0;
+async function claim(): Promise<BookingEmailJob[]> {
+  for (;;) {
+    try {
+      return await rpc<BookingEmailJob[]>("booking_emails_claim", CLAIMS[claimArgs]);
+    } catch (e) {
+      if (claimArgs >= CLAIMS.length - 1 || !/: 404 /.test(String((e as Error).message))) throw e;
+      claimArgs++;
+    }
+  }
+}
+
 async function sendEmail(
   job: BookingEmailJob,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
@@ -100,7 +120,7 @@ async function run() {
     return report;
   }
   while (Date.now() < deadline) {
-    const jobs = await rpc<BookingEmailJob[]>("booking_emails_claim", { p_limit: 20 });
+    const jobs = await claim();
     if (!jobs.length) break;
     for (const job of jobs) {
       const t0 = Date.now();

@@ -9,6 +9,7 @@
 # Needs: psql, postgrest (https://postgrest.org), node >= 22.18, and a local
 # PostgreSQL superuser URL:
 #   E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres e2e/run.sh [playwright args]
+# In Chromium unless the args name a project: --project=webkit for WebKit.
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
@@ -113,5 +114,13 @@ wait_for "$E2E_SUPABASE_URL/e2e/anon-key"
 wait_for "$E2E_APP_URL/"
 curl -s -o /dev/null "$E2E_APP_URL/tours" || true  # warm up the dev server
 
+# Chromium unless the command line names a project: «webkit» runs only when
+# asked for (`./run.sh --project=webkit …`, README.md, «WebKit»).
+PROJECT=(--project=chromium)
+for a in "$@"; do
+  case "$a" in --project | --project=*) PROJECT=() ;; esac
+done
+
 echo "→ playwright"
-npx playwright test "$@"
+# "${PROJECT[@]}" with an empty array fails under set -u in bash 3.2 (macOS).
+npx playwright test ${PROJECT[@]+"${PROJECT[@]}"} "$@"

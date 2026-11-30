@@ -1,0 +1,24 @@
+# The specs of what runs inside Telegram or on an iPhone — both are WebKit.
+# .github/workflows/nightly-webkit.yml runs them every night with
+# `./run.sh --project=webkit`; the same set by hand: README.md, «WebKit».
+# One file name per line; a line starting with # is a comment.
+
+# Inside Telegram: the Mini App and the links the bot opens in it.
+telegram-miniapp.spec.ts
+kochkor-telegram.spec.ts
+
+# The phone shell (docs/app-shell.md): tab bar, installed app, guest bar, «Профиль».
+app-shell.spec.ts
+app-mode.spec.ts
+auth-bar.spec.ts
+profile-hub.spec.ts
+
+# Touch and motion on a phone: swipes, the hero, the moving rows.
+carousels-ui.spec.ts
+home-hero.spec.ts
+living-motion.spec.ts
+
+# Phone screens of the catalog, the organizer's editor and the team chat.
+catalog.spec.ts
+tour-editor.spec.ts
+team-chat.spec.ts

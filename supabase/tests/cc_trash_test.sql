@@ -291,8 +291,8 @@ select pg_temp.check(
     and not has_function_privilege('authenticated', 'public.trash_files_claim(integer)', 'execute')
     and has_function_privilege('service_role', 'public.trash_files_claim(integer)', 'execute')
     and not has_function_privilege('anon', 'public.trash_restore(uuid)', 'execute')
-    and not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean)', 'execute'),
+    and not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute'),
   '8) the daily run, the files and the queue are the server''s');
 
 rollback;

@@ -1,0 +1,416 @@
+-- Tests for the alerts to the administrators in Telegram —
+-- supabase/migrations/20261130120000_cc_ops_alerts.sql (docs/errors.md,
+-- «Оповещения админам»; docs/improvement-plan.md, R3).
+--
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_ops_alerts_test.sql
+--
+-- On a database built from every migration (scripts/sql-tests.sh builds one):
+-- no pg_cron there, so the «ops-check» job is not created and ops_check() is
+-- called by hand. now() is the transaction's start, so «an hour later» is a
+-- rule's last_sent_at moved back. One transaction, rolled back at the end.
+-- Each check prints «PASS …».
+
+begin;
+
+create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
+begin
+  if not coalesce(_ok, false) then
+    raise exception 'FAIL %', _name;
+  end if;
+  raise notice 'PASS %', _name;
+end $$;
+
+create function pg_temp.act_as(_uid uuid, _role text default 'authenticated') returns void language plpgsql as $$
+begin
+  perform set_config('role', _role, true);
+  perform set_config('request.jwt.claim.sub', coalesce(_uid::text, ''), true);
+  perform set_config('request.jwt.claims',
+    case when _uid is null then '' else json_build_object('sub', _uid, 'role', _role)::text end, true);
+end $$;
+
+create function pg_temp.owner() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create function pg_temp.error_of(_sql text) returns text language plpgsql as $$
+begin
+  execute _sql;
+  return null;
+exception when others then
+  return sqlerrm;
+end $$;
+
+create function pg_temp.u(_n integer) returns uuid language sql immutable as $$
+  select ('7d000000-0000-4000-8000-' || lpad(_n::text, 12, '0'))::uuid $$;
+
+-- ops_check() as the service role (pg_cron runs it as the job's owner).
+create function pg_temp.run() returns jsonb language plpgsql as $$
+declare
+  _r jsonb;
+begin
+  perform pg_temp.act_as(null, 'service_role');
+  select public.ops_check() into _r;
+  perform pg_temp.owner();
+  return _r;
+end $$;
+
+-- The status of a rule's item in a result, or null.
+create function pg_temp.status(_res jsonb, _rule text) returns text language sql as $$
+  select i ->> 'status' from jsonb_array_elements(_res -> 'items') i where i ->> 'rule' = _rule limit 1 $$;
+create function pg_temp.item(_res jsonb, _rule text) returns jsonb language sql as $$
+  select i from jsonb_array_elements(_res -> 'items') i where i ->> 'rule' = _rule limit 1 $$;
+create function pg_temp.alerts(_n integer) returns integer language sql as $$
+  select count(*)::integer from public.telegram_chat_notifications
+  where kind = 'ops_alert' and user_id = pg_temp.u(_n) $$;
+-- «An hour later» for one rule.
+create function pg_temp.hour_later(_rule text) returns void language sql as $$
+  update public.ops_alert_state set last_sent_at = last_sent_at - interval '61 minutes' where rule = _rule $$;
+
+-- A clean slate: empty queues, no state, every worker ran just now.
+delete from public.booking_emails;
+delete from public.telegram_notifications;
+delete from public.telegram_social_notifications;
+delete from public.telegram_shop_notifications;
+delete from public.telegram_chat_notifications;
+delete from public.esim_emails;
+delete from public.contest_emails;
+delete from public.app_errors;
+delete from public.ops_alert_state;
+update public.booking_email_settings set last_run_at = now();
+update public.telegram_settings set last_run_at = now();
+update public.esim_settings set last_run_at = now(), paused_at = null, paused_reason = null;
+update public.contest_email_settings set last_run_at = now();
+
+-- 1 — an administrator with Telegram; 2 — an administrator who turned the
+-- alerts off; 3 — a moderator; 4 — a blocked administrator; 5 — a traveller;
+-- 6 — an administrator whose bot is blocked.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.u(n), 'ops-' || n || '@test.kg', jsonb_build_object('name', 'Человек ' || n), now()
+from generate_series(1, 6) n;
+update public.profiles set is_admin = true where id in (pg_temp.u(1), pg_temp.u(2), pg_temp.u(4), pg_temp.u(6));
+update public.profiles set is_moderator = true where id = pg_temp.u(3);
+update public.profiles set status = 'blocked' where id = pg_temp.u(4);
+insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message, notify_ops, bot_blocked_at)
+values
+  (pg_temp.u(1), 890001, 890001, true, true, null),
+  (pg_temp.u(2), 890002, 890002, true, false, null),
+  (pg_temp.u(3), 890003, 890003, true, true, null),
+  (pg_temp.u(4), 890004, 890004, true, true, null),
+  (pg_temp.u(5), 890005, 890005, true, true, null),
+  (pg_temp.u(6), 890006, 890006, true, true, now());
+
+-- ---------- 0) the migration ----------
+select pg_temp.check(not exists (select 1 from pg_extension where extname = 'pg_cron'),
+  '0) the test database has no pg_cron (the «ops-check» job is skipped)');
+select pg_temp.check(
+  (select count(*) from information_schema.columns
+   where table_schema = 'public' and column_name = 'failed_at'
+     and table_name in ('booking_emails', 'telegram_notifications', 'telegram_social_notifications',
+       'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails')) = 7,
+  '0) failed_at on the seven queues');
+select pg_temp.check(pg_temp.error_of($$
+    insert into public.telegram_chat_notifications (dedupe_key, kind, chat_id) values ('ops-kind-test', 'ops_alert', 1)
+  $$) is null, '0) the chat queue takes the kind ops_alert');
+delete from public.telegram_chat_notifications where dedupe_key = 'ops-kind-test';
+
+-- ---------- 1) rights ----------
+select pg_temp.check(
+  not has_function_privilege('anon', 'public.ops_check()', 'execute')
+  and not has_function_privilege('authenticated', 'public.ops_check()', 'execute')
+  and has_function_privilege('service_role', 'public.ops_check()', 'execute'),
+  '1) ops_check: the service role only');
+select pg_temp.check(
+  not has_function_privilege('authenticated', 'public._ops_rule(text, boolean, jsonb, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public._ops_item(text, boolean, jsonb, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'public._ops_alert_send(jsonb)', 'execute'),
+  '1) the helpers: nobody through the API');
+select pg_temp.check(
+  not has_table_privilege('anon', 'public.ops_alert_state', 'select')
+  and not has_table_privilege('authenticated', 'public.ops_alert_state', 'select'),
+  '1) ops_alert_state is closed to the API');
+
+-- ---------- 2) nothing wrong: nothing sent ----------
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(jsonb_array_length(_r -> 'items') = 0 and (_r ->> 'sent')::int = 0,
+    '2) a quiet site: no items, no messages');
+end $$;
+
+-- ---------- 3) a stuck queue ----------
+insert into public.telegram_social_notifications (dedupe_key, kind, chat_id, status, created_at)
+values ('ops-stuck', 'friend_request', 1, 'pending', now() - interval '20 minutes');
+-- An old ops_alert in the chat queue counts for no rule.
+insert into public.telegram_chat_notifications (dedupe_key, kind, chat_id, status, created_at)
+values ('ops-old-alert', 'ops_alert', 1, 'pending', now() - interval '2 hours');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_social_notifications') = 'alert'
+    and (pg_temp.item(_r, 'queue_stuck:telegram_social_notifications') ->> 'pending')::int = 1
+    and (pg_temp.item(_r, 'queue_stuck:telegram_social_notifications') ->> 'minutes')::int = 20,
+    '3) a pending row older than 15 minutes: queue_stuck, with the count and the age');
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_chat_notifications') is null
+    and pg_temp.status(_r, 'worker_silent:telegram-notify') is null,
+    '3) an ops_alert waiting in the chat queue fires no rule; the worker ran just now');
+  perform pg_temp.check((_r ->> 'sent')::int = 1, '3) one message queued');
+end $$;
+delete from public.telegram_chat_notifications where dedupe_key = 'ops-old-alert';
+select pg_temp.check(pg_temp.alerts(1) = 1, '3) the administrator with Telegram gets it');
+select pg_temp.check(pg_temp.alerts(2) = 0, '3) …not the one who turned the alerts off');
+select pg_temp.check(pg_temp.alerts(3) = 0 and pg_temp.alerts(5) = 0, '3) …not a moderator, not a traveller');
+select pg_temp.check(pg_temp.alerts(4) = 0 and pg_temp.alerts(6) = 0,
+  '3) …not a blocked administrator, not one who blocked the bot');
+select pg_temp.check(
+  (select lang = 'ru' and status = 'pending'
+     and data -> 'items' -> 0 ->> 'queue' = 'telegram_social_notifications'
+   from public.telegram_chat_notifications where kind = 'ops_alert' and user_id = pg_temp.u(1)),
+  '3) in Russian, the items in data');
+
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(jsonb_array_length(_r -> 'items') = 0 and pg_temp.alerts(1) = 1,
+    '3) five minutes later, still stuck: no second message within the hour');
+end $$;
+
+select pg_temp.hour_later('queue_stuck:telegram_social_notifications');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_social_notifications') = 'still'
+    and pg_temp.alerts(1) = 2, '3) an hour later, still stuck: one reminder');
+end $$;
+
+update public.telegram_social_notifications set status = 'sent', sent_at = now() where dedupe_key = 'ops-stuck';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_social_notifications') = 'recovered'
+    and pg_temp.item(_r, 'queue_stuck:telegram_social_notifications') ->> 'queue' = 'telegram_social_notifications'
+    and pg_temp.alerts(1) = 3, '3) the queue moves: «Восстановлено», naming the queue');
+end $$;
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(jsonb_array_length(_r -> 'items') = 0 and pg_temp.alerts(1) = 3,
+    '3) and nothing more after it');
+end $$;
+
+-- Stuck again within the hour of the last message: it waits for the hour.
+update public.telegram_social_notifications set status = 'pending' where dedupe_key = 'ops-stuck';
+update public.ops_alert_state set last_sent_at = now() - interval '30 minutes'
+where rule = 'queue_stuck:telegram_social_notifications';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_social_notifications') is null,
+    '3) stuck again 30 minutes after the last message: not yet');
+end $$;
+select pg_temp.hour_later('queue_stuck:telegram_social_notifications');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:telegram_social_notifications') = 'alert',
+    '3) …and announced once the hour has passed');
+end $$;
+delete from public.telegram_social_notifications where dedupe_key = 'ops-stuck';
+select pg_temp.run();
+
+-- ---------- 4) failures ----------
+insert into public.telegram_shop_notifications (id, dedupe_key, kind, chat_id, status, attempts, locked_at)
+values ('7d100000-0000-4000-8000-000000000001', 'ops-failed', 'shop_request_new', 1, 'sending', 1, now());
+select pg_temp.act_as(null, 'service_role');
+select public.telegram_shop_mark('7d100000-0000-4000-8000-000000000001', false,
+  'Bad Request: chat not found ' || repeat('x', 300), null, true);
+select pg_temp.owner();
+select pg_temp.check(
+  (select status = 'failed' and failed_at = now() from public.telegram_shop_notifications where dedupe_key = 'ops-failed'),
+  '4) a row that becomes failed gets failed_at');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+  _i jsonb;
+begin
+  _i := pg_temp.item(_r, 'queue_failed:telegram_shop_notifications');
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'failed')::int = 1
+    and _i ->> 'last_error' like 'Bad Request: chat not found%' and char_length(_i ->> 'last_error') = 200,
+    '4) failed in the last hour: the count and the last error, 200 characters');
+end $$;
+update public.telegram_shop_notifications set failed_at = now() - interval '2 hours' where dedupe_key = 'ops-failed';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_failed:telegram_shop_notifications') = 'recovered',
+    '4) no failure for an hour: «Восстановлено»');
+end $$;
+
+-- ---------- 5) a silent worker ----------
+insert into public.telegram_shop_notifications (dedupe_key, kind, chat_id, status, created_at)
+values ('ops-waiting', 'shop_request_new', 1, 'pending', now() - interval '7 minutes');
+update public.telegram_settings set last_run_at = now() - interval '20 minutes';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'worker_silent:telegram-notify') = 'alert'
+    and (pg_temp.item(_r, 'worker_silent:telegram-notify') ->> 'minutes')::int = 7
+    and pg_temp.status(_r, 'queue_stuck:telegram_shop_notifications') is null,
+    '5) work waits 7 minutes, the worker last ran 20 minutes ago: worker_silent (not yet stuck)');
+end $$;
+update public.telegram_settings set last_run_at = now();
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'worker_silent:telegram-notify') = 'recovered',
+    '5) the worker runs again: «Восстановлено»');
+end $$;
+-- Fresh work and an idle worker that has not run for hours: no alert yet.
+update public.telegram_shop_notifications set created_at = now() - interval '1 minute' where dedupe_key = 'ops-waiting';
+update public.booking_email_settings set last_run_at = now() - interval '5 hours';
+update public.telegram_settings set last_run_at = now() - interval '5 hours';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'worker_silent:telegram-notify') is null
+    and pg_temp.status(_r, 'worker_silent:booking-emails') is null,
+    '5) work of a minute, a worker idle for hours: nothing yet; no work: nothing');
+end $$;
+delete from public.telegram_shop_notifications;
+update public.booking_email_settings set last_run_at = now();
+update public.telegram_settings set last_run_at = now();
+
+-- ---------- 6) eSIM paused ----------
+update public.esim_settings set paused_at = now(), paused_reason = 'low_balance';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'esim_paused') = 'alert'
+    and pg_temp.item(_r, 'esim_paused') ->> 'reason' = 'low_balance', '6) eSIM paused: an alert with the reason');
+end $$;
+select pg_temp.hour_later('esim_paused');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'esim_paused') is null, '6) an hour later, still paused: once a pause');
+end $$;
+update public.esim_settings set paused_at = null, paused_reason = null;
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'esim_paused') = 'recovered'
+    and pg_temp.item(_r, 'esim_paused') ->> 'reason' = 'low_balance',
+    '6) the pause lifted: «Восстановлено», naming the reason');
+end $$;
+
+-- ---------- 7) the error log ----------
+-- A fingerprint seen 3 days ago is not new; five new ones: three named.
+insert into public.app_errors (source, fingerprint, message, created_at)
+values ('client', 'fp-old', 'Old error', now() - interval '3 days'),
+       ('client', 'fp-old', 'Old error', now() - interval '1 minute'),
+       ('client', 'fp-ancient', 'Ancient error', now() - interval '9 days'),
+       ('client', 'fp-ancient', 'Ancient error', now() - interval '1 minute');
+insert into public.app_errors (source, fingerprint, message, path, created_at)
+select 'ssr', 'fp-new-' || n, 'TypeError: x is undefined ' || n || E'\n  at y', '/tours', now() - interval '2 minutes'
+from generate_series(1, 5) n, generate_series(1, n);
+do $$
+declare
+  _r jsonb := pg_temp.run();
+  _i jsonb;
+begin
+  _i := pg_temp.item(_r, 'errors_new');
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'count')::int = 6
+    and jsonb_array_length(_i -> 'errors') = 3
+    and _i -> 'errors' -> 0 ->> 'fingerprint' = 'fp-new-5' and (_i -> 'errors' -> 0 ->> 'count')::int = 5
+    and _i -> 'errors' -> 0 ->> 'message' = 'TypeError: x is undefined 5'
+    and _i -> 'errors' -> 0 ->> 'path' = '/tours'
+    and not exists (select 1 from jsonb_array_elements(_i -> 'errors') e where e ->> 'fingerprint' = 'fp-old'),
+    '7) new fingerprints: counted (one unseen for 9 days among them), the three most frequent named, the first line');
+  perform pg_temp.check(pg_temp.status(_r, 'errors_spike') is null, '7) 17 rows in 10 minutes: no spike');
+end $$;
+insert into public.app_errors (source, fingerprint, message, created_at)
+select 'client', 'fp-loop', 'Loop', now() - interval '1 minute' from generate_series(1, 15);
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'errors_spike') = 'alert'
+    and (pg_temp.item(_r, 'errors_spike') ->> 'count')::int = 32, '7) 32 rows in 10 minutes: a spike');
+  perform pg_temp.check(pg_temp.status(_r, 'errors_new') is null,
+    '7) another new fingerprint within the hour of the last message: it waits');
+end $$;
+-- An hour later: the rows already named lie before the last message.
+select pg_temp.hour_later('errors_new');
+update public.app_errors set created_at = created_at - interval '62 minutes' where fingerprint <> 'fp-loop';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+  _i jsonb;
+begin
+  _i := pg_temp.item(_r, 'errors_new');
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'count')::int = 1
+    and _i -> 'errors' -> 0 ->> 'fingerprint' = 'fp-loop', '7) an hour later: the waiting one, alone');
+  perform pg_temp.check(pg_temp.status(_r, 'errors_spike') = 'recovered',
+    '7) 15 rows in 10 minutes: the spike is over, «Восстановлено»');
+end $$;
+
+-- ---------- 8) no administrator to tell ----------
+update public.telegram_accounts set notify_ops = false where user_id = pg_temp.u(1);
+update public.esim_settings set paused_at = now(), paused_reason = 'manual';
+do $$
+declare
+  _before integer := (select count(*) from public.telegram_chat_notifications where kind = 'ops_alert');
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'esim_paused') = 'alert' and (_r ->> 'sent')::int = 0
+    and (select count(*) from public.telegram_chat_notifications where kind = 'ops_alert') = _before,
+    '8) nobody with alerts on: nothing queued, the rule still noted');
+end $$;
+update public.telegram_accounts set notify_ops = true where user_id = pg_temp.u(1);
+update public.esim_settings set paused_at = null, paused_reason = null;
+
+-- ---------- 9) the switch ----------
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check((public.my_telegram_status() ->> 'notify_ops')::boolean = true,
+  '9) my_telegram_status gives an administrator notify_ops');
+select public.set_telegram_ops_notifications(false);
+select pg_temp.check((public.my_telegram_status() ->> 'notify_ops')::boolean = false,
+  '9) an administrator turns the alerts off');
+select public.set_telegram_ops_notifications(true);
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check(public.my_telegram_status() -> 'notify_ops' = 'null'::jsonb,
+  '9) a moderator gets no notify_ops');
+select pg_temp.check(pg_temp.error_of('select public.set_telegram_ops_notifications(false)') like 'admin_only%',
+  '9) …and cannot set it');
+select pg_temp.act_as(pg_temp.u(5));
+select pg_temp.check(pg_temp.error_of('select public.set_telegram_ops_notifications(false)') like 'admin_only%',
+  '9) a traveller cannot set it');
+select pg_temp.act_as(null, 'anon');
+select pg_temp.check(pg_temp.error_of('select public.set_telegram_ops_notifications(false)') like '%permission denied%',
+  '9) a guest cannot call it');
+select pg_temp.owner();
+
+-- /stop in the bot turns the alerts off with the rest.
+select public.telegram_set_notify(890001, false);
+select pg_temp.check(
+  (select not notify_ops and not notify_bookings and not notify_social from public.telegram_accounts where user_id = pg_temp.u(1)),
+  '9) /stop: notify_ops off too');
+
+rollback;

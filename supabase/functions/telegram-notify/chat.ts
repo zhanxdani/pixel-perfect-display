@@ -10,6 +10,10 @@
 // code or money comes without the text (hidden) — the official bot must not
 // carry a scammer's link; in the rest anything Telegram would make clickable
 // (a link, an email, an @name) becomes «[ссылка]».
+//
+// «ops_alert» (docs/errors.md, «Оповещения админам»): ops_check() in the
+// database tells the administrators of a stuck queue, failures, a silent
+// worker, the eSIM pause and the error log, then that it recovered.
 
 import { appButton, escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
 
@@ -28,7 +32,8 @@ export type ChatJob = {
     | "chat_signal"
     | "legal_update"
     | "team_message"
-    | "team_inbox";
+    | "team_inbox"
+    | "ops_alert";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -62,7 +67,39 @@ export type ChatJob = {
     user_id?: string;
     username?: string | null;
     organizer?: string | null;
+    /** ops_alert: what ops_check() saw, one item per rule that changed. */
+    items?: OpsItem[];
   };
+};
+
+/** One rule of ops_check() (supabase/migrations/20261130120000_cc_ops_alerts.sql). */
+export type OpsItem = {
+  rule: string;
+  /** alert — it started; still — an hour on, it goes on; recovered — it stopped. */
+  status: "alert" | "still" | "recovered";
+  kind:
+    | "queue_stuck"
+    | "queue_failed"
+    | "worker_silent"
+    | "esim_paused"
+    | "errors_spike"
+    | "errors_new";
+  queue?: string;
+  pending?: number;
+  minutes?: number | null;
+  failed?: number;
+  last_error?: string | null;
+  worker?: string;
+  last_run_at?: string | null;
+  reason?: string | null;
+  count?: number;
+  errors?: {
+    fingerprint: string;
+    count: number;
+    message: string | null;
+    path: string | null;
+    source?: string;
+  }[];
 };
 
 const T: Record<
@@ -154,6 +191,7 @@ export function renderChatMessage(job: ChatJob): { text: string; reply_markup: I
   if (job.kind === "chat_signal") return renderSignal(job);
   if (job.kind === "legal_update") return renderLegalUpdate(job, lang);
   if (job.kind === "team_inbox") return renderTeamInbox(job);
+  if (job.kind === "ops_alert") return renderOpsAlert(job);
   if (job.kind === "team_message") {
     // The team's own words: escaped, its links kept.
     return {
@@ -365,6 +403,103 @@ function renderSignal(job: ChatJob): { text: string; reply_markup: InlineKeyboar
   };
 }
 
+// «Сбой на сайте» — to the administrators, in Russian (docs/errors.md,
+// «Оповещения админам»). Error texts and last_error may carry what anybody
+// sent (report_client_error is open to guests): inert, then escaped.
+const OPS_QUEUES: Record<string, string> = {
+  booking_emails: "Письма о заявках",
+  telegram_notifications: "Telegram: заявки",
+  telegram_social_notifications: "Telegram: друзья и поездки",
+  telegram_shop_notifications: "Telegram: магазин",
+  telegram_chat_notifications: "Telegram: переписка",
+  esim_emails: "Письма eSIM",
+  contest_emails: "Письма конкурсов",
+};
+const OPS_PAUSE: Record<string, string> = {
+  unauthorized: "TransitPay не принял ключ API (401)",
+  forbidden: "TransitPay ответил 403",
+  not_set_up: "TransitPay ответил 404: аккаунт не настроен",
+  not_configured: "нет секрета TRANSITPAY_API_KEY или ESIM_DATA_KEY",
+};
+/** Where the message's button leads. A1 («Здоровье системы») makes it /admin/health. */
+export const OPS_ADMIN_PATH = "/admin";
+
+const minutesText = (m: number | null | undefined) => {
+  if (m == null || !Number.isFinite(m)) return "—";
+  if (m < 60) return `${m} мин`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} ч ${m % 60} мин` : `${h} ч`;
+};
+const sinceText = (at: string | null | undefined) => {
+  if (!at) return "ни разу";
+  const m = Math.floor((Date.now() - new Date(at).getTime()) / 60_000);
+  return Number.isFinite(m) && m >= 0 ? `${minutesText(m)} назад` : "—";
+};
+
+function opsLine(i: OpsItem): string {
+  const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", "[ссылка]"));
+  const queue = `«${escapeHtml(OPS_QUEUES[i.queue ?? ""] ?? i.queue ?? "—")}»`;
+  const worker = `<code>${escapeHtml(i.worker ?? "—")}</code>`;
+  if (i.status === "recovered") {
+    switch (i.kind) {
+      case "queue_stuck":
+        return `✅ Очередь ${queue} снова идёт`;
+      case "queue_failed":
+        return `✅ ${queue}: за час новых отказов нет`;
+      case "worker_silent":
+        return `✅ Воркер ${worker} снова работает`;
+      case "esim_paused":
+        return "✅ eSIM снова работает: пауза снята";
+      case "errors_spike":
+        return "✅ Ошибок на сайте снова мало";
+      default:
+        return "✅ Восстановлено";
+    }
+  }
+  const still = i.status === "still" ? "Всё ещё: " : "";
+  switch (i.kind) {
+    case "queue_stuck":
+      return `⏳ ${still}Очередь ${queue} стоит: ждут ${i.pending ?? 0}, самое старое — ${minutesText(i.minutes)}`;
+    case "queue_failed": {
+      const line = `❌ ${still}${queue}: отказов за час — ${i.failed ?? 0}`;
+      return i.last_error ? `${line}\n<i>${e(i.last_error)}</i>` : line;
+    }
+    case "worker_silent":
+      return `💤 ${still}Воркер ${worker} молчит: работа ждёт ${minutesText(i.minutes)}, последний запуск — ${sinceText(i.last_run_at)}`;
+    case "esim_paused":
+      return `⏸ eSIM на паузе: ${escapeHtml(OPS_PAUSE[i.reason ?? ""] ?? i.reason ?? "причина не указана")}`;
+    case "errors_spike":
+      return `🔥 ${still}Всплеск ошибок: ${i.count ?? 0} за 10 минут`;
+    case "errors_new": {
+      const list = (i.errors ?? []).map(
+        (x) => `  • ${e(x.message)} (${e(x.path ?? x.source ?? "—")}) ×${x.count}`,
+      );
+      const more = (i.count ?? 0) - list.length;
+      if (more > 0) list.push(`  и ещё ${more}`);
+      return [`🆕 Новые ошибки: ${i.count ?? 0}`, ...list].join("\n");
+    }
+    default:
+      return "⚠️ Сбой";
+  }
+}
+
+export function renderOpsAlert(job: ChatJob): { text: string; reply_markup: InlineKeyboard } {
+  const items = job.data?.items ?? [];
+  const problems = items.filter((i) => i.status !== "recovered");
+  const lines = [
+    problems.length ? "🚨 <b>Tourricon: сбой</b>" : "✅ <b>Tourricon: восстановлено</b>",
+    "",
+    ...problems.map(opsLine),
+    ...items.filter((i) => i.status === "recovered").map(opsLine),
+  ];
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [[appButton("Открыть админку", `${base(job.site_url)}${OPS_ADMIN_PATH}`)]],
+    },
+  };
+}
+
 type Rpc = <T = unknown>(fn: string, args?: Record<string, unknown>) => Promise<T>;
 
 /**
@@ -388,6 +523,7 @@ const CHAT_CLAIMS: Record<string, unknown>[] = [
       "legal_update",
       "team_message",
       "team_inbox",
+      "ops_alert",
     ],
   },
   { p_limit: 20 },
