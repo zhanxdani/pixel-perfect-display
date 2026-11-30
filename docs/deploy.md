@@ -28,12 +28,26 @@ bun run lint
 
 - **Сборка** — `bun run build` (`vite.config.ts`). Плагины: tailwindcss, tsconfig paths, TanStack Start, nitro (пресет `cloudflare-module`), React. Серверная точка входа — `src/server.ts`.
 - **Результат** — `.output/server` (воркер, `nodejs_compat`) и `.output/public` (статика). nitro сам пишет `.output/server/wrangler.json`, добавляя к нему `wrangler.jsonc` из корня (имя воркера, `keep_vars`, логи).
-- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Автодеплой:** каждый push в `main` собирает и выкладывает сайт: GitHub Actions, `.github/workflows/deploy.yml` (`bun run build`, затем `npx wrangler deploy`, затем smoke-тест — см. «Smoke-тест и откат» ниже). Ход и ошибки — GitHub → Actions → Deploy. Токен Cloudflare лежит в секретах репозитория: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- **Версия сборки:** запуск передаёт сборке `VITE_RELEASE` — первые 7 символов коммита (`src/lib/release.ts`); локальная сборка и dev-сервер — `dev`. Ею подписаны записи журнала ошибок, её отдаёт `/api/health` и сверяет smoke-тест.
 - **Вручную:** `bun run build && npx wrangler deploy` с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении.
 - **Превью:** адрес `*.workers.dev`. На нём сайт отдаёт `X-Robots-Tag: noindex` и в поиск не попадает (`docs/seo.md`, «Один адрес»).
 - **Домены:** `tourricon.com` — основной. `www.tourricon.com`, `tourricon.app` и `www.tourricon.app` привязаны к тому же воркеру, приложение отвечает на них 301 (`DUPLICATE_HOSTS` в `src/lib/site.ts`).
 - **Логи:** Cloudflare → Workers → `tourricon` → Logs. Ошибки рендеринга пишет `src/server.ts`.
 - **Журнал ошибок:** ошибки браузеров и сервера — в таблице `app_errors` (`docs/errors.md`). Сборка подписана `VITE_RELEASE` — первые 7 знаков коммита, их ставит `deploy.yml`.
+
+### Smoke-тест и откат
+
+Сразу после `wrangler deploy` запуск Deploy проверяет `https://tourricon.com` снаружи, как посетитель: `node scripts/smoke.mjs https://tourricon.com` с `EXPECTED_RELEASE` — версией этого коммита.
+
+- **Что проверяется.** `/`, `/tours`, `/en`, `/ky` и страница первого тура из `/sitemap-tours.xml`: ответ 200, HTML, не страница ошибки (`renderErrorPage` из `src/lib/error-page.ts`, экран «Страница не загрузилась» из `src/routes/__root.tsx`). Заголовки `/`: `content-security-policy` с `frame-ancestors`, `x-content-type-options: nosniff`, на `tourricon.com` ещё `strict-transport-security`. `/api/health`: 200, `db: "ok"`, `release` совпадает с ожидаемым, `cache-control: no-store`. `/api/rates`: ответ JSON; 502 `no rates` (Нацбанк не отвечает) — не провал: это сбой банка, а не сборки.
+- **Две попытки** с паузой 10 секунд: новая версия расходится по дата-центрам за несколько секунд. Решает вторая.
+- **`/api/health`** (`src/routes/api.health.ts`) — `{ release, time, db }`, `db` — вызов `get_site_flags` мимо серверного кэша за 3 секунды; при `db: "fail"` статус 503. Никогда не кэшируется.
+- **Режим обслуживания.** При `MAINTENANCE=on` главная отдаёт 503 со страницей «Обновляем сайт»: проверять нечего, тест пишет «пропущен» и запуск остаётся зелёным. Перед снятием флага сайт проверяют на `*.workers.dev` (можно тем же скриптом).
+- **Откат.** Если smoke-тест не прошёл, следующий шаг выполняет `npx wrangler rollback --name tourricon --message "smoke failed <sha>" --yes`: без id версии wrangler возвращает воркер к версии, выложенной до текущей, то есть до этого запуска. Запуск красный, итог проверок и отката — в его Summary. Тот же токен `CLOUDFLARE_API_TOKEN`, что и для деплоя.
+- **Откатить руками:** в папке проекта с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении — `npx wrangler rollback --name tourricon` (к прошлой версии) или `npx wrangler rollback <id версии> --name tourricon`; список версий — `npx wrangler deployments list --name tourricon`. Или Cloudflare → Workers → `tourricon` → Deployments → Rollback.
+- **Выложить заново** после исправления — push в `main` или GitHub → Actions → Deploy → Run workflow (выкладывает текущий `main`).
+- **Проверить вручную** любой адрес: `node scripts/smoke.mjs <адрес>` (Node 20+, без зависимостей), например `node scripts/smoke.mjs http://127.0.0.1:5188` на поднятом e2e-окружении. `EXPECTED_RELEASE` — ожидаемая версия (без него любая), `SMOKE_ATTEMPTS`, `SMOKE_PAUSE_MS` и `SMOKE_TIMEOUT_MS` — число попыток, пауза между ними и время на один запрос. Код выхода: 0 — прошёл или сайт на обслуживании, 1 — не прошёл, 2 — неверные аргументы. Выключенный сервер: «The site does not answer at …».
 
 ### Старая вкладка после выкладки
 
@@ -154,20 +168,20 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 
 Попадают в код сайта при сборке, значения не секретные.
 
-| Имя                                                         | Что                                                              |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                           |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                   |
-| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                       |
-| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                     |
-| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)           |
-| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)    |
-| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)     |
-| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com` |
-| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                   |
-| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)             |
-| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)  |
-| `VITE_RELEASE`                                              | сборка в журнале ошибок; ставит `deploy.yml`, иначе `dev`        |
+| Имя                                                         | Что                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`, `SUPABASE_URL`                         | адрес проекта Supabase                                                    |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` | публичный ключ                                                            |
+| `VITE_SUPABASE_PROJECT_ID`, `SUPABASE_PROJECT_ID`           | id проекта                                                                |
+| `VITE_SITE_URL`                                             | адрес сайта, если не `https://tourricon.com`                              |
+| `VITE_WHATSAPP_LOGIN`                                       | `on` включает вход через WhatsApp (`docs/whatsapp.md`)                    |
+| `VITE_SHOP`                                                 | `on` открывает раздел «Магазин для туристов» (`docs/shop.md`)             |
+| `VITE_GOOGLE_CLIENT_ID`                                     | Client ID Google: включает прямой вход («Вход через Google»)              |
+| `VITE_GOOGLE_DIRECT_ORIGINS`                                | адреса для прямого входа, если не только `https://tourricon.com`          |
+| `VITE_GOOGLE_SITE_VERIFICATION`, `VITE_YANDEX_VERIFICATION` | коды подтверждения поисковиков (`docs/seo.md`)                            |
+| `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)                      |
+| `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)           |
+| `VITE_RELEASE`                                              | сборка в журнале ошибок и `/api/health`; ставит `deploy.yml`, иначе `dev` |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 

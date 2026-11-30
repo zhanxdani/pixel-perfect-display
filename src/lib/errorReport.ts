@@ -16,6 +16,7 @@
  * database client is loaded only when a report is sent.
  */
 
+import { RELEASE } from "@/lib/release";
 import { isStaleBuildError } from "@/lib/staleBuild";
 
 export type ErrorSource = "client" | "ssr" | "edge";
@@ -27,11 +28,8 @@ export type ErrorSource = "client" | "ssr" | "edge";
  */
 export const SERVER_ERROR_HOOK = Symbol.for("tourricon.server-error-hook");
 
-/** The build the error came from: the commit's first 7 characters, «dev» locally. */
-export const RELEASE: string =
-  String(import.meta.env["VITE_RELEASE"] ?? "")
-    .trim()
-    .slice(0, 40) || "dev";
+/** The build the error came from (src/lib/release.ts): the commit's first 7 characters, «dev» locally. */
+export { RELEASE };
 
 const MESSAGE_LIMIT = 500;
 const STACK_LIMIT = 4000;
