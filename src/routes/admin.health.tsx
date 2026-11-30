@@ -9,16 +9,17 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { StatsSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
 import {
+  activeRules,
   alertsLevel,
   cronLevel,
   errorsLevel,
-  esimLevel,
   isMissingFunction,
   QUEUE_KICKS,
   queueLevel,
   releaseLevel,
   useAdminHealth,
   useServerHealth,
+  workerLevel,
   type AdminHealth,
   type HealthAlert,
   type HealthLevel,
@@ -257,7 +258,11 @@ function Summary({
         )}
       </Card>
 
-      <Card title={t.summary.errors} level={errorsLevel(errors)} testId="health-errors-summary">
+      <Card
+        title={t.summary.errors}
+        level={errorsLevel(errors, activeRules(alerts))}
+        testId="health-errors-summary"
+      >
         {errors ? (
           <>
             <p className="text-[22px] font-bold tabular-nums text-foreground">
@@ -270,15 +275,11 @@ function Summary({
         )}
       </Card>
 
-      <Card
-        title={t.summary.alerts}
-        level={alertsLevel(alerts, data.generated_at)}
-        testId="health-alerts-summary"
-      >
+      <Card title={t.summary.alerts} level={alertsLevel(alerts)} testId="health-alerts-summary">
         {alerts === null ? (
           <Line>{t.summary.alertsNone}</Line>
         ) : (
-          <Line>{fill(t.summary.alertsCount, { n: alerts.length })}</Line>
+          <Line>{fill(t.summary.alertsCount, { n: activeRules(alerts).size })}</Line>
         )}
       </Card>
     </div>
@@ -292,6 +293,7 @@ function workerOf(data: AdminHealth, key: HealthWorkerKey): HealthWorker | null 
 }
 
 function Queues({ data, onKicked }: { data: AdminHealth; onKicked: () => void }) {
+  const active = activeRules(data.alerts);
   return (
     <section aria-labelledby="health-queues">
       <SectionTitle id="health-queues">{t.queues.title}</SectionTitle>
@@ -305,6 +307,7 @@ function Queues({ data, onKicked }: { data: AdminHealth; onKicked: () => void })
               q={q}
               worker={workerOf(data, q.worker)}
               now={data.generated_at}
+              active={active}
               onKicked={onKicked}
             />
           ))}
@@ -318,14 +321,16 @@ function QueueCard({
   q,
   worker,
   now,
+  active,
   onKicked,
 }: {
   q: HealthQueue;
   worker: HealthWorker | null;
   now: string;
+  active: Set<string>;
   onKicked: () => void;
 }) {
-  const { level, reasons } = queueLevel(q, worker, now);
+  const { level, reasons } = queueLevel(q, worker, now, active);
   const kick = QUEUE_KICKS[q.key];
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -416,6 +421,7 @@ const WORKERS: readonly HealthWorkerKey[] = ["booking", "telegram", "esim", "con
 
 function Workers({ data }: { data: AdminHealth }) {
   const now = data.generated_at;
+  const active = activeRules(data.alerts);
   return (
     <section aria-labelledby="health-workers">
       <SectionTitle id="health-workers">{t.workers.title}</SectionTitle>
@@ -423,7 +429,7 @@ function Workers({ data }: { data: AdminHealth }) {
         {WORKERS.map((key) => {
           const w = workerOf(data, key);
           const esim = key === "esim" ? (data.workers?.esim ?? null) : null;
-          const level: HealthLevel = !w ? "none" : esim ? esimLevel(esim, now) : "ok";
+          const level = workerLevel(key, data, active);
           return (
             <Card
               key={key}
@@ -622,6 +628,7 @@ const text = (v: unknown): string =>
 
 function Alerts({ data }: { data: AdminHealth }) {
   const alerts: HealthAlert[] | null = data.alerts;
+  const now = data.generated_at;
   return (
     <section aria-labelledby="health-alerts" data-testid="health-alerts">
       <SectionTitle id="health-alerts">{t.alerts.title}</SectionTitle>
@@ -635,33 +642,41 @@ function Alerts({ data }: { data: AdminHealth }) {
             <thead>
               <tr>
                 <th className={table.th}>{t.alerts.rule}</th>
+                <th className={table.th}>{t.alerts.state}</th>
+                <th className={table.th}>{t.alerts.since}</th>
                 <th className={table.th}>{t.alerts.lastSent}</th>
                 <th className={table.th}>{t.alerts.value}</th>
               </tr>
             </thead>
             <tbody>
               {alerts.length === 0 ? (
-                <TableMessage colSpan={3}>{t.alerts.empty}</TableMessage>
+                <TableMessage colSpan={5}>{t.alerts.empty}</TableMessage>
               ) : (
-                alerts.map((a, i) => {
-                  const sent = typeof a["last_sent_at"] === "string" ? a["last_sent_at"] : null;
-                  return (
-                    <tr key={text(a["rule"]) + i} className={table.row}>
-                      <td className={cn(table.td, "font-mono text-[13px]")}>{text(a["rule"])}</td>
-                      <td className={cn(table.td, "whitespace-nowrap")}>
-                        {sent ? ago(sent, data.generated_at) : "—"}
-                      </td>
-                      <td
-                        className={cn(
-                          table.td,
-                          "max-w-[420px] truncate font-mono text-[12px] text-muted-foreground",
-                        )}
-                      >
-                        {text(a["last_value"])}
-                      </td>
-                    </tr>
-                  );
-                })
+                alerts.map((a) => (
+                  <tr key={a.rule} className={table.row} data-testid="health-alert-row">
+                    <td className={cn(table.td, "font-mono text-[13px]")}>{a.rule}</td>
+                    <td className={table.td}>
+                      <Tag tone={a.active ? "destructive" : "success"}>
+                        {a.active ? t.alerts.firing : t.alerts.calm}
+                      </Tag>
+                    </td>
+                    <td className={cn(table.td, "whitespace-nowrap")}>
+                      {a.active && a.since ? ago(a.since, now) : "—"}
+                    </td>
+                    <td className={cn(table.td, "whitespace-nowrap")}>
+                      {a.last_sent_at ? ago(a.last_sent_at, now) : "—"}
+                    </td>
+                    <td
+                      className={cn(
+                        table.td,
+                        "max-w-[420px] truncate font-mono text-[12px] text-muted-foreground",
+                      )}
+                      title={text(a.last_value)}
+                    >
+                      {text(a.last_value)}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

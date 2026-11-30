@@ -1,5 +1,5 @@
 -- Tests for the «System health» dashboard of /admin/health:
--- supabase/migrations/20261130120000_cc_admin_health.sql (docs/health.md).
+-- supabase/migrations/20261130140000_cc_admin_health.sql (docs/health.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_admin_health_test.sql
 --
@@ -74,23 +74,25 @@ update public.profiles set is_moderator = true where id = pg_temp.u(2);
 
 -- The eSIM outbox: one queue with known numbers (no foreign keys to build).
 delete from public.esim_emails;
-insert into public.esim_emails (dedupe_key, kind, to_email, status, attempts, last_error, locked_at, created_at) values
+insert into public.esim_emails (dedupe_key, kind, to_email, status, attempts, last_error, locked_at, created_at, failed_at) values
   -- the oldest pending: 20 minutes
-  ('h:p1', 'admin_paused', 'a@test.kg', 'pending', 0, null, null, now() - interval '20 minutes'),
+  ('h:p1', 'admin_paused', 'a@test.kg', 'pending', 0, null, null, now() - interval '20 minutes', null),
   -- a retry with an error, 3 minutes old
-  ('h:p2', 'admin_paused', 'a@test.kg', 'pending', 2, 'resend 500', null, now() - interval '3 minutes'),
+  ('h:p2', 'admin_paused', 'a@test.kg', 'pending', 2, 'resend 500', null, now() - interval '3 minutes', null),
   -- sending, stuck for 20 minutes
-  ('h:s1', 'admin_paused', 'a@test.kg', 'sending', 1, null, now() - interval '20 minutes', now() - interval '25 minutes'),
+  ('h:s1', 'admin_paused', 'a@test.kg', 'sending', 1, null, now() - interval '20 minutes', now() - interval '25 minutes', null),
   -- sending, just claimed
-  ('h:s2', 'admin_paused', 'a@test.kg', 'sending', 1, null, now(), now() - interval '1 minute'),
-  -- failed 10 minutes ago: the latest error
-  ('h:f1', 'admin_paused', 'a@test.kg', 'failed', 5, 'resend 422: bad address', null, now() - interval '10 minutes'),
+  ('h:s2', 'admin_paused', 'a@test.kg', 'sending', 1, null, now(), now() - interval '1 minute', null),
+  -- created 2 hours ago, failed 10 minutes ago (failed_at, R3): in the last hour
+  ('h:f1', 'admin_paused', 'a@test.kg', 'failed', 5, 'resend 422: bad address', null, now() - interval '2 hours', now() - interval '10 minutes'),
   -- failed 5 hours ago
-  ('h:f2', 'admin_paused', 'a@test.kg', 'failed', 5, 'old error', null, now() - interval '5 hours'),
+  ('h:f2', 'admin_paused', 'a@test.kg', 'failed', 5, 'old error', null, now() - interval '6 hours', now() - interval '5 hours'),
   -- failed 3 days ago: not in the 24 hours
-  ('h:f3', 'admin_paused', 'a@test.kg', 'failed', 5, 'older error', null, now() - interval '3 days'),
+  ('h:f3', 'admin_paused', 'a@test.kg', 'failed', 5, 'older error', null, now() - interval '3 days', now() - interval '3 days'),
+  -- failed before R3's trigger, no failed_at: counted by created_at, 3 hours ago
+  ('h:f4', 'admin_paused', 'a@test.kg', 'failed', 5, 'legacy error', null, now() - interval '3 hours', null),
   -- sent: never counted
-  ('h:ok', 'admin_paused', 'a@test.kg', 'sent', 1, null, null, now() - interval '2 minutes');
+  ('h:ok', 'admin_paused', 'a@test.kg', 'sent', 1, null, null, now() - interval '2 minutes', null);
 
 update public.esim_settings set paused_at = now() - interval '1 hour', paused_reason = 'TransitPay 401',
   last_run_at = now() - interval '30 minutes'
@@ -137,8 +139,10 @@ select pg_temp.check(
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'pending')::int = 2, '2) pending');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'sending')::int = 2, '2) sending');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'stuck')::int = 1, '2) sending for 15 minutes is stuck');
-select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_24h')::int = 2, '2) failed in 24 hours, not older');
-select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_1h')::int = 1, '2) failed in the last hour');
+select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_24h')::int = 3,
+  '2) failed in 24 hours by failed_at, a row without it by created_at, not older');
+select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_1h')::int = 1,
+  '2) failed in the last hour: by failed_at, not created_at');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'oldest_pending_sec')::int between 1195 and 1260,
   '2) the age of the oldest pending row');
 select pg_temp.check(pg_temp.queue('esim_emails') ->> 'last_error' = 'resend 500',
@@ -150,7 +154,7 @@ select pg_temp.check(
   '2) an empty queue: zeros and nulls');
 
 -- A long error is cut to 300 characters.
-update public.esim_emails set last_error = repeat('x', 500), created_at = now() where dedupe_key = 'h:f1';
+update public.esim_emails set last_error = repeat('x', 500), failed_at = now() where dedupe_key = 'h:f1';
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check(
   char_length(
@@ -177,7 +181,7 @@ select pg_temp.check(
 -- ---------- 4) the migrations ----------
 select pg_temp.check(
   (select h #>> '{migrations,name}' = (select max(name) from public.cc_migration_marks)
-      and h #>> '{migrations,name}' >= '20261130120000_cc_admin_health'
+      and h #>> '{migrations,name}' >= '20261130140000_cc_admin_health'
       and (h #>> '{migrations,count}')::int = (select count(*) from public.cc_migration_marks)
     from health),
   '4) the latest mark and the count');
@@ -212,19 +216,33 @@ select pg_temp.check(
   '6) 24 hours, the counts add up');
 
 -- ---------- 7) the alerts (R3) ----------
-select pg_temp.check((select h -> 'alerts' = 'null'::jsonb from health), '7) no ops_alert_state: null');
+-- ops_alert_state (20261130120000_cc_ops_alerts.sql): every row, by rule.
+delete from public.ops_alert_state;
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(public.admin_health() -> 'alerts' = '[]'::jsonb, '7) no rule has fired: an empty list');
+select pg_temp.act_as_system();
 
--- What R3 brings (docs/improvement-plan.md): the rows come as they are.
-create table public.ops_alert_state (rule text primary key, last_sent_at timestamptz, last_value jsonb);
-insert into public.ops_alert_state values
-  ('queue_stuck', now() - interval '20 minutes', '{"queue": "booking_emails"}'),
-  ('errors_spike', now() - interval '2 hours', '{"count": 31}');
+insert into public.ops_alert_state (rule, active, announced, since, last_sent_at, last_value) values
+  ('queue_stuck:booking_emails', true, true, now() - interval '20 minutes', now() - interval '20 minutes',
+    '{"kind": "queue_stuck", "queue": "booking_emails", "pending": 2, "minutes": 20}'),
+  ('errors_spike', false, false, null, now() - interval '2 hours', '{"kind": "errors_spike", "count": 31}');
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check(
   (select array_agg(a ->> 'rule' order by ord)
      from jsonb_array_elements(public.admin_health() -> 'alerts') with ordinality x(a, ord))
-    = array['errors_spike', 'queue_stuck'],
+    = array['errors_spike', 'queue_stuck:booking_emails'],
   '7) ops_alert_state: every row, by rule');
+select pg_temp.check(
+  (select (a ->> 'active')::boolean and a ? 'since' and a #>> '{last_value,queue}' = 'booking_emails'
+   from jsonb_array_elements(public.admin_health() -> 'alerts') a
+   where a ->> 'rule' = 'queue_stuck:booking_emails'),
+  '7) a row as it is: active, since, last_value');
+select pg_temp.act_as_system();
+
+-- A database without R3 (the page is deployed before migrations): null.
+drop table public.ops_alert_state cascade;
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(public.admin_health() -> 'alerts' = 'null'::jsonb, '7) no ops_alert_state: null');
 select pg_temp.act_as_system();
 
 rollback;

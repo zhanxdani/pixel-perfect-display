@@ -84,9 +84,9 @@
 
 # System health dashboard /admin/health (docs/health.md)
 
-- [ ] Apply `supabase/migrations/20261130120000_cc_admin_health.sql` verbatim (one function `admin_health`, reads only, and seven partial indexes on failed outbox rows); it ends with its mark `20261130120000_cc_admin_health`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). Until it is applied the page says «Пульт ещё не подключён к базе»; the rest of the admin panel works.
-- [ ] Check as an admin: `/admin/health` — the cards of the seven queues and four workers are coloured, «Задания pg_cron» lists the jobs (production has pg_cron), «Версия сайта» shows the same commit for the tab and the server. `select public.admin_health()` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
-- [ ] «Оповещения» shows «Нет данных» until R3 (`ops_alert_state`) is merged and applied; R3's messages should link to `/admin/health`.
+- [ ] Apply `supabase/migrations/20261130140000_cc_admin_health.sql` verbatim **after** `20261130120000_cc_ops_alerts.sql` (R3: it adds `failed_at` to the queues, which `admin_health` reads). One function `admin_health`, reads only; it ends with its mark `20261130140000_cc_admin_health`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). Until it is applied the page says «Пульт ещё не подключён к базе»; the rest of the admin panel works.
+- [ ] Check as an admin: `/admin/health` — the cards of the seven queues and four workers are coloured, «Задания pg_cron» lists the jobs (production has pg_cron, `ops-check` among them), «Оповещения» lists the rows of `ops_alert_state`, «Версия сайта» shows the same commit for the tab and the server. `select public.admin_health()` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
+- [ ] `telegram-notify` deploys itself on merge: the alerts' button is now «Открыть пульт» → `/admin/health`.
 
 # Error log (docs/errors.md)
 

@@ -9,9 +9,10 @@
 --   migrations   — the latest mark of cc_migration_marks (R5) and how many;
 --   queues       — the seven outboxes of emails and messages: pending,
 --                  sending (and how many of them are stuck for 15 minutes),
---                  failed in 24 hours and in the last hour (by created_at:
---                  the rows keep no time of failure), the age of the oldest
---                  pending row, the latest last_error and its time;
+--                  failed in 24 hours and in the last hour (by failed_at,
+--                  which R3 added; a row failed before R3 has none and counts
+--                  by created_at), the age of the oldest pending row, the
+--                  latest last_error and its time;
 --   workers      — last_run_at of the four workers (booking-emails,
 --                  telegram-notify, esim-orders, contest-emails); for eSIM
 --                  also the pause (paused_at, paused_reason) and the orders
@@ -26,26 +27,10 @@
 --                  before) and the count per hour;
 --   alerts       — the rows of ops_alert_state (R3); null until it exists.
 --
--- Indexes on failed rows: the outboxes keep what they sent, and the page asks
--- every 30 seconds — failed rows are read through a partial index, like the
--- pending and sending ones.
+-- Apply after 20261130120000_cc_ops_alerts.sql (R3): it adds failed_at to the
+-- queues with a partial index on the failed rows, which this reads.
 --
 -- Reads only. Running it again changes nothing.
-
-create index if not exists booking_emails_failed_idx
-  on public.booking_emails (created_at) where status = 'failed';
-create index if not exists telegram_notifications_failed_idx
-  on public.telegram_notifications (created_at) where status = 'failed';
-create index if not exists telegram_social_notifications_failed_idx
-  on public.telegram_social_notifications (created_at) where status = 'failed';
-create index if not exists telegram_shop_notifications_failed_idx
-  on public.telegram_shop_notifications (created_at) where status = 'failed';
-create index if not exists telegram_chat_notifications_failed_idx
-  on public.telegram_chat_notifications (created_at) where status = 'failed';
-create index if not exists esim_emails_failed_idx
-  on public.esim_emails (created_at) where status = 'failed';
-create index if not exists contest_emails_failed_idx
-  on public.contest_emails (created_at) where status = 'failed';
 
 create or replace function public.admin_health()
 returns jsonb
@@ -85,12 +70,16 @@ begin
         select status, created_at, locked_at, last_error from public.%1$I
         where status in ('pending', 'sending')
         union all
+        select status, coalesce(failed_at, created_at), locked_at, last_error from public.%1$I
+        where status = 'failed' and failed_at > now() - interval '24 hours'
+        union all
+        -- Failed before R3's trigger noted the time.
         select status, created_at, locked_at, last_error from public.%1$I
-        where status = 'failed' and created_at > now() - interval '24 hours'
+        where status = 'failed' and failed_at is null and created_at > now() - interval '24 hours'
       ), last_failed as (
-        select last_error, created_at from public.%1$I
+        select last_error, coalesce(failed_at, created_at) as created_at from public.%1$I
         where status = 'failed' and last_error is not null
-        order by created_at desc limit 1
+        order by failed_at desc nulls last limit 1
       ), last_err as (
         select last_error, created_at from (
           select last_error, created_at from live where last_error is not null
@@ -256,4 +245,4 @@ $$;
 revoke all on function public.admin_health() from public, anon;
 grant execute on function public.admin_health() to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261130120000_cc_admin_health') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261130140000_cc_admin_health') on conflict do nothing;

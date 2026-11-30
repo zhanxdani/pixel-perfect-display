@@ -71,8 +71,21 @@ export type HealthErrorGroup = {
   is_new: boolean;
 };
 
-/** A row of ops_alert_state (R3) as it is: its columns are not assumed. */
-export type HealthAlert = Record<string, unknown>;
+/**
+ * A row of ops_alert_state (R3, 20261130120000_cc_ops_alerts.sql): one per
+ * rule — «queue_stuck:<queue>», «queue_failed:<queue>»,
+ * «worker_silent:<function>», «esim_paused», «errors_spike», «errors_new».
+ * active — the rule fires now.
+ */
+export type HealthAlert = {
+  rule: string;
+  active?: boolean;
+  announced?: boolean;
+  since?: string | null;
+  last_sent_at?: string | null;
+  last_value?: unknown;
+  updated_at?: string | null;
+};
 
 export type AdminHealth = {
   generated_at: string;
@@ -99,16 +112,18 @@ export type AdminHealth = {
 /** What /api/health answers (src/routes/api.health.ts). */
 export type ServerHealth = { release: string; time: string; db: "ok" | "fail" };
 
-/** The thresholds of the cards (docs/health.md, «Цвета»). R3 alerts on the same numbers. */
+/** The thresholds of the cards (docs/health.md, «Цвета»): the numbers of R3's rules (ops_check). */
 export const HEALTH_LIMITS = {
   refreshMs: 30_000,
   /** Yellow: a pending row waits this long. */
   pendingWarnSec: 5 * 60,
-  /** Red: R3's «очередь стоит». */
+  /** Red: «queue_stuck» — a pending row waits this long. */
   pendingAlertSec: 15 * 60,
-  /** Red: R3's «воркер молчит» — work waits and the worker has not run for this long. */
+  /** Red: «worker_silent» — work waits this long… */
+  workerWaitSec: 5 * 60,
+  /** …and the worker has not run for this long. */
   workerSilentSec: 10 * 60,
-  /** Red: R3's «всплеск ошибок» — this many errors in 10 minutes. */
+  /** Red: «errors_spike» — more than this many errors in 10 minutes. */
   errorsSpike10m: 30,
 } as const;
 
@@ -118,32 +133,60 @@ export type HealthLevel = "ok" | "warn" | "alert" | "none";
 const seconds = (from: string | null | undefined, now: string): number | null =>
   from ? Math.max(0, (Date.parse(now) - Date.parse(from)) / 1000) : null;
 
-/** Why a queue is yellow or red: the keys of ru.admin.health.reasons. */
-export type QueueReason =
-  "failedHour" | "pendingStuck" | "sendingStuck" | "workerSilent" | "pendingSlow" | "failedDay";
+/** The edge function of each worker: the name in R3's «worker_silent:<function>». */
+export const WORKER_FUNCTIONS: Record<HealthWorkerKey, string> = {
+  booking: "booking-emails",
+  telegram: "telegram-notify",
+  esim: "esim-orders",
+  contest: "contest-emails",
+};
 
-/**
- * The worker of a queue is silent: its oldest pending row waits longer than
- * workerSilentSec and the worker has not run since that row arrived. Measured
- * from the row, not from the last run alone: an idle worker does not run, so
- * an old last run with fresh work is normal for the first minute.
- */
-export function workerSilent(q: HealthQueue, worker: HealthWorker | null, now: string): boolean {
-  if (q.oldest_pending_at === null || (q.oldest_pending_sec ?? 0) < HEALTH_LIMITS.workerSilentSec) {
-    return false;
-  }
-  const last = worker?.last_run_at ?? null;
-  return last === null || Date.parse(last) < Date.parse(q.oldest_pending_at);
+/** The rules of R3 that fire now (ops_alert_state.active). */
+export function activeRules(alerts: HealthAlert[] | null): Set<string> {
+  return new Set((alerts ?? []).filter((a) => a.active === true).map((a) => a.rule));
 }
 
-/** The colour of a queue's card and the reasons, worst first. */
+/** Why a queue is yellow or red: the keys of ru.admin.health.reasons. */
+export type QueueReason =
+  | "alertFired"
+  | "failedHour"
+  | "pendingStuck"
+  | "sendingStuck"
+  | "workerSilent"
+  | "pendingSlow"
+  | "failedDay";
+
+/**
+ * The worker of a queue is silent — R3's «worker_silent»: the oldest pending
+ * row has waited 5 minutes and the worker has not run for 10. An idle worker
+ * does not run, so an old last run alone, with fresh work, is no failure.
+ */
+export function workerSilent(q: HealthQueue, worker: HealthWorker | null, now: string): boolean {
+  if ((q.oldest_pending_sec ?? 0) < HEALTH_LIMITS.workerWaitSec) return false;
+  const since = seconds(worker?.last_run_at, now);
+  return since === null || since >= HEALTH_LIMITS.workerSilentSec;
+}
+
+/**
+ * The colour of a queue's card and the reasons, worst first. Red when one of
+ * R3's rules about it fires, and on the same numbers by itself: ops_check runs
+ * every 5 minutes, the page every 30 seconds — and without pg_cron too.
+ */
 export function queueLevel(
   q: HealthQueue,
   worker: HealthWorker | null,
   now: string,
+  active: Set<string> = new Set(),
 ): { level: HealthLevel; reasons: QueueReason[] } {
   const age = q.oldest_pending_sec ?? 0;
   const red: QueueReason[] = [];
+  if (
+    active.has(`queue_stuck:${q.key}`) ||
+    active.has(`queue_failed:${q.key}`) ||
+    active.has(`worker_silent:${WORKER_FUNCTIONS[q.worker]}`)
+  ) {
+    red.push("alertFired");
+  }
   if (q.failed_1h > 0) red.push("failedHour");
   if (age >= HEALTH_LIMITS.pendingAlertSec) red.push("pendingStuck");
   if (q.stuck > 0) red.push("sendingStuck");
@@ -158,22 +201,37 @@ export function queueLevel(
   return { level: "ok", reasons: [] };
 }
 
-/** eSIM: paused — red; orders wait and the worker has not run for 10 minutes — red. */
-export function esimLevel(w: HealthEsimWorker | null, now: string): HealthLevel {
+/**
+ * A worker: red when R3's «worker_silent» for it fires; eSIM also when it is
+ * paused or orders wait and it has not run for 10 minutes.
+ */
+export function workerLevel(
+  key: HealthWorkerKey,
+  data: AdminHealth,
+  active: Set<string> = new Set(),
+): HealthLevel {
+  const w = data.workers?.[key] ?? null;
   if (!w) return "none";
-  if (w.paused_at || w.paused_reason) return "alert";
-  const since = seconds(w.last_run_at, now);
-  if (w.waiting_orders > 0 && (since === null || since >= HEALTH_LIMITS.workerSilentSec)) {
+  if (active.has(`worker_silent:${WORKER_FUNCTIONS[key]}`)) return "alert";
+  if (key !== "esim") return "ok";
+  const esim = data.workers?.esim ?? null;
+  if (!esim) return "none";
+  if (active.has("esim_paused") || esim.paused_at || esim.paused_reason) return "alert";
+  const since = seconds(esim.last_run_at, data.generated_at);
+  if (esim.waiting_orders > 0 && (since === null || since >= HEALTH_LIMITS.workerSilentSec)) {
     return "alert";
   }
   return "ok";
 }
 
 /** The error log: a spike — red; an error new this day — yellow. */
-export function errorsLevel(errors: AdminHealth["errors"]): HealthLevel {
+export function errorsLevel(
+  errors: AdminHealth["errors"],
+  active: Set<string> = new Set(),
+): HealthLevel {
   if (!errors) return "none";
-  if (errors.last_10m > HEALTH_LIMITS.errorsSpike10m) return "alert";
-  if (errors.top.some((e) => e.is_new)) return "warn";
+  if (active.has("errors_spike") || errors.last_10m > HEALTH_LIMITS.errorsSpike10m) return "alert";
+  if (active.has("errors_new") || errors.top.some((e) => e.is_new)) return "warn";
   return "ok";
 }
 
@@ -191,22 +249,10 @@ export function releaseLevel(tab: string, server: ServerHealth | undefined): Hea
   return server.release === tab ? "ok" : "warn";
 }
 
-/** R3's alerts: a row sent within the hour — red; rows present — yellow. */
-export function alertsLevel(alerts: HealthAlert[] | null, now: string): HealthLevel {
+/** R3: a rule fires now — red; none fires — green; no ops_alert_state — no data. */
+export function alertsLevel(alerts: HealthAlert[] | null): HealthLevel {
   if (alerts === null) return "none";
-  const recent = alerts.some((a) => {
-    const sent = typeof a["last_sent_at"] === "string" ? a["last_sent_at"] : null;
-    const age = seconds(sent, now);
-    return age !== null && age < 3600;
-  });
-  if (recent) return "alert";
-  return alerts.length ? "warn" : "ok";
-}
-
-/** The worst of several levels; «none» counts only when nothing else is known. */
-export function worst(levels: HealthLevel[]): HealthLevel {
-  for (const l of ["alert", "warn", "ok"] as const) if (levels.includes(l)) return l;
-  return "none";
+  return activeRules(alerts).size ? "alert" : "ok";
 }
 
 /**

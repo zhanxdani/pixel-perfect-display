@@ -4,20 +4,22 @@ import { open, PASSWORD, signIn, sql } from "./support/helpers";
 // The «System health» dashboard (docs/health.md): /admin/health shows an
 // admin the queues, the workers, pg_cron, the error log, the alerts and the
 // build; a failed booking email turns its card red on the next refresh (30 s)
-// without a reload; «Запустить сейчас» starts the worker; a moderator is sent
-// away and never calls admin_health.
+// without a reload; a firing R3 rule turns its queue red; «Запустить сейчас»
+// starts the worker; a moderator is sent away and never calls admin_health.
 
 const id = (n: number) => `a1e10000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 const MOD = { id: id(1), email: "health-moderator@e2e.kg" };
 const BOOKING = id(2);
 const FINGERPRINT = "e2e-health-fp";
 const ERROR_TEXT = "resend 422: e2e-health bad address";
+const RULE = "queue_stuck:contest_emails";
 
 function cleanup() {
   sql(`
     delete from public.booking_emails where booking_id = '${BOOKING}';
     delete from public.bookings where id = '${BOOKING}';
     delete from public.app_errors where fingerprint = '${FINGERPRINT}';
+    delete from public.ops_alert_state where rule = '${RULE}';
     delete from auth.users where id = '${MOD.id}';
   `);
 }
@@ -63,11 +65,15 @@ test.describe("System health", () => {
     // The latest migration mark.
     await expect(page.getByTestId("health-migrations")).toContainText(/\d{14}_cc_/);
 
-    // No pg_cron and no ops_alert_state on the stand: «нет данных», the page stands.
+    // No pg_cron on the stand: «нет данных», the page stands.
     await expect(page.getByTestId("health-cron")).toContainText("Нет данных");
     await expect(page.getByTestId("health-cron")).toHaveAttribute("data-level", "none");
-    await expect(page.getByTestId("health-alerts")).toContainText("Нет данных");
-    await expect(page.getByTestId("health-alerts-summary")).toHaveAttribute("data-level", "none");
+    // R3's table is there: its block is a table, not «нет данных».
+    await expect(page.getByTestId("health-alerts")).not.toContainText("Нет данных");
+    await expect(page.getByTestId("health-alerts-summary")).toHaveAttribute(
+      "data-level",
+      /^(ok|alert)$/,
+    );
 
     // The error log: today's error, new.
     const errorRow = page.getByTestId("health-error-row").filter({ hasText: FINGERPRINT });
@@ -79,9 +85,10 @@ test.describe("System health", () => {
     const card = page.getByTestId("health-queue-booking_emails");
     const failedBefore = Number(await card.getByTestId("failed").innerText());
     sql(`
-      insert into public.booking_emails (dedupe_key, kind, booking_id, to_email, status, attempts, last_error)
+      insert into public.booking_emails (dedupe_key, kind, booking_id, to_email, status, attempts,
+        last_error, failed_at)
       values ('e2e-health:failed', 'booking_new', '${BOOKING}', 'nobody@e2e.kg', 'failed', 5,
-        '${ERROR_TEXT}');
+        '${ERROR_TEXT}', now());
     `);
     await expect(card).toHaveAttribute("data-level", "alert", { timeout: 45_000 });
     await expect(card).toContainText("Отказы за последний час");
@@ -100,6 +107,22 @@ test.describe("System health", () => {
     const contest = page.getByTestId("health-queue-contest_emails");
     await expect(contest.getByRole("button", { name: "Запустить сейчас" })).toHaveCount(0);
     await expect(contest).toContainText("Только по расписанию pg_cron");
+
+    // R3's rule about the contest queue fires (ops_check wrote it): the card is
+    // red with that reason, the alert is in the table, the summary counts it.
+    sql(`
+      insert into public.ops_alert_state (rule, active, announced, since, last_sent_at, last_value)
+      values ('${RULE}', true, true, now(), now(),
+        '{"kind": "queue_stuck", "queue": "contest_emails", "pending": 1, "minutes": 16}')
+      on conflict (rule) do update set active = true, since = now(), last_sent_at = now(),
+        last_value = excluded.last_value;
+    `);
+    await page.getByRole("button", { name: "Обновить", exact: true }).click();
+    await expect(contest).toHaveAttribute("data-level", "alert");
+    await expect(contest).toContainText("Сработало оповещение в Telegram");
+    const alertRow = page.getByTestId("health-alert-row").filter({ hasText: RULE });
+    await expect(alertRow).toContainText("Срабатывает");
+    await expect(page.getByTestId("health-alerts-summary")).toHaveAttribute("data-level", "alert");
   });
 
   test("a moderator is sent away and never asks for the dashboard", async ({ page }) => {
