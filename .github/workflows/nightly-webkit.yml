@@ -24,7 +24,7 @@ jobs:
   webkit:
     name: WebKit (${{ matrix.part }}/2)
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
-    # browsers only on the Ubuntu versions it knows, and 1.56 knows up to 24.04.
+    # browsers only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
