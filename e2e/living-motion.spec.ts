@@ -91,6 +91,32 @@ async function setUp(page: Page, { strongDevice = false } = {}) {
 
 const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
+/**
+ * Scrolls a block into view and waits until the page has not scrolled for
+ * 300 ms. In WebKit a click that comes sooner, while the page still settles,
+ * makes Playwright scroll its (already visible) target again before pressing,
+ * and the page's smooth scrolling glides it a third of a screen on after the
+ * press: the photo row then stops under the resting mouse, which pauses it.
+ */
+async function scrollIntoViewAndSettle(block: Locator) {
+  await block.scrollIntoViewIfNeeded();
+  await block.page().evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const done = () => {
+          removeEventListener("scroll", onScroll, true);
+          resolve();
+        };
+        let timer = window.setTimeout(done, 300);
+        function onScroll() {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(done, 300);
+        }
+        addEventListener("scroll", onScroll, { capture: true, passive: true });
+      }),
+  );
+}
+
 /** The hero background on top: the only picture with this description. */
 const background = (page: Page, alt: string) =>
   page.locator("section img").and(page.getByAltText(alt, { exact: true }));
@@ -420,7 +446,7 @@ for (const screen of SCREENS) {
       const events = await setUp(page);
       await open(page, "/");
       const feed = page.getByRole("region", { name: FEED });
-      await feed.scrollIntoViewIfNeeded();
+      await scrollIntoViewAndSettle(feed);
       const tabs = feed.getByRole("tab");
       await expect(tabs).toHaveText(["Отзывы", "Фото конкурсов"]);
       await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
