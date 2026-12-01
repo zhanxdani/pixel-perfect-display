@@ -806,6 +806,12 @@ html {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+  .print-sheet th:nth-child(1),
+  .print-sheet th:nth-child(3),
+  .print-sheet th:nth-child(6) {
+    width: 1%;
+    white-space: nowrap;
+  }
   .print-sheet tr {
     break-inside: avoid;
   }
