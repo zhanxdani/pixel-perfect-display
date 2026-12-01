@@ -523,4 +523,10 @@ export type DbErrorCode =
   | "trip_limit"
   | "trip_date_locked"
   | "trip_host_leave"
-  | "trip_nothing_to_send";
+  | "trip_nothing_to_send"
+  // Reply templates of the organizer (docs/booking-chat.md, «Шаблоны ответов»).
+  | "reply_template_limit"
+  | "reply_template_invalid_title"
+  | "reply_template_invalid_body"
+  | "reply_template_not_found"
+  | "reply_template_invalid_order";

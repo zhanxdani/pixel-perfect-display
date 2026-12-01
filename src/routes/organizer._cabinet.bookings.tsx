@@ -1,5 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, ChevronDown, ChevronRight, Inbox, MessageCircle, Users } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Inbox,
+  MessageCircle,
+  Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { BookingChatSheet } from "@/components/booking/BookingChat";
@@ -19,6 +27,7 @@ import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
+import { useFlag } from "@/lib/siteFlags";
 
 const t = ru.cabinet.organizer.bookings;
 
@@ -54,6 +63,8 @@ function OrganizerBookingsPage() {
   const chatBooking = bookings.data?.find((b) => b.id === search.chat) ?? null;
   const openChat = (id: string) => void navigate({ search: { chat: id }, replace: true });
   const unread = useChatUnread().data?.by_booking ?? {};
+  // Reply templates (docs/booking-chat.md, «Шаблоны ответов»).
+  const templatesOn = useFlag("reply_templates");
 
   const tours = useMemo(() => {
     const map = new Map<string, string>();
@@ -71,7 +82,19 @@ function OrganizerBookingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="h2-display text-foreground">{t.title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="h2-display text-foreground">{t.title}</h1>
+        {templatesOn ? (
+          <Link
+            to="/organizer/templates"
+            data-testid="reply-templates-link"
+            className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+          >
+            <FileText className="h-4 w-4 text-primary" aria-hidden />
+            {ru.replyTemplates.bookingsLink}
+          </Link>
+        ) : null}
+      </div>
 
       {bookings.isPending ? (
         <ListSkeleton />
@@ -146,6 +169,13 @@ function OrganizerBookingsPage() {
                 id: chatBooking.id,
                 tour_title: chatBooking.tour?.title ?? "",
                 desired_date: chatBooking.desired_date,
+                reply: {
+                  name: chatBooking.contact_name,
+                  tour: chatBooking.tour?.title ?? "",
+                  date: chatBooking.desired_date,
+                  meetingPoint: chatBooking.tour?.start_point ?? null,
+                  language: chatBooking.language,
+                },
               }
             : null
         }

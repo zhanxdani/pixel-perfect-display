@@ -54,6 +54,15 @@ export function useCabinetLang(): SiteLang {
   return hasCabinetLang(path) ? lang : "ru";
 }
 
+/**
+ * The language the person reads the site in (the remembered one) on any
+ * cabinet page, the Russian ones too: the starter reply templates speak it
+ * (docs/booking-chat.md, «Шаблоны ответов»). Russian on the server.
+ */
+export function useRememberedLang(): SiteLang {
+  return useSyncExternalStore(subscribe, remembered, () => "ru" as SiteLang);
+}
+
 /** The UI texts of the cabinet page (useT() for pages without a language prefix). */
 export function useCabinetT(): Dict {
   return dictionary(useCabinetLang());

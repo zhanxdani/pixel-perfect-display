@@ -1529,6 +1529,31 @@ export const en: Dict = {
     whatsappMessage: "Hello! I found your tour «{title}» on Tourricon: {url}",
   },
   langNames: { ru: "Russian", en: "English", ky: "Kyrgyz" },
+  replyTemplates: {
+    ...ru.replyTemplates,
+    starter: [
+      {
+        title: "What to bring",
+        body: "Hello, {name}! For the tour “{tour}” on {date}, please bring comfortable closed shoes, a warm layer and a windbreaker, a hat, sunscreen, water and your passport. If anything else is needed, I will let you know in advance.",
+      },
+      {
+        title: "How to get to the meeting point",
+        body: "{name}, we meet on {date} here: {meeting_point}. Please come 10–15 minutes before departure. If you cannot find the place, write in this chat.",
+      },
+      {
+        title: "Prepayment and payment",
+        body: "{name}, to hold your places on “{tour}” on {date}, a prepayment is needed. The rest is paid on the day of the tour in cash or by transfer. How would you prefer to pay?",
+      },
+      {
+        title: "Weather and clothing",
+        body: "{name}, the weather in the mountains changes fast: mornings and evenings are cold even in summer. Dress in layers and bring a windbreaker and a warm sweater. The day before the trip ({date}) I will send the forecast and adjust the plan if needed.",
+      },
+      {
+        title: "Booking confirmed",
+        body: "Hello, {name}! I confirm your booking for “{tour}” on {date}. Meeting point: {meeting_point}. If you have any questions, write here.",
+      },
+    ],
+  },
   organizerPage: {
     title: "Tour operator",
     company: "Tour company",
