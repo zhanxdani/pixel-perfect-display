@@ -8827,6 +8827,7 @@ export type Database = {
         }[]
       }
       staff_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_user_card: { Args: { p_user_id: string }; Returns: Json }
       staff_world: { Args: Record<PropertyKey, never>; Returns: Json }
       submit_contest_entry: {
         Args: {

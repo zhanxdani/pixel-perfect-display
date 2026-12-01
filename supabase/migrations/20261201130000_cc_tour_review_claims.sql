@@ -254,4 +254,4 @@ revoke all on function public.admin_list_tours(text, uuid, uuid, text, boolean, 
 grant execute on function public.admin_list_tours(text, uuid, uuid, text, boolean, integer, integer)
   to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261201120000_cc_tour_review_claims') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261201130000_cc_tour_review_claims') on conflict do nothing;

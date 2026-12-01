@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/AdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ProfileReports } from "@/components/admin/ProfileReports";
+import { UserCardSheet } from "@/components/admin/UserCardSheet";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   AlertDialog,
@@ -64,7 +65,14 @@ import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 
-type Search = { q?: string; role?: UserFilterRole; status?: UserStatus; page?: number };
+/** card: the person whose card is open (docs/moderators.md, «Карточка пользователя»). */
+type Search = {
+  q?: string;
+  role?: UserFilterRole;
+  status?: UserStatus;
+  page?: number;
+  card?: string;
+};
 
 export const Route = createFileRoute("/admin/users")({
   head: () => ({ meta: [noindex()] }),
@@ -77,6 +85,9 @@ export const Route = createFileRoute("/admin/users")({
       ? { status: s["status"] as UserStatus }
       : {}),
     ...(typeof s["page"] === "number" && s["page"] > 1 ? { page: Math.floor(s["page"]) } : {}),
+    ...(typeof s["card"] === "string" && /^[0-9a-f-]{36}$/i.test(s["card"])
+      ? { card: s["card"] }
+      : {}),
   }),
   component: UsersPage,
 });
@@ -109,18 +120,25 @@ function UsersPage() {
         if (merged.role) next.role = merged.role as UserFilterRole;
         if (merged.status) next.status = merged.status as UserStatus;
         if (typeof merged.page === "number" && merged.page > 1) next.page = merged.page;
+        if (merged.card) next.card = String(merged.card);
         return next;
       },
       replace: true,
     });
 
   const filtered = !!(search.q || search.role || search.status);
+  /** Open or close a card, keeping the filters and the page. */
+  const setCard = (card: string | undefined) =>
+    void navigate({
+      search: ({ card: _open, ...prev }) => (card ? { ...prev, card } : prev),
+      replace: true,
+    });
 
   return (
     <div>
       <AdminPageHeader title={t.title} count={users.data?.total} />
       {/* Reports about traveller profiles (docs/social.md); about chats — /admin/chat. */}
-      <ProfileReports onFind={(q) => set({ q })} />
+      <ProfileReports onFind={(q) => set({ q })} onCard={setCard} />
 
       <FilterBar>
         <SearchField
@@ -202,6 +220,7 @@ function UsersPage() {
                       onModerator={() => setModeratorFor(u)}
                       tourEditor={editors.data?.has(u.id) ?? false}
                       onTourEditor={(value) => setTourEditFor({ user: u, value })}
+                      onCard={() => setCard(u.id)}
                     />
                   ))
                 )}
@@ -218,6 +237,7 @@ function UsersPage() {
         </>
       )}
 
+      <UserCardSheet userId={search.card ?? null} onClose={() => setCard(undefined)} />
       <StatusDialog
         user={statusFor}
         requireReason={!viewerAdmin}
@@ -241,6 +261,7 @@ function UserRow({
   onModerator,
   tourEditor,
   onTourEditor,
+  onCard,
 }: {
   user: AdminUser;
   isMe: boolean;
@@ -251,6 +272,8 @@ function UserRow({
   /** The moderator may edit tours (docs/moderators.md, «Право править туры»). */
   tourEditor: boolean;
   onTourEditor: (value: boolean) => void;
+  /** Opens the person's card (the side panel). */
+  onCard: () => void;
 }) {
   const blocked = u.status === "blocked";
   const isAdmin = u.role === "admin";
@@ -264,11 +287,28 @@ function UserRow({
   const canStatus = viewerAdmin || (!isAdmin && !isModerator);
   const hasActions = !isMe && (canRoles || canModeratorRole || canStatus);
   return (
-    <tr className={table.row}>
+    // A click anywhere on the row opens the card; the name is its button for
+    // the keyboard, the menu of actions keeps its own clicks.
+    <tr
+      className={cn(table.row, "cursor-pointer")}
+      onClick={onCard}
+      data-testid="user-row"
+      data-user-id={u.id}
+    >
       <td className={table.td}>
         <div className="min-w-[220px]">
           <p className="font-semibold text-foreground">
-            {u.name?.trim() || <span className="text-muted-foreground">{t.noName}</span>}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCard();
+              }}
+              title="Карточка пользователя"
+              className="text-left hover:underline focus-visible:underline focus-visible:outline-none"
+            >
+              {u.name?.trim() || <span className="text-muted-foreground">{t.noName}</span>}
+            </button>
             {isMe ? (
               <span className="ml-2 text-[12px] font-semibold text-primary">{t.you}</span>
             ) : null}
@@ -319,7 +359,7 @@ function UserRow({
       <td className={cn(table.td, "hidden whitespace-nowrap text-muted-foreground lg:table-cell")}>
         {u.last_sign_in_at ? formatDateTime(u.last_sign_in_at) : t.never}
       </td>
-      <td className={cn(table.td, "text-right")}>
+      <td className={cn(table.td, "text-right")} onClick={(e) => e.stopPropagation()}>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             disabled={!hasActions}

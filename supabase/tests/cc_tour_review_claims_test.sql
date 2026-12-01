@@ -1,5 +1,5 @@
 -- Tests for the moderation queue's claims —
--- supabase/migrations/20261201120000_cc_tour_review_claims.sql
+-- supabase/migrations/20261201130000_cc_tour_review_claims.sql
 -- (docs/moderators.md, «Кто проверяет тур»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_tour_review_claims_test.sql

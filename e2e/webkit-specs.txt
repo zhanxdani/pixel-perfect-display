@@ -12,6 +12,7 @@ app-shell.spec.ts
 app-mode.spec.ts
 auth-bar.spec.ts
 profile-hub.spec.ts
+organizer-guard.spec.ts
 
 # Touch and motion on a phone: swipes, the hero, the moving rows.
 carousels-ui.spec.ts
