@@ -123,3 +123,8 @@
 - [x] Applied `supabase/migrations/20261129221000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026; then still named `20261129200000_…`/`20261129220000_…`, renamed since for a unique timestamp before the migration marks — same text, no mark needed). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).
+
+# Moderation queue: «взять в работу» (docs/moderators.md, «Кто проверяет тур»)
+
+- [ ] Apply `supabase/migrations/20261201120000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
+- [ ] After the deploy: two staff accounts — one opens a tour from `/admin/moderation`, the other sees «Проверяет <имя> · N мин» in the queue and «Тур проверяет …» on the tour; publishing it asks first.

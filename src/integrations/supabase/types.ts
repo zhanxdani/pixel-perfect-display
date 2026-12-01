@@ -5618,6 +5618,8 @@ export type Database = {
           rating_5: number
           rejection_reason: string | null
           requirements: string | null
+          review_claimed_at: string | null
+          review_claimed_by: string | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -5670,6 +5672,8 @@ export type Database = {
           rating_5?: number
           rejection_reason?: string | null
           requirements?: string | null
+          review_claimed_at?: string | null
+          review_claimed_by?: string | null
           short_description?: string | null
           slug: string
           start_point?: string | null
@@ -5721,6 +5725,8 @@ export type Database = {
           rating_5?: number
           rejection_reason?: string | null
           requirements?: string | null
+          review_claimed_at?: string | null
+          review_claimed_by?: string | null
           short_description?: string | null
           slug?: string
           start_point?: string | null
@@ -6554,6 +6560,8 @@ export type Database = {
           rating_5: number
           rejection_reason: string | null
           requirements: string | null
+          review_claimed_at: string | null
+          review_claimed_by: string | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -6652,6 +6660,11 @@ export type Database = {
           views: number
         }[]
       }
+      _tour_review_claim_live: {
+        Args: { _at: string; _by: string }
+        Returns: boolean
+      }
+      _tour_review_claimer_name: { Args: { _by: string }; Returns: string }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
       _tp_completed: {
         Args: {
@@ -7185,6 +7198,9 @@ export type Database = {
           published_at: string
           regions: string[]
           rejection_reason: string
+          review_claimed_at: string
+          review_claimed_by: string
+          review_claimed_by_name: string
           slug: string
           status: string
           submitted_at: string
@@ -8696,6 +8712,7 @@ export type Database = {
       }
       staff_chat_reports: { Args: { p_status?: string }; Returns: Json }
       staff_chat_signals: { Args: { p_status?: string }; Returns: Json }
+      staff_claim_tour_review: { Args: { p_tour_id: string }; Returns: Json }
       staff_delete_chat_filter_term: {
         Args: { p_id: string }
         Returns: undefined
@@ -8727,6 +8744,10 @@ export type Database = {
         Returns: number
       }
       staff_profile_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_release_tour_review: {
+        Args: { p_tour_id: string }
+        Returns: boolean
+      }
       staff_resolve_chat_report: {
         Args: { p_action: string; p_id: string; p_note?: string }
         Returns: undefined

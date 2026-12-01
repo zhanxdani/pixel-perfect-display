@@ -10,7 +10,15 @@ import {
 } from "@/components/admin/AdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
-import { formatDateTime, PAGE_SIZE, timeAgo, useAdminTours, useStaffQueue } from "@/lib/admin";
+import {
+  formatDateTime,
+  PAGE_SIZE,
+  timeAgo,
+  useAdminTours,
+  useStaffQueue,
+  type AdminTourRow,
+} from "@/lib/admin";
+import { useAuth } from "@/lib/auth";
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
@@ -29,10 +37,27 @@ export const Route = createFileRoute("/admin/moderation/")({
 
 const t = ru.admin.moderation;
 const cols = t.columns;
+const HOUR = 60 * 60 * 1000;
+
+/** How long the tour has waited: yellow after 24 hours, red after 48. */
+function waitTone(submittedAt: string, now: number): "warning" | "destructive" | null {
+  const hours = (now - new Date(submittedAt).getTime()) / HOUR;
+  return hours > 48 ? "destructive" : hours > 24 ? "warning" : null;
+}
+
+/** «Айгерим · 12 мин»: who is checking the tour now (docs/moderators.md). */
+function claimText(row: AdminTourRow, uid: string | undefined, now: number) {
+  if (!row.review_claimed_by || !row.review_claimed_at) return null;
+  const minutes = Math.max(1, Math.ceil((now - new Date(row.review_claimed_at).getTime()) / 60000));
+  return (row.review_claimed_by === uid ? t.claimedByYou : t.claimedBy)
+    .replace("{name}", row.review_claimed_by_name ?? "")
+    .replace("{minutes}", String(minutes));
+}
 
 function ModerationPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const uid = useAuth().user?.id;
   const page = search.page ?? 1;
   const stats = useStaffQueue().data;
   const tours = useAdminTours({
@@ -111,54 +136,87 @@ function ModerationPage() {
                   <th className={cn(table.th, "hidden md:table-cell")}>{cols.region}</th>
                   <th className={cn(table.th, "text-right")}>{cols.price}</th>
                   <th className={table.th}>{cols.submitted}</th>
+                  <th className={table.th}>{cols.claimed}</th>
                   <th className={table.th}>{cols.kind}</th>
                 </tr>
               </thead>
               <tbody>
                 {tours.data.rows.length === 0 ? (
-                  <TableMessage colSpan={6}>{ru.admin.table.empty}</TableMessage>
+                  <TableMessage colSpan={7}>{ru.admin.table.empty}</TableMessage>
                 ) : (
-                  tours.data.rows.map((tour) => (
-                    <tr
-                      key={tour.id}
-                      onClick={() => open(tour.id)}
-                      className={cn(table.row, "cursor-pointer")}
-                    >
-                      <td className={table.td}>
-                        <div className="flex min-w-[240px] items-center gap-3">
-                          <Thumb url={tour.cover_url} />
-                          <Link
-                            to="/admin/moderation/$tourId"
-                            params={{ tourId: tour.id }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="line-clamp-2 font-semibold text-foreground hover:text-primary"
-                          >
-                            {tour.title}
-                          </Link>
-                        </div>
-                      </td>
-                      <td className={cn(table.td, "whitespace-nowrap")}>{tour.organizer_name}</td>
-                      <td className={cn(table.td, "hidden text-muted-foreground md:table-cell")}>
-                        {tour.regions.join(", ") || "—"}
-                      </td>
-                      <td className={cn(table.td, "whitespace-nowrap text-right tabular-nums")}>
-                        {ru.admin.tours.som.replace("{price}", formatPrice(tour.price_kgs))}
-                      </td>
-                      <td
-                        className={cn(table.td, "whitespace-nowrap text-muted-foreground")}
-                        title={tour.submitted_at ? formatDateTime(tour.submitted_at) : undefined}
+                  tours.data.rows.map((tour) => {
+                    const now = Date.now();
+                    const wait = tour.submitted_at ? waitTone(tour.submitted_at, now) : null;
+                    const claim = claimText(tour, uid, now);
+                    return (
+                      <tr
+                        key={tour.id}
+                        onClick={() => open(tour.id)}
+                        className={cn(table.row, "cursor-pointer")}
                       >
-                        {tour.submitted_at ? timeAgo(tour.submitted_at) : "—"}
-                      </td>
-                      <td className={table.td}>
-                        {tour.edited_after_review ? (
-                          <Tag tone="warning">{t.kindEdited}</Tag>
-                        ) : (
-                          <Tag>{t.kindNew}</Tag>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                        <td className={table.td}>
+                          <div className="flex min-w-[240px] items-center gap-3">
+                            <Thumb url={tour.cover_url} />
+                            <Link
+                              to="/admin/moderation/$tourId"
+                              params={{ tourId: tour.id }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="line-clamp-2 font-semibold text-foreground hover:text-primary"
+                            >
+                              {tour.title}
+                            </Link>
+                          </div>
+                        </td>
+                        <td className={cn(table.td, "whitespace-nowrap")}>{tour.organizer_name}</td>
+                        <td className={cn(table.td, "hidden text-muted-foreground md:table-cell")}>
+                          {tour.regions.join(", ") || "—"}
+                        </td>
+                        <td className={cn(table.td, "whitespace-nowrap text-right tabular-nums")}>
+                          {ru.admin.tours.som.replace("{price}", formatPrice(tour.price_kgs))}
+                        </td>
+                        <td
+                          className={cn(table.td, "whitespace-nowrap text-muted-foreground")}
+                          title={tour.submitted_at ? formatDateTime(tour.submitted_at) : undefined}
+                          data-wait={wait ?? undefined}
+                        >
+                          {!tour.submitted_at ? (
+                            "—"
+                          ) : wait ? (
+                            <Tag tone={wait}>
+                              {timeAgo(tour.submitted_at)}
+                              <span className="sr-only">
+                                {" "}
+                                {wait === "destructive" ? t.waitingTooLong : t.waitingLong}
+                              </span>
+                            </Tag>
+                          ) : (
+                            timeAgo(tour.submitted_at)
+                          )}
+                        </td>
+                        <td
+                          className={cn(
+                            table.td,
+                            "whitespace-nowrap",
+                            claim ? "font-medium text-foreground" : "text-muted-foreground",
+                          )}
+                          title={
+                            tour.review_claimed_at
+                              ? formatDateTime(tour.review_claimed_at)
+                              : undefined
+                          }
+                        >
+                          {claim ?? "—"}
+                        </td>
+                        <td className={table.td}>
+                          {tour.edited_after_review ? (
+                            <Tag tone="warning">{t.kindEdited}</Tag>
+                          ) : (
+                            <Tag>{t.kindNew}</Tag>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
