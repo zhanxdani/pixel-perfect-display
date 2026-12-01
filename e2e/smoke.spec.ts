@@ -50,7 +50,7 @@ test("scripts/smoke.mjs passes on the stand and checks the release it is told", 
     SMOKE_ATTEMPTS: "1",
     SMOKE_RELEASE_WAIT_MS: "1000",
   });
-  expect(wrong.out).toContain('release "0000000" did not arrive in 1 s');
+  expect(wrong.out).toContain('release "0000000" did not settle in 1 s');
   expect(wrong.out).toContain('✗ /api/health — release "dev", expected "0000000"');
   expect(wrong.code).toBe(1);
 });
@@ -131,9 +131,27 @@ test("scripts/smoke.mjs keeps waiting through a missed or non-JSON answer while 
     expect(run.out).toContain('/api/health still reports release "before"');
     expect(run.out).toContain("/api/health: status 502, not JSON");
     expect(run.out).toContain("/api/health: no answer");
-    expect(run.out).toContain('release "dev" arrived');
+    expect(run.out).toContain('release "dev": 5 answers in a row');
   } finally {
     switching.server.close();
+  }
+});
+
+test("scripts/smoke.mjs does not take one answer of the new release for the end of the switch", async () => {
+  test.setTimeout(300_000);
+  // As in Deploy of 4f32d79 (01.12.2026): the new release answered once, then
+  // the release before again, and both rounds saw "before".
+  const answers: HealthAnswer[] = ["before", "upstream", "before", "before"];
+  const mixed = await door((n) => answers[n] ?? "upstream");
+  try {
+    const run = await smoke(mixed.url, { EXPECTED_RELEASE: "dev", SMOKE_RELEASE_WAIT_MS: "40000" });
+    expect(run.out).toContain("Smoke test passed");
+    expect(run.out).not.toContain("Round 2 of 2");
+    expect(run.code).toBe(0);
+    expect(run.out).toMatch(/\/api\/health: release "dev"\n {2}\/api\/health: release "before"/);
+    expect(run.out).toContain('release "dev": 5 answers in a row');
+  } finally {
+    mixed.server.close();
   }
 });
 
