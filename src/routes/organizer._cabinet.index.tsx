@@ -6,6 +6,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { ResponseTimeCard } from "@/components/organizer/ResponseTimeCard";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
+import { TourStatsCard } from "@/components/organizer/TourStatsCard";
 import { TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
 import ru from "@/i18n/ru";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
@@ -62,6 +63,9 @@ function OrganizerHome() {
           }
         />
       </div>
+
+      {/* Views and requests over 30 days (docs/funnel.md, «Аналитика тура для организатора»). */}
+      <TourStatsCard />
 
       {/* How fast requests are answered, 30 days (docs/booking-emails.md, «Время ответа»). */}
       <ResponseTimeCard />

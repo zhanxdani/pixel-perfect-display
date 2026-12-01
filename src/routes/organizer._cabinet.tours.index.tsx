@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  BarChart3,
   CalendarDays,
   Copy,
   Eye,
@@ -39,6 +40,7 @@ import {
   type OrganizerTour,
 } from "@/lib/organizer";
 import { useFeatured } from "@/lib/featured";
+import { useFlag } from "@/lib/siteFlags";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import {
   tourErrorMessage,
@@ -263,6 +265,9 @@ function TourCard({
   const canToggle = tour.status === "published" || canShow;
   const likes = useFeatured().likes.get(tour.id) ?? 0;
   const whatsapp = useMyWhatsappStats().data?.get(tour.id);
+  // «Статистика» (docs/funnel.md, «Аналитика тура для организатора»): a tour published at least once.
+  const analytics = useFlag("organizer_analytics");
+  const hasStats = analytics && (tour.status === "published" || !!tour.published_at);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)]">
@@ -363,6 +368,17 @@ function TourCard({
             >
               <CalendarDays className="h-4 w-4" />
               {t.departures}
+            </Link>
+          ) : null}
+          {hasStats ? (
+            <Link
+              to="/organizer/tours/$tourId/stats"
+              params={{ tourId: tour.id }}
+              className={`${actionClass} text-foreground hover:bg-secondary`}
+              data-testid="tour-stats-link"
+            >
+              <BarChart3 className="h-4 w-4" />
+              {t.stats}
             </Link>
           ) : null}
           {tour.status === "draft" || tour.status === "rejected" ? (

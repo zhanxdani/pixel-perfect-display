@@ -1,5 +1,5 @@
 -- Tests for the participants of a departure —
--- supabase/migrations/20261201170000_cc_departure_participants.sql
+-- supabase/migrations/20261201180000_cc_departure_participants.sql
 -- (docs/departures.md, «Участники выезда»; docs/improvement-plan.md, O1).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_departure_participants_test.sql
@@ -10,8 +10,8 @@
 
 begin;
 
-\ir ../migrations/20261201170000_cc_departure_participants.sql
-\ir ../migrations/20261201170000_cc_departure_participants.sql
+\ir ../migrations/20261201180000_cc_departure_participants.sql
+\ir ../migrations/20261201180000_cc_departure_participants.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin

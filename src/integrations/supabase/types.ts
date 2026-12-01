@@ -6771,6 +6771,7 @@ export type Database = {
         Returns: undefined
       }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
+      _tour_stats_from: { Args: { p_days: number }; Returns: string }
       _tp_completed: {
         Args: {
           _lang: string
@@ -8276,6 +8277,19 @@ export type Database = {
           id: string
           note: string
           tour_id: string
+        }[]
+      }
+      my_tour_stats: { Args: { p_days: number }; Returns: Json }
+      my_tour_stats_daily: {
+        Args: { p_days: number; p_tour_id: string }
+        Returns: {
+          accepted: number
+          bookings: number
+          clicks: number
+          day: string
+          likes: number
+          views: number
+          whatsapp: number
         }[]
       }
       my_tour_whatsapp_stats: {

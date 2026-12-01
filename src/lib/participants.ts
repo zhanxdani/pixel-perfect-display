@@ -5,7 +5,7 @@
  * (organizer_date_participants: «Другая дата», an individual tour), the marks
  * «Пришёл» / «Не пришёл» (organizer_mark_attendance), the CSV file and the
  * copy kept in the browser for a trip without the network.
- * supabase/migrations/20261201170000_cc_departure_participants.sql
+ * supabase/migrations/20261201180000_cc_departure_participants.sql
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";

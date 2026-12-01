@@ -206,6 +206,7 @@ import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer
 import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.contests.$slug_.entries.$entryId'
 import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
+import { Route as OrganizerCabinetToursTourIdStatsRouteImport } from './routes/organizer._cabinet.tours.$tourId.stats'
 import { Route as OrganizerCabinetToursTourIdDeparturesIndexRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures.index'
 import { Route as OrganizerCabinetToursTourIdDeparturesDepartureIdRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures.$departureId'
 
@@ -1203,6 +1204,12 @@ const OrganizerCabinetToursTourIdEditRoute =
     path: '/tours/$tourId/edit',
     getParentRoute: () => OrganizerCabinetRoute,
   } as any)
+const OrganizerCabinetToursTourIdStatsRoute =
+  OrganizerCabinetToursTourIdStatsRouteImport.update({
+    id: '/tours/$tourId/stats',
+    path: '/tours/$tourId/stats',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetToursTourIdDeparturesIndexRoute =
   OrganizerCabinetToursTourIdDeparturesIndexRouteImport.update({
     id: '/tours/$tourId/departures/',
@@ -1413,6 +1420,7 @@ export interface FileRoutesByFullPath {
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
+  '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
   '/organizer/tours/$tourId/departures/': typeof OrganizerCabinetToursTourIdDeparturesIndexRoute
 }
@@ -1608,6 +1616,7 @@ export interface FileRoutesByTo {
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
+  '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
   '/organizer/tours/$tourId/departures': typeof OrganizerCabinetToursTourIdDeparturesIndexRoute
 }
@@ -1810,6 +1819,7 @@ export interface FileRoutesById {
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
+  '/organizer/_cabinet/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/_cabinet/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
   '/organizer/_cabinet/tours/$tourId/departures/': typeof OrganizerCabinetToursTourIdDeparturesIndexRoute
 }
@@ -2012,6 +2022,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
     | '/organizer/tours/$tourId/edit'
+    | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
     | '/organizer/tours/$tourId/departures/'
   fileRoutesByTo: FileRoutesByTo
@@ -2207,6 +2218,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
     | '/organizer/tours/$tourId/edit'
+    | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
     | '/organizer/tours/$tourId/departures'
   id:
@@ -2408,6 +2420,7 @@ export interface FileRouteTypes {
     | '/en/contests/$slug_/entries/$entryId'
     | '/ky/contests/$slug_/entries/$entryId'
     | '/organizer/_cabinet/tours/$tourId/edit'
+    | '/organizer/_cabinet/tours/$tourId/stats'
     | '/organizer/_cabinet/tours/$tourId/departures/$departureId'
     | '/organizer/_cabinet/tours/$tourId/departures/'
   fileRoutesById: FileRoutesById
@@ -3914,6 +3927,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCabinetToursTourIdEditRouteImport
       parentRoute: typeof OrganizerCabinetRoute
     }
+    '/organizer/_cabinet/tours/$tourId/stats': {
+      id: '/organizer/_cabinet/tours/$tourId/stats'
+      path: '/tours/$tourId/stats'
+      fullPath: '/organizer/tours/$tourId/stats'
+      preLoaderRoute: typeof OrganizerCabinetToursTourIdStatsRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/organizer/_cabinet/tours/$tourId/departures/': {
       id: '/organizer/_cabinet/tours/$tourId/departures/'
       path: '/tours/$tourId/departures'
@@ -4044,6 +4064,7 @@ interface OrganizerCabinetRouteChildren {
   OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
   OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
   OrganizerCabinetToursTourIdEditRoute: typeof OrganizerCabinetToursTourIdEditRoute
+  OrganizerCabinetToursTourIdStatsRoute: typeof OrganizerCabinetToursTourIdStatsRoute
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute: typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
   OrganizerCabinetToursTourIdDeparturesIndexRoute: typeof OrganizerCabinetToursTourIdDeparturesIndexRoute
 }
@@ -4058,6 +4079,7 @@ const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
   OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,
   OrganizerCabinetToursTourIdEditRoute: OrganizerCabinetToursTourIdEditRoute,
+  OrganizerCabinetToursTourIdStatsRoute: OrganizerCabinetToursTourIdStatsRoute,
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute:
     OrganizerCabinetToursTourIdDeparturesDepartureIdRoute,
   OrganizerCabinetToursTourIdDeparturesIndexRoute:

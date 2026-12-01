@@ -212,4 +212,4 @@ $function$;
 revoke all on function public.organizer_mark_attendance(uuid, text) from public, anon;
 grant execute on function public.organizer_mark_attendance(uuid, text) to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261201170000_cc_departure_participants') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261201180000_cc_departure_participants') on conflict do nothing;
