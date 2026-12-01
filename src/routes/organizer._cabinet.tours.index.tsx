@@ -309,6 +309,21 @@ function TourCard({
               .replace("{total}", String(whatsapp.total))}
           </p>
         ) : null}
+        {tour.status === "rejected" && tour.rejection_codes.length ? (
+          // The reasons a moderator ticked (docs/moderators.md, «Причины отказа»); hints are in the form.
+          <Link
+            to="/organizer/tours/$tourId/edit"
+            params={{ tourId: tour.id }}
+            data-testid="tour-rejection-codes"
+            className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive hover:underline"
+          >
+            {t.rejectionReasons.replace(
+              "{reasons}",
+              tour.rejection_codes.map((c) => ru.tourEditor.rejection.reasons[c].title).join("; "),
+            )}{" "}
+            · <span className="font-semibold">{t.rejectionFix}</span>
+          </Link>
+        ) : null}
         {tour.status === "rejected" && tour.rejection_reason ? (
           <p className="rounded-[10px] bg-destructive/5 px-3 py-2 text-[14px] text-destructive">
             {t.rejectionReason.replace("{reason}", tour.rejection_reason)}

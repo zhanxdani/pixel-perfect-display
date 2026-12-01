@@ -304,6 +304,8 @@ export type DbErrorCode =
   | "admin_same_status"
   | "admin_reason_required"
   | "admin_reason_too_long"
+  | "rejection_codes_required"
+  | "rejection_code_unknown"
   | "admin_value_required"
   | "admin_self"
   | "admin_self_status"

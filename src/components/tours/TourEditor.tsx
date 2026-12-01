@@ -27,6 +27,7 @@ import {
 } from "react";
 import { Field, FormAlert, FormCard, SubmitButton, TextInput } from "@/components/auth/AuthForm";
 import { DurationField } from "@/components/tours/DurationField";
+import { RejectionNotice } from "@/components/tours/RejectionNotice";
 import { WorldFields } from "@/components/tours/WorldFields";
 import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
 import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
@@ -1005,6 +1006,19 @@ export function TourEditor({
         <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
           {t.pendingNote}
         </p>
+      ) : status === "rejected" && tour?.rejection_codes.length ? (
+        <RejectionNotice
+          codes={tour.rejection_codes}
+          reason={tour.rejection_reason}
+          onStep={goTo}
+          onTranslation={() =>
+            void navigate({
+              to: "/organizer/tours/$tourId/edit",
+              params: { tourId: tour.id },
+              search: { tab: "translation" },
+            })
+          }
+        />
       ) : status === "rejected" && tour?.rejection_reason ? (
         <FormAlert tone="error">
           {t.rejectedNote.replace("{reason}", tour.rejection_reason)}

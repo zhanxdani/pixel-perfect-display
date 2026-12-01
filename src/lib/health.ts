@@ -304,9 +304,3 @@ export function useServerHealth() {
     retry: 1,
   });
 }
-
-/** The function is missing: the migration is not applied yet (PostgREST PGRST202, Postgres 42883). */
-export function isMissingFunction(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code;
-  return code === "PGRST202" || code === "42883";
-}

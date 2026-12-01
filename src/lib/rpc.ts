@@ -20,6 +20,16 @@ export type RpcCall = {
 }[RpcName];
 
 /**
+ * The function is missing: its migration is not applied yet (PostgREST
+ * PGRST202, Postgres 42883). A page that needs a new function keeps working
+ * the old way until the owner applies it.
+ */
+export function isMissingFunction(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return code === "PGRST202" || code === "42883";
+}
+
+/**
  * Calls a function of the database and returns its answer, or throws its
  * error as it came (code, message, hint: src/i18n/errors.ts reads them).
  * The one wrapper for every module of src/lib (health audit HA-0024: eleven

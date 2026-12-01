@@ -1724,6 +1724,63 @@ export const en: Dict = {
     pendingNote:
       "The tour is in moderation. You can keep saving changes — the moderator will see the latest version.",
     rejectedNote: "The tour was rejected: {reason}. Fix it and press “Publish” again.",
+    rejection: {
+      title: "The tour did not pass moderation. What to fix:",
+      note: "The moderator's note: {reason}",
+      again: "Fix it and press “Publish” again.",
+      goTo: "Go to: {step}",
+      goToTranslation: "Open the translation",
+      reasons: {
+        no_program: {
+          title: "No day-by-day program",
+          hint: "Describe every day: where you go, where you sleep and eat. A multi-day tour needs a program.",
+        },
+        photos: {
+          title: "Too few photos, or poor ones",
+          hint: "Add at least three sharp photos of this tour: the places, the transport, where you stay. No captions, logos or other people's pictures.",
+        },
+        description: {
+          title: "The description is too short or unclear",
+          hint: "Tell what the traveller will see and do, how long the walks or drives are and what fitness is needed.",
+        },
+        price: {
+          title: "The price is missing or unclear",
+          hint: "Give the full price per person in soms, without “from” or “negotiable”.",
+        },
+        included: {
+          title: "What the price includes is not stated",
+          hint: "Fill in what is included and what is not: transport, meals, lodging, gear, tickets.",
+        },
+        contacts: {
+          title: "Contacts in the text",
+          hint: "Remove phone numbers, links, @handles and emails from the title and descriptions. Travellers reach you through a request; the tour's WhatsApp goes on the “Contact” step.",
+        },
+        misleading_title: {
+          title: "The title is misleading",
+          hint: "Name the tour after what it is: the place, the kind and the length. No “best”, “cheapest”, capitals or emoji.",
+        },
+        wrong_kind_place: {
+          title: "Wrong tour type or place",
+          hint: "Choose the tour type and the places the tour really goes to: the catalog finds it by them.",
+        },
+        translation: {
+          title: "The translation is incomplete or wrong",
+          hint: "Check the versions in other languages: translate the title and description in full or delete a wrong translation.",
+        },
+        duplicate: {
+          title: "This tour is already on the site",
+          hint: "Do not publish one tour twice: edit the published one or delete this one in “Мои туры” (My tours).",
+        },
+        rules: {
+          title: "Breaks the platform's rules",
+          hint: "The tour breaks Tourricon's terms of use. The moderator's note says what exactly; if it is unclear, write to us.",
+        },
+        other: {
+          title: "Other",
+          hint: "See the moderator's note.",
+        },
+      },
+    },
     hiddenByAdminNote:
       "The tour was hidden by an administrator: {reason}. After you save changes, it goes to moderation again.",
     preview: "Preview",

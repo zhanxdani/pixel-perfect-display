@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import {
@@ -11,10 +11,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
 import { adminErrorMessage, useDeleteTour, useRejectTour, useSetTourHidden } from "@/lib/admin";
+import { REJECTION_CODES, type RejectionCode } from "@/lib/tourRejection";
+import { cn } from "@/lib/utils";
 
 const t = ru.admin;
+/** The note's limit: admin_reject_tour's (500). */
+const MAX_NOTE = 500;
 
 type TourRef = { id: string; title: string } | null;
 
@@ -58,7 +70,12 @@ export function HideTourDialog({
   );
 }
 
-/** Reject a tour waiting for moderation; the reason is shown to the organizer. */
+/**
+ * Reject a tour waiting for moderation (docs/moderators.md, «Причины отказа»):
+ * one or more reasons from the list and an optional note («Другое» needs one).
+ * The organizer sees the reasons with hints in the tour's form and gets a
+ * Telegram message and an email.
+ */
 export function RejectTourDialog({
   tour,
   onClose,
@@ -69,32 +86,111 @@ export function RejectTourDialog({
   onDone?: () => void;
 }) {
   const reject = useRejectTour();
+  const d = t.tour.rejectDialog;
+  const reasons = ru.tourEditor.rejection.reasons;
+  const [codes, setCodes] = useState<RejectionCode[]>([]);
+  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [tour]);
+  useEffect(() => {
+    if (tour) {
+      setCodes([]);
+      setNote("");
+      setError(null);
+    }
+  }, [tour]);
+
+  const toggle = (code: RejectionCode) =>
+    setCodes((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!tour) return;
+    const text = note.trim();
+    if (codes.length === 0) return setError(d.codesRequired);
+    if (codes.includes("other") && !text) return setError(d.otherRequired);
+    if (text.length > MAX_NOTE) return setError(d.tooLong);
+    setError(null);
+    reject.mutate(
+      { id: tour.id, codes: REJECTION_CODES.filter((c) => codes.includes(c)), reason: text },
+      {
+        onSuccess: () => {
+          onClose();
+          onDone?.();
+        },
+        onError: (err) => setError(adminErrorMessage(err)),
+      },
+    );
+  };
 
   return (
-    <ReasonDialog
-      open={!!tour}
-      title={t.tour.rejectTitle}
-      audience="organizer"
-      reasons={t.tour.rejectReasons}
-      pending={reject.isPending}
-      error={error}
-      onCancel={onClose}
-      onSubmit={(reason) =>
-        tour &&
-        reject.mutate(
-          { id: tour.id, reason },
-          {
-            onSuccess: () => {
-              onClose();
-              onDone?.();
-            },
-            onError: (e) => setError(adminErrorMessage(e)),
-          },
-        )
-      }
-    />
+    <Dialog open={!!tour} onOpenChange={(v) => !v && !reject.isPending && onClose()}>
+      <DialogContent className="max-h-[92dvh] max-w-[520px] overflow-y-auto rounded-[16px]">
+        <DialogHeader>
+          <DialogTitle className="text-[20px]">{t.tour.rejectTitle}</DialogTitle>
+          <DialogDescription className="text-[15px]">{d.text}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col gap-4" data-testid="reject-tour-form">
+          {error ? <FormAlert>{error}</FormAlert> : null}
+          <fieldset>
+            <legend className="mb-2 text-[15px] font-semibold text-foreground">{d.choose}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {REJECTION_CODES.map((code) => {
+                const on = codes.includes(code);
+                return (
+                  <label
+                    key={code}
+                    className={cn(
+                      "flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] border px-3 py-2 text-[14px] leading-snug transition-colors duration-150",
+                      on
+                        ? "border-primary bg-secondary font-semibold text-foreground"
+                        : "border-border bg-card text-foreground hover:bg-secondary/50",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => toggle(code)}
+                      className="h-4 w-4 shrink-0 accent-primary"
+                    />
+                    {reasons[code].title}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          <label className="flex flex-col gap-2">
+            <span className="text-[15px] font-semibold text-foreground">{d.note}</span>
+            <span className="text-[13px] text-muted-foreground">{d.noteHint}</span>
+            <textarea
+              rows={3}
+              maxLength={MAX_NOTE}
+              value={note}
+              placeholder={d.notePlaceholder}
+              onChange={(e) => setNote(e.target.value)}
+              className="w-full resize-y rounded-[12px] border border-input bg-card px-4 py-3 text-[16px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+            />
+          </label>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={reject.isPending}
+              className="inline-flex h-11 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+            >
+              {d.back}
+            </button>
+            <button
+              type="submit"
+              disabled={reject.isPending}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[12px] bg-destructive px-5 text-[15px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {reject.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {d.submit}
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

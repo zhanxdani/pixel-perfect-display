@@ -382,7 +382,9 @@ declare
     'admin_save_tour',
     -- «Всё для туристов»: the staff are administrators and moderators (20261120100000_cc_shop_sellers.sql).
     'admin_shop_overview', 'admin_save_shop_seller', 'admin_save_shop_category', 'admin_save_shop_item',
-    'admin_delete_shop_item', 'admin_shop_requests', 'admin_set_shop_request_status'];
+    'admin_delete_shop_item', 'admin_shop_requests', 'admin_set_shop_request_status',
+    -- Rejects with reasons from the list (20261201100000_cc_tour_rejection.sql).
+    'admin_reject_tour_v2'];
   -- Answer 0 instead of an error to anyone who is not an admin: the eSIM badge (0022_cc_esim_functions.sql)
   -- and the shop's first badge (20261119180000_cc_shop.sql; the panel now asks staff_shop_counts()).
   _silent text[] := array['admin_esim_waiting', 'admin_shop_new_count'];

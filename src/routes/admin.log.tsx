@@ -237,6 +237,8 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
 const fieldLabels: Record<string, string> = {
   status: "статус",
   reason: "причина",
+  // The reasons of a rejection (docs/moderators.md, «Причины отказа»).
+  codes: "причины отказа",
   comment: "комментарий",
   role: "роль",
   is_admin: "администратор",
@@ -330,7 +332,12 @@ const ignored = new Set([
 
 /** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
 const valueLabels: Record<string, Record<string, string>> = {
-  tour: ru.admin.tourStatuses,
+  tour: {
+    ...ru.admin.tourStatuses,
+    ...Object.fromEntries(
+      Object.entries(ru.tourEditor.rejection.reasons).map(([code, r]) => [code, r.title]),
+    ),
+  },
   booking: ru.booking.status,
   user: { ...ru.admin.roles, ...ru.admin.userStatuses },
   review: ru.admin.reviews.reviewStatuses,

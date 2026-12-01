@@ -2,15 +2,16 @@
 
 Турист оставляет заявку, организатор отвечает — и обе стороны узнают об этом письмом, а не только бейджем в открытом кабинете. Письма уходят из очереди `booking_emails` через Edge Function `booking-emails` и Resend, как письма eSIM (`docs/extra.md`, «Письма»).
 
-| Что            | Где                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------- |
-| Миграция       | `drizzle/migrations/0026_cc_booking_emails.sql` (копия Lovable, применена)              |
-| Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)       |
-| Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)           |
-| Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)   |
-| Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе            |
-| Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts` |
-| Напоминания    | `supabase/migrations/20261129220000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron |
+| Что            | Где                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| Миграция       | `drizzle/migrations/0026_cc_booking_emails.sql` (копия Lovable, применена)                    |
+| Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)             |
+| Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)                 |
+| Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)         |
+| Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе                  |
+| Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts`       |
+| Напоминания    | `supabase/migrations/20261129220000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron       |
+| Модерация тура | `supabase/migrations/20261201100000_cc_tour_rejection.sql`: триггер `tours_moderation_notify` |
 
 ## Кому и когда
 
@@ -23,6 +24,8 @@
 | `booking_cancelled_by_tourist`   | организатору | турист отменил (новую или подтверждённую)       | причина                                                                                                 |
 | `booking_cancelled_by_organizer` | туристу      | организатор отменил подтверждённую              | причина; ссылка на каталог                                                                              |
 | `booking_completed`              | туристу      | поездка отмечена состоявшейся (любой стороной)  | приглашение оставить отзыв, ссылка на «Завершённые»                                                     |
+| `tour_published`                 | организатору | модератор опубликовал тур («Модерация тура»)    | название; ссылка «Открыть тур» на страницу тура на языке организатора                                   |
+| `tour_rejected`                  | организатору | модератор отклонил тур («Модерация тура»)       | причины, пояснение модератора; ссылка «Исправить тур» на форму тура, на шаг первой причины              |
 
 - Отмена администратором (`admin_change_booking_status`) — письма обеим сторонам.
 - **Язык.** Туристу — на языке заявки (`bookings.language`, то есть язык сайта в момент заявки), организатору — на его `profiles.preferred_language`. Кабинет организатора только русский, поэтому ссылка в его письме всегда `/organizer/bookings`; ссылки туристу — с префиксом языка.
@@ -64,6 +67,18 @@
 - Администратор видит медиану ответа по каждому организатору в воронке (`/admin/funnel`, группировка «Организатор», [funnel.md](funnel.md)) — определение то же.
 - Главная кабинета (`/organizer`) — карточка «Среднее время ответа за 30 дней» (`ResponseTimeCard`): среднее, медиана, «Ждут ответа больше суток: N» со ссылкой на заявки. Если среднее больше суток — подсказка подключить Telegram. Без заявок за 30 дней или без миграции карточки нет.
 
+## Модерация тура
+
+Организатор узнаёт ответ модерации письмом и в Telegram, не заходя в кабинет (docs/moderators.md, «Причины отказа»; docs/improvement-plan.md, M3).
+
+- **Очередь та же.** Письмо о туре не связано с заявкой: `booking_emails.booking_id` может быть пустым, вместо него `tour_id` (удаляется вместе с туром). Проверка `booking_emails_subject_check`: без заявки бывают только `tour_published` и `tour_rejected`, и у них есть тур.
+- **Кто ставит.** Триггер `tours_moderation_notify` на `tours` — на смену статуса с `pending_review` на `published` или `rejected`, кто бы её ни сделал (`admin_publish_tour`, `admin_reject_tour`, `admin_reject_tour_v2`). Защищённые функции модерации не менялись. Триггер отложен до конца транзакции (`deferrable initially deferred`): он читает тур таким, каким его оставила транзакция, — с причинами и пояснением, которые `admin_reject_tour_v2` пишет после смены статуса. Если до конца транзакции статус успел смениться ещё раз, письма нет. Ошибка триггера не мешает модерации (предупреждение в лог).
+- **Кому.** Организатору тура, как письма о заявках: адрес аккаунта (`booking_email_of()`, служебный адрес Telegram не считается) и не выключены письма (`profiles.notify_email`); язык — `profiles.preferred_language`. Демо-тур и демо-организатор писем не получают.
+- **Один раз на проверку.** `dedupe_key = <вид>:<id тура>:<submitted_at>`: тур, отправленный на проверку снова, получает новое письмо, повтор той же проверки — нет.
+- **Данные:** `tour_id`, `tour_title`, `tour_slug`, `organizer_name`, `codes` (коды причин), `reason` (пояснение модератора, только у отказа). Названия причин на трёх языках и шаг формы для каждой — `supabase/functions/_shared/tour-rejection.ts`. Ссылка «Исправить тур» — `/organizer/tours/<id>/edit?step=<шаг>` (у перевода — `?tab=translation`), без префикса языка: форма открывается на запомненном языке сайта.
+- **Старая функция их не берёт.** `booking_emails_claim(p_limit, p_reminders, p_tours)` отдаёт эти виды только с `p_tours`: версия `booking-emails` без шаблонов их не увидит, письма ждут в очереди. Новая функция на базе без миграции (404) работает по-старому.
+- Сайт запускает `booking-emails` и `telegram-notify` сразу после публикации и отказа (`usePublishTour`, `useRejectTour` в `src/lib/admin.ts` → `kickNotifications()`), страховка — pg_cron раз в минуту.
+
 ## Запуск
 
 Функцию запускает сайт сразу после действия, которое могло поставить письмо в очередь: `useCreateBooking`, `useChangeBookingStatus` и админское `useChangeBookingStatus` вызывают `kickBookingEmails()` — `supabase.functions.invoke("booking-emails")` с сессией вошедшего, не дожидаясь ответа. Функция спрашивает базу от его имени (`booking_emails_ping()`): запуск не чаще раза в 10 секунд, гостю — нет. На Supabase страница не ждёт: отправка идёт после ответа (`EdgeRuntime.waitUntil`). Один запуск — до 50 секунд, не больше `RESEND_RPS` писем в секунду (по умолчанию 2).
@@ -86,4 +101,6 @@
 - `supabase/tests/cc_worker_schedule_test.sql`: когда `booking_emails_kick()` видит работу (`pending`, застрявшее `sending`) и когда нет, права только у service role.
 - `e2e/booking-emails.spec.ts`: заявка и подтверждение через функцию с подменой Resend, второй запуск не шлёт ничего; ping с сайта.
 - `supabase/tests/cc_booking_nudges_test.sql`: каждое правило пишет ровно одну запись и одно напоминание в каждый канал; принятые, прошедшие, свежие и демо-заявки не трогаются; второй запуск ничего не ставит; выключенные письма и организатор без каналов; `claim` без нового аргумента не отдаёт `booking_reminder`; фильтр «Без ответа» и его права; время ответа (среднее, медиана, только свои заявки); права функций и закрытая `booking_nudge_log`.
+- `supabase/tests/cc_tour_rejection_test.sql` (39 проверок): письма и сообщения о модерации ставятся при коммите и один раз на проверку, повторная проверка — новое письмо, демо и организатор без каналов — ничего, старые версии функций их не получают, письмо о туре без тура не принимается и уходит вместе с туром.
+- `e2e/tour-rejection.spec.ts`: отказ с двумя причинами — письмо через `runMailer()` с причинами и пояснением.
 - `e2e/booking-nudges.spec.ts`: напоминания через `runNotify()` и `runMailer()` (текст, часы, кнопки с id заявки, один раз); фильтр «Без ответа > 24 ч» показывает старую заявку и не показывает свежую и отвеченную; счётчик «Без ответа > 48 ч» на «Обзоре» ведёт в список; карточка времени ответа в кабинете.
