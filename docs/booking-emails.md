@@ -2,16 +2,16 @@
 
 Турист оставляет заявку, организатор отвечает — и обе стороны узнают об этом письмом, а не только бейджем в открытом кабинете. Письма уходят из очереди `booking_emails` через Edge Function `booking-emails` и Resend, как письма eSIM (`docs/extra.md`, «Письма»).
 
-| Что            | Где                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------- |
-| Миграция       | `drizzle/migrations/0026_cc_booking_emails.sql` (копия Lovable, применена)                    |
-| Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)             |
-| Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)                 |
-| Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)         |
-| Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе                  |
-| Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts`       |
-| Напоминания    | `supabase/migrations/20261129220000_cc_booking_nudges.sql`: `booking_nudges()`, pg_cron       |
-| Модерация тура | `supabase/migrations/20261201100000_cc_tour_rejection.sql`: триггер `tours_moderation_notify` |
+| Что            | Где                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграция       | `drizzle/migrations/0026_cc_booking_emails.sql` (копия Lovable, применена)                                                             |
+| Очередь        | `booking_emails`, настройки `booking_email_settings` (читает только service role)                                                      |
+| Триггер        | `booking_emails_queue()` на `bookings` (after insert, after update of status)                                                          |
+| Функция        | `supabase/functions/booking-emails/` (`index.ts` — отправка, `templates.ts` — тексты)                                                  |
+| Запуск с сайта | `kickBookingEmails()` в `src/lib/booking.ts`; `booking_emails_ping()` в базе                                                           |
+| Тесты          | `supabase/tests/cc_booking_emails_test.sql` (26 проверок), `e2e/booking-emails.spec.ts`                                                |
+| Напоминания    | `supabase/migrations/20261129220000_cc_booking_nudges.sql`, `20261201163000_cc_booking_nudges_active.sql`: `booking_nudges()`, pg_cron |
+| Модерация тура | `supabase/migrations/20261201100000_cc_tour_rejection.sql`: триггер `tours_moderation_notify`                                          |
 
 ## Кому и когда
 
@@ -48,6 +48,7 @@
 
 - **Один раз.** Что сработало, записано в `booking_nudge_log` (заявка, правило; клиентам таблица закрыта). Заявка, которую задание впервые увидело уже 40-часовой (например, сразу после выкатки), получает только второе напоминание, а не оба сразу. В очередях `dedupe_key` — `reminder12:<id>` и `reminder36:<id>`, у Resend тот же `Idempotency-Key`.
 - **Кому и как.** Организатору тура, на его языке (`profiles.preferred_language`), по тем же условиям, что `booking_new`: письмо — если у аккаунта есть адрес и не выключены письма (`profiles.notify_email`), сообщение — если бот может писать и включён `notify_bookings`. У организатора без обоих каналов правило всё равно отмечается: позже ему не напомнят.
+- **Заблокированному организатору напоминания не идут** (`20261201163000_cc_booking_nudges_active.sql`, аудит HA-0047): ни письмо, ни сообщение с именем, телефоном и почтой туриста аккаунту, который не активен (`is_active_user`), не ставятся — ни `booking_nudges()`, ни сама `_booking_remind()`. Заявка при этом по-прежнему попадает в «Без ответа» администратора через 48 часов. Правила напоминаний для неё не отмечаются: если аккаунт разблокируют, придёт то напоминание, срок которого подошёл.
 - **Подтвердил или отклонил** — заявка больше не `new`, напоминаний нет. Отмена туристом — тоже.
 - **Отправка.** Сама `booking_nudges()` ничего не шлёт по сети: поставленные напоминания в течение минуты забирают `telegram-notify` и `booking-emails` — их будят задания `telegram-notify-kick` и `booking-emails-kick` (см. «Запуск»).
 - **Старые функции их не видят.** `booking_emails_claim(p_limit, p_reminders)` и `telegram_notifications_claim(…, p_booking_reminders)` отдают `booking_reminder` только функции, которая умеет его писать; на базе без миграции функции получают 404 и работают по-старому.

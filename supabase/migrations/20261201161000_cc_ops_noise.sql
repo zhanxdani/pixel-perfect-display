@@ -13,7 +13,10 @@
 --    errors_new read the server's rows and the rows of signed-in users only.
 --    A guest's row is written by anybody with the public key, with any text
 --    and any fingerprint (20261201160000_cc_app_errors_limits.sql limits how
---    many); it is still shown on /admin/health.
+--    many). admin_health() counts the same way: errors.last_10m is without
+--    the guests' rows, errors.guests_24h says how many there were, and a row
+--    of errors.top that only guests reported carries guest = true — the
+--    dashboard shows it and does not turn yellow for it.
 --
 -- ops_check() and admin_health() are the definitions of
 -- 20261130120000_cc_ops_alerts.sql and 20261130140000_cc_admin_health.sql
@@ -323,7 +326,9 @@ begin
 
   -- ---------- the error log (R2) ----------
   with day as (
-    select fingerprint, created_at, message, path, source
+    select fingerprint, created_at, message, path, source,
+      -- Anybody writes a guest's row, with any text (health audit HA-0041).
+      (source = 'client' and user_id is null) as guest
     from public.app_errors
     where created_at > now() - interval '24 hours'
   ), top as (
@@ -333,7 +338,8 @@ begin
       max(d.created_at) as last_at,
       (array_agg(d.message order by d.created_at desc))[1] as message,
       (array_agg(d.path order by d.created_at desc))[1] as path,
-      (array_agg(d.source order by d.created_at desc))[1] as source
+      (array_agg(d.source order by d.created_at desc))[1] as source,
+      bool_and(d.guest) as guest
     from day d
     group by d.fingerprint
     order by n desc, last_at desc
@@ -346,7 +352,9 @@ begin
   )
   select jsonb_build_object(
     'total_24h', (select count(*) from day),
-    'last_10m', (select count(*) from day where created_at > now() - interval '10 minutes'),
+    -- As errors_spike counts: without the guests' rows.
+    'last_10m', (select count(*) from day where created_at > now() - interval '10 minutes' and not guest),
+    'guests_24h', (select count(*) from day where guest),
     'top', coalesce((
       select jsonb_agg(jsonb_build_object(
         'fingerprint', t.fingerprint,
@@ -355,6 +363,8 @@ begin
         'message', left(t.message, 300),
         'path', t.path,
         'source', t.source,
+        -- Only guests reported it today.
+        'guest', t.guest,
         'is_new', not exists (
           select 1 from public.app_errors p
           where p.fingerprint = t.fingerprint

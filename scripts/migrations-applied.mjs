@@ -5,8 +5,13 @@
 //
 // Reads public.cc_migration_marks() over REST with the service key and
 // compares it with the files (scripts/migration-marks.mjs). A missing mark:
-// exit 1 with what to apply — the site stays on its previous version. No key
-// (the repository secret is not set yet): a warning, exit 0.
+// exit 1 with what to apply — the site stays on its previous version.
+//
+// No key (the repository secret is not set): nothing can be checked, and
+// MIGRATIONS_WITHOUT_KEY says what then (health audit HA-0043):
+//   stop — exit 1, the site stays on its previous version;
+//   skip — a warning that names what was not checked, exit 0. The default
+//          while the secret is not there (docs/deploy.md, «Сверка миграций»).
 //
 //   SUPABASE_SERVICE_ROLE_KEY=… node scripts/migrations-applied.mjs
 //
@@ -44,9 +49,23 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
 const required = markedMigrations();
 
 if (!key) {
+  const mode = (process.env.MIGRATIONS_WITHOUT_KEY ?? "").trim() || "skip";
+  if (mode !== "skip" && mode !== "stop") {
+    fail(`MIGRATIONS_WITHOUT_KEY: «${mode}» — ожидается skip или stop.`);
+  }
+  const unchecked =
+    `Не проверено миграций с отметкой: ${required.length}` +
+    (required.length ? ` (последняя — ${required.at(-1)}).` : ".");
+  const how = "Как задать секрет — docs/deploy.md, «Сверка миграций».";
+  if (mode === "stop") {
+    fail(
+      "Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, проверить нечем. " +
+        `Сайт остаётся на прошлой версии. ${unchecked} ${how}`,
+    );
+  }
   const text =
-    "Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, не проверено, деплой идёт дальше. " +
-    "Как задать — docs/deploy.md, «Сверка миграций».";
+    "Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, НЕ ПРОВЕРЕНО, " +
+    `деплой идёт дальше без сверки. ${unchecked} ${how}`;
   console.log(text);
   annotate("warning", "Миграции не сверены", text);
   summary(`### ⚠️ Миграции не сверены\n\n${text}`);

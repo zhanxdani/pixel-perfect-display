@@ -27,13 +27,16 @@ jobs:
       # The site goes out only once production has every migration it needs:
       # a missing mark in cc_migration_marks stops the run here, and the site
       # stays on its previous version (docs/deploy.md, «Сверка миграций»).
-      # Without the secret: a warning in the summary, the deploy goes on.
+      # Without the secret nothing is checked. MIGRATIONS_WITHOUT_KEY says what
+      # then: «skip» — a warning in the summary and the deploy goes on, «stop» —
+      # the run is red and the site stays as it is (health audit HA-0043).
       # The runner's own Node runs it: no setup-node here, since pinning an
       # older Node would also be the one `npx wrangler` gets (it needs 22.12+).
       - name: Migrations applied in production
         run: node scripts/migrations-applied.mjs
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          MIGRATIONS_WITHOUT_KEY: skip
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"

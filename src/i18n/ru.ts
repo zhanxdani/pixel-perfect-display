@@ -3546,6 +3546,8 @@ export const ru = {
         path: "Страница",
         last: "Последняя",
         new: "новая",
+        guest: "от гостей",
+        guestHint: "Текст прислан без входа: его мог написать кто угодно. В оповещения не идёт",
         how: "Ошибка целиком — в SQL Editor по fingerprint (docs/errors.md, «Как смотреть»).",
       },
       alerts: {
