@@ -147,6 +147,13 @@
 - [ ] Check after the next moderation: `select kind, status, last_error from public.telegram_notifications where kind in ('tour_published', 'tour_rejected') order by created_at desc limit 20` and the same in `booking_emails`.
 - [ ] Have a native speaker proofread the Kyrgyz texts: `tourEditor.rejection` in `src/i18n/ky.ts`, the `ky` titles in `supabase/functions/_shared/tour-rejection.ts`, the `ky` texts of `tour_published` / `tour_rejected` in `supabase/functions/telegram-notify/templates.ts` and `supabase/functions/booking-emails/templates.ts`, the two new codes in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
 
+# Reply templates in the booking chat (docs/booking-chat.md, «Шаблоны ответов»; plan O3)
+
+- [ ] Apply `supabase/migrations/20261201180000_cc_reply_templates.sql` verbatim before merging (it ends with its mark; Deploy waits for it). It only adds: `organizer_reply_templates`, `organizer_reply_template_starts`, `my_reply_templates`, `start_reply_templates`, `save_reply_template`, `delete_reply_template`, `reorder_reply_templates`. Check: `select count(*) from public.organizer_reply_templates;` → 0.
+- [ ] Merge to `main` (autodeploy). The flag `reply_templates` stays off: nothing changes for anyone.
+- [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Шаблоны быстрых ответов» → «Сотрудникам». Check with a staff account that is also an organizer: a booking's chat → «Шаблоны» → a template goes into the input with the traveller's name; `/organizer/templates` saves a change. Then «Всем» (organizers only see it: the button is in their chat).
+- [ ] Have a native speaker proofread the Kyrgyz starter set: `replyTemplates.starter` in `src/i18n/ky.ts`.
+
 # Health audit 2026-12-01: HA-0041 … HA-0047 (docs/errors.md, «Лимиты»; docs/deploy.md, «Сверка миграций»)
 
 - [ ] Apply, in this order and verbatim, before merging the pull request (each ends with its mark):

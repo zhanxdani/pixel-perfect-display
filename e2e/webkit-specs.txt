@@ -6,6 +6,8 @@
 # Inside Telegram: the Mini App and the links the bot opens in it.
 telegram-miniapp.spec.ts
 kochkor-telegram.spec.ts
+# The organizer's booking chat the bot's «Открыть чат» opens: inserting a reply template.
+reply-templates.spec.ts
 
 # The phone shell (docs/app-shell.md): tab bar, installed app, guest bar, «Профиль».
 app-shell.spec.ts

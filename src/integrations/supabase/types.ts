@@ -2823,6 +2823,69 @@ export type Database = {
           },
         ]
       }
+      organizer_reply_template_starts: {
+        Row: {
+          organizer_id: string
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          organizer_id: string
+          started_at?: string
+        }
+        Update: {
+          organizer_id?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_reply_template_starts_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: true
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizer_reply_templates: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          lang: string
+          organizer_id: string
+          position: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          lang?: string
+          organizer_id: string
+          position?: number
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          lang?: string
+          organizer_id?: string
+          position?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_reply_templates_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizer_translations: {
         Row: {
           created_at: string
@@ -6639,6 +6702,15 @@ export type Database = {
         Returns: number
       }
       _relation: { Args: { _other: string; _viewer: string }; Returns: string }
+      _reply_template_clean: {
+        Args: { _body: string; _lang: string; _title: string }
+        Returns: Record<string, unknown>
+      }
+      _reply_templates_of: { Args: { _org: string }; Returns: Json }
+      _reply_templates_org: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       _section_visibility: {
         Args: { _owner: string; _section: string }
         Returns: string
@@ -7843,6 +7915,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      delete_reply_template: { Args: { p_id: string }; Returns: undefined }
       delete_tour_translation: {
         Args: { p_lang: string; p_tour_id: string }
         Returns: boolean
@@ -8219,6 +8292,7 @@ export type Database = {
       }
       my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_reply_templates: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_requests: { Args: { p_lang?: string }; Returns: Json }
       my_shop_state: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -8327,6 +8401,7 @@ export type Database = {
         Args: { p_trip_id: string; p_user_id: string }
         Returns: undefined
       }
+      reorder_reply_templates: { Args: { p_ids: string[] }; Returns: undefined }
       reply_to_review: {
         Args: { reply: string; review_id: string }
         Returns: undefined
@@ -8415,6 +8490,10 @@ export type Database = {
           p_who_can_add?: string
           p_wishlist?: string
         }
+        Returns: Json
+      }
+      save_reply_template: {
+        Args: { p_body: string; p_id: string; p_lang: string; p_title: string }
         Returns: Json
       }
       save_tour: { Args: { _data: Json; _tour_id: string }; Returns: string }
@@ -8909,6 +8988,7 @@ export type Database = {
       staff_trash: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_user_card: { Args: { p_user_id: string }; Returns: Json }
       staff_world: { Args: Record<PropertyKey, never>; Returns: Json }
+      start_reply_templates: { Args: { p_templates: Json }; Returns: Json }
       submit_contest_entry: {
         Args: {
           p_accept_license?: boolean

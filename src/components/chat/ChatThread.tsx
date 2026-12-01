@@ -1,5 +1,12 @@
 import { Loader2, MessageCircle, Send, Shield, ShieldAlert, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { formatDate, useLang, useT } from "@/i18n";
 import { useChatSafety } from "@/lib/chatReports";
 import { chatWarnings, type ChatKind } from "@/lib/chatSafety";
@@ -17,6 +24,10 @@ import { cn } from "@/lib/utils";
  * The chat with the Tourricon team (docs/team-chat.md, kind «team») is
  * marked gold: the line on top is its own, the team's messages are gold
  * bubbles, nothing is flagged, and a pause from «Переписка» does not close it.
+ *
+ * `composerTools` draws a row above the input (the organizer's «Шаблоны»,
+ * docs/booking-chat.md): it gets `insert`, which puts a text into the input
+ * at the cursor — never sends it.
  */
 
 export const CHAT_MAX = 2000;
@@ -53,6 +64,7 @@ export function ChatThread({
   sending,
   onSend,
   labels,
+  composerTools,
 }: {
   /** A booking's chat, the messages between friends or the chat with the team. */
   kind: ChatKind | "team";
@@ -64,6 +76,8 @@ export function ChatThread({
   /** Sends the text; resolves when it is sent, rejects with the message to show. */
   onSend: (body: string) => Promise<void>;
   labels: ThreadLabels;
+  /** A row above the input; `insert` puts a text into it at the cursor. */
+  composerTools?: ((insert: (text: string) => void) => ReactNode) | undefined;
 }) {
   const lang = useLang();
   const safety = useT().chatSafety;
@@ -75,6 +89,7 @@ export function ChatThread({
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const count = messages.length;
 
   // The newest message in sight: on opening and when one arrives.
@@ -92,6 +107,24 @@ export function ChatThread({
       () => setText(""),
       (err: unknown) => setError(err instanceof Error ? err.message : String(err)),
     );
+  };
+  // In place of the selection (at the cursor), within the limit; the cursor after it.
+  const insert = (piece: string) => {
+    const el = input.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    const before = text.slice(0, start);
+    const after = text.slice(end);
+    const next = (before + piece + after).slice(0, CHAT_MAX);
+    const caret = Math.min(before.length + piece.length, next.length);
+    setText(next);
+    setError(null);
+    requestAnimationFrame(() => {
+      const box = input.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(caret, caret);
+    });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -250,8 +283,10 @@ export function ChatThread({
               {error}
             </p>
           ) : null}
+          {composerTools ? <div className="mb-2">{composerTools(insert)}</div> : null}
           <div className="flex items-end gap-2">
             <textarea
+              ref={input}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKeyDown}

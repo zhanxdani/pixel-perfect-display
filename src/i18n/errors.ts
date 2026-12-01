@@ -339,6 +339,11 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   partner_request_not_found: "Request not found.",
   partner_request_invalid_status: "Unknown request status.",
   partner_request_note_too_long: "The note must be up to 2000 characters.",
+  reply_template_limit: "Not more than 30 templates.",
+  reply_template_invalid_title: "A template title is 1 to 60 characters.",
+  reply_template_invalid_body: "A template text is 1 to 2000 characters.",
+  reply_template_not_found: "Template not found.",
+  reply_template_invalid_order: "The list of templates is out of date. Refresh the page.",
 };
 
 /**
