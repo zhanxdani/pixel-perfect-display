@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3 } from "lucide-react";
 import ru from "@/i18n/ru";
 import { useFlag } from "@/lib/siteFlags";
+import { plural } from "@/lib/tours";
 import { tourStatsTotals, useMyTourStats } from "@/lib/tourStats";
 
 const t = ru.cabinet.organizer.stats.card;
@@ -60,7 +61,8 @@ export function TourStatsCard() {
             <li key={r.tour_id} className="flex items-center gap-3 py-2.5">
               <span className="min-w-0 flex-1 truncate text-[15px] text-foreground">{r.title}</span>
               <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
-                {num.format(r.views)} · {num.format(r.bookings)}
+                {num.format(r.views)} {plural(r.views, "просмотр", "просмотра", "просмотров")} ·{" "}
+                {num.format(r.bookings)} {plural(r.bookings, "заявка", "заявки", "заявок")}
               </span>
               <Link
                 to="/organizer/tours/$tourId/stats"
