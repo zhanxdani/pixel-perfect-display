@@ -9,10 +9,11 @@
 // Environment:
 //   EXPECTED_RELEASE  the release /api/health must report (the first seven
 //                     characters of the commit); unset: any release
-//   SMOKE_RELEASE_WAIT_MS  how long to wait for EXPECTED_RELEASE while
-//                     /api/health still reports another one (default 90000):
-//                     after `wrangler deploy` the version before it may answer
-//                     for tens of seconds, and that is not a broken build
+//   SMOKE_RELEASE_WAIT_MS  how long to wait for EXPECTED_RELEASE before the
+//                     rounds (default 90000): after `wrangler deploy` the
+//                     version before it may answer for tens of seconds, with
+//                     a missed or non-JSON answer now and then, and that is
+//                     not a broken build
 //   SMOKE_ATTEMPTS    how many rounds before giving up (default 2)
 //   SMOKE_PAUSE_MS    the pause between rounds (default 10000: a deploy takes
 //                     a few seconds to reach every data centre)
@@ -216,30 +217,51 @@ function summary(lines) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** What one look at /api/health saw, while the release is awaited. */
+function healthState(health) {
+  if (health.error) return { release: undefined, seen: health.error };
+  const body = parseJson(health);
+  if (!body) return { release: undefined, seen: `status ${statusLine(health)}, not JSON` };
+  if (typeof body.release !== "string") {
+    return { release: undefined, seen: `status ${statusLine(health)}, no release` };
+  }
+  return { release: body.release, seen: `release ${JSON.stringify(body.release)}` };
+}
+
 /**
- * Waits until /api/health reports the expected release. Only while it answers
- * with another release — the version before this deploy, still served: no
- * answer, an answer that is not JSON (maintenance, an error page) or the
- * expected release end the wait at once, and the rounds say what is wrong.
- * A deploy that never arrives is still a failure: the rounds check the release.
+ * Waits until /api/health reports the expected release, for up to
+ * SMOKE_RELEASE_WAIT_MS. Only the expected release ends the wait early: while
+ * Cloudflare switches versions, one look may get the version before this
+ * deploy, no answer or an answer that is not JSON, and the next look the new
+ * version. A site that stays down, in maintenance or on an error page waits
+ * out the window, and then the rounds say what is wrong; a deploy that never
+ * arrives is a failure of the rounds too (they check the release).
  */
 async function awaitRelease() {
   if (!expectedRelease) return;
   const until = Date.now() + releaseWaitMs;
   let told = false;
+  let lastSeen;
   for (;;) {
-    const health = await get("/api/health");
-    const release = health.error ? undefined : parseJson(health)?.release;
-    if (typeof release !== "string" || release === expectedRelease) return;
+    const { release, seen } = healthState(await get("/api/health"));
+    if (release === expectedRelease) {
+      if (told) console.log(`  release ${JSON.stringify(expectedRelease)} arrived`);
+      return;
+    }
     if (!told) {
       console.log(
-        `  /api/health still reports release ${JSON.stringify(release)}: waiting up to ${releaseWaitMs / 1000} s`,
+        release === undefined
+          ? `  /api/health: ${seen}; waiting up to ${releaseWaitMs / 1000} s for release ${JSON.stringify(expectedRelease)}`
+          : `  /api/health still reports ${seen}: waiting up to ${releaseWaitMs / 1000} s`,
       );
       told = true;
+    } else if (seen !== lastSeen) {
+      console.log(`  /api/health: ${seen}`);
     }
+    lastSeen = seen;
     if (Date.now() + RELEASE_POLL_MS > until) {
       console.log(
-        `  release ${JSON.stringify(expectedRelease)} did not arrive in ${releaseWaitMs / 1000} s`,
+        `  release ${JSON.stringify(expectedRelease)} did not arrive in ${releaseWaitMs / 1000} s (last: ${seen})`,
       );
       return;
     }
