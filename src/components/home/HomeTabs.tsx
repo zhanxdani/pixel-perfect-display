@@ -99,6 +99,14 @@ export function HomeTabs({
   // A tab that is gone (its data went away) gives way to the first one.
   const current = keys.includes(selected) ? selected : first;
   const visible = keys.includes(shown) ? shown : current;
+  // The tab on screen as of the last choice. Radix may report one choice
+  // twice within one event — focus, then the press itself, before the next
+  // render (@radix-ui/react-tabs 1.2 focuses the tab on mousedown) — and the
+  // second report must find the first one's key here, not the render's `current`.
+  const chosen = useRef(current);
+  useLayoutEffect(() => {
+    chosen.current = current;
+  }, [current]);
 
   // The solid pill under the chosen tab: its place and width from the tab itself.
   const measure = useCallback(() => {
@@ -140,7 +148,8 @@ export function HomeTabs({
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   const select = (key: string) => {
-    if (key === current) return;
+    if (key === chosen.current) return;
+    chosen.current = key;
     userChose.current = true;
     writeStored(storageKey, key);
     onChange?.(key);
