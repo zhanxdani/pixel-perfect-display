@@ -91,7 +91,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.part }}/4)
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
-    # Chromium only on the Ubuntu versions it knows, and 1.56 knows up to 24.04.
+    # Chromium only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -139,7 +139,7 @@ jobs:
       # What a failed spec left: the trace and the screenshot of each failure,
       # and the logs of the site and the stand-ins.
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-${{ matrix.part }}
           path: |

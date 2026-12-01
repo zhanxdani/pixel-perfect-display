@@ -78,7 +78,7 @@ jobs:
           echo "::error::Нет секрета SUPABASE_ACCESS_TOKEN (GitHub → Settings → Secrets and variables → Actions). Функции не выложены: $LIST. Добавьте секрет и запустите «Deploy functions» вручную (docs/deploy.md, «Функции Supabase»)."
           exit 1
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.pick.outputs.list != ''
         with:
           # Pinned: a new CLI changed how deploys are confirmed (--yes) and targeted (--remote).
