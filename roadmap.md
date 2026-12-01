@@ -58,7 +58,7 @@
 
 # Migration marks before deploy (docs/deploy.md, «Сверка миграций»)
 
-- [ ] Apply `supabase/migrations/20261129223000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129223000_cc_migration_marks}`.
+- [x] Apply `supabase/migrations/20261129223000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129223000_cc_migration_marks}`.
 - [ ] Then add the repository secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret key; GitHub → Settings → Secrets and variables → Actions). Until it is set, Deploy only warns and does not check.
 - [ ] Re-run Actions → Deploy → Run workflow: the step «Migrations applied in production» is green and the summary says every marked migration is applied.
 - [ ] From now on: apply a PR's migration before merging it (or re-run Deploy after applying); each new migration ends with its own mark.
@@ -70,10 +70,10 @@
 
 # Background workers on a schedule (docs/deploy.md, «Функции Supabase», «Расписание»)
 
-- [ ] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
-- [ ] Check the jobs: `/admin/health` → «Задания pg_cron» lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily` (docs/health.md).
-- [ ] Check the addresses: `select 'contest' t, function_url from contest_email_settings union all select 'esim', function_url from esim_settings union all select 'booking', function_url from booking_email_settings union all select 'telegram', function_url from telegram_settings;` — every one starts with `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/`.
-- [ ] After a few minutes: `/admin/health` → «Задания pg_cron» — the new jobs' last run is `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
+- [x] Apply `supabase/migrations/20261129180000_cc_worker_schedule.sql` verbatim in the SQL editor (needs `pg_cron` and `pg_net`, both installed). It fixes `function_url` (the old project `kjerylrrcryvcqzlcpac` → `uetrlqujkjnmpfklrlwm`, only where the old address is; an empty `telegram_settings.function_url` gets `telegram-notify`), adds `booking_emails_kick()`, `telegram_notify_kick()`, `esim_worker_kick()`, three pg_cron jobs and `contest_email_settings.last_run_at`.
+- [x] Check the jobs: `/admin/health` → «Задания pg_cron» lists `booking-emails-kick`, `telegram-notify-kick`, `esim-worker-kick` at `* * * * *` next to `contest-emails`, `contests-advance-stages`, `telegram-trip-reminders`, `trash-daily` (docs/health.md).
+- [x] Check the addresses: `select 'contest' t, function_url from contest_email_settings union all select 'esim', function_url from esim_settings union all select 'booking', function_url from booking_email_settings union all select 'telegram', function_url from telegram_settings;` — every one starts with `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/`.
+- [x] After a few minutes: `/admin/health` → «Задания pg_cron» — the new jobs' last run is `succeeded`. With nothing queued they send nothing; `select public.booking_emails_kick();` answers `idle`.
 - [ ] Optional end-to-end check with the site closed: a test booking queues an email; within 1–2 minutes `/admin/health` → card «Письма о заявках» shows nothing waiting and «Воркер запускался: только что».
 - [ ] The edge functions deploy themselves on merge (`contest-emails` now marks `last_run_at`; until the migration is applied it skips the mark).
 
@@ -84,21 +84,21 @@
 
 # System health dashboard /admin/health (docs/health.md)
 
-- [ ] Apply `supabase/migrations/20261130140000_cc_admin_health.sql` verbatim **after** `20261130120000_cc_ops_alerts.sql` (R3: it adds `failed_at` to the queues, which `admin_health` reads). One function `admin_health`, reads only; it ends with its mark `20261130140000_cc_admin_health`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). Until it is applied the page says «Пульт ещё не подключён к базе»; the rest of the admin panel works.
+- [x] Apply `supabase/migrations/20261130140000_cc_admin_health.sql` verbatim **after** `20261130120000_cc_ops_alerts.sql` (R3: it adds `failed_at` to the queues, which `admin_health` reads). One function `admin_health`, reads only; it ends with its mark `20261130140000_cc_admin_health`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). Until it is applied the page says «Пульт ещё не подключён к базе»; the rest of the admin panel works.
 - [ ] Check as an admin: `/admin/health` — the cards of the seven queues and four workers are coloured, «Задания pg_cron» lists the jobs (production has pg_cron, `ops-check` among them), «Оповещения» lists the rows of `ops_alert_state`, «Версия сайта» shows the same commit for the tab and the server. `select public.admin_health()` in the SQL editor answers `admin_only` (the editor is not an admin) — that is expected.
 - [ ] `telegram-notify` deploys itself on merge: the alerts' button is now «Открыть пульт» → `/admin/health`.
 
 # Error log (docs/errors.md)
 
-- [ ] Apply `supabase/migrations/20261129210000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
+- [x] Apply `supabase/migrations/20261129210000_cc_app_errors.sql` verbatim (table `app_errors`, `report_client_error`, `report_server_error`, `app_errors_purge`, pg_cron job `app-errors-purge`). Check: `select jobname, schedule from cron.job where jobname = 'app-errors-purge';`. Until it is applied the browser's reports fail silently and nothing else changes.
 - [ ] Cloudflare → Workers → `tourricon` → Settings → Variables and Secrets: add the secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API keys, the secret key). Without it server-side (SSR) errors are not written; browser errors are.
 - [ ] Check in the SQL editor: `select public.report_client_error('check', 'Error: check', null, '/check?token=x', 'manual', 'ru', null); select path, release from app_errors where fingerprint = 'check';` gives `/check`, `manual`; then `delete from app_errors where fingerprint = 'check';`. After the next deploy new rows carry the commit's first 7 characters in `release`.
 
 # Reminders about unanswered requests (docs/booking-emails.md, «Напоминания»)
 
-- [ ] Apply `supabase/migrations/20261129220000_cc_booking_nudges.sql` verbatim. It creates the pg_cron job `booking-nudges` (every hour at :05 UTC) where pg_cron is installed: check with `select jobname, schedule from cron.job where jobname = 'booking-nudges'`.
+- [x] Apply `supabase/migrations/20261129220000_cc_booking_nudges.sql` verbatim. It creates the pg_cron job `booking-nudges` (every hour at :05 UTC) where pg_cron is installed: check with `select jobname, schedule from cron.job where jobname = 'booking-nudges'`.
 - [ ] Redeploy `telegram-notify` and `booking-emails` (both render `booking_reminder` now). Either order is safe: the new functions fall back to the old claim on a database without the migration, and an older function never takes the reminders, which wait in the queues.
-- [ ] Apply after `20261129180000_cc_worker_schedule.sql` (R1): its every-minute jobs `telegram-notify-kick` and `booking-emails-kick` send the queued reminders.
+- [x] Apply after `20261129180000_cc_worker_schedule.sql` (R1): its every-minute jobs `telegram-notify-kick` and `booking-emails-kick` send the queued reminders.
 - [ ] Check after an hour: `select rule, count(*) from public.booking_nudge_log group by 1`; `select kind, status, last_error from public.telegram_notifications where kind = 'booking_reminder' order by created_at desc limit 20`.
 
 # Smoke test and rollback after a deploy (docs/deploy.md, «Smoke-тест и откат»)
@@ -113,7 +113,7 @@
 
 # Alerts to the administrators in Telegram (docs/errors.md, «Оповещения админам»)
 
-- [ ] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
+- [x] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
 - [ ] `telegram-notify` deploys itself on merge and renders `ops_alert`; until then the alerts wait in the queue (an older function does not claim the kind).
 - [ ] Each administrator: link Telegram and connect the bot (profile → «Telegram»); «Сбои сайта в Telegram» is on by default.
 - [ ] Check once: `select public.ops_check();` answers `{"items": [], "sent": 0}` on a healthy site. Optional end-to-end: `insert into public.esim_emails (dedupe_key, kind, to_email, created_at) values ('ops-check-test', 'admin_errors', 'nobody@tourricon.com', now() - interval '20 minutes');` then within 5 minutes Telegram brings «Очередь «Письма eSIM» стоит» — delete that row at once (`delete from public.esim_emails where dedupe_key = 'ops-check-test';`, before the eSIM worker sends it), and within 5 more minutes «✅ Tourricon: восстановлено». `select * from ops_alert_state;` shows the rule.
