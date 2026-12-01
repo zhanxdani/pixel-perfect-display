@@ -156,3 +156,9 @@
   4. `supabase/migrations/20261201163000_cc_booking_nudges_active.sql` — `_booking_remind`, `booking_nudges`.
 - [ ] Check once after the first guest error in production that Cloudflare's address reaches the database: `select count(*) filter (where sender = 'unknown') as unknown, count(*) as guests from public.app_errors where source = 'client' and user_id is null and sender is not null;` — `unknown` should be 0. If it is not, the header has another name there: tell the developers (the per-address limit then counts all guests as one sender; the limits of the server and of signed-in users do not depend on it).
 - [ ] Owner's decision (HA-0043): what Deploy does without the secret `SUPABASE_SERVICE_ROLE_KEY` — `MIGRATIONS_WITHOUT_KEY: skip` (now: a warning, the site goes out unchecked) or `stop` (the site stays on its previous version until the secret is there). Either way the check only works once the secret is added («Migration marks before deploy» above).
+
+# Participants of a departure (docs/departures.md, «Участники выезда»)
+
+- [ ] Apply `supabase/migrations/20261201170000_cc_departure_participants.sql` verbatim before merging (it ends with its mark; Deploy waits for it). It adds the table `booking_attendance` (closed for the client) and the functions `organizer_departure_participants`, `organizer_date_participants`, `organizer_mark_attendance`; nothing existing is replaced. Check: `select count(*) from public.booking_attendance;` → 0.
+- [ ] Switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Список участников выезда»: organizers are not staff, so start with «Части посетителей» (e.g. 10 %), then «Всем». Check with an organizer's account: «Мои туры» → «Выезды» → «Участники».
+- [ ] Have a native speaker proofread the three new Kyrgyz error texts `attendance_*` in `KY_DB_ERRORS` (`src/i18n/errors.ts`).

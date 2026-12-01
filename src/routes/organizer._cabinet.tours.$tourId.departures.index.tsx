@@ -1,5 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, CalendarDays, ExternalLink, Loader2, Lock, LockOpen, X } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ExternalLink,
+  Loader2,
+  Lock,
+  LockOpen,
+  Users,
+  X,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ReasonDialog } from "@/components/booking/ReasonDialog";
@@ -28,11 +37,12 @@ import {
   type OrganizerDeparture,
 } from "@/lib/departures";
 import { noindex } from "@/lib/seo";
+import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
 const t = ru.cabinet.organizer.departures;
 
-export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/departures")({
+export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/departures/")({
   head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
   component: DeparturesPage,
 });
@@ -54,10 +64,13 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0];
  * with their seats. Add one date or a weekly series, change seats, close the
  * booking, cancel a departure (its bookings are cancelled with a reason the
  * travellers get by email and Telegram), turn «Другая дата» on and off.
+ * With the flag participants_list: «Участники» of each departure and of a
+ * date without one (docs/departures.md, «Участники выезда»).
  */
 function DeparturesPage() {
   const { tourId } = Route.useParams();
   const q = useOrganizerDepartures(tourId);
+  const participants = useFlag("participants_list");
 
   if (q.isPending) return <LoadingBlock />;
   if (q.isError) {
@@ -99,9 +112,12 @@ function DeparturesPage() {
       </div>
 
       {!group ? (
-        <p className="rounded-[12px] bg-secondary px-4 py-3 text-[15px] text-foreground">
-          {t.groupOnly}
-        </p>
+        <>
+          <p className="rounded-[12px] bg-secondary px-4 py-3 text-[15px] text-foreground">
+            {t.groupOnly}
+          </p>
+          {participants ? <OtherDateParticipants tourId={tour.id} /> : null}
+        </>
       ) : (
         <>
           <p className="max-w-[720px] text-[15px] text-muted-foreground">{t.lead}</p>
@@ -112,7 +128,7 @@ function DeparturesPage() {
             {upcoming.length ? (
               <ul className="flex flex-col gap-3" data-testid="organizer-departures">
                 {upcoming.map((d) => (
-                  <DepartureRow key={d.id} tourId={tour.id} d={d} />
+                  <DepartureRow key={d.id} tourId={tour.id} d={d} participants={participants} />
                 ))}
               </ul>
             ) : (
@@ -129,17 +145,22 @@ function DeparturesPage() {
                   <li
                     key={d.id}
                     className="flex flex-wrap items-baseline justify-between gap-2 rounded-[12px] border border-border px-4 py-2.5 text-[15px] text-muted-foreground"
+                    data-testid="past-departure"
                   >
                     <span className="font-semibold">{departureDate("ru", d.starts_on)}</span>
-                    <span>
+                    <span className="flex flex-wrap items-baseline gap-x-3">
                       {t.taken
                         .replace("{taken}", String(d.taken))
                         .replace("{seats}", String(d.seats))}
+                      {participants ? <ParticipantsLink tourId={tour.id} id={d.id} /> : null}
                     </span>
                   </li>
                 ))}
               </ul>
             </section>
+          ) : null}
+          {participants && tour.allow_custom_date ? (
+            <OtherDateParticipants tourId={tour.id} />
           ) : null}
         </>
       )}
@@ -345,7 +366,72 @@ function CustomDateSwitch({ tourId, allow }: { tourId: string; allow: boolean })
   );
 }
 
-function DepartureRow({ tourId, d }: { tourId: string; d: OrganizerDeparture }) {
+/** «Участники» of a departure (`id`) or of a date (yyyy-MM-dd). */
+function ParticipantsLink({ tourId, id }: { tourId: string; id: string }) {
+  return (
+    <Link
+      to="/organizer/tours/$tourId/departures/$departureId"
+      params={{ tourId, departureId: id }}
+      className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
+      data-testid="departure-participants"
+    >
+      <Users className="h-4 w-4" aria-hidden />
+      {t.participants}
+    </Link>
+  );
+}
+
+/** The list of a date without a departure: «Другая дата» or an individual tour. */
+function OtherDateParticipants({ tourId }: { tourId: string }) {
+  const navigate = useNavigate();
+  const [date, setDate] = useState("");
+  const open = (e: FormEvent) => {
+    e.preventDefault();
+    if (!date) return;
+    void navigate({
+      to: "/organizer/tours/$tourId/departures/$departureId",
+      params: { tourId, departureId: date },
+    });
+  };
+  return (
+    <form
+      onSubmit={open}
+      className="flex max-w-[720px] flex-col gap-3 rounded-[16px] border border-border bg-card p-5"
+      data-testid="other-date-participants"
+    >
+      <div>
+        <h2 className="text-[17px] font-bold text-foreground">{t.otherDateTitle}</h2>
+        <p className="mt-1 text-[14px] text-muted-foreground">{t.otherDateHint}</p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1.5 text-[14px] font-semibold text-foreground">
+          {t.date}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className={cn(field, "max-w-[220px]")}
+            data-testid="other-date"
+          />
+        </label>
+        <button type="submit" className={primaryButton} disabled={!date}>
+          <Users className="h-4 w-4" aria-hidden />
+          {t.otherDateOpen}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function DepartureRow({
+  tourId,
+  d,
+  participants,
+}: {
+  tourId: string;
+  d: OrganizerDeparture;
+  participants: boolean;
+}) {
   const update = useUpdateDeparture(tourId);
   const cancel = useCancelDeparture(tourId);
   const [seats, setSeats] = useState(String(d.seats));
@@ -418,6 +504,7 @@ function DepartureRow({ tourId, d }: { tourId: string; d: OrganizerDeparture }) 
             <span>{t.acceptedCount.replace("{count}", String(d.accepted_count))}</span>
           ) : null}
           {d.waitlist ? <span>{t.waitlist.replace("{count}", String(d.waitlist))}</span> : null}
+          {participants ? <ParticipantsLink tourId={tourId} id={d.id} /> : null}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">

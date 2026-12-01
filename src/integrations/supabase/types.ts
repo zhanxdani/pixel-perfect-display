@@ -435,6 +435,36 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_attendance: {
+        Row: {
+          booking_id: string
+          marked_at: string
+          marked_by: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          marked_at?: string
+          marked_by: string
+          status: string
+        }
+        Update: {
+          booking_id?: string
+          marked_at?: string
+          marked_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_attendance_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_chat_reads: {
         Row: {
           booking_id: string
@@ -5678,8 +5708,9 @@ export type Database = {
           updated_at: string
           what_to_bring: string[]
           whatsapp: string | null
+          _participants_tour: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "_participants_tour"
         Insert: {
           admin_hidden_reason?: string | null
           allow_custom_date?: boolean
@@ -6631,6 +6662,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      _participants_lists: {
+        Args: { _date: string; _departure_id: string; _tour_id: string }
+        Returns: Json
+      }
+      _participants_tour: {
+        Args: {
+          _t: Omit<
+            Database["public"]["Tables"]["tours"]["Row"],
+            Database["public"]["Tables"]["tours"]["ComputedFields"]
+          >
+        }
+        Returns: Json
       }
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
@@ -8265,8 +8309,20 @@ export type Database = {
           total_tours: number
         }[]
       }
+      organizer_date_participants: {
+        Args: { p_date: string; p_tour_id: string }
+        Returns: Json
+      }
+      organizer_departure_participants: {
+        Args: { p_departure_id: string }
+        Returns: Json
+      }
       organizer_group_bookings: {
         Args: { p_booking_ids?: string[] }
+        Returns: Json
+      }
+      organizer_mark_attendance: {
+        Args: { p_booking_id: string; p_status: string }
         Returns: Json
       }
       organizer_response_stats: {

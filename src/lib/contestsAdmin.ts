@@ -27,6 +27,7 @@ import type {
   ContestTranslationRow,
 } from "@/types/contests";
 import { rpc } from "@/lib/rpc";
+import { csvText, downloadCsv } from "@/lib/csv";
 
 /* ---------------- Bishkek time ---------------- */
 
@@ -411,51 +412,21 @@ const CSV_COLUMNS: { key: keyof AdminContestExportRow; label: string }[] = [
   { key: "created_at", label: "Отправлена" },
 ];
 
-/**
- * One CSV cell. Texts people typed (entry titles, names) that start like a
- * formula — = + - @ (also full-width, also after spaces, which some
- * spreadsheets trim on import), a tab or a line break — get a leading
- * apostrophe, so Excel shows them as text instead of running them (CSV
- * injection, OWASP).
- */
-const FORMULA_START = /^(?:[\t\r\n]|\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
-
-const csvCell = (v: unknown) => {
-  let s =
-    v === null || v === undefined ? "" : typeof v === "boolean" ? (v ? "да" : "нет") : String(v);
-  if (typeof v === "string" && FORMULA_START.test(s)) s = `'${s}`;
-  return /[";\n\r\t]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-/**
- * The entries as CSV for Excel: UTF-8 with a BOM (so Cyrillic opens correctly)
- * and «;» between columns (Excel's separator in Russian locales).
- */
+/** The entries as CSV for Excel (src/lib/csv.ts). */
 export function contestCsv(rows: AdminContestExportRow[]): string {
-  const lines = [
-    CSV_COLUMNS.map((c) => csvCell(c.label)).join(";"),
+  return csvText([
+    CSV_COLUMNS.map((c) => c.label),
     ...rows.map((r) =>
       CSV_COLUMNS.map((c) =>
-        csvCell(
-          c.key === "created_at" ? formatBishkekDateTime(r.created_at) : (r[c.key] as unknown),
-        ),
-      ).join(";"),
+        c.key === "created_at" ? formatBishkekDateTime(r.created_at) : (r[c.key] as unknown),
+      ),
     ),
-  ];
-  return `\uFEFF${lines.join("\r\n")}\r\n`;
+  ]);
 }
 
 /** Calls admin_contest_export (logged) and downloads the CSV. */
 export async function downloadContestCsv(id: string, slug: string) {
   const rows = await rpc<AdminContestExportRow[]>("admin_contest_export", { p_contest_id: id });
-  const blob = new Blob([contestCsv(rows)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `contest-${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCsv(contestCsv(rows), `contest-${slug}-${new Date().toISOString().slice(0, 10)}.csv`);
   return rows.length;
 }

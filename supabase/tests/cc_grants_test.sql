@@ -374,8 +374,11 @@ from (values
 --     (the service role) only.
 --   tour_review_snapshots — 20261201140000_cc_tour_review_snapshots.sql:
 --     written by triggers, read by staff_tour_diff() only.
+--   booking_attendance — 20261201170000_cc_departure_participants.sql:
+--     written by organizer_mark_attendance(), read by the participants lists.
 create temp table grants_none (tbl text);
-insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots');
+insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
+  ('booking_attendance');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

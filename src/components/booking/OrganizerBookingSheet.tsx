@@ -25,20 +25,19 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import {
   allowedActions,
   bookingStatusErrorMessage,
   formatBookingDate,
-  parseISODate,
   useBookingHistory,
   useChangeBookingStatus,
-  whatsappLink,
+  organizerWhatsappLink,
   type BookingStatus,
   type OrganizerBooking,
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
+import { useFlag } from "@/lib/siteFlags";
 
 const t = ru.booking;
 const o = ru.cabinet.organizer.bookings;
@@ -114,22 +113,14 @@ function Details({
   };
 
   // The message is in the tourist's language (Russian, English or Kyrgyz).
-  const waLang: SiteLang = isSiteLang(b.language) ? b.language : "ru";
-  const waDate = formatDate(waLang, parseISODate(b.desired_date), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
-    // "5 октября 2026 г." → drop the trailing "г." so the sentence ends cleanly.
-    .replace(/\s*г\.$/, "");
-  const wa = whatsappLink(
-    b.contact_phone,
-    dictionary(waLang)
-      .booking.whatsappText.replace("{name}", b.contact_name)
-      .replace("{organizer}", organizerName)
-      .replace("{tour}", b.tour?.title ?? "")
-      .replace("{date}", waDate),
-  );
+  const wa = organizerWhatsappLink({
+    phone: b.contact_phone,
+    name: b.contact_name,
+    language: b.language,
+    tourTitle: b.tour?.title ?? "",
+    date: b.desired_date,
+    organizerName,
+  });
 
   return (
     <>
@@ -411,11 +402,14 @@ function ActionButton({
 }
 
 /**
- * A booking on a departure (docs/departures.md): «Запись на выезд» and a link
- * to the tour's departures. Read on its own so the list of bookings works on
+ * A booking on a departure (docs/departures.md): «Запись на выезд», a link
+ * to the tour's departures and, with the flag participants_list, to the
+ * departure's participants. Read on its own so the list of bookings works on
  * a database without the departures migration.
  */
 function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: string | null }) {
+  // The participants of the departure (docs/departures.md, «Участники выезда»).
+  const participants = useFlag("participants_list");
   const q = useQuery({
     queryKey: ["bookings", "departure", bookingId],
     queryFn: async () => {
@@ -443,6 +437,16 @@ function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: strin
       >
         {o.departureLink}
       </Link>
+      {participants ? (
+        <Link
+          to="/organizer/tours/$tourId/departures/$departureId"
+          params={{ tourId, departureId: q.data }}
+          className="font-semibold text-primary hover:underline"
+          data-testid="booking-participants"
+        >
+          {ru.cabinet.organizer.departures.participants}
+        </Link>
+      ) : null}
     </p>
   );
 }
