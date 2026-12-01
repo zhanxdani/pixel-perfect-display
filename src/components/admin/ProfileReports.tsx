@@ -37,7 +37,14 @@ const dateTime = new Intl.DateTimeFormat("ru-RU", {
   minute: "2-digit",
 });
 
-export function ProfileReports({ onFind }: { onFind: (q: string) => void }) {
+export function ProfileReports({
+  onFind,
+  onCard,
+}: {
+  onFind: (q: string) => void;
+  /** Opens the card of the reported person (docs/moderators.md, «Карточка пользователя»). */
+  onCard?: (userId: string) => void;
+}) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   const qc = useQueryClient();
@@ -84,6 +91,18 @@ export function ProfileReports({ onFind }: { onFind: (q: string) => void }) {
                 </button>
                 {r.reports > 1 ? ` · жалоб: ${r.reports}` : ""}
                 {r.target.status === "blocked" ? " · заблокирован" : ""}
+                {onCard ? (
+                  <>
+                    {" · "}
+                    <button
+                      type="button"
+                      className="font-semibold text-primary hover:underline"
+                      onClick={() => onCard(r.target.id)}
+                    >
+                      Карточка
+                    </button>
+                  </>
+                ) : null}
               </p>
               <p className="text-muted-foreground">
                 {REASONS[r.reason]}
