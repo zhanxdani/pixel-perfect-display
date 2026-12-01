@@ -94,6 +94,15 @@ insert into public.esim_emails (dedupe_key, kind, to_email, status, attempts, la
   -- sent: never counted
   ('h:ok', 'admin_paused', 'a@test.kg', 'sent', 1, null, null, now() - interval '2 minutes', null);
 
+-- Telegram: a person who blocked the bot 5 minutes ago and a chat that is gone
+-- are not failures (20261201161000_cc_ops_noise.sql, HA-0046); a real failure
+-- 2 hours ago is.
+delete from public.telegram_notifications;
+insert into public.telegram_notifications (dedupe_key, kind, chat_id, status, attempts, last_error, created_at, failed_at) values
+  ('h:t-blocked', 'test', 1, 'failed', 1, '403 Forbidden: bot was blocked by the user', now() - interval '6 minutes', now() - interval '5 minutes'),
+  ('h:t-gone', 'test', 1, 'failed', 1, '400 Bad Request: chat not found', now() - interval '3 hours', null),
+  ('h:t-real', 'test', 1, 'failed', 5, '400 Bad Request: message is too long', now() - interval '3 hours', now() - interval '2 hours');
+
 update public.esim_settings set paused_at = now() - interval '1 hour', paused_reason = 'TransitPay 401',
   last_run_at = now() - interval '30 minutes'
 where id;
@@ -143,6 +152,10 @@ select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_24h')::int = 3,
   '2) failed in 24 hours by failed_at, a row without it by created_at, not older');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_1h')::int = 1,
   '2) failed in the last hour: by failed_at, not created_at');
+select pg_temp.check((pg_temp.queue('telegram_notifications') ->> 'failed_1h')::int = 0
+  and (pg_temp.queue('telegram_notifications') ->> 'failed_24h')::int = 1
+  and pg_temp.queue('telegram_notifications') ->> 'last_error' = '400 Bad Request: message is too long',
+  '2) Telegram: a blocked bot and a chat that is gone are not failures, a real one is');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'oldest_pending_sec')::int between 1195 and 1260,
   '2) the age of the oldest pending row');
 select pg_temp.check(pg_temp.queue('esim_emails') ->> 'last_error' = 'resend 500',

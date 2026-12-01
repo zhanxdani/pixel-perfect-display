@@ -398,6 +398,7 @@ export type Database = {
           message: string
           path: string | null
           release: string | null
+          sender: string | null
           source: string
           stack: string | null
           user_agent: string | null
@@ -412,6 +413,7 @@ export type Database = {
           message?: string
           path?: string | null
           release?: string | null
+          sender?: string | null
           source: string
           stack?: string | null
           user_agent?: string | null
@@ -425,6 +427,7 @@ export type Database = {
           message?: string
           path?: string | null
           release?: string | null
+          sender?: string | null
           source?: string
           stack?: string | null
           user_agent?: string | null
@@ -6342,6 +6345,7 @@ export type Database = {
     }
     Functions: {
       _app_error_scrub: { Args: { _text: string }; Returns: string }
+      _app_error_sender: { Args: Record<PropertyKey, never>; Returns: string }
       _app_error_write: {
         Args: {
           _fingerprint: string
@@ -6685,6 +6689,7 @@ export type Database = {
       }
       _team_name: { Args: { _id: string }; Returns: string }
       _team_person: { Args: { _id: string }; Returns: Json }
+      _telegram_recipient_gone: { Args: { _error: string }; Returns: boolean }
       _tour_data_check: {
         Args: { _data: Json; _keep_price?: boolean; _photo_owners: string[] }
         Returns: undefined

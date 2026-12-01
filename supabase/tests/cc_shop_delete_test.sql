@@ -1,5 +1,6 @@
 -- Tests for deleting a whole shop — supabase/migrations/20261129013000_cc_shop_delete.sql
--- (docs/shop.md, «Удалить магазин»; docs/trash.md).
+-- and 20261201162000_cc_shop_restore_owner.sql (docs/shop.md, «Удалить
+-- магазин»; docs/trash.md; health audit HA-0045).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_shop_delete_test.sql
 --
@@ -10,6 +11,9 @@ begin;
 
 \ir ../migrations/20261129013000_cc_shop_delete.sql
 \ir ../migrations/20261129013000_cc_shop_delete.sql
+-- What came after it and replaced staff_delete_shop and trash_restore (HA-0045).
+\ir ../migrations/20261201162000_cc_shop_restore_owner.sql
+\ir ../migrations/20261201162000_cc_shop_restore_owner.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -254,5 +258,123 @@ select pg_temp.check(
     and not has_function_privilege('anon', 'public.my_shop_deleted()', 'execute')
     and not has_function_privilege('authenticated', 'public._trash_purge(public.trash)', 'execute'),
   '6) who may call what');
+
+-- ====================================================================
+-- 7) «Вернуть» looks at the shop's account as it is now (HA-0045)
+-- ====================================================================
+-- …06 blocked while its shop is in the trash, …07 deletes the account then,
+-- …08 blocked before the shop was deleted and unblocked after, …09 a shop the
+-- team had switched off; shop …10 has no account.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.u(n), 'shopdel-' || n || '@test.kg', jsonb_build_object('name', 'Человек ' || n), now()
+from generate_series(6, 9) n;
+insert into public.shop_sellers (id, slug, name, kind, user_id, is_active) values
+  (pg_temp.s(6), 'shopdel-six', 'Шестой', 'shop', pg_temp.u(6), true),
+  (pg_temp.s(7), 'shopdel-seven', 'Седьмой', 'shop', pg_temp.u(7), true),
+  (pg_temp.s(8), 'shopdel-eight', 'Восьмой', 'shop', pg_temp.u(8), true),
+  (pg_temp.s(9), 'shopdel-nine', 'Девятый', 'shop', pg_temp.u(9), false),
+  (pg_temp.s(10), 'shopdel-ten', 'Десятый', 'shop', null, true);
+insert into public.shop_items (id, seller_id, category_id, slug, title_ru, sale_price, photos, is_active, status)
+select pg_temp.i(n), pg_temp.s(n), (select id from public.shop_categories order by sort_order limit 1),
+  'thing-' || n, 'Вещь ' || n, 500, '{}', true, 'published'
+from generate_series(6, 10) n;
+create function pg_temp.shop(_n integer) returns public.shop_sellers language sql security definer as $$
+  select s from public.shop_sellers s where s.id = pg_temp.s(_n) $$;
+create function pg_temp.restore(_n integer) returns jsonb language plpgsql as $$
+declare
+  _r jsonb;
+begin
+  perform pg_temp.act_as(pg_temp.u(2));
+  select public.trash_restore(pg_temp.trash_of(pg_temp.s(_n))) into _r;
+  perform pg_temp.owner();
+  return _r;
+end $$;
+-- What a guest sees of the shop: its page and its things in the search.
+create function pg_temp.on_site(_slug text) returns boolean language plpgsql as $$
+declare
+  _seen boolean;
+begin
+  perform pg_temp.act_as(null, 'anon');
+  select public.get_shop_seller(_slug) is not null into _seen;
+  perform pg_temp.owner();
+  return _seen;
+end $$;
+
+-- The eighth: blocked first — its shop is off because of the block.
+update public.profiles set status = 'blocked' where id = pg_temp.u(8);
+select pg_temp.check((pg_temp.shop(8)).is_active = false and (pg_temp.shop(8)).blocked_off,
+  '7) a blocked account''s shop is off with blocked_off (as before)');
+
+select pg_temp.act_as(pg_temp.u(2));
+select public.staff_delete_shop(pg_temp.s(n), 'Проверка возврата') from generate_series(6, 10) n;
+select pg_temp.owner();
+select pg_temp.check(
+  (select data ->> 'is_active' = 'true' and data ->> 'blocked_off' = 'false' and data ->> 'had_owner' = 'true'
+   from public.trash where kind = 'shop' and entity_id = pg_temp.s(6))
+  and (select data ->> 'is_active' = 'false' and data ->> 'blocked_off' = 'true'
+   from public.trash where kind = 'shop' and entity_id = pg_temp.s(8))
+  and (select data ->> 'had_owner' = 'false' from public.trash where kind = 'shop' and entity_id = pg_temp.s(10)),
+  '7) the trash remembers «shown», blocked_off and whether the shop had an account');
+
+-- While the shops lie in the trash: one account is blocked, one deleted, one unblocked.
+update public.profiles set status = 'blocked' where id = pg_temp.u(6);
+select pg_temp.act_as(pg_temp.u(7));
+select public.delete_own_account();
+select pg_temp.owner();
+update public.profiles set status = 'active' where id = pg_temp.u(8);
+select pg_temp.check(
+  (pg_temp.shop(6)).blocked_off = false and (pg_temp.shop(7)).user_id is null
+    and not (pg_temp.shop(6)).is_active and not (pg_temp.shop(7)).is_active and not (pg_temp.shop(8)).is_active,
+  '7) in the trash the block and the deletion leave no note on the shop: «Вернуть» must look itself');
+
+-- The account is blocked now.
+select pg_temp.check(pg_temp.restore(6) ->> 'hidden' = 'owner_blocked', '7) blocked account: the answer says why the shop is hidden');
+select pg_temp.check((pg_temp.shop(6)).deleted_at is null and not (pg_temp.shop(6)).is_active and (pg_temp.shop(6)).blocked_off,
+  '7) …the shop is back, off, with blocked_off');
+select pg_temp.check(not pg_temp.on_site('shopdel-six'), '7) …and not on the site');
+select pg_temp.act_as(pg_temp.u(4));
+select pg_temp.check(pg_temp.fails(format(
+  $q$select public.submit_shop_request(%L, 'buy', null, null, 1, null, 'Айжан', '+996555000004', null, null, 'ru')$q$,
+  pg_temp.i(6)), 'shop_item_unavailable'), '7) …and takes no request');
+select pg_temp.owner();
+select pg_temp.check(
+  (select new_value ->> 'hidden' = 'owner_blocked' from public.admin_audit_log
+   where action = 'trash.restore' and entity_id = pg_temp.s(6) order by created_at desc limit 1),
+  '7) …the journal says so too');
+update public.profiles set status = 'active' where id = pg_temp.u(6);
+select pg_temp.check((pg_temp.shop(6)).is_active and not (pg_temp.shop(6)).blocked_off and pg_temp.on_site('shopdel-six'),
+  '7) unblocking the account switches the restored shop on');
+
+-- The account was deleted.
+select pg_temp.check(pg_temp.restore(7) ->> 'hidden' = 'owner_deleted', '7) deleted account: the answer says why');
+select pg_temp.check((pg_temp.shop(7)).deleted_at is null and not (pg_temp.shop(7)).is_active
+    and not (pg_temp.shop(7)).blocked_off and not pg_temp.on_site('shopdel-seven'),
+  '7) …the shop is back without an account and off, as delete_own_account leaves a shop');
+
+-- Blocked, deleted, unblocked, restored: nothing keeps it hidden.
+select pg_temp.check(pg_temp.restore(8) -> 'hidden' is null, '7) unblocked meanwhile: nothing to say');
+select pg_temp.check((pg_temp.shop(8)).is_active and not (pg_temp.shop(8)).blocked_off and pg_temp.on_site('shopdel-eight'),
+  '7) …a shop that was off only because of the block is shown again');
+
+-- Switched off by the team before it was deleted: stays off.
+select pg_temp.check(pg_temp.restore(9) -> 'hidden' is null and not (pg_temp.shop(9)).is_active
+    and not (pg_temp.shop(9)).blocked_off, '7) a shop the team had switched off comes back off');
+
+-- A shop without an account comes back as it was.
+select pg_temp.check(pg_temp.restore(10) -> 'hidden' is null and (pg_temp.shop(10)).is_active
+    and pg_temp.on_site('shopdel-ten'), '7) a shop that never had an account comes back shown');
+
+-- A shop deleted before this migration: the note is added by the migration.
+select pg_temp.act_as(pg_temp.u(2));
+select public.staff_delete_shop(pg_temp.s(6), 'Ещё раз');
+select pg_temp.owner();
+update public.trash set data = data - 'blocked_off' - 'had_owner' where kind = 'shop' and entity_id = pg_temp.s(6);
+\ir ../migrations/20261201162000_cc_shop_restore_owner.sql
+select pg_temp.check(
+  (select data ->> 'blocked_off' = 'false' and data ->> 'had_owner' = 'true' and data ->> 'is_active' = 'true'
+   from public.trash where kind = 'shop' and entity_id = pg_temp.s(6)),
+  '7) the migration notes blocked_off and had_owner on the shops already in the trash');
+select pg_temp.check(pg_temp.restore(6) -> 'hidden' is null and (pg_temp.shop(6)).is_active,
+  '7) …and such a shop of an active account comes back shown');
 
 rollback;

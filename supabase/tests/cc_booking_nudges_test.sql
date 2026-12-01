@@ -272,4 +272,41 @@ select pg_temp.check(
     and not has_table_privilege('authenticated', 'public.booking_nudge_log', 'insert'),
   '7) booking_nudge_log: closed to the clients');
 
+-- ---------- 8) a blocked organizer gets no reminders (health audit HA-0047) ----------
+-- 20261201163000_cc_booking_nudges_active.sql. …5 an organizer with Telegram
+-- and email, blocked after the requests were made: 51 is 13 hours old, 52 — 50.
+insert into auth.users (id, email) values (pg_temp.id(5), 'org-blocked-nudge@test.kg');
+insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message, notify_bookings)
+values (pg_temp.id(5), 991005, 991005, true, true);
+insert into public.organizer_profiles (id, user_id, display_name, type)
+values (pg_temp.id(13), pg_temp.id(5), 'Закрытый перевал', 'company');
+insert into public.tours (id, organizer_id, slug, title, price_kgs, duration_hours, format, status, published_at)
+values (pg_temp.id(23), pg_temp.id(13), 'nudge-test-3', 'Перевал', 4000, 10, 'group', 'published', now());
+select pg_temp.req(51, 23, 'new', 13, 5);
+select pg_temp.req(52, 23, 'new', 50, 5);
+update public.profiles set status = 'blocked' where id = pg_temp.id(5);
+select pg_temp.check(
+  (select count(*) from public.bookings where id in (pg_temp.id(51), pg_temp.id(52)) and status = 'new') = 2,
+  '8) the requests made before the block are still «new»');
+create temp table blocked_run as select public.booking_nudges() as r;
+select pg_temp.check((select (r ->> 'reminder12')::int = 0 and (r ->> 'reminder36')::int = 0
+    and (r ->> 'unanswered48')::int = 1 from blocked_run),
+  '8) the run: no reminder for a blocked organizer''s requests, the 50-hour one is noted as unanswered');
+select pg_temp.check(pg_temp.tg(51) + pg_temp.mail(51) + pg_temp.tg(52) + pg_temp.mail(52) = 0,
+  '8) nothing is queued: the traveller''s phone and email do not go to a blocked account');
+select pg_temp.check(
+  (select array_agg(right(booking_id::text, 2) || ':' || rule order by booking_id, rule)
+   from public.booking_nudge_log where booking_id in (pg_temp.id(51), pg_temp.id(52))) = array['52:unanswered48'],
+  '8) no reminder is noted as sent');
+select public._booking_remind(pg_temp.id(51), 'reminder12');
+select pg_temp.check(pg_temp.tg(51) + pg_temp.mail(51) = 0, '8) _booking_remind itself writes nothing to a blocked account');
+-- Unblocked: the reminders that are due now go out.
+update public.profiles set status = 'active' where id = pg_temp.id(5);
+select pg_temp.check(
+  (select (r ->> 'reminder12')::int = 1 and (r ->> 'reminder36')::int = 1 and (r ->> 'unanswered48')::int = 0
+   from (select public.booking_nudges() as r) x),
+  '8) unblocked: the first reminder for the 13-hour request, the second for the 50-hour one');
+select pg_temp.check(pg_temp.tg(51) = 1 and pg_temp.mail(51) = 1 and pg_temp.tg(52) = 1 and pg_temp.mail(52) = 1,
+  '8) …by Telegram and by email');
+
 rollback;
