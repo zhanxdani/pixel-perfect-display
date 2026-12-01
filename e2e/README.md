@@ -224,6 +224,8 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 
 Новый спек для набора пишут так, чтобы он шёл в обоих движках. Пропуск в WebKit ставят только для такой разницы в инструментах и с причиной в тексте.
 
+**Версия Playwright — не ниже 1.57.** WebKit из Playwright 1.56.1 (сборка 2215) падал сам («Page crashed», в его stderr — `Assertion 'this->_M_is_engaged()' failed`) на любом переходе на новый документ — `page.goto`, `reload`, `location.href = …` — после перехода по истории внутри страницы на запись из `pushState`: два перехода внутри приложения, «Назад», и следующий `open` ронял вкладку (`app-shell`: «Назад» в «Профиле», потом `/organizer/onboarding` и `/organizer/tours/new`). На пустой странице без сайта — то же. В 1.57.0 (сборка 2227) этого нет.
+
 ## Если нет PostgREST
 
 Когда бинарника `postgrest` нет в `PATH` (и `E2E_POSTGREST_BIN` не задан), `run.sh` поднимает вместо него `support/postgrest-lite.mjs` — небольшую замену на Node поверх пакета `postgres` приложения. Она умеет ту часть API PostgREST, которой пользуются supabase-js и этот сайт: `select` с псевдонимами и вложенными таблицами (`tour_media(url)`, `tours!inner(…)`), фильтры `eq / neq / gt / in / is / like / cs / or`, `order`, `limit` / `offset`, `Prefer: count=exact`, одиночный объект (`single` / `maybeSingle`), вставку с `on_conflict`, обновление, удаление и `rpc` с типизацией аргументов по схеме. Каждый запрос — одна транзакция от роли из JWT с `request.jwt.claims`, как у PostgREST; ошибки — `{code, message, details, hint}` с теми же статусами. Это не полный PostgREST: при странном поведении запустите настоящий.
