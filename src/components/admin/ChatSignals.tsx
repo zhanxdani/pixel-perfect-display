@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import { Decision } from "@/components/admin/ChatReports";
 import {
@@ -86,6 +87,19 @@ function SignalRow({ signal: s }: { signal: StaffChatSignal }) {
         <p className="text-foreground">
           Кто: <span className="font-semibold">{s.user.name ?? "аккаунт удалён"}</span>
           {s.user.status === "blocked" ? " · заблокирован" : ""}
+          {s.user.id ? (
+            <>
+              {" · "}
+              <Link
+                to="/admin/users"
+                search={{ card: s.user.id }}
+                className="font-semibold text-primary hover:underline"
+                data-testid="user-card-link"
+              >
+                Карточка
+              </Link>
+            </>
+          ) : null}
           {s.muted_until ? (s.muted_auto ? " · отправка приостановлена" : " · писать нельзя") : ""}
         </p>
         <p className="text-[13px] text-muted-foreground">
