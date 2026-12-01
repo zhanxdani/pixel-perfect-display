@@ -68,11 +68,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * The next emails. p_reminders: this version renders «Заявка ждёт ответа»
- * (booking_reminder, docs/booking-emails.md, «Напоминания»). A database
+ * (booking_reminder, docs/booking-emails.md, «Напоминания»); p_tours: «Тур
+ * опубликован» and «Тур не прошёл модерацию» (docs/booking-emails.md,
+ * «Модерация тура»). A database
  * without the argument yet (the migration not applied) answers 404 — then the
  * emails it has, as before.
  */
-const CLAIMS: Record<string, unknown>[] = [{ p_limit: 20, p_reminders: true }, { p_limit: 20 }];
+const CLAIMS: Record<string, unknown>[] = [
+  { p_limit: 20, p_reminders: true, p_tours: true },
+  { p_limit: 20, p_reminders: true },
+  { p_limit: 20 },
+];
 let claimArgs = 0;
 async function claim(): Promise<BookingEmailJob[]> {
   for (;;) {

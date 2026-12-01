@@ -6,6 +6,7 @@ import { rpc } from "@/lib/rpc";
 import type { SiteLang } from "@/i18n";
 import { toTourCardRow, untypedSupabase } from "@/lib/tours";
 import type { OrganizerPage } from "@/types/i18n";
+import { rejectionCodesOf, type RejectionCode } from "@/lib/tourRejection";
 
 export type OrganizerProfile = Database["public"]["Tables"]["organizer_profiles"]["Row"];
 export type OrganizerProfileInput = Pick<
@@ -33,6 +34,8 @@ export type OrganizerTour = {
   price_kgs: number;
   status: TourStatus;
   rejection_reason: string | null;
+  /** The reasons a moderator ticked (docs/moderators.md, «Причины отказа»); [] before the migration. */
+  rejection_codes: RejectionCode[];
   published_at: string | null;
   edited_after_review: boolean;
   /** Set when an admin hid the tour; only a new moderation can publish it again. */
@@ -165,6 +168,7 @@ export function useOrganizerTours(organizerId: string | undefined) {
           price_kgs: t.price_kgs,
           status: t.status as TourStatus,
           rejection_reason: t.rejection_reason,
+          rejection_codes: rejectionCodesOf((t as { rejection_codes?: unknown }).rejection_codes),
           published_at: t.published_at,
           edited_after_review: t.edited_after_review,
           admin_hidden_reason: t.admin_hidden_reason ?? null,

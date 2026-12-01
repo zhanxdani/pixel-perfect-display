@@ -12,6 +12,9 @@
 // «Заявка ждёт ответа» (booking_reminder, docs/booking-emails.md,
 // «Напоминания»): 12 and 36 hours after a request nobody answered, the same
 // facts and buttons as «Новая заявка».
+// The moderation's answer (tour_published, tour_rejected, docs/moderators.md,
+// «Причины отказа»): «Тур опубликован» with «Открыть тур», «Тур не прошёл
+// модерацию» with the reasons, the moderator's note and «Исправить».
 
 import {
   appButton,
@@ -20,6 +23,7 @@ import {
   type InlineKeyboard,
 } from "../_shared/telegram-api.ts";
 import { groupFact, type BookingGroup } from "./social.ts";
+import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -38,6 +42,8 @@ export type TelegramJob = {
     | "trip_reminder"
     | "seat_free"
     | "tour_purge_soon"
+    | "tour_published"
+    | "tour_rejected"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -80,6 +86,8 @@ export type TelegramJob = {
     by_owner?: boolean;
     /** Who deleted it: the author, the team, or nobody known (a tour deleted before the trash). */
     by?: "owner" | "staff" | "unknown";
+    /** tour_rejected: the reasons (codes of _tour_rejection_codes()); the note is `reason`. */
+    codes?: string[];
   };
 };
 
@@ -170,6 +178,14 @@ export const T = {
     whatsapp_login:
       "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.app.",
     openProfile: "Открыть профиль",
+    tour_published: (tour: string) =>
+      `✅ <b>Тур опубликован</b>\n«${tour}» прошёл модерацию и уже виден туристам в каталоге.`,
+    tour_rejected: (tour: string) =>
+      `❌ <b>Тур не прошёл модерацию</b>\n«${tour}» вернули на доработку.`,
+    whatToFix: "Что исправить",
+    moderatorNote: "Пояснение модератора",
+    fixHint: "Исправьте тур и нажмите «Опубликовать» снова.",
+    fixTour: "✏️ Исправить",
     fields: {
       title: "название",
       short_description: "краткое описание",
@@ -246,6 +262,14 @@ export const T = {
     whatsapp_login:
       "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.app.",
     openProfile: "Open the profile",
+    tour_published: (tour: string) =>
+      `✅ <b>Your tour is published</b>\n“${tour}” passed moderation and travellers can see it in the catalog.`,
+    tour_rejected: (tour: string) =>
+      `❌ <b>Your tour did not pass moderation</b>\n“${tour}” was sent back for changes.`,
+    whatToFix: "What to fix",
+    moderatorNote: "The moderator's note",
+    fixHint: "Fix the tour and press “Publish” again.",
+    fixTour: "✏️ Fix the tour",
     fields: {
       title: "title",
       short_description: "short description",
@@ -321,6 +345,14 @@ export const T = {
     whatsapp_login:
       "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.app.",
     openProfile: "Профилди ачуу",
+    tour_published: (tour: string) =>
+      `✅ <b>Тур жарыяланды</b>\n«${tour}» модерациядан өттү, туристтер аны каталогдон көрө алышат.`,
+    tour_rejected: (tour: string) =>
+      `❌ <b>Тур модерациядан өткөн жок</b>\n«${tour}» оңдоо үчүн кайтарылды.`,
+    whatToFix: "Эмнени оңдоо керек",
+    moderatorNote: "Модератордун түшүндүрмөсү",
+    fixHint: "Турду оңдоп, кайра «Жарыялоо» баскычын басыңыз.",
+    fixTour: "✏️ Оңдоо",
     fields: {
       title: "аталышы",
       short_description: "кыскача сүрөттөмөсү",
@@ -357,6 +389,9 @@ export const urls = {
   tourDeparture: (s: string, l: Lang, slug: string, id: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}?departure=${encodeURIComponent(id)}`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
+  // «Тур опубликован»: the tour's page in the organizer's language.
+  tourPage: (s: string, l: Lang, slug: string) =>
+    `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}`,
   // The organizer's cabinet is in Russian only.
   organizerTour: (s: string, id: string) =>
     `${base(s)}/organizer/tours/${encodeURIComponent(id)}/edit`,
@@ -416,6 +451,40 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
           ],
         ],
       },
+    };
+  }
+  // The moderation's answer (docs/moderators.md, «Причины отказа»).
+  if (job.kind === "tour_published") {
+    return {
+      text: t.tour_published(e(d.tour_title)),
+      ...(d.tour_slug
+        ? {
+            reply_markup: {
+              inline_keyboard: [
+                [appButton(t.openTour, urls.tourPage(job.site_url, lang, d.tour_slug))],
+              ],
+            },
+          }
+        : {}),
+    };
+  }
+  if (job.kind === "tour_rejected") {
+    const reasons = rejectionTitles(d.codes, lang);
+    const lines = [t.tour_rejected(e(d.tour_title))];
+    if (reasons.length) lines.push("", `${t.whatToFix}:`, ...reasons.map((r) => `• ${e(r)}`));
+    if (d.reason) lines.push("", `${t.moderatorNote}: ${e(d.reason)}`);
+    lines.push("", t.fixHint);
+    return {
+      text: lines.join("\n"),
+      ...(d.tour_id
+        ? {
+            reply_markup: {
+              inline_keyboard: [
+                [appButton(t.fixTour, fixTourUrl(job.site_url, d.tour_id, d.codes))],
+              ],
+            },
+          }
+        : {}),
     };
   }
   if (job.kind === "tour_edited") {

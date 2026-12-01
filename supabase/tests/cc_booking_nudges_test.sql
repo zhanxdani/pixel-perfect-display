@@ -9,8 +9,8 @@
 
 begin;
 
--- Applying the migration again is safe.
-\ir ../migrations/20261129220000_cc_booking_nudges.sql
+-- The migration is not applied again: 20261201100000_cc_tour_rejection.sql
+-- replaced its claims and kind lists (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -262,9 +262,9 @@ select pg_temp.check(
     and has_function_privilege('authenticated', 'public.organizer_response_stats()', 'execute'),
   '7) organizer_response_stats: signed-in users');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean)', 'execute')
-    and not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute'),
+  not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean, boolean)', 'execute')
+    and not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute'),
   '7) the claims: service_role only');
 select pg_temp.check(
   not has_table_privilege('anon', 'public.booking_nudge_log', 'select')

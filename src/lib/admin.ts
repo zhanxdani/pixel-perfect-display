@@ -5,12 +5,13 @@ import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth, type UserRole } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
-import { rpc } from "@/lib/rpc";
+import { isMissingFunction, rpc } from "@/lib/rpc";
 import { isAdminProfile } from "@/lib/staff";
 import { untypedSupabase } from "@/lib/tours";
 import { fetchPublicTour, fetchTourPage, kickNotifications, type PublicTour } from "@/lib/booking";
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
+import { rejectionCodesOf, type RejectionCode } from "@/lib/tourRejection";
 
 type Functions = Database["public"]["Functions"];
 export type AdminStats = Functions["admin_overview_stats"]["Returns"][number];
@@ -251,6 +252,8 @@ export type AdminTour = {
   /** false when the owner is blocked or no longer an organizer: the tour is not public. */
   organizer_active: boolean;
   rejection_reason: string | null;
+  /** The reasons ticked at the last rejection (docs/moderators.md, «Причины отказа»). */
+  rejection_codes: RejectionCode[];
   admin_hidden_reason: string | null;
   edited_after_review: boolean;
   submitted_at: string | null;
@@ -267,13 +270,8 @@ export function useAdminTour(id: string) {
     queryFn: async (): Promise<AdminTour | null> => {
       const [page, meta] = await Promise.all([
         fetchPublicTour({ id }, { includeDeleted: true }),
-        supabase
-          .from("tours")
-          .select(
-            "organizer_id, status, rejection_reason, admin_hidden_reason, edited_after_review, submitted_at, published_at, updated_at, deleted_at",
-          )
-          .eq("id", id)
-          .maybeSingle(),
+        // "*": rejection_codes is there once its migration is applied, and the page works before.
+        supabase.from("tours").select("*").eq("id", id).maybeSingle(),
       ]);
       if (meta.error) throw meta.error;
       if (!page || !meta.data) return null;
@@ -286,6 +284,7 @@ export function useAdminTour(id: string) {
         organizer_id: m.organizer_id,
         organizer_active: !!active.data,
         rejection_reason: m.rejection_reason,
+        rejection_codes: rejectionCodesOf((m as { rejection_codes?: unknown }).rejection_codes),
         admin_hidden_reason: m.admin_hidden_reason,
         edited_after_review: m.edited_after_review,
         submitted_at: m.submitted_at,
@@ -317,12 +316,38 @@ function useAdminAction<V, R = unknown>(
   });
 }
 
+/** The organizer learns of it in Telegram and by email (docs/moderators.md, «Причины отказа»): the workers start now. */
 export const usePublishTour = () =>
-  useAdminAction((id: string) => supabase.rpc("admin_publish_tour", { _tour_id: id }));
+  useAdminAction(async (id: string) => {
+    const result = await supabase.rpc("admin_publish_tour", { _tour_id: id });
+    if (!result.error) kickNotifications();
+    return result;
+  });
 
+/**
+ * Rejects with the reasons ticked and an optional note (admin_reject_tour_v2).
+ * Before its migration is applied the old function gets the reasons' titles
+ * and the note as one text.
+ */
 export const useRejectTour = () =>
-  useAdminAction(({ id, reason }: { id: string; reason: string }) =>
-    supabase.rpc("admin_reject_tour", { _tour_id: id, _reason: reason }),
+  useAdminAction(
+    async ({ id, codes, reason }: { id: string; codes: RejectionCode[]; reason: string }) => {
+      const note = reason.trim();
+      let result: { error: unknown };
+      try {
+        await rpc("admin_reject_tour_v2", { _tour_id: id, _codes: codes, _reason: note || null });
+        result = { error: null };
+      } catch (e) {
+        if (!isMissingFunction(e)) return { error: e };
+        const titles = codes.map((c) => ru.tourEditor.rejection.reasons[c].title).join("; ");
+        result = await supabase.rpc("admin_reject_tour", {
+          _tour_id: id,
+          _reason: (note ? `${titles}: ${note}` : titles).slice(0, 500),
+        });
+      }
+      if (!result.error) kickNotifications();
+      return result;
+    },
   );
 
 export const useSetTourHidden = () =>

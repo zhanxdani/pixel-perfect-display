@@ -114,6 +114,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   admin_same_status: "The request already has this status.",
   admin_reason_required: "Give a reason.",
   admin_reason_too_long: "The reason is too long.",
+  rejection_codes_required: "Choose at least one reason.",
+  rejection_code_unknown: "Unknown rejection reason — reload the page.",
   admin_value_required: "No value given.",
   admin_self: "You cannot remove your own admin rights.",
   admin_self_status: "You cannot change the status of your own account.",
@@ -344,6 +346,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
  */
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   moderator_only: "Модераторлор жана администраторлор үчүн гана.",
+  rejection_codes_required: "Жок дегенде бир себепти тандаңыз.",
+  rejection_code_unknown: "Белгисиз себеп — баракты жаңыртыңыз.",
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",

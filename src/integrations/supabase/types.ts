@@ -497,7 +497,7 @@ export type Database = {
       booking_emails: {
         Row: {
           attempts: number
-          booking_id: string
+          booking_id: string | null
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
@@ -511,11 +511,12 @@ export type Database = {
           sent_at: string | null
           status: string
           to_email: string
+          tour_id: string | null
         }
         ComputedFields: never
         Insert: {
           attempts?: number
-          booking_id: string
+          booking_id?: string | null
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
@@ -529,10 +530,11 @@ export type Database = {
           sent_at?: string | null
           status?: string
           to_email: string
+          tour_id?: string | null
         }
         Update: {
           attempts?: number
-          booking_id?: string
+          booking_id?: string | null
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
@@ -546,6 +548,7 @@ export type Database = {
           sent_at?: string | null
           status?: string
           to_email?: string
+          tour_id?: string | null
         }
         Relationships: [
           {
@@ -553,6 +556,13 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_emails_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
             referencedColumns: ["id"]
           },
         ]
@@ -5616,6 +5626,7 @@ export type Database = {
           rating_3: number
           rating_4: number
           rating_5: number
+          rejection_codes: string[]
           rejection_reason: string | null
           requirements: string | null
           short_description: string | null
@@ -5668,6 +5679,7 @@ export type Database = {
           rating_3?: number
           rating_4?: number
           rating_5?: number
+          rejection_codes?: string[]
           rejection_reason?: string | null
           requirements?: string | null
           short_description?: string | null
@@ -5719,6 +5731,7 @@ export type Database = {
           rating_3?: number
           rating_4?: number
           rating_5?: number
+          rejection_codes?: string[]
           rejection_reason?: string | null
           requirements?: string | null
           short_description?: string | null
@@ -6552,6 +6565,7 @@ export type Database = {
           rating_3: number
           rating_4: number
           rating_5: number
+          rejection_codes: string[]
           rejection_reason: string | null
           requirements: string | null
           short_description: string | null
@@ -6651,6 +6665,10 @@ export type Database = {
           tour_id: string
           views: number
         }[]
+      }
+      _tour_rejection_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
       _tp_completed: {
@@ -7263,6 +7281,10 @@ export type Database = {
         Args: { _reason: string; _tour_id: string }
         Returns: undefined
       }
+      admin_reject_tour_v2: {
+        Args: { _codes: string[]; _reason?: string; _tour_id: string }
+        Returns: undefined
+      }
       admin_reorder_about_members: {
         Args: { p_ids: string[] }
         Returns: undefined
@@ -7471,7 +7493,7 @@ export type Database = {
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: {
-        Args: { p_limit?: number; p_reminders?: boolean }
+        Args: { p_limit?: number; p_reminders?: boolean; p_tours?: boolean }
         Returns: Json
       }
       booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
@@ -8924,6 +8946,7 @@ export type Database = {
           p_limit?: number
           p_seat_free?: boolean
           p_tour_edits?: boolean
+          p_tour_moderation?: boolean
           p_trash_warnings?: boolean
           p_trip_reminders?: boolean
           p_whatsapp_login?: boolean

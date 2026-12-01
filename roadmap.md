@@ -123,3 +123,11 @@
 - [x] Applied `supabase/migrations/20261129221000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026; then still named `20261129200000_…`/`20261129220000_…`, renamed since for a unique timestamp before the migration marks — same text, no mark needed). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).
+
+# Reasons a tour is rejected and the organizer's notifications (docs/moderators.md, «Причины отказа»)
+
+- [ ] Apply `supabase/migrations/20261201100000_cc_tour_rejection.sql` verbatim (it ends with its mark in `cc_migration_marks`; Deploy waits for it). Check: `select public._tour_rejection_codes()` lists 12 codes; `select tgname from pg_trigger where tgname in ('tours_moderation_notify', 'tours_rejection_codes_clear')` gives both.
+- [ ] Redeploy `telegram-notify` and `booking-emails` (both render `tour_published` and `tour_rejected` now). Either order is safe: the new functions fall back to the old claims on a database without the migration, and an older function never takes the new kinds, which wait in the queues.
+- [ ] Check after the next moderation: `select kind, status, last_error from public.telegram_notifications where kind in ('tour_published', 'tour_rejected') order by created_at desc limit 20` and the same in `booking_emails`.
+- [ ] Have a native speaker proofread the Kyrgyz texts: `tourEditor.rejection` in `src/i18n/ky.ts`, the `ky` titles in `supabase/functions/_shared/tour-rejection.ts`, the `ky` texts of `tour_published` / `tour_rejected` in `supabase/functions/telegram-notify/templates.ts` and `supabase/functions/booking-emails/templates.ts`, the two new codes in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
+- [ ] Once merged: mark M3 `[x]` in the «Статус» table of `docs/improvement-plan.md` (the plan is not in `main` yet, PR #208).

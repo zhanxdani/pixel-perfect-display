@@ -320,6 +320,14 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
             )}
           </Note>
         ) : null}
+        {a.status === "rejected" && a.rejection_codes.length ? (
+          <Note tone="destructive">
+            {t.rejectedCodes.replace(
+              "{reasons}",
+              a.rejection_codes.map((c) => ru.tourEditor.rejection.reasons[c].title).join("; "),
+            )}
+          </Note>
+        ) : null}
         {a.status === "rejected" && a.rejection_reason ? (
           <Note tone="destructive">{t.rejectedNote.replace("{reason}", a.rejection_reason)}</Note>
         ) : null}

@@ -4,6 +4,11 @@
 // are in the organizer's language and link to the cabinet (Russian only).
 // booking_reminder (docs/booking-emails.md, «Напоминания»): 12 and 36 hours
 // after a request nobody answered, the facts of «Новая заявка» again.
+// tour_published, tour_rejected (docs/booking-emails.md, «Модерация тура»):
+// the moderation's answer to the organizer, in the organizer's language — no
+// booking, the tour instead.
+
+import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -14,7 +19,9 @@ export type BookingEmailKind =
   | "booking_rejected"
   | "booking_cancelled_by_tourist"
   | "booking_cancelled_by_organizer"
-  | "booking_completed";
+  | "booking_completed"
+  | "tour_published"
+  | "tour_rejected";
 
 export type BookingEmailJob = {
   id: string;
@@ -22,7 +29,9 @@ export type BookingEmailJob = {
   dedupe_key: string;
   to: string;
   lang: Lang;
-  booking_id: string;
+  /** null for the emails about a tour (tour_published, tour_rejected). */
+  booking_id: string | null;
+  tour_id?: string | null;
   site_url: string;
   data: {
     tour_title?: string;
@@ -39,6 +48,9 @@ export type BookingEmailJob = {
     whatsapp?: string | null;
     telegram?: string | null;
     reason?: string | null;
+    /** tour_published, tour_rejected: the tour and the reasons (codes); the note is `reason`. */
+    tour_id?: string;
+    codes?: string[];
     /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
     step?: number;
     hours?: number;
@@ -329,8 +341,105 @@ export function groupLine(
   return [names, extra].filter(Boolean).join(" ") || "—";
 }
 
+/** The moderation's answer to the organizer (docs/booking-emails.md, «Модерация тура»). */
+const TOUR_T = {
+  ru: {
+    published: {
+      subject: (tour: string) => `Тур опубликован: ${tour}`,
+      lead: (tour: string) => `«${tour}» прошёл модерацию и уже виден туристам в каталоге.`,
+      hint: "Заявки придут в кабинет, в Telegram и на почту. Поправить тур можно в любой момент: изменения посмотрит модератор.",
+      button: "Открыть тур",
+    },
+    rejected: {
+      subject: (tour: string) => `Тур не прошёл модерацию: ${tour}`,
+      lead: (tour: string) => `«${tour}» вернули на доработку.`,
+      hint: "Исправьте тур и нажмите «Опубликовать» снова. В форме тура у каждой причины есть подсказка, как её исправить.",
+      button: "Исправить тур",
+    },
+    whatToFix: "Что исправить",
+    moderatorNote: "Пояснение модератора",
+  },
+  en: {
+    published: {
+      subject: (tour: string) => `Your tour is published: ${tour}`,
+      lead: (tour: string) =>
+        `“${tour}” passed moderation and travellers can see it in the catalog.`,
+      hint: "Requests will come to your cabinet, Telegram and email. You can edit the tour at any time: a moderator will look at the changes.",
+      button: "Open the tour",
+    },
+    rejected: {
+      subject: (tour: string) => `Your tour did not pass moderation: ${tour}`,
+      lead: (tour: string) => `“${tour}” was sent back for changes.`,
+      hint: "Fix the tour and press “Publish” again. In the tour's form every reason has a hint on how to fix it.",
+      button: "Fix the tour",
+    },
+    whatToFix: "What to fix",
+    moderatorNote: "The moderator's note",
+  },
+  ky: {
+    published: {
+      subject: (tour: string) => `Тур жарыяланды: ${tour}`,
+      lead: (tour: string) => `«${tour}» модерациядан өттү, туристтер аны каталогдон көрө алышат.`,
+      hint: "Өтүнмөлөр кабинетке, Telegram'га жана почтага келет. Турду каалаган убакта оңдосоңуз болот: өзгөртүүлөрдү модератор карап чыгат.",
+      button: "Турду ачуу",
+    },
+    rejected: {
+      subject: (tour: string) => `Тур модерациядан өткөн жок: ${tour}`,
+      lead: (tour: string) => `«${tour}» оңдоо үчүн кайтарылды.`,
+      hint: "Турду оңдоп, кайра «Жарыялоо» баскычын басыңыз. Тур формасында ар бир себептин кантип оңдоо керектиги жазылган.",
+      button: "Турду оңдоо",
+    },
+    whatToFix: "Эмнени оңдоо керек",
+    moderatorNote: "Модератордун түшүндүрмөсү",
+  },
+} as const;
+
+function renderTourEmail(job: BookingEmailJob, lang: Lang): RenderedEmail {
+  const t = TOUR_T[lang];
+  const d = job.data;
+  const tour = d.tour_title ?? "—";
+  const tourId = d.tour_id ?? job.tour_id ?? "";
+  if (job.kind === "tour_published") {
+    const k = t.published;
+    const subject = k.subject(tour);
+    const url = d.tour_slug
+      ? `${job.site_url.replace(/\/+$/, "")}${lang === "ru" ? "" : `/${lang}`}/tours/${encodeURIComponent(d.tour_slug)}`
+      : urls.tours(job.site_url, lang);
+    return {
+      subject,
+      ...layout(
+        lang,
+        subject,
+        [k.lead(tour), k.hint],
+        [],
+        { label: k.button, url },
+        T[lang].footer,
+      ),
+    };
+  }
+  const k = t.rejected;
+  const subject = k.subject(tour);
+  const facts: [string, string][] = [];
+  const reasons = rejectionTitles(d.codes, lang);
+  if (reasons.length) facts.push([t.whatToFix, reasons.join("; ")]);
+  if (d.reason) facts.push([t.moderatorNote, d.reason]);
+  return {
+    subject,
+    ...layout(
+      lang,
+      subject,
+      [k.lead(tour), k.hint],
+      facts,
+      { label: k.button, url: fixTourUrl(job.site_url, tourId, d.codes) },
+      T[lang].footer,
+    ),
+  };
+}
+
 export function renderEmail(job: BookingEmailJob): RenderedEmail {
   const lang: Lang = job.lang in T ? job.lang : "ru";
+  if (job.kind === "tour_published" || job.kind === "tour_rejected")
+    return renderTourEmail(job, lang);
   const t = T[lang];
   const k = t[job.kind] ?? t.booking_new;
   const d = job.data;

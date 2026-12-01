@@ -13,7 +13,6 @@ import {
   alertsLevel,
   cronLevel,
   errorsLevel,
-  isMissingFunction,
   QUEUE_KICKS,
   queueLevel,
   releaseLevel,
@@ -28,6 +27,7 @@ import {
   type HealthWorkerKey,
 } from "@/lib/health";
 import { RELEASE } from "@/lib/release";
+import { isMissingFunction } from "@/lib/rpc";
 import { noindex } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 

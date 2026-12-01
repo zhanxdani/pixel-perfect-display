@@ -16,6 +16,7 @@ import {
   type WorldDraft,
 } from "@/lib/world";
 import { SHOP_CATEGORY_SLUG } from "@/lib/shopCategory";
+import { rejectionCodesOf, type RejectionCode } from "@/lib/tourRejection";
 
 /**
  * The client without the generated types, for the carousel functions
@@ -254,6 +255,8 @@ export type EditableTour = TourDraft & {
   /** The language the tour is written in; translations go to the others. */
   original_language: Lang;
   rejection_reason: string | null;
+  /** The reasons a moderator ticked (docs/moderators.md, «Причины отказа»); [] before the migration. */
+  rejection_codes: RejectionCode[];
   admin_hidden_reason: string | null;
   /** «Написать в WhatsApp»: this tour's own number (digits); null — the profile's public one. */
   whatsapp: string | null;
@@ -321,6 +324,7 @@ export function useEditableTour(tourId: string | undefined) {
           ? t.original_language
           : "ru") as Lang,
         rejection_reason: t.rejection_reason,
+        rejection_codes: rejectionCodesOf((t as { rejection_codes?: unknown }).rejection_codes),
         admin_hidden_reason: t.admin_hidden_reason ?? null,
         whatsapp: t.whatsapp ?? null,
         title: t.title,
