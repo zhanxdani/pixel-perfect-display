@@ -4332,8 +4332,14 @@ export const ru = {
         region: "Регион",
         price: "Цена",
         submitted: "Отправлен",
+        claimed: "Проверяет",
         kind: "Тип",
       },
+      /** «Взять в работу» (docs/moderators.md, «Кто проверяет тур»). */
+      claimedBy: "{name} · {minutes} мин",
+      claimedByYou: "Вы · {minutes} мин",
+      waitingLong: "Ждёт больше 24 часов",
+      waitingTooLong: "Ждёт больше 48 часов",
     },
     /** Errors shown by their code (docs/i18n.md) when the hint alone is too vague. */
     errorsByCode: {
@@ -4499,6 +4505,13 @@ export const ru = {
       },
       next: "Следующий в очереди",
       queueEmpty: "В очереди больше нет туров.",
+      /** «Взять в работу» (docs/moderators.md, «Кто проверяет тур»). */
+      claimedNote:
+        "Тур проверяет {name}. Чтобы не проверять вдвоём, возьмите другой тур из очереди.",
+      publishClaimedTitle: "Тур проверяет {name}",
+      publishClaimedText: "Тур проверяет {name} — всё равно опубликовать?",
+      publishClaimedConfirm: "Опубликовать",
+      cancel: "Отмена",
       previewAside: "Так тур выглядит на сайте. Карточка заявки появится после публикации.",
       openOnSite: "Открыть на сайте",
       edit: "Править",
@@ -4520,6 +4533,7 @@ export const ru = {
       no_photos: "У тура нет ни одного фото.",
       no_locations: "У тура не отмечено ни одного места.",
       one_category: "У тура несколько видов. Отклоните его с причиной — организатор выберет один.",
+      review_claimed: "Тур проверяет другой модератор.",
       self: "Нельзя менять собственную роль или статус.",
       invalid_role: "Неизвестная роль.",
       invalid_status: "Неизвестный статус.",

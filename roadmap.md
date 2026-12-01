@@ -129,3 +129,8 @@
 - [ ] Apply `supabase/migrations/20261201120000_cc_staff_user_card.sql` verbatim. One read-only function `staff_user_card`; it ends with its mark `20261201120000_cc_staff_user_card`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). It reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3): apply that one first.
 - [ ] Check as a moderator or admin: `/admin/users` → click a row → the side panel «Карточка пользователя»; `/admin/chat` → «Жалобы» → «Карточка» opens the reported person's card. `select public.staff_user_card('<uuid>')` in the SQL editor answers `moderator_only` (the editor is not a moderator) — that is expected.
 - [ ] After O1: its migration adds the no-shows (`booking_attendance`) to `staff_user_card`; until then the card has no such line.
+
+# Moderation queue: «взять в работу» (docs/moderators.md, «Кто проверяет тур»)
+
+- [ ] Apply `supabase/migrations/20261201130000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
+- [ ] After the deploy: two staff accounts — one opens a tour from `/admin/moderation`, the other sees «Проверяет <имя> · N мин» in the queue and «Тур проверяет …» on the tour; publishing it asks first.
