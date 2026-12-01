@@ -6,7 +6,7 @@ import { rpc } from "@/lib/rpc";
 
 /*
  * Reply templates of the organizer for a booking's chat (docs/booking-chat.md,
- * «Шаблоны ответов»; supabase/migrations/20261201170000_cc_reply_templates.sql).
+ * «Шаблоны ответов»; supabase/migrations/20261201180000_cc_reply_templates.sql).
  *
  * Until the organizer changes the list, the starter set comes from the
  * dictionary in the cabinet's language (the remembered one) and is not in the

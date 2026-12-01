@@ -501,6 +501,8 @@ export type DbErrorCode =
   // The business funnel of /admin/funnel (docs/funnel.md).
   | "funnel_invalid_group"
   | "funnel_invalid_period"
+  // An organizer's tour statistics (docs/funnel.md, «Аналитика тура для организатора»).
+  | "stats_invalid_period"
   // Friends and group trips (docs/social.md).
   | "not_found"
   | "username_required"

@@ -1,5 +1,5 @@
 -- Tests for the organizer's reply templates —
--- supabase/migrations/20261201170000_cc_reply_templates.sql (docs/booking-chat.md,
+-- supabase/migrations/20261201180000_cc_reply_templates.sql (docs/booking-chat.md,
 -- «Шаблоны ответов»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_reply_templates_test.sql

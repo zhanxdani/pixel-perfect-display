@@ -260,4 +260,4 @@ grant execute on function public.save_reply_template(uuid, text, text, text) to 
 grant execute on function public.delete_reply_template(uuid) to authenticated;
 grant execute on function public.reorder_reply_templates(uuid[]) to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261201170000_cc_reply_templates') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261201180000_cc_reply_templates') on conflict do nothing;

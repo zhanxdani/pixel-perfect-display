@@ -149,7 +149,7 @@
 
 # Reply templates in the booking chat (docs/booking-chat.md, «Шаблоны ответов»; plan O3)
 
-- [ ] Apply `supabase/migrations/20261201170000_cc_reply_templates.sql` verbatim before merging (it ends with its mark; Deploy waits for it). It only adds: `organizer_reply_templates`, `organizer_reply_template_starts`, `my_reply_templates`, `start_reply_templates`, `save_reply_template`, `delete_reply_template`, `reorder_reply_templates`. Check: `select count(*) from public.organizer_reply_templates;` → 0.
+- [ ] Apply `supabase/migrations/20261201180000_cc_reply_templates.sql` verbatim before merging (it ends with its mark; Deploy waits for it). It only adds: `organizer_reply_templates`, `organizer_reply_template_starts`, `my_reply_templates`, `start_reply_templates`, `save_reply_template`, `delete_reply_template`, `reorder_reply_templates`. Check: `select count(*) from public.organizer_reply_templates;` → 0.
 - [ ] Merge to `main` (autodeploy). The flag `reply_templates` stays off: nothing changes for anyone.
 - [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Шаблоны быстрых ответов» → «Сотрудникам». Check with a staff account that is also an organizer: a booking's chat → «Шаблоны» → a template goes into the input with the traveller's name; `/organizer/templates` saves a change. Then «Всем» (organizers only see it: the button is in their chat).
 - [ ] Have a native speaker proofread the Kyrgyz starter set: `replyTemplates.starter` in `src/i18n/ky.ts`.
@@ -163,3 +163,9 @@
   4. `supabase/migrations/20261201163000_cc_booking_nudges_active.sql` — `_booking_remind`, `booking_nudges`.
 - [ ] Check once after the first guest error in production that Cloudflare's address reaches the database: `select count(*) filter (where sender = 'unknown') as unknown, count(*) as guests from public.app_errors where source = 'client' and user_id is null and sender is not null;` — `unknown` should be 0. If it is not, the header has another name there: tell the developers (the per-address limit then counts all guests as one sender; the limits of the server and of signed-in users do not depend on it).
 - [ ] Owner's decision (HA-0043): what Deploy does without the secret `SUPABASE_SERVICE_ROLE_KEY` — `MIGRATIONS_WITHOUT_KEY: skip` (now: a warning, the site goes out unchecked) or `stop` (the site stays on its previous version until the secret is there). Either way the check only works once the secret is added («Migration marks before deploy» above).
+
+# Tour statistics for organizers (docs/funnel.md, «Аналитика тура для организатора»)
+
+- [ ] Apply `supabase/migrations/20261201170000_cc_organizer_analytics.sql` verbatim. Read-only functions `my_tour_stats`, `my_tour_stats_daily` and the helper `_tour_stats_from`; it reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3) — apply that one first. Deploy waits for its mark `20261201170000_cc_organizer_analytics` («Сверка миграций»). Check: `select proname from pg_proc where proname in ('my_tour_stats', 'my_tour_stats_daily');` gives both.
+- [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Аналитика тура для организатора» → «Сотрудникам», and look at an organizer's cabinet as a staff member who is an organizer too (the card «Просмотры и заявки за 30 дней» on `/organizer`, «Статистика» in «Мои туры»). Then «Части посетителей» 10 % → «Всем».
+- [ ] Have a native speaker proofread the Kyrgyz text of the new error code `stats_invalid_period` in `KY_DB_ERRORS` (`src/i18n/errors.ts`).

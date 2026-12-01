@@ -375,7 +375,7 @@ from (values
 --   tour_review_snapshots — 20261201140000_cc_tour_review_snapshots.sql:
 --     written by triggers, read by staff_tour_diff() only.
 --   organizer_reply_templates, organizer_reply_template_starts —
---     20261201170000_cc_reply_templates.sql: my_reply_templates,
+--     20261201180000_cc_reply_templates.sql: my_reply_templates,
 --     save_reply_template and the others only.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
