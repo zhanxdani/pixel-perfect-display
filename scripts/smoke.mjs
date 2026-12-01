@@ -14,6 +14,9 @@
 //                     version before it may answer for tens of seconds, with
 //                     a missed or non-JSON answer now and then, and that is
 //                     not a broken build
+//   SMOKE_RELEASE_STABLE  how many looks in a row must report EXPECTED_RELEASE
+//                     before the rounds start (default 5, 3 s apart): while
+//                     versions switch, the new one and the old one take turns
 //   SMOKE_ATTEMPTS    how many rounds before giving up (default 2)
 //   SMOKE_PAUSE_MS    the pause between rounds (default 10000: a deploy takes
 //                     a few seconds to reach every data centre)
@@ -64,6 +67,7 @@ const attempts = Math.max(1, Number(process.env["SMOKE_ATTEMPTS"] ?? 2) || 2);
 const pauseMs = Math.max(0, Number(process.env["SMOKE_PAUSE_MS"] ?? 10_000));
 const timeoutMs = Math.max(1000, Number(process.env["SMOKE_TIMEOUT_MS"] ?? 15_000) || 15_000);
 const releaseWaitMs = Math.max(0, Number(process.env["SMOKE_RELEASE_WAIT_MS"] ?? 90_000));
+const releaseStable = Math.max(1, Number(process.env["SMOKE_RELEASE_STABLE"] ?? 5) || 5);
 /** Between two looks at /api/health while the release is awaited. */
 const RELEASE_POLL_MS = 3000;
 
@@ -229,30 +233,40 @@ function healthState(health) {
 }
 
 /**
- * Waits until /api/health reports the expected release, for up to
- * SMOKE_RELEASE_WAIT_MS. Only the expected release ends the wait early: while
- * Cloudflare switches versions, one look may get the version before this
- * deploy, no answer or an answer that is not JSON, and the next look the new
- * version. A site that stays down, in maintenance or on an error page waits
- * out the window, and then the rounds say what is wrong; a deploy that never
- * arrives is a failure of the rounds too (they check the release).
+ * Waits until /api/health reports the expected release on `releaseStable`
+ * looks in a row, for up to SMOKE_RELEASE_WAIT_MS. While Cloudflare switches
+ * versions the answers take turns: the version before this deploy, the new
+ * one, no answer, an answer that is not JSON, and the version before again.
+ * Only a run of the expected release ends the wait early; anything else
+ * starts the count again. A site that stays down, in maintenance or on an
+ * error page waits out the window, and then the rounds say what is wrong; a
+ * deploy that never settles is a failure of the rounds too (they check the
+ * release).
  */
 async function awaitRelease() {
   if (!expectedRelease) return;
   const until = Date.now() + releaseWaitMs;
   let told = false;
   let lastSeen;
+  let inARow = 0;
   for (;;) {
     const { release, seen } = healthState(await get("/api/health"));
-    if (release === expectedRelease) {
-      if (told) console.log(`  release ${JSON.stringify(expectedRelease)} arrived`);
+    inARow = release === expectedRelease ? inARow + 1 : 0;
+    if (inARow >= releaseStable) {
+      if (told) {
+        console.log(
+          `  release ${JSON.stringify(expectedRelease)}: ${releaseStable} answers in a row`,
+        );
+      }
       return;
     }
     if (!told) {
       console.log(
-        release === undefined
-          ? `  /api/health: ${seen}; waiting up to ${releaseWaitMs / 1000} s for release ${JSON.stringify(expectedRelease)}`
-          : `  /api/health still reports ${seen}: waiting up to ${releaseWaitMs / 1000} s`,
+        release === expectedRelease
+          ? `  /api/health reports ${seen}: waiting up to ${releaseWaitMs / 1000} s for ${releaseStable} answers in a row`
+          : release === undefined
+            ? `  /api/health: ${seen}; waiting up to ${releaseWaitMs / 1000} s for release ${JSON.stringify(expectedRelease)}`
+            : `  /api/health still reports ${seen}: waiting up to ${releaseWaitMs / 1000} s`,
       );
       told = true;
     } else if (seen !== lastSeen) {
@@ -261,7 +275,7 @@ async function awaitRelease() {
     lastSeen = seen;
     if (Date.now() + RELEASE_POLL_MS > until) {
       console.log(
-        `  release ${JSON.stringify(expectedRelease)} did not arrive in ${releaseWaitMs / 1000} s (last: ${seen})`,
+        `  release ${JSON.stringify(expectedRelease)} did not settle in ${releaseWaitMs / 1000} s (last: ${seen})`,
       );
       return;
     }
