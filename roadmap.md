@@ -147,6 +147,13 @@
 - [ ] Check after the next moderation: `select kind, status, last_error from public.telegram_notifications where kind in ('tour_published', 'tour_rejected') order by created_at desc limit 20` and the same in `booking_emails`.
 - [ ] Have a native speaker proofread the Kyrgyz texts: `tourEditor.rejection` in `src/i18n/ky.ts`, the `ky` titles in `supabase/functions/_shared/tour-rejection.ts`, the `ky` texts of `tour_published` / `tour_rejected` in `supabase/functions/telegram-notify/templates.ts` and `supabase/functions/booking-emails/templates.ts`, the two new codes in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
 
+# Reply templates in the booking chat (docs/booking-chat.md, «Шаблоны ответов»; plan O3)
+
+- [ ] Apply `supabase/migrations/20261201180000_cc_reply_templates.sql` verbatim before merging (it ends with its mark; Deploy waits for it). It only adds: `organizer_reply_templates`, `organizer_reply_template_starts`, `my_reply_templates`, `start_reply_templates`, `save_reply_template`, `delete_reply_template`, `reorder_reply_templates`. Check: `select count(*) from public.organizer_reply_templates;` → 0.
+- [ ] Merge to `main` (autodeploy). The flag `reply_templates` stays off: nothing changes for anyone.
+- [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Шаблоны быстрых ответов» → «Сотрудникам». Check with a staff account that is also an organizer: a booking's chat → «Шаблоны» → a template goes into the input with the traveller's name; `/organizer/templates` saves a change. Then «Всем» (organizers only see it: the button is in their chat).
+- [ ] Have a native speaker proofread the Kyrgyz starter set: `replyTemplates.starter` in `src/i18n/ky.ts`.
+
 # Health audit 2026-12-01: HA-0041 … HA-0047 (docs/errors.md, «Лимиты»; docs/deploy.md, «Сверка миграций»)
 
 - [ ] Apply, in this order and verbatim, before merging the pull request (each ends with its mark):
@@ -166,6 +173,7 @@
 # Participants of a departure (docs/departures.md, «Участники выезда»)
 
 - [x] Applied in production as `20261201170000_cc_departure_participants.sql` (2026-12-01).
-- [x] The file was then renamed to `supabase/migrations/20261201180000_cc_departure_participants.sql`: O2 (#243) merged first with the same timestamp, and «Checks» wants a new migration named after the last merged one. Its mark is now `20261201180000_cc_departure_participants`, and Deploy waits for it. Apply the renamed file once more, verbatim, before merging — it is safe to apply again (`create table if not exists`, `create or replace`, the mark `on conflict do nothing`) and changes nothing else. Check: `select name from public.cc_migration_marks where name like '%cc_departure_participants';` gives both names (the old one is harmless: Deploy looks only for missing marks). Applied again under the new name (2026-12-01).
-- [ ] Switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Список участников выезда»: organizers are not staff, so start with «Части посетителей» (e.g. 10 %), then «Всем». Check with an organizer's account: «Мои туры» → «Выезды» → «Участники».
+- [x] Renamed to `20261201180000_cc_departure_participants.sql` (O2, #243, merged first with `20261201170000`) and applied again under that name (2026-12-01).
+- [ ] Renamed once more, to `supabase/migrations/20261201190000_cc_departure_participants.sql`: O3 (#246) merged with `20261201180000_cc_reply_templates.sql`, and «Checks» wants a new migration named after the last merged one. Deploy now waits for the mark `20261201190000_cc_departure_participants`. Apply this file once more, verbatim, before merging — safe to apply again (`create table if not exists`, `create or replace`, the mark `on conflict do nothing`), it changes nothing else. Check: `select name from public.cc_migration_marks where name like '%cc_departure_participants';` gives three names (the older ones are harmless: Deploy looks only for missing marks).
+- [x] Switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Список участников выезда»: organizers are not staff, so start with «Части посетителей» (e.g. 10 %), then «Всем». Check with an organizer's account: «Мои туры» → «Выезды» → «Участники».
 - [ ] Have a native speaker proofread the three new Kyrgyz error texts `attendance_*` in `KY_DB_ERRORS` (`src/i18n/errors.ts`).

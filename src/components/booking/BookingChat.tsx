@@ -1,6 +1,7 @@
 import { Loader2, MessageCircle } from "lucide-react";
 import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
+import { ReplyTemplatesTools } from "@/components/booking/ReplyTemplates";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   Sheet,
@@ -18,16 +19,25 @@ import {
   useSendBookingMessage,
   type BookingChat as Chat,
 } from "@/lib/bookingChat";
+import type { ReplyContext } from "@/lib/replyTemplates";
+import { useFlag } from "@/lib/siteFlags";
 
 /*
  * The chat of a booking (docs/booking-chat.md): a panel on the right (full
  * screen on a phone) over «Мои заявки» or the organizer's «Заявки». The
  * messages are read again every 5 seconds while it is open and marked read;
  * the thread itself is the shared ChatThread. A closed booking, or one side
- * having blocked the other: read only.
+ * having blocked the other: read only. The organizer's side may pass `reply`:
+ * the booking's data for «Шаблоны» above the input (flag reply_templates).
  */
 
-export type ChatBooking = { id: string; tour_title: string; desired_date: string };
+export type ChatBooking = {
+  id: string;
+  tour_title: string;
+  desired_date: string;
+  /** The organizer's side: the data reply templates fill in. */
+  reply?: ReplyContext;
+};
 
 export function BookingChatSheet({
   booking,
@@ -86,16 +96,26 @@ function ChatBody({ booking }: { booking: ChatBooking }) {
           <ErrorBlock onRetry={() => void chat.refetch()} />
         </div>
       ) : (
-        <Conversation bookingId={booking.id} chat={chat.data} />
+        <Conversation bookingId={booking.id} chat={chat.data} reply={booking.reply} />
       )}
     </>
   );
 }
 
-function Conversation({ bookingId, chat }: { bookingId: string; chat: Chat }) {
+function Conversation({
+  bookingId,
+  chat,
+  reply,
+}: {
+  bookingId: string;
+  chat: Chat;
+  reply?: ReplyContext | undefined;
+}) {
   const lang = useLang();
   const t = useT().booking.chat;
   const send = useSendBookingMessage(bookingId);
+  // Reply templates (docs/booking-chat.md, «Шаблоны ответов»): the organizer only.
+  const templates = useFlag("reply_templates") && chat.role === "organizer" && reply;
   return (
     <ChatThread
       kind="booking"
@@ -117,6 +137,11 @@ function Conversation({ bookingId, chat }: { bookingId: string; chat: Chat }) {
         read: t.read,
         closed: chat.blocked ? t.userBlocked : t.closed,
       }}
+      composerTools={
+        templates
+          ? (insert) => <ReplyTemplatesTools context={templates} insert={insert} />
+          : undefined
+      }
     />
   );
 }

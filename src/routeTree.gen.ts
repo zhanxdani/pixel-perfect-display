@@ -189,6 +189,7 @@ import { Route as OrganizerCabinetMessagesRouteImport } from './routes/organizer
 import { Route as OrganizerCabinetPlanRouteImport } from './routes/organizer._cabinet.plan'
 import { Route as OrganizerCabinetProfileRouteImport } from './routes/organizer._cabinet.profile'
 import { Route as OrganizerCabinetReviewsRouteImport } from './routes/organizer._cabinet.reviews'
+import { Route as OrganizerCabinetTemplatesRouteImport } from './routes/organizer._cabinet.templates'
 import { Route as ShopSellerItemRouteImport } from './routes/shop.$seller.$item'
 import { Route as ShopSellersSlugRouteImport } from './routes/shop.sellers.$slug'
 import { Route as AdminContestsContestIdIndexRouteImport } from './routes/admin.contests.$contestId.index'
@@ -1111,6 +1112,12 @@ const OrganizerCabinetReviewsRoute = OrganizerCabinetReviewsRouteImport.update({
   path: '/reviews',
   getParentRoute: () => OrganizerCabinetRoute,
 } as any)
+const OrganizerCabinetTemplatesRoute =
+  OrganizerCabinetTemplatesRouteImport.update({
+    id: '/templates',
+    path: '/templates',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const ShopSellerItemRoute = ShopSellerItemRouteImport.update({
   id: '/shop/$seller/$item',
   path: '/shop/$seller/$item',
@@ -1389,6 +1396,7 @@ export interface FileRoutesByFullPath {
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
   '/admin/contests/': typeof AdminContestsIndexRoute
@@ -1586,6 +1594,7 @@ export interface FileRoutesByTo {
   '/organizer/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
   '/admin/contests': typeof AdminContestsIndexRoute
@@ -1788,6 +1797,7 @@ export interface FileRoutesById {
   '/organizer/_cabinet/plan': typeof OrganizerCabinetPlanRoute
   '/organizer/_cabinet/profile': typeof OrganizerCabinetProfileRoute
   '/organizer/_cabinet/reviews': typeof OrganizerCabinetReviewsRoute
+  '/organizer/_cabinet/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
   '/admin/contests/': typeof AdminContestsIndexRoute
@@ -1991,6 +2001,7 @@ export interface FileRouteTypes {
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
+    | '/organizer/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
     | '/admin/contests/'
@@ -2188,6 +2199,7 @@ export interface FileRouteTypes {
     | '/organizer/plan'
     | '/organizer/profile'
     | '/organizer/reviews'
+    | '/organizer/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
     | '/admin/contests'
@@ -2389,6 +2401,7 @@ export interface FileRouteTypes {
     | '/organizer/_cabinet/plan'
     | '/organizer/_cabinet/profile'
     | '/organizer/_cabinet/reviews'
+    | '/organizer/_cabinet/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
     | '/admin/contests/'
@@ -3808,6 +3821,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCabinetReviewsRouteImport
       parentRoute: typeof OrganizerCabinetRoute
     }
+    '/organizer/_cabinet/templates': {
+      id: '/organizer/_cabinet/templates'
+      path: '/templates'
+      fullPath: '/organizer/templates'
+      preLoaderRoute: typeof OrganizerCabinetTemplatesRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/shop/$seller/$item': {
       id: '/shop/$seller/$item'
       path: '/shop/$seller/$item'
@@ -4060,6 +4080,7 @@ interface OrganizerCabinetRouteChildren {
   OrganizerCabinetPlanRoute: typeof OrganizerCabinetPlanRoute
   OrganizerCabinetProfileRoute: typeof OrganizerCabinetProfileRoute
   OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
+  OrganizerCabinetTemplatesRoute: typeof OrganizerCabinetTemplatesRoute
   OrganizerCabinetIndexRoute: typeof OrganizerCabinetIndexRoute
   OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
   OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
@@ -4075,6 +4096,7 @@ const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetPlanRoute: OrganizerCabinetPlanRoute,
   OrganizerCabinetProfileRoute: OrganizerCabinetProfileRoute,
   OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,
+  OrganizerCabinetTemplatesRoute: OrganizerCabinetTemplatesRoute,
   OrganizerCabinetIndexRoute: OrganizerCabinetIndexRoute,
   OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
   OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,

@@ -50,20 +50,34 @@ test("scripts/smoke.mjs passes on the stand and checks the release it is told", 
     SMOKE_ATTEMPTS: "1",
     SMOKE_RELEASE_WAIT_MS: "1000",
   });
-  expect(wrong.out).toContain('release "0000000" did not arrive in 1 s');
+  expect(wrong.out).toContain('release "0000000" did not settle in 1 s');
   expect(wrong.out).toContain('✗ /api/health — release "dev", expected "0000000"');
   expect(wrong.code).toBe(1);
 });
 
-// The stand behind a door that answers /api/health with the release before
-// this one for `lagMs` — a deploy that has not reached the data centre yet.
-async function lagging(lagMs: number) {
+/** What the door does with the n-th request for /api/health (from 0). */
+type HealthAnswer = "upstream" | "before" | "not json" | "drop";
+
+// The stand behind a door that changes the answers of /api/health — a deploy
+// that has not reached the data centre yet, or Cloudflare switching versions.
+async function door(health: (n: number, elapsedMs: number) => HealthAnswer) {
   const since = Date.now();
+  let healthRequests = 0;
   const server = createServer((req, res) => {
     void (async () => {
+      const answer =
+        req.url === "/api/health" ? health(healthRequests++, Date.now() - since) : "upstream";
+      if (answer === "drop") {
+        req.socket.destroy();
+        return;
+      }
+      if (answer === "not json") {
+        res.writeHead(502, { "content-type": "text/html" }).end("<h1>Bad gateway</h1>");
+        return;
+      }
       const upstream = await fetch(`${APP_URL}${req.url ?? "/"}`, { redirect: "manual" });
       let body = Buffer.from(await upstream.arrayBuffer());
-      if (req.url === "/api/health" && Date.now() - since < lagMs) {
+      if (answer === "before") {
         body = Buffer.from(JSON.stringify({ ...JSON.parse(body.toString()), release: "before" }));
       }
       const headers: Record<string, string> = {};
@@ -86,16 +100,58 @@ test("scripts/smoke.mjs waits for the new release instead of failing on the one 
   test.setTimeout(300_000);
   // Longer than both rounds with their pause (SMOKE_PAUSE_MS=500): without the
   // wait this is a failed smoke test and a rollback of a good deploy.
-  const door = await lagging(4000);
+  const late = await door((_, elapsedMs) => (elapsedMs < 4000 ? "before" : "upstream"));
   try {
-    const late = await smoke(door.url, { EXPECTED_RELEASE: "dev", SMOKE_RELEASE_WAIT_MS: "30000" });
-    expect(late.out).toContain('/api/health still reports release "before"');
-    expect(late.out).toContain("Round 1 of 2");
-    expect(late.out).not.toContain("Round 2 of 2");
-    expect(late.out).toContain("Smoke test passed");
-    expect(late.code).toBe(0);
+    const run = await smoke(late.url, { EXPECTED_RELEASE: "dev", SMOKE_RELEASE_WAIT_MS: "30000" });
+    expect(run.out).toContain('/api/health still reports release "before"');
+    expect(run.out).toContain("Round 1 of 2");
+    expect(run.out).not.toContain("Round 2 of 2");
+    expect(run.out).toContain("Smoke test passed");
+    expect(run.code).toBe(0);
   } finally {
-    door.server.close();
+    late.server.close();
+  }
+});
+
+test("scripts/smoke.mjs keeps waiting through a missed or non-JSON answer while versions switch", async () => {
+  test.setTimeout(300_000);
+  // As in Deploy of 993068d (01.12.2026): the release before, an answer that
+  // is not JSON, no answer, the release before again, then the new one. The
+  // wait used to end on the second answer, and both rounds saw "before".
+  const answers: HealthAnswer[] = ["before", "not json", "drop", "before"];
+  const switching = await door((n) => answers[n] ?? "upstream");
+  try {
+    const run = await smoke(switching.url, {
+      EXPECTED_RELEASE: "dev",
+      SMOKE_RELEASE_WAIT_MS: "30000",
+    });
+    expect(run.out).toContain("Smoke test passed");
+    expect(run.out).not.toContain("Round 2 of 2");
+    expect(run.code).toBe(0);
+    expect(run.out).toContain('/api/health still reports release "before"');
+    expect(run.out).toContain("/api/health: status 502, not JSON");
+    expect(run.out).toContain("/api/health: no answer");
+    expect(run.out).toContain('release "dev": 5 answers in a row');
+  } finally {
+    switching.server.close();
+  }
+});
+
+test("scripts/smoke.mjs does not take one answer of the new release for the end of the switch", async () => {
+  test.setTimeout(300_000);
+  // As in Deploy of 4f32d79 (01.12.2026): the new release answered once, then
+  // the release before again, and both rounds saw "before".
+  const answers: HealthAnswer[] = ["before", "upstream", "before", "before"];
+  const mixed = await door((n) => answers[n] ?? "upstream");
+  try {
+    const run = await smoke(mixed.url, { EXPECTED_RELEASE: "dev", SMOKE_RELEASE_WAIT_MS: "40000" });
+    expect(run.out).toContain("Smoke test passed");
+    expect(run.out).not.toContain("Round 2 of 2");
+    expect(run.code).toBe(0);
+    expect(run.out).toMatch(/\/api\/health: release "dev"\n {2}\/api\/health: release "before"/);
+    expect(run.out).toContain('release "dev": 5 answers in a row');
+  } finally {
+    mixed.server.close();
   }
 });
 

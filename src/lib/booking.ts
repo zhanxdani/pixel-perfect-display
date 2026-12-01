@@ -70,6 +70,8 @@ type BookingTour = {
   /** «Позвать друзей»: a trip needs room for two (the tourist's own bookings). */
   min_participants?: number | null;
   max_participants?: number | null;
+  /** The organizer's own bookings: where the group meets ({точка_сбора} of a reply template). */
+  start_point?: string | null;
 };
 
 export type MyBooking = {
@@ -343,7 +345,7 @@ export function useMyBookings() {
 const TOUR_SELECT =
   "tours(id, title, slug, price_kgs, min_participants, max_participants, tour_media(url, is_cover, sort_order))";
 const OWN_TOUR_SELECT =
-  "tours!inner(id, title, slug, price_kgs, organizer_id, tour_media(url, is_cover, sort_order))";
+  "tours!inner(id, title, slug, price_kgs, organizer_id, start_point, tour_media(url, is_cover, sort_order))";
 
 type TourWithMedia = {
   id: string;
@@ -352,6 +354,7 @@ type TourWithMedia = {
   price_kgs: number;
   min_participants?: number | null;
   max_participants?: number | null;
+  start_point?: string | null;
   tour_media: { url: string; is_cover: boolean; sort_order: number }[] | null;
 } | null;
 
@@ -372,6 +375,7 @@ function mapTour(t: TourWithMedia): BookingTour | null {
           max_participants: t.max_participants ?? null,
         }
       : {}),
+    ...(t.start_point !== undefined ? { start_point: t.start_point } : {}),
   };
 }
 
