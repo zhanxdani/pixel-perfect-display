@@ -19,6 +19,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { Tag, TourStatusBadge } from "@/components/admin/AdminUi";
 import { TopPickButton } from "@/components/admin/TopPickButton";
+import { TourDiff } from "@/components/admin/TourDiff";
 import {
   DeleteTourDialog,
   HideTourDialog,
@@ -47,6 +48,7 @@ import {
   type AdminTour,
 } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
+import { useFlag } from "@/lib/siteFlags";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TourPageSkeleton } from "@/components/Skeletons";
@@ -72,6 +74,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const show = useSetTourHidden();
   const reviewed = useMarkTourReviewed();
   const [version, setVersion] = useState<SiteLang>("ru");
+  // «Что изменилось» or the whole tour (flag review_diff, docs/flags.md).
+  const reviewDiff = useFlag("review_diff");
+  const [view, setView] = useState<"diff" | "tour">("diff");
   // The tour as visitors of the English or Kyrgyz site see it (get_tour_page).
   const translated = useAdminTourIn(tour.data?.page.slug, version, version !== "ru");
   // The latest edit by moderation and whether the organizer saw it (docs/moderators.md).
@@ -107,6 +112,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   // «Следующий» skips tours other moderators are checking.
   const next = queue.data?.rows.find((r) => r.id !== tourId && !claimedByOther(r, user?.id));
   const busy = publish.isPending || show.isPending || reviewed.isPending || claiming;
+  const showDiff = reviewDiff && a.edited_after_review && a.status !== "deleted";
   // A published tour changed without moderation: its translation (docs/i18n.md).
   const translationEdited =
     a.edited_after_review && (a.status === "published" || a.status === "hidden");
@@ -354,71 +360,106 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
         {a.status === "deleted" ? <Note tone="destructive">{t.deletedNote}</Note> : null}
       </div>
 
-      {a.status !== "deleted" ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div
-            role="group"
-            aria-label={t.versions}
-            className="flex gap-1 rounded-[12px] border border-border bg-card p-1"
-          >
-            {SITE_LANGS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={version === l}
-                onClick={() => setVersion(l)}
-                className={cn(
-                  "min-h-9 rounded-[10px] px-3 py-1.5 text-[14px] font-semibold leading-tight transition-colors duration-150",
-                  version === l
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                {ru.tourEditor.versionNames[l]}
-              </button>
-            ))}
-          </div>
-          {version !== "ru" && translated.data?.i18n ? (
-            <span className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
-              <Languages className="h-4 w-4" />
-              {!translated.data.i18n.is_translated
-                ? t.translationNone
-                : translated.data.i18n.translation_source === "auto"
-                  ? t.translationAuto
-                  : t.translationOrganizer}
-            </span>
-          ) : null}
+      {showDiff ? (
+        // «Что изменилось» (docs/moderators.md): open first for a tour edited after review.
+        <div
+          role="tablist"
+          aria-label={t.tabDiff}
+          className="mt-6 inline-flex rounded-[12px] border border-border bg-card p-1"
+        >
+          {(["diff", "tour"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                "inline-flex h-10 items-center rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150 lg:h-8",
+                view === v
+                  ? "bg-secondary font-semibold text-primary"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {v === "diff" ? t.tabDiff : t.tabTour}
+            </button>
+          ))}
         </div>
       ) : null}
 
-      {/* The same hints the organizer saw (src/lib/tourQuality.ts). */}
-      <div className="mt-6">
-        <TourQualityCheck
-          draft={qualityOfPublicTour(a.page)}
-          abroad={(a.page.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG)}
-          moderator
-        />
-      </div>
+      {showDiff && view === "diff" ? (
+        <div className="mt-4">
+          <TourDiff tourId={a.page.id} />
+        </div>
+      ) : (
+        <>
+          {a.status !== "deleted" ? (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <div
+                role="group"
+                aria-label={t.versions}
+                className="flex gap-1 rounded-[12px] border border-border bg-card p-1"
+              >
+                {SITE_LANGS.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    aria-pressed={version === l}
+                    onClick={() => setVersion(l)}
+                    className={cn(
+                      "min-h-9 rounded-[10px] px-3 py-1.5 text-[14px] font-semibold leading-tight transition-colors duration-150",
+                      version === l
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                    )}
+                  >
+                    {ru.tourEditor.versionNames[l]}
+                  </button>
+                ))}
+              </div>
+              {version !== "ru" && translated.data?.i18n ? (
+                <span className="inline-flex items-center gap-1.5 text-[14px] text-muted-foreground">
+                  <Languages className="h-4 w-4" />
+                  {!translated.data.i18n.is_translated
+                    ? t.translationNone
+                    : translated.data.i18n.translation_source === "auto"
+                      ? t.translationAuto
+                      : t.translationOrganizer}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
-      <div className="mt-6">
-        {version !== "ru" && translated.isPending ? (
-          <TourPageSkeleton />
-        ) : version !== "ru" && translated.isError ? (
-          <ErrorBlock onRetry={() => void translated.refetch()} />
-        ) : (
-          <TourView
-            tour={version === "ru" ? a.page : (translated.data ?? a.page)}
-            banner={null}
-            aside={
-              a.status === "published" ? undefined : (
-                <div className="rounded-[16px] border border-border bg-card p-6 text-[15px] text-muted-foreground shadow-[var(--shadow-card)]">
-                  {t.previewAside}
-                </div>
-              )
-            }
-          />
-        )}
-      </div>
+          {/* The same hints the organizer saw (src/lib/tourQuality.ts). */}
+          <div className="mt-6">
+            <TourQualityCheck
+              draft={qualityOfPublicTour(a.page)}
+              abroad={(a.page.categories ?? []).some((c) => c.slug === WORLD_CATEGORY_SLUG)}
+              moderator
+            />
+          </div>
+
+          <div className="mt-6">
+            {version !== "ru" && translated.isPending ? (
+              <TourPageSkeleton />
+            ) : version !== "ru" && translated.isError ? (
+              <ErrorBlock onRetry={() => void translated.refetch()} />
+            ) : (
+              <TourView
+                tour={version === "ru" ? a.page : (translated.data ?? a.page)}
+                banner={null}
+                aside={
+                  a.status === "published" ? undefined : (
+                    <div className="rounded-[16px] border border-border bg-card p-6 text-[15px] text-muted-foreground shadow-[var(--shadow-card)]">
+                      {t.previewAside}
+                    </div>
+                  )
+                }
+              />
+            )}
+          </div>
+        </>
+      )}
 
       <RejectTourDialog
         tour={dialog === "reject" ? ref : null}
