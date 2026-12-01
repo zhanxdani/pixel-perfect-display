@@ -9,6 +9,10 @@
 // Environment:
 //   EXPECTED_RELEASE  the release /api/health must report (the first seven
 //                     characters of the commit); unset: any release
+//   SMOKE_RELEASE_WAIT_MS  how long to wait for EXPECTED_RELEASE while
+//                     /api/health still reports another one (default 90000):
+//                     after `wrangler deploy` the version before it may answer
+//                     for tens of seconds, and that is not a broken build
 //   SMOKE_ATTEMPTS    how many rounds before giving up (default 2)
 //   SMOKE_PAUSE_MS    the pause between rounds (default 10000: a deploy takes
 //                     a few seconds to reach every data centre)
@@ -58,6 +62,9 @@ const expectedRelease = (process.env["EXPECTED_RELEASE"] ?? "").trim();
 const attempts = Math.max(1, Number(process.env["SMOKE_ATTEMPTS"] ?? 2) || 2);
 const pauseMs = Math.max(0, Number(process.env["SMOKE_PAUSE_MS"] ?? 10_000));
 const timeoutMs = Math.max(1000, Number(process.env["SMOKE_TIMEOUT_MS"] ?? 15_000) || 15_000);
+const releaseWaitMs = Math.max(0, Number(process.env["SMOKE_RELEASE_WAIT_MS"] ?? 90_000));
+/** Between two looks at /api/health while the release is awaited. */
+const RELEASE_POLL_MS = 3000;
 
 /** One request; never throws: a network error comes back as `error`. */
 async function get(path) {
@@ -209,9 +216,41 @@ function summary(lines) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Waits until /api/health reports the expected release. Only while it answers
+ * with another release — the version before this deploy, still served: no
+ * answer, an answer that is not JSON (maintenance, an error page) or the
+ * expected release end the wait at once, and the rounds say what is wrong.
+ * A deploy that never arrives is still a failure: the rounds check the release.
+ */
+async function awaitRelease() {
+  if (!expectedRelease) return;
+  const until = Date.now() + releaseWaitMs;
+  let told = false;
+  for (;;) {
+    const health = await get("/api/health");
+    const release = health.error ? undefined : parseJson(health)?.release;
+    if (typeof release !== "string" || release === expectedRelease) return;
+    if (!told) {
+      console.log(
+        `  /api/health still reports release ${JSON.stringify(release)}: waiting up to ${releaseWaitMs / 1000} s`,
+      );
+      told = true;
+    }
+    if (Date.now() + RELEASE_POLL_MS > until) {
+      console.log(
+        `  release ${JSON.stringify(expectedRelease)} did not arrive in ${releaseWaitMs / 1000} s`,
+      );
+      return;
+    }
+    await sleep(RELEASE_POLL_MS);
+  }
+}
+
 console.log(
   `Smoke test of ${origin}${expectedRelease ? `, expecting release ${expectedRelease}` : ""}`,
 );
+await awaitRelease();
 let last;
 for (let i = 1; i <= attempts; i++) {
   last = await round();
