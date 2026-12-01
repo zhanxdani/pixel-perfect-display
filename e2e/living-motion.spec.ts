@@ -92,29 +92,21 @@ async function setUp(page: Page, { strongDevice = false } = {}) {
 const row = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 
 /**
- * Scrolls a block into view and waits until the page has not scrolled for
- * 300 ms. In WebKit a click that comes sooner, while the page still settles,
- * makes Playwright scroll its (already visible) target again before pressing,
- * and the page's smooth scrolling glides it a third of a screen on after the
- * press: the photo row then stops under the resting mouse, which pauses it.
+ * Waits until a part of a section has slid in (useReveal, motion.css): no
+ * transition left and no transform. A click on a pill that still moves is
+ * retried by Playwright, and each retry first scrolls it into view with
+ * block "end", "center" or "start" — smoothly (html { scroll-behavior: smooth }),
+ * so the page glides on after the click and the row ends up under the mouse
+ * (and pauses) or off the screen.
  */
-async function scrollIntoViewAndSettle(block: Locator) {
-  await block.scrollIntoViewIfNeeded();
-  await block.page().evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        const done = () => {
-          removeEventListener("scroll", onScroll, true);
-          resolve();
-        };
-        let timer = window.setTimeout(done, 300);
-        function onScroll() {
-          window.clearTimeout(timer);
-          timer = window.setTimeout(done, 300);
-        }
-        addEventListener("scroll", onScroll, { capture: true, passive: true });
-      }),
-  );
+async function revealed(part: Locator) {
+  await expect
+    .poll(() =>
+      part.evaluate(
+        (el) => el.getAnimations().length === 0 && getComputedStyle(el).transform === "none",
+      ),
+    )
+    .toBe(true);
 }
 
 /** The hero background on top: the only picture with this description. */
@@ -446,7 +438,7 @@ for (const screen of SCREENS) {
       const events = await setUp(page);
       await open(page, "/");
       const feed = page.getByRole("region", { name: FEED });
-      await scrollIntoViewAndSettle(feed);
+      await feed.scrollIntoViewIfNeeded();
       const tabs = feed.getByRole("tab");
       await expect(tabs).toHaveText(["Отзывы", "Фото конкурсов"]);
       await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
@@ -462,6 +454,7 @@ for (const screen of SCREENS) {
       await expect(row(page, TOURS)).toHaveCount(0);
 
       // «Фото конкурсов»: one row moving left, each photo once for keyboards; «Пауза» in the header.
+      await revealed(feed.getByRole("tablist"));
       await feed.getByRole("tab", { name: "Фото конкурсов" }).click();
       const posts = row(page, POSTS);
       await expect(posts).toHaveAttribute("data-running", "true");
