@@ -15,6 +15,7 @@ import manropeLatin from "@/assets/fonts/manrope-latin.woff2?url";
 import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { GuestAuthBar } from "@/components/app-shell/GuestAuthBar";
 import { KochkorHelper } from "@/components/kochkor/KochkorHelper";
+import { FlagsProbe } from "@/components/FlagsProbe";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { PageError } from "@/components/PageError";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -41,7 +42,9 @@ import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
 import { COUNTRY_ATTR, countryCurrencyNow } from "@/lib/currency";
+import { BUCKET_ATTR } from "@/lib/bucket";
 import { rememberedLang } from "@/lib/langMemory";
+import { loadRootSiteFlags, visitorBucket } from "@/lib/siteFlags";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
 
@@ -57,6 +60,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       replace: true,
     });
   },
+  // The site's flags for the page drawn on the server (docs/flags.md): the
+  // browser gets the same ones with the page, so a flag rolled out to a share
+  // of visitors shows the same on both sides. Read once, with the first page;
+  // after that the browser's own query keeps them fresh (src/lib/siteFlags.ts).
+  // Never more than 1.5 s: a slow database draws the page without them.
+  loader: async ({ context }) => ({ siteFlags: await loadRootSiteFlags(context.queryClient) }),
+  shouldReload: false,
   // Defaults in the page's language; every page sets its own. Only the root
   // matched: an unknown address — the 404 texts and noindex (docs/seo.md).
   head: ({ matches }) => {
@@ -152,10 +162,15 @@ function RootShell({ children }: { children: ReactNode }) {
   });
   return (
     // The visitor's country as a currency, for the browser's first render
-    // (src/lib/currency.ts): the server read it from the request.
+    // (src/lib/currency.ts): the server read it from the request. The
+    // visitor's bucket for flags (src/lib/bucket.ts): the same, so the browser
+    // decides a flag like the server did.
     <html
       lang={lang}
-      {...{ [COUNTRY_ATTR]: countryCurrencyNow() ?? undefined }}
+      {...{
+        [COUNTRY_ATTR]: countryCurrencyNow() ?? undefined,
+        [BUCKET_ATTR]: visitorBucket() ?? undefined,
+      }}
       suppressHydrationWarning
     >
       <head>
@@ -209,6 +224,7 @@ function RootComponent() {
       <AuthProvider>
         {/* Behind everything; the page background is the body's (docs/living-home.md, «Орнамент»). */}
         <OrnamentLayer />
+        <FlagsProbe />
         <div className="flex min-h-screen flex-col overflow-x-clip">
           <a
             href="#main"

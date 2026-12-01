@@ -50,7 +50,7 @@
 
 ## Как смотреть
 
-Supabase → SQL Editor.
+Сводка за сутки — пульт `/admin/health`, блок «Ошибки сайта»: график по часам и топ-10 `fingerprint` с пометкой «новая» (`docs/health.md`). Ошибка целиком — Supabase → SQL Editor.
 
 Что ломается за сутки, самое частое сверху:
 
@@ -88,7 +88,7 @@ order by max(created_at) desc;
 
 Чтобы о сбое админ узнавал из Telegram, а не от пользователя. Миграция — `supabase/migrations/20261130120000_cc_ops_alerts.sql`, текст сообщения — `supabase/functions/telegram-notify/chat.ts` (`renderOpsAlert`).
 
-**Как работает.** Задание pg_cron `ops-check` раз в 5 минут зовёт `ops_check()` (только `service_role`). Она проверяет правила ниже и, если какое-то начало срабатывать, кончилось или напоминает о себе, ставит одно сообщение вида `ops_alert` в очередь `telegram_chat_notifications` каждому получателю и сразу зовёт `telegram_notify_kick()`. Все изменения одной проверки идут одним сообщением: «🚨 Tourricon: сбой» со списком, или «✅ Tourricon: восстановлено», и кнопка «Открыть админку» (`/admin`; после A1 — `/admin/health`, константа `OPS_ADMIN_PATH`).
+**Как работает.** Задание pg_cron `ops-check` раз в 5 минут зовёт `ops_check()` (только `service_role`). Она проверяет правила ниже и, если какое-то начало срабатывать, кончилось или напоминает о себе, ставит одно сообщение вида `ops_alert` в очередь `telegram_chat_notifications` каждому получателю и сразу зовёт `telegram_notify_kick()`. Все изменения одной проверки идут одним сообщением: «🚨 Tourricon: сбой» со списком, или «✅ Tourricon: восстановлено», и кнопка «Открыть пульт» — `/admin/health`, пульт «Здоровье системы» (`docs/health.md`; константа `OPS_ADMIN_PATH`).
 
 **Кому.** Активным администраторам (`profiles.is_admin`, `status = 'active'`) с привязанным Telegram, которому бот может писать (`chat_id`, `bot_can_message`, нет `bot_blocked_at`), и с включённым `telegram_accounts.notify_ops` (по умолчанию включён). Модераторы не получают. Переключатель «Сбои сайта в Telegram» — в профиле, блок «Telegram», только у администраторов; `/stop` в боте выключает и его.
 
