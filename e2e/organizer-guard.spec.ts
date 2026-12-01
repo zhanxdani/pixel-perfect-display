@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, signIn, sql } from "./support/helpers";
 
 // The organizer's cabinet and the onboarding page must never send a person to
 // each other in a circle. The cabinet's guard reads `current_organizer_id()`
@@ -47,13 +47,14 @@ test("the organizer id fails to load: no circle between the cabinet and the onbo
     if (frame === page.mainFrame()) moves.push(new URL(frame.url()).pathname);
   });
 
-  await open(page, "/organizer");
+  // Not open(): it waits for the network to go quiet, and a circle never does.
+  await page.goto("/organizer");
   // The page says the data did not load and stays where it is.
-  const alert = page.getByRole("main").getByRole("alert");
-  await expect(alert).toContainText("Не удалось загрузить данные.");
+  const alert = page.getByRole("alert").filter({ hasText: "Не удалось загрузить данные." });
+  await expect(alert).toBeVisible();
   await expect(page).toHaveURL(/\/organizer\/onboarding$/);
   // No form of a new organizer for someone who is one already.
-  await expect(page.getByRole("button", { name: "Создать профиль организатора" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Создать профиль" })).toHaveCount(0);
   const settled = moves.length;
   await page.waitForTimeout(2000);
   expect(moves.length).toBe(settled);

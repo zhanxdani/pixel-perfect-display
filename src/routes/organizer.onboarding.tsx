@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
 import ru from "@/i18n/ru";
 import { useCabinetT } from "@/i18n/cabinet";
+import { useAuth } from "@/lib/auth";
 import { useMyOrganizer } from "@/lib/organizer";
 import { noindex } from "@/lib/seo";
 
@@ -21,10 +22,27 @@ function OnboardingPage() {
   const navigate = useNavigate();
   const organizer = useMyOrganizer();
 
-  // Already onboarded — go to the cabinet.
+  const { profile, refreshProfile } = useAuth();
+  // The cabinet's own test (RequireRole): the organizer id that came with the profile.
+  const cabinetOpen = !!profile?.organizer_id;
+
+  // Already onboarded — go to the cabinet. Only when the cabinet will let the
+  // person in: it reads the organizer id with the profile, this page reads the
+  // organizer's row, and when the first did not arrive (a lost request) each
+  // page sent the person to the other, in a circle, until the browser stopped it.
   useEffect(() => {
-    if (organizer.data) void navigate({ to: "/organizer", replace: true });
-  }, [organizer.data, navigate]);
+    if (organizer.data && cabinetOpen) void navigate({ to: "/organizer", replace: true });
+  }, [organizer.data, cabinetOpen, navigate]);
+
+  // The row is there and the profile does not know: the profile is read again,
+  // once by itself, then by «Повторить».
+  const [profileStuck, setProfileStuck] = useState(false);
+  const rereadOnce = useRef(false);
+  useEffect(() => {
+    if (!organizer.data || cabinetOpen || rereadOnce.current) return;
+    rereadOnce.current = true;
+    void refreshProfile().finally(() => setProfileStuck(true));
+  }, [organizer.data, cabinetOpen, refreshProfile]);
 
   return (
     <div className="container-page py-10 md:py-16">
@@ -42,7 +60,13 @@ function OnboardingPage() {
             <LoadingBlock />
           ) : organizer.isError ? (
             <ErrorBlock onRetry={() => void organizer.refetch()} />
-          ) : organizer.data ? null : (
+          ) : organizer.data ? (
+            cabinetOpen ? null : profileStuck ? (
+              <ErrorBlock onRetry={() => void refreshProfile()} />
+            ) : (
+              <LoadingBlock />
+            )
+          ) : (
             <OrganizerProfileForm
               initial={null}
               submitLabel={t.submit}
