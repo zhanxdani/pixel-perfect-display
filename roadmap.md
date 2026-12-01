@@ -126,23 +126,23 @@
 
 # User risk card (docs/moderators.md, «Карточка пользователя»)
 
-- [ ] Apply `supabase/migrations/20261201120000_cc_staff_user_card.sql` verbatim. One read-only function `staff_user_card`; it ends with its mark `20261201120000_cc_staff_user_card`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). It reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3): apply that one first.
+- [x] Apply `supabase/migrations/20261201120000_cc_staff_user_card.sql` verbatim. One read-only function `staff_user_card`; it ends with its mark `20261201120000_cc_staff_user_card`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). It reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3): apply that one first.
 - [ ] Check as a moderator or admin: `/admin/users` → click a row → the side panel «Карточка пользователя»; `/admin/chat` → «Жалобы» → «Карточка» opens the reported person's card. `select public.staff_user_card('<uuid>')` in the SQL editor answers `moderator_only` (the editor is not a moderator) — that is expected.
 - [ ] After O1: its migration adds the no-shows (`booking_attendance`) to `staff_user_card`; until then the card has no such line.
 
 # Moderation queue: «взять в работу» (docs/moderators.md, «Кто проверяет тур»)
 
-- [ ] Apply `supabase/migrations/20261201130000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
+- [x] Apply `supabase/migrations/20261201130000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
 - [ ] After the deploy: two staff accounts — one opens a tour from `/admin/moderation`, the other sees «Проверяет <имя> · N мин» in the queue and «Тур проверяет …» on the tour; publishing it asks first.
 
 # Comparing versions of a tour (docs/moderators.md, «Что изменилось»)
 
-- [ ] Apply `supabase/migrations/20261201140000_cc_tour_review_snapshots.sql` verbatim, after `20261201130000_cc_tour_review_claims.sql`. It adds `tour_review_snapshots`, the triggers `tours_review_snapshot` and `tour_moderation_edits_review_snapshot`, `staff_tour_diff` and writes the first snapshot of every published or hidden tour that waits for no check. Deploy waits for its mark. Check: `select count(*) from public.tour_review_snapshots;` ≈ the number of such tours.
+- [x] Apply `supabase/migrations/20261201140000_cc_tour_review_snapshots.sql` verbatim, after `20261201130000_cc_tour_review_claims.sql`. It adds `tour_review_snapshots`, the triggers `tours_review_snapshot` and `tour_moderation_edits_review_snapshot`, `staff_tour_diff` and writes the first snapshot of every published or hidden tour that waits for no check. Deploy waits for its mark. Check: `select count(*) from public.tour_review_snapshots;` ≈ the number of such tours.
 - [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Сравнение версий тура на модерации» → «Сотрудникам». Then a tour that an organizer edited after publishing shows «Что изменилось» on `/admin/moderation/<id>`. Tours edited before the migration have no snapshot: «Сравнение появится после следующей публикации».
 
 # Reasons a tour is rejected and the organizer's notifications (docs/moderators.md, «Причины отказа»)
 
-- [ ] Apply `supabase/migrations/20261201100000_cc_tour_rejection.sql` verbatim (it ends with its mark in `cc_migration_marks`; Deploy waits for it). Check: `select public._tour_rejection_codes()` lists 12 codes; `select tgname from pg_trigger where tgname in ('tours_moderation_notify', 'tours_rejection_codes_clear')` gives both.
+- [x] Apply `supabase/migrations/20261201100000_cc_tour_rejection.sql` verbatim (it ends with its mark in `cc_migration_marks`; Deploy waits for it). Check: `select public._tour_rejection_codes()` lists 12 codes; `select tgname from pg_trigger where tgname in ('tours_moderation_notify', 'tours_rejection_codes_clear')` gives both.
 - [ ] Redeploy `telegram-notify` and `booking-emails` (both render `tour_published` and `tour_rejected` now). Either order is safe: the new functions fall back to the old claims on a database without the migration, and an older function never takes the new kinds, which wait in the queues.
 - [ ] Check after the next moderation: `select kind, status, last_error from public.telegram_notifications where kind in ('tour_published', 'tour_rejected') order by created_at desc limit 20` and the same in `booking_emails`.
 - [ ] Have a native speaker proofread the Kyrgyz texts: `tourEditor.rejection` in `src/i18n/ky.ts`, the `ky` titles in `supabase/functions/_shared/tour-rejection.ts`, the `ky` texts of `tour_published` / `tour_rejected` in `supabase/functions/telegram-notify/templates.ts` and `supabase/functions/booking-emails/templates.ts`, the two new codes in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
