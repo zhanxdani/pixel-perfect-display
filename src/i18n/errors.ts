@@ -253,6 +253,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   esim_order_not_found: "Order not found.",
   funnel_invalid_group: "Unknown grouping.",
   funnel_invalid_period: "Check the dates of the period.",
+  stats_invalid_period: "The period is 7, 30 or 90 days.",
   // Friends and group trips (docs/social.md).
   not_found: "Not found.",
   username_required: "Choose a username first.",
@@ -442,6 +443,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   esim_order_not_found: "Буйрутма табылган жок.",
   funnel_invalid_group: "Белгисиз топтоо.",
   funnel_invalid_period: "Мезгилдин даталарын текшериңиз.",
+  stats_invalid_period: "Мезгил — 7, 30 же 90 күн.",
   // Friends and group trips (docs/social.md).
   not_found: "Табылган жок.",
   username_required: "Адегенде никнейм тандаңыз.",

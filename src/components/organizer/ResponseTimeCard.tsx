@@ -1,29 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Timer } from "lucide-react";
 import ru from "@/i18n/ru";
-import { useOrganizerResponseStats } from "@/lib/organizer";
+import { formatWait, useOrganizerResponseStats } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
 const t = ru.cabinet.organizer.home.response;
 const DAY_MINUTES = 24 * 60;
-
-/** «45 мин», «3 ч 20 мин», «1 д 4 ч». */
-function formatWait(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes));
-  if (m < 60) return t.minutes.replace("{n}", String(m));
-  if (m < DAY_MINUTES) {
-    const h = Math.floor(m / 60);
-    const rest = m % 60;
-    return [t.hours.replace("{n}", String(h)), rest ? t.minutes.replace("{n}", String(rest)) : ""]
-      .filter(Boolean)
-      .join(" ");
-  }
-  const d = Math.floor(m / DAY_MINUTES);
-  const h = Math.floor((m % DAY_MINUTES) / 60);
-  return [t.days.replace("{n}", String(d)), h ? t.hours.replace("{n}", String(h)) : ""]
-    .filter(Boolean)
-    .join(" ");
-}
 
 /**
  * «Среднее время ответа за 30 дней» (docs/booking-emails.md, «Время ответа»):
