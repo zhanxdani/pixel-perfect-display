@@ -84,7 +84,12 @@ export function useRestoreTrash() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      rpc<{ kind: TrashKind; entity_id: string }>("trash_restore", { p_id: id }),
+      rpc<{
+        kind: TrashKind;
+        entity_id: string;
+        /** A shop that came back off the storefront: its account is blocked or deleted. */
+        hidden?: "owner_blocked" | "owner_deleted";
+      }>("trash_restore", { p_id: id }),
     onSettled: () => {
       void qc.invalidateQueries();
     },
