@@ -1,0 +1,2141 @@
+{
+  "schema_version": 1,
+  "id": "2026-12-01",
+  "created_at": "2026-12-01T01:22:44.617Z",
+  "previous": "2026-11-28",
+  "scope": {
+    "base": "7c2acc3a445b800ca610a0631c7e3ffb26034dc8",
+    "head": "67a30cf65ca3b3c9ed6ffd42a8f115873643ac5f",
+    "prs": [
+      {
+        "number": 195,
+        "title": "Мелкие правки: цены товара переключателем, категория «Разное», строки «Профиля»",
+        "merged_at": "2026-11-28T21:37:14+01:00",
+        "layers": [
+          "app",
+          "database",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 197,
+        "title": "Главная: блок «Снаряжение» под отзывами",
+        "merged_at": "2026-11-28T21:54:56+01:00",
+        "layers": [
+          "app",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 196,
+        "title": "Переписка и модерация: исправления по аудиту 2026-11-28 (HA-0025, 0026, 0032, 0034, 0035)",
+        "merged_at": "2026-11-28T21:59:35+01:00",
+        "layers": [
+          "app",
+          "database",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 198,
+        "title": "Корзина и удаление аккаунта: исправления по аудиту 2026-11-28 (HA-0027, 0028, 0029, 0038, 0039, 0040)",
+        "merged_at": "2026-11-28T22:27:10+01:00",
+        "layers": [
+          "app",
+          "database",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 199,
+        "title": "Переписка с командой Tourricon: золотой чат без дружбы, «Чаты» в админке, «Сообщения» у организатора",
+        "merged_at": "2026-11-28T22:45:57+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 200,
+        "title": "Анкета продавца, старая вкладка, тексты без проката, защита тестов: аудит 2026-11-28 (HA-0030, 0031, 0033, 0036, 0037)",
+        "merged_at": "2026-11-28T23:03:49+01:00",
+        "layers": [
+          "app",
+          "database",
+          "docs",
+          "i18n",
+          "other",
+          "tests"
+        ]
+      },
+      {
+        "number": 201,
+        "title": "Значок «Организатор» рядом с именем: профиль, друзья, переписки",
+        "merged_at": "2026-11-28T23:26:31+01:00",
+        "layers": [
+          "app",
+          "database",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 202,
+        "title": "types.ts из миграций, проверка в «Checks», rpc сверяет имя и аргументы (аудит HA-0009)",
+        "merged_at": "2026-11-29T00:01:51+01:00",
+        "layers": [
+          "app",
+          "database-types",
+          "deploy",
+          "docs",
+          "other"
+        ]
+      },
+      {
+        "number": 203,
+        "title": "Удаление магазина целиком: в «Корзину» на 14 дней, причина, закрытие заявок; карточки магазинов на телефоне",
+        "merged_at": "2026-11-29T02:00:40+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 204,
+        "title": "README: карты проекта — стек и продукт; страницы и картинки пишет скрипт",
+        "merged_at": "2026-11-29T03:09:27+01:00",
+        "layers": [
+          "docs",
+          "other"
+        ]
+      },
+      {
+        "number": 205,
+        "title": "Checks: e2e в Chromium на каждый pull request",
+        "merged_at": "2026-11-29T07:17:06+01:00",
+        "layers": [
+          "deploy",
+          "docs",
+          "tests"
+        ]
+      },
+      {
+        "number": 206,
+        "title": "Checks: проверка формата Prettier на каждый pull request",
+        "merged_at": "2026-11-29T07:42:26+01:00",
+        "layers": [
+          "dependencies",
+          "deploy",
+          "docs",
+          "other"
+        ]
+      },
+      {
+        "number": 207,
+        "title": "Превью ссылки: картинка, заголовок и оффер из админки",
+        "merged_at": "2026-11-29T18:23:34+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 209,
+        "title": "Зависимости: Dependabot раз в неделю (R7)",
+        "merged_at": "2026-11-29T18:51:44+01:00",
+        "layers": [
+          "deploy",
+          "docs"
+        ]
+      },
+      {
+        "number": 212,
+        "title": "Воркеры: расписание pg_cron для писем о заявках, Telegram и eSIM (R1)",
+        "merged_at": "2026-11-29T22:02:26+01:00",
+        "layers": [
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "tests"
+        ]
+      },
+      {
+        "number": 213,
+        "title": "Админка: воронка бизнеса /admin/funnel (A2)",
+        "merged_at": "2026-11-29T22:29:50+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 220,
+        "title": "Ошибки: журнал ошибок сайта в своей базе (R2)",
+        "merged_at": "2026-11-29T22:58:57+01:00",
+        "layers": [
+          "api",
+          "app",
+          "database",
+          "database-types",
+          "deploy",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 217,
+        "title": "Заявки: напоминания организаторам о заявках без ответа (A3)",
+        "merged_at": "2026-11-29T23:27:45+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 211,
+        "title": "R4. Smoke-тест и откат после деплоя",
+        "merged_at": "2026-11-30T17:17:06+01:00",
+        "layers": [
+          "api",
+          "app",
+          "deploy",
+          "docs",
+          "other",
+          "tests"
+        ]
+      },
+      {
+        "number": 222,
+        "title": "R6. WebKit по ночам: спеки Telegram и iPhone",
+        "merged_at": "2026-11-30T17:41:12+01:00",
+        "layers": [
+          "deploy",
+          "docs",
+          "tests"
+        ]
+      },
+      {
+        "number": 210,
+        "title": "R5. Сверка миграций перед деплоем",
+        "merged_at": "2026-11-30T17:41:49+01:00",
+        "layers": [
+          "database",
+          "database-types",
+          "deploy",
+          "docs",
+          "other",
+          "tests"
+        ]
+      },
+      {
+        "number": 223,
+        "title": "Деплой: убрать setup-node 20 перед сверкой миграций (wrangler нужен Node 22)",
+        "merged_at": "2026-11-30T21:52:45+01:00",
+        "layers": [
+          "deploy"
+        ]
+      },
+      {
+        "number": 224,
+        "title": "Оповещения: сбои сайта администраторам в Telegram (R3)",
+        "merged_at": "2026-11-30T22:45:23+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 225,
+        "title": "Пульт «Здоровье системы» на /admin/health (A1)",
+        "merged_at": "2026-11-30T23:33:37+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 221,
+        "title": "A4. Флаги: выкатка функций по частям — сотрудники, доля посетителей, языки",
+        "merged_at": "2026-11-30T23:39:45+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 227,
+        "title": "E2E: Playwright 1.57.0 — WebKit 1.56.1 падал после «Назад»; living-motion и «Сравнить» под новые движки",
+        "merged_at": "2026-12-01T02:00:43+01:00",
+        "layers": [
+          "app",
+          "dependencies",
+          "deploy",
+          "tests"
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "build": {
+      "status": "passed"
+    },
+    "lint": {
+      "status": "passed",
+      "note": "0 ошибок, 41 предупреждение"
+    },
+    "sql_tests": {
+      "status": "passed",
+      "note": "78 из 78 на базе из 117 миграций"
+    },
+    "e2e": {
+      "status": "passed",
+      "note": "локально в Chromium 22 спека мест, где PR сходятся (корзина и удаление магазина, переписки и блокировка, пульт, воронка, оповещения, журнал ошибок, флаги, старая вкладка, превью ссылки, напоминания, воркеры) — 89 из 89; весь набор в Chromium и набор Telegram/iPhone в WebKit прошли в PR #227 на том же дереве"
+    },
+    "dependencies": {
+      "status": "failed",
+      "note": "bun audit: 21 уязвимость (13 высоких, 7 средних, 1 низкая) — как в аудите 2026-11-28, всё в инструментах сборки и разработки (brace-expansion, minimatch, esbuild, vite, js-yaml, nanoid, source-map-js, launch-editor); zod числится зависимостью, но код сайта его не импортирует"
+    }
+  },
+  "overview": "Аудит 26 PR с 28 ноября (#195–#227): исправления по прошлому аудиту, переписка с командой, удаление магазина, воркеры, оповещения, пульт здоровья, журнал ошибок, флаги и сверка миграций. Прошлый аудит закрыт почти целиком: из 19 открытых находок исправлены 17, открытой остаётся HA-0003 (слияние в main не запрещено красными проверками). Главное новое — эксплуатационное: журнал ошибок любой гость забивает до лимита, после чего настоящие ошибки теряются, а администраторам идут ложные «сбои»; «сбоем» же считается человек, заблокировавший бота; сверка миграций перед деплоем фактически выключена (нет секрета) и к тому же не видит миграцию с датой раньше начала отметок. Повторяется одна ошибка: новая функция или новое правило не повторяет проверку, которую соседний PR только что ввёл (заблокированный аккаунт в чате команды, заблокированный организатор в напоминаниях, состояние владельца при «Вернуть» магазин). Сборка, линтер, 78 SQL-тестов и e2e зелёные; уязвимости пакетов — те же 21, в инструментах сборки.",
+  "summary": {
+    "open": 15,
+    "new": 14,
+    "carried": 1,
+    "resolved": 17,
+    "by_severity": {
+      "high": 1,
+      "medium": 7,
+      "low": 7
+    },
+    "by_category": {
+      "logic": 7,
+      "security": 3,
+      "dependencies": 1,
+      "architecture": 3,
+      "testing": 1
+    },
+    "by_pattern": {
+      "cross_pr": 8,
+      "recurring": 3,
+      "single_pr": 4
+    }
+  },
+  "intersections": [
+    {
+      "prs": [
+        200,
+        220,
+        221
+      ],
+      "subject": "src/routes/__root.tsx и запуск приложения: журнал ошибок, корневой загрузчик флагов и перезагрузка старой вкладки",
+      "result": "problem",
+      "note": "Прочитано целиком __root.tsx, router.tsx, PageError.tsx, staleBuild.ts, errorReport.ts, siteFlags.ts, loaderRead.ts, start.ts, server.ts. Загрузчик флагов бросить не может (loaderRead ловит таймаут и ошибку, readSiteFlags/loadSiteFlags ловят ошибку → {}), поэтому PageError из-за флагов не бывает. Флаги выкатки при сбое и таймауте выключены (закрыто), четыре старых выключателя в браузере по-прежнему FLAGS_ON по умолчанию — это не менялось. Петли перезагрузки нет: у TanStack lazyRouteComponent свой ключ на сообщение, у reloadForNewBuild — окно 30 с. Ошибки старой сборки, офлайн и AbortError в журнал не идут (skipReason). Проблема: обработчики журнала ставятся в useEffect корня, а React сообщает об ошибках гидрации раньше — их журнал не видит, хотя выкатка флагов полагается на журнал.",
+      "findings": [
+        "HA-0042"
+      ]
+    },
+    {
+      "prs": [
+        220,
+        224,
+        225
+      ],
+      "subject": "Журнал ошибок: кто пишет, лимиты, размер, кто читает; оповещения и пульт, которые его читают",
+      "result": "problem",
+      "note": "Пишет гость напрямую через report_client_error (grant anon); лимит 300 строк за 10 минут общий для всех источников, включая ошибки сервера; строка до ~10 КБ; хранение 30 дней. Воспроизведено в psql: гость заполняет лимит, после чего настоящие ошибки браузера и сервера молча теряются, а ops_check поднимает errors_spike и errors_new с текстом гостя. Читают только админы (admin_health — assert_admin; таблица закрыта, cc_grants_test).",
+      "findings": [
+        "HA-0041"
+      ]
+    },
+    {
+      "prs": [
+        199,
+        207,
+        213,
+        225
+      ],
+      "subject": "src/lib/staff.ts и src/routes/admin.tsx: уровень раздела в меню и проверка его функций в базе",
+      "result": "clean",
+      "note": "Прочитаны оба файла целиком. share/funnel/health — access 'admin' в ADMIN_SECTIONS; их функции: admin_save_share_preview, admin_funnel, admin_health — все assert_admin (проверено по pg_proc). «Чаты» (#199) — 'moderator', функции staff_team_* — assert_moderator. Карточка выкатки флагов на /admin показывается только админу (OverviewPage → isAdminProfile), admin_set_site_flag_rollout — assert_admin. Меню и база согласны."
+    },
+    {
+      "prs": [
+        200,
+        207
+      ],
+      "subject": "src/lib/pageSeo.ts: новый вид страницы shopSellNoRent и параметр share в staticHead",
+      "result": "clean",
+      "note": "Правки в разных местах, share передаётся в seo() только с главной; og:title/description меняются, <title> и description остаются страницы."
+    },
+    {
+      "prs": [
+        220,
+        221
+      ],
+      "subject": "src/start.ts: errorMiddleware и bucketMiddleware",
+      "result": "clean",
+      "note": "Порядок [errorMiddleware, csrfMiddleware, bucketMiddleware]; cookie ставится до отрисовки, visitorBucket читает её из Set-Cookie. bucketMiddleware срабатывает и на серверные маршруты (handlerType 'router': /api/weather, sitemap), но Worker такие ответы не кэширует (Cache API не используется) — в notes."
+    },
+    {
+      "prs": [
+        200,
+        220
+      ],
+      "subject": "PageError стал страницей ошибки для каждой страницы и перезагружает старую вкладку",
+      "result": "clean",
+      "note": "#220 перенёс ErrorComponent корня в PageError и сделал его defaultErrorComponent, так что reloadForNewBuild теперь зовётся и для ошибок вложенных страниц — без проверки hasUnsavedInput из #200. Пропавший код страницы TanStack перезагружает сам раньше (lazyRouteComponent, тоже без проверки), а страница с ошибкой уже заменила ту, где был текст; остаётся только узкий случай (React.lazy внутри страницы при набранном тексте в родительском макете) — в notes."
+    },
+    {
+      "prs": [
+        207,
+        220,
+        224
+      ],
+      "subject": "supabase/tests/cc_grants_test.sql — три PR правили один список",
+      "result": "clean",
+      "note": "share_preview — в списке select для гостей, app_errors и ops_alert_state — в grants_none; report_client_error — в cc_guest_functions_test."
+    },
+    {
+      "prs": [
+        202,
+        203,
+        207,
+        212,
+        213,
+        217,
+        220,
+        221,
+        224,
+        225
+      ],
+      "subject": "rpc() из src/lib/rpc.ts сверяет имя и аргументы с types.ts — все вызовы, добавленные после #202",
+      "result": "clean",
+      "note": "В диффах #203…#227 нет ни одного нового untypedSupabase.rpc/supabase.rpc в src, кроме supabaseAdmin.rpc(\"report_server_error\") из #220 — это типизированный клиент createClient<Database> (client.server.ts:49), аргументы совпадают с types.ts:8277. tsc --noEmit на main — 0 ошибок. Остальные ~55 вызовов untypedSupabase.rpc — старые, docs/deploy.md («Типы базы») прямо называет их нетипизированными. Все имена функций из этих вызовов и все таблицы из .from(\"…\") в src есть в базе tourricon_audit."
+    },
+    {
+      "prs": [
+        202,
+        210,
+        212,
+        213,
+        217,
+        220,
+        221,
+        224,
+        225
+      ],
+      "subject": "types.ts в main совпадает с тем, что дают миграции",
+      "result": "clean",
+      "note": "gen-types.sh создаёт и удаляет только базу tourricon_types (не e2e/sqltest/audit). Запущен на копии main (git archive в отдельную папку, npm ci генератора там): «117 migrations applied … src/integrations/supabase/types.ts matches the migrations»."
+    },
+    {
+      "prs": [
+        212,
+        217,
+        224
+      ],
+      "subject": "Edge-функции зовут функции базы по имени; functions.invoke против папок supabase/functions",
+      "result": "clean",
+      "note": "49 имён rpc(\"…\")/rpc/… из supabase/functions — все есть в public базы tourricon_audit. functions.invoke в src: booking-emails, esim-installation, esim-orders, telegram-notify; адреса functions/v1/telegram-auth, whatsapp-auth — все папки существуют."
+    },
+    {
+      "prs": [
+        210,
+        221
+      ],
+      "subject": "Сторож отметок и миграция флагов с меткой времени до начала отметок",
+      "result": "problem",
+      "note": "markedMigrations() берёт только файлы с именем >= 20261129223000; #221 слит после #210 и переименовал свою миграцию в 20261129221000 — без отметки, сторож и Deploy её не ждут. Проверено подменой файла в копии.",
+      "findings": [
+        "HA-0044"
+      ]
+    },
+    {
+      "prs": [
+        210,
+        224,
+        225
+      ],
+      "subject": "Сверка миграций в Deploy и PR с новыми миграциями после неё",
+      "result": "problem",
+      "note": "Во всех запусках Deploy после #210 (#223, #224, #225, #221, #227) шаг «Migrations applied in production» зелёный только потому, что секрета нет: предупреждение «Миграции не сверены». #224 и #225 принесли миграции с отметками, в roadmap.md их применение не отмечено.",
+      "findings": [
+        "HA-0043"
+      ]
+    },
+    {
+      "prs": [
+        210,
+        211,
+        223
+      ],
+      "subject": "deploy.yml как одно целое: сверка → сборка → wrangler deploy → smoke → откат",
+      "result": "clean",
+      "note": "Порядок держится: сверка до bun install и сборки; откат только при failure() && steps.smoke.outcome == 'failure' (провал самого wrangler deploy отката не зовёт, сайт и так старый). Логика wrangler rollback без id прочитана в node_modules/wrangler (fetchDefaultRollbackVersionId): берёт предыдущий deployment со 100% трафика, а не предыдущую загруженную версию — после прошлого отката вернётся к откаченной, а не к сломанной сборке. Последний запуск: smoke 10/10, release 67a30cf."
+    },
+    {
+      "prs": [
+        210,
+        211
+      ],
+      "subject": "Откат воркера, когда миграция уже применена (база впереди кода), и edge-функции",
+      "result": "clean",
+      "note": "Откат возвращает только воркер; база и функции Supabase (deploy-functions.yml, без сверки и отката) остаются новыми. Сегодня миграции совместимы назад (пример: admin_list_bookings получил новый аргумент со значением по умолчанию; функции в #224 только добавляют вид ops_alert). Не дефект, но docs/deploy.md «Откат» об этом молчит — в notes."
+    },
+    {
+      "prs": [
+        202,
+        210,
+        223,
+        205,
+        222
+      ],
+      "subject": "Версии Node во всех workflow",
+      "result": "problem",
+      "note": "#223 убрал setup-node 20 из deploy.yml, но тот же node-version: 20 остался в «SQL tests» (checks.yml:64-66), где запускается генератор типов с engines node >=22.12.0. e2e и ночной WebKit — 22, сборка и Deploy — Node раннера, не закреплён. Документы обещают «Node.js 20+».",
+      "findings": [
+        "HA-0048"
+      ]
+    },
+    {
+      "prs": [
+        205,
+        222,
+        227
+      ],
+      "subject": "e2e в «Checks», ночной WebKit и версия Playwright",
+      "result": "clean",
+      "note": "e2e/package.json и e2e/package-lock.json — 1.57.0 (коммит 8e00942 менял оба); оба workflow на ubuntu-24.04 и Node 22; все 12 файлов webkit-specs.txt существуют. Ночной запуск по расписанию ещё ни разу не прошёл (только ручные) — в notes."
+    },
+    {
+      "prs": [
+        206,
+        205,
+        202
+      ],
+      "subject": "main проходит то, что «Checks» требует",
+      "result": "clean",
+      "note": "На main: prettier --check — «All matched files use Prettier code style!»; eslint . — 0 ошибок (41 предупреждение); tsc — 0 ошибок; gen-types --check — совпадает; sql-tests-guard — exit 0; migration-marks-guard — exit 0; mindmap --check — «Mind maps are sound»."
+    },
+    {
+      "prs": [
+        200,
+        221,
+        224
+      ],
+      "subject": "sql-tests-guard (HA-0037) против тестов, добавленных позже",
+      "result": "clean",
+      "note": "Пробный тест с \\ir 20261127130000 и 20261128100000 — сторож называет telegram_shop_notifications_kind_check и telegram_chat_notifications_kind_check (в т.ч. сужение миграцией #224). Тесты #221 (cc_flag_rollout_test) и #217 (cc_booking_nudges_test) применяют свои последние миграции — сторож молчит правильно. Расширенная копия сторожа (add constraint после запятой в одном alter table) новых случаев в main не нашла."
+    },
+    {
+      "prs": [
+        210,
+        211,
+        205,
+        222
+      ],
+      "subject": "Секреты в workflow",
+      "result": "clean",
+      "note": "pull_request_target нет; «Checks» и «Nightly WebKit» секретов не получают (PR из форков и от Dependabot безопасны); в Deploy ключи только в env шагов, в логе SUPABASE_SERVICE_ROLE_KEY пуст, CLOUDFLARE_API_TOKEN замаскирован; migrations-applied.mjs ключ не печатает."
+    },
+    {
+      "prs": [
+        211,
+        220,
+        225
+      ],
+      "subject": "Версия сборки: /api/health, журнал ошибок, пульт",
+      "result": "clean",
+      "note": "Один источник RELEASE (src/lib/release.ts), его читают errorReport.ts, api.health.ts, admin.health.tsx; report_server_error получает p_release."
+    },
+    {
+      "prs": [
+        211,
+        222
+      ],
+      "subject": "Ручной запуск Deploy и выбор ветки",
+      "result": "problem",
+      "note": "deploy.yml принимает workflow_dispatch с любой ветки и ничем не проверяет ref; docs/deploy.md обещает, что «Run workflow» «выкладывает текущий main».",
+      "findings": [
+        "HA-0049"
+      ]
+    },
+    {
+      "prs": [
+        196,
+        199
+      ],
+      "subject": "правила #196 (заблокированный аккаунт не пишет и не читает, списки только активному) в новой переписке с командой",
+      "result": "problem",
+      "note": "Прочитаны все функции 20261128160000_cc_team_chat.sql. my_team_chat, send_team_message, team_chat_read проверяют assert_active_user; my_team_unread — нет, и _team_message_notify шлёт весточку в Telegram заблокированному (у _friend_chat_notify и _booking_chat_notify есть is_active_user). Воспроизведено в psql.",
+      "findings": [
+        "HA-0050"
+      ]
+    },
+    {
+      "prs": [
+        196,
+        199
+      ],
+      "subject": "пауза из «Переписки» (chat_restrictions), фильтр, жалобы и решения — в переписке с командой",
+      "result": "clean",
+      "note": "Запрет писать и фильтр к переписке с командой не применяются сознательно (docs/team-chat.md, «Правила»: здесь запрет и оспаривают); ChatThread с kind «team» не показывает паузу. report_chat принимает только booking/friend — на переписку с командой пожаловаться нельзя, это решение, а не пропуск (в заметках). Все писатели chat_restrictions в main — функции #196 (report_chat, _chat_screen, _chat_decide); прежние определения из 20261128000000 и 20261128100000 заменены, позднее никто их не переопределял. Триггер-проверка запрета из 20261128000000 к team_messages не привязан — так задумано."
+    },
+    {
+      "prs": [
+        196,
+        199
+      ],
+      "subject": "блокировка между людьми (user_blocks) и переписка с командой",
+      "result": "clean",
+      "note": "Переписка с командой — не с человеком: _blocked_pair к ней не относится. Человек, заблокировавший сотрудника лично, всё равно получает ответы «Команды Tourricon» — по смыслу функции так и должно быть."
+    },
+    {
+      "prs": [
+        196,
+        199
+      ],
+      "subject": "ChatThread (#199) и его вызывающие из #196: BookingChat, переписка с другом",
+      "result": "clean",
+      "note": "ChatThread расширил kind до «team», остальные свойства прежние. BookingChat передаёт canWrite={chat.open} и подпись userBlocked при blocked — read-only по блокировке из #196 сохраняется; bookingChatErrorMessage знает chat_user_blocked."
+    },
+    {
+      "prs": [
+        196,
+        199
+      ],
+      "subject": "ссылки «Открыть жалобы»/«Открыть сигналы» после того, как #199 сделал «Чаты» первой вкладкой /admin/chat",
+      "result": "clean",
+      "note": "chat.ts ведёт на ?tab=reports и ?tab=signals; admin.chat.tsx принимает tab из chats|reports|signals|terms."
+    },
+    {
+      "prs": [
+        199,
+        201
+      ],
+      "subject": "новая форма карточки человека (поле organizer) и все её читатели",
+      "result": "clean",
+      "note": "_person читают my_friends, my_friend_requests, search_travellers, get_traveller_profile; _friend_person — friend_chat, my_friend_chats. Тип Person в social.ts получил organizer?: необязательно, OrganizerBadge при null ничего не рисует. _team_person (#199) отдаёт organizer без проверки статуса, но только сотрудникам, и TeamChats рисует свой бейдж и метку «Заблокирован». Ключи organizerMark/organizerMarkOf есть в ru/en/ky (Dict типизирован)."
+    },
+    {
+      "prs": [
+        199,
+        224
+      ],
+      "subject": "таблица telegram_chat_notifications: ограничение kind из #199 и снова из #224",
+      "result": "clean",
+      "note": "В базе после всех миграций ограничение содержит team_message, team_inbox и ops_alert. #224 убрал из cc_team_chat_test.sql повторный \\ir миграции #199, которая сузила бы ограничение (повтор миграции #199 уже не «ничего не меняет» — в заметках)."
+    },
+    {
+      "prs": [
+        199,
+        224,
+        225
+      ],
+      "subject": "supabase/functions/telegram-notify/chat.ts прочитан целиком",
+      "result": "clean",
+      "note": "Тип kind и CHAT_CLAIMS.p_kinds содержат все десять видов ограничения в базе; team_inbox — текст человека через inert+escape, team_message — текст сотрудника только escape (так задумано); ops_alert уходит только активным администраторам (_ops_alert_send: p.is_admin), кнопка ведёт на /admin/health, раздел с access «admin» — сходится."
+    },
+    {
+      "prs": [
+        196,
+        212
+      ],
+      "subject": "HA-0026: запуск telegram-notify без посетителя",
+      "result": "clean",
+      "note": "#196 добавил kickChatNotifications после сообщений в заявке, у друзей, жалобы и решений; #199 — после сообщений команде и от команды. #212 поставил pg_cron 'telegram-notify-kick' каждую минуту; telegram_notify_kick() проверяет и telegram_chat_notifications (pending или зависшие sending); trusted-запуск по x-cron-secret в index.ts есть."
+    },
+    {
+      "prs": [
+        199,
+        207,
+        213,
+        225
+      ],
+      "subject": "роли: кто открывает «Чаты» в админке и переписку с командой; проверяет ли сервер то, что прячет интерфейс",
+      "result": "clean",
+      "note": "staff.ts: /admin/chat — moderator; все staff_team_* начинают с assert_moderator() (is_moderator: модератор или админ со status = 'active'). /admin/health (#225) — admin, admin_health() вызывает assert_admin(); /admin/share (#207) и /admin/funnel (#213) — admin. Значок «Чаты» (staff_team_unread) запрашивается и у модератора — функция ему разрешена."
+    },
+    {
+      "prs": [
+        198,
+        199
+      ],
+      "subject": "удаление аккаунта и переписка с командой",
+      "result": "clean",
+      "note": "team_chats → profiles on delete cascade, триггер team_chats_forget удаляет team_inbox с текстом человека; team_message к человеку уходит по FK user_id; author_id сотрудника — set null."
+    },
+    {
+      "prs": [
+        195,
+        199
+      ],
+      "subject": "счётчики «Сообщения» в ProfileHub/AccountLayout/AppTabBar/кабинете организатора",
+      "result": "clean",
+      "note": "useMessagesUnread складывает друзей (по флагу) и команду; my_team_unread при ошибке даёт NONE — добавление проверки активного аккаунта ничего в интерфейсе не сломает."
+    },
+    {
+      "prs": [
+        198,
+        203
+      ],
+      "subject": "функция trash_restore: #203 переписала тело из #198",
+      "result": "clean",
+      "note": "Тела из 20261128180000_cc_trash_fixes.sql и 20261129013000_cc_shop_delete.sql сравнены построчно: #203 только добавила ветку kind = 'shop'. Остались assert_active_user(), is_moderator(), проверка по нынешнему владельцу _trash_owner (HA-0039), два текста trash_not_yours по deleted_by (HA-0040), shop_my_seller(true), security definer + search_path, revoke/grant заново. Других определений после #203 нет."
+    },
+    {
+      "prs": [
+        198,
+        203
+      ],
+      "subject": "функция _trash_json переопределена",
+      "result": "clean",
+      "note": "Diff: добавлены только photo для магазина, reason и items. Поля by и open_bookings из #198 на месте; revoke от anon/authenticated повторён."
+    },
+    {
+      "prs": [
+        198,
+        203
+      ],
+      "subject": "функция _trash_warn переопределена",
+      "result": "clean",
+      "note": "Diff: только kind in ('shop_item','shop') и выбор вида сообщения. Владелец — _trash_owner, проверка is_active_user, поле by — как в #198."
+    },
+    {
+      "prs": [
+        198,
+        203
+      ],
+      "subject": "общие файлы: TrashList.tsx, src/lib/trash.ts, telegram-notify/shop.ts, docs/trash.md, cc_trash_fixes_test.sql",
+      "result": "clean",
+      "note": "TrashList прочитан целиком: магазин в корзине виден только команде, восстановление команде. #203 заменила в cc_trash_fixes_test.sql повторный \\ir миграции #198 одноразовым шагом, чтобы тест не возвращал старые тела функций. cc_trash_test, cc_trash_fixes_test, cc_shop_delete_test, cc_account_deletion_test прогнаны на аудиторской базе — все PASS."
+    },
+    {
+      "prs": [
+        203,
+        197
+      ],
+      "subject": "удалённый магазин и всё, что читает магазины: витрина, /shop, страница магазина и вещи, sitemap, поиск, «Снаряжение» на главной, заявка туриста",
+      "result": "clean",
+      "note": "Прямого доступа к таблицам shop_* у anon/authenticated нет, всё через функции. get_shop_home, get_shop_item, get_shop_seller, search_shop_items (её читает блок #197), shop_sitemap, track_shop, submit_shop_request фильтруют s.is_active, а триггер shop_sellers_deleted_hidden держит его false, пока deleted_at не пуст. admin_shop_overview отдаёт deleted_at/purged_at, панель прячет стёртые."
+    },
+    {
+      "prs": [
+        195,
+        203
+      ],
+      "subject": "ShopCabinetPage.tsx, docs/shop.md, словари",
+      "result": "clean",
+      "note": "#195 передаёт kind магазина в ItemDialog, #203 добавляет плашку удалённого магазина; кабинет удалённого магазина только читает — запись режет shop_my_seller(true) по is_active."
+    },
+    {
+      "prs": [
+        200,
+        203
+      ],
+      "subject": "документы анкеты продавца (shop-documents) и удаление магазина",
+      "result": "clean",
+      "note": "Пока магазин удалён, но не стёрт, у аккаунта есть магазин — загрузка и новая анкета закрыты; после стирания user_id пуст, аккаунт может подать анкету снова. Документ одобренной анкеты остаётся (так записано в docs/shop.md) — в notes."
+    },
+    {
+      "prs": [
+        198,
+        200
+      ],
+      "subject": "HA-0029 (_profiles_forget) и путь загрузки документов #200",
+      "result": "clean",
+      "note": "Обе стороны считают папку аккаунта <uid>/ в бакете shop-documents; telegram-notify/trash.ts удаляет файлы любого бакета из storage_purge."
+    },
+    {
+      "prs": [
+        198,
+        199
+      ],
+      "subject": "правило удаления аккаунта и таблицы переписки с командой",
+      "result": "clean",
+      "note": "team_chats (cascade) и team_messages (set null) в списке cc_account_deletion_test.sql, в docs/account-deletion.md и на /delete-account; весточки team_inbox убирает триггер team_chats_forget. #199 по времени файла раньше #198, но объекты не пересекаются — порядок не важен."
+    },
+    {
+      "prs": [
+        198,
+        220
+      ],
+      "subject": "оба меняют docs/account-deletion.md и cc_account_deletion_test.sql",
+      "result": "clean",
+      "note": "app_errors (cascade) в списке теста, в документе и на /delete-account. Тест прогнан — PASS."
+    },
+    {
+      "prs": [
+        198,
+        203,
+        207,
+        212,
+        213,
+        217,
+        220,
+        221,
+        224,
+        225
+      ],
+      "subject": "HA-0038: таблицы, добавленные после #198, против правила удаления аккаунта",
+      "result": "clean",
+      "note": "Все 86 внешних ключей на profiles/auth.users из базы совпадают со списком теста. Новые таблицы share_preview, booking_nudge_log, ops_alert_state, cc_migration_marks ссылок на человека не держат; ops_alert в telegram_chat_notifications — сводка без имён. #203 добавила вид 'shop' в trash (owner_id set null) — см. находку о восстановлении."
+    },
+    {
+      "prs": [
+        197,
+        200
+      ],
+      "subject": "HomeGearSection: подпись без проката",
+      "result": "clean",
+      "note": "Строка блока #197 «Продажа и прокат» по выключателю shop_rent заменяется textNoRent (#200), ключ есть в ru/en/ky."
+    },
+    {
+      "prs": [
+        195,
+        196
+      ],
+      "subject": "одинаковое время в именах миграций 20261128140000 (cc_shop_other_category и cc_chat_moderation_fixes)",
+      "result": "clean",
+      "note": "Миграции на боевой базе не идут через supabase db push (docs/deploy.md, «Почему отметки»), объекты не пересекаются; порядок по имени детерминирован. В notes."
+    },
+    {
+      "prs": [
+        224,
+        225
+      ],
+      "subject": "пороги пульта и правила ops_check: очередь стоит (15 мин), отказы за час, воркер молчит (5/10 мин), всплеск ошибок (30 за 10 мин)",
+      "result": "problem",
+      "note": "Числа совпадают (HEALTH_LIMITS = пороги ops_check), имена правил worker_silent:<функция> совпадают с WORKER_FUNCTIONS. Но оба считают отказом строку, которую telegram-notify помечает failed потому, что человек заблокировал бота, — см. blocked-bot-counts-as-outage. errors_new у ops_check никогда не active, а пульт на это рассчитывает — см. errors-new-never-active.",
+      "findings": [
+        "HA-0046",
+        "HA-0053"
+      ]
+    },
+    {
+      "prs": [
+        224,
+        225
+      ],
+      "subject": "список очередей и воркеров в ops_check и admin_health против очередей в main",
+      "result": "clean",
+      "note": "В базе ровно семь таблиц-очередей (status, locked_at, attempts, last_error): booking_emails, contest_emails, esim_emails и четыре telegram_*; обе функции и OPS_QUEUES в chat.ts перечисляют все семь. #199 (переписка с командой), #203 (удаление магазина), #220 (журнал ошибок) новых очередей не добавили, #217 пишет в существующие booking_emails и telegram_notifications. Разница: ops_check не считает строки ops_alert в очереди переписки, пульт считает — это задумано (оповещение о самих оповещениях)."
+    },
+    {
+      "prs": [
+        217,
+        225
+      ],
+      "subject": "напоминания #217 на пульте",
+      "result": "clean",
+      "note": "Своей очереди и воркера у напоминаний нет: строки booking_reminder идут в booking_emails и telegram_notifications, которые пульт показывает; задание booking-nudges видно в блоке «Задания pg_cron» (admin_health читает весь cron.job). Отдельного сигнала, что booking_nudges() не работает, нет ни на пульте, ни в ops_check — только итог последнего запуска задания."
+    },
+    {
+      "prs": [
+        217,
+        224
+      ],
+      "subject": "обещанная #217 сводка админу о заявках без ответа 48 ч",
+      "result": "problem",
+      "note": "docs/booking-emails.md:51 обещает, что R3 прочитает booking_nudge_log (rule = 'unanswered48'); ops_check этой таблицы не читает, никто её не читает.",
+      "findings": [
+        "HA-0052"
+      ]
+    },
+    {
+      "prs": [
+        212,
+        224
+      ],
+      "subject": "worker_silent и last_run_at, который ставят только доверенные запуски",
+      "result": "clean",
+      "note": "*_mark_run вызывается только при x-cron-secret или сервисном ключе; запуск с сайта last_run_at не меняет. Правило требует ещё и работу, ждущую 5 минут, поэтому простаивающий воркер с давним last_run_at тревоги не даёт. Без токена бота telegram-notify отмечает запуск и ничего не шлёт — тогда сработает queue_stuck, а не worker_silent; ожидаемо."
+    },
+    {
+      "prs": [
+        212,
+        217
+      ],
+      "subject": "claim-функции с новым флагом booking_reminder и вызовы из edge-функций",
+      "result": "clean",
+      "note": "telegram_notifications_claim пересоздан из версии 20261127160000_cc_trash.sql (diff: только p_booking_reminders и фильтр), booking_emails_claim — из 0026 с p_reminders; права revoke/grant service_role на месте. telegram-notify/index.ts:86 передаёт p_booking_reminders: true, booking-emails/index.ts:75 — p_reminders: true. Старые сигнатуры удалены, PostgREST примет старый вызов с именованными аргументами (у новых параметров default)."
+    },
+    {
+      "prs": [
+        212,
+        217,
+        224
+      ],
+      "subject": "e2e и SQL-тесты без pg_cron и pg_net",
+      "result": "clean",
+      "note": "Все блоки расписания проверяют pg_extension и пишут notice; kick без pg_net отвечает 'not_configured'; ops_check зовёт telegram_notify_kick() и не падает (проверено в tourricon_audit: ops_check() отработал, sent = 1). admin_health отдаёт cron = null."
+    },
+    {
+      "prs": [
+        217,
+        198,
+        203
+      ],
+      "subject": "напоминания и тур в корзине / удалённый магазин",
+      "result": "clean",
+      "note": "После 20261128180000_cc_trash_fixes.sql тур с открытыми заявками удалить нельзя (tour_open_bookings), поэтому новых случаев нет. Туры, удалённые раньше с открытыми заявками, получат напоминания — это часть открытой HA-0028 (организатор не видит такие заявки), отдельно не заявляю. Магазины (#203) — другие таблицы (shop_requests), напоминания их не касаются."
+    },
+    {
+      "prs": [
+        212,
+        217,
+        224,
+        225
+      ],
+      "subject": "права admin_*/ops/служебных функций",
+      "result": "clean",
+      "note": "Проверено в базе: у всех 23 функций кластера security definer (кроме триггерной _queue_failed_at) и search_path=public; anon не исполняет ни одну; authenticated — только admin_health, admin_list_bookings (обе начинают с assert_admin), organizer_response_stats (assert_active_user), my_telegram_status, set_telegram_ops_notifications (assert_admin). Таблицы booking_nudge_log и ops_alert_state: revoke от anon/authenticated, grant service_role; cc_grants_test.sql проверяет, что лишних прав нет."
+    },
+    {
+      "prs": [
+        224,
+        225,
+        199
+      ],
+      "subject": "supabase/functions/telegram-notify/chat.ts — части про оповещения",
+      "result": "clean",
+      "note": "renderOpsAlert: тексты ошибок и last_error проходят inert + escapeHtml; OPS_QUEUES — те же семь очередей; OPS_ADMIN_PATH = /admin/health (маршрут есть, только админам); ops_alert есть в p_kinds claimChat; виды очереди переписки в CHECK и в p_kinds совпадают (10 видов)."
+    },
+    {
+      "prs": [
+        212,
+        217,
+        224
+      ],
+      "subject": "docs/deploy.md «Расписание» — список заданий pg_cron",
+      "result": "problem",
+      "note": "Таблица из #212 не пополнена заданиями #217 и #224 (и #220).",
+      "findings": [
+        "HA-0054"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "HA-0041",
+      "title": "Гость скриптом заполняет журнал ошибок: настоящие ошибки браузера и сервера теряются, админам идут ложные «сбои», база растёт",
+      "category": "security",
+      "severity": "high",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        220,
+        224
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 87,
+          "note": "один общий лимит 300 строк за 10 минут на всех: гостей, вошедших и ошибки сервера"
+        },
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 166,
+          "note": "report_client_error открыта anon — любой с публичным ключом, без браузера и без лимита «10 с вкладки»"
+        },
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 133,
+          "note": "report_server_error пишет через тот же _app_error_write и упирается в тот же лимит"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 336,
+          "note": "errors_spike считает все строки app_errors, в том числе написанные гостем"
+        }
+      ],
+      "problem": "#220 обещает: «a loop in one tab or a flood cannot fill the table» (комментарий миграции, строки 13–15). Но защита от потока — один общий счётчик: 20 строк на fingerprint и 300 строк на всю таблицу за 10 минут. Fingerprint выбирает отправитель, report_client_error открыта гостю, лимит «10 отчётов с вкладки» живёт только в браузере. Поэтому один скрипт с публичным ключом пишет 300 строк каждые 10 минут и занимает весь лимит — и для браузеров, и для ошибок сервера (report_server_error идёт через тот же _app_error_write). #224 строит на этой таблице оповещения: errors_spike (больше 30 строк за 10 минут) и errors_new (новый fingerprint), не отличая строки гостя от настоящих.",
+      "evidence": "psql, база tourricon_audit, внутри begin … rollback: от роли anon 320 вызовов report_client_error с разными fingerprint → в app_errors ровно 300 строк. После этого report_server_error('ssr', …, 'Error: real server crash') и report_client_error('realclient', 'TypeError: real bug') — обе строки не записаны (select count(*) filter (where message like '%real%') → 0). Отдельно: 40 строк гостя → ops_check() возвращает items [\"errors_spike\", \"errors_new\"], в errors_new — текст гостя («Позвоните +996555123456 …»; ссылки и почту chat.ts заменяет, телефон — нет). Размер: 300 строк с кириллицей в сообщении, стеке, пути и user_agent заняли 3,2 МБ таблицы (pg_total_relation_size) — около 470 МБ в сутки, при хранении 30 дней до ~14 ГБ.",
+      "impact": "Пока идёт поток, журнал слеп: падения страниц на сервере и в браузерах посетителей не записываются, пульт /admin/health показывает мусор. Админы раз в час получают в Telegram «🚨 Tourricon: сбой» и «новые ошибки» с текстом, который написал посторонний. База Supabase растёт на сотни мегабайт в сутки; на тарифе с жёстким лимитом диска это переводит базу в режим только чтения — тогда не работают заявки и вход.",
+      "recommendation": "Разделить лимиты: ошибки сервера (ssr) — своя квота, гость её не трогает; гостю — свой меньший лимит, отдельно от вошедших, и счёт по отправителю (auth.uid(), для гостя — адрес из request.headers, например cf-connecting-ip). Для гостевых строк — короче стек и срок хранения. В ops_check считать всплеск по ssr и вошедшим или по числу разных отправителей, а не по сырым строкам. Либо принимать отчёты только через свой серверный маршрут сайта с ограничением частоты Cloudflare, а report_client_error закрыть от anon. Тест: в cc_app_errors_test.sql — поток гостя не мешает записи report_server_error.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0003",
+      "title": "Красные проверки слияние в main не запрещают: у ветки нет защиты, хотя e2e теперь идут на каждый PR",
+      "category": "testing",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        160,
+        165,
+        166,
+        167,
+        174,
+        176
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 26,
+          "note": "на push в main: установка, сборка, деплой — и всё"
+        },
+        {
+          "path": ".github/workflows/android.yml",
+          "line": 13,
+          "note": "единственная проверка на pull_request, только для android/**"
+        },
+        {
+          "path": "e2e/playwright.config.ts",
+          "line": 21,
+          "note": "только Chromium; WebKit из правила AGENTS.md запустить нечем"
+        }
+      ],
+      "problem": "С PR #177 «Checks» запускает на каждом PR линтер, типы, сборку и SQL-тесты. Остались две части: тесты в браузере (e2e) запускаются только вручную, и правила защиты ветки main нет — PR с красными проверками можно слить.",
+      "evidence": "Прочитаны все три workflow. Следы в истории: #166 чинил ошибку, которая прошла все тесты и сломалась на рабочем сайте; #174 слит с ошибкой линтера (main не проходит bun run lint и сейчас); точный список функций для гостей в cc_dual_mode_test.sql не мог проходить с #160 по #166, и в #167 тест ослабили. В папке e2e слова webkit нет.",
+      "impact": "Упавший тест или ошибка линтера не останавливают деплой. С #174 слияние ещё и сразу разворачивает функции Supabase. Следующая ошибка вроде #166 дойдёт до сайта тем же путём.",
+      "recommendation": "Включить в GitHub → Settings → Branches правило для main с обязательными «Lint, types, build» и «SQL tests». e2e — отдельным заданием (весь набор идёт около 50 минут) или хотя бы затронутые спеки на PR.",
+      "status": "open",
+      "first_seen": "2026-11-26",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0042",
+      "title": "Ошибки гидрации (React #418) не попадают в журнал ошибок, а выкатка флагов полагается на журнал",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "likely",
+      "pattern": "cross_pr",
+      "prs": [
+        220,
+        221
+      ],
+      "files": [
+        {
+          "path": "src/routes/__root.tsx",
+          "line": 216,
+          "note": "useEffect(() => startErrorReports(), []) — обработчики error/unhandledrejection ставятся только после первого коммита"
+        },
+        {
+          "path": "src/lib/errorReport.ts",
+          "line": 246,
+          "note": "startErrorReports: единственный путь в журнал для ошибок вне PageError"
+        },
+        {
+          "path": "src/components/FlagsProbe.tsx",
+          "line": 8,
+          "note": "решение флага рисуется в корне, вне Outlet — расхождение здесь пересоздаёт всю страницу"
+        },
+        {
+          "path": "docs/flags.md",
+          "line": 68,
+          "note": "выкатка: «5–10 % → посмотреть ошибки и аналитику → 50 %»"
+        }
+      ],
+      "problem": "#221 добавляет в корень страницы решения, которые сервер и браузер должны принимать одинаково (FlagsProbe, будущие useFlag в шапке), и в docs/flags.md велит при доле 5–10 % «посмотреть ошибки», прежде чем идти дальше. #220 ловит в браузере только PageError и глобальные error/unhandledrejection, а их подписка ставится в useEffect корня. React 19 сообщает о расхождении при гидрации через onRecoverableError → window.reportError → событие error на window сразу после коммита, до пассивных эффектов этого же коммита, — то есть раньше, чем startErrorReports подписался. Своей точки входа с hydrateRoot(…, { onRecoverableError }) в проекте нет. Каждый PR верен сам по себе, но вместе флаг, который рисуется по-разному на сервере и в браузере, в журнале не виден.",
+      "evidence": "Прочитано, в браузере не запускалось. node_modules/react-dom/cjs/react-dom-client.production.js (19.2.8): flushSpawnedWork вызывает root.onRecoverableError для recoverableErrors (строки ~11700–11712) до flushPendingEffects; defaultOnRecoverableError → reportGlobalError → window.reportError. В проекте нет src/client.tsx, используется node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx — hydrateRoot(document, <StrictMode><StartClient/></StrictMode>) без опций, внутри startTransition (пассивные эффекты не сбрасываются синхронно). grep onRecoverableError по src — пусто. docs/seo.md строки 273–277 показывают, что #418 на рабочем сайте уже был («#418 в 3 загрузках из 4»).",
+      "impact": "Если флаг выкатки (или любое другое решение в корне) разойдётся между сервером и браузером, у части посетителей HTML сервера выбрасывается и страница рисуется заново (мигание, повторная загрузка картинок, хуже для поиска), а журнал и оповещения #224 молчат — администратор поднимет долю с 10 % до 50 %, не увидев проблемы.",
+      "recommendation": "Ставить слушатели журнала до гидрации: вызывать startErrorReports() в getRouter() (src/router.tsx), как уже делается с watchForNewBuild(), или завести src/client.tsx с hydrateRoot(document, …, { onRecoverableError: (e) => reportError(e) }). Добавить в e2e/flag-rollout.spec.ts проверку: искусственное расхождение даёт строку в app_errors.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0043",
+      "title": "Сверка миграций перед деплоем не работает: секрета нет, сайт с #224 и #225 вышел, не спросив базу",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        210,
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "scripts/migrations-applied.mjs",
+          "line": 46,
+          "note": "нет ключа — предупреждение и exit 0, деплой идёт дальше"
+        },
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 33,
+          "note": "шаг «Migrations applied in production»"
+        },
+        {
+          "path": "AGENTS.md",
+          "line": 5,
+          "note": "«Deploy does not put the site out until production has that mark»"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 62,
+          "note": "задача «добавить секрет SUPABASE_SERVICE_ROLE_KEY» не отмечена"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 87,
+          "note": "применение 20261130140000_cc_admin_health не отмечено"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 116,
+          "note": "применение 20261130120000_cc_ops_alerts не отмечено"
+        }
+      ],
+      "problem": "#210 обещает «сначала база, потом сайт»: Deploy не выкладывает сайт, пока в боевой базе нет отметки миграции, и AGENTS.md пишет это как правило. Но без секрета SUPABASE_SERVICE_ROLE_KEY шаг сверки только предупреждает и выходит с кодом 0. Секрета нет, и после #210 слиты #224 и #225 с миграциями, у которых есть отметки (20261130120000_cc_ops_alerts, 20261130140000_cc_admin_health), — их сайт выложен без сверки, а в roadmap.md их применение не отмечено. Порядок из docs/deploy.md «применить миграцию → слить PR» тоже не соблюдён.",
+      "evidence": "GitHub API (только чтение): аннотации запусков Deploy 46510769664 (#223), 46520052035 (#224), 46528307146 (#225), 46529305840 (#221) и 46549890635 (#227) — у всех warning «Миграции не сверены»; в логе последнего запуска `SUPABASE_SERVICE_ROLE_KEY: ` пуст и «Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, не проверено, деплой идёт дальше». scripts/migrations-applied.mjs:46 `if (!key) { … process.exit(0); }`. roadmap.md:61-62 — «Apply …20261129223000_cc_migration_marks.sql» и «Then add the repository secret» не отмечены.",
+      "impact": "Защита R5 выключена, а документы и AGENTS.md говорят, что она работает. Сегодня вред мал: код #224 и #225 сам терпит отсутствие миграции (переключатель «сбои сайта» прячется, пульт пишет «ещё не подключён к базе»). Но следующий PR, код которого без своей миграции падает, выйдет на сайт так же — сверка его не остановит.",
+      "recommendation": "Применить 20261129223000_cc_migration_marks.sql (и 20261130120000, 20261130140000 по roadmap), задать секрет, перезапустить Deploy и увидеть «Все N миграций с отметкой применены». Затем убрать «тихий» режим: без секрета migrations-applied.mjs должен падать (или хотя бы падать, когда в main есть миграции с отметкой), иначе выключенная защита снова будет выглядеть зелёной.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0044",
+      "title": "Сверка миграций не видит новую миграцию с меткой времени раньше 20261129223000 — так ушла миграция флагов #221",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        210,
+        221
+      ],
+      "files": [
+        {
+          "path": "scripts/migration-marks.mjs",
+          "line": 28,
+          "note": ".filter((n) => n >= FIRST_MARKED) — всё, что названо раньше, не проверяется"
+        },
+        {
+          "path": "supabase/migrations/20261129221000_cc_flag_rollout.sql",
+          "note": "слита 30.11 после #210, без отметки"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 123,
+          "note": "«renamed since for a unique timestamp before the migration marks — same text, no mark needed»"
+        }
+      ],
+      "problem": "#210 решает, какие миграции должны иметь отметку, по имени файла: только те, что не раньше 20261129223000_cc_migration_marks. Новый файл с более ранней меткой времени не проверяют ни сторож в «Checks», ни сверка в Deploy. #221 слит после #210 и при слиянии main переименовал свою миграцию в 20261129221000 — «до начала отметок», чтобы отметка была не нужна. Ветка, начатая раньше, получает такую метку времени сама собой.",
+      "evidence": "В копии main: migration-marks-guard.mjs на файле 20261201090000_cc_zz_probe.sql без отметки — «no mark», exit 1; тот же файл, названный 20261129222500_cc_zz_probe.sql, — «every migration since the marks began ends with its own mark», exit 0, а markedMigrations() его не содержит (false). git log: d39ce0d «Слияние main; миграция флагов — 20261129221000, до начала отметок» (#221, слит 2026-11-30 22:39 UTC, #210 — 16:41 UTC).",
+      "impact": "Сегодня миграцию флагов применили руками до слияния (roadmap.md:123), вреда нет. Но любой следующий PR с «старой» меткой времени (длинная ветка, переименование при слиянии) выйдет на сайт раньше своей миграции, и ни «Checks», ни Deploy этого не заметят.",
+      "recommendation": "Зафиксировать список миграций без отметки (те, что были в main на момент 20261129223000) в scripts/migration-marks.mjs и требовать отметку от любого файла не из этого списка, а не по метке времени. Сторожу заодно проверять, что новая миграция не старше последней уже слитой.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0045",
+      "title": "«Вернуть» удалённый магазин снова показывает его на сайте, даже если владельца за это время заблокировали или он удалил аккаунт",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        203
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 212,
+          "note": "trash_restore: is_active = coalesce((_t.data ->> 'is_active')::boolean, true) — снимок на момент удаления"
+        },
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 94,
+          "note": "staff_delete_shop запоминает is_active, но не blocked_off"
+        },
+        {
+          "path": "supabase/migrations/20261126200000_cc_shop_blocked_account.sql",
+          "line": 38,
+          "note": "блокировка выключает только магазин, который сейчас показан (and s.is_active), — удалённый уже выключен, blocked_off не ставится"
+        },
+        {
+          "path": "supabase/migrations/20261126180000_cc_account_deletion.sql",
+          "line": 106,
+          "note": "удаление аккаунта выключает магазин так же — только показанный"
+        },
+        {
+          "path": "docs/account-deletion.md",
+          "line": 45,
+          "note": "обещание: магазин удалённого аккаунта без аккаунта и выключен"
+        }
+      ],
+      "problem": "#178 обещает: магазин заблокированного аккаунта снят с витрины и заявок не принимает (HA-0006). #177 обещает: магазин удалённого аккаунта выключен (и /delete-account: «магазин аккаунта снимается с витрины»). #203 при «Вернуть» ставит «Показан» из снимка на момент удаления и не смотрит, что с владельцем сейчас. Пока магазин лежит в «Корзине», он уже выключен, поэтому блокировка и удаление аккаунта его не трогают и отметку blocked_off не ставят — после возврата командой магазин снова на витрине. Обратный случай: магазин заблокированного владельца удалили, владельца разблокировали, команда вернула — магазин остаётся скрытым, хотя и аккаунт, и магазин в порядке.",
+      "evidence": "psql на tourricon_audit в begin … rollback: магазин с товаром → staff_delete_shop (модератор) → владельца блокируют (status = 'blocked'): is_active f, blocked_off f → trash_restore модератором → is_active t при status blocked; гость получает магазин из get_shop_seller('ashop') и вещь из search_shop_items; турист отправляет submit_shop_request — заявка создана. То же с delete_own_account() владельца вместо блокировки: после возврата is_active t, user_id пуст, заявка принимается. Обратный случай: блокировка → удаление → разблокировка → возврат: is_active f, blocked_off f, status active.",
+      "impact": "Туристы видят магазин заблокированного или удалённого аккаунта и оставляют заявки, на которые никто не ответит — ровно то, что закрывали HA-0004 и HA-0006. Во втором случае магазин, который команда вернула, молча остаётся скрытым.",
+      "recommendation": "В trash_restore для 'shop' считать «Показан» заново: false, если user_id пуст или is_active_user(user_id) ложно (и тогда ставить blocked_off = true для заблокированного), иначе — снимок; либо отказывать с понятной ошибкой. В staff_delete_shop сохранять и blocked_off. Случаи «заблокировали / удалил аккаунт, пока магазин в корзине» — в cc_shop_delete_test.sql; строку о возврате — в docs/account-deletion.md.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0046",
+      "title": "Человек заблокировал бота — администраторы получают «🚨 Tourricon: сбой», а пульт краснеет на час",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "supabase/functions/telegram-notify/index.ts",
+          "line": 213,
+          "note": "403 / chat not found — сообщение помечается окончательным отказом: p_final: blocked"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 296,
+          "note": "queue_failed срабатывает на любую failed-строку за час, без разбора причины"
+        },
+        {
+          "path": "supabase/migrations/20261130140000_cc_admin_health.sql",
+          "line": 99,
+          "note": "failed_1h считает те же строки"
+        },
+        {
+          "path": "src/lib/health.ts",
+          "line": 190,
+          "note": "failed_1h > 0 — карточка очереди красная"
+        }
+      ],
+      "problem": "telegram-notify давно (docs/telegram.md: «403 — чат помечается заблокированным, сообщение failed») переводит в failed сообщение человеку, который заблокировал бота или удалил чат. Это обычное событие, а не сбой. #224 сделал «отказ за последний час» правилом queue_failed для всех семи очередей, #225 — красной карточкой. Ни один не отличает такой отказ от настоящего.",
+      "evidence": "Воспроизведено в tourricon_audit (begin … rollback): админ с Telegram и notify_ops; строка telegram_notifications в 'sending' помечена telegram_notifications_mark(id, false, '403 Forbidden: bot was blocked by the user', null, true) → status failed, failed_at выставлен; ops_check() вернул {\"sent\": 1, \"items\": [{\"rule\": \"queue_failed:telegram_notifications\", \"status\": \"alert\", \"failed\": 1, \"last_error\": \"403 Forbidden: bot was blocked by the user\"}]} и поставил ops_alert админу. Строка index.ts:213 `p_final: blocked,`; ops_alerts.sql:296 `public._ops_item('queue_failed:' || _q, _failed > 0, _value)`. cc_ops_alerts_test.sql этот случай не проверяет.",
+      "impact": "Каждый человек, заблокировавший бота, пока ему шло сообщение (заявка, друзья, магазин, переписка), даёт всем администраторам «❌ Telegram: …: отказов за час — 1», через час «✅ …», и красную карточку на пульте. При живой аудитории это ежедневный шум: настоящие сбои теряются, админы выключают «Сбои сайта в Telegram».",
+      "recommendation": "Не считать отказом окончательные ответы Telegram «бот заблокирован / чат не найден / deactivated»: отдельный статус (например 'skipped') или признак в *_mark, и фильтр в ops_check и admin_health. Либо порог (например, ≥3 отказа за час или доля). Добавить в cc_ops_alerts_test.sql проверку: отказ с p_final из-за блокировки не даёт queue_failed.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0047",
+      "title": "Заблокированный организатор получает напоминания о заявках с телефоном и почтой туриста, а кнопки в них отвечают «Аккаунт заблокирован»",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        217
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 269,
+          "note": "booking_nudges: отбор заявок — статус, дата, демо; активность организатора не проверяется"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 210,
+          "note": "_booking_remind кладёт в данные tourist_phone и tourist_email"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 229,
+          "note": "условие Telegram — только каналы, без is_active_user"
+        }
+      ],
+      "problem": "Правило проекта (docs/dual-mode.md: «Заблокированный ничего не может»; «Контакты туристов для заблокированного организатора… Теперь не видит»; _create_booking не принимает заявки к заблокированному организатору) #217 не соблюдает: заявка, созданная до блокировки, через 12 и 36 часов отправляет организатору письмо и сообщение с именем, телефоном, почтой и комментарием туриста и кнопками «Подтвердить»/«Отклонить». telegram_change_booking_status отвечает такому аккаунту account_blocked.",
+      "evidence": "Воспроизведено в tourricon_audit (begin … rollback): организатор e0000000-…-0002 переведён в status = 'blocked', у него Telegram с notify_bookings; заявка на его тур создана 13 часов назад на дату через 5 дней; booking_nudges() вернул {\"reminder12\": 1}; в telegram_notifications и booking_emails появились строки booking_reminder (pending). В отборе (строки 266–274) только `b.status = 'new'`, дата и is_demo.",
+      "impact": "Контакты туриста продолжают уходить аккаунту, который команда заблокировала (возможно, за мошенничество); заблокированный получает напоминания, на которые не может ответить. Турист ждёт, а заявка ещё и попадает в «Без ответа».",
+      "recommendation": "В booking_nudges() добавить `and public.is_active_user(o.user_id)` (и, для надёжности, проверку в _booking_remind). Заявки заблокированного организатора лучше показывать админу отдельно. Тест в cc_booking_nudges_test.sql: заблокированный организатор ничего не получает.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0048",
+      "title": "Node в workflow разный: «SQL tests» на Node 20 (ниже требования генератора типов), Deploy на незакреплённом Node раннера",
+      "category": "dependencies",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        202,
+        210,
+        223
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/checks.yml",
+          "line": 66,
+          "note": "node-version: 20 в «SQL tests», где идёт scripts/gen-types.sh --check"
+        },
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 31,
+          "note": "Node раннера, без setup-node; wrangler 4.160 требует >=22.12.0"
+        },
+        {
+          "path": "scripts/gen-types.sh",
+          "line": 12,
+          "note": "«Needs … node >= 20»"
+        },
+        {
+          "path": "docs/deploy.md",
+          "line": 16,
+          "note": "«Нужны bun и Node.js 20+» — ручной `npx wrangler deploy` на 20 не запустится"
+        }
+      ],
+      "problem": "#223 убрал setup-node 20 из Deploy, потому что wrangler требует Node 22.12+. Тот же пин Node 20 (#202) остался в «SQL tests», где запускается @supabase/postgres-meta 1.1.0 с engines node >=22.12.0; e2e и ночной WebKit — на 22; сборка в «Checks» и весь Deploy — на Node раннера, который не закреплён. Node 20 закончил поддержку в апреле 2026, GitHub уже пишет «Node.js 20 is deprecated». Документы и скрипты обещают «Node 20+».",
+      "evidence": "node_modules/wrangler/package.json engines {node: '>=22.12.0'}; scripts/gen-types/node_modules/@supabase/postgres-meta/package.json engines {node: '>=22.12.0'}; checks.yml:64-66 `uses: actions/setup-node@v4 … node-version: 20`; deploy.yml:31-32 — комментарий #223 про Node раннера. Сегодня всё зелёное: генератор на 20 пока работает, Deploy успешен.",
+      "impact": "Сейчас ничего не сломано. Dependabot (#209) обновляет и wrangler (группа minor-and-patch корня), и генератор типов: версия, которая всерьёз опирается на новый Node, уронит «SQL tests» по причине, не связанной с PR, или Deploy после слияния — «Checks» wrangler не запускает и такую поломку не увидит.",
+      "recommendation": "Одна версия Node (22, как в e2e) явно во всех заданиях, включая «Lint, types, build» и Deploy; убрать node-version: 20 из «SQL tests»; в docs/deploy.md и gen-types.sh написать 22.12+. Чтобы не повторилось: версию хранить в одном месте (.nvmrc / node-version-file у setup-node) и читать её во всех workflow.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0049",
+      "title": "«Run workflow» у Deploy выкладывает на tourricon.com любую выбранную ветку, а документ обещает «текущий main»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "likely",
+      "pattern": "single_pr",
+      "prs": [
+        211
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 12,
+          "note": "workflow_dispatch без проверки ветки; concurrency group deploy-${{ github.ref }} — у другой ветки своя очередь"
+        },
+        {
+          "path": "docs/deploy.md",
+          "line": 50,
+          "note": "«Run workflow (выкладывает текущий main)»"
+        }
+      ],
+      "problem": "#210 и #211 сделали «Actions → Deploy → Run workflow» штатным способом повторить деплой, а #211 записал, что так выкладывается текущий main. Но workflow_dispatch выкладывает ту ветку, что выбрана в меню, и в deploy.yml нет условия на github.ref. «Nightly WebKit» (#222) как раз учит запускать workflow на своей ветке. Очередь concurrency разделена по ref, так что деплой ветки может идти одновременно с деплоем main.",
+      "evidence": "Прочитано: deploy.yml:9-16 (`on: push: branches: [main]` и `workflow_dispatch:` без inputs; `group: deploy-${{ github.ref }}`); ни в одном шаге нет `if: github.ref == 'refs/heads/main'`. Не запускалось.",
+      "impact": "Ошибка в меню выкладывает на сайт неслитый и непроверенный код (smoke его примет — версия совпадёт с коммитом ветки) до следующего push в main.",
+      "recommendation": "В задание deploy добавить `if: github.ref == 'refs/heads/main'` (и группу concurrency без ref), либо явно отказывать с понятным текстом при запуске не с main.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0050",
+      "title": "Заблокированный аккаунт видит последнее сообщение команды и получает его в Telegram, хотя переписку ему не открывают",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        196,
+        199
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261128160000_cc_team_chat.sql",
+          "line": 190,
+          "note": "my_team_unread() — language sql, только «where auth.uid() is not null», без assert_active_user"
+        },
+        {
+          "path": "supabase/migrations/20261128160000_cc_team_chat.sql",
+          "line": 109,
+          "note": "_team_message_notify: смотрит только на Telegram-аккаунт, не на is_active_user получателя"
+        },
+        {
+          "path": "docs/chat-safety.md",
+          "line": 9,
+          "note": "#196: «Заблокированный командой аккаунт не пишет и не читает ни переписку, ни списки с непрочитанным»"
+        },
+        {
+          "path": "src/components/social/MessagesPage.tsx",
+          "line": 184,
+          "note": "золотая строка «Команда Tourricon» показывает last.body из my_team_unread"
+        },
+        {
+          "path": "src/lib/teamChat.ts",
+          "line": 143,
+          "note": "teamChatErrorMessage не знает account_blocked — при открытии переписки общая ошибка"
+        }
+      ],
+      "problem": "#196 закрыл HA-0032: my_friend_chats, my_friend_unread, my_chat_unread получили assert_active_user, а в docs/chat-safety.md записано, что заблокированный аккаунт не читает ни переписку, ни списки с непрочитанным. #199 (ветка уже содержала #196) добавил переписку с командой: my_team_chat, send_team_message и team_chat_read проверяют активный аккаунт, а новая функция для строки в «Сообщениях» и счётчиков my_team_unread — нет. Кроме того, _team_message_notify ставит весточку в Telegram любому аккаунту с ботом, тогда как _friend_chat_notify и _booking_chat_notify пропускают неактивных (is_active_user(_to)). Та же ошибка, что HA-0032, повторена в новой функции через несколько часов после исправления.",
+      "evidence": "psql, внутри begin … rollback: администратор вызывает staff_send_team_message(…02, 'Здравствуйте, по вашему аккаунту: …'); профиль …02 переводится в status = 'blocked'; от имени …02: my_team_unread() → {\"last\": {\"body\": \"Здравствуйте, по вашему аккаунту: …\", \"mine\": false}, \"unread\": 1, …}; my_team_chat() → account_blocked; my_friend_chats() → account_blocked. Второй прогон с telegram_accounts у …02 (bot_can_message = true): после staff_send_team_message в telegram_chat_notifications строка team_message, status pending, data.text — весь текст. В cc_team_chat_test.sql проверки для заблокированного аккаунта нет.",
+      "impact": "Заблокированный человек с живым токеном видит до 120 знаков последнего сообщения команды (и число непрочитанных) в золотой строке, получает полный текст до 300 знаков в Telegram с кнопкой «Ответить», а по кнопке — непонятную ошибку вместо переписки. Вред небольшой (это его собственная переписка), но обещание #196 в документе нарушено, и правило уже второй раз теряется в новых функциях.",
+      "recommendation": "Новая миграция: my_team_unread() через public.assert_active_user() (сайт при ошибке и так показывает пусто); в _team_message_notify — выход, если not public.is_active_user(_m.user_id), как у друзей и заявок, — либо явно решить, что команда пишет заблокированному в Telegram, и тогда сказать это в docs/team-chat.md и не вести кнопку на закрытую страницу. В teamChatErrorMessage — понятный текст для account_blocked. Чтобы не повторялось: SQL-тест, который перебирает все функции public.my_*, доступные authenticated, и проверяет, что заблокированному они отвечают account_blocked (или числятся в явном списке исключений); строка в AGENTS.md: каждая новая функция «для меня» начинается с assert_active_user().",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0051",
+      "title": "Отзыв на удалённый и даже стёртый магазин база принимает: запрет есть только в кнопке",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        203
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 385,
+          "note": "can_review = … and s.deleted_at is null — только флаг для страницы"
+        },
+        {
+          "path": "supabase/migrations/20261120140000_cc_shop_reviews.sql",
+          "line": 330,
+          "note": "submit_shop_review читает магазин, но deleted_at и purged_at не проверяет"
+        },
+        {
+          "path": "docs/shop.md",
+          "line": 161,
+          "note": "обещание: «отзыв на такой магазин оставить нельзя»"
+        }
+      ],
+      "problem": "#203 пишет, что на удалённый магазин отзыв не оставить, но запрет сделан только в JSON заявки (can_review), а функция submit_shop_review, которую вызывает страница, не изменена. Стирание магазина удаляет отзывы, но после него турист с выданной заявкой (60 дней) может оставить отзыв снова — он ляжет на строку, от которой «осталось одно название», и поменяет её рейтинг.",
+      "evidence": "psql в begin … rollback: заявка done двухдневной давности → staff_delete_shop → shop_request_json(...)->'can_review' = false, но submit_shop_review от туриста возвращает id. Затем _trash_purge магазина (остаётся строка с purged_at, user_id пуст) → submit_shop_review снова принят: в shop_reviews 1 отзыв status published, rating_avg 1.0, rating_count 1.",
+      "impact": "Небольшое: магазин скрыт, отзыв никто из посетителей не видит. Но обещание документа не выполнено, у стёртого магазина снова появляются отзывы, а пока магазин в корзине, его владельцу может уйти «Новый отзыв о магазине» (уведомление идёт по user_id, который ещё не очищен; не проверял на живом боте).",
+      "recommendation": "В submit_shop_review (и update_shop_review) отказывать, если у магазина deleted_at не пуст, с тем же кодом, что у прочих отказов отзыва; случай в cc_shop_delete_test.sql. Правило: запрет, который показывает страница через can_*, повторяется в функции, которая пишет.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0052",
+      "title": "Сводки администратору о заявках без ответа 48 ч нет: #217 оставил её R3, а R3 журнал не читает",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        217,
+        224
+      ],
+      "files": [
+        {
+          "path": "docs/booking-emails.md",
+          "line": 51,
+          "note": "«Сводки в Telegram для администратора нет: её добавит R3 … прочитав booking_nudge_log (rule = 'unanswered48')»"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 281,
+          "note": "unanswered48 только пишется в журнал и считается"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 249,
+          "note": "ops_check(): правил о заявках нет"
+        }
+      ],
+      "problem": "#217 пишет правило unanswered48 в booking_nudge_log и в документации откладывает уведомление администратора до R3. #224 (R3) вышел без этого правила; документация по-прежнему говорит «добавит R3», хотя R3 уже в main.",
+      "evidence": "grep по репозиторию: booking_nudge_log и unanswered48 встречаются только в миграции #217, её тестах, e2e и docs; в 20261130120000_cc_ops_alerts.sql, chat.ts и admin_health их нет. Счётчик «Без ответа > 48 ч» на «Обзоре» считает по bookings.created_at, а не по журналу.",
+      "impact": "Админ узнаёт о туристах, ждущих ответа двое суток, только если сам откроет «Обзор»; владелец по документации считает, что R3 это закрыл. Записи unanswered48 никто не читает.",
+      "recommendation": "Либо добавить в ops_check правило (например, «заявки без ответа 48 ч: N» раз в сутки по booking_nudge_log), либо исправить docs/booking-emails.md и убрать неиспользуемую запись unanswered48.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0053",
+      "title": "Пульт ждёт «сработавшее errors_new», но ops_check никогда не отмечает его active — ветка мёртвая, в таблице оповещений оно «не срабатывает»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 370,
+          "note": "errors_new пишет в ops_alert_state только last_sent_at и last_value; active остаётся false"
+        },
+        {
+          "path": "src/lib/health.ts",
+          "line": 234,
+          "note": "active.has(\"errors_new\") никогда не true"
+        },
+        {
+          "path": "docs/health.md",
+          "line": 41,
+          "note": "«(или сработал errors_new) — жёлтая»"
+        }
+      ],
+      "problem": "#225 читает строки ops_alert_state и считает правило сработавшим по active = true. #224 ведёт errors_new в обход _ops_rule: строка вставляется без active. Два правила о «новой ошибке» расходятся: пульт желтеет только по своему is_new (не было в окне 8 дней — 24 часа), а не по оповещению.",
+      "evidence": "В tourricon_audit: вставлена ошибка с новым fingerprint, ops_check() вернул item errors_new со status 'alert'; ops_alert_state: rule = errors_new, active = f, announced = f; admin_health()->'alerts' отдал ту же строку с active: false.",
+      "impact": "Сразу после сообщения «🆕 Новые ошибки» в Telegram пульт в блоке «Оповещения» показывает правило несработавшим; жёлтая карточка держится только своим расчётом. Документация обещает иное. Вреда сейчас мало.",
+      "recommendation": "Выставлять active/since для errors_new (и снимать, когда новых нет) или убрать errors_new из activeRules и поправить docs/health.md. Тест в cc_admin_health_test.sql или e2e: после ops_check с новой ошибкой карточка «Ошибки» жёлтая по правилу.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "HA-0054",
+      "title": "В docs/deploy.md «Расписание» нет заданий booking-nudges, ops-check и app-errors-purge",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        217,
+        224,
+        220
+      ],
+      "files": [
+        {
+          "path": "docs/deploy.md",
+          "line": 76,
+          "note": "таблица заданий pg_cron: семь строк, последних трёх заданий нет"
+        },
+        {
+          "path": "docs/health.md",
+          "line": 53,
+          "note": "«Расписание всех воркеров — docs/deploy.md, «Расписание»»"
+        }
+      ],
+      "problem": "#212 завёл в deploy.md таблицу всех заданий pg_cron как место, где владелец проверяет расписание. Следующие PR добавили задания (booking-nudges в #217, ops-check в #224, app-errors-purge в #220) и описали их только в своих документах.",
+      "evidence": "grep cron.schedule в миграциях: 20261129220000_cc_booking_nudges.sql, 20261130120000_cc_ops_alerts.sql, 20261129210000_cc_app_errors.sql; в docs/deploy.md строки 76–84 этих имён нет.",
+      "impact": "Сверяя задания на рабочей базе по deploy.md, владелец не узнает, что пропало, например, ops-check — тогда оповещения молча не приходят, а пульт показывает только те задания, что есть.",
+      "recommendation": "Дописать три строки. Чтобы не повторялось: строка в AGENTS.md «новое cron.schedule — строка в docs/deploy.md «Расписание»» или проверка в «Checks», сравнивающая имена из cron.schedule в миграциях с таблицей; на пульте — список ожидаемых заданий и отметка «нет задания».",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01"
+    }
+  ],
+  "resolved": [
+    {
+      "id": "HA-0033",
+      "title": "Перезагрузка вкладки после выкладки срабатывает на любую ошибку загрузки и может потерять несохранённое",
+      "category": "regression",
+      "severity": "low",
+      "confidence": "likely",
+      "pattern": "cross_pr",
+      "prs": [
+        189,
+        185,
+        190
+      ],
+      "files": [
+        {
+          "path": "src/lib/staleBuild.ts",
+          "line": 43,
+          "note": "vite:preloadError → перезагрузка без проверки ошибки и состояния страницы"
+        },
+        {
+          "path": "src/components/tours/TourEditor.tsx",
+          "line": 330,
+          "note": "сохранение при уходе — обычный fetch без keepalive"
+        }
+      ],
+      "problem": "#189 перезагружает вкладку на любое vite:preloadError, а Vite шлёт его и на неудачную фоновую предзагрузку, и на обрыв сети. Перезагрузка не ждёт сохранения тура (#185) и теряет черновик сообщения (#190, черновики не хранятся).",
+      "evidence": "Прочитано до конца, в браузере не запускалось: в собранном preload-helper событие шлётся на любой отклонённый import; обработчик в staleBuild.ts не смотрит ни на ошибку (isStaleBuildError), ни на несохранённые поля. Петли нет: защита 30 с работает.",
+      "impact": "На мобильной сети или после выкладки человек теряет набранное сообщение или последние секунды правки тура; вместо экрана ошибки — страница браузера или Telegram «нет сети».",
+      "recommendation": "Перезагружать только при ошибке, которую узнаёт isStaleBuildError; при несохранённом вводе — сначала сохранить (keepalive / beforeunload) или отложить.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "Исправлено в #200 (коммит 31d9424 «Анкета продавца, старая вкладка, …»): src/lib/staleBuild.ts строки 70–75 — «if (!isStaleBuildError(error)) return; if (window.navigator.onLine === false) return; if (hasUnsavedInput()) return; if (reloadForNewBuild()) event.preventDefault();». hasUnsavedInput (строки 50–59) смотрит непустые textarea и поле с курсором. Проверяет e2e/stale-build.spec.ts (перезагрузка только на пропавший модуль, не офлайн, не при набранном сообщении). Оговорка: сохранение тура при уходе по-прежнему обычный fetch без keepalive (TourEditor.tsx, строки 328–337), но перезагрузки по vite:preloadError при набранном тексте больше нет; см. notes про PageError."
+    },
+    {
+      "id": "HA-0009",
+      "title": "types.ts не обновляли с начала магазина: магазин, выключатели и выезды работают с базой без проверки типов",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        160,
+        162,
+        163,
+        165,
+        167,
+        174
+      ],
+      "files": [
+        {
+          "path": "src/integrations/supabase/types.ts",
+          "note": "ни одного упоминания shop, site_flags, departure"
+        },
+        {
+          "path": "src/lib/tours.ts",
+          "line": 24,
+          "note": "untypedSupabase — обходной клиент без типов"
+        },
+        {
+          "path": "src/lib/shop.ts",
+          "line": 169,
+          "note": "все вызовы магазина идут через него"
+        }
+      ],
+      "problem": "По AGENTS.md types.ts создаётся из базы. Шесть PR добавили 13 таблиц и около 80 функций и ни разу его не пересоздали: результаты описаны руками рядом с вызовом, и ничто не связывает описание с функцией.",
+      "evidence": "grep по types.ts: shop — 0, site_flags — 0, departure — 0; последнее изменение файла — до #160. tsc проходит, потому что клиент без типов, а не потому что формы совпадают. Вручную сверены все 42 вызова магазина: сегодня совпадают.",
+      "impact": "Сегодня ничего не сломано. Но это ровно тот механизм, которым «один PR изменил результат функции, а другой читает старые поля» проходит незамеченным: сборка не упадёт, упадёт страница у человека.",
+      "recommendation": "Пересоздать types.ts из базы со всеми миграциями и перевести новые вызовы на типизированный клиент. Проверка перед слиянием: types.ts соответствует схеме.",
+      "status": "fixed",
+      "first_seen": "2026-11-26",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#202: types.ts создаётся scripts/gen-types.sh из миграций, «Checks» сверяет (checks.yml:79-84 «Types match the migrations»), rpc() типизирован (src/lib/rpc.ts:33 `export async function rpc<T>(...[fn, args]: RpcCall)`). На main gen-types --check совпадает, tsc чист; все PR после #202 добавляли вызовы только через rpc() или типизированный клиент. Остаток — около 55 старых вызовов untypedSupabase.rpc, их docs/deploy.md («Типы базы») называет «пока не типизированы»."
+    },
+    {
+      "id": "HA-0037",
+      "title": "SQL-тесты перенакатывают свои миграции и сужают списки видов сообщений, а защита от этого ограничения не видит",
+      "category": "testing",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        187,
+        188,
+        193,
+        194
+      ],
+      "files": [
+        {
+          "path": "supabase/tests/cc_shop_applications_open_test.sql",
+          "line": 12,
+          "note": "\\ir своей миграции — она возвращает старый telegram_shop_notifications_kind_check без вида #188"
+        },
+        {
+          "path": "scripts/sql-tests-guard.mjs",
+          "line": 31,
+          "note": "следит за функциями, представлениями, политиками и триггерами, не за ограничениями"
+        }
+      ],
+      "problem": "Тест применяет свою миграцию заново, а миграция пересоздаёт ограничение «какие виды сообщений бывают» без видов, добавленных позже. Защита из #179 (класс HA-0007) смотрит только функции, представления, политики и триггеры.",
+      "evidence": "Воспроизведено: применение 20261127130000 в транзакции на схеме main убирает shop_item_purge_soon из ограничения. Так же: cc_shop_reviews_test (20261120140000 убирает shop_application_new и shop_item_purge_soon) и cc_chat_filter_test (20261128100000 сужен миграцией #194 legal_notice).",
+      "impact": "Эти тесты проверяют схему, которой нет на рабочей базе; фраза «повторный запуск ничего не меняет» неверна — повтор миграции на рабочей базе уберёт вид сообщения или упадёт.",
+      "recommendation": "Добавить в sql-tests-guard имена ограничений (add constraint) или убрать \\ir из этих трёх тестов.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#200 (коммит 31d9424): scripts/sql-tests-guard.mjs:49-52 — образец `alter table … add constraint` («constraint telegram_shop_notifications: telegram_shop_notifications_kind_check»); три теста больше не применяют сужающие миграции (cc_shop_applications_open_test.sql:14 применяет 20261128200000, cc_shop_reviews_test и cc_chat_filter_test — без \\ir). Пробный тест с \\ir 20261127130000 и 20261128100000 сторож ловит."
+    },
+    {
+      "id": "HA-0025",
+      "title": "Одна отметка «автоматическая пауза» на две причины: любое решение по жалобе снимает паузу фильтра, а три жалобы стирают ручной запрет модератора",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        192,
+        193
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261128000000_cc_chat_reports.sql",
+          "line": 244,
+          "note": "три жалобы: on conflict … set muted_until = 'infinity', auto = true — поверх ручного запрета"
+        },
+        {
+          "path": "supabase/migrations/20261128100000_cc_chat_filter.sql",
+          "line": 307,
+          "note": "фильтр ставит ту же паузу auto = true"
+        },
+        {
+          "path": "supabase/migrations/20261128100000_cc_chat_filter.sql",
+          "line": 520,
+          "note": "if _action in ('dismiss', 'warn') — снимает любую паузу с auto"
+        }
+      ],
+      "problem": "#192 ставит автоматическую паузу после трёх жалоб, #193 — после трёх попыток с запрещёнными словами. Обе пишут одну строку chat_restrictions с auto = true, а общее решение _chat_decide снимает её при любом «отклонить» или «предупредить», не глядя, откуда пауза. Жалоба же не смотрит, был ли у человека ручной запрет.",
+      "evidence": "Воспроизведено на локальной базе. 1) Человек трижды пишет запрещённое слово — пауза auto, открыт сигнал banned; модератор отклоняет постороннюю жалобу на него — пауза снята, сигнал по-прежнему new, счётчики фильтра обнулены, писать снова можно. 2) Модератор запрещает писать 30 дней; три новые жалобы превращают запрет в auto до решения; их отклонение снимает запрет совсем.",
+      "impact": "Человек, остановленный фильтром за попытки продать наркотики или интим-услуги, снова пишет после решения по любой другой жалобе. Тот, кому модератор запретил писать, снимает запрет руками трёх знакомых, подавших пустые жалобы.",
+      "recommendation": "Хранить источник автоматической паузы (жалобы или фильтр) и снимать её только решением по своему источнику; жалобы не должны ослаблять ручной запрет с более поздним сроком. SQL-тест на каждое сочетание.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#196, миграция 20261128140000_cc_chat_moderation_fixes.sql: отдельные отметки auto_reports / auto_filter / manual_until и _chat_restriction_sync; _chat_decide снимает только свою причину («auto_reports = c.auto_reports and _source <> 'reports', auto_filter = c.auto_filter and _source <> 'signals'»), счётчики фильтра обнуляет только решение по сигналу, жалобы не трогают manual_until. Позже report_chat, _chat_screen, _chat_decide никто не переопределял. supabase/tests/cc_chat_moderation_fixes_test.sql на локальной базе со всеми миграциями: все PASS (разделы 1–4)."
+    },
+    {
+      "id": "HA-0026",
+      "title": "Сообщения в Telegram о переписке и жалобах уходят, только когда рассылку запустило что-то другое",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "likely",
+      "pattern": "recurring",
+      "prs": [
+        190,
+        191,
+        192,
+        193
+      ],
+      "files": [
+        {
+          "path": "src/lib/bookingChat.ts",
+          "line": 86,
+          "note": "onSuccess обновляет кэш, kickTelegramNotifications не вызывается"
+        },
+        {
+          "path": "src/lib/friendChat.ts",
+          "line": 97,
+          "note": "то же для сообщений друзьям"
+        },
+        {
+          "path": "src/lib/chatReports.ts",
+          "line": 63,
+          "note": "жалоба и решения модератора — то же"
+        },
+        {
+          "path": "docs/telegram.md",
+          "line": 87,
+          "note": "«Запуск без расписания»: telegram-notify дёргает сайт после действия"
+        }
+      ],
+      "problem": "Рассылка telegram-notify запускается без расписания: её дёргает сайт после действия (заявка, смена статуса, магазин, друзья). Четыре PR поставили в очередь новые виды — новое сообщение, сообщение друга, жалобу команде, предупреждение, паузу, сигнал фильтра — и ни один не запускает рассылку. Только #194 (уведомление о Политике) запускает.",
+      "evidence": "Прочитано: grep kickTelegram/telegram-notify по src находит LegalNoticeCard, admin, booking, departures, shop, shopCabinet, social, telegram, tours, но не bookingChat, friendChat, chatReports; триггеров с pg_net на очередь переписки в миграциях нет. e2e этого не видят: тесты переписки вызывают runNotify() сами. Есть ли на рабочем проекте внешний планировщик, по репозиторию не видно.",
+      "impact": "На тихом сайте «вам написали», «жалоба команде» и «вам запрещено писать» приходят через часы — до чужого действия, ночной корзины в 04:20 UTC или напоминания в 13:00 UTC. Правило «одно сообщение на пачку за 15 минут» теряет смысл, модераторы узнают о жалобах поздно.",
+      "recommendation": "Вызывать kickTelegramNotifications() после отправки сообщения, жалобы и решения модератора (ping уже ограничен разом в 10 секунд) или завести задание pg_cron для очереди переписки. Тест e2e, который не вызывает runNotify руками.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#196 добавил kickChatNotifications() (src/lib/telegram.ts) и вызывает его в bookingChat.ts, friendChat.ts, chatReports.ts (отправка, жалоба, решения); #199 — в teamChat.ts. #212 (20261129180000_cc_worker_schedule.sql) ставит pg_cron «telegram-notify-kick» каждую минуту: telegram_notify_kick() смотрит и в telegram_chat_notifications и вызывает функцию с x-cron-secret."
+    },
+    {
+      "id": "HA-0032",
+      "title": "Заблокированный аккаунт по-прежнему читает список переписок с последними сообщениями друзей",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        190,
+        191
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127230000_cc_friend_chat.sql",
+          "line": 145,
+          "note": "my_friend_chats() без assert_active_user()"
+        }
+      ],
+      "problem": "my_friend_chats(), my_friend_unread() и my_chat_unread() не проверяют, что аккаунт активен, хотя открытие переписки и отправка отказывают заблокированному.",
+      "evidence": "Воспроизведено: профиль заблокирован — my_friend_chats() возвращает последние сообщения друзей, friend_chat() отвечает account_blocked.",
+      "impact": "До 120 символов последнего сообщения каждого друга остаются видны заблокированному, пока жив его токен. docs/dual-mode.md: заблокированный ничего не может.",
+      "recommendation": "public.assert_active_user() в трёх функциях.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#196: my_friend_chats, my_friend_unread, my_chat_unread начинаются с «_uid uuid := public.assert_active_user();» (20261128140000_cc_chat_moderation_fixes.sql), позже не переопределялись; тест 7) PASS, в psql my_friend_chats() заблокированному → account_blocked. Та же ошибка повторена в новой my_team_unread (#199) — отдельная находка team-chat-blocked-account-reads."
+    },
+    {
+      "id": "HA-0034",
+      "title": "Переписка по заявке не учитывает блокировку, хотя документация обещает, что блокировка прячет переписку от обоих",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        190,
+        192
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127200000_cc_booking_chat.sql",
+          "line": 45,
+          "note": "_booking_chat_role без проверки блокировки"
+        },
+        {
+          "path": "docs/chat-safety.md",
+          "line": 9,
+          "note": "«Блокировка прячет переписку от обоих»"
+        }
+      ],
+      "problem": "Турист заблокировал организатора, а тот по-прежнему пишет в переписку по заявке, и туристу уходит сообщение в Telegram. Возможно, так задумано (у заявки должен быть канал), но документ обещает другое.",
+      "evidence": "Воспроизведено: турист блокирует организатора; send_booking_message организатора проходит, турист видит сообщение в booking_chat, в очереди Telegram — одно сообщение туристу.",
+      "impact": "Организатор, которого турист заблокировал, продолжает писать ему и присылать уведомления.",
+      "recommendation": "Решить: либо блокировка делает переписку по заявке «только чтение без уведомлений», либо docs/chat-safety.md говорит, что блокировка касается только переписки друзей.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#196: _booking_chat_blocked(); booking_chat отдаёт blocked и open = false, send_booking_message отказывает chat_user_blocked до вставки и до Telegram; docs/chat-safety.md строка 9 описывает «только чтение». Тест 5) PASS."
+    },
+    {
+      "id": "HA-0035",
+      "title": "«Заблокировать аккаунт» по жалобе с заметкой длиннее 500 знаков падает, хотя форма разрешает 1000",
+      "category": "api",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        192,
+        193
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261128100000_cc_chat_filter.sql",
+          "line": 539,
+          "note": "заметка уходит в admin_set_user_status, где предел 500"
+        },
+        {
+          "path": "src/components/admin/ChatReports.tsx",
+          "line": 197,
+          "note": "maxLength={1000}"
+        }
+      ],
+      "problem": "Решение «заблокировать» передаёт заметку модератора причиной блокировки, а admin_set_user_status принимает до 500 знаков; форма и _chat_decide — до 1000.",
+      "evidence": "Воспроизведено: блокировка с заметкой 600 знаков → admin_reason_too_long, решение откатывается целиком.",
+      "impact": "Модератор видит непонятную ошибку и не может закрыть жалобу блокировкой, пока не сократит текст.",
+      "recommendation": "Ограничить заметку 500 знаками для блокировки или передавать в причину укороченный текст.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "#196: _chat_decide передаёт «left(coalesce(_note, 'Переписка: ' || _reason), 500)» в admin_set_user_status, заметка целиком остаётся в жалобе/сигнале. Тест 6) «a note of 600 characters: the account is blocked» PASS."
+    },
+    {
+      "id": "HA-0027",
+      "title": "Корзина стирает тур вместе с поездками друзей и листом ожидания: люди ждут, но заявки у них ещё нет",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        188,
+        177,
+        180
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 80,
+          "note": "от стирания тур защищает только заявка: exists (select 1 from public.bookings …)"
+        },
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 357,
+          "note": "delete from public.tours — группы, участники, лист ожидания уходят каскадом"
+        }
+      ],
+      "problem": "#177 записал правило «никто не остаётся ждать». #188 стирает удалённый тур через 14 дней, если на него нет заявок, — но собирающаяся поездка с друзьями (без заявки) и лист ожидания выезда удаляются каскадом, и никто из этих людей об этом не узнаёт: предупреждение получает только организатор.",
+      "evidence": "Воспроизведено: групповой тур с выездом → поездка с друзьями на 3 места, друг вступил по ссылке → организатор удалил тур; через 14 дней trash_daily() → purged 1, поездок 0, участников 0, сообщений 0, get_group_trip по коду — not_found. В лист ожидания можно встать без заявок.",
+      "impact": "Поездка, которую человек собирал с друзьями, исчезает молча через две недели после того, как организатор удалил тур.",
+      "recommendation": "Решить и записать: либо собирающиеся поездки и лист ожидания тоже держат тур (как заявки), либо закрывать их с сообщением людям при удалении или стирании. Случай в cc_trash_test.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198, 20261128180000_cc_trash_fixes.sql: в триггере _tours_trash «for _g in select * from public.group_trips g where g.tour_id = new.id and g.status = 'gathering' … perform public._trash_close_trip(_g)» — поездка закрывается, людям «Поездка отменена»; лист ожидания решено отпускать вместе с туром (записано в docs/trash.md). Проверено psql: собирающаяся поездка → soft_delete_tour → status cancelled."
+    },
+    {
+      "id": "HA-0028",
+      "title": "Открытые заявки на удалённый тур: организатор их не видит, не может вернуть тур, удалённый командой, и не может удалить аккаунт",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        177,
+        188
+      ],
+      "files": [
+        {
+          "path": "src/lib/booking.ts",
+          "line": 346,
+          "note": "заявки организатора читаются через tours!inner — удалённый тур их прячет"
+        },
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 304,
+          "note": "trash_restore: тур, удалённый командой, организатор вернуть не может"
+        }
+      ],
+      "problem": "Удаление тура (organizer и admin) не проверяет открытые заявки. Политика «tours own read» скрывает удалённые туры, поэтому заявки на них пропадают из кабинета. Тур, удалённый командой, организатор из корзины вернуть не может, а delete_own_account (#177) считает эти заявки открытыми и не даёт удалить аккаунт — с текстом про заявки, которых он не видит.",
+      "evidence": "Воспроизведено: тур с заявкой new; до удаления организатор видит 1 заявку, после admin_delete_tour — 0 через выборку с туром, хотя в bookings заявка new есть; my_trash показывает тур kept, by_owner false; trash_restore → trash_not_yours; delete_own_account → organizer_open_bookings.",
+      "impact": "Турист ждёт ответа, которого никто не даст: организатор свою заявку не видит. Организатор заперт: ни ответить, ни вернуть тур, ни удалить аккаунт.",
+      "recommendation": "Не давать удалить тур с новыми или подтверждёнными заявками (то же правило, что в #177), или показывать заявки удалённых туров в кабинете; в «Удалённых» говорить, что у тура есть открытые заявки.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198: «raise exception 'tour_open_bookings: На тур есть открытые заявки…'» в триггере _tours_trash — одна проверка на soft_delete_tour и admin_delete_tour; для старых туров open_bookings в списке «Удалённых». Проверено psql: заявка new → и организатор, и админ получают tour_open_bookings."
+    },
+    {
+      "id": "HA-0029",
+      "title": "Документ из анкеты «Стать продавцом» остаётся в хранилище навсегда после удаления аккаунта",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        177,
+        187
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261120100000_cc_shop_sellers.sql",
+          "line": 35,
+          "note": "анкета удаляется каскадом с аккаунтом, файл — нет"
+        },
+        {
+          "path": "src/components/account/pages/ProfilePage.tsx",
+          "line": 205,
+          "note": "перед удалением аккаунта стираются только фото профиля"
+        }
+      ],
+      "problem": "#187 снова открыл анкету с фото документа (свидетельство, патент). При удалении аккаунта строка анкеты уходит каскадом, а файл в приватном shop-documents остаётся: на него больше ничто не указывает, команда его не видит, никакое задание его не убирает. Правило удаления #177 писалось, пока анкета была закрыта, и об этих файлах не говорит.",
+      "evidence": "Воспроизведено: загрузка документа, анкета, delete_own_account() → аккаунтов 0, анкет 0, файлов 1. В docs/account-deletion.md и на странице /delete-account документов анкеты нет.",
+      "impact": "Документ человека, удалившего аккаунт, хранится без срока — личные данные, о которых ни страница удаления, ни Политика не говорят.",
+      "recommendation": "При удалении аккаунта убирать его папку shop-documents/<uid>/ (на сайте перед вызовом, как фото профиля, или в базе через очередь storage_purge из #188). Записать в docs/account-deletion.md и на /delete-account; случай в тестах.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198: триггер profiles_forget (before delete on profiles) — «insert into public.storage_purge (bucket, path) select 'shop-documents', o.name from storage.objects o where … o.name like old.id::text || '/%'»; telegram-notify/trash.ts удаляет файлы любого бакета; строка на /delete-account и в docs/account-deletion.md. cc_trash_fixes_test.sql — PASS."
+    },
+    {
+      "id": "HA-0030",
+      "title": "Анкету магазина с названием вроде «Демо-спорт» нельзя одобрить: адрес на demo- запрещён, а поля адреса при одобрении нет",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        181,
+        187
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261120100000_cc_shop_sellers.sql",
+          "line": 804,
+          "note": "одобрение строит адрес из названия: shop_seller_slug(_a.name)"
+        },
+        {
+          "path": "supabase/migrations/20261126230000_cc_shop_closed_rules.sql",
+          "line": 81,
+          "note": "адрес на demo- — только у примеров магазинов"
+        }
+      ],
+      "problem": "#181 закрепил адреса demo- за пробными магазинами. #187 снова открыл анкету: одобрение строит адрес из названия, «Демо-спорт», «Demo Sport», «ДЕМО прокат» дают demo-…, и триггер отказывает. Поля адреса в окне одобрения нет, анкета принимает такое название без возражений.",
+      "evidence": "Воспроизведено: админ одобряет анкету «Демо-спорт» → shop_sample_slug: Адрес на «demo-» — только у примеров магазинов.",
+      "impact": "Команда застревает: отказать (человеку придёт «не приняли») или завести магазин вручную — тогда анкету уже не закрыть правильно.",
+      "recommendation": "При одобрении брать адрес без demo- (например, приставка shop-) или не принимать такие названия в анкете с понятной ошибкой. Случай в cc_shop_applications_open_test.sql.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #200, 20261128200000_cc_shop_application_fixes.sql: shop_seller_slug — «if _base = 'demo' or _base like 'demo-%' then _base := rtrim(left('shop-' || _base, 56), '-')». Проверено: shop_seller_slug('Демо-спорт') = 'shop-demo-sport', 'Демо' → 'shop-demo'; staff_review_shop_application строит адрес этой функцией."
+    },
+    {
+      "id": "HA-0031",
+      "title": "Лимит «не больше трёх файлов» в хранилище документов продавцов обходится параллельной загрузкой",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        187
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127130000_cc_shop_applications_open.sql",
+          "line": 64,
+          "note": "подсчёт файлов внутри проверки каждой вставки, без блокировки"
+        }
+      ],
+      "problem": "Счёт «меньше трёх непривязанных файлов» идёт внутри проверки RLS каждой вставки; параллельные транзакции не видят друг друга.",
+      "evidence": "Воспроизведено: шесть параллельных сессий одного пользователя, каждая вставляет PDF и ждёт 2 с до commit — все шесть прошли.",
+      "impact": "Один аккаунт может разом положить N × 10 МБ — тот самый класс HA-0016, теперь ограниченный только числом одновременных запросов.",
+      "recommendation": "Упорядочить загрузки одного человека (pg_advisory_xact_lock по uid в функции проверки или триггер с блокировкой) и тест на две сессии.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #200: shop_document_upload_allowed стала volatile и начинается с «perform pg_advisory_xact_lock(hashtextextended('shop-documents:' || _uid::text, 0))», подсчёт файлов — после блокировки (у volatile функции свежий снимок на каждый запрос); e2e/shop-documents.spec.ts грузит 6 файлов разом. Параллельно не воспроизводил: на аудиторской базе нельзя фиксировать данные."
+    },
+    {
+      "id": "HA-0036",
+      "title": "При выключенном прокате плитка «Снаряжение» на главной и страница «Стать продавцом» по-прежнему обещают прокат",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "likely",
+      "pattern": "recurring",
+      "prs": [
+        182,
+        186,
+        187
+      ],
+      "files": [
+        {
+          "path": "src/components/home/hero/HeroCategoryStrip.tsx",
+          "line": 295,
+          "note": "подпись storyShop «прокат и продажа» без учёта shop_rent"
+        },
+        {
+          "path": "src/lib/shopSeo.ts",
+          "line": 83,
+          "note": "shopSellHead всегда «… — прокат и магазин снаряжения»"
+        }
+      ],
+      "problem": "#182 сделал страницы раздела без слова «напрокат», когда прокат выключен на всём сайте. #186 и #187 добавили новые места с этим словом — плитку на главной, заголовок, описание и вводный текст /shop/sell — без такой проверки, на трёх языках.",
+      "evidence": "Прочитано до конца, не рисовалось: подпись плитки и заголовок /shop/sell не смотрят на выключатель shop_rent, в отличие от /shop (ShopPage.tsx, shopSeo.ts).",
+      "impact": "Посетители и сниппеты в поиске видят обещание проката, который выключен.",
+      "recommendation": "Варианты без проката для плитки и /shop/sell по выключателю на трёх языках; правило — любой новый текст раздела с «прокатом» смотрит на shop_rent.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #200: HeroCategoryStrip.tsx:287 «const rentOn = useSiteFlags().shop_rent» → storyShopNoRent; HomeGearSection.tsx:51 «{rentOn ? t.text : t.textNoRent}» (заодно блок #197); shopSeo.ts:89 shopSellHead → «shopSellNoRent»; ShopSellPage.tsx — leadNoRent, whoNoRent. Ключи есть в ru/en/ky."
+    },
+    {
+      "id": "HA-0038",
+      "title": "Новые таблицы со ссылкой на аккаунт не записаны в правило удаления аккаунта",
+      "category": "database",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        188,
+        192,
+        193
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 42,
+          "note": "trash.owner_id … on delete set null — в docs/account-deletion.md не записано"
+        },
+        {
+          "path": "supabase/migrations/20261128000000_cc_chat_reports.sql",
+          "line": 255,
+          "note": "сообщение команде хранит имя и @ник того, на кого жалоба"
+        }
+      ],
+      "problem": "docs/account-deletion.md требует для каждой таблицы со ссылкой на аккаунт решения в документе, на /delete-account и в тесте. Корзина (#188) этого не сделала. Сообщения команде о жалобах и сигналах (#192, #193) хранят имя и @ник человека после удаления его аккаунта без срока — в отличие от самих жалоб (3 года, записано).",
+      "evidence": "Воспроизведено для сообщений: жалоба, затем delete_own_account() того, на кого жаловались — в telegram_chat_notifications остаётся target_name «Нурлан (@nurlan_cr)». grep trash по docs/account-deletion.md пуст.",
+      "impact": "Личные данные удалённого человека остаются там, где страница удаления о них не говорит; правило, введённое, чтобы этого не было, не соблюдается второй раз.",
+      "recommendation": "Записать решения в docs/account-deletion.md и тест; стирать отправленные сообщения очереди переписки через срок или убирать имя при удалении. Проверка в тесте: каждая таблица со ссылкой на profiles упомянута в cc_account_deletion_test.sql.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198: раздел 5 cc_account_deletion_test.sql сверяет все внешние ключи на profiles/auth.users со списком и падает на новой таблице; trash и сообщения команде записаны в docs/account-deletion.md, сообщения о жалобах убирает profiles_forget. Последующие #199, #220 добавили свои таблицы в список; тест на базе всего main — PASS, 86 ключей совпадают."
+    },
+    {
+      "id": "HA-0039",
+      "title": "После передачи магазина другому аккаунту «Восстановить» вещь из корзины показывается, но не работает",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        188
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 275,
+          "note": "my_trash — по нынешнему владельцу магазина"
+        },
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 300,
+          "note": "trash_restore — по сохранённому owner_id"
+        }
+      ],
+      "problem": "Список «Удалённых» и восстановление решают, чья вещь, по-разному: список — по нынешнему владельцу магазина, восстановление — по тому, кто удалял.",
+      "evidence": "Воспроизведено: продавец удалил вещь, команда передала магазин другому аккаунту; новый владелец видит by_owner true, trash_restore → trash_not_found.",
+      "impact": "Новый владелец видит кнопку, которая отвечает «Уже стёрто или возвращено».",
+      "recommendation": "Одно правило в обоих местах.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198: _trash_owner(_t) — нынешний владелец тура или магазина — в trash_restore («if public._trash_owner(_t) is distinct from _uid») и _trash_warn; #203 при переопределении это сохранила."
+    },
+    {
+      "id": "HA-0040",
+      "title": "Туры, удалённые до корзины, получают сообщение «Тур удалила команда Tourricon» и не возвращаются",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        188
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261127160000_cc_trash.sql",
+          "line": 123,
+          "note": "старые удалённые туры попадают в корзину с by_owner = false"
+        },
+        {
+          "path": "supabase/functions/telegram-notify/templates.ts",
+          "line": 149,
+          "note": "purgeStaff: «Тур удалила команда Tourricon»"
+        }
+      ],
+      "problem": "Миграция корзины кладёт туры, удалённые раньше, с отметкой «удалил не владелец»: организатор, удаливший свой тур сам, получает сообщение, что его удалила команда, и кнопку «Написать нам».",
+      "evidence": "Прочитано: by_owner по умолчанию false при переносе, шаблон purgeStaff выбирается по нему.",
+      "impact": "Ложное сообщение организаторам; через 14 дней после миграции такие туры стираются вместе с фото.",
+      "recommendation": "Нейтральный текст, когда deleted_by пуст.",
+      "status": "fixed",
+      "first_seen": "2026-11-28",
+      "last_seen": "2026-11-28",
+      "resolved_in": "2026-12-01",
+      "resolution": "PR #198: поле by — «case when t.by_owner then 'owner' when t.deleted_by is not null then 'staff' else 'unknown' end»; templates.ts:408 «d.by === \"unknown\" ? t.purgeUnknown : t.purgeStaff» (нейтральный текст), trash_restore при пустом deleted_by отвечает «Чтобы вернуть это, напишите нам». В #203 сохранено."
+    }
+  ]
+}
