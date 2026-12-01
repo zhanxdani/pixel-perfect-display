@@ -37,6 +37,11 @@ updates:
       - dependency-name: "@tanstack/react-router"
       - dependency-name: "@tanstack/react-start"
       - dependency-name: "@tanstack/router-plugin"
+      # Recharts moves to a new major only by hand, with src/components/ui/chart.tsx
+      # rewritten for its API (3.x dropped `payload` and `label` from the Tooltip
+      # and Legend props the component reads) and /admin/funnel checked.
+      - dependency-name: "recharts"
+        update-types: ["version-update:semver-major"]
 
   # Playwright of the e2e specs (e2e/README.md).
   - package-ecosystem: "npm"
