@@ -1,6 +1,7 @@
 -- Tests for the alerts to the administrators in Telegram —
--- supabase/migrations/20261130120000_cc_ops_alerts.sql (docs/errors.md,
--- «Оповещения админам»; docs/improvement-plan.md, R3).
+-- supabase/migrations/20261130120000_cc_ops_alerts.sql and
+-- 20261201161000_cc_ops_noise.sql (docs/errors.md, «Оповещения админам»;
+-- docs/improvement-plan.md, R3; health audit HA-0041, HA-0046).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_ops_alerts_test.sql
 --
@@ -233,7 +234,7 @@ insert into public.telegram_shop_notifications (id, dedupe_key, kind, chat_id, s
 values ('7d100000-0000-4000-8000-000000000001', 'ops-failed', 'shop_request_new', 1, 'sending', 1, now());
 select pg_temp.act_as(null, 'service_role');
 select public.telegram_shop_mark('7d100000-0000-4000-8000-000000000001', false,
-  'Bad Request: chat not found ' || repeat('x', 300), null, true);
+  '500 Internal Server Error ' || repeat('x', 300), null, true);
 select pg_temp.owner();
 select pg_temp.check(
   (select status = 'failed' and failed_at = now() from public.telegram_shop_notifications where dedupe_key = 'ops-failed'),
@@ -245,7 +246,7 @@ declare
 begin
   _i := pg_temp.item(_r, 'queue_failed:telegram_shop_notifications');
   perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'failed')::int = 1
-    and _i ->> 'last_error' like 'Bad Request: chat not found%' and char_length(_i ->> 'last_error') = 200,
+    and _i ->> 'last_error' like '500 Internal Server Error%' and char_length(_i ->> 'last_error') = 200,
     '4) failed in the last hour: the count and the last error, 200 characters');
 end $$;
 update public.telegram_shop_notifications set failed_at = now() - interval '2 hours' where dedupe_key = 'ops-failed';
@@ -256,6 +257,76 @@ begin
   perform pg_temp.check(pg_temp.status(_r, 'queue_failed:telegram_shop_notifications') = 'recovered',
     '4) no failure for an hour: «Восстановлено»');
 end $$;
+
+-- A person who blocked the bot, a chat that is gone, a deactivated account:
+-- telegram-notify marks the message failed for good — and that is no failure
+-- of the site (HA-0046). The same answers in an email queue are failures.
+select pg_temp.check(public._telegram_recipient_gone('403 Forbidden: bot was blocked by the user')
+  and public._telegram_recipient_gone('403 Forbidden: bot was kicked from the group chat')
+  and public._telegram_recipient_gone('400 Bad Request: chat not found')
+  and public._telegram_recipient_gone('403 Forbidden: user is deactivated')
+  and not public._telegram_recipient_gone('400 Bad Request: message is too long')
+  and not public._telegram_recipient_gone('429 Too Many Requests: retry after 5')
+  and not public._telegram_recipient_gone('500 Internal Server Error')
+  and not public._telegram_recipient_gone(null),
+  '4) _telegram_recipient_gone: 403, chat not found, deactivated — and nothing else');
+insert into public.telegram_notifications (id, dedupe_key, kind, user_id, chat_id, status, attempts, locked_at)
+values ('7d100000-0000-4000-8000-000000000002', 'ops-blocked', 'booking_new', pg_temp.u(5), 890005, 'sending', 1, now());
+insert into public.telegram_social_notifications (id, dedupe_key, kind, chat_id, status, attempts, locked_at)
+values ('7d100000-0000-4000-8000-000000000003', 'ops-gone', 'friend_request', 890005, 'sending', 1, now());
+select pg_temp.act_as(null, 'service_role');
+select public.telegram_notifications_mark('7d100000-0000-4000-8000-000000000002', false,
+  '403 Forbidden: bot was blocked by the user', null, true);
+select public.telegram_social_mark('7d100000-0000-4000-8000-000000000003', false,
+  '400 Bad Request: chat not found', null, true);
+select pg_temp.owner();
+select pg_temp.check(
+  (select status = 'failed' and failed_at = now() from public.telegram_notifications where dedupe_key = 'ops-blocked')
+  and (select status = 'failed' from public.telegram_social_notifications where dedupe_key = 'ops-gone'),
+  '4) a message to a person who blocked the bot is failed, as before');
+do $$
+declare
+  _before integer := pg_temp.alerts(1);
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_failed:telegram_notifications') is null
+    and pg_temp.status(_r, 'queue_failed:telegram_social_notifications') is null
+    and pg_temp.alerts(1) = _before,
+    '4) …and no queue_failed, no message to the administrators: a blocked bot is not a failure');
+end $$;
+-- A real failure next to it is still announced, with its own error.
+insert into public.telegram_notifications (id, dedupe_key, kind, user_id, chat_id, status, attempts, locked_at)
+values ('7d100000-0000-4000-8000-000000000004', 'ops-real', 'booking_new', pg_temp.u(5), 890005, 'sending', 1, now());
+select pg_temp.act_as(null, 'service_role');
+select public.telegram_notifications_mark('7d100000-0000-4000-8000-000000000004', false,
+  '400 Bad Request: message is too long', null, true);
+select pg_temp.owner();
+update public.telegram_notifications set failed_at = now() - interval '1 minute' where dedupe_key = 'ops-real';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+  _i jsonb;
+begin
+  _i := pg_temp.item(_r, 'queue_failed:telegram_notifications');
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'failed')::int = 1
+    and _i ->> 'last_error' = '400 Bad Request: message is too long',
+    '4) a real failure in the same queue: announced, counted alone, with its own error');
+end $$;
+delete from public.telegram_notifications where dedupe_key in ('ops-blocked', 'ops-real');
+delete from public.telegram_social_notifications where dedupe_key = 'ops-gone';
+select pg_temp.run();
+-- An email queue has no bot to block: «403» there is a failure.
+insert into public.esim_emails (dedupe_key, kind, to_email, status, failed_at, last_error)
+values ('ops-mail-403', 'admin_paused', 'x@test.kg', 'failed', now(), '403 Forbidden');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_failed:esim_emails') = 'alert',
+    '4) «403» in an email queue is a failure');
+end $$;
+delete from public.esim_emails where dedupe_key = 'ops-mail-403';
+select pg_temp.run();
 
 -- ---------- 5) a silent worker ----------
 insert into public.telegram_shop_notifications (dedupe_key, kind, chat_id, status, created_at)
@@ -322,11 +393,12 @@ end $$;
 
 -- ---------- 7) the error log ----------
 -- A fingerprint seen 3 days ago is not new; five new ones: three named.
-insert into public.app_errors (source, fingerprint, message, created_at)
-values ('client', 'fp-old', 'Old error', now() - interval '3 days'),
-       ('client', 'fp-old', 'Old error', now() - interval '1 minute'),
-       ('client', 'fp-ancient', 'Ancient error', now() - interval '9 days'),
-       ('client', 'fp-ancient', 'Ancient error', now() - interval '1 minute');
+-- The rows of a signed-in user and of the server; a guest's rows — below.
+insert into public.app_errors (source, fingerprint, message, created_at, user_id)
+values ('client', 'fp-old', 'Old error', now() - interval '3 days', pg_temp.u(5)),
+       ('client', 'fp-old', 'Old error', now() - interval '1 minute', pg_temp.u(5)),
+       ('client', 'fp-ancient', 'Ancient error', now() - interval '9 days', pg_temp.u(5)),
+       ('client', 'fp-ancient', 'Ancient error', now() - interval '1 minute', pg_temp.u(5));
 insert into public.app_errors (source, fingerprint, message, path, created_at)
 select 'ssr', 'fp-new-' || n, 'TypeError: x is undefined ' || n || E'\n  at y', '/tours', now() - interval '2 minutes'
 from generate_series(1, 5) n, generate_series(1, n);
@@ -345,8 +417,8 @@ begin
     '7) new fingerprints: counted (one unseen for 9 days among them), the three most frequent named, the first line');
   perform pg_temp.check(pg_temp.status(_r, 'errors_spike') is null, '7) 17 rows in 10 minutes: no spike');
 end $$;
-insert into public.app_errors (source, fingerprint, message, created_at)
-select 'client', 'fp-loop', 'Loop', now() - interval '1 minute' from generate_series(1, 15);
+insert into public.app_errors (source, fingerprint, message, created_at, user_id)
+select 'client', 'fp-loop', 'Loop', now() - interval '1 minute', pg_temp.u(5) from generate_series(1, 15);
 do $$
 declare
   _r jsonb := pg_temp.run();
@@ -369,6 +441,49 @@ begin
     and _i -> 'errors' -> 0 ->> 'fingerprint' = 'fp-loop', '7) an hour later: the waiting one, alone');
   perform pg_temp.check(pg_temp.status(_r, 'errors_spike') = 'recovered',
     '7) 15 rows in 10 minutes: the spike is over, «Восстановлено»');
+end $$;
+
+-- A guest's rows count for no alert (HA-0041): anybody writes them, with any
+-- fingerprint and any text. As many as a flood gets through its limit, each
+-- with a fingerprint of its own — and one the server reported 3 days ago.
+select pg_temp.hour_later('errors_new');
+select pg_temp.hour_later('errors_spike');
+delete from public.app_errors;
+insert into public.app_errors (source, fingerprint, message, created_at)
+values ('ssr', 'fp-server-known', 'Error: known', now() - interval '3 days');
+select pg_temp.act_as(null, 'anon');
+select set_config('request.headers', json_build_object('cf-connecting-ip', '203.0.113.' || n)::text, true),
+  public.report_client_error('fp-guest-' || n || '-' || k, 'Позвоните +996555123456', null, '/', null, 'ru', 'Bot')
+from generate_series(1, 8) n, generate_series(1, 10) k;
+select public.report_client_error('fp-server-known', 'Error: known', null, '/', null, 'ru', 'Bot');
+select set_config('request.headers', '', true);
+select pg_temp.owner();
+select pg_temp.check((select count(*) from public.app_errors where source = 'client' and user_id is null) = 60,
+  '7) a flood of guests: 60 rows got in');
+do $$
+declare
+  _before integer := pg_temp.alerts(1);
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'errors_spike') is null and pg_temp.status(_r, 'errors_new') is null
+    and pg_temp.alerts(1) = _before,
+    '7) …and no errors_spike, no errors_new, no message to the administrators');
+end $$;
+-- The server's error during the flood is new and is announced — with its own text.
+select pg_temp.act_as(null, 'service_role');
+select public.report_server_error('ssr', 'fp-server-real', 'Error: real server crash', null, '/tours', null, null, null);
+select public.report_server_error('ssr', 'fp-guest-1-1', 'Error: the server''s own', null, '/tours', null, null, null);
+select pg_temp.owner();
+do $$
+declare
+  _r jsonb := pg_temp.run();
+  _i jsonb;
+begin
+  _i := pg_temp.item(_r, 'errors_new');
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'count')::int = 2
+    and not exists (select 1 from jsonb_array_elements(_i -> 'errors') e where e ->> 'message' like '%996555%'),
+    '7) the server''s new errors during the flood are announced; a fingerprint a guest used first is still new; no guest''s text');
+  perform pg_temp.check(pg_temp.status(_r, 'errors_spike') is null, '7) 2 rows of the server: no spike');
 end $$;
 
 -- ---------- 8) no administrator to tell ----------

@@ -94,6 +94,15 @@ insert into public.esim_emails (dedupe_key, kind, to_email, status, attempts, la
   -- sent: never counted
   ('h:ok', 'admin_paused', 'a@test.kg', 'sent', 1, null, null, now() - interval '2 minutes', null);
 
+-- Telegram: a person who blocked the bot 5 minutes ago and a chat that is gone
+-- are not failures (20261201161000_cc_ops_noise.sql, HA-0046); a real failure
+-- 2 hours ago is.
+delete from public.telegram_notifications;
+insert into public.telegram_notifications (dedupe_key, kind, chat_id, status, attempts, last_error, created_at, failed_at) values
+  ('h:t-blocked', 'test', 1, 'failed', 1, '403 Forbidden: bot was blocked by the user', now() - interval '6 minutes', now() - interval '5 minutes'),
+  ('h:t-gone', 'test', 1, 'failed', 1, '400 Bad Request: chat not found', now() - interval '3 hours', null),
+  ('h:t-real', 'test', 1, 'failed', 5, '400 Bad Request: message is too long', now() - interval '3 hours', now() - interval '2 hours');
+
 update public.esim_settings set paused_at = now() - interval '1 hour', paused_reason = 'TransitPay 401',
   last_run_at = now() - interval '30 minutes'
 where id;
@@ -102,13 +111,15 @@ update public.booking_email_settings set last_run_at = now() - interval '2 minut
 -- The error log: A — three times today, new; B — today and 3 days ago, not new;
 -- C — 30 hours ago only, outside the day.
 delete from public.app_errors;
-insert into public.app_errors (source, fingerprint, message, path, created_at) values
-  ('client', 'fp-a', 'TypeError: a', '/tours', now() - interval '1 minute'),
-  ('client', 'fp-a', 'TypeError: a', '/tours', now() - interval '2 hours'),
-  ('client', 'fp-a', 'TypeError: a (latest)', '/tours/x', now() - interval '30 seconds'),
-  ('ssr', 'fp-b', 'Error: b', '/', now() - interval '5 hours'),
-  ('ssr', 'fp-b', 'Error: b', '/', now() - interval '3 days'),
-  ('client', 'fp-c', 'Error: c', '/', now() - interval '30 hours');
+-- A is a signed-in user's; G — a guest's, a minute ago (HA-0041).
+insert into public.app_errors (source, fingerprint, message, path, created_at, user_id) values
+  ('client', 'fp-a', 'TypeError: a', '/tours', now() - interval '1 minute', pg_temp.u(3)),
+  ('client', 'fp-a', 'TypeError: a', '/tours', now() - interval '2 hours', pg_temp.u(3)),
+  ('client', 'fp-a', 'TypeError: a (latest)', '/tours/x', now() - interval '30 seconds', pg_temp.u(3)),
+  ('ssr', 'fp-b', 'Error: b', '/', now() - interval '5 hours', null),
+  ('ssr', 'fp-b', 'Error: b', '/', now() - interval '3 days', null),
+  ('client', 'fp-c', 'Error: c', '/', now() - interval '30 hours', null),
+  ('client', 'fp-g', 'Позвоните нам', '/', now() - interval '1 minute', null);
 
 -- ---------- 1) who may ask ----------
 select pg_temp.act_as_anon();
@@ -143,6 +154,10 @@ select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_24h')::int = 3,
   '2) failed in 24 hours by failed_at, a row without it by created_at, not older');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'failed_1h')::int = 1,
   '2) failed in the last hour: by failed_at, not created_at');
+select pg_temp.check((pg_temp.queue('telegram_notifications') ->> 'failed_1h')::int = 0
+  and (pg_temp.queue('telegram_notifications') ->> 'failed_24h')::int = 1
+  and pg_temp.queue('telegram_notifications') ->> 'last_error' = '400 Bad Request: message is too long',
+  '2) Telegram: a blocked bot and a chat that is gone are not failures, a real one is');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'oldest_pending_sec')::int between 1195 and 1260,
   '2) the age of the oldest pending row');
 select pg_temp.check(pg_temp.queue('esim_emails') ->> 'last_error' = 'resend 500',
@@ -194,11 +209,17 @@ select pg_temp.check(
   '5) cron: null without pg_cron');
 
 -- ---------- 6) the error log ----------
-select pg_temp.check((select (h #>> '{errors,total_24h}')::int = 4 from health), '6) four errors in 24 hours');
-select pg_temp.check((select (h #>> '{errors,last_10m}')::int = 2 from health), '6) two in 10 minutes');
+select pg_temp.check((select (h #>> '{errors,total_24h}')::int = 5 from health), '6) five errors in 24 hours');
+select pg_temp.check((select (h #>> '{errors,last_10m}')::int = 2 and (h #>> '{errors,guests_24h}')::int = 1 from health),
+  '6) two in 10 minutes without the guest''s row, which is counted apart');
+select pg_temp.check(
+  (select (e ->> 'guest')::boolean from health, jsonb_array_elements(h #> '{errors,top}') e where e ->> 'fingerprint' = 'fp-g')
+  and (select not bool_or((e ->> 'guest')::boolean) from health, jsonb_array_elements(h #> '{errors,top}') e
+       where e ->> 'fingerprint' <> 'fp-g'),
+  '6) an error only guests reported is marked guest');
 select pg_temp.check(
   (select array_agg(e ->> 'fingerprint' order by ord)
-     from health, jsonb_array_elements(h #> '{errors,top}') with ordinality a(e, ord)) = array['fp-a', 'fp-b'],
+     from health, jsonb_array_elements(h #> '{errors,top}') with ordinality a(e, ord)) = array['fp-a', 'fp-g', 'fp-b'],
   '6) the top by count, the older C left out');
 select pg_temp.check(
   (select e ->> 'message' = 'TypeError: a (latest)' and e ->> 'path' = '/tours/x' and (e ->> 'count')::int = 3
@@ -211,7 +232,7 @@ select pg_temp.check(
   '6) B was seen 3 days ago: not new');
 select pg_temp.check(
   (select jsonb_array_length(h #> '{errors,hourly}') = 24
-      and (select sum((x ->> 'count')::int) from jsonb_array_elements(h #> '{errors,hourly}') x) = 4
+      and (select sum((x ->> 'count')::int) from jsonb_array_elements(h #> '{errors,hourly}') x) = 5
     from health),
   '6) 24 hours, the counts add up');
 

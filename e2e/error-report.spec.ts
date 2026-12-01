@@ -68,6 +68,10 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
   );
+  // A guest's reports are limited by the sender — 10 in 10 minutes, and here
+  // every test is the same one (20261201160000_cc_app_errors_limits.sql): each
+  // test starts with none.
+  sql(`delete from public.app_errors where source = 'client' and user_id is null`);
 });
 
 test("an uncaught error in the browser lands in app_errors: source client, the path without its query, no token", async ({
@@ -93,6 +97,39 @@ test("an uncaught error in the browser lands in app_errors: source client, the p
     sql(`select count(*) from public.app_errors
          where path like '%?%' or message like '%secret-${mark}%' or stack like '%secret-${mark}%'`),
   ).toBe("0");
+});
+
+test("a page the browser draws differently from the server (React #418) lands in app_errors", async ({
+  page,
+}) => {
+  // A text of the page's root (the «skip to content» link, next to FlagsProbe —
+  // outside the route's own content) is changed before React hydrates the
+  // page: hydration fails, React draws the page again and reports it as a
+  // recoverable error — before the root's effects run, so the log must be
+  // listening by then (health audit HA-0042).
+  const mark = markOf("hydration");
+  await page.addInitScript((m) => {
+    const seen = new MutationObserver(() => {
+      const text = document.querySelector('a[href="#main"]')?.firstChild;
+      if (!text?.nodeValue) return;
+      seen.disconnect();
+      text.nodeValue += ` ${m}`;
+      document.documentElement.dataset["e2eChanged"] = "1";
+    });
+    seen.observe(document, { childList: true, subtree: true });
+  }, mark);
+  await open(page, "/about");
+  await expect(page.locator("html")).toHaveAttribute("data-e2e-changed", "1");
+  // React put the page right: the changed text is gone.
+  await expect(page.locator('a[href="#main"]')).not.toContainText(mark);
+
+  const hydrationRows = () =>
+    JSON.parse(
+      sql(`select coalesce(json_agg(json_build_object('source', source, 'path', path, 'message', message)), '[]')
+           from public.app_errors where message ~* 'hydrat|#418'`),
+    ) as { source: string; path: string | null; message: string }[];
+  await expect.poll(() => hydrationRows().length, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(hydrationRows()[0]).toMatchObject({ source: "client", path: "/about" });
 });
 
 test("an unhandled rejection is reported too", async ({ page }) => {

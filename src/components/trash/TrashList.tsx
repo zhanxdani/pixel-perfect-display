@@ -53,7 +53,11 @@ export function TrashList({
   const onRestore = (e: TrashEntry) => {
     setError(null);
     restore.mutate(e.id, {
-      onSuccess: () => toast.success(t.restored.replace("{title}", e.title)),
+      onSuccess: (res) => {
+        toast.success(t.restored.replace("{title}", e.title));
+        if (res?.hidden === "owner_blocked") toast.warning(t.restoredOwnerBlocked);
+        if (res?.hidden === "owner_deleted") toast.warning(t.restoredOwnerDeleted);
+      },
       onError: (err) => setError(trashErrorMessage(err, t.error)),
     });
   };

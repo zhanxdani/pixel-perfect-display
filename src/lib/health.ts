@@ -69,6 +69,11 @@ export type HealthErrorGroup = {
   source: string;
   /** Not seen in the 7 days before these 24 hours. */
   is_new: boolean;
+  /**
+   * Only guests reported it today: anybody's text, counted for no alert
+   * (20261201161000_cc_ops_noise.sql). Absent before that migration.
+   */
+  guest?: boolean;
 };
 
 /**
@@ -101,7 +106,10 @@ export type AdminHealth = {
   cron: { since: string | null; jobs: HealthCronJob[] } | null;
   errors: {
     total_24h: number;
+    /** Without the guests' rows, as «errors_spike» counts. */
     last_10m: number;
+    /** The guests' rows among total_24h; absent before 20261201161000_cc_ops_noise.sql. */
+    guests_24h?: number;
     top: HealthErrorGroup[];
     hourly: { hour: string; count: number }[];
   } | null;
@@ -231,7 +239,8 @@ export function errorsLevel(
 ): HealthLevel {
   if (!errors) return "none";
   if (active.has("errors_spike") || errors.last_10m > HEALTH_LIMITS.errorsSpike10m) return "alert";
-  if (active.has("errors_new") || errors.top.some((e) => e.is_new)) return "warn";
+  // A row only guests reported is anybody's text: shown, but no reason to worry.
+  if (active.has("errors_new") || errors.top.some((e) => e.is_new && !e.guest)) return "warn";
   return "ok";
 }
 

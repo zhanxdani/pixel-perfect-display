@@ -206,6 +206,10 @@ async function run() {
         });
         report.sent++;
       } else {
+        // The person blocked the bot or the chat is gone: not a failure of the
+        // site. public._telegram_recipient_gone reads last_error by the same
+        // rule and keeps such rows out of the alerts and off the dashboard's
+        // red (20261201161000_cc_ops_noise.sql) — change both together.
         const blocked =
           res.error_code === 403 ||
           (res.error_code === 400 && /chat not found|deactivated/i.test(res.description));

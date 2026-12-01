@@ -603,6 +603,11 @@ function Errors({ data }: { data: AdminHealth }) {
                           {e.source} · {e.fingerprint}
                         </span>
                         {e.is_new ? <Tag tone="warning">{t.errors.new}</Tag> : null}
+                        {e.guest ? (
+                          <span title={t.errors.guestHint} data-testid="error-guest">
+                            <Tag tone="muted">{t.errors.guest}</Tag>
+                          </span>
+                        ) : null}
                       </p>
                     </td>
                     <td className={cn(table.td, "font-mono text-[12px]")}>{e.path ?? "—"}</td>

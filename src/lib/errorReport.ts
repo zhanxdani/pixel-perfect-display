@@ -242,7 +242,12 @@ async function send(report: ErrorReport): Promise<void> {
 
 let started = false;
 
-/** The page's uncaught errors and unhandled rejections go to reportError; once per page. */
+/**
+ * The page's uncaught errors and unhandled rejections go to reportError; once
+ * per page. getRouter() calls it (src/router.tsx): before hydration, so that
+ * React's report of a hydration mismatch — an «error» event on window, sent
+ * before the page's effects run — is heard.
+ */
 export function startErrorReports(): () => void {
   if (typeof window === "undefined" || started) return () => {};
   started = true;

@@ -146,3 +146,13 @@
 - [ ] Redeploy `telegram-notify` and `booking-emails` (both render `tour_published` and `tour_rejected` now). Either order is safe: the new functions fall back to the old claims on a database without the migration, and an older function never takes the new kinds, which wait in the queues.
 - [ ] Check after the next moderation: `select kind, status, last_error from public.telegram_notifications where kind in ('tour_published', 'tour_rejected') order by created_at desc limit 20` and the same in `booking_emails`.
 - [ ] Have a native speaker proofread the Kyrgyz texts: `tourEditor.rejection` in `src/i18n/ky.ts`, the `ky` titles in `supabase/functions/_shared/tour-rejection.ts`, the `ky` texts of `tour_published` / `tour_rejected` in `supabase/functions/telegram-notify/templates.ts` and `supabase/functions/booking-emails/templates.ts`, the two new codes in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
+
+# Health audit 2026-12-01: HA-0041 … HA-0047 (docs/errors.md, «Лимиты»; docs/deploy.md, «Сверка миграций»)
+
+- [ ] Apply, in this order and verbatim, before merging the pull request (each ends with its mark):
+  1. `supabase/migrations/20261201160000_cc_app_errors_limits.sql` — `app_errors.sender`, `_app_error_sender`, the new `_app_error_write` and `app_errors_purge`. Check: `select public._app_error_sender();` → `unknown` in the SQL editor.
+  2. `supabase/migrations/20261201161000_cc_ops_noise.sql` — `_telegram_recipient_gone`, the new `ops_check` and `admin_health`. Check: `select public.ops_check();` answers as before on a healthy site.
+  3. `supabase/migrations/20261201162000_cc_shop_restore_owner.sql` — `staff_delete_shop`, `trash_restore`; notes `blocked_off` and `had_owner` on the shops already in the trash.
+  4. `supabase/migrations/20261201163000_cc_booking_nudges_active.sql` — `_booking_remind`, `booking_nudges`.
+- [ ] Check once after the first guest error in production that Cloudflare's address reaches the database: `select count(*) filter (where sender = 'unknown') as unknown, count(*) as guests from public.app_errors where source = 'client' and user_id is null and sender is not null;` — `unknown` should be 0. If it is not, the header has another name there: tell the developers (the per-address limit then counts all guests as one sender; the limits of the server and of signed-in users do not depend on it).
+- [ ] Owner's decision (HA-0043): what Deploy does without the secret `SUPABASE_SERVICE_ROLE_KEY` — `MIGRATIONS_WITHOUT_KEY: skip` (now: a warning, the site goes out unchecked) or `stop` (the site stays on its previous version until the secret is there). Either way the check only works once the secret is added («Migration marks before deploy» above).

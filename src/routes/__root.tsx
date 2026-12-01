@@ -37,7 +37,6 @@ import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
-import { startErrorReports } from "@/lib/errorReport";
 import { startPostHog } from "@/lib/posthog";
 import { UpdateToast } from "@/components/app-shell/UpdateToast";
 import { OrnamentLayer } from "@/components/ornament/OrnamentLayer";
@@ -212,8 +211,6 @@ function RootComponent() {
   }, [pathname]);
   // Service worker, update checks, installed-mode analytics (src/lib/pwa.ts).
   useEffect(() => startPwa(), []);
-  // Uncaught errors and unhandled rejections to the error log (src/lib/errorReport.ts).
-  useEffect(() => startErrorReports(), []);
   // PostHog, when VITE_POSTHOG_KEY is set (src/lib/posthog.ts).
   useEffect(() => startPostHog(), []);
   // Demo overlay «AI Agents Building» (src/demo): dev only, ?demo=1 or Shift+D.
