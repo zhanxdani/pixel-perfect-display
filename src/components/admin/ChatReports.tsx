@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ChevronDown, Loader2, MessageSquareWarning } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -97,6 +98,19 @@ function ReportRow({ report: r }: { report: StaffChatReport }) {
           На: <span className="font-semibold">{r.target.name ?? "аккаунт удалён"}</span>
           {r.reports > 1 ? ` · открытых жалоб: ${r.reports}` : ""}
           {r.target.status === "blocked" ? " · заблокирован" : ""}
+          {r.target.id ? (
+            <>
+              {" · "}
+              <Link
+                to="/admin/users"
+                search={{ card: r.target.id }}
+                className="font-semibold text-primary hover:underline"
+                data-testid="user-card-link"
+              >
+                Карточка
+              </Link>
+            </>
+          ) : null}
           {r.muted_until ? (r.muted_auto ? " · отправка приостановлена" : " · писать нельзя") : ""}
         </p>
         <p className="text-[13px] text-muted-foreground">

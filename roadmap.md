@@ -123,3 +123,9 @@
 - [x] Applied `supabase/migrations/20261129221000_cc_flag_rollout.sql` verbatim in the SQL editor (30.11.2026; then still named `20261129200000_…`/`20261129220000_…`, renamed since for a unique timestamp before the migration marks — same text, no mark needed). Checked: 10 rows in `site_flags`; the six new flags `audience = off`; the four switches `audience = all` with their `is_on` as before (shop on, shop_rent, investors_link and agents_credit off).
 - [ ] Merge to `main` (autodeploy, docs/deploy.md). From then on every page sets the cookie `tourricon_bucket` (0–99, a year) for a visitor who has none.
 - [ ] Check: `/admin` → «Выключатели сайта» → «Новые функции: выкатка по частям» lists six flags, all «Выключена»; `/admin/log` shows a «site.flag» entry after a change. Nothing to switch on yet: each flag waits for its task (G1, G2, O1–O3, M2).
+
+# User risk card (docs/moderators.md, «Карточка пользователя»)
+
+- [ ] Apply `supabase/migrations/20261201120000_cc_staff_user_card.sql` verbatim. One read-only function `staff_user_card`; it ends with its mark `20261201120000_cc_staff_user_card`, so Deploy waits for it (docs/deploy.md, «Сверка миграций»). It reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3): apply that one first.
+- [ ] Check as a moderator or admin: `/admin/users` → click a row → the side panel «Карточка пользователя»; `/admin/chat` → «Жалобы» → «Карточка» opens the reported person's card. `select public.staff_user_card('<uuid>')` in the SQL editor answers `moderator_only` (the editor is not a moderator) — that is expected.
+- [ ] After O1: its migration adds the no-shows (`booking_attendance`) to `staff_user_card`; until then the card has no such line.
