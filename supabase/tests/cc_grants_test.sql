@@ -377,9 +377,11 @@ from (values
 --   organizer_reply_templates, organizer_reply_template_starts —
 --     20261201180000_cc_reply_templates.sql: my_reply_templates,
 --     save_reply_template and the others only.
+--   booking_attendance — 20261201190000_cc_departure_participants.sql:
+--     written by organizer_mark_attendance(), read by the participants lists.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
-  ('organizer_reply_templates'), ('organizer_reply_template_starts');
+  ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

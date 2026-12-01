@@ -169,3 +169,11 @@
 - [ ] Apply `supabase/migrations/20261201170000_cc_organizer_analytics.sql` verbatim. Read-only functions `my_tour_stats`, `my_tour_stats_daily` and the helper `_tour_stats_from`; it reuses `_organizer_response_stats()` of `20261129220000_cc_booking_nudges.sql` (A3) — apply that one first. Deploy waits for its mark `20261201170000_cc_organizer_analytics` («Сверка миграций»). Check: `select proname from pg_proc where proname in ('my_tour_stats', 'my_tour_stats_daily');` gives both.
 - [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Аналитика тура для организатора» → «Сотрудникам», and look at an organizer's cabinet as a staff member who is an organizer too (the card «Просмотры и заявки за 30 дней» on `/organizer`, «Статистика» in «Мои туры»). Then «Части посетителей» 10 % → «Всем».
 - [ ] Have a native speaker proofread the Kyrgyz text of the new error code `stats_invalid_period` in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
+
+# Participants of a departure (docs/departures.md, «Участники выезда»)
+
+- [x] Applied in production as `20261201170000_cc_departure_participants.sql` (2026-12-01).
+- [x] Renamed to `20261201180000_cc_departure_participants.sql` (O2, #243, merged first with `20261201170000`) and applied again under that name (2026-12-01).
+- [ ] Renamed once more, to `supabase/migrations/20261201190000_cc_departure_participants.sql`: O3 (#246) merged with `20261201180000_cc_reply_templates.sql`, and «Checks» wants a new migration named after the last merged one. Deploy now waits for the mark `20261201190000_cc_departure_participants`. Apply this file once more, verbatim, before merging — safe to apply again (`create table if not exists`, `create or replace`, the mark `on conflict do nothing`), it changes nothing else. Check: `select name from public.cc_migration_marks where name like '%cc_departure_participants';` gives three names (the older ones are harmless: Deploy looks only for missing marks).
+- [x] Switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Список участников выезда»: organizers are not staff, so start with «Части посетителей» (e.g. 10 %), then «Всем». Check with an organizer's account: «Мои туры» → «Выезды» → «Участники».
+- [ ] Have a native speaker proofread the three new Kyrgyz error texts `attendance_*` in `KY_DB_ERRORS` (`src/i18n/errors.ts`).

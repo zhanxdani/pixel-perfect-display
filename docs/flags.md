@@ -23,7 +23,7 @@
 | `weather_widget`      | G1. Виджет «Погода и сезон»                                                             |
 | `web_push`            | G2. Push-уведомления                                                                    |
 | `organizer_analytics` | O2. Аналитика тура для организатора (docs/funnel.md, «Аналитика тура для организатора») |
-| `participants_list`   | O1. Список участников выезда                                                            |
+| `participants_list`   | O1. Список участников выезда (docs/departures.md, «Участники выезда»)                   |
 | `reply_templates`     | O3. Шаблоны быстрых ответов                                                             |
 | `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                        |
 
