@@ -134,3 +134,8 @@
 
 - [ ] Apply `supabase/migrations/20261201130000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
 - [ ] After the deploy: two staff accounts — one opens a tour from `/admin/moderation`, the other sees «Проверяет <имя> · N мин» in the queue and «Тур проверяет …» on the tour; publishing it asks first.
+
+# Comparing versions of a tour (docs/moderators.md, «Что изменилось»)
+
+- [ ] Apply `supabase/migrations/20261201140000_cc_tour_review_snapshots.sql` verbatim, after `20261201130000_cc_tour_review_claims.sql`. It adds `tour_review_snapshots`, the triggers `tours_review_snapshot` and `tour_moderation_edits_review_snapshot`, `staff_tour_diff` and writes the first snapshot of every published or hidden tour that waits for no check. Deploy waits for its mark. Check: `select count(*) from public.tour_review_snapshots;` ≈ the number of such tours.
+- [ ] Switch on for the staff: `/admin` → «Выключатели сайта» → «Новые функции» → «Сравнение версий тура на модерации» → «Сотрудникам». Then a tour that an organizer edited after publishing shows «Что изменилось» on `/admin/moderation/<id>`. Tours edited before the migration have no snapshot: «Сравнение появится после следующей публикации».

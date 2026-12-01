@@ -5427,6 +5427,39 @@ export type Database = {
           },
         ]
       }
+      tour_review_snapshots: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          snapshot: NonNullable<Json>
+          tour_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          snapshot: NonNullable<Json>
+          tour_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          snapshot?: NonNullable<Json>
+          tour_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_review_snapshots_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_stat_hits: {
         Row: {
           day: string
@@ -6665,6 +6698,11 @@ export type Database = {
         Returns: boolean
       }
       _tour_review_claimer_name: { Args: { _by: string }; Returns: string }
+      _tour_review_snapshot: { Args: { _id: string }; Returns: Json }
+      _tour_review_snapshot_take: {
+        Args: { _tour_id: string }
+        Returns: undefined
+      }
       _tour_snapshot: { Args: { _id: string }; Returns: Json }
       _tp_completed: {
         Args: {
@@ -8820,6 +8858,7 @@ export type Database = {
       staff_team_chats: { Args: { p_query?: string }; Returns: Json }
       staff_team_find_people: { Args: { p_query: string }; Returns: Json }
       staff_team_unread: { Args: Record<PropertyKey, never>; Returns: number }
+      staff_tour_diff: { Args: { p_tour_id: string }; Returns: Json }
       staff_tour_editors: {
         Args: Record<PropertyKey, never>
         Returns: {
