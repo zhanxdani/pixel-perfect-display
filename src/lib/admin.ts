@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { SiteLang } from "@/i18n";
@@ -362,6 +363,69 @@ export const useSetTourHidden = () =>
 /** A published (or hidden) tour's changed translation is checked: the "edited" flag goes. */
 export const useMarkTourReviewed = () =>
   useAdminAction((id: string) => supabase.rpc("admin_mark_tour_reviewed", { _tour_id: id }));
+
+/* ---------------- «Взять в работу» ---------------- */
+
+/** How often an open tour renews its claim; a claim lives 30 minutes. */
+const CLAIM_RENEW_MS = 10 * 60 * 1000;
+
+/** A row of the queue another moderator is checking now (admin_list_tours). */
+export const claimedByOther = (row: AdminTourRow, uid: string | null | undefined) =>
+  !!row.review_claimed_by && row.review_claimed_by !== uid;
+
+/**
+ * The claim of a tour waiting for review (docs/moderators.md, «Кто проверяет
+ * тур»): while `active`, the tour is claimed and the claim renewed every 10
+ * minutes when the tab is visible; leaving the screen releases it.
+ * `claimedBy` is the name of another moderator checking the tour, if any.
+ * `claim()` claims now and returns that name (null when the tour is ours):
+ * publishing asks to confirm when it is someone else's.
+ */
+export function useTourReviewClaim(tourId: string, active: boolean) {
+  const { uid } = useAdminKey();
+  const qc = useQueryClient();
+  const [claimedBy, setClaimedBy] = useState<string | null>(null);
+  const held = useRef(false);
+
+  const claim = useCallback(async (): Promise<string | null> => {
+    try {
+      await rpc("staff_claim_tour_review", { p_tour_id: tourId });
+      held.current = true;
+      setClaimedBy(null);
+      return null;
+    } catch (e) {
+      if (errorCode(e) !== "review_claimed") return null;
+      const name = (e as { details?: string | null }).details || ru.admin.errors.review_claimed;
+      setClaimedBy(name);
+      return name;
+    } finally {
+      // The queue's «Проверяет» column.
+      void qc.invalidateQueries({ queryKey: ["admin", uid, "tours"] });
+    }
+  }, [tourId, qc, uid]);
+
+  useEffect(() => {
+    if (!active) return;
+    void claim();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void claim();
+    }, CLAIM_RENEW_MS);
+    return () => clearInterval(timer);
+  }, [active, claim]);
+
+  useEffect(
+    () => () => {
+      if (!held.current) return;
+      held.current = false;
+      void rpc("staff_release_tour_review", { p_tour_id: tourId })
+        .catch(() => undefined)
+        .then(() => qc.invalidateQueries({ queryKey: ["admin", uid, "tours"] }));
+    },
+    [tourId, qc, uid],
+  );
+
+  return { claimedBy, claim };
+}
 
 /** The tour page in another language, as visitors of that version see it. */
 export function useAdminTourIn(slug: string | undefined, lang: SiteLang, enabled: boolean) {

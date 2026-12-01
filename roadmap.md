@@ -130,6 +130,11 @@
 - [ ] Check as a moderator or admin: `/admin/users` → click a row → the side panel «Карточка пользователя»; `/admin/chat` → «Жалобы» → «Карточка» opens the reported person's card. `select public.staff_user_card('<uuid>')` in the SQL editor answers `moderator_only` (the editor is not a moderator) — that is expected.
 - [ ] After O1: its migration adds the no-shows (`booking_attendance`) to `staff_user_card`; until then the card has no such line.
 
+# Moderation queue: «взять в работу» (docs/moderators.md, «Кто проверяет тур»)
+
+- [ ] Apply `supabase/migrations/20261201130000_cc_tour_review_claims.sql` verbatim. It adds `tours.review_claimed_by` and `review_claimed_at`, `staff_claim_tour_review`, `staff_release_tour_review`, the trigger `tours_zz_review_claim` and recreates `admin_list_tours` with the claim columns. Deploy waits for its mark («Сверка миграций»). Check: `select count(*) from public.tours where review_claimed_by is not null;` → 0.
+- [ ] After the deploy: two staff accounts — one opens a tour from `/admin/moderation`, the other sees «Проверяет <имя> · N мин» in the queue and «Тур проверяет …» on the tour; publishing it asks first.
+
 # Reasons a tour is rejected and the organizer's notifications (docs/moderators.md, «Причины отказа»)
 
 - [ ] Apply `supabase/migrations/20261201100000_cc_tour_rejection.sql` verbatim (it ends with its mark in `cc_migration_marks`; Deploy waits for it). Check: `select public._tour_rejection_codes()` lists 12 codes; `select tgname from pg_trigger where tgname in ('tours_moderation_notify', 'tours_rejection_codes_clear')` gives both.

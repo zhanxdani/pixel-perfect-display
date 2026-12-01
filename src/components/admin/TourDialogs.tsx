@@ -258,3 +258,51 @@ export function DeleteTourDialog({
     </AlertDialog>
   );
 }
+
+/**
+ * Publishing a tour another moderator is checking (docs/moderators.md, «Кто
+ * проверяет тур»): allowed, after this question.
+ */
+export function PublishClaimedTourDialog({
+  claimedBy: open,
+  onClose,
+  onConfirm,
+}: {
+  claimedBy: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  // Keep the name while the dialog animates closed.
+  const [last, setLast] = useState(open);
+  useEffect(() => {
+    if (open) setLast(open);
+  }, [open]);
+  const name = open ?? last ?? "";
+
+  return (
+    <AlertDialog open={!!open} onOpenChange={(v) => !v && onClose()}>
+      <AlertDialogContent className="max-w-[440px] rounded-[16px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-[20px]">
+            {t.tour.publishClaimedTitle.replace("{name}", name)}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[15px]">
+            {t.tour.publishClaimedText.replace("{name}", name)}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="gap-2 sm:gap-2">
+          <AlertDialogCancel className="h-10 rounded-[10px] px-4 text-[14px] font-semibold">
+            {t.tour.cancel}
+          </AlertDialogCancel>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          >
+            {t.tour.publishClaimedConfirm}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

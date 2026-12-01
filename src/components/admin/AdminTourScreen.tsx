@@ -19,7 +19,12 @@ import {
 import { useState, type ReactNode } from "react";
 import { Tag, TourStatusBadge } from "@/components/admin/AdminUi";
 import { TopPickButton } from "@/components/admin/TopPickButton";
-import { DeleteTourDialog, HideTourDialog, RejectTourDialog } from "@/components/admin/TourDialogs";
+import {
+  DeleteTourDialog,
+  HideTourDialog,
+  PublishClaimedTourDialog,
+  RejectTourDialog,
+} from "@/components/admin/TourDialogs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
@@ -28,6 +33,7 @@ import ru from "@/i18n/ru";
 import {
   adminErrorMessage,
   canShowTour,
+  claimedByOther,
   formatDateTime,
   timeAgo,
   useAdminTour,
@@ -37,6 +43,7 @@ import {
   useMarkTourReviewed,
   usePublishTour,
   useSetTourHidden,
+  useTourReviewClaim,
   type AdminTour,
 } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
@@ -55,8 +62,11 @@ type Done = keyof typeof t.done;
  */
 export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQueue: boolean }) {
   const tour = useAdminTour(tourId);
+  const { profile, user } = useAuth();
   // Deleting a tour stays with the admin (docs/moderators.md).
-  const canDelete = isAdminProfile(useAuth().profile);
+  const canDelete = isAdminProfile(profile);
+  // Opening a tour from the queue claims it (docs/moderators.md, «Кто проверяет тур»).
+  const review = useTourReviewClaim(tourId, fromQueue && tour.data?.status === "pending_review");
   const queue = useAdminTours({ status: "pending_review", page: 1 });
   const publish = usePublishTour();
   const show = useSetTourHidden();
@@ -68,6 +78,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
   const edits = useTourModerationEdits(tourId);
   const canEdit = useCanEditTours();
   const [dialog, setDialog] = useState<"reject" | "hide" | "delete" | null>(null);
+  // The name of the moderator checking the tour when publishing asks to confirm.
+  const [publishClaimed, setPublishClaimed] = useState<string | null>(null);
+  const [claiming, setClaiming] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -91,8 +104,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
 
   const a = tour.data;
   const ref = { id: a.page.id, title: a.page.title };
-  const next = queue.data?.rows.find((r) => r.id !== tourId);
-  const busy = publish.isPending || show.isPending || reviewed.isPending;
+  // «Следующий» skips tours other moderators are checking.
+  const next = queue.data?.rows.find((r) => r.id !== tourId && !claimedByOther(r, user?.id));
+  const busy = publish.isPending || show.isPending || reviewed.isPending || claiming;
   // A published tour changed without moderation: its translation (docs/i18n.md).
   const translationEdited =
     a.edited_after_review && (a.status === "published" || a.status === "hidden");
@@ -108,6 +122,16 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
     if (action === "publish") publish.mutate(a.page.id, options);
     else if (action === "reviewed") reviewed.mutate(a.page.id, options);
     else show.mutate({ id: a.page.id, hidden: false }, options);
+  };
+  // Publishing a tour someone else is checking asks first: the claim is taken
+  // (or renewed) right before, so a claim made since the page opened counts.
+  const startPublish = async () => {
+    setError(null);
+    setDone(null);
+    setClaiming(true);
+    const other = await review.claim().finally(() => setClaiming(false));
+    if (other) setPublishClaimed(other);
+    else run("publish");
   };
   const openDialog = (d: "reject" | "hide" | "delete") => {
     setError(null);
@@ -211,11 +235,11 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 </button>
                 <button
                   type="button"
-                  onClick={() => run("publish")}
+                  onClick={() => void startPublish()}
                   disabled={busy}
                   className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}
                 >
-                  {publish.isPending ? (
+                  {publish.isPending || claiming ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Check className="h-4 w-4" />
@@ -298,6 +322,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
           </FormAlert>
         ) : null}
         {error ? <FormAlert>{error}</FormAlert> : null}
+        {a.status === "pending_review" && review.claimedBy ? (
+          <Note tone="warning">{t.claimedNote.replace("{name}", review.claimedBy)}</Note>
+        ) : null}
         {a.status === "pending_review" && a.edited_after_review ? (
           <Note tone="warning">{t.editedNote}</Note>
         ) : null}
@@ -410,6 +437,14 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
         tour={dialog === "hide" ? ref : null}
         onClose={() => setDialog(null)}
         onDone={() => setDone("hidden")}
+      />
+      <PublishClaimedTourDialog
+        claimedBy={publishClaimed}
+        onClose={() => setPublishClaimed(null)}
+        onConfirm={() => {
+          setPublishClaimed(null);
+          run("publish");
+        }}
       />
       <DeleteTourDialog
         tour={dialog === "delete" ? ref : null}

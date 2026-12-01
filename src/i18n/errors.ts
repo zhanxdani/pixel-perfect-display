@@ -205,6 +205,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   partner_slug_taken: "This page address is already taken.",
   partner_invalid_order: "The list of partners has changed. Refresh the page.",
   moderator_only: "Moderators and admins only.",
+  review_claimed: "Another moderator is checking this tour.",
   moderator_target_forbidden:
     "A moderator cannot change the status of an admin or another moderator.",
   tutorial_invalid_data: "Nothing to save.",
@@ -348,6 +349,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   moderator_only: "Модераторлор жана администраторлор үчүн гана.",
   rejection_codes_required: "Жок дегенде бир себепти тандаңыз.",
   rejection_code_unknown: "Белгисиз себеп — баракты жаңыртыңыз.",
+  review_claimed: "Бул турду башка модератор текшерип жатат.",
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",

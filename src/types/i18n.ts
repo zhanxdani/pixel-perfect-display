@@ -455,6 +455,7 @@ export type DbErrorCode =
   | "partner_request_invalid_status"
   | "partner_request_note_too_long"
   | "moderator_only"
+  | "review_claimed"
   | "moderator_target_forbidden"
   | "tutorial_invalid_data"
   | "tutorial_not_found"
