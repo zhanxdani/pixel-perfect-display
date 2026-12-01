@@ -223,9 +223,15 @@ export function TourEditor({
       // Unreadable or no storage: an empty form.
     }
   }, [localKey]);
+  // The write waiting for its 400 ms, and «the tour is saved, this page is being left»:
+  // a write that fired after the copy was cleared would bring the saved tour back
+  // as the next new tour's draft.
+  const localTimer = useRef<number | null>(null);
+  const localDone = useRef(false);
   useEffect(() => {
-    if (!localKey || step === "start") return;
+    if (!localKey || step === "start" || localDone.current) return;
     const timer = window.setTimeout(() => {
+      localTimer.current = null;
       try {
         window.localStorage.setItem(
           localKey,
@@ -235,10 +241,15 @@ export function TourEditor({
         // No storage (a private window): the form still works, it is not kept.
       }
     }, 400);
+    localTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [localKey, draft, step, whatsapp, templateId]);
-  const clearLocal = () => {
+  /** Forgets the browser's copy; `done` — for good: the tour is in the database now. */
+  const clearLocal = (done = false) => {
     if (!localKey) return;
+    if (done) localDone.current = true;
+    if (localTimer.current !== null) window.clearTimeout(localTimer.current);
+    localTimer.current = null;
     try {
       window.localStorage.removeItem(localKey);
     } catch {
@@ -411,7 +422,7 @@ export function TourEditor({
     const id = await persist();
     if (!id) return;
     if (!tour) {
-      clearLocal();
+      clearLocal(true);
       void navigate({
         to: "/organizer/tours/$tourId/edit",
         params: { tourId: id },
@@ -513,7 +524,7 @@ export function TourEditor({
     const id = await persist();
     if (!id) return;
     if (!tour) {
-      clearLocal();
+      clearLocal(true);
       void navigate({
         to: "/organizer/tours/$tourId/edit",
         params: { tourId: id },
@@ -534,7 +545,7 @@ export function TourEditor({
   const copyTour = async (id: string) => {
     try {
       const copyId = (await duplicate.mutateAsync(id)) as string;
-      clearLocal();
+      clearLocal(true);
       void navigate({
         to: "/organizer/tours/$tourId/edit",
         params: { tourId: copyId },
