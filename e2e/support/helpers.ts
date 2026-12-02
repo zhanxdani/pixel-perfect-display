@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
-export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:54321";
+export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:24321";
 export const PASSWORD = "password123";
 
 /**
@@ -328,7 +328,7 @@ export async function runMailer(): Promise<{ sent: number; failed: number }> {
 /* ---------------- Browser notifications (docs/push.md) ---------------- */
 
 /** The push service stand-in (support/push-service-mock.mjs): HTTPS, trusted through run.sh. */
-export const PUSH_URL = process.env["E2E_PUSH_URL"] ?? "https://127.0.0.1:54336";
+export const PUSH_URL = process.env["E2E_PUSH_URL"] ?? "https://127.0.0.1:24336";
 
 /** A «browser» of the push service stand-in: what PushSubscription.toJSON() gives a page. */
 export type MockPushBrowser = { id: string; endpoint: string; p256dh: string; auth: string };

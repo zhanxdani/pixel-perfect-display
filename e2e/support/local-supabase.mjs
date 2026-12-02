@@ -28,8 +28,8 @@ import { register } from "node:module";
 // to the repository's node_modules (support/npm-specifiers.mjs).
 register("./npm-specifiers.mjs", import.meta.url);
 
-const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 54321);
-const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:54322";
+const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 24321);
+const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:24322";
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const JWT_SECRET = process.env.E2E_JWT_SECRET;
 if (!DATABASE_URL || !JWT_SECRET) {

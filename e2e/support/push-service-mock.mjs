@@ -27,7 +27,7 @@ import {
   verify,
 } from "node:crypto";
 
-const PORT = Number(process.env.E2E_PUSH_PORT ?? 54336);
+const PORT = Number(process.env.E2E_PUSH_PORT ?? 24336);
 const BASE = `https://127.0.0.1:${PORT}`;
 
 /** id → {ecdh, auth, status, received[]} */

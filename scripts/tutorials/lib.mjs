@@ -30,7 +30,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 process.env["E2E_APP_URL"] ??= "http://127.0.0.1:5188";
-process.env["E2E_SUPABASE_URL"] ??= "http://127.0.0.1:54321";
+process.env["E2E_SUPABASE_URL"] ??= "http://127.0.0.1:24321";
 process.env["E2E_DATABASE_URL"] ??= "postgresql://postgres:postgres@127.0.0.1:5432/tourricon_e2e";
 export const APP_URL = process.env["E2E_APP_URL"];
 

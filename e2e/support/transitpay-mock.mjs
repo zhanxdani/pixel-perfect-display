@@ -41,7 +41,7 @@ function signIdToken(claims) {
   return `${head}.${body}.${b64u(signature)}`;
 }
 
-const PORT = Number(process.env.E2E_TRANSITPAY_PORT ?? 54335);
+const PORT = Number(process.env.E2E_TRANSITPAY_PORT ?? 24335);
 const API_KEY = process.env.E2E_TRANSITPAY_KEY;
 if (!API_KEY) {
   console.error("E2E_TRANSITPAY_KEY is required (e2e/run.sh sets it)");
