@@ -227,6 +227,9 @@ class Take {
     await this.page.evaluate(showTap, { x, y });
     await sleep(320);
     await locator.click();
+    // A finger does not hover: the pointer leaves, or what opens under it
+    // (the stars of a review) would look pressed.
+    await this.page.mouse.move(1, 1).catch(() => {});
     await this.page.waitForLoadState("networkidle").catch(() => {});
     await this.pause(pause);
   }
