@@ -33,3 +33,8 @@ dist-ssr
 
 # Supabase CLI
 supabase/.temp/
+
+# Video tutorials (docs/tutorials-videos-plan.md): what scripts/tutorials/ records,
+# and the photos of the stand they are recorded on.
+tutorial-videos/
+public/demo/tutorials/
