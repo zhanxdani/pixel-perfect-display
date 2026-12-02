@@ -83,6 +83,8 @@ update public.organizer_profiles set created_at = now() - interval '1 year 5 mon
 where id = 'e4000000-0000-0000-0000-000000000002';
 update public.profiles set active_mode = 'organizer'
 where id in ('e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000004');
+-- The bot's name: without it «Подключить бота» has no chat to open.
+update public.telegram_settings set bot_username = 'TourriconBot' where id;
 insert into public.telegram_accounts (user_id, telegram_id, chat_id, telegram_username, first_name, bot_can_message) values
   ('e0000000-0000-0000-0000-000000000002', 5550002010, 5550002010, 'altyn_too_demo', 'Айбек', true),
   ('e0000000-0000-0000-0000-000000000004', 5550002020, 5550002020, 'alatoo_trek_demo', 'Эрлан', true);

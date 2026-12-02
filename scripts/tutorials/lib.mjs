@@ -399,7 +399,15 @@ function showSwipe({ x, y, dx, dy, ms }) {
 /** In the page: scrolls `element` by `dy` px in `ms`, easing in and out. */
 function smoothScroll(element, { dy, ms }) {
   return new Promise((resolve) => {
-    const root = element === document.documentElement ? document.scrollingElement : element;
+    // A sheet or a dialog is given whole: what scrolls is it or a part of it.
+    const scrolls = (e) =>
+      e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+    const root =
+      element === document.documentElement
+        ? document.scrollingElement
+        : scrolls(element)
+          ? element
+          : ([...element.querySelectorAll("*")].find(scrolls) ?? element);
     const from = root.scrollTop;
     const t0 = performance.now();
     const step = (t) => {
