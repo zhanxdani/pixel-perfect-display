@@ -413,6 +413,28 @@ async function handleRest(req, res, url, raw) {
 
 // Uploaded files, kept in memory so public URLs show them.
 const storedFiles = new Map();
+
+/**
+ * The file of an upload. supabase-js sends a Blob as a form (the file and
+ * «cacheControl»): the file is the part with a file name, and a public URL
+ * shows it, not the form.
+ */
+function uploadedFile(type, raw) {
+  const boundary = /^multipart\/form-data;.*boundary="?([^";]+)/i.exec(type ?? "")?.[1];
+  if (!boundary) return { type: type ?? "application/octet-stream", body: raw };
+  const edge = Buffer.from(`--${boundary}`);
+  for (let at = raw.indexOf(edge); at !== -1;) {
+    const headEnd = raw.indexOf("\r\n\r\n", at);
+    const next = raw.indexOf(edge, at + edge.length);
+    if (headEnd === -1 || next === -1) break;
+    const head = raw.subarray(at + edge.length, headEnd).toString("latin1");
+    const partType = /^content-type:\s*(.+)$/im.exec(head)?.[1];
+    if (/filename=/i.test(head) && partType)
+      return { type: partType.trim(), body: raw.subarray(headEnd + 4, next - 2) };
+    at = next;
+  }
+  return { type, body: raw };
+}
 // Signed links of private files (createSignedUrl): token → the file and when the link ends.
 const signedLinks = new Map();
 
@@ -487,10 +509,7 @@ function handleStorage(req, res, url, raw) {
   if (m && (req.method === "POST" || req.method === "PUT")) {
     const name = decodeURIComponent(m[2]);
     const owner = verifyJwt(bearer(req))?.sub ?? null;
-    storedFiles.set(`${m[1]}/${name}`, {
-      type: req.headers["content-type"] ?? "application/octet-stream",
-      body: raw,
-    });
+    storedFiles.set(`${m[1]}/${name}`, uploadedFile(req.headers["content-type"], raw));
     // Like Storage: the content type and size are recorded in metadata.
     const metadata = JSON.stringify({
       mimetype: req.headers["content-type"] ?? "application/octet-stream",
