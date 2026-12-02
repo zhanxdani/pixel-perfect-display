@@ -534,4 +534,8 @@ export type DbErrorCode =
   | "reply_template_invalid_title"
   | "reply_template_invalid_body"
   | "reply_template_not_found"
-  | "reply_template_invalid_order";
+  | "reply_template_invalid_order"
+  // 20261202100000_cc_web_push.sql (docs/push.md)
+  | "push_unavailable"
+  | "push_invalid_subscription"
+  | "push_no_devices";

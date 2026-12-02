@@ -14,13 +14,19 @@
 //   /auth/v1/admin/users, generate_link, /auth/v1/verify → what telegram-auth
 //                   needs to make an account and a session without an email
 //   /functions/v1/esim-orders, esim-installation, booking-emails, telegram-auth,
-//                   telegram-webhook, telegram-notify → the edge functions, run in
-//                   this process (Node strips their types) against the TransitPay,
-//                   Resend and Telegram stand-in (support/transitpay-mock.mjs)
+//                   telegram-webhook, telegram-notify, push-notify → the edge functions,
+//                   run in this process (Node strips their types) against the TransitPay,
+//                   Resend and Telegram stand-in (support/transitpay-mock.mjs) and the
+//                   push service stand-in (support/push-service-mock.mjs)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
-import { createHash, createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync, randomUUID } from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
+import { register } from "node:module";
+
+// The functions import packages as Deno does, «npm:<name>@<version>»: resolved
+// to the repository's node_modules (support/npm-specifiers.mjs).
+register("./npm-specifiers.mjs", import.meta.url);
 
 const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 54321);
 const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:54322";
@@ -708,7 +714,27 @@ const FUNCTIONS = [
   "telegram-webhook",
   "telegram-notify",
   "whatsapp-auth",
+  "push-notify",
 ];
+/**
+ * The VAPID keys of push-notify (docs/push.md, «Ключи»): a new pair each run,
+ * in the format of `npx web-push generate-vapid-keys` — the public key as the
+ * raw P-256 point, the private one as its scalar, both base64url.
+ */
+function vapidKeys() {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const pub = publicKey.export({ format: "jwk" });
+  const point = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(pub.x, "base64url"),
+    Buffer.from(pub.y, "base64url"),
+  ]);
+  return {
+    publicKey: point.toString("base64url"),
+    privateKey: privateKey.export({ format: "jwk" }).d,
+  };
+}
+export const E2E_VAPID = vapidKeys();
 const functionHandlers = new Map();
 /** The secret the e2e functions encrypt the installation data with: a random string, like a real secret. */
 export const E2E_ESIM_DATA_KEY =
@@ -755,6 +781,11 @@ async function loadFunctions() {
     RESEND_API_URL: `${mock}/resend/emails`,
     RESEND_RPS: "100",
     EMAIL_FROM: "Tourricon <esim@e2e.kg>",
+    // Browser notifications (docs/push.md): the push service is support/push-service-mock.mjs.
+    VAPID_PUBLIC_KEY: E2E_VAPID.publicKey,
+    VAPID_PRIVATE_KEY: E2E_VAPID.privateKey,
+    VAPID_SUBJECT: "mailto:support@tourricon.com",
+    PUSH_NOTIFY_TIME_BUDGET_MS: "2500",
   };
   let current = null;
   globalThis.Deno = {
