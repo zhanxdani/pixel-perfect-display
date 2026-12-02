@@ -76,6 +76,11 @@ update public.organizer_profiles set
   telegram = '@alatoo_trek_demo', instagram = 'alatoo_trek_demo', website = 'https://alatoo-trek.example.com',
   completed_tours_count = 31
 where id = 'e4000000-0000-0000-0000-000000000002';
+-- «На Tourricon с …» on an organizer's page: not since the day the stand was made.
+update public.organizer_profiles set created_at = now() - interval '2 years 3 months'
+where id = 'e4000000-0000-0000-0000-000000000001';
+update public.organizer_profiles set created_at = now() - interval '1 year 5 months'
+where id = 'e4000000-0000-0000-0000-000000000002';
 update public.profiles set active_mode = 'organizer'
 where id in ('e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000004');
 insert into public.telegram_accounts (user_id, telegram_id, chat_id, telegram_username, first_name, bot_can_message) values

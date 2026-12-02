@@ -240,6 +240,34 @@ class Take {
   }
 
   /**
+   * A swipe: the finger lands in the middle of `target` and moves by
+   * `dx`, `dy` px (left and up are negative). Real touch events, as on a phone.
+   */
+  async swipe(target, { dx = 0, dy = 0, ms = 380, pause = 900 } = {}) {
+    const box = await this.#locator(target).boundingBox();
+    if (!box) throw new Error(`swipe: nothing to swipe — ${target}`);
+    const x = box.x + box.width / 2 - dx / 2;
+    const y = box.y + box.height / 2 - dy / 2;
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const touch = (type, k) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + dx * k, y: y + dy * k }],
+      });
+    await this.page.evaluate(showSwipe, { x, y, dx, dy, ms });
+    await sleep(200);
+    await touch("touchStart", 0);
+    const steps = 12;
+    for (let i = 1; i <= steps; i++) {
+      await sleep(ms / steps);
+      await touch("touchMove", i / steps);
+    }
+    await touch("touchEnd", 1);
+    await cdp.detach();
+    await this.pause(pause);
+  }
+
+  /**
    * Picks an option of a native <select>: the tap on it, then the choice. The
    * phone's own picker is not part of the page and is not in the video.
    */
@@ -342,6 +370,29 @@ function showTap({ x, y }) {
       { transform: "scale(1.45)", opacity: 0 },
     ],
     { duration: 850, easing: "ease-out" },
+  ).onfinish = () => ring.remove();
+}
+
+/** The finger of a swipe: the ring of a tap that travels. */
+function showSwipe({ x, y, dx, dy, ms }) {
+  const ring = document.createElement("div");
+  ring.setAttribute("data-tutorial-tap", "");
+  ring.style.cssText =
+    `position:fixed;left:${x}px;top:${y}px;width:46px;height:46px;margin:-23px 0 0 -23px;` +
+    "border-radius:50%;background:rgba(255,255,255,.35);border:2.5px solid #fff;" +
+    "box-shadow:0 0 0 2.5px rgba(15,23,42,.55),0 2px 10px rgba(15,23,42,.35);" +
+    "z-index:2147483647;pointer-events:none;";
+  document.documentElement.appendChild(ring);
+  const at = (k) => `translate(${dx * k}px, ${dy * k}px)`;
+  const total = ms + 500;
+  ring.animate(
+    [
+      { transform: `${at(0)} scale(.3)`, opacity: 0 },
+      { transform: `${at(0)} scale(1)`, opacity: 1, offset: 200 / total },
+      { transform: `${at(1)} scale(1)`, opacity: 1, offset: (200 + ms) / total },
+      { transform: `${at(1)} scale(1.4)`, opacity: 0 },
+    ],
+    { duration: total, easing: "linear" },
   ).onfinish = () => ring.remove();
 }
 

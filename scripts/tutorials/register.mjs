@@ -26,7 +26,7 @@ await tutorial({
   description: {
     ru: "Создайте аккаунт по почте или в один тап через Telegram или Google. После регистрации по почте подтвердите адрес по ссылке из письма и войдите. Затем в «Профиле» заполните «Расскажите о себе»: фото, имя, фамилию и никнейм — без них нельзя оставить заявку.",
     en: "Create an account with your email, or in one tap with Telegram or Google. After signing up with an email, confirm the address with the link we send and sign in. Then fill in “Tell us about yourself” in “Profile”: a photo, first name, last name and nickname — you need them to send a request.",
-    ky: "Аккаунтту email аркылуу же Telegram же Google менен бир басуу аркылуу түзүңүз. Email менен катталгандан кийин каттагы шилтеме аркылуу даректи ырастап, кириңиз. Андан соң «Профилден» «Өзүңүз жөнүндө айтып бериңиз» бөлүгүн толтуруңуз: сүрөт, ат, фамилия жана никнейм — аларсыз табыштама калтырууга болбойт.",
+    ky: "Аккаунтту email аркылуу же Telegram же Google менен бир басуу аркылуу түзүңүз. Email менен катталгандан кийин каттагы шилтеме аркылуу даректи ырастап, кириңиз. Андан соң «Профилден» «Өзүңүз жөнүндө айтып бериңиз» бөлүгүн толтуруңуз: сүрөт, ат, фамилия жана никнейм — аларсыз өтүнмө калтырууга болбойт.",
   },
   user: null,
   start: "/",
