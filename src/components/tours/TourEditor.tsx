@@ -71,6 +71,8 @@ import {
   type TourDraft,
 } from "@/lib/tours";
 import { cn } from "@/lib/utils";
+import { defaultSeasonMonths } from "@/lib/season";
+import { SeasonPicker } from "@/components/tours/SeasonPicker";
 import { isWorldCategory } from "@/lib/world";
 import { tourQuality, type TourForQuality } from "@/lib/tourQuality";
 
@@ -154,6 +156,13 @@ export function TourEditor({
   const [whatsapp, setWhatsapp] = useState(tour?.whatsapp ? formatWa(tour.whatsapp) : "");
   const [whatsappError, setWhatsappError] = useState<string | undefined>();
   const [savedWhatsapp, setSavedWhatsapp] = useState<string | null>(tour?.whatsapp ?? null);
+  // «Лучший сезон» (docs/tour-wizard.md): saved by set_tour_season, when changed.
+  const savedSeason = useRef((tour?.season_months ?? []).join(","));
+  /** The months to send with a save: only when they changed, never by a moderator. */
+  const seasonToSave = () =>
+    moderator || draft.season_months.join(",") === savedSeason.current
+      ? {}
+      : { seasonMonths: draft.season_months };
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(
     initialError ? { tone: "error", text: initialError } : null,
   );
@@ -316,12 +325,15 @@ export function TourEditor({
     }
     try {
       const world = categories.data ? isWorld : null;
+      const season = seasonToSave();
       await save.mutateAsync({
         id: tour.id,
         draft,
         world,
         ...(wa === savedWhatsapp ? {} : { whatsapp: wa ?? "" }),
+        ...season,
       });
+      if (season.seasonMonths) savedSeason.current = season.seasonMonths.join(",");
       lastSaved.current = now;
       setSavedWhatsapp(wa);
       setSavedNote("server");
@@ -369,15 +381,18 @@ export function TourEditor({
     try {
       // Until the tour types load, «Куда едем» is left as it was saved.
       const world = categories.data ? isWorld : null;
+      const season = seasonToSave();
       const id = await save.mutateAsync({
         id: tour?.id ?? null,
         draft,
         world,
         ...(wa === savedWhatsapp ? {} : { whatsapp: wa ?? "" }),
+        ...season,
         // A new tour is written in the editor's language (src/i18n/cabinet.ts).
         ...(tour ? {} : { originalLanguage: lang }),
       });
       setSavedWhatsapp(wa);
+      if (season.seasonMonths) savedSeason.current = season.seasonMonths.join(",");
       if (wa) setWhatsapp(formatWa(wa));
       lastSaved.current = snapshot(wa ? formatWa(wa) : whatsapp);
       return id;
@@ -648,6 +663,14 @@ export function TourEditor({
           ]}
         />
       </div>
+      {/* «Лучший сезон»: the organizer's own, like WhatsApp — not for a moderator, not abroad. */}
+      {isWorld || moderator ? null : (
+        <SeasonPicker
+          value={draft.season_months}
+          onChange={(v) => set("season_months", v)}
+          fallback={defaultSeasonMonths(category ? [category.slug] : [])}
+        />
+      )}
     </Section>
   );
   const priceSection = (

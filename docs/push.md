@@ -6,7 +6,7 @@
 
 | Что      | Где                                                                                  |
 | -------- | ------------------------------------------------------------------------------------ |
-| Миграция | `supabase/migrations/20261202100000_cc_web_push.sql`                                 |
+| Миграция | `supabase/migrations/20261202110000_cc_web_push.sql`                                 |
 | Отправка | Edge-функция `supabase/functions/push-notify/` (`index.ts`, тексты — `templates.ts`) |
 | SQL-тест | `supabase/tests/cc_web_push_test.sql`                                                |
 | e2e      | `e2e/push-notify.spec.ts`, заглушка push-сервиса `e2e/support/push-service-mock.mjs` |

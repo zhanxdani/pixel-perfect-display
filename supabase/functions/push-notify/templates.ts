@@ -13,7 +13,7 @@ export type PushKind =
   | "seat_free"
   | "test";
 
-/** push_notifications.data, as the triggers of 20261202100000_cc_web_push.sql write it. */
+/** push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql write it. */
 export type PushData = {
   /** The tour's title in each language. */
   tour?: Partial<Record<Lang, string | null>> | null;

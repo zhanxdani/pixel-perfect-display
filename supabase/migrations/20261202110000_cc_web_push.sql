@@ -700,4 +700,4 @@ begin
 end
 $$;
 
-insert into public.cc_migration_marks(name) values ('20261202100000_cc_web_push') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261202110000_cc_web_push') on conflict do nothing;
