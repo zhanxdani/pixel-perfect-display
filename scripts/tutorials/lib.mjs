@@ -180,6 +180,8 @@ export async function tutorial(lesson) {
   const browser = await chromium.launch({
     executablePath: chromiumPath(),
     args: [`--force-device-scale-factor=${SCALE}`],
+    // A date field is drawn by the browser in its own language: day first, as in Russian.
+    env: { ...process.env, LANGUAGE: "ru_RU", LANG: "ru_RU.UTF-8" },
   });
   try {
     const recorder = new Recorder(join(work, "frames"));

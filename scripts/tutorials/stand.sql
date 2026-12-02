@@ -367,6 +367,11 @@ join public.tour_departures d on d.id = v.departure_id
 join public.profiles p on p.id = v.tourist_id
 join auth.users u on u.id = v.tourist_id;
 
+-- Two travellers wait for a seat on the full departure («ждут место: 2»).
+insert into public.departure_waitlist (departure_id, user_id) values
+  ('f7000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-000000000001'),
+  ('f7000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-000000000004');
+
 -- … one on another date, and Nurbek's own «Ожидает подтверждения».
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, contact_email, desired_date,
   participants_count, comment, status, status_changed_at, created_at)
