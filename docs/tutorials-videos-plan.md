@@ -2,6 +2,13 @@
 
 Составлено 01.12.2026 по коду `main` (после `f538de6`). Раздел на сайте — `/tutorials` (`docs/tutorials.md`), ролики загружает админ в `/admin/tutorials`.
 
+## Состояние на 02.12.2026
+
+- Промпты 0–16 выполнены: все шестнадцать роликов сняты сценариями `scripts/tutorials/<slug>.mjs` (список и как переснять — `scripts/tutorials/README.md`).
+- Названия и описания уроков на трёх языках лежат в этих сценариях (`title`, `description`); при записи они же попадают в `texts.json`. Кыргызские тексты ждут проверки носителем.
+- Осталось: загрузить MP4 и постеры в `/admin/tutorials` и выполнить промпт 17 (тексты и каркас новых уроков в базе).
+- Урок 6 снят без сцены «Как это работает»: на телефоне окно «Telegram на Tourricon» выше экрана и не закрывается крестиком. Когда окно починят, сцену можно вернуть в `telegram.mjs`.
+
 ## Что есть сейчас
 
 - На `tourricon.com/tutorials` шесть уроков из каркаса миграции `20261102150000_cc_tutorials.sql`, все шесть — «Скоро» (видео нет).
@@ -365,7 +372,7 @@
 
 ```
 Репозиторий zhanxdani/pixel-perfect-display. Прочитай AGENTS.md, docs/tutorials.md и docs/tutorials-videos-plan.md.
-Видеоуроки 1–16 сняты; их texts.json пользователь пришлёт или они лежат в tutorial-videos/*/texts.json.
+Видеоуроки 1–16 сняты; их texts.json пользователь пришлёт или они лежат в tutorial-videos/*/texts.json. Те же тексты — в scripts/tutorials/<slug>.mjs (title, description): это источник, если файлов нет.
 Задача — одной новой миграцией supabase/migrations/<timestamp>_cc_tutorials_v2.sql:
 - добавить в public.tutorial_videos 10 новых уроков (slug, audience, sort_order по таблице плана, title/description на ru/en/ky, без файлов — на сайте они будут «Скоро», пока админ не загрузит видео);
 - обновить тексты устаревших уроков register, find-tour, send-request, add-tour, manage-tours — только если текст в базе всё ещё равен тексту каркаса (правки админа не затирать);
