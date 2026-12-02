@@ -114,6 +114,13 @@ export async function tutorial(lesson) {
     // would show «Загрузка…» for seconds where the live site opens at once.
     for (const path of lesson.warm ?? []) await open(page, path);
     await open(page, lesson.start);
+    // A notice the site shows the signed-in (the new terms): closed as a
+    // person closes it, before the lesson.
+    if (lesson.user)
+      await page
+        .getByRole("button", { name: "Понятно" })
+        .click({ timeout: 6000 })
+        .catch(() => {});
     await take.settle(page);
     await recorder.start(page);
     take.page = page;
