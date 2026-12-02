@@ -40,3 +40,8 @@ verify_jwt = false
 # X-Hub-Signature-256 signature (the app secret) is the check.
 [functions.whatsapp-auth]
 verify_jwt = false
+
+# Browser notifications (docs/push.md): started by the site with the visitor's
+# session (push_notifications_ping) or by pg_cron with x-cron-secret.
+[functions.push-notify]
+verify_jwt = false

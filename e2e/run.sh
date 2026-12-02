@@ -32,6 +32,13 @@ export E2E_SUPABASE_URL="http://127.0.0.1:${E2E_SUPABASE_PORT}"
 # The TransitPay and Resend stand-in for eSIM (support/transitpay-mock.mjs).
 export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-24335}"
 export E2E_TRANSITPAY_URL="http://127.0.0.1:${E2E_TRANSITPAY_PORT}"
+# A new random key each run: the stand-in accepts only it.
+export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write(require("node:crypto").randomBytes(16).toString("hex"))')}"
+# The push service stand-in for browser notifications (support/push-service-mock.mjs,
+# docs/push.md): HTTPS like the real ones, with a certificate for 127.0.0.1 made
+# for this run; the stand-in of Supabase (push-notify) and Playwright trust it.
+export E2E_PUSH_PORT="${E2E_PUSH_PORT:-24336}"
+export E2E_PUSH_URL="https://127.0.0.1:${E2E_PUSH_PORT}"
 # A port set by hand inside this machine's ephemeral range only works by luck.
 if [ -r /proc/sys/net/ipv4/ip_local_port_range ]; then
   read -r EPH_LO EPH_HI < /proc/sys/net/ipv4/ip_local_port_range
@@ -39,13 +46,11 @@ else
   EPH_LO="$(sysctl -n net.inet.ip.portrange.first 2>/dev/null || echo 49152)"
   EPH_HI="$(sysctl -n net.inet.ip.portrange.last 2>/dev/null || echo 65535)"
 fi
-for p in "$E2E_APP_PORT" "$E2E_SUPABASE_PORT" "$E2E_POSTGREST_PORT" "$E2E_TRANSITPAY_PORT"; do
+for p in "$E2E_APP_PORT" "$E2E_SUPABASE_PORT" "$E2E_POSTGREST_PORT" "$E2E_TRANSITPAY_PORT" "$E2E_PUSH_PORT"; do
   if [ "$p" -ge "$EPH_LO" ] && [ "$p" -le "$EPH_HI" ]; then
     echo "  warning: port $p is in the ephemeral range $EPH_LO–$EPH_HI: an outgoing connection can take it (README.md, «Порты»)"
   fi
 done
-# A new random key each run: the stand-in accepts only it.
-export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write(require("node:crypto").randomBytes(16).toString("hex"))')}"
 # Without PostgREST on this machine the Node stand-in (support/postgrest-lite.mjs)
 # serves the part of its API the app uses; see README.md, «Если нет PostgREST».
 POSTGREST_BIN="${E2E_POSTGREST_BIN:-postgrest}"
@@ -57,6 +62,15 @@ LOGS="${E2E_LOGS:-$(mktemp -d)}"
 export E2E_LOGS="$LOGS"
 export PGOPTIONS="-c client_min_messages=warning"
 
+PUSH_TLS="$(mktemp -d)"
+export E2E_PUSH_CERT="$PUSH_TLS/cert.pem" E2E_PUSH_KEY="$PUSH_TLS/key.pem"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 \
+  -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" \
+  -keyout "$E2E_PUSH_KEY" -out "$E2E_PUSH_CERT" > /dev/null 2>&1
+# Added to the certificates this machine already adds (a proxy's, for one).
+cat ${NODE_EXTRA_CA_CERTS:+"$NODE_EXTRA_CA_CERTS"} "$E2E_PUSH_CERT" > "$PUSH_TLS/ca.pem"
+export NODE_EXTRA_CA_CERTS="$PUSH_TLS/ca.pem"
+
 pids=()
 # The app runs under npx: killing the subshell leaves vite behind, so it is
 # stopped by its command line too (an earlier run's vite would otherwise keep
@@ -65,6 +79,7 @@ APP_CMD="vite dev --host 127.0.0.1 --port ${E2E_APP_PORT:-5188}"
 cleanup() {
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
   pkill -f "$APP_CMD" 2>/dev/null || true
+  rm -rf "$PUSH_TLS"
 }
 trap cleanup EXIT
 
@@ -106,6 +121,8 @@ PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POO
 POSTGREST_PID=$!
 node support/transitpay-mock.mjs > "$LOGS/transitpay.log" 2>&1 & pids+=($!)
 TRANSITPAY_PID=$!
+node support/push-service-mock.mjs > "$LOGS/push.log" 2>&1 & pids+=($!)
+PUSH_PID=$!
 node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
 SUPABASE_PID=$!
 # Signing in with WhatsApp (docs/whatsapp.md): on by default here, so its flow is
@@ -134,24 +151,27 @@ pkill -f "$APP_CMD" 2>/dev/null || true
   npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
 APP_PID=$!
 
-# wait_for URL PID LOG: up to 90 s for URL to answer; stops at once, with the
-# end of its log, when the process that should serve it has exited.
+# wait_for URL PID LOG [curl options]: up to 90 s for URL to answer; stops at
+# once, with the end of its log, when the process that should serve it has exited.
 wait_for() {
+  local url="$1" pid="$2" log="$3"
+  shift 3
   for _ in $(seq 1 90); do
-    curl -s -o /dev/null "$1" && return 0
-    if ! kill -0 "$2" 2>/dev/null; then
-      echo "exited before answering: $1 ($(basename "$3"))"
-      tail -n 30 "$3"
+    curl -s -o /dev/null "$@" "$url" && return 0
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "exited before answering: $url ($(basename "$log"))"
+      tail -n 30 "$log"
       exit 1
     fi
     sleep 1
   done
-  echo "timeout: $1 ($(basename "$3"))"
-  tail -n 30 "$3"
+  echo "timeout: $url ($(basename "$log"))"
+  tail -n 30 "$log"
   exit 1
 }
 wait_for "$E2E_POSTGREST_URL/" "$POSTGREST_PID" "$LOGS/postgrest.log"
 wait_for "$E2E_TRANSITPAY_URL/__mock/state" "$TRANSITPAY_PID" "$LOGS/transitpay.log"
+wait_for "$E2E_PUSH_URL/__mock/received" "$PUSH_PID" "$LOGS/push.log" --cacert "$E2E_PUSH_CERT"
 wait_for "$E2E_SUPABASE_URL/e2e/anon-key" "$SUPABASE_PID" "$LOGS/supabase.log"
 wait_for "$E2E_APP_URL/" "$APP_PID" "$LOGS/app.log"
 curl -s -o /dev/null "$E2E_APP_URL/tours" || true  # warm up the dev server

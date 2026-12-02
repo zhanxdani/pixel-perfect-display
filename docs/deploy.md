@@ -83,7 +83,10 @@ bun run lint
 | `contests-advance-stages` | каждые 5 минут  | `contest_advance_stages()`       | —                 | —                        |
 | `telegram-trip-reminders` | 13:00 ежедневно | `telegram_trip_reminders_kick()` | `telegram-notify` | `telegram_settings`      |
 | `trash-daily`             | 04:20 ежедневно | `trash_daily()`                  | `telegram-notify` | `telegram_settings`      |
+| `push-notify-kick`        | каждую минуту   | `push_notify_kick()`             | `push-notify`     | `push_settings`          |
+| `push-trip-reminders`     | 13:00 ежедневно | `push_trip_reminders_enqueue()`  | `push-notify`     | `push_settings`          |
 
+- `push-notify-kick` и `push-trip-reminders` — уведомления в браузере, миграция `20261202110000_cc_web_push.sql` (`docs/push.md`); устроены так же, как задания `*-kick` ниже.
 - Три задания `*-kick` (миграция `20261129180000_cc_worker_schedule.sql`) — страховка: письма о заявках, сообщения в Telegram и заказы eSIM сайт по-прежнему запускает сразу после действия (`kick*` в `src/lib/`), а задание подбирает то, что осталось, когда на сайте никого нет. Запрос уходит, только если в очереди есть работа (функция отвечает `'sent'`); пустая очередь — `'idle'`, нет адреса или pg_net — `'not_configured'`. Поэтому `last_run_at` в настройках меняется, только когда было что делать (и при запусках с сайта).
 - Задания создаются миграцией, если в базе есть `pg_cron` и `pg_net`; повторное применение пересоздаёт их. В тестовых базах расширений нет — миграция пишет notice и пропускает расписание.
 - **Проверить**, что задания есть и работают: пульт `/admin/health`, блок «Задания pg_cron» — последний запуск, итог и отказы каждого задания (`docs/health.md`). То же в SQL-редакторе:
@@ -95,7 +98,7 @@ bun run lint
   order by d.start_time desc limit 20;
   ```
 
-  Что функция вернула — `select public.booking_emails_kick();` (то же для `telegram_notify_kick`, `esim_worker_kick`) в SQL-редакторе; если в очереди есть работа, этот вызов и запустит функцию, как задание. Ответы функций на запросы pg_net — `select status_code, content::text, created from net._http_response order by created desc limit 20;`.
+  Что функция вернула — `select public.booking_emails_kick();` (то же для `telegram_notify_kick`, `esim_worker_kick`, `push_notify_kick`) в SQL-редакторе; если в очереди есть работа, этот вызов и запустит функцию, как задание. Ответы функций на запросы pg_net — `select status_code, content::text, created from net._http_response order by created desc limit 20;`.
 
 - **Адреса функций** (`function_url`) указывают на текущий проект: `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/<функция>`. В миграциях времён Lovable был засеян адрес старого проекта `kjerylrrcryvcqzlcpac`; `20261129180000_cc_worker_schedule.sql` заменила его в строках, где он был, и заполнила пустой `telegram_settings.function_url`. Адрес, поставленный руками, она не трогает.
 
@@ -215,6 +218,7 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 | `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST`                     | аналитика PostHog (`docs/carousels.md`, «Аналитика»)                      |
 | `VITE_SUPABASE_IMAGE_TRANSFORMS`                            | `true` включает уменьшенные картинки из Storage (`docs/seo.md`)           |
 | `VITE_RELEASE`                                              | сборка в журнале ошибок и `/api/health`; ставит `deploy.yml`, иначе `dev` |
+| `VITE_VAPID_PUBLIC_KEY`                                     | публичный ключ VAPID для уведомлений в браузере (`docs/push.md`)          |
 
 ### Сервер сайта (Cloudflare → воркер → Settings → Variables and Secrets)
 
@@ -246,10 +250,12 @@ Dependabot (`.github/dependabot.yml`) раз в неделю, в понедел�
 | `TRANSITPAY_API_KEY`                                                                                                          | да          | eSIM (`docs/extra.md`)                                                                         |
 | `ESIM_DATA_KEY`                                                                                                               | да          | ключ шифрования данных установки eSIM. **Менять нельзя:** выданные eSIM перестанут открываться |
 | `WHATSAPP_*`                                                                                                                  | нет         | вход через WhatsApp (`docs/whatsapp.md`)                                                       |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                                                                                       | нет         | уведомления в браузере (`docs/push.md`, «Ключи»); без них `push-notify` ничего не шлёт         |
+| `VAPID_SUBJECT`                                                                                                               | нет         | адрес для push-сервисов, по умолчанию `mailto:support@tourricon.com`                           |
 | `TELEGRAM_REDIRECT_URI`, `TELEGRAM_ALLOWED_RETURN_ORIGINS`, `TELEGRAM_API_URL`, `TELEGRAM_OAUTH_URL`, `TELEGRAM_OAUTH_ISSUER` | нет         | по умолчанию — боевые адреса Telegram и `SITE_URL`                                             |
 | `RESEND_API_URL`, `RESEND_RPS`, `TRANSITPAY_BASE_URL`, `TRANSITPAY_TIMEOUT_MS`, `*_TIME_BUDGET_MS`                            | нет         | есть значения по умолчанию                                                                     |
 
-Секрет заданий pg_cron (`x-cron-secret`) и адрес функции лежат не здесь, а в таблицах настроек: `contest_email_settings`, `booking_email_settings`, `esim_settings`, `telegram_settings`.
+Секрет заданий pg_cron (`x-cron-secret`) и адрес функции лежат не здесь, а в таблицах настроек: `contest_email_settings`, `booking_email_settings`, `esim_settings`, `telegram_settings`, `push_settings`.
 
 ## База
 

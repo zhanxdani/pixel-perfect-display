@@ -379,9 +379,13 @@ from (values
 --     save_reply_template and the others only.
 --   booking_attendance — 20261201190000_cc_departure_participants.sql:
 --     written by organizer_mark_attendance(), read by the participants lists.
+--   push_settings, push_subscriptions, push_notifications —
+--     20261202110000_cc_web_push.sql: save_push_subscription, my_push_status
+--     and the others for the site, push-notify (the service role) for the rest.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
-  ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance');
+  ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
+  ('push_settings'), ('push_subscriptions'), ('push_notifications');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
