@@ -20,10 +20,22 @@
 //   E2E_DATABASE_URL  the stand's database, for sql() (default: the local
 //                     tourricon_e2e of e2e/run.sh)
 //   TUTORIAL_KEEP=1   keep the recorded frames (tutorial-videos/<NN>-<slug>/.work)
+//   TUTORIAL_OUT      another folder instead of tutorial-videos/ (a trial run
+//                     that leaves the finished videos alone)
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -33,6 +45,7 @@ process.env["E2E_APP_URL"] ??= "http://127.0.0.1:5188";
 process.env["E2E_SUPABASE_URL"] ??= "http://127.0.0.1:24321";
 process.env["E2E_DATABASE_URL"] ??= "postgresql://postgres:postgres@127.0.0.1:5432/tourricon_e2e";
 export const APP_URL = process.env["E2E_APP_URL"];
+const SUPABASE_URL = process.env["E2E_SUPABASE_URL"];
 
 // Playwright and the stand's helpers are the e2e tests' own (e2e/package.json,
 // e2e/support/helpers.ts): one version of the browser, one way to sign in.
@@ -70,6 +83,71 @@ const CAPTION = {
   bottomAt: { bottom: 1096, middle: 720, top: 300 },
 };
 
+/**
+ * Photos to upload in a lesson (a tour's gallery): the owner's own from
+ * public/demo/tutorials/ when there are enough, else different crops of the
+ * repository's one photo — never photos from elsewhere.
+ */
+export function photos(count) {
+  const own = join(ROOT, "public", "demo", "tutorials");
+  const found = existsSync(own)
+    ? readdirSync(own)
+        .filter((f) => /\.(jpe?g|png|webp)$/i.test(f))
+        .sort()
+    : [];
+  if (found.length >= count) return found.slice(0, count).map((f) => join(own, f));
+  const demo = join(ROOT, "public", "demo", "kyrgyzstan.jpg");
+  const dir = mkdtempSync(join(tmpdir(), "tutorial-photos-"));
+  return Array.from({ length: count }, (_, i) => {
+    const file = join(dir, `photo-${i + 1}.jpg`);
+    const left = count > 1 ? (0.4 * i) / (count - 1) : 0.2;
+    const crop = `crop=iw*0.6:ih*0.8:iw*${left.toFixed(3)}:ih*0.1`;
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-y",
+      "-i",
+      demo,
+      "-vf",
+      crop,
+      "-q:v",
+      "3",
+      file,
+    ]);
+    return file;
+  });
+}
+
+/**
+ * Gives a stand tour photos its organizer can keep when the tour is edited: the
+ * site saves only photos uploaded to the organizer's own folder of the
+ * «tour-media» bucket, and stand.sql's `/demo/…` addresses are not. The files
+ * are uploaded to the stand's storage (kept until the stand stops) and become
+ * the tour's gallery, the first one the cover.
+ */
+export async function storeTourPhotos(tourId, files) {
+  const owner = sql(
+    `select o.user_id from public.tours t join public.organizer_profiles o on o.id = t.organizer_id where t.id = '${tourId}'`,
+  );
+  const urls = [];
+  for (const [i, file] of files.entries()) {
+    const name = `${owner}/${tourId}-${Date.now()}-${i}.jpg`;
+    const res = await fetch(`${SUPABASE_URL}/storage/v1/object/tour-media/${name}`, {
+      method: "POST",
+      headers: { "content-type": "image/jpeg" },
+      body: readFileSync(file),
+    });
+    if (!res.ok) throw new Error(`storeTourPhotos: the stand's storage answered ${res.status}`);
+    urls.push(`${SUPABASE_URL}/storage/v1/object/public/tour-media/${name}`);
+  }
+  sql(
+    `delete from public.tour_media where tour_id = '${tourId}';
+     insert into public.tour_media (tour_id, url, is_cover, sort_order) values ${urls
+       .map((url, i) => `('${tourId}', '${url}', ${i === 0}, ${i})`)
+       .join(", ")}`,
+  );
+}
+
 const AUDIENCE = { tourist: "Туристам", organizer: "Организаторам" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -84,14 +162,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {{ ru: string, en: string, ky: string }} lesson.description  up to 600 characters
  * @param {string | null} [lesson.user]  the email of the stand's account to sign in as; none — a guest
  * @param {string} lesson.start     the page the recording starts on
+ * @param {string[]} [lesson.warm]  pages the lesson opens later: visited once before the recording
  * @param {(take: Take) => Promise<void>} lesson.record  the scenes
  */
 export async function tutorial(lesson) {
   checkLesson(lesson);
   await checkStand();
   const dir = join(
-    ROOT,
-    "tutorial-videos",
+    process.env["TUTORIAL_OUT"] ?? join(ROOT, "tutorial-videos"),
     `${String(lesson.number).padStart(2, "0")}-${lesson.slug}`,
   );
   const work = join(dir, ".work");
@@ -103,13 +181,25 @@ export async function tutorial(lesson) {
   const browser = await chromium.launch({
     executablePath: chromiumPath(),
     args: [`--force-device-scale-factor=${SCALE}`],
+    // A date field is drawn by the browser in its own language: day first, as in Russian.
+    env: { ...process.env, LANGUAGE: "ru_RU", LANG: "ru_RU.UTF-8" },
   });
   try {
     const recorder = new Recorder(join(work, "frames"));
     const take = new Take(browser, recorder);
     console.log(`→ recording ${lesson.slug}`);
     const page = await take.newPage(lesson.user ?? null);
+    // The dev server builds a page on its first visit: without this the video
+    // would show «Загрузка…» for seconds where the live site opens at once.
+    for (const path of lesson.warm ?? []) await open(page, path);
     await open(page, lesson.start);
+    // A notice the site shows the signed-in (the new terms): closed as a
+    // person closes it, before the lesson.
+    if (lesson.user)
+      await page
+        .getByRole("button", { name: "Понятно" })
+        .click({ timeout: 6000 })
+        .catch(() => {});
     await take.settle(page);
     await recorder.start(page);
     take.page = page;
@@ -223,6 +313,9 @@ class Take {
     await this.page.evaluate(showTap, { x, y });
     await sleep(320);
     await locator.click();
+    // A finger does not hover: the pointer leaves, or what opens under it
+    // (the stars of a review) would look pressed.
+    await this.page.mouse.move(1, 1).catch(() => {});
     await this.page.waitForLoadState("networkidle").catch(() => {});
     await this.pause(pause);
   }
@@ -235,18 +328,68 @@ class Take {
     await this.pause(pause);
   }
 
-  /** Scrolls the page smoothly by `dy` px (down is positive). */
-  async scrollBy(dy, { pause = 700 } = {}) {
-    const ms = Math.min(1800, Math.max(500, Math.abs(dy) * 1.6)) / this.#recorder.rate;
-    await this.page.evaluate(smoothScroll, { dy, ms });
+  /**
+   * A swipe: the finger lands in the middle of `target` and moves by
+   * `dx`, `dy` px (left and up are negative). Real touch events, as on a phone.
+   */
+  async swipe(target, { dx = 0, dy = 0, ms = 380, pause = 900 } = {}) {
+    const box = await this.#locator(target).boundingBox();
+    if (!box) throw new Error(`swipe: nothing to swipe — ${target}`);
+    const x = box.x + box.width / 2 - dx / 2;
+    const y = box.y + box.height / 2 - dy / 2;
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const touch = (type, k) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + dx * k, y: y + dy * k }],
+      });
+    await this.page.evaluate(showSwipe, { x, y, dx, dy, ms });
+    await sleep(200);
+    await touch("touchStart", 0);
+    const steps = 12;
+    for (let i = 1; i <= steps; i++) {
+      await sleep(ms / steps);
+      await touch("touchMove", i / steps);
+    }
+    await touch("touchEnd", 1);
+    await cdp.detach();
     await this.pause(pause);
   }
 
-  /** Scrolls until the element is `at` of the way down the screen (0 — top, 1 — bottom). */
-  async scrollTo(target, { at = 0.35, pause = 700 } = {}) {
+  /**
+   * Picks an option of a native <select>: the tap on it, then the choice. The
+   * phone's own picker is not part of the page and is not in the video.
+   */
+  async choose(target, option, { pause = 1200 } = {}) {
+    const locator = this.#locator(target);
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`choose: nothing to tap — ${target}`);
+    await this.page.evaluate(showTap, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await sleep(600);
+    await locator.selectOption(option);
+    await this.pause(pause);
+  }
+
+  /**
+   * Scrolls smoothly by `dy` px (down is positive): the page, or — with
+   * `within` — what scrolls inside a sheet or a dialog.
+   */
+  async scrollBy(dy, { pause = 700, within = null } = {}) {
+    const ms = Math.min(1800, Math.max(500, Math.abs(dy) * 1.6)) / this.#recorder.rate;
+    const scrolled = within ? this.#locator(within) : this.page.locator("html");
+    await scrolled.evaluate(smoothScroll, { dy, ms });
+    await this.pause(pause);
+  }
+
+  /**
+   * Scrolls until the element is `at` of the way down the screen (0 — top,
+   * 1 — bottom); `within` — as in scrollBy.
+   */
+  async scrollTo(target, { at = 0.35, pause = 700, within = null } = {}) {
     const box = await this.#locator(target).boundingBox();
     if (!box) throw new Error(`scrollTo: nothing to scroll to — ${target}`);
-    await this.scrollBy(Math.round(box.y - VIEW.height * at), { pause });
+    await this.scrollBy(Math.round(box.y - VIEW.height * at), { pause, within });
   }
 
   /**
@@ -319,14 +462,45 @@ function showTap({ x, y }) {
   ).onfinish = () => ring.remove();
 }
 
-function smoothScroll({ dy, ms }) {
+/** The finger of a swipe: the ring of a tap that travels. */
+function showSwipe({ x, y, dx, dy, ms }) {
+  const ring = document.createElement("div");
+  ring.setAttribute("data-tutorial-tap", "");
+  ring.style.cssText =
+    `position:fixed;left:${x}px;top:${y}px;width:46px;height:46px;margin:-23px 0 0 -23px;` +
+    "border-radius:50%;background:rgba(255,255,255,.35);border:2.5px solid #fff;" +
+    "box-shadow:0 0 0 2.5px rgba(15,23,42,.55),0 2px 10px rgba(15,23,42,.35);" +
+    "z-index:2147483647;pointer-events:none;";
+  document.documentElement.appendChild(ring);
+  const at = (k) => `translate(${dx * k}px, ${dy * k}px)`;
+  const total = ms + 500;
+  ring.animate(
+    [
+      { transform: `${at(0)} scale(.3)`, opacity: 0 },
+      { transform: `${at(0)} scale(1)`, opacity: 1, offset: 200 / total },
+      { transform: `${at(1)} scale(1)`, opacity: 1, offset: (200 + ms) / total },
+      { transform: `${at(1)} scale(1.4)`, opacity: 0 },
+    ],
+    { duration: total, easing: "linear" },
+  ).onfinish = () => ring.remove();
+}
+
+/** In the page: scrolls `element` by `dy` px in `ms`, easing in and out. */
+function smoothScroll(element, { dy, ms }) {
   return new Promise((resolve) => {
-    const root = document.scrollingElement;
+    // A sheet or a dialog is given whole: what scrolls is it or a part of it.
+    const scrolls = (e) =>
+      e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+    const root =
+      element === document.documentElement
+        ? document.scrollingElement
+        : scrolls(element)
+          ? element
+          : ([...element.querySelectorAll("*")].find(scrolls) ?? element);
     const from = root.scrollTop;
     const t0 = performance.now();
     const step = (t) => {
       const k = Math.min(1, (t - t0) / ms);
-      // ease-in-out
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       root.scrollTo({ top: from + dy * e, behavior: "instant" });
       if (k < 1) requestAnimationFrame(step);

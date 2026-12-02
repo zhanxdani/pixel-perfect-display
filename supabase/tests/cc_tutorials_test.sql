@@ -1,5 +1,5 @@
 -- Tests for the video guides: supabase/migrations/20261102150000_cc_tutorials.sql
--- (docs/tutorials.md).
+-- and the second skeleton, 20261202120000_cc_tutorials_v2.sql (docs/tutorials.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_tutorials_test.sql
 --
@@ -88,26 +88,36 @@ grant all on ids to authenticated, anon;
 
 -- ---------- 1. the seed and the reads ----------
 select pg_temp.act_as_anon();
-select pg_temp.check((select count(*) from public.tutorial_videos) = 6, '1) the skeleton: six guides, a guest reads them');
+select pg_temp.check((select count(*) from public.tutorial_videos) = 16, '1) the skeleton: sixteen guides, a guest reads them');
 select pg_temp.check(
   (select array_agg(slug order by sort_order) from public.tutorial_videos)
-    = '{register,find-tour,tour-page,send-request,add-tour,manage-tours}',
+    = '{register,find-tour,tour-page,send-request,my-bookings,telegram,leave-review,trip-with-friends,language-currency,become-organizer,add-tour,moderation,departures,manage-tours,organizer-requests,organizer-profile}',
   '1) the seed order: travellers first, then organizers');
 select pg_temp.check(
-  (select count(*) from public.tutorial_videos where video_url is null and youtube_url is null and poster_url is null) = 6,
+  (select array_agg(sort_order order by sort_order) from public.tutorial_videos) = (select array_agg(n) from generate_series(1, 16) n)
+  and (select count(*) from public.tutorial_videos where audience = 'tourist' and sort_order <= 9) = 9
+  and (select count(*) from public.tutorial_videos where audience = 'organizer' and sort_order >= 10) = 7,
+  '1) travellers are 1–9, organizers 10–16');
+select pg_temp.check(
+  (select title_ru from public.tutorial_videos where slug = 'register') = 'Как зарегистрироваться и войти'
+  and not exists (select 1 from public.tutorial_videos
+    where concat_ws(' ', description_ru, description_en, description_ky) like '%tourricon.app%'),
+  '1) the texts of the first skeleton are the new ones');
+select pg_temp.check(
+  (select count(*) from public.tutorial_videos where video_url is null and youtube_url is null and poster_url is null) = 16,
   '1) the seed has texts only — no files yet');
 select pg_temp.check(
-  (select count(*) from public.tutorial_videos where title_en is not null and title_ky is not null and description_ru is not null) = 6,
+  (select count(*) from public.tutorial_videos where title_en is not null and title_ky is not null and description_ru is not null and description_en is not null and description_ky is not null) = 16,
   '1) the seed is written in three languages');
 
 select pg_temp.act_as_system();
 update public.tutorial_videos set is_active = false where slug = 'manage-tours';
 select pg_temp.act_as_anon();
-select pg_temp.check((select count(*) from public.tutorial_videos) = 5, '1) a guest does not see a hidden guide');
+select pg_temp.check((select count(*) from public.tutorial_videos) = 15, '1) a guest does not see a hidden guide');
 select pg_temp.act_as('ad000000-0000-0000-0000-000000000002');
-select pg_temp.check((select count(*) from public.tutorial_videos) = 5, '1) a user does not see a hidden guide');
+select pg_temp.check((select count(*) from public.tutorial_videos) = 15, '1) a user does not see a hidden guide');
 select pg_temp.act_as('ad000000-0000-0000-0000-000000000001');
-select pg_temp.check((select count(*) from public.tutorial_videos) = 6, '1) the admin sees the hidden guide too');
+select pg_temp.check((select count(*) from public.tutorial_videos) = 16, '1) the admin sees the hidden guide too');
 
 -- ---------- 2. rights ----------
 select pg_temp.act_as('ad000000-0000-0000-0000-000000000002');
@@ -146,13 +156,13 @@ insert into ids values ('a', pg_temp.save(null, 'Как сменить язык 
   'video_url', pg_temp.media('tutorials/one.mp4'), 'poster_url', pg_temp.media('tutorials/poster.jpg'),
   'duration_seconds', 42.4, 'youtube_url', ' https://youtu.be/dQw4w9WgXcQ ')));
 select pg_temp.check(
-  (select slug = pg_temp.slug_of('Как сменить язык сайта') and sort_order = 7 and is_active and audience = 'tourist'
+  (select slug = pg_temp.slug_of('Как сменить язык сайта') and sort_order = 17 and is_active and audience = 'tourist'
      and duration_seconds = 42 and youtube_url = 'https://youtu.be/dQw4w9WgXcQ' and title_en = 'How to switch the language'
    from public.tutorial_videos where id = (select id from ids where key = 'a')),
   '4) created: the slug from the title, at the end of the list, the duration rounded, the link trimmed');
 insert into ids values ('b', pg_temp.save(null, 'Как сменить язык сайта', '{"audience": "organizer", "youtube_url": "https://www.youtube.com/shorts/dQw4w9WgXcQ"}'));
 select pg_temp.check(
-  (select slug = pg_temp.slug_of('Как сменить язык сайта') || '-2' and sort_order = 8 from public.tutorial_videos where id = (select id from ids where key = 'b')),
+  (select slug = pg_temp.slug_of('Как сменить язык сайта') || '-2' and sort_order = 18 from public.tutorial_videos where id = (select id from ids where key = 'b')),
   '4) the same title gets -2');
 select pg_temp.check_error($$select pg_temp.save((select id from ids where key = 'b'), 'Урок', jsonb_build_object('slug', pg_temp.slug_of('Как сменить язык сайта')))$$, 'tutorial_slug_taken', '4) cannot take a slug of another guide on update');
 select pg_temp.check_error($$select pg_temp.save(gen_random_uuid(), 'Урок')$$, 'tutorial_not_found', '4) updating a guide that does not exist');
@@ -198,7 +208,7 @@ select pg_temp.check(
   '7) delete returns the video to remove');
 select pg_temp.check(public.admin_delete_tutorial((select id from ids where key = 'b')) = '{}', '7) delete without files returns an empty list');
 select pg_temp.check_error($$select public.admin_delete_tutorial((select id from ids where key = 'a'))$$, 'tutorial_not_found', '7) deleting twice');
-select pg_temp.check((select count(*) from public.tutorial_videos) = 6, '7) the skeleton is intact');
+select pg_temp.check((select count(*) from public.tutorial_videos) = 16, '7) the skeleton is intact');
 
 -- ---------- 8. the log ----------
 select pg_temp.act_as_system();
@@ -215,5 +225,41 @@ select pg_temp.check(
   (select count(*) from public.admin_audit_log where action = 'tutorial.reorder'
      and old_value ->> 'order' like 'Как зарегистрироваться%' and new_value ->> 'order' like 'Как сменить язык%') = 1,
   '8) the reorder entry lists the titles before and after');
+
+-- ---------- 9. the second skeleton again ----------
+-- As production had it when the migration came: an admin's own title, an
+-- admin's own description, a guide of the admin's among the planned ones, a
+-- planned guide the admin made first, the order shuffled.
+update public.tutorial_videos set title_ru = 'Регистрация за минуту' where slug = 'register';
+update public.tutorial_videos set title_ru = 'Как редактировать туры и управлять заявками',
+  description_ru = 'Своё описание' where slug = 'manage-tours';
+update public.tutorial_videos set title_ru = 'Telegram: свой урок', description_ru = null where slug = 'telegram';
+insert into public.tutorial_videos (slug, title_ru, sort_order) values ('own-guide', 'Свой урок', 3), ('own-later', 'Ещё урок', 12);
+delete from public.tutorial_videos where slug = 'departures';
+update public.tutorial_videos set sort_order = 40 - sort_order where slug not like 'own-%';
+\ir ../migrations/20261202120000_cc_tutorials_v2.sql
+select pg_temp.check(
+  (select title_ru from public.tutorial_videos where slug = 'register') = 'Регистрация за минуту',
+  '9) a title the admin changed stays');
+select pg_temp.check(
+  (select title_ru = 'Мои туры: изменить, скрыть, удалить' and description_ru = 'Своё описание'
+   from public.tutorial_videos where slug = 'manage-tours'),
+  '9) a field that still has the first skeleton''s text is replaced, the admin''s one next to it is kept');
+select pg_temp.check(
+  (select title_ru = 'Telegram: свой урок' and description_ru is null from public.tutorial_videos where slug = 'telegram'),
+  '9) a planned guide the admin already has is left as it is');
+select pg_temp.check(
+  (select audience = 'organizer' and video_url is null and is_active from public.tutorial_videos where slug = 'departures'),
+  '9) a missing planned guide is added, without files');
+select pg_temp.check(
+  (select array_agg(slug order by sort_order) from public.tutorial_videos)
+    = '{register,find-tour,tour-page,send-request,my-bookings,telegram,leave-review,trip-with-friends,language-currency,become-organizer,add-tour,moderation,departures,manage-tours,organizer-requests,organizer-profile,own-guide,own-later}'
+  and (select array_agg(sort_order order by sort_order) from public.tutorial_videos) = (select array_agg(n) from generate_series(1, 18) n),
+  '9) the plan''s order, the admin''s own guides after it in their order');
+create temp table before_again as select md5(string_agg(t::text, '|' order by t.slug)) as sum from public.tutorial_videos t;
+\ir ../migrations/20261202120000_cc_tutorials_v2.sql
+select pg_temp.check(
+  (select sum from before_again) = (select md5(string_agg(t::text, '|' order by t.slug)) from public.tutorial_videos t),
+  '9) applied once more, the migration changes nothing');
 
 rollback;

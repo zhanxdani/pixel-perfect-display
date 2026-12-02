@@ -76,8 +76,15 @@ update public.organizer_profiles set
   telegram = '@alatoo_trek_demo', instagram = 'alatoo_trek_demo', website = 'https://alatoo-trek.example.com',
   completed_tours_count = 31
 where id = 'e4000000-0000-0000-0000-000000000002';
+-- «На Tourricon с …» on an organizer's page: not since the day the stand was made.
+update public.organizer_profiles set created_at = now() - interval '2 years 3 months'
+where id = 'e4000000-0000-0000-0000-000000000001';
+update public.organizer_profiles set created_at = now() - interval '1 year 5 months'
+where id = 'e4000000-0000-0000-0000-000000000002';
 update public.profiles set active_mode = 'organizer'
 where id in ('e0000000-0000-0000-0000-000000000002', 'e0000000-0000-0000-0000-000000000004');
+-- The bot's name: without it «Подключить бота» has no chat to open.
+update public.telegram_settings set bot_username = 'TourriconBot' where id;
 insert into public.telegram_accounts (user_id, telegram_id, chat_id, telegram_username, first_name, bot_can_message) values
   ('e0000000-0000-0000-0000-000000000002', 5550002010, 5550002010, 'altyn_too_demo', 'Айбек', true),
   ('e0000000-0000-0000-0000-000000000004', 5550002020, 5550002020, 'alatoo_trek_demo', 'Эрлан', true);
@@ -88,7 +95,10 @@ insert into public.regions (id, name_ru, name_en, slug) values
 insert into public.locations (id, region_id, name_ru, name_en, slug) values
   ('f2000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000001', 'Сон-Куль', 'Son-Kul', 'son-kul'),
   ('f2000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002', 'Ала-Куль', 'Ala-Kul', 'ala-kul'),
-  ('f2000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000002', 'Южный берег Иссык-Куля', 'South shore of Issyk-Kul', 'issyk-kul-south');
+  ('f2000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000002', 'Южный берег Иссык-Куля', 'South shore of Issyk-Kul', 'issyk-kul-south'),
+  -- The catalogue's Russian search looks for the typed text as it is in titles
+  -- and places: «Иссык-Куль» finds a tour only where the word stands in this form.
+  ('f2000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000002', 'Иссык-Куль', 'Issyk-Kul', 'issyk-kul-lake');
 select public.i18n_apply_reference_dictionary_ky();
 
 -- ---------- tours ----------
@@ -108,6 +118,29 @@ values
    'Классический маршрут Терскей-Ала-Тоо: ущелье Каракол, озеро Ала-Куль на высоте 3532 метра, перевал 3860 метров и спуск к горячим источникам Алтын-Арашан. Палатки и еду несут портеры, вы — только дневной рюкзак.',
    24000, 96, 2, 8, 'group', 'hard', 14, 'Каракол', 'Каракол',
    'published', now() - interval '45 days', now() - interval '46 days');
+
+-- Two more tours by the lake, for the lesson about the search: «Иссык-Куль»
+-- finds several, and the filters and the sorting have something to choose from.
+insert into public.tours (id, organizer_id, slug, title, short_description, description, price_kgs,
+  duration_hours, min_participants, max_participants, format, difficulty, min_age, start_point, end_point,
+  included, not_included, what_to_bring, status, published_at, submitted_at)
+values
+  ('f5000000-0000-0000-0000-000000000003', 'e4000000-0000-0000-0000-000000000002', 'issyk-kul-weekend',
+   'Иссык-Куль за выходные: Сказка и Джети-Огуз', 'Два дня на южном берегу: каньон Сказка, скалы Джети-Огуз и ночь у озера.',
+   'Выезжаем из Бишкека в субботу утром. Каньон Сказка, купание и ночёвка в гостевом доме на берегу. В воскресенье — ущелье Джети-Огуз, скалы «Семь быков» и «Разбитое сердце», к вечеру возвращаемся в город.',
+   12000, 48, 2, 12, 'group', 'easy', 6, 'Бишкек', 'Бишкек',
+   array['Трансфер из Бишкека и обратно', 'Ночь в гостевом доме', 'Завтрак и ужин', 'Гид'],
+   array['Обеды в кафе по дороге', 'Личная страховка'],
+   array['Купальник и полотенце', 'Удобная обувь', 'Головной убор'],
+   'published', now() - interval '3 days', now() - interval '4 days'),
+  ('f5000000-0000-0000-0000-000000000004', 'e4000000-0000-0000-0000-000000000002', 'issyk-kul-yurt-camp',
+   'Иссык-Куль: два дня в юрточном лагере', 'Юрты прямо у воды, костёр на закате и прогулка в предгорья.',
+   'Спокойные выходные на берегу Иссык-Куля. Живём в юрточном лагере в ста метрах от воды: купание, сап-доски, вечером костёр и чай из самовара. Утром — лёгкая прогулка в предгорья с видом на озеро.',
+   9500, 48, 2, 14, 'group', 'easy', 5, 'Бишкек', 'Бишкек',
+   array['Трансфер из Бишкека и обратно', 'Ночь в юрте', 'Питание', 'Сап-доски'],
+   array['Личная страховка', 'Конная прогулка — по желанию'],
+   array['Купальник', 'Тёплая кофта на вечер', 'Солнцезащитный крем'],
+   'published', now() - interval '20 days', now() - interval '21 days');
 
 update public.tours set
   description = 'Однодневный поход из Бишкека в национальный парк Ала-Арча. Идём по тропе через сосновый лес к водопаду Ак-Сай, обедаем с видом на ледник и к вечеру возвращаемся в город.',
@@ -159,7 +192,15 @@ insert into public.tour_days (tour_id, day_number, title, description) values
   ('e5000000-0000-0000-0000-000000000004', 1, 'Бишкек — каньон Сказка — лагерь',
    'Переезд на южный берег, прогулка по каньону Сказка. После обеда садимся на лошадей и едем вдоль берега до лагеря, 3 часа.'),
   ('e5000000-0000-0000-0000-000000000004', 2, 'Берег Иссык-Куля — Бишкек',
-   'Утреннее купание, конная прогулка в предгорья. Обед в лагере и дорога в Бишкек.');
+   'Утреннее купание, конная прогулка в предгорья. Обед в лагере и дорога в Бишкек.'),
+  ('f5000000-0000-0000-0000-000000000003', 1, 'Бишкек — каньон Сказка — берег озера',
+   'Выезд в 7:00. Прогулка по каньону Сказка, купание, ужин и ночь в гостевом доме в Тамге.'),
+  ('f5000000-0000-0000-0000-000000000003', 2, 'Джети-Огуз — Бишкек',
+   'Ущелье Джети-Огуз, скалы «Семь быков», обед на джайлоо. В Бишкеке — около 20:00.'),
+  ('f5000000-0000-0000-0000-000000000004', 1, 'Бишкек — юрточный лагерь',
+   'Дорога вдоль озера, заселение в юрты, купание и сап-доски. Вечером — костёр.'),
+  ('f5000000-0000-0000-0000-000000000004', 2, 'Предгорья — Бишкек',
+   'Прогулка в предгорья с видом на озеро, обед в лагере и дорога домой.');
 
 -- Photos: the one photo of the repository under different addresses, so that a
 -- gallery has several. stand.sh replaces them with public/demo/tutorials/*
@@ -170,25 +211,32 @@ insert into public.tour_media (tour_id, url, is_cover, sort_order)
 select t.id, '/demo/kyrgyzstan.jpg?photo=' || t.n || '-' || s, s = 0, s
 from (values
   ('f5000000-0000-0000-0000-000000000001'::uuid, 1), ('f5000000-0000-0000-0000-000000000002'::uuid, 2),
-  ('e5000000-0000-0000-0000-000000000001'::uuid, 3), ('e5000000-0000-0000-0000-000000000004'::uuid, 4)
+  ('e5000000-0000-0000-0000-000000000001'::uuid, 3), ('e5000000-0000-0000-0000-000000000004'::uuid, 4),
+  ('f5000000-0000-0000-0000-000000000003'::uuid, 5), ('f5000000-0000-0000-0000-000000000004'::uuid, 6)
 ) as t (id, n), generate_series(0, 3) as s;
 
 insert into public.tour_locations (tour_id, location_id) values
   ('f5000000-0000-0000-0000-000000000001', 'f2000000-0000-0000-0000-000000000001'),
   ('f5000000-0000-0000-0000-000000000002', 'f2000000-0000-0000-0000-000000000002'),
   ('f5000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000002'),
-  ('e5000000-0000-0000-0000-000000000004', 'f2000000-0000-0000-0000-000000000003');
+  ('e5000000-0000-0000-0000-000000000004', 'f2000000-0000-0000-0000-000000000003'),
+  ('e5000000-0000-0000-0000-000000000004', 'f2000000-0000-0000-0000-000000000004'),
+  ('e5000000-0000-0000-0000-000000000006', 'f2000000-0000-0000-0000-000000000004'),
+  ('f5000000-0000-0000-0000-000000000003', 'f2000000-0000-0000-0000-000000000004'),
+  ('f5000000-0000-0000-0000-000000000004', 'f2000000-0000-0000-0000-000000000004');
+-- One type for a tour, as the tour's form asks: with two it would not save.
 insert into public.tour_categories (tour_id, category_id) values
   ('f5000000-0000-0000-0000-000000000001', '82b6b7c4-a376-48a7-a066-45b8c9b20e9b'),
-  ('f5000000-0000-0000-0000-000000000001', '8888bb55-e06e-4678-8eb5-f139d074a0a9'),
   ('f5000000-0000-0000-0000-000000000002', 'e3000000-0000-0000-0000-000000000001'),
-  ('f5000000-0000-0000-0000-000000000002', '998c3112-6685-4a03-b5ca-c1c606977e6b'),
-  ('f5000000-0000-0000-0000-000000000002', '82b6b7c4-a376-48a7-a066-45b8c9b20e9b');
+  ('f5000000-0000-0000-0000-000000000003', '82b6b7c4-a376-48a7-a066-45b8c9b20e9b'),
+  ('f5000000-0000-0000-0000-000000000004', '82b6b7c4-a376-48a7-a066-45b8c9b20e9b');
 
 -- The English catalogue (the lesson about the language): titles of the public tours.
 insert into public.tour_translations (tour_id, lang, title, short_description, source) values
   ('f5000000-0000-0000-0000-000000000001', 'en', 'Son-Kul: three days in yurts', 'An alpine lake, nights in yurts and a horse ride across the summer pastures.', 'organizer'),
   ('f5000000-0000-0000-0000-000000000002', 'en', 'Trek to Lake Ala-Kul', 'Four days in the mountains above Karakol: a turquoise lake, a pass and hot springs.', 'organizer'),
+  ('f5000000-0000-0000-0000-000000000003', 'en', 'Issyk-Kul in a weekend: Skazka and Jeti-Oguz', 'Two days on the south shore: the Skazka canyon, the Jeti-Oguz rocks and a night by the lake.', 'organizer'),
+  ('f5000000-0000-0000-0000-000000000004', 'en', 'Issyk-Kul: two days in a yurt camp', 'Yurts by the water, a fire at sunset and a walk in the foothills.', 'organizer'),
   ('e5000000-0000-0000-0000-000000000001', 'en', 'Hike in the Ala-Archa gorge', 'A trek to the Ak-Sai waterfall near Bishkek.', 'organizer'),
   ('e5000000-0000-0000-0000-000000000003', 'en', 'Horse tour in Chon-Kemin', 'On horseback through the Chon-Kemin gorge.', 'organizer'),
   ('e5000000-0000-0000-0000-000000000004', 'en', 'Horse tour by Issyk-Kul', 'Two days on horseback along the south shore.', 'organizer'),
@@ -196,6 +244,32 @@ insert into public.tour_translations (tour_id, lang, title, short_description, s
   ('e5000000-0000-0000-0000-000000000006', 'en', 'Karakol in one day', 'The Dungan mosque and the pier.', 'organizer'),
   ('e5000000-0000-0000-0000-000000000007', 'en', 'Burana Tower in one day', 'An ancient minaret and petroglyphs.', 'organizer')
 on conflict (tour_id, lang) do nothing;
+
+-- ---------- a rejected tour ----------
+-- «Алтын Тоо» sent a tour without a programme and with one photo; the moderator
+-- rejected it with two reasons and a note (the lesson about moderation fixes it).
+insert into public.locations (id, region_id, name_ru, name_en, slug) values
+  ('f2000000-0000-0000-0000-000000000005', 'f1000000-0000-0000-0000-000000000001', 'Кёль-Суу', 'Kel-Suu', 'kel-suu');
+insert into public.tours (id, organizer_id, slug, title, short_description, description, price_kgs,
+  duration_hours, min_participants, max_participants, format, difficulty, min_age, start_point, end_point,
+  included, not_included, what_to_bring, status, submitted_at, rejection_codes, rejection_reason)
+values
+  ('f5000000-0000-0000-0000-000000000005', 'e4000000-0000-0000-0000-000000000001', 'kel-suu-jeep',
+   'Джип-тур на озеро Кёль-Суу', 'Два дня на внедорожниках к горному озеру у границы с Китаем.',
+   'Едем на подготовленных внедорожниках через Нарын и долину Ак-Сай. Ночёвка в юрточном лагере, утром — пеший выход к озеру Кёль-Суу и прогулка на лодке между скал.',
+   16000, 48, 3, 9, 'group', 'medium', 12, 'Бишкек', 'Бишкек',
+   array['Внедорожник с водителем', 'Ночь в юрте', 'Питание', 'Пропуск в погранзону'],
+   array['Прогулка на лодке', 'Личная страховка'],
+   array['Паспорт', 'Тёплая куртка', 'Удобная обувь'],
+   'rejected', now() - interval '2 days', array['no_program', 'photos'],
+   'Добавьте программу по дням и ещё два-три фото маршрута.');
+insert into public.tour_media (tour_id, url, is_cover, sort_order) values
+  ('f5000000-0000-0000-0000-000000000005', '/demo/kyrgyzstan.jpg?photo=7-0', true, 0);
+insert into public.tour_locations (tour_id, location_id) values
+  ('f5000000-0000-0000-0000-000000000005', 'f2000000-0000-0000-0000-000000000005');
+insert into public.tour_categories (tour_id, category_id) values
+  ('f5000000-0000-0000-0000-000000000005', '998c3112-6685-4a03-b5ca-c1c606977e6b');
+select public.i18n_apply_reference_dictionary_ky();
 
 -- ---------- departures ----------
 -- Son-Kul: one departure with seats left, one full, one empty. «Поход в ущелье
@@ -210,7 +284,10 @@ insert into public.tour_departures (id, tour_id, starts_on, seats) values
   ('f7000000-0000-0000-0000-000000000007', 'e5000000-0000-0000-0000-000000000004', current_date + 21, 6);
 
 -- ---------- completed trips and reviews ----------
-update public.bookings set contact_phone = '+996 555 000 102', contact_email = 'nurbek@example.com'
+-- The seed's two trips of Nurbek: made-up contacts, and sent long ago — in
+-- «Мои заявки» the newest come first, and those are his requests ahead.
+update public.bookings set contact_phone = '+996 555 000 102', contact_email = 'nurbek@example.com',
+  created_at = status_changed_at - interval '12 days'
 where tourist_id = 'e0000000-0000-0000-0000-000000000005';
 
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, contact_email, desired_date,
@@ -221,14 +298,19 @@ from (values
   ('f6000000-0000-0000-0000-000000000001'::uuid, 'f5000000-0000-0000-0000-000000000001'::uuid, 'f0000000-0000-0000-0000-000000000001'::uuid, 40, 2),
   ('f6000000-0000-0000-0000-000000000002'::uuid, 'f5000000-0000-0000-0000-000000000001'::uuid, 'f0000000-0000-0000-0000-000000000002'::uuid, 33, 1),
   ('f6000000-0000-0000-0000-000000000003'::uuid, 'f5000000-0000-0000-0000-000000000001'::uuid, 'f0000000-0000-0000-0000-000000000005'::uuid, 19, 3),
-  -- Nurbek's completed trip without a review: the lesson «Отзыв» leaves it.
-  ('f6000000-0000-0000-0000-000000000004'::uuid, 'f5000000-0000-0000-0000-000000000001'::uuid, 'e0000000-0000-0000-0000-000000000005'::uuid, 5, 1),
+  -- Nurbek's completed trip without a review, his latest (the first in «Завершённые
+  -- туры»): the lesson «Отзыв» leaves it.
+  ('f6000000-0000-0000-0000-000000000004'::uuid, 'f5000000-0000-0000-0000-000000000001'::uuid, 'e0000000-0000-0000-0000-000000000005'::uuid, 3, 1),
   ('f6000000-0000-0000-0000-000000000005'::uuid, 'f5000000-0000-0000-0000-000000000002'::uuid, 'f0000000-0000-0000-0000-000000000003'::uuid, 44, 2),
   ('f6000000-0000-0000-0000-000000000006'::uuid, 'f5000000-0000-0000-0000-000000000002'::uuid, 'f0000000-0000-0000-0000-000000000004'::uuid, 44, 1),
   ('f6000000-0000-0000-0000-000000000007'::uuid, 'e5000000-0000-0000-0000-000000000001'::uuid, 'f0000000-0000-0000-0000-000000000005'::uuid, 15, 2),
   ('f6000000-0000-0000-0000-000000000008'::uuid, 'e5000000-0000-0000-0000-000000000001'::uuid, 'f0000000-0000-0000-0000-000000000002'::uuid, 12, 1),
   ('f6000000-0000-0000-0000-000000000009'::uuid, 'e5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000001'::uuid, 25, 2),
-  ('f6000000-0000-0000-0000-000000000010'::uuid, 'e5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000003'::uuid, 18, 2)
+  ('f6000000-0000-0000-0000-000000000010'::uuid, 'e5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000003'::uuid, 18, 2),
+  ('f6000000-0000-0000-0000-000000000020'::uuid, 'f5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000004'::uuid, 13, 2),
+  ('f6000000-0000-0000-0000-000000000021'::uuid, 'f5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000005'::uuid, 13, 3),
+  ('f6000000-0000-0000-0000-000000000022'::uuid, 'f5000000-0000-0000-0000-000000000004'::uuid, 'f0000000-0000-0000-0000-000000000002'::uuid, 6, 2),
+  ('f6000000-0000-0000-0000-000000000023'::uuid, 'f5000000-0000-0000-0000-000000000003'::uuid, 'f0000000-0000-0000-0000-000000000001'::uuid, 2, 2)
 ) as v (id, tour_id, tourist_id, days_ago, people)
 join public.profiles p on p.id = v.tourist_id
 join auth.users u on u.id = v.tourist_id;
@@ -244,7 +326,11 @@ from (values
   ('f6000000-0000-0000-0000-000000000007'::uuid, 5, 'Отличный поход на один день. Темп спокойный, успевали фотографировать, обед у водопада — супер.'),
   ('f6000000-0000-0000-0000-000000000008'::uuid, 4, 'Хороший маршрут рядом с городом. В выходной на тропе людно, но гид знал тихие места.'),
   ('f6000000-0000-0000-0000-000000000009'::uuid, 5, 'Первый раз села на лошадь — и ни разу не было страшно. Лагерь прямо у воды, купались на закате.'),
-  ('f6000000-0000-0000-0000-000000000010'::uuid, 5, 'Каньон Сказка и берег Иссык-Куля верхом — это надо видеть. Лошади ухоженные, проводники внимательные.')
+  ('f6000000-0000-0000-0000-000000000010'::uuid, 5, 'Каньон Сказка и берег Иссык-Куля верхом — это надо видеть. Лошади ухоженные, проводники внимательные.'),
+  ('f6000000-0000-0000-0000-000000000020'::uuid, 5, 'Юрты в двух шагах от воды, тишина и звёзды. Отдохнули лучше, чем за неделю в городе.'),
+  ('f6000000-0000-0000-0000-000000000021'::uuid, 5, 'Ездили с детьми — им понравились сап-доски и костёр. Кормят вкусно, в юртах чисто.'),
+  ('f6000000-0000-0000-0000-000000000022'::uuid, 4, 'Хороший лагерь и доброжелательные хозяева. Дорога из Бишкека долгая, зато виды по пути отличные.'),
+  ('f6000000-0000-0000-0000-000000000023'::uuid, 5, 'За два дня увидели и Сказку, и Джети-Огуз. Всё организовано чётко, гид Эрлан — отличный рассказчик.')
 ) as v (booking_id, rating, text)
 join public.bookings b on b.id = v.booking_id
 join public.tours t on t.id = b.tour_id;
@@ -277,6 +363,11 @@ from (values
 join public.tour_departures d on d.id = v.departure_id
 join public.profiles p on p.id = v.tourist_id
 join auth.users u on u.id = v.tourist_id;
+
+-- Two travellers wait for a seat on the full departure («ждут место: 2»).
+insert into public.departure_waitlist (departure_id, user_id) values
+  ('f7000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-000000000001'),
+  ('f7000000-0000-0000-0000-000000000002', 'f0000000-0000-0000-0000-000000000004');
 
 -- … one on another date, and Nurbek's own «Ожидает подтверждения».
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, contact_email, desired_date,
