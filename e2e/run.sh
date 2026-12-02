@@ -39,6 +39,15 @@ export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write
 # for this run; the stand-in of Supabase (push-notify) and Playwright trust it.
 export E2E_PUSH_PORT="${E2E_PUSH_PORT:-24336}"
 export E2E_PUSH_URL="https://127.0.0.1:${E2E_PUSH_PORT}"
+# A VAPID pair for this run (docs/push.md, «Ключи»): the public key goes to the
+# app (VITE_VAPID_PUBLIC_KEY), both to push-notify (support/local-supabase.mjs).
+eval "$(node --input-type=module -e '
+import { generateKeyPairSync } from "node:crypto";
+const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+const j = publicKey.export({ format: "jwk" });
+const pub = Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]);
+console.log(`export E2E_VAPID_PUBLIC_KEY=${pub.toString("base64url")} E2E_VAPID_PRIVATE_KEY=${privateKey.export({ format: "jwk" }).d}`);
+')"
 # A port set by hand inside this machine's ephemeral range only works by luck.
 if [ -r /proc/sys/net/ipv4/ip_local_port_range ]; then
   read -r EPH_LO EPH_HI < /proc/sys/net/ipv4/ip_local_port_range
@@ -144,6 +153,7 @@ pkill -f "$APP_CMD" 2>/dev/null || true
   VITE_SUPABASE_URL="$E2E_SUPABASE_URL" SUPABASE_URL="$E2E_SUPABASE_URL" \
   VITE_SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key SUPABASE_PUBLISHABLE_KEY=e2e-publishable-key \
   VITE_WHATSAPP_LOGIN="$E2E_WHATSAPP_LOGIN" VITE_SHOP="$E2E_SHOP" \
+  VITE_VAPID_PUBLIC_KEY="$E2E_VAPID_PUBLIC_KEY" \
   VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT" VITE_GOOGLE_AUTH_URL="$E2E_SUPABASE_URL/e2e/google/auth" \
   VITE_GOOGLE_DIRECT_ORIGINS="$E2E_APP_URL" \
   WEATHER_API_URL="$E2E_TRANSITPAY_URL/met/locationforecast" \

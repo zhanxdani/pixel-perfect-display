@@ -213,6 +213,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // «Выйти» inside Telegram: the app does not sign the person back in by itself.
     miniAppMarkSignedOut();
+    // This browser stops notifying the account (docs/push.md); needs the session, so first.
+    // Loaded here, not imported above: src/lib/push.ts reads useAuth from this file.
+    await import("@/lib/push").then((m) => m.forgetPushOnSignOut()).catch(() => {});
     await supabase.auth.signOut();
   }, []);
 

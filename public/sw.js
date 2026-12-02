@@ -11,10 +11,17 @@
  *
  * Registered as /sw.js?v=<build>: a new build is a new worker, which takes
  * over at once (the page that registered it is already the new build).
+ *
+ * Browser notifications (docs/push.md): «push» shows what push-notify sent
+ * (its title, text and page), «notificationclick» opens that page — in a tab of
+ * the site that is already open, else in a new one.
  */
 
+// Raised with every change of this file's behaviour: browsers compare the
+// file byte for byte, and the shell cache gets a new name. 2 — notifications.
+const REVISION = 2;
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
-const SHELL_CACHE = `tourricon-shell-${VERSION}`;
+const SHELL_CACHE = `tourricon-shell-${VERSION}-r${REVISION}`;
 const ASSETS_CACHE = "tourricon-assets";
 const ASSETS_LIMIT = 300;
 const OFFLINE_URL = "/offline.html";
@@ -101,3 +108,51 @@ async function cacheFirst(request, cacheName) {
   if (response.ok && response.type === "basic") cache.put(request, response.clone());
   return response;
 }
+
+/* ---------------- Notifications (docs/push.md) ---------------- */
+
+/** A page of this site: a path that starts with one «/»; anything else — the home page. */
+function pagePath(value) {
+  return typeof value === "string" && /^\/(?!\/)/.test(value) ? value : "/";
+}
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = {};
+  }
+  const title = typeof message.title === "string" && message.title ? message.title : "Tourricon";
+  const tag = typeof message.tag === "string" && message.tag ? message.tag : undefined;
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof message.body === "string" ? message.body : "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      // A new message of the same chat replaces the last one, and still rings.
+      ...(tag ? { tag, renotify: true } : {}),
+      // Only the page: nothing else about the person is kept with the notification.
+      data: { path: pagePath(message.path) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(pagePath(event.notification.data?.path), self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const same = windows.find((w) => w.url === target);
+      if (same) return same.focus();
+      const site = windows.find((w) => new URL(w.url).origin === self.location.origin);
+      if (site) {
+        // An open tab of the site goes to the page (navigate needs a tab this worker controls).
+        const moved = await site.navigate?.(target).catch(() => null);
+        if (moved) return moved.focus();
+      }
+      return self.clients.openWindow(target);
+    })(),
+  );
+});

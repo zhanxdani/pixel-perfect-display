@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
 export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:24321";
@@ -380,4 +380,53 @@ export async function runPush(): Promise<{
   });
   expect(res.status).toBe(200);
   return (await res.json()) as { sent: number; failed: number; browsers: number; removed: number };
+}
+
+/**
+ * A page that can subscribe (docs/push.md): the service worker on (development:
+ * localStorage), notifications allowed, and PushManager answering with the push
+ * service stand-in's «browser» — Chromium from Playwright has no push service
+ * of its own (subscribe needs Google's).
+ */
+export async function withMockPush(context: BrowserContext, page: Page, browser: MockPushBrowser) {
+  await context.grantPermissions(["notifications"], { origin: APP_URL });
+  await page.addInitScript((m) => {
+    localStorage.setItem("tourricon:sw", "on");
+    // The headless shell Playwright runs by default has no notification UI: the
+    // page reads «denied» there even with the permission granted.
+    Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    Notification.requestPermission = async () => "granted";
+    const sub = () => ({
+      endpoint: m.endpoint,
+      expirationTime: null,
+      options: { userVisibleOnly: true },
+      getKey: () => null,
+      toJSON: () => ({
+        endpoint: m.endpoint,
+        expirationTime: null,
+        keys: { p256dh: m.p256dh, auth: m.auth },
+      }),
+      unsubscribe: async () => {
+        localStorage.removeItem("e2e:push-subscribed");
+        return true;
+      },
+    });
+    PushManager.prototype.subscribe = async function () {
+      localStorage.setItem("e2e:push-subscribed", "1");
+      return sub() as unknown as PushSubscription;
+    };
+    PushManager.prototype.getSubscription = async function () {
+      return (localStorage.getItem("e2e:push-subscribed")
+        ? sub()
+        : null) as unknown as PushSubscription;
+    };
+  }, browser);
+}
+
+/** A traveller with a complete profile (a booking needs one), straight in the database. */
+export function newTraveller(email: string, username: string, name = "Тест") {
+  sql(`insert into auth.users (email, encrypted_password, raw_user_meta_data, email_confirmed_at)
+       values ('${email}', '${PASSWORD}', '{"name": "${name}"}', now())`);
+  completeProfileSql(email, username);
+  return email;
 }

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Bell,
+  BellRing,
   Bot,
   Check,
   ChevronRight,
@@ -21,7 +22,9 @@ import { Group, Row, settingsRow } from "@/components/account/SettingsList";
 import { LANGUAGE_LABELS, useLanguageLinks } from "@/components/LanguageSwitch";
 import { routeTo, SITE_LANGS, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { usePushStatus, usePushSupport } from "@/lib/push";
 import { isIosSafari, isStandalone, usePwa } from "@/lib/pwa";
+import { useFlag } from "@/lib/siteFlags";
 import { useSocialCounts } from "@/lib/social";
 import { isMiniApp } from "@/lib/tma";
 import { cn } from "@/lib/utils";
@@ -88,6 +91,7 @@ export function SettingsPage() {
         <Row to={profilePage} hash="telegram" icon={Bot} value={t.telegramHint}>
           {t.telegram}
         </Row>
+        <PushRow />
         {social ? (
           <Row to={accountPath(lang, "notifications")} icon={Bell}>
             {dict.cabinet.account.nav.notifications}
@@ -121,6 +125,31 @@ export function SettingsPage() {
         {dict.nav.logout}
       </button>
     </div>
+  );
+}
+
+/**
+ * «Уведомления на этом устройстве» (docs/push.md): on or off in this browser;
+ * the switch and the categories are on the profile page. Behind the flag
+ * web_push, not inside Telegram.
+ */
+function PushRow() {
+  const dict = useT();
+  const lang = useLang();
+  const on = useFlag("web_push");
+  const support = usePushSupport();
+  const shown = on && support !== null && support !== "telegram";
+  const status = usePushStatus(shown).data;
+  if (!shown || (status && !status.available)) return null;
+  return (
+    <Row
+      to={accountPath(lang, "profile")}
+      hash="push"
+      icon={BellRing}
+      value={status ? (status.this_device ? dict.push.on : dict.push.off) : undefined}
+    >
+      {dict.push.title}
+    </Row>
   );
 }
 

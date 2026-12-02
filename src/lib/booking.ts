@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { kickTelegramNotifications } from "@/lib/telegram";
+import { kickPushNotifications } from "@/lib/push";
 import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
@@ -596,10 +597,11 @@ export function kickBookingEmails() {
   void supabase.functions.invoke("booking-emails", { body: {} }).catch(() => {});
 }
 
-/** Both channels of a booking event: the emails and the Telegram messages. */
+/** Every channel of a booking event: the emails, the Telegram messages, the browser notifications. */
 export function kickNotifications() {
   kickBookingEmails();
   kickTelegramNotifications();
+  kickPushNotifications();
 }
 
 export function useChangeBookingStatus() {

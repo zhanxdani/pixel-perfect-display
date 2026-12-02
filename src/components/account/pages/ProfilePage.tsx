@@ -14,6 +14,7 @@ import {
   authErrorMessage,
 } from "@/components/auth/AuthForm";
 import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
+import { PushSection } from "@/components/account/PushSection";
 import { TelegramSection } from "@/components/account/TelegramSection";
 import { WhatsAppSection } from "@/components/account/WhatsAppSection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -48,6 +49,7 @@ export function ProfilePage() {
       <PhotoSection />
       <InfoSection />
       <TelegramSection social />
+      <PushSection />
       <WhatsAppSection />
       <ContestsSection />
       <PasswordSection />
