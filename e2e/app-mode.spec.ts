@@ -403,8 +403,47 @@ PHONES.forEach((phone, i) => {
       await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
       // Back online: the screen loads the page by itself. (Not «Повторить» while
       // still offline: Playwright's offline mode does not hold for a reload made
-      // through the service worker.)
+      // through the service worker.) Playwright turns the page online before the
+      // worker, so the reload on `online` can still fail in the worker: the
+      // screen then tries again by itself (the next test makes that certain).
       await context.setOffline(false);
+      await expect(heading).toHaveCount(0);
+      await expect(page).toHaveURL(/\/tours$/);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");
+    });
+
+    test("offline: back «online» before the network works — the screen keeps trying", async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      test.skip(
+        browserName !== "chromium",
+        "Playwright's offline mode bypasses the worker in WebKit",
+      );
+      await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
+      await open(page, "/");
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
+        timeout: 15000,
+      });
+      await context.setOffline(true);
+      await page.goto("/tours").catch(() => undefined);
+      const heading = page.getByRole("heading", { name: "Нет соединения" });
+      await expect(heading).toBeVisible();
+      // The browser says «online», but the first page request still fails (as when
+      // Wi-Fi is joined before DNS works): the reload on `online` brings the screen
+      // back, now with navigator.onLine true and no `online` event to come.
+      let failed = 0;
+      await context.route(
+        (url) => url.pathname === "/tours",
+        (route) => {
+          failed += 1;
+          return route.abort("internetdisconnected");
+        },
+        { times: 1 },
+      );
+      await context.setOffline(false);
+      await expect.poll(() => failed).toBe(1);
       await expect(heading).toHaveCount(0);
       await expect(page).toHaveURL(/\/tours$/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");

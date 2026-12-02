@@ -116,10 +116,56 @@
       document.getElementById("retry").addEventListener("click", function () {
         location.reload();
       });
-      // Back online: load the page the person wanted.
-      window.addEventListener("online", function () {
+      // Back online: load the page the person wanted. `online` only means the
+      // device has a network, not that it carries requests yet (Wi-Fi joined
+      // before DNS works, a waking modem): a reload that comes too early lands
+      // here again, with navigator.onLine already true and no `online` event to
+      // come. So while the browser says «online», ask the server (HEAD: the
+      // service worker leaves it to the network) and reload once it answers,
+      // checking less and less often. Reloads that keep failing back off too.
+      var KEY = "tourricon:offline-reloads";
+      var timer = null;
+      var wait = 1000;
+      function reloads() {
+        try {
+          var saved = (sessionStorage.getItem(KEY) || "").split(":");
+          // Only recent reloads count: a later outage starts afresh.
+          return Date.now() - Number(saved[1]) < 60000 ? Number(saved[0]) || 0 : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+      function reloadNow() {
+        try {
+          sessionStorage.setItem(KEY, reloads() + 1 + ":" + Date.now());
+        } catch (e) {
+          // No storage: no backoff between reloads, the checks still wait.
+        }
         location.reload();
+      }
+      function check(delay) {
+        clearTimeout(timer);
+        if (!navigator.onLine) return; // the `online` event will start again
+        timer = setTimeout(function () {
+          fetch("/favicon.svg?online=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(
+            reloadNow,
+            function () {
+              wait = Math.min(wait * 2, 15000);
+              check(wait);
+            },
+          );
+        }, delay);
+      }
+      window.addEventListener("online", function () {
+        wait = 1000;
+        check(0);
       });
+      window.addEventListener("offline", function () {
+        clearTimeout(timer);
+      });
+      // Shown although the browser says «online»: the page did not load all the
+      // same. Try again shortly, later after each failed reload.
+      check(Math.min(1000 * Math.pow(2, reloads()), 15000));
     </script>
   </body>
 </html>
