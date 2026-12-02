@@ -2664,8 +2664,11 @@ export type Database = {
       }
       locations: {
         Row: {
+          altitude: number | null
           created_at: string
           id: string
+          lat: number | null
+          lng: number | null
           name_en: string
           name_ru: string
           names: NonNullable<Json>
@@ -2675,8 +2678,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          altitude?: number | null
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name_en: string
           name_ru: string
           names?: NonNullable<Json>
@@ -2685,8 +2691,11 @@ export type Database = {
           synonyms?: string[]
         }
         Update: {
+          altitude?: number | null
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name_en?: string
           name_ru?: string
           names?: NonNullable<Json>
@@ -3242,6 +3251,9 @@ export type Database = {
           phone: string | null
           preferred_language: string
           profile_completed_at: string | null
+          push_bookings: boolean
+          push_chat: boolean
+          push_trips: boolean
           social_onboarded_at: string | null
           status: string
           updated_at: string
@@ -3269,6 +3281,9 @@ export type Database = {
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
+          push_bookings?: boolean
+          push_chat?: boolean
+          push_trips?: boolean
           social_onboarded_at?: string | null
           status?: string
           updated_at?: string
@@ -3295,12 +3310,142 @@ export type Database = {
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
+          push_bookings?: boolean
+          push_chat?: boolean
+          push_trips?: boolean
           social_onboarded_at?: string | null
           status?: string
           updated_at?: string
           username?: string | null
         }
         Relationships: []
+      }
+      push_notifications: {
+        Row: {
+          attempts: number
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          locked_at: string | null
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          locked_at?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_settings: {
+        Row: {
+          allowed_hosts: string[]
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          last_run_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_hosts?: string[]
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allowed_hosts?: string[]
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          failures: number
+          id: string
+          lang: string
+          last_ok_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          failures?: number
+          id?: string
+          lang?: string
+          last_ok_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          failures?: number
+          id?: string
+          lang?: string
+          last_ok_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       regions: {
         Row: {
@@ -5760,6 +5905,7 @@ export type Database = {
           requirements: string | null
           review_claimed_at: string | null
           review_claimed_by: string | null
+          season_months: number[] | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -5816,6 +5962,7 @@ export type Database = {
           requirements?: string | null
           review_claimed_at?: string | null
           review_claimed_by?: string | null
+          season_months?: number[] | null
           short_description?: string | null
           slug: string
           start_point?: string | null
@@ -5870,6 +6017,7 @@ export type Database = {
           requirements?: string | null
           review_claimed_at?: string | null
           review_claimed_by?: string | null
+          season_months?: number[] | null
           short_description?: string | null
           slug?: string
           start_point?: string | null
@@ -6707,6 +6855,7 @@ export type Database = {
           requirements: string | null
           review_claimed_at: string | null
           review_claimed_by: string | null
+          season_months: number[] | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -6741,6 +6890,19 @@ export type Database = {
       }
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
+      _push_allowed: { Args: { _uid: string }; Returns: boolean }
+      _push_endpoint_ok: { Args: { _endpoint: string }; Returns: boolean }
+      _push_enqueue: {
+        Args: {
+          _category: string
+          _data: Json
+          _dedupe: string
+          _kind: string
+          _uid: string
+        }
+        Returns: boolean
+      }
+      _push_tour_titles: { Args: { _tour_id: string }; Returns: Json }
       _rate_count: {
         Args: { _action: string; _since: string; _uid: string }
         Returns: number
@@ -7558,6 +7720,10 @@ export type Database = {
         Args: { p_entry_id: string; p_score: number }
         Returns: undefined
       }
+      admin_set_location_point: {
+        Args: { _altitude: number; _id: string; _lat: number; _lng: number }
+        Returns: undefined
+      }
       admin_set_moderator: {
         Args: { user_id: string; value: boolean }
         Returns: undefined
@@ -7959,6 +8125,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      delete_push_subscription: { Args: { p_endpoint: string }; Returns: Json }
       delete_reply_template: { Args: { p_id: string }; Returns: undefined }
       delete_tour_translation: {
         Args: { p_lang: string; p_tour_id: string }
@@ -8336,6 +8503,7 @@ export type Database = {
       }
       my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_push_status: { Args: { p_endpoint?: string }; Returns: Json }
       my_reply_templates: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_requests: { Args: { p_lang?: string }; Returns: Json }
@@ -8444,6 +8612,30 @@ export type Database = {
       partner_website_ok: { Args: { _url: string }; Returns: boolean }
       profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
       purge_demo_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      push_mark_run: { Args: Record<PropertyKey, never>; Returns: undefined }
+      push_notifications_claim: { Args: { p_limit?: number }; Returns: Json }
+      push_notifications_mark: {
+        Args: {
+          p_error?: string
+          p_final?: boolean
+          p_id: string
+          p_ok: boolean
+        }
+        Returns: undefined
+      }
+      push_notifications_ping: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      push_notify_kick: { Args: Record<PropertyKey, never>; Returns: string }
+      push_subscription_report: {
+        Args: { p_id: string; p_status: number }
+        Returns: string
+      }
+      push_trip_reminders_enqueue: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       queue_telegram_test_message: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -8548,6 +8740,16 @@ export type Database = {
         }
         Returns: Json
       }
+      save_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_lang?: string
+          p_p256dh: string
+          p_user_agent?: string
+        }
+        Returns: Json
+      }
       save_reply_template: {
         Args: { p_body: string; p_id: string; p_lang: string; p_title: string }
         Returns: Json
@@ -8613,6 +8815,7 @@ export type Database = {
       }
       send_friend_request: { Args: { target: string }; Returns: Json }
       send_team_message: { Args: { p_body: string }; Returns: Json }
+      send_test_push: { Args: Record<PropertyKey, never>; Returns: boolean }
       send_trip_booking: {
         Args: {
           comment?: string
@@ -8647,6 +8850,10 @@ export type Database = {
         Returns: Json
       }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
+      set_push_prefs: {
+        Args: { p_bookings?: boolean; p_chat?: boolean; p_trips?: boolean }
+        Returns: Json
+      }
       set_telegram_notifications: {
         Args: { enabled: boolean }
         Returns: undefined
@@ -8670,6 +8877,10 @@ export type Database = {
       set_tour_like: {
         Args: { p_on?: boolean; p_tour_id: string }
         Returns: Json
+      }
+      set_tour_season: {
+        Args: { _months: number[]; _tour_id: string }
+        Returns: number[]
       }
       set_tour_whatsapp: {
         Args: { _tour_id: string; _whatsapp: string }

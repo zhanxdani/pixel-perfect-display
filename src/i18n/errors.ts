@@ -80,6 +80,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   category_is_shop: "“Gear” is the shop, not a kind of tour. Choose another kind.",
   tour_invalid_world: "Check «Where to»: countries, cities, nights and the package.",
   tour_invalid_whatsapp: "Check the WhatsApp number.",
+  tour_invalid_season: "Season months are 1 to 12.",
   tour_hide_not_allowed: "Only a published tour can be hidden.",
   tour_show_not_allowed: "This tour cannot be shown without review.",
   tour_not_pending: "This tour is not waiting for review.",
@@ -128,6 +129,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   category_not_found: "Category not found.",
   location_invalid_region: "Region not found.",
   location_invalid_synonyms: "Check the synonyms.",
+  location_invalid_point:
+    "Check the coordinates: latitude −90 to 90, longitude −180 to 180, height −500 to 9000 m.",
   location_not_found: "Place not found.",
   region_not_found: "Region not found.",
   reference_invalid_name: "The name must be 1 to 100 characters.",
@@ -347,6 +350,9 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   reply_template_invalid_body: "A template text is 1 to 2000 characters.",
   reply_template_not_found: "Template not found.",
   reply_template_invalid_order: "The list of templates is out of date. Refresh the page.",
+  push_unavailable: "Browser notifications are not available yet.",
+  push_invalid_subscription: "The browser returned an invalid notification subscription.",
+  push_no_devices: "Notifications are not on on any device.",
 };
 
 /**
@@ -364,6 +370,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   attendance_invalid_status: "Белгисиз белги.",
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
+  tour_invalid_season: "Мезгилдин айлары — 1ден 12ге чейин.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",
   category_is_shop: "«Жабдуулар» — бул дүкөн, тур түрү эмес. Башка түрдү тандаңыз.",
   moderator_target_forbidden:
@@ -539,6 +546,9 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   partner_request_not_found: "Өтүнмө табылган жок.",
   partner_request_invalid_status: "Өтүнмөнүн белгисиз абалы.",
   partner_request_note_too_long: "Эскертме 2000 белгиге чейин болушу керек.",
+  push_unavailable: "Браузердеги билдирүүлөр азырынча жеткиликсиз.",
+  push_invalid_subscription: "Браузер билдирүүлөргө туура эмес жазылууну кайтарды.",
+  push_no_devices: "Билдирүүлөр бир да түзмөктө күйгүзүлгөн эмес.",
 };
 
 const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {

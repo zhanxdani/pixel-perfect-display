@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
-export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:54321";
+export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:24321";
 export const PASSWORD = "password123";
 
 /**
@@ -323,4 +323,61 @@ export async function runMailer(): Promise<{ sent: number; failed: number }> {
   });
   expect(res.status).toBe(200);
   return (await res.json()) as { sent: number; failed: number };
+}
+
+/* ---------------- Browser notifications (docs/push.md) ---------------- */
+
+/** The push service stand-in (support/push-service-mock.mjs): HTTPS, trusted through run.sh. */
+export const PUSH_URL = process.env["E2E_PUSH_URL"] ?? "https://127.0.0.1:24336";
+
+/** A «browser» of the push service stand-in: what PushSubscription.toJSON() gives a page. */
+export type MockPushBrowser = { id: string; endpoint: string; p256dh: string; auth: string };
+
+/** What a «browser» got: the headers, the VAPID token checked, the payload decrypted. */
+export type MockPushReceived = {
+  status: number;
+  encoding: string | null;
+  ttl: string | null;
+  urgency: string | null;
+  length?: number;
+  vapid: { valid: boolean; key?: string; claims?: { aud: string; sub: string; exp: number } };
+  payload: { title: string; body: string; path: string; tag: string } | null;
+  error: string | null;
+};
+
+export async function mockPushBrowser(): Promise<MockPushBrowser> {
+  const res = await fetch(`${PUSH_URL}/__mock/subscriptions`, { method: "POST" });
+  expect(res.status).toBe(200);
+  return (await res.json()) as MockPushBrowser;
+}
+
+/** How the «browser»'s endpoint answers from now on (410 — it unsubscribed). */
+export async function setPushAnswer(browser: MockPushBrowser, status: number) {
+  const res = await fetch(`${PUSH_URL}/__mock/subscriptions/${browser.id}`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+  expect(res.status).toBe(204);
+}
+
+export async function pushReceived(browser: MockPushBrowser): Promise<MockPushReceived[]> {
+  const res = await fetch(`${PUSH_URL}/__mock/received?id=${browser.id}`);
+  return (await res.json()) as MockPushReceived[];
+}
+
+/** Runs push-notify once, as pg_cron does (its secret from the database), and returns its report. */
+export async function runPush(): Promise<{
+  sent: number;
+  failed: number;
+  browsers: number;
+  removed: number;
+}> {
+  const secret = sql("select cron_secret from public.push_settings");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/push-notify`, {
+    method: "POST",
+    headers: { "x-cron-secret": secret, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as { sent: number; failed: number; browsers: number; removed: number };
 }

@@ -1500,6 +1500,31 @@ export const en: Dict = {
     },
   },
   tourPage: {
+    weather: {
+      title: "Weather and season",
+      on: "Weather on {date}",
+      now: "Now in {place}",
+      later: "The forecast appears 9 days before the departure",
+      season: "Best season",
+      seasonDefault: "Best season for this kind of tour",
+      thisMonth: "now",
+      inSeason: "in season",
+      months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      monthsLong: [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+      ],
+    },
     moreTours: "More tours",
     program: "Itinerary",
     day: "Day {n}",
@@ -1577,6 +1602,13 @@ export const en: Dict = {
    * moderator's own editing stays Russian: the admin panel has one language.
    */
   tourEditor: {
+    season: {
+      label: "Best season",
+      optional: "optional",
+      hint: "Tick the months when the tour is at its best. If you tick none, the tour page shows the season of its kind: {months}.",
+      clear: "Clear",
+      chosen: "Months chosen: {n}",
+    },
     quality: {
       title: "Check before moderation",
       moderatorTitle: "What to check in the tour",
@@ -1919,6 +1951,7 @@ export const en: Dict = {
       invalid_min_age: "Check the minimum age.",
       invalid_number: "Check the number fields.",
       invalid_whatsapp: "Check the WhatsApp number.",
+      invalid_season: "Season months are 1 to 12.",
       invalid_photos: "Couldn't save the photos. Upload them again.",
       invalid_days: "Check the day-by-day program.",
       invalid_text: "One of the fields has too much text.",
@@ -3371,7 +3404,7 @@ export const en: Dict = {
       "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
     deletedTitle: "What is deleted",
     deleted: [
-      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
+      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp, browser notification subscriptions;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",
