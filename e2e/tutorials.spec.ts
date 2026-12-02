@@ -51,15 +51,35 @@ const files = () =>
     ),
   );
 
-/** The seed skeleton: six guides, no files, no extra guides. */
+/** The skeleton's guides in its order (20261202120000_cc_tutorials_v2.sql): travellers 1–9, organizers 10–16. */
+const SKELETON = [
+  "register",
+  "find-tour",
+  "tour-page",
+  "send-request",
+  "my-bookings",
+  "telegram",
+  "leave-review",
+  "trip-with-friends",
+  "language-currency",
+  "become-organizer",
+  "add-tour",
+  "moderation",
+  "departures",
+  "manage-tours",
+  "organizer-requests",
+  "organizer-profile",
+];
+
+/** The seed skeleton: sixteen guides, no files, no extra guides. */
 function resetTutorials() {
-  sql(`delete from public.tutorial_videos where slug not in ('register','find-tour','tour-page','send-request','add-tour','manage-tours');
-    update public.tutorial_videos set video_url = null, youtube_url = null, poster_url = null,
-      duration_seconds = null, is_active = true, title_ru = 'Как зарегистрироваться' where slug = 'register';
+  sql(`delete from public.tutorial_videos where slug not in (${SKELETON.map((s) => `'${s}'`).join(",")});
+    update public.tutorial_videos set title_ru = 'Как зарегистрироваться и войти',
+      title_en = 'How to sign up and sign in' where slug = 'register';
     update public.tutorial_videos set video_url = null, youtube_url = null, poster_url = null,
       duration_seconds = null, is_active = true where true;
-    update public.tutorial_videos set sort_order = case slug when 'register' then 1 when 'find-tour' then 2
-      when 'tour-page' then 3 when 'send-request' then 4 when 'add-tour' then 5 else 6 end where true;
+    update public.tutorial_videos set sort_order = array_position(array[${SKELETON.map((s) => `'${s}'`).join(",")}], slug)
+      where true;
     delete from storage.objects where bucket_id = 'site-media' and name like 'tutorials/%';
     delete from public.admin_audit_log where action like 'tutorial.%';`);
 }
@@ -68,7 +88,9 @@ test.describe("Video guides", () => {
   test.beforeAll(resetTutorials);
   test.afterAll(resetTutorials);
 
-  test("the skeleton: six guides «Скоро» in three languages, the footer link", async ({ page }) => {
+  test("the skeleton: sixteen guides «Скоро» in three languages, the footer link", async ({
+    page,
+  }) => {
     await open(page, "/tutorials");
     await expect(
       page.getByRole("heading", { level: 1, name: "Как пользоваться Tourricon" }),
@@ -77,15 +99,25 @@ test.describe("Video guides", () => {
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 2, name: "Туристам" })).toBeVisible();
     await expect(main.getByRole("heading", { level: 2, name: "Организаторам" })).toBeVisible();
-    await expect(page.getByTestId("tutorial-soon")).toHaveCount(6);
+    await expect(page.getByTestId("tutorial-soon")).toHaveCount(16);
     await expect(page.getByTestId("tutorial-play")).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 3 })).toHaveText([
-      "Как зарегистрироваться",
+      "Как зарегистрироваться и войти",
       "Как найти интересный тур",
       "Как посмотреть подробности тура",
       "Как отправить заявку организатору",
+      "Мои заявки и переписка с организатором",
+      "Как получать уведомления в Telegram",
+      "Как оставить отзыв после тура",
+      "Как поехать в тур с друзьями",
+      "Язык сайта и валюта цен",
+      "Как стать организатором",
       "Как организатору добавить тур",
-      "Как редактировать туры и управлять заявками",
+      "Модерация: если тур отклонили",
+      "Выезды: даты и места",
+      "Мои туры: изменить, скрыть, удалить",
+      "Как отвечать на заявки",
+      "Профиль организатора и отзывы",
     ]);
     await expect(page.locator("#send-request")).toHaveCount(1);
     await expect(
@@ -97,13 +129,15 @@ test.describe("Video guides", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "How to use Tourricon" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText("How to sign up");
+    await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText(
+      "How to sign up and sign in",
+    );
     await open(page, "/ky/tutorials");
     await expect(
       page.getByRole("heading", { level: 1, name: "Tourricon кантип колдонулат" }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText(
-      "Кантип катталуу керек",
+      "Кантип катталуу жана кирүү керек",
     );
   });
 
@@ -127,15 +161,15 @@ test.describe("Video guides", () => {
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin/tutorials");
     await expect(page.getByRole("heading", { level: 1, name: "Видеоуроки" })).toBeVisible();
-    await expect(page.getByTestId("tutorial-row")).toHaveCount(6);
-    await expect(page.getByText("Скоро", { exact: true })).toHaveCount(6);
+    await expect(page.getByTestId("tutorial-row")).toHaveCount(16);
+    await expect(page.getByText("Скоро", { exact: true })).toHaveCount(16);
 
-    // ---- Edit «Как зарегистрироваться»: a video, a poster from it, an English title.
+    // ---- Edit «Как зарегистрироваться и войти»: a video, a poster from it, an English title.
     const row = page.getByTestId("tutorial-row").filter({ hasText: "Как зарегистрироваться" });
     await row.getByRole("button", { name: "Изменить" }).click();
     const dialog = page.getByRole("dialog");
     await expect(
-      dialog.getByRole("heading", { name: "Урок «Как зарегистрироваться»" }),
+      dialog.getByRole("heading", { name: "Урок «Как зарегистрироваться и войти»" }),
     ).toBeVisible();
     await dialog.getByTestId("tutorial-video-input").setInputFiles({
       name: "register.mp4",
@@ -167,7 +201,7 @@ test.describe("Video guides", () => {
     // ---- The page: the first card plays, the others are still «Скоро».
     await open(page, "/tutorials");
     await expect(page.getByTestId("tutorial-play")).toHaveCount(1);
-    await expect(page.getByTestId("tutorial-soon")).toHaveCount(5);
+    await expect(page.getByTestId("tutorial-soon")).toHaveCount(15);
     await page.getByTestId("tutorial-play").click();
     const video = page.locator("video[src*='/site-media/tutorials/']");
     await expect(video).toBeVisible();
@@ -235,18 +269,18 @@ test.describe("Video guides", () => {
     const before = files();
     await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
     await expect(page.getByText("Урок добавлен")).toBeVisible();
-    await expect(rows).toHaveCount(7);
-    await expect(rows.nth(6)).toContainText("Как сменить язык");
-    await rows.nth(6).getByRole("button", { name: "Удалить" }).click();
+    await expect(rows).toHaveCount(17);
+    await expect(rows.nth(16)).toContainText("Как сменить язык");
+    await rows.nth(16).getByRole("button", { name: "Удалить" }).click();
     await page.getByRole("button", { name: "Удалить", exact: true }).last().click();
     await expect(page.getByText("Урок удалён")).toBeVisible();
-    await expect(rows).toHaveCount(6);
+    await expect(rows).toHaveCount(16);
     await expect.poll(files).toBe(before - 1);
 
     // Russian again after /en/tutorials above (docs/i18n.md, «Запомненный язык»).
     await forgetLanguage(page);
     await open(page, "/tutorials");
-    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(5);
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(15);
     await expect(page.getByRole("heading", { level: 3 }).first()).toHaveText(
       "Как найти интересный тур",
     );
