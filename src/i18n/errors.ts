@@ -80,6 +80,7 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   category_is_shop: "“Gear” is the shop, not a kind of tour. Choose another kind.",
   tour_invalid_world: "Check «Where to»: countries, cities, nights and the package.",
   tour_invalid_whatsapp: "Check the WhatsApp number.",
+  tour_invalid_season: "Season months are 1 to 12.",
   tour_hide_not_allowed: "Only a published tour can be hidden.",
   tour_show_not_allowed: "This tour cannot be shown without review.",
   tour_not_pending: "This tour is not waiting for review.",
@@ -128,6 +129,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   category_not_found: "Category not found.",
   location_invalid_region: "Region not found.",
   location_invalid_synonyms: "Check the synonyms.",
+  location_invalid_point:
+    "Check the coordinates: latitude −90 to 90, longitude −180 to 180, height −500 to 9000 m.",
   location_not_found: "Place not found.",
   region_not_found: "Region not found.",
   reference_invalid_name: "The name must be 1 to 100 characters.",
@@ -364,6 +367,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   attendance_invalid_status: "Белгисиз белги.",
   tour_invalid_world: "«Кайда барабыз» бөлүгүн текшериңиз: өлкөлөр, шаарлар, түндөр жана пакет.",
   tour_invalid_whatsapp: "WhatsApp номерин текшериңиз.",
+  tour_invalid_season: "Мезгилдин айлары — 1ден 12ге чейин.",
   tour_one_category: "Турдун бир гана түрүн тандаңыз: бир турда бир гана түр болот.",
   category_is_shop: "«Жабдуулар» — бул дүкөн, тур түрү эмес. Башка түрдү тандаңыз.",
   moderator_target_forbidden:

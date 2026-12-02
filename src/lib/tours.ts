@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Dict, SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
 import { useAuth } from "@/lib/auth";
+import { rpc } from "@/lib/rpc";
+import { normalizeMonths } from "@/lib/season";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import type { TourCardRow } from "@/types/carousels";
 import type { Lang } from "@/types/i18n";
@@ -246,6 +248,11 @@ export type TourDraft = {
    * could not be read, so a save leaves the saved one as it is.
    */
   world: WorldDraft | null;
+  /**
+   * «Лучший сезон» (docs/tour-wizard.md): months 1–12; [] — not chosen, the
+   * page shows the default of the kind. Saved by set_tour_season, not save_tour.
+   */
+  season_months: number[];
 };
 
 export type EditableTour = TourDraft & {
@@ -284,6 +291,7 @@ export const emptyDraft: TourDraft = {
   category_ids: [],
   location_ids: [],
   world: emptyWorldDraft,
+  season_months: [],
 };
 
 const lines = (v: string) =>
@@ -348,6 +356,7 @@ export function useEditableTour(tourId: string | undefined) {
         category_ids: (t.tour_categories ?? []).map((c) => c.category_id),
         location_ids: (t.tour_locations ?? []).map((l) => l.location_id),
         world,
+        season_months: normalizeMonths(t.season_months),
       };
     },
   });
@@ -398,6 +407,7 @@ export function useSaveTour() {
       world = null,
       whatsapp,
       originalLanguage,
+      seasonMonths,
     }: {
       id: string | null;
       draft: TourDraft;
@@ -410,6 +420,8 @@ export function useSaveTour() {
        * tour gets the language of the editor; undefined — left as it is.
        */
       originalLanguage?: Lang | undefined;
+      /** «Лучший сезон» as ticked ([] clears it); undefined — left as it is. */
+      seasonMonths?: number[] | undefined;
     }) => {
       const { data, error } = await supabase.rpc("save_tour", {
         // null creates a new tour; the generated type says string.
@@ -427,6 +439,10 @@ export function useSaveTour() {
           _whatsapp: whatsapp,
         });
         if (waError) throw waError;
+      }
+      // Not moderated either: the months of «Лучший сезон» (set_tour_season, docs/weather.md).
+      if (seasonMonths !== undefined && data) {
+        await rpc("set_tour_season", { _tour_id: data, _months: seasonMonths });
       }
       return data;
     },

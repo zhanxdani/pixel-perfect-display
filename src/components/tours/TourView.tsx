@@ -5,6 +5,7 @@ import { TourPackCard } from "@/components/kochkor/TourPackCard";
 import { LikeButton } from "@/components/tours/LikeButton";
 import { TourFriendsPill } from "@/components/social/SocialBits";
 import { TourGallery } from "@/components/tours/TourGallery";
+import { TourWeather } from "@/components/tours/TourWeather";
 import { BookingCard } from "@/components/booking/BookingCard";
 import { EsimSuggestion, WorldDetails, WorldPlaceLine } from "@/components/world/WorldDetails";
 import { TourReviews } from "@/components/reviews/TourReviews";
@@ -203,6 +204,9 @@ export function TourView({
               />
             </section>
           ) : null}
+
+          {/* «Погода и сезон» behind the flag weather_widget (docs/weather.md). */}
+          <TourWeather tour={t} className="mt-8" />
 
           {/* The ram's packing list for this tour (docs/kochkor-helper.md). */}
           <TourPackCard tour={t} className="mt-8" />

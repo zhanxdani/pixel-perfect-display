@@ -2664,8 +2664,11 @@ export type Database = {
       }
       locations: {
         Row: {
+          altitude: number | null
           created_at: string
           id: string
+          lat: number | null
+          lng: number | null
           name_en: string
           name_ru: string
           names: NonNullable<Json>
@@ -2675,8 +2678,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          altitude?: number | null
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name_en: string
           name_ru: string
           names?: NonNullable<Json>
@@ -2685,8 +2691,11 @@ export type Database = {
           synonyms?: string[]
         }
         Update: {
+          altitude?: number | null
           created_at?: string
           id?: string
+          lat?: number | null
+          lng?: number | null
           name_en?: string
           name_ru?: string
           names?: NonNullable<Json>
@@ -5760,6 +5769,7 @@ export type Database = {
           requirements: string | null
           review_claimed_at: string | null
           review_claimed_by: string | null
+          season_months: number[] | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -5816,6 +5826,7 @@ export type Database = {
           requirements?: string | null
           review_claimed_at?: string | null
           review_claimed_by?: string | null
+          season_months?: number[] | null
           short_description?: string | null
           slug: string
           start_point?: string | null
@@ -5870,6 +5881,7 @@ export type Database = {
           requirements?: string | null
           review_claimed_at?: string | null
           review_claimed_by?: string | null
+          season_months?: number[] | null
           short_description?: string | null
           slug?: string
           start_point?: string | null
@@ -6707,6 +6719,7 @@ export type Database = {
           requirements: string | null
           review_claimed_at: string | null
           review_claimed_by: string | null
+          season_months: number[] | null
           short_description: string | null
           slug: string
           start_point: string | null
@@ -7556,6 +7569,10 @@ export type Database = {
       admin_set_investors_link: { Args: { p_on: boolean }; Returns: boolean }
       admin_set_jury_score: {
         Args: { p_entry_id: string; p_score: number }
+        Returns: undefined
+      }
+      admin_set_location_point: {
+        Args: { _altitude: number; _id: string; _lat: number; _lng: number }
         Returns: undefined
       }
       admin_set_moderator: {
@@ -8670,6 +8687,10 @@ export type Database = {
       set_tour_like: {
         Args: { p_on?: boolean; p_tour_id: string }
         Returns: Json
+      }
+      set_tour_season: {
+        Args: { _months: number[]; _tour_id: string }
+        Returns: number[]
       }
       set_tour_whatsapp: {
         Args: { _tour_id: string; _whatsapp: string }

@@ -544,27 +544,69 @@ createServer(async (req, res) => {
           '<Currency ISOCode="RUB"><Nominal>1</Nominal><Value>1,0639</Value></Currency></CurrencyRates>',
       );
     }
-    // MET Norway's Locationforecast for «Погода сейчас» (src/routes/api.weather.$place.ts).
+    // MET Norway's Locationforecast (src/lib/weatherServer.ts, docs/weather.md):
+    // the next 24 hours from the current hour (the ram's «Погода сейчас»: now
+    // +7°, partly cloudy, +2…+14° over the day), then the days from the day
+    // after tomorrow in Bishkek on, six-hourly, so the tour page has a day to
+    // show: day d from today — min +d°, max +(11 + d)°, rain around noon.
     if (url.pathname === "/met/locationforecast") {
-      const now = Date.parse("2026-07-10T06:00:00Z");
-      const at = (h) => new Date(now + h * 3600_000).toISOString();
+      const now = Math.floor(Date.now() / 3600_000) * 3600_000;
+      const at = (ms) => new Date(ms).toISOString();
       const temps = [7, 9, 12, 14, 11, 4, 2];
-      res.writeHead(200, { "content-type": "application/json" });
-      return res.end(
-        JSON.stringify({
-          properties: {
-            timeseries: temps.map((t, i) => ({
-              time: at(i * 4),
-              data: {
-                instant: { details: { air_temperature: t + 0.3 } },
-                ...(i === 0
-                  ? { next_1_hours: { summary: { symbol_code: "partlycloudy_day" } } }
-                  : {}),
-              },
-            })),
+      const hourly = temps.map((t, i) => ({
+        time: at(now + i * 4 * 3600_000),
+        data: {
+          instant: { details: { air_temperature: t + 0.3 } },
+          ...(i === 0 ? { next_1_hours: { summary: { symbol_code: "partlycloudy_day" } } } : {}),
+        },
+      }));
+      const local = new Date(now + 6 * 3600_000);
+      const midnight = (d) =>
+        Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + d) -
+        6 * 3600_000;
+      const six = (symbol, details) => ({
+        summary: { symbol_code: symbol },
+        ...(details ? { details } : {}),
+      });
+      const daily = [];
+      for (let d = 2; d <= 9; d++) {
+        const m = midnight(d);
+        daily.push(
+          {
+            time: at(m),
+            data: {
+              instant: { details: { air_temperature: d + 1.2 } },
+              next_6_hours: six("cloudy"),
+            },
           },
-        }),
-      );
+          {
+            time: at(m + 6 * 3600_000),
+            data: {
+              instant: { details: { air_temperature: d + 0.2 } },
+              next_6_hours: six("lightrain"),
+            },
+          },
+          {
+            time: at(m + 12 * 3600_000),
+            data: {
+              instant: { details: { air_temperature: 9.2 + d } },
+              next_6_hours: six("lightrain", {
+                air_temperature_min: 8 + d,
+                air_temperature_max: 11 + d,
+              }),
+            },
+          },
+          {
+            time: at(m + 18 * 3600_000),
+            data: {
+              instant: { details: { air_temperature: d + 5.2 } },
+              next_6_hours: six("cloudy"),
+            },
+          },
+        );
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ properties: { timeseries: [...hourly, ...daily] } }));
     }
     if (url.pathname.startsWith("/telegram-oauth/")) return telegramOauth(req, res, url, raw);
     if (url.pathname.startsWith("/telegram-api/")) return telegramApi(req, res, url, raw);
