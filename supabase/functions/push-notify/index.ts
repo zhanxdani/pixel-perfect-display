@@ -2,7 +2,7 @@
 // Started by the site right after an event (push_notifications_ping lets one
 // run start every 10 s, none while the flag web_push is off), or by pg_cron
 // with x-cron-secret / the service role key every minute while the outbox has
-// work (push_notify_kick, 20261202100000_cc_web_push.sql).
+// work (push_notify_kick, 20261202110000_cc_web_push.sql).
 //
 // Each notification goes to every browser of its account: the Web Push
 // protocol (RFC 8030), the message encrypted with aes128gcm (RFC 8291) and

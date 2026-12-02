@@ -86,7 +86,13 @@ for f in "${MIGRATIONS[@]}"; do
     || { echo "migration failed: $f"; cat "$LOGS/migration.err"; exit 1; }
 done
 psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f db/seed.sql > /dev/null
+# More data on top of the seed: the stand of the video tutorials
+# (scripts/tutorials/stand.sh). The tests run on the seed alone.
 echo "  ${#MIGRATIONS[@]} migrations applied"
+if [ -n "${E2E_EXTRA_SQL:-}" ]; then
+  psql "$E2E_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$E2E_EXTRA_SQL" > /dev/null
+  echo "  $(basename "$E2E_EXTRA_SQL") applied"
+fi
 # Like Supabase: API requests — the authenticator role — run
 # with pg-safeupdate, which refuses DELETE / UPDATE without WHERE. Only where
 # the library is installed (https://github.com/eradman/pg-safeupdate).
@@ -149,6 +155,14 @@ PROJECT=(--project=chromium)
 for a in "$@"; do
   case "$a" in --project | --project=*) PROJECT=() ;; esac
 done
+
+# The stand without the tests (scripts/tutorials/stand.sh: the video tutorials
+# are recorded on it): everything stays up until this script is stopped.
+if [ "${E2E_STAND_ONLY:-}" = "1" ]; then
+  echo "→ the stand is up: $E2E_APP_URL (database $E2E_DATABASE_URL); Ctrl+C stops it"
+  wait
+  exit 0
+fi
 
 echo "→ playwright"
 # "${PROJECT[@]}" with an empty array fails under set -u in bash 3.2 (macOS).

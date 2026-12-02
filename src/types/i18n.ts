@@ -275,6 +275,7 @@ export type DbErrorCode =
   | "category_is_shop"
   | "tour_invalid_world"
   | "tour_invalid_whatsapp"
+  | "tour_invalid_season"
   | "tour_hide_not_allowed"
   | "tour_show_not_allowed"
   | "tour_not_pending"
@@ -318,6 +319,7 @@ export type DbErrorCode =
   | "category_not_found"
   | "location_invalid_region"
   | "location_invalid_synonyms"
+  | "location_invalid_point"
   | "location_not_found"
   | "region_not_found"
   | "reference_invalid_name"
@@ -535,7 +537,7 @@ export type DbErrorCode =
   | "reply_template_invalid_body"
   | "reply_template_not_found"
   | "reply_template_invalid_order"
-  // 20261202100000_cc_web_push.sql (docs/push.md)
+  // 20261202110000_cc_web_push.sql (docs/push.md)
   | "push_unavailable"
   | "push_invalid_subscription"
   | "push_no_devices";

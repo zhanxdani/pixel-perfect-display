@@ -4,15 +4,15 @@
 
 Всё за флагом `web_push` (`docs/flags.md`). Пока он выключен, подписаться нельзя и в очередь ничего не ставится.
 
-| Что           | Где                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Миграция      | `supabase/migrations/20261202100000_cc_web_push.sql`                                                               |
-| Отправка      | Edge-функция `supabase/functions/push-notify/` (`index.ts`, тексты — `templates.ts`)                               |
-| SQL-тест      | `supabase/tests/cc_web_push_test.sql`                                                                              |
-| Сервис-воркер | `public/sw.js`: обработчики `push` и `notificationclick`                                                           |
-| Клиент        | `src/lib/push.ts`: подписка этого браузера, категории, «Проверить», запуск `push-notify`                           |
-| Интерфейс     | `src/components/account/PushSection.tsx` (профиль), строка в «Настройках», `src/components/booking/PushOffer.tsx`  |
-| e2e           | `e2e/push-notify.spec.ts`, `e2e/push-subscribe.spec.ts`, заглушка push-сервиса `e2e/support/push-service-mock.mjs` |
+| Что           | Где                                                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграция      | `supabase/migrations/20261202110000_cc_web_push.sql`                                                                                          |
+| Отправка      | Edge-функция `supabase/functions/push-notify/` (`index.ts`, тексты — `templates.ts`)                                                          |
+| SQL-тест      | `supabase/tests/cc_web_push_test.sql`                                                                                                         |
+| Сервис-воркер | `public/sw.js`: обработчики `push` и `notificationclick`                                                                                      |
+| Клиент        | `src/lib/push.ts`: подписка этого браузера, категории, «Проверить», запуск `push-notify`                                                      |
+| Интерфейс     | `src/components/account/PushSection.tsx` (профиль), строка в «Настройках», `src/components/booking/PushOffer.tsx`                             |
+| e2e           | `e2e/push-notify.spec.ts`, `e2e/push-subscribe.spec.ts`, `e2e/push-worker.spec.ts`, заглушка push-сервиса `e2e/support/push-service-mock.mjs` |
 
 ## О чём уведомляем
 

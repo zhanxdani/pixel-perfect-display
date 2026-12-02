@@ -39,6 +39,7 @@ import {
 import ru from "@/i18n/ru";
 import {
   adminErrorMessage,
+  parseLocationPoint,
   useReferenceData,
   useSaveCategory,
   useSaveLocation,
@@ -54,7 +55,13 @@ import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 
 type Tab = "categories" | "regions" | "locations";
-type Search = { tab?: Exclude<Tab, "categories">; region?: string; q?: string };
+type Search = {
+  tab?: Exclude<Tab, "categories">;
+  region?: string;
+  q?: string;
+  /** «Без координат»: places the tour page cannot show the weather of (docs/weather.md). */
+  nopoint?: true;
+};
 
 export const Route = createFileRoute("/admin/references")({
   head: () => ({ meta: [noindex()] }),
@@ -62,6 +69,9 @@ export const Route = createFileRoute("/admin/references")({
     ...(s["tab"] === "regions" || s["tab"] === "locations" ? { tab: s["tab"] } : {}),
     ...(typeof s["region"] === "string" && s["region"] ? { region: s["region"] } : {}),
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
+    ...(s["nopoint"] === true || s["nopoint"] === "1" || s["nopoint"] === "true"
+      ? { nopoint: true as const }
+      : {}),
   }),
   component: ReferencesPage,
 });
@@ -160,6 +170,7 @@ function ReferencesPage() {
                 const next: Search = { tab: "locations" };
                 if (merged.region) next.region = merged.region;
                 if (merged.q) next.q = merged.q;
+                if (merged.nopoint) next.nopoint = true;
                 return next;
               },
               replace: true,
@@ -350,14 +361,20 @@ function LocationsTable({
   rows: Location[];
   regions: Region[];
   search: Search;
-  onSearch: (patch: { region?: string | undefined; q?: string | undefined }) => void;
+  onSearch: (patch: {
+    region?: string | undefined;
+    q?: string | undefined;
+    nopoint?: true | undefined;
+  }) => void;
   onEdit: (l: Location) => void;
 }) {
   const regionName = useMemo(() => new Map(regions.map((r) => [r.id, r.name_ru])), [regions]);
   const q = (search.q ?? "").toLowerCase();
+  const withoutPoint = rows.filter((l) => l.lat === null).length;
   const visible = rows.filter(
     (l) =>
       (!search.region || l.region_id === search.region) &&
+      (!search.nopoint || l.lat === null) &&
       (!q ||
         l.name_ru.toLowerCase().includes(q) ||
         l.name_en.toLowerCase().includes(q) ||
@@ -381,8 +398,19 @@ function LocationsTable({
           options={regions.map((r) => ({ value: r.id, label: r.name_ru }))}
           className="w-full sm:w-64"
         />
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-input bg-card px-3 text-[14px] font-semibold text-foreground">
+          <input
+            type="checkbox"
+            checked={!!search.nopoint}
+            onChange={(e) => onSearch({ nopoint: e.target.checked ? true : undefined })}
+            className="h-4 w-4 accent-primary"
+          />
+          {t.withoutPoint}
+        </label>
         <span className="text-[14px] text-muted-foreground">
           {t.locationsCount.replace("{count}", String(visible.length))}
+          {" · "}
+          {t.withoutPointCount.replace("{count}", String(withoutPoint))}
         </span>
       </FilterBar>
       <div className={table.wrap}>
@@ -392,6 +420,7 @@ function LocationsTable({
               <th className={table.th}>{t.nameRu}</th>
               <th className={cn(table.th, "hidden md:table-cell")}>{t.region}</th>
               <th className={table.th}>{t.synonyms}</th>
+              <th className={table.th}>{t.point}</th>
               <th className={table.th}>
                 <span className="sr-only">{t.edit}</span>
               </th>
@@ -399,7 +428,7 @@ function LocationsTable({
           </thead>
           <tbody>
             {visible.length === 0 ? (
-              <TableMessage colSpan={4}>
+              <TableMessage colSpan={5}>
                 {rows.length ? ru.admin.table.empty : t.empty}
               </TableMessage>
             ) : (
@@ -421,6 +450,18 @@ function LocationsTable({
                       )}
                     </div>
                   </td>
+                  <td className={cn(table.td, "whitespace-nowrap")} data-testid="location-point">
+                    {l.lat !== null && l.lng !== null ? (
+                      <span className="text-foreground">
+                        {formatPoint(l.lat, l.lng)}
+                        {l.altitude !== null ? (
+                          <span className="text-muted-foreground"> · {l.altitude} м</span>
+                        ) : null}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">{t.noPoint}</span>
+                    )}
+                  </td>
                   <td className={cn(table.td, "text-right")}>
                     <EditButton onClick={() => onEdit(l)} />
                   </td>
@@ -433,6 +474,9 @@ function LocationsTable({
     </>
   );
 }
+
+/** «41.83, 75.13»: the numbers as stored, without trailing zeros. */
+const formatPoint = (lat: number, lng: number) => `${Number(lat)}, ${Number(lng)}`;
 
 /* ---------------- Dialogs ---------------- */
 
@@ -728,20 +772,37 @@ function LocationDialog({
     name_ru: "",
     name_en: "",
     synonyms: [] as string[],
+    lat: "",
+    lng: "",
+    altitude: "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [pasted, setPasted] = useState(false);
+  const str = (v: number | null) => (v === null ? "" : String(Number(v)));
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setPasted(false);
     setForm(
       open === "new"
-        ? { region_id: defaultRegion ?? "", name_ru: "", name_en: "", synonyms: [] }
+        ? {
+            region_id: defaultRegion ?? "",
+            name_ru: "",
+            name_en: "",
+            synonyms: [],
+            lat: "",
+            lng: "",
+            altitude: "",
+          }
         : {
             region_id: open.region_id,
             name_ru: open.name_ru,
             name_en: open.name_en,
             synonyms: [...open.synonyms],
+            lat: str(open.lat),
+            lng: str(open.lng),
+            altitude: str(open.altitude),
           },
     );
     // defaultRegion only seeds a new location when the dialog opens.
@@ -752,14 +813,22 @@ function LocationDialog({
     if (!form.region_id) return setError(ru.admin.errors.invalid_region);
     const err = namesError(form.name_ru, form.name_en);
     if (err) return setError(err);
+    const point = parseLocationPoint(form.lat, form.lng, form.altitude);
+    if (point === "invalid_point") return setError(ru.admin.errors.invalid_point);
+    const was = value && value !== "new" ? value : null;
+    const samePoint =
+      (was?.lat ?? null) === point.lat &&
+      (was?.lng ?? null) === point.lng &&
+      (was?.altitude ?? null) === point.altitude;
     setError(null);
     save.mutate(
       {
-        id: value && value !== "new" ? value.id : null,
+        id: was ? was.id : null,
         region_id: form.region_id,
         name_ru: form.name_ru.trim(),
         name_en: form.name_en.trim(),
         synonyms: form.synonyms,
+        ...(samePoint ? {} : { point }),
       },
       { onSuccess: onClose, onError: (e) => setError(adminErrorMessage(e)) },
     );
@@ -806,6 +875,40 @@ function LocationDialog({
         value={form.synonyms}
         onChange={(synonyms) => setForm({ ...form, synonyms })}
       />
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-[14px] font-semibold text-foreground">{t.point}</legend>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <TextField
+            label={t.lat}
+            value={form.lat}
+            maxLength={40}
+            placeholder="41.83"
+            onChange={(v) => {
+              // «41.83, 75.13» copied from a map: both coordinates at once.
+              const both = /^\s*(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$/.exec(v);
+              setForm(both ? { ...form, lat: both[1]!, lng: both[2]! } : { ...form, lat: v });
+              setPasted(!!both);
+            }}
+          />
+          <TextField
+            label={t.lng}
+            value={form.lng}
+            maxLength={20}
+            placeholder="75.13"
+            onChange={(v) => setForm({ ...form, lng: v })}
+          />
+          <TextField
+            label={t.altitude}
+            value={form.altitude}
+            maxLength={6}
+            placeholder="3016"
+            onChange={(v) => setForm({ ...form, altitude: v })}
+          />
+        </div>
+        <span className="text-[13px] text-muted-foreground" aria-live="polite">
+          {pasted ? t.pointPaste : t.pointHint}
+        </span>
+      </fieldset>
     </FormDialog>
   );
 }

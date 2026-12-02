@@ -1,5 +1,5 @@
 -- Tests for push notifications in the browser —
--- supabase/migrations/20261202100000_cc_web_push.sql (docs/push.md;
+-- supabase/migrations/20261202110000_cc_web_push.sql (docs/push.md;
 -- docs/improvement-plan.md, G2).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_web_push_test.sql
@@ -99,7 +99,7 @@ select pg_temp.check(
   '0) push_settings: the function''s address, a cron secret, the push services');
 select pg_temp.check((select audience = 'off' from public.site_flags where key = 'web_push'),
   '0) the flag web_push is off');
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261202100000_cc_web_push'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261202110000_cc_web_push'),
   '0) the migration''s mark');
 
 -- ====================================================================
