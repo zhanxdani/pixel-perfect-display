@@ -8,6 +8,7 @@ import { chatSafetyKey } from "@/lib/chatReports";
 import { chatSafetyError, sentOrBlocked } from "@/lib/chatSafety";
 import { refetchFresh } from "@/lib/refetch";
 import { rpc } from "@/lib/rpc";
+import { kickPushNotifications } from "@/lib/push";
 import { kickChatNotifications } from "@/lib/telegram";
 
 /*
@@ -94,8 +95,9 @@ export function useSendBookingMessage(bookingId: string) {
         chat ? { ...chat, messages: [...chat.messages, message] } : chat,
       );
       void qc.invalidateQueries({ queryKey: keys.chat(uid, bookingId) });
-      // The other side's Telegram message waits in the queue: start the mailer.
+      // The other side's Telegram message and browser notification wait in the queues.
       kickChatNotifications();
+      kickPushNotifications();
     },
     // A refused message may have started a pause (docs/chat-safety.md, шаг 3)
     // and a signal to the team; a block may have closed the chat.

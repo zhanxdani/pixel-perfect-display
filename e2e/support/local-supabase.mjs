@@ -717,11 +717,18 @@ const FUNCTIONS = [
   "push-notify",
 ];
 /**
- * The VAPID keys of push-notify (docs/push.md, «Ключи»): a new pair each run,
- * in the format of `npx web-push generate-vapid-keys` — the public key as the
- * raw P-256 point, the private one as its scalar, both base64url.
+ * The VAPID keys of push-notify (docs/push.md, «Ключи»): run.sh makes a pair
+ * each run and gives the public key to the app too; started alone — a new
+ * pair here. The format of `npx web-push generate-vapid-keys`: the public key
+ * as the raw P-256 point, the private one as its scalar, both base64url.
  */
 function vapidKeys() {
+  if (process.env.E2E_VAPID_PUBLIC_KEY && process.env.E2E_VAPID_PRIVATE_KEY) {
+    return {
+      publicKey: process.env.E2E_VAPID_PUBLIC_KEY,
+      privateKey: process.env.E2E_VAPID_PRIVATE_KEY,
+    };
+  }
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const pub = publicKey.export({ format: "jwk" });
   const point = Buffer.concat([

@@ -25,3 +25,5 @@ living-motion.spec.ts
 catalog.spec.ts
 tour-editor.spec.ts
 team-chat.spec.ts
+# Browser notifications: on iPhone outside the home screen — how to add the site there.
+push-subscribe.spec.ts

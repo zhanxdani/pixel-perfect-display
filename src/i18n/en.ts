@@ -3904,6 +3904,41 @@ export const en: Dict = {
       seoTitle: "My eSIMs — Tourricon",
     },
   },
+  push: {
+    title: "Notifications on this device",
+    intro:
+      "A request accepted, a new message, a trip reminder and a free seat — straight to your screen, even when the site is closed.",
+    thisDevice: "Get them on this device",
+    on: "On",
+    off: "Off",
+    categories: "What to tell you about",
+    bookings: "Requests: accepted, declined, cancelled",
+    chat: "Messages in a request's chat",
+    trips: "Trips: the reminder the day before, a free seat",
+    test: "Test",
+    testSent: "A test notification is on its way",
+    devices: "On on devices: {n}",
+    enabled: "Notifications are on",
+    disabled: "Notifications are off on this device",
+    unsupported: "This browser cannot show notifications from websites.",
+    denied:
+      "Notifications from Tourricon are blocked in the browser's settings. Allow them for this site and come back here.",
+    iosInstall:
+      "On iPhone, notifications arrive only when Tourricon is added to the Home Screen. Add it, open it from there and switch notifications on here:",
+    failed: "Could not switch notifications on. Please try again.",
+    errors: {
+      push_unavailable: "Browser notifications are not available yet.",
+      push_invalid_subscription: "The browser returned an invalid subscription. Please try again.",
+      push_no_devices: "Notifications are not on on any device.",
+    },
+    offer: {
+      title: "Tell you when the operator answers?",
+      text: "Switch notifications on — the answer to your request and new messages arrive at once, even when the site is closed.",
+      enable: "Switch notifications on",
+      later: "Not now",
+      ios: "On iPhone, notifications arrive when Tourricon is on the Home Screen: “Share” → “Add to Home Screen”.",
+    },
+  },
 };
 
 export default en;

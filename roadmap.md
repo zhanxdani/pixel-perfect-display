@@ -186,3 +186,11 @@
 - [ ] Owner's decision: add a line about browser notifications to the privacy policy (what is kept: the push service's address of the browser, its keys, the browser's name; removed with the account or when switched off).
 - [ ] The flag `web_push` stays «Никому» until part 2 (the service worker and the settings) is merged.
 - [ ] Have a native speaker proofread the Kyrgyz texts: `ky` in `supabase/functions/push-notify/templates.ts` and the three `push_*` errors in `KY_DB_ERRORS` (`src/i18n/errors.ts`).
+
+# Browser notifications, part 2: service worker and interface (docs/push.md, «Интерфейс», «Включение»)
+
+- [ ] Part 1 is merged and its migration applied; `VITE_VAPID_PUBLIC_KEY` is in `.env` (the same public key as the function secret `VAPID_PUBLIC_KEY`). Without it the site says «Этот браузер не умеет показывать уведомления сайтов».
+- [ ] Before merging: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow): `push-subscribe.spec.ts` is in `e2e/webkit-specs.txt`.
+- [ ] After the deploy, switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Push-уведомления» → «Сотрудникам» and check on your own devices: Android Chrome, a computer, an iPhone with the site added to the home screen («Профиль» → «Настройки» → «Уведомления на этом устройстве» → on → «Проверить»; then a test booking and its acceptance). Then «Части посетителей» 10 % → «Всем».
+- [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
+- [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).

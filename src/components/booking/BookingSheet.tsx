@@ -27,6 +27,7 @@ import {
   useCreateBooking,
   type PublicTour,
 } from "@/lib/booking";
+import { PushOffer } from "@/components/booking/PushOffer";
 import { departureDate, useBookDeparture, type TourDepartures } from "@/lib/departures";
 import { isPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
@@ -205,6 +206,7 @@ export function BookingSheet({
             {t.successText}
           </Description>
         </div>
+        <PushOffer />
         <div
           className="rise-in flex w-full flex-col gap-3 sm:flex-row"
           style={{ "--i": 2 } as CSSProperties}
