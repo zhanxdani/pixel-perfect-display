@@ -254,3 +254,5 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 | `E2E_WHATSAPP_LOGIN`                                      | `on`                     | вход через WhatsApp; `off` — заглушка, как в продакшне (docs/whatsapp.md)                         |
 | `E2E_SHOP`                                                | `on`                     | раздел «Всё для туристов» включён; `off` — как до запуска: без ссылок и вне поиска (docs/shop.md) |
 | `E2E_GOOGLE_DIRECT`                                       | `on`                     | вход через Google прямо, как на tourricon.com; `off` — через Supabase Auth                        |
+| `E2E_STAND_ONLY`                                          | —                        | `1` — поднять стенд и не запускать тесты: он работает, пока скрипт не остановят                   |
+| `E2E_EXTRA_SQL`                                           | —                        | файл SQL, который применяется после `db/seed.sql` (стенд видеоуроков: `scripts/tutorials/`)       |
