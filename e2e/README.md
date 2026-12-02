@@ -230,7 +230,7 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 
 - Свайпы пальцем и эмуляция `prefers-reduced-transparency` идут через CDP (`newCDPSession`): `carousels-ui` (свайп карусели), `living-motion` (свайпы полосы и ленты), `app-mode` 7 и 8 (прозрачность, установка приложения).
 - Ролик для фона записывается в браузере через `MediaRecorder`, а в WebKit из Playwright его нет: `uploadClip` (`home-hero`, `living-motion` 4).
-- Офлайн-режим Playwright в WebKit роняет переход («WebKit encountered an internal error») раньше, чем его увидит сервис-воркер, даже на минимальном воркере, который отвечает на всё сам: офлайн-экран `app-mode`.
+- Офлайн-режим Playwright в WebKit роняет переход («WebKit encountered an internal error») раньше, чем его увидит сервис-воркер, даже на минимальном воркере, который отвечает на всё сам: оба офлайн-теста `app-mode` (экран «Нет соединения» и повторные попытки после `online`).
 - `app-mode` на Pixel 7: на Android работает Chromium.
 
 Новый спек для набора пишут так, чтобы он шёл в обоих движках. Пропуск в WebKit ставят только для такой разницы в инструментах и с причиной в тексте.
