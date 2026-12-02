@@ -20,6 +20,8 @@
 //   E2E_DATABASE_URL  the stand's database, for sql() (default: the local
 //                     tourricon_e2e of e2e/run.sh)
 //   TUTORIAL_KEEP=1   keep the recorded frames (tutorial-videos/<NN>-<slug>/.work)
+//   TUTORIAL_OUT      another folder instead of tutorial-videos/ (a trial run
+//                     that leaves the finished videos alone)
 
 import { execFileSync } from "node:child_process";
 import {
@@ -167,8 +169,7 @@ export async function tutorial(lesson) {
   checkLesson(lesson);
   await checkStand();
   const dir = join(
-    ROOT,
-    "tutorial-videos",
+    process.env["TUTORIAL_OUT"] ?? join(ROOT, "tutorial-videos"),
     `${String(lesson.number).padStart(2, "0")}-${lesson.slug}`,
   );
   const work = join(dir, ".work");
