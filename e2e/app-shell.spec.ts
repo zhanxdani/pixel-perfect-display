@@ -309,3 +309,46 @@ test.describe("App shell: the bottom tab bar", () => {
     await expect(logo).toBeHidden();
   });
 });
+
+// A dialog taller than the phone's screen (src/components/ui/dialog.tsx): it
+// fits the screen and its body scrolls, the cross stays in sight and closes it.
+// «Telegram на Tourricon» is the tallest one a traveller can open.
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`App shell: a tall dialog at ${viewport.width}×${viewport.height}`, () => {
+    test.use({ viewport });
+
+    test("«Telegram на Tourricon» fits the screen, scrolls to the last step, the cross closes it", async ({
+      page,
+    }) => {
+      await signIn(page, "nurbek@e2e.kg");
+      await open(page, "/account/profile#telegram");
+      await page.getByRole("button", { name: "Как это работает" }).click();
+      const dialog = page.getByRole("dialog", { name: "Telegram на Tourricon" });
+      await expect(dialog).toBeVisible();
+      // The opening zoom changes the box: measure after it.
+      await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      const box = (await dialog.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+
+      const title = dialog.getByRole("heading", { name: "Telegram на Tourricon" });
+      const close = dialog.getByRole("button", { name: "Close" });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+
+      // The end of the body is reached by scrolling inside the dialog; the title and the cross stay.
+      const privacy = dialog.getByText("Бот видит только ваш Telegram id, имя и никнейм.");
+      await privacy.scrollIntoViewIfNeeded();
+      await expect(privacy).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByText("Готово", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(close).toBeInViewport({ ratio: 1 });
+
+      await close.click();
+      await expect(dialog).toBeHidden();
+    });
+  });
+}

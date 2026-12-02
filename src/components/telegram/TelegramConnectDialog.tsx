@@ -40,7 +40,10 @@ export function TelegramConnectDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Phones: 16 px from the edges, the text from the left like the steps under it. */}
-      <DialogContent className="w-[calc(100%-32px)] max-w-[480px] rounded-[20px] p-5 sm:rounded-[20px] sm:p-6">
+      <DialogContent
+        className="w-[calc(100%-32px)] max-w-[480px] rounded-[20px] sm:rounded-[20px]"
+        bodyClassName="p-5 sm:p-6"
+      >
         <DialogHeader className="pr-6 text-left">
           <DialogTitle className="flex items-center gap-2 text-[20px] leading-tight">
             <TelegramLogo />

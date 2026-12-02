@@ -41,15 +41,18 @@ export function TelegramGuideDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[520px] rounded-[16px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-[20px]">
-            <TelegramLogo />
-            {t.title}
-          </DialogTitle>
-          <DialogDescription className="text-[15px]">{t.subtitle}</DialogDescription>
-        </DialogHeader>
-
+      <DialogContent
+        className="max-w-[520px] rounded-[16px]"
+        header={
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-[20px]">
+              <TelegramLogo />
+              {t.title}
+            </DialogTitle>
+            <DialogDescription className="text-[15px]">{t.subtitle}</DialogDescription>
+          </DialogHeader>
+        }
+      >
         <ul className="flex flex-col gap-3">
           {benefits.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex gap-3">
