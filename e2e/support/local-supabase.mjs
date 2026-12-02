@@ -22,8 +22,8 @@ import { createServer } from "node:http";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
 
-const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 54321);
-const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:54322";
+const PORT = Number(process.env.E2E_SUPABASE_PORT ?? 24321);
+const POSTGREST_URL = process.env.E2E_POSTGREST_URL ?? "http://127.0.0.1:24322";
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const JWT_SECRET = process.env.E2E_JWT_SECRET;
 if (!DATABASE_URL || !JWT_SECRET) {

@@ -18,15 +18,32 @@ ROOT="$(cd .. && pwd)"
 DB_NAME="${E2E_DB_NAME:-tourricon_e2e}"
 export E2E_DATABASE_URL="${E2E_PG_ADMIN_URL%/*}/${DB_NAME}"
 export E2E_JWT_SECRET="${E2E_JWT_SECRET:-tourricon-e2e-local-jwt-secret-0123456789}"
-export E2E_SUPABASE_PORT="${E2E_SUPABASE_PORT:-54321}"
-export E2E_POSTGREST_PORT="${E2E_POSTGREST_PORT:-54322}"
+# The stand-ins' ports are below every ephemeral range (Linux 32768–60999,
+# macOS and Windows 49152–65535): a port inside it can be the local end of an
+# outgoing connection — the stand-ins' own to PostgreSQL, or one of the psql
+# runs above, which keeps it for 60 s in TIME_WAIT after closing — and then
+# listen fails with EADDRINUSE (README.md, «Порты»).
+export E2E_SUPABASE_PORT="${E2E_SUPABASE_PORT:-24321}"
+export E2E_POSTGREST_PORT="${E2E_POSTGREST_PORT:-24322}"
 export E2E_POSTGREST_URL="http://127.0.0.1:${E2E_POSTGREST_PORT}"
 export E2E_APP_PORT="${E2E_APP_PORT:-5188}"
 export E2E_APP_URL="http://127.0.0.1:${E2E_APP_PORT}"
 export E2E_SUPABASE_URL="http://127.0.0.1:${E2E_SUPABASE_PORT}"
 # The TransitPay and Resend stand-in for eSIM (support/transitpay-mock.mjs).
-export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-54335}"
+export E2E_TRANSITPAY_PORT="${E2E_TRANSITPAY_PORT:-24335}"
 export E2E_TRANSITPAY_URL="http://127.0.0.1:${E2E_TRANSITPAY_PORT}"
+# A port set by hand inside this machine's ephemeral range only works by luck.
+if [ -r /proc/sys/net/ipv4/ip_local_port_range ]; then
+  read -r EPH_LO EPH_HI < /proc/sys/net/ipv4/ip_local_port_range
+else
+  EPH_LO="$(sysctl -n net.inet.ip.portrange.first 2>/dev/null || echo 49152)"
+  EPH_HI="$(sysctl -n net.inet.ip.portrange.last 2>/dev/null || echo 65535)"
+fi
+for p in "$E2E_APP_PORT" "$E2E_SUPABASE_PORT" "$E2E_POSTGREST_PORT" "$E2E_TRANSITPAY_PORT"; do
+  if [ "$p" -ge "$EPH_LO" ] && [ "$p" -le "$EPH_HI" ]; then
+    echo "  warning: port $p is in the ephemeral range $EPH_LO–$EPH_HI: an outgoing connection can take it (README.md, «Порты»)"
+  fi
+done
 # A new random key each run: the stand-in accepts only it.
 export E2E_TRANSITPAY_KEY="${E2E_TRANSITPAY_KEY:-$(node -e 'process.stdout.write(require("node:crypto").randomBytes(16).toString("hex"))')}"
 # Without PostgREST on this machine the Node stand-in (support/postgrest-lite.mjs)
@@ -86,8 +103,11 @@ PGRST_DB_URI="postgresql://authenticator:authenticator@${E2E_DATABASE_URL#*@}" \
 PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$E2E_JWT_SECRET" \
 PGRST_SERVER_PORT="$E2E_POSTGREST_PORT" PGRST_SERVER_HOST=127.0.0.1 PGRST_DB_POOL=5 \
   $POSTGREST_BIN > "$LOGS/postgrest.log" 2>&1 & pids+=($!)
+POSTGREST_PID=$!
 node support/transitpay-mock.mjs > "$LOGS/transitpay.log" 2>&1 & pids+=($!)
+TRANSITPAY_PID=$!
 node support/local-supabase.mjs > "$LOGS/supabase.log" 2>&1 & pids+=($!)
+SUPABASE_PID=$!
 # Signing in with WhatsApp (docs/whatsapp.md): on by default here, so its flow is
 # tested; E2E_WHATSAPP_LOGIN=off runs the site as it is now in production — the
 # «in development» stub (e2e/whatsapp.spec.ts runs the tests of the mode it gets).
@@ -112,12 +132,28 @@ pkill -f "$APP_CMD" 2>/dev/null || true
   WEATHER_API_URL="$E2E_TRANSITPAY_URL/met/locationforecast" \
   RATES_API_URL="$E2E_TRANSITPAY_URL/nbkr/daily.xml" \
   npx vite dev --host 127.0.0.1 --port "$E2E_APP_PORT" --strictPort > "$LOGS/app.log" 2>&1) & pids+=($!)
+APP_PID=$!
 
-wait_for() { for _ in $(seq 1 90); do curl -s -o /dev/null "$1" && return 0; sleep 1; done; echo "timeout: $1"; exit 1; }
-wait_for "$E2E_POSTGREST_URL/"
-wait_for "$E2E_TRANSITPAY_URL/__mock/state"
-wait_for "$E2E_SUPABASE_URL/e2e/anon-key"
-wait_for "$E2E_APP_URL/"
+# wait_for URL PID LOG: up to 90 s for URL to answer; stops at once, with the
+# end of its log, when the process that should serve it has exited.
+wait_for() {
+  for _ in $(seq 1 90); do
+    curl -s -o /dev/null "$1" && return 0
+    if ! kill -0 "$2" 2>/dev/null; then
+      echo "exited before answering: $1 ($(basename "$3"))"
+      tail -n 30 "$3"
+      exit 1
+    fi
+    sleep 1
+  done
+  echo "timeout: $1 ($(basename "$3"))"
+  tail -n 30 "$3"
+  exit 1
+}
+wait_for "$E2E_POSTGREST_URL/" "$POSTGREST_PID" "$LOGS/postgrest.log"
+wait_for "$E2E_TRANSITPAY_URL/__mock/state" "$TRANSITPAY_PID" "$LOGS/transitpay.log"
+wait_for "$E2E_SUPABASE_URL/e2e/anon-key" "$SUPABASE_PID" "$LOGS/supabase.log"
+wait_for "$E2E_APP_URL/" "$APP_PID" "$LOGS/app.log"
 curl -s -o /dev/null "$E2E_APP_URL/tours" || true  # warm up the dev server
 
 # Chromium unless the command line names a project: «webkit» runs only when

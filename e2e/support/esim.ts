@@ -7,7 +7,7 @@ import { SUPABASE_URL, sql } from "./helpers";
  * and a clean start.
  */
 
-export const MOCK = process.env["E2E_TRANSITPAY_URL"] ?? "http://127.0.0.1:54335";
+export const MOCK = process.env["E2E_TRANSITPAY_URL"] ?? "http://127.0.0.1:24335";
 export const GE_7D = "3f2c8a61-5d4e-4b7a-9c1e-2a6b8d0f4e17";
 export const GE_DAILY = "a7d94e02-6b1c-4f38-8e5a-0c2b9d7f1e63";
 

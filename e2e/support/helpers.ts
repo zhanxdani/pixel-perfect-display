@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
-export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:54321";
+export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:24321";
 export const PASSWORD = "password123";
 
 /**
