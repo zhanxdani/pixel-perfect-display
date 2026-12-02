@@ -703,24 +703,66 @@ export const useSaveRegion = () =>
     }),
   );
 
+/** Where a place is (docs/weather.md): all null — no coordinates. */
+export type LocationPoint = { lat: number | null; lng: number | null; altitude: number | null };
+
 export type LocationInput = {
   id: string | null;
   region_id: string;
   name_ru: string;
   name_en: string;
   synonyms: string[];
+  /** Changed coordinates; undefined — left as they are. */
+  point?: LocationPoint | undefined;
 };
 
+/** The names (admin_save_location), then the coordinates when they changed (admin_set_location_point). */
 export const useSaveLocation = () =>
-  useAdminAction((l: LocationInput) =>
-    supabase.rpc("admin_save_location", {
+  useAdminAction(async (l: LocationInput) => {
+    const saved = await supabase.rpc("admin_save_location", {
       _id: l.id as string,
       _region_id: l.region_id,
       _name_ru: l.name_ru,
       _name_en: l.name_en,
       _synonyms: l.synonyms,
-    }),
-  );
+    });
+    if (saved.error || !l.point || !saved.data) return saved;
+    try {
+      await rpc("admin_set_location_point", {
+        _id: saved.data,
+        _lat: l.point.lat,
+        _lng: l.point.lng,
+        _altitude: l.point.altitude,
+      });
+    } catch (error) {
+      return { data: saved.data, error };
+    }
+    return saved;
+  });
+
+/**
+ * The coordinates typed in the form → a point, or the error code. «41,83» and
+ * «41.83» are the same; a whole «41.83, 75.13» in the latitude is split by the form.
+ */
+export function parseLocationPoint(
+  lat: string,
+  lng: string,
+  altitude: string,
+): LocationPoint | "invalid_point" {
+  const num = (v: string) => (v.trim() === "" ? null : Number(v.trim().replace(",", ".")));
+  const p = { lat: num(lat), lng: num(lng), altitude: num(altitude) };
+  const bad = (v: number | null, min: number, max: number) =>
+    v !== null && (!Number.isFinite(v) || v < min || v > max);
+  if (
+    (p.lat === null) !== (p.lng === null) ||
+    bad(p.lat, -90, 90) ||
+    bad(p.lng, -180, 180) ||
+    bad(p.altitude, -500, 9000) ||
+    (p.altitude !== null && (p.lat === null || !Number.isInteger(p.altitude)))
+  )
+    return "invalid_point";
+  return p;
+}
 
 /* ---------------- Audit log ---------------- */
 

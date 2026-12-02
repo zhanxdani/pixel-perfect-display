@@ -195,6 +195,7 @@ import { Route as ShopSellersSlugRouteImport } from './routes/shop.sellers.$slug
 import { Route as AdminContestsContestIdIndexRouteImport } from './routes/admin.contests.$contestId.index'
 import { Route as AdminContestsContestIdEditRouteImport } from './routes/admin.contests.$contestId.edit'
 import { Route as AdminToursTourIdEditRouteImport } from './routes/admin.tours.$tourId_.edit'
+import { Route as ApiWeatherLocLocationIdRouteImport } from './routes/api.weather.loc.$locationId'
 import { Route as ContestsSlugEntriesEntryIdRouteImport } from './routes/contests.$slug_.entries.$entryId'
 import { Route as EnContestsSlugSubmitRouteImport } from './routes/en.contests.$slug_.submit'
 import { Route as EnShopSellerItemRouteImport } from './routes/en.shop.$seller.$item'
@@ -1145,6 +1146,11 @@ const AdminToursTourIdEditRoute = AdminToursTourIdEditRouteImport.update({
   path: '/tours/$tourId/edit',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiWeatherLocLocationIdRoute = ApiWeatherLocLocationIdRouteImport.update({
+  id: '/api/weather/loc/$locationId',
+  path: '/api/weather/loc/$locationId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContestsSlugEntriesEntryIdRoute =
   ContestsSlugEntriesEntryIdRouteImport.update({
     id: '/contests/$slug_/entries/$entryId',
@@ -1415,6 +1421,7 @@ export interface FileRoutesByFullPath {
   '/organizer/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/admin/tours/$tourId/edit': typeof AdminToursTourIdEditRoute
+  '/api/weather/loc/$locationId': typeof ApiWeatherLocLocationIdRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
   '/en/shop/$seller/$item': typeof EnShopSellerItemRoute
@@ -1612,6 +1619,7 @@ export interface FileRoutesByTo {
   '/ky/tours': typeof KyToursIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/admin/tours/$tourId/edit': typeof AdminToursTourIdEditRoute
+  '/api/weather/loc/$locationId': typeof ApiWeatherLocLocationIdRoute
   '/contests/$slug/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug/submit': typeof EnContestsSlugSubmitRoute
   '/en/shop/$seller/$item': typeof EnShopSellerItemRoute
@@ -1816,6 +1824,7 @@ export interface FileRoutesById {
   '/organizer/_cabinet/': typeof OrganizerCabinetIndexRoute
   '/admin/contests/$contestId/edit': typeof AdminContestsContestIdEditRoute
   '/admin/tours/$tourId_/edit': typeof AdminToursTourIdEditRoute
+  '/api/weather/loc/$locationId': typeof ApiWeatherLocLocationIdRoute
   '/contests/$slug_/entries/$entryId': typeof ContestsSlugEntriesEntryIdRoute
   '/en/contests/$slug_/submit': typeof EnContestsSlugSubmitRoute
   '/en/shop/$seller/$item': typeof EnShopSellerItemRoute
@@ -2020,6 +2029,7 @@ export interface FileRouteTypes {
     | '/organizer/'
     | '/admin/contests/$contestId/edit'
     | '/admin/tours/$tourId/edit'
+    | '/api/weather/loc/$locationId'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
     | '/en/shop/$seller/$item'
@@ -2217,6 +2227,7 @@ export interface FileRouteTypes {
     | '/ky/tours'
     | '/admin/contests/$contestId/edit'
     | '/admin/tours/$tourId/edit'
+    | '/api/weather/loc/$locationId'
     | '/contests/$slug/entries/$entryId'
     | '/en/contests/$slug/submit'
     | '/en/shop/$seller/$item'
@@ -2420,6 +2431,7 @@ export interface FileRouteTypes {
     | '/organizer/_cabinet/'
     | '/admin/contests/$contestId/edit'
     | '/admin/tours/$tourId_/edit'
+    | '/api/weather/loc/$locationId'
     | '/contests/$slug_/entries/$entryId'
     | '/en/contests/$slug_/submit'
     | '/en/shop/$seller/$item'
@@ -2548,6 +2560,7 @@ export interface RootRouteChildren {
   KyPartnersIndexRoute: typeof KyPartnersIndexRoute
   KyShopIndexRoute: typeof KyShopIndexRoute
   KyToursIndexRoute: typeof KyToursIndexRoute
+  ApiWeatherLocLocationIdRoute: typeof ApiWeatherLocLocationIdRoute
   ContestsSlugEntriesEntryIdRoute: typeof ContestsSlugEntriesEntryIdRoute
   EnContestsSlugSubmitRoute: typeof EnContestsSlugSubmitRoute
   EnShopSellerItemRoute: typeof EnShopSellerItemRoute
@@ -3863,6 +3876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminToursTourIdEditRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/weather/loc/$locationId': {
+      id: '/api/weather/loc/$locationId'
+      path: '/api/weather/loc/$locationId'
+      fullPath: '/api/weather/loc/$locationId'
+      preLoaderRoute: typeof ApiWeatherLocLocationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contests/$slug_/entries/$entryId': {
       id: '/contests/$slug_/entries/$entryId'
       path: '/contests/$slug/entries/$entryId'
@@ -4315,6 +4335,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyPartnersIndexRoute: KyPartnersIndexRoute,
   KyShopIndexRoute: KyShopIndexRoute,
   KyToursIndexRoute: KyToursIndexRoute,
+  ApiWeatherLocLocationIdRoute: ApiWeatherLocLocationIdRoute,
   ContestsSlugEntriesEntryIdRoute: ContestsSlugEntriesEntryIdRoute,
   EnContestsSlugSubmitRoute: EnContestsSlugSubmitRoute,
   EnShopSellerItemRoute: EnShopSellerItemRoute,
