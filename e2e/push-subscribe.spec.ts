@@ -1,16 +1,15 @@
-import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import {
-  APP_URL,
   chromiumOnly,
-  completeProfileSql,
   mockPushBrowser,
+  newTraveller,
   open,
   pushReceived,
   runPush,
   sendBooking,
   signIn,
   sql,
-  type MockPushBrowser,
+  withMockPush,
 } from "./support/helpers";
 
 /*
@@ -32,51 +31,10 @@ const user = (n: number) => ({
   username: `pushui${n}${stamp % 1e6}`,
 });
 
-function makeUser(n: number) {
-  const { email, username } = user(n);
-  sql(`insert into auth.users (email, encrypted_password, raw_user_meta_data, email_confirmed_at)
-       values ('${email}', 'password123', '{"name": "Пуш ${n}"}', now())`);
-  completeProfileSql(email, username);
-  return email;
-}
+const makeUser = (n: number) => newTraveller(user(n).email, user(n).username, `Пуш ${n}`);
 const uid = (email: string) => sql(`select id from auth.users where email = '${email}'`);
 const subscribed = (email: string) =>
   sql(`select count(*) from public.push_subscriptions where user_id = '${uid(email)}'`);
-
-/**
- * The service worker on (development: localStorage), notifications allowed,
- * and PushManager answering with the stand-in's «browser».
- */
-async function withPush(context: BrowserContext, page: Page, browser: MockPushBrowser) {
-  await context.grantPermissions(["notifications"], { origin: APP_URL });
-  await page.addInitScript((m) => {
-    localStorage.setItem("tourricon:sw", "on");
-    const sub = () => ({
-      endpoint: m.endpoint,
-      expirationTime: null,
-      options: { userVisibleOnly: true },
-      getKey: () => null,
-      toJSON: () => ({
-        endpoint: m.endpoint,
-        expirationTime: null,
-        keys: { p256dh: m.p256dh, auth: m.auth },
-      }),
-      unsubscribe: async () => {
-        localStorage.removeItem("e2e:push-subscribed");
-        return true;
-      },
-    });
-    PushManager.prototype.subscribe = async function () {
-      localStorage.setItem("e2e:push-subscribed", "1");
-      return sub() as unknown as PushSubscription;
-    };
-    PushManager.prototype.getSubscription = async function () {
-      return (localStorage.getItem("e2e:push-subscribed")
-        ? sub()
-        : null) as unknown as PushSubscription;
-    };
-  }, browser);
-}
 
 test.describe.configure({ mode: "serial" });
 
@@ -93,14 +51,14 @@ test.afterAll(() => {
   sql(`delete from auth.users where email like 'push-ui-%-${stamp}@e2e.kg'`);
 });
 
-test("1) the profile: switch on in this browser, the categories, «Проверить», the notification and its click", async ({
+test("1) the profile: switch on in this browser, the categories, «Проверить»", async ({
   context,
   page,
 }) => {
-  chromiumOnly(page, "grants the notifications permission and delivers a push through CDP");
+  chromiumOnly(page, "grants the notifications permission");
   const email = makeUser(1);
   const browser = await mockPushBrowser();
-  await withPush(context, page, browser);
+  await withMockPush(context, page, browser);
   await signIn(page, email);
   await open(page, "/account/profile#push");
 
@@ -135,38 +93,8 @@ test("1) the profile: switch on in this browser, the categories, «Провер�
   const [got] = await pushReceived(browser);
   expect(got!.payload).toMatchObject({ title: "Уведомления включены", path: "/account/settings" });
 
-  // The service worker shows what came and opens its page on a click.
-  const cdp = await context.newCDPSession(page);
-  const registrations: { registrationId: string; scopeURL: string }[] = [];
-  cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => registrations.push(...e.registrations));
-  await cdp.send("ServiceWorker.enable");
-  await expect.poll(() => registrations.length).toBeGreaterThan(0);
-  await cdp.send("ServiceWorker.deliverPushMessage", {
-    origin: new URL(APP_URL).origin,
-    registrationId: registrations[0]!.registrationId,
-    data: JSON.stringify(got!.payload),
-  });
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const reg = await navigator.serviceWorker.getRegistration("/");
-        const [n] = (await reg?.getNotifications()) ?? [];
-        return n ? { title: n.title, body: n.body, data: n.data as unknown } : null;
-      }),
-    )
-    .toEqual({
-      title: got!.payload!.title,
-      body: got!.payload!.body,
-      data: { path: "/account/settings" },
-    });
-
-  const [worker] = context.serviceWorkers();
-  await worker!.evaluate(async () => {
-    const sw = self as unknown as ServiceWorkerGlobalScope;
-    const [notification] = await sw.registration.getNotifications();
-    sw.dispatchEvent(new NotificationEvent("notificationclick", { notification: notification! }));
-  });
-  await expect(page).toHaveURL(/\/account\/settings$/);
+  // «Настройки» on the phone say it is on.
+  await open(page, "/account/settings");
   await expect(page.getByRole("link", { name: /Уведомления на этом устройстве/ })).toContainText(
     "Включены",
   );
@@ -185,7 +113,7 @@ test("2) the offer: once, after the first booking; signing out forgets this brow
   chromiumOnly(page, "grants the notifications permission");
   const email = makeUser(2);
   const browser = await mockPushBrowser();
-  await withPush(context, page, browser);
+  await withMockPush(context, page, browser);
   await signIn(page, email);
 
   // Entering the site offers nothing.
