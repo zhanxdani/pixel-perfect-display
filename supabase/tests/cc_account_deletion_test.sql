@@ -300,6 +300,7 @@ declare
     'contest_votes', 'contests', 'departure_waitlist', 'esim_orders', 'friend_chat_reads', 'friend_chats',
     'friend_messages', 'friendships', 'group_trip_members', 'group_trips', 'home_hero_settings',
     'organizer_profiles', 'partner_requests', 'profile_item_visibility', 'profile_privacy',
+    'push_notifications', 'push_subscriptions',
     'profile_reports', 'profiles', 'review_reports', 'reviews', 'shop_items', 'shop_requests',
     'shop_review_reports', 'shop_reviews', 'shop_seller_applications', 'shop_sellers', 'site_flags',
     'site_hero_media', 'social_events', 'social_notifications', 'social_rate_log', 'team_chats',

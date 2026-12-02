@@ -3404,7 +3404,7 @@ export const en: Dict = {
       "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
     deletedTitle: "What is deleted",
     deleted: [
-      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp;",
+      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp, browser notification subscriptions;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",

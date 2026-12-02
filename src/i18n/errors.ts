@@ -350,6 +350,9 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   reply_template_invalid_body: "A template text is 1 to 2000 characters.",
   reply_template_not_found: "Template not found.",
   reply_template_invalid_order: "The list of templates is out of date. Refresh the page.",
+  push_unavailable: "Browser notifications are not available yet.",
+  push_invalid_subscription: "The browser returned an invalid notification subscription.",
+  push_no_devices: "Notifications are not on on any device.",
 };
 
 /**
@@ -543,6 +546,9 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   partner_request_not_found: "Өтүнмө табылган жок.",
   partner_request_invalid_status: "Өтүнмөнүн белгисиз абалы.",
   partner_request_note_too_long: "Эскертме 2000 белгиге чейин болушу керек.",
+  push_unavailable: "Браузердеги билдирүүлөр азырынча жеткиликсиз.",
+  push_invalid_subscription: "Браузер билдирүүлөргө туура эмес жазылууну кайтарды.",
+  push_no_devices: "Билдирүүлөр бир да түзмөктө күйгүзүлгөн эмес.",
 };
 
 const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {
