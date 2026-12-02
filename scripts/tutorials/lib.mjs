@@ -84,6 +84,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * @param {{ ru: string, en: string, ky: string }} lesson.description  up to 600 characters
  * @param {string | null} [lesson.user]  the email of the stand's account to sign in as; none — a guest
  * @param {string} lesson.start     the page the recording starts on
+ * @param {string[]} [lesson.warm]  pages the lesson opens later: visited once before the recording
  * @param {(take: Take) => Promise<void>} lesson.record  the scenes
  */
 export async function tutorial(lesson) {
@@ -109,6 +110,9 @@ export async function tutorial(lesson) {
     const take = new Take(browser, recorder);
     console.log(`→ recording ${lesson.slug}`);
     const page = await take.newPage(lesson.user ?? null);
+    // The dev server builds a page on its first visit: without this the video
+    // would show «Загрузка…» for seconds where the live site opens at once.
+    for (const path of lesson.warm ?? []) await open(page, path);
     await open(page, lesson.start);
     await take.settle(page);
     await recorder.start(page);
@@ -235,18 +239,40 @@ class Take {
     await this.pause(pause);
   }
 
-  /** Scrolls the page smoothly by `dy` px (down is positive). */
-  async scrollBy(dy, { pause = 700 } = {}) {
-    const ms = Math.min(1800, Math.max(500, Math.abs(dy) * 1.6)) / this.#recorder.rate;
-    await this.page.evaluate(smoothScroll, { dy, ms });
+  /**
+   * Picks an option of a native <select>: the tap on it, then the choice. The
+   * phone's own picker is not part of the page and is not in the video.
+   */
+  async choose(target, option, { pause = 1200 } = {}) {
+    const locator = this.#locator(target);
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`choose: nothing to tap — ${target}`);
+    await this.page.evaluate(showTap, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await sleep(600);
+    await locator.selectOption(option);
     await this.pause(pause);
   }
 
-  /** Scrolls until the element is `at` of the way down the screen (0 — top, 1 — bottom). */
-  async scrollTo(target, { at = 0.35, pause = 700 } = {}) {
+  /**
+   * Scrolls smoothly by `dy` px (down is positive): the page, or — with
+   * `within` — what scrolls inside a sheet or a dialog.
+   */
+  async scrollBy(dy, { pause = 700, within = null } = {}) {
+    const ms = Math.min(1800, Math.max(500, Math.abs(dy) * 1.6)) / this.#recorder.rate;
+    const scrolled = within ? this.#locator(within) : this.page.locator("html");
+    await scrolled.evaluate(smoothScroll, { dy, ms });
+    await this.pause(pause);
+  }
+
+  /**
+   * Scrolls until the element is `at` of the way down the screen (0 — top,
+   * 1 — bottom); `within` — as in scrollBy.
+   */
+  async scrollTo(target, { at = 0.35, pause = 700, within = null } = {}) {
     const box = await this.#locator(target).boundingBox();
     if (!box) throw new Error(`scrollTo: nothing to scroll to — ${target}`);
-    await this.scrollBy(Math.round(box.y - VIEW.height * at), { pause });
+    await this.scrollBy(Math.round(box.y - VIEW.height * at), { pause, within });
   }
 
   /**
@@ -319,14 +345,14 @@ function showTap({ x, y }) {
   ).onfinish = () => ring.remove();
 }
 
-function smoothScroll({ dy, ms }) {
+/** In the page: scrolls `element` by `dy` px in `ms`, easing in and out. */
+function smoothScroll(element, { dy, ms }) {
   return new Promise((resolve) => {
-    const root = document.scrollingElement;
+    const root = element === document.documentElement ? document.scrollingElement : element;
     const from = root.scrollTop;
     const t0 = performance.now();
     const step = (t) => {
       const k = Math.min(1, (t - t0) / ms);
-      // ease-in-out
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
       root.scrollTo({ top: from + dy * e, behavior: "instant" });
       if (k < 1) requestAnimationFrame(step);
