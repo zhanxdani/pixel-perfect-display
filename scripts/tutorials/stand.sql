@@ -248,6 +248,32 @@ insert into public.tour_translations (tour_id, lang, title, short_description, s
   ('e5000000-0000-0000-0000-000000000007', 'en', 'Burana Tower in one day', 'An ancient minaret and petroglyphs.', 'organizer')
 on conflict (tour_id, lang) do nothing;
 
+-- ---------- a rejected tour ----------
+-- «Алтын Тоо» sent a tour without a programme and with one photo; the moderator
+-- rejected it with two reasons and a note (the lesson about moderation fixes it).
+insert into public.locations (id, region_id, name_ru, name_en, slug) values
+  ('f2000000-0000-0000-0000-000000000005', 'f1000000-0000-0000-0000-000000000001', 'Кёль-Суу', 'Kel-Suu', 'kel-suu');
+insert into public.tours (id, organizer_id, slug, title, short_description, description, price_kgs,
+  duration_hours, min_participants, max_participants, format, difficulty, min_age, start_point, end_point,
+  included, not_included, what_to_bring, status, submitted_at, rejection_codes, rejection_reason)
+values
+  ('f5000000-0000-0000-0000-000000000005', 'e4000000-0000-0000-0000-000000000001', 'kel-suu-jeep',
+   'Джип-тур на озеро Кёль-Суу', 'Два дня на внедорожниках к горному озеру у границы с Китаем.',
+   'Едем на подготовленных внедорожниках через Нарын и долину Ак-Сай. Ночёвка в юрточном лагере, утром — пеший выход к озеру Кёль-Суу и прогулка на лодке между скал.',
+   16000, 48, 3, 9, 'group', 'medium', 12, 'Бишкек', 'Бишкек',
+   array['Внедорожник с водителем', 'Ночь в юрте', 'Питание', 'Пропуск в погранзону'],
+   array['Прогулка на лодке', 'Личная страховка'],
+   array['Паспорт', 'Тёплая куртка', 'Удобная обувь'],
+   'rejected', now() - interval '2 days', array['no_program', 'photos'],
+   'Добавьте программу по дням и ещё два-три фото маршрута.');
+insert into public.tour_media (tour_id, url, is_cover, sort_order) values
+  ('f5000000-0000-0000-0000-000000000005', '/demo/kyrgyzstan.jpg?photo=7-0', true, 0);
+insert into public.tour_locations (tour_id, location_id) values
+  ('f5000000-0000-0000-0000-000000000005', 'f2000000-0000-0000-0000-000000000005');
+insert into public.tour_categories (tour_id, category_id) values
+  ('f5000000-0000-0000-0000-000000000005', '998c3112-6685-4a03-b5ca-c1c606977e6b');
+select public.i18n_apply_reference_dictionary_ky();
+
 -- ---------- departures ----------
 -- Son-Kul: one departure with seats left, one full, one empty. «Поход в ущелье
 -- Ала-Арча» has none: the lesson about departures adds them.

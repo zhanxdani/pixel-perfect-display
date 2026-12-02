@@ -4,49 +4,11 @@
 // asks to connect it) makes a tour from a template in six steps.
 //
 //   node scripts/tutorials/add-tour.mjs   →   tutorial-videos/11-add-tour/
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { sql, tutorial } from "./lib.mjs";
+import { photos, sql, tutorial } from "./lib.mjs";
 
 const TITLE = "Треккинг к леднику Ак-Сай";
 // Recording again on the same stand: the tour of the take before is gone.
 sql(`delete from public.tours where title = '${TITLE}'`);
-
-/**
- * Three photos for the tour: the owner's own from public/demo/tutorials/ when
- * there are some, else three different crops of the repository's one photo.
- */
-function photos() {
-  const own = fileURLToPath(new URL("../../public/demo/tutorials/", import.meta.url));
-  const found = existsSync(own)
-    ? readdirSync(own)
-        .filter((f) => /\.(jpe?g|png|webp)$/i.test(f))
-        .sort()
-    : [];
-  if (found.length >= 3) return found.slice(0, 3).map((f) => join(own, f));
-  const demo = fileURLToPath(new URL("../../public/demo/kyrgyzstan.jpg", import.meta.url));
-  const dir = mkdtempSync(join(tmpdir(), "tutorial-photos-"));
-  return [0, 0.2, 0.4].map((left, i) => {
-    const file = join(dir, `photo-${i + 1}.jpg`);
-    const crop = `crop=iw*0.6:ih*0.8:iw*${left}:ih*0.1`;
-    execFileSync("ffmpeg", [
-      "-loglevel",
-      "error",
-      "-y",
-      "-i",
-      demo,
-      "-vf",
-      crop,
-      "-q:v",
-      "3",
-      file,
-    ]);
-    return file;
-  });
-}
 
 await tutorial({
   number: 11,
@@ -67,7 +29,7 @@ await tutorial({
   start: "/organizer",
   async record(t) {
     const page = t.page;
-    const files = photos();
+    const files = photos(3);
     t.scene("Вкладка «Туры» → «Создать тур» → «Старт»: «Популярные шаблоны» → «Треккинг»");
     await t.pause(500);
     await t.tap(page.getByRole("link", { name: "Туры" }).last(), { pause: 900 });
