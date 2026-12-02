@@ -259,7 +259,10 @@ insert into public.tour_departures (id, tour_id, starts_on, seats) values
   ('f7000000-0000-0000-0000-000000000007', 'e5000000-0000-0000-0000-000000000004', current_date + 21, 6);
 
 -- ---------- completed trips and reviews ----------
-update public.bookings set contact_phone = '+996 555 000 102', contact_email = 'nurbek@example.com'
+-- The seed's two trips of Nurbek: made-up contacts, and sent long ago — in
+-- «Мои заявки» the newest come first, and those are his requests ahead.
+update public.bookings set contact_phone = '+996 555 000 102', contact_email = 'nurbek@example.com',
+  created_at = status_changed_at - interval '12 days'
 where tourist_id = 'e0000000-0000-0000-0000-000000000005';
 
 insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, contact_email, desired_date,
