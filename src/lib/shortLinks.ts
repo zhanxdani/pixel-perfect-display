@@ -1,6 +1,6 @@
 /**
  * Short links printed on business cards (docs/investors.md): a QR code with
- * tourricon.app/g or /i stays small and readable, and the page it opens can
+ * tourricon.com/g or /i stays small and readable, and the page it opens can
  * change without reprinting the cards. The redirect carries UTM tags, so the
  * analytics shows how many people came from each card.
  */

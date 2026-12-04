@@ -3042,7 +3042,7 @@ export const ky: Dict = {
     contactsText:
       "Суроолор, идеялар же кызматташтык боюнча жазыңыз — бир иш күнүнүн ичинде жооп беребиз.",
     contacts: {
-      email: "support@tourricon.app",
+      email: "support@tourricon.com",
       phone: "+996 222 900 800",
       /** Digits only, for the wa.me link under the phone. */
       whatsapp: "996222900800",
@@ -3053,7 +3053,7 @@ export const ky: Dict = {
       company: "«Хайленд Хэйвен» ЖЧК (Highland Haven LLC)",
       inn: "ИНН 02508202610112",
     },
-    email: "support@tourricon.app",
+    email: "support@tourricon.com",
     emailLabel: "Email",
     phoneLabel: "Телефон",
     companyLabel: "Юридикалык жак",
@@ -3249,7 +3249,7 @@ export const ky: Dict = {
       },
       {
         title: "7. Байланыштар",
-        text: "Маалыматтарды иштетүү боюнча суроолор менен support@tourricon.app дарегине жазыңыз.",
+        text: "Маалыматтарды иштетүү боюнча суроолор менен support@tourricon.com дарегине жазыңыз.",
       },
     ],
   },

@@ -202,7 +202,7 @@ export type AboutPageData = {
   hiring: { text: string | null; url: string | null } | null;
 };
 
-export const DEFAULT_INVESTOR_EMAIL = "support@tourricon.app";
+export const DEFAULT_INVESTOR_EMAIL = "support@tourricon.com";
 
 export function memberOf(m: AboutMemberRow, lang: SiteLang): AboutMember {
   return {

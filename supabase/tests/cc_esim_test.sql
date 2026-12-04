@@ -498,7 +498,7 @@ select pg_temp.check(exists (select 1 from jsonb_array_elements(public.esim_clai
 select pg_temp.act_as_worker();
 create temp table batch as select public.esim_emails_claim(100) as b;
 select pg_temp.check((select jsonb_array_length(b) from batch) = (select count(*) from public.esim_emails)
-  and (select bool_and(e ->> 'site_url' = 'https://tourricon.app') from batch, jsonb_array_elements(b) e),
+  and (select bool_and(e ->> 'site_url' = 'https://tourricon.com') from batch, jsonb_array_elements(b) e),
   '12) the sender takes every pending email with the site address');
 select pg_temp.check(jsonb_array_length(public.esim_emails_claim(100)) = 0, '12) nothing twice');
 select public.esim_emails_mark((select (e ->> 'id')::uuid from batch, jsonb_array_elements(b) e

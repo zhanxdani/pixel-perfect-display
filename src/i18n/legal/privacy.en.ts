@@ -7,9 +7,9 @@ import type { LegalSection } from "./types";
 const privacyEn: LegalSection[] = [
   {
     title: "1. What this document covers",
-    text: `This Policy explains what personal data Tourricon collects, why, who it is shared with, how long it is kept and what rights you have. It applies to the website https://tourricon.app, the installable web app, the Tourricon mobile app and the Telegram bot @TourriconBot (together, the "Services") and forms part of the Terms of Use: https://tourricon.app/terms.
+    text: `This Policy explains what personal data Tourricon collects, why, who it is shared with, how long it is kept and what rights you have. It applies to the website https://tourricon.com, the installable web app, the Tourricon mobile app and the Telegram bot @TourriconBot (together, the "Services") and forms part of the Terms of Use: https://tourricon.com/terms.
 
-The data controller is Highland Haven LLC (ОсОО «Хайленд Хэйвен»), Kyrgyz Republic, 720040, Bishkek, Pervomaisky District, Logvinenko Street 55/239, INN 02508202610112 ("we", "us"). For any question about your data write to support@tourricon.app or call +996 222 900 800.
+The data controller is Highland Haven LLC (ОсОО «Хайленд Хэйвен»), Kyrgyz Republic, 720040, Bishkek, Pervomaisky District, Logvinenko Street 55/239, INN 02508202610112 ("we", "us"). For any question about your data write to support@tourricon.com or call +996 222 900 800.
 
 We process data under the Law of the Kyrgyz Republic "On Personal Information". If you use the Services from another country, we also take its requirements into account where we can, for example the EU General Data Protection Regulation (GDPR).
 
@@ -131,7 +131,7 @@ No protection is absolute. If a breach affecting your data occurs, we will notif
 • receive your data in a machine-readable form where technically possible;
 • lodge a complaint with the personal data protection authority of the Kyrgyz Republic (the State Agency for Personal Data Protection under the Cabinet of Ministers of the Kyrgyz Republic) or, if you are in the EU, with the supervisory authority of your country.
 
-To exercise these rights write to support@tourricon.app from the email address linked to your account or from your linked Telegram. We reply within 14 days; in complex cases we will tell you about an extension.`,
+To exercise these rights write to support@tourricon.com from the email address linked to your account or from your linked Telegram. We reply within 14 days; in complex cases we will tell you about an extension.`,
   },
   {
     title: "11. Organizers' data and duties",
@@ -149,7 +149,7 @@ This Policy is published in Russian, English and Kyrgyz. In case of discrepancie
 Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
 INN 02508202610112
 Phone: +996 222 900 800
-Email: support@tourricon.app`,
+Email: support@tourricon.com`,
   },
 ];
 

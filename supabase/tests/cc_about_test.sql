@@ -141,14 +141,14 @@ grant all on ids to authenticated, anon;
 insert into ids values (1, pg_temp.member(null, '  Жантай  ', 'about/founder.webp', jsonb_build_object(
   'role_ru', 'Основатель', 'role_en', '', 'bio_ky', 'Негиздөөчү', 'fun_fact_ru', 'Ходил на Ленина',
   'linkedin_url', 'https://www.linkedin.com/in/zhantai/', 'telegram_url', 'https://t.me/zhantai',
-  'instagram_url', 'https://www.instagram.com/zhantai', 'website_url', 'https://tourricon.app')));
+  'instagram_url', 'https://www.instagram.com/zhantai', 'website_url', 'https://tourricon.com')));
 insert into ids values (2, pg_temp.member(null, 'Айгуль', 'about/member-2.png', '{"is_active": false}'));
 insert into ids values (3, pg_temp.member(null, 'Советник', null, '{"member_group": "advisor"}'));
 
 select pg_temp.check(
   (select name_ru = 'Жантай' and role_ru = 'Основатель' and role_en is null and bio_ky = 'Негиздөөчү'
      and linkedin_url = 'https://www.linkedin.com/in/zhantai/' and telegram_url = 'https://t.me/zhantai'
-     and instagram_url = 'https://www.instagram.com/zhantai' and website_url = 'https://tourricon.app'
+     and instagram_url = 'https://www.instagram.com/zhantai' and website_url = 'https://tourricon.com'
      and member_group = 'team' and is_active and sort_order = 1
    from public.about_team_members where id = (select id from ids where n = 1)),
   '2) member fields trimmed, empty → null, shown by default');
@@ -223,34 +223,34 @@ select public.admin_save_about_settings(jsonb_build_object(
     jsonb_build_object('icon', '', 'title_ru', 'Честно', 'title_en', 'Honest')),
   'investor_enabled', true, 'investor_title_ru', 'Инвесторам',
   'investor_metrics', jsonb_build_array(jsonb_build_object('value', '120', 'label_ru', 'туров')),
-  'investor_email', 'invest@tourricon.app',
+  'investor_email', 'invest@tourricon.com',
   'investor_deck_url', pg_temp.media('about/deck.pdf'),
-  'stats_min', 3, 'hiring_enabled', true, 'hiring_text_ru', 'Ищем разработчика', 'hiring_url', 'mailto:jobs@tourricon.app'));
+  'stats_min', 3, 'hiring_enabled', true, 'hiring_text_ru', 'Ищем разработчика', 'hiring_url', 'mailto:jobs@tourricon.com'));
 select pg_temp.check(
   (select hero_image_url = pg_temp.media('about/hero.webp') and hero_title_ru = 'Мы — Tourricon' and hero_title_en is null
      and founder_member_id = (select id from ids where n = 1) and founder_quote_ru = 'Горы ближе, чем кажется'
      and founder_story_ru like 'Абзац один.%' and jsonb_array_length(value_cards) = 2
      and value_cards -> 1 ->> 'icon' = 'sparkles' and value_cards -> 0 ->> 'text_ru' = 'Без комиссии'
-     and investor_enabled and investor_metrics -> 0 ->> 'value' = '120' and investor_email = 'invest@tourricon.app'
+     and investor_enabled and investor_metrics -> 0 ->> 'value' = '120' and investor_email = 'invest@tourricon.com'
      and investor_deck_url = pg_temp.media('about/deck.pdf') and not investor_deck_public
-     and stats_min = 3 and hiring_enabled and hiring_url = 'mailto:jobs@tourricon.app'
+     and stats_min = 3 and hiring_enabled and hiring_url = 'mailto:jobs@tourricon.com'
      -- Untouched texts come from the seed.
      and mission_ru is null
    from public.about_settings),
   '3) the settings row is saved: texts trimmed, values and metrics normalised, defaults kept');
 -- What the site sees: the email with the investor block on, the deck only when public, the hiring link.
 select pg_temp.check(
-  (select investor_email = 'invest@tourricon.app' and investor_deck_url is null and hiring_url = 'mailto:jobs@tourricon.app'
+  (select investor_email = 'invest@tourricon.com' and investor_deck_url is null and hiring_url = 'mailto:jobs@tourricon.com'
    from public.about_public_settings()),
   '3) about_public_settings: the email, no private deck, the hiring link');
 select public.admin_save_about_settings(jsonb_build_object('investor_deck_public', true, 'investor_enabled', false, 'hiring_enabled', false,
-  'investor_email', 'invest@tourricon.app', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.app'));
+  'investor_email', 'invest@tourricon.com', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.com'));
 select pg_temp.check(
   (select investor_email is null and investor_deck_url is null and hiring_url is null from public.about_public_settings())
-  and (select investor_email = 'invest@tourricon.app' from public.about_settings),
+  and (select investor_email = 'invest@tourricon.com' from public.about_settings),
   '3) about_public_settings: nothing of the switched-off blocks, while the admin still reads the table');
 select public.admin_save_about_settings(jsonb_build_object('investor_enabled', true, 'hiring_enabled', true, 'investor_deck_public', true,
-  'investor_email', 'invest@tourricon.app', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.app'));
+  'investor_email', 'invest@tourricon.com', 'investor_deck_url', pg_temp.media('about/deck.pdf'), 'hiring_url', 'mailto:jobs@tourricon.com'));
 select pg_temp.check(
   (select investor_deck_url = pg_temp.media('about/deck.pdf') from public.about_public_settings()),
   '3) about_public_settings: a public deck is shown');

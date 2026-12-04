@@ -9,11 +9,11 @@ const termsEn: LegalSection[] = [
     title: "1. Who we are and what this document covers",
     text: `We are Highland Haven Limited Liability Company (ОсОО «Хайленд Хэйвен», the "Company", "we", "us"), a company registered in the Kyrgyz Republic at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040. Our taxpayer identification number (INN) is 02508202610112.
 
-We operate the website https://tourricon.app (the "Site"), the Tourricon mobile application (the "App"), the Telegram bot @TourriconBot, and any other products and services that refer or link to these terms (together, the "Services").
+We operate the website https://tourricon.com (the "Site"), the Tourricon mobile application (the "App"), the Telegram bot @TourriconBot, and any other products and services that refer or link to these terms (together, the "Services").
 
 Tourricon is an online marketplace for tours in Kyrgyzstan. Independent tour organizers publish their tours, and travellers browse the catalogue, send booking requests and leave reviews. Tourricon also sells eSIM data plans for travellers. Tours are provided by the organizers, not by Tourricon.
 
-You can contact us by phone at +996 222 900 800, by email at support@tourricon.app, or by mail at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
+You can contact us by phone at +996 222 900 800, by email at support@tourricon.com, or by mail at Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic.
 
 These terms are a legally binding agreement between you, personally or on behalf of an entity ("you", the "User"), and the Company concerning your access to and use of the Services. By using the Services you confirm that you have read, understood and agree to be bound by all of these terms. If you do not agree with any of them, you may not use the Services and must stop using them immediately.
 
@@ -45,7 +45,7 @@ Source code and database. The software of the Services, including the source and
 
 They jointly hold the exclusive rights to the Services and the Software as the authors and developers of the project (together, the "Authors"). The Company uses the Software and operates the Services under a licence agreement with the Authors and may protect it against infringement. Keeping the code in repositories (including GitHub) and its technical accessibility do not transfer any rights and do not constitute publication under any open-source licence. Without the written permission of the Authors or the Company you may not copy, clone, fork, modify or distribute the code or the database schema, create derivative products from them, or use them to run your own service. Third-party libraries and components included in the Services are used under their own licences, which do not extend to our code.
 
-If you believe that material in the Services infringes your copyright, write to support@tourricon.app with a description of the material, a link to it and proof of your rights.
+If you believe that material in the Services infringes your copyright, write to support@tourricon.com with a description of the material, a link to it and proof of your rights.
 
 If you send us ideas, suggestions or feedback about the Services, we may use them without restriction and without compensation.`,
   },
@@ -101,7 +101,7 @@ Billing and renewal. A subscription runs for the paid period (for example a mont
 
 Free trial. If a plan comes with a free trial, its length and conditions are stated on the plan page. At the end of the trial the subscription is charged at the chosen plan unless you cancelled earlier.
 
-Cancellation. You can cancel a subscription at any time in your dashboard or by writing to support@tourricon.app. Cancellation takes effect at the end of the current paid period; until then the paid features remain available.
+Cancellation. You can cancel a subscription at any time in your dashboard or by writing to support@tourricon.com. Cancellation takes effect at the end of the current paid period; until then the paid features remain available.
 
 Fee changes. We give at least 14 days' notice before a plan price changes. The new price applies from the next billing period; if you disagree, you may cancel the subscription before it starts.`,
   },
@@ -113,7 +113,7 @@ eSIM. If an eSIM cannot be issued (for example because of the provider), we refu
 
 Subscriptions and paid features. If you paid for several months or a year and change your mind, write to us within 14 days of the payment and we will refund the unused period, counted from the day of your request. After 14 days the paid period is not refundable, except where we discontinue or materially degrade the paid feature, in which case we refund the unused period. Turning off automatic renewal is not grounds for a refund of the current period.
 
-How to request a refund. Write to support@tourricon.app with your account email, the order or plan number and the reason. We reply within 5 business days and refund approved amounts by the same method you paid with, within 10 business days of approval. Bank and payment-system fees withheld on the transfer are not refunded unless the law requires it.
+How to request a refund. Write to support@tourricon.com with your account email, the order or plan number and the reason. We reply within 5 business days and refund approved amounts by the same method you paid with, within 10 business days of approval. Bank and payment-system fees withheld on the transfer are not refunded unless the law requires it.
 
 This section does not limit the consumer rights granted by the law of the Kyrgyz Republic.`,
   },
@@ -197,7 +197,7 @@ When you install the App from the App Store or Google Play, the terms of that st
 
 Your relationship with the third-party provider is governed by its own terms. We are not responsible for the availability of Third-Party Accounts or the accuracy of data received from them. You can unlink Telegram in your profile settings as long as the account keeps another sign-in method.
 
-We run Tourricon pages on social networks and messengers (Instagram, Telegram, WhatsApp, Facebook and others). Posts there are for information only. Messages sent through social media do not replace official correspondence at support@tourricon.app.`,
+We run Tourricon pages on social networks and messengers (Instagram, Telegram, WhatsApp, Facebook and others). Posts there are for information only. Messages sent through social media do not replace official correspondence at support@tourricon.com.`,
   },
   {
     title: "16. Third-party websites and content",
@@ -218,7 +218,7 @@ Advertisers must ensure that their materials comply with the advertising law of 
   },
   {
     title: "19. Privacy",
-    text: `We care about data privacy and security. How we process personal data is described in our Privacy Policy: https://tourricon.app/privacy. By using the Services you accept the Privacy Policy, which forms part of these terms.
+    text: `We care about data privacy and security. How we process personal data is described in our Privacy Policy: https://tourricon.com/privacy. By using the Services you accept the Privacy Policy, which forms part of these terms.
 
 The Services are hosted by technical contractors (hosting and database, email delivery, analytics, content delivery network) whose servers may be located outside the Kyrgyz Republic, including in the European Union and the United States. By using the Services you consent to the processing of your personal data and its cross-border transfer to such contractors in accordance with the Law of the Kyrgyz Republic "On Personal Information". The list of contractors is given in the Privacy Policy.`,
   },
@@ -226,7 +226,7 @@ The Services are hosted by technical contractors (hosting and database, email de
     title: "20. Deleting your account and data",
     text: `You can delete your account at any time in your profile settings. An organizer must first close open requests (accept, reject, cancel or mark them completed); otherwise deletion is refused so that travellers are not left without an answer.
 
-When you delete your account we delete your profile, Telegram link, notification settings, unpublished tours and drafts; an organizer's published tours are taken offline. Reviews may be kept in anonymised form (without name or avatar) so that tour ratings stay reliable; you may ask us to delete them by writing to support@tourricon.app.
+When you delete your account we delete your profile, Telegram link, notification settings, unpublished tours and drafts; an organizer's published tours are taken offline. Reviews may be kept in anonymised form (without name or avatar) so that tour ratings stay reliable; you may ask us to delete them by writing to support@tourricon.com.
 
 We keep data about eSIM orders, payments and closed requests for the periods required by accounting and consumer protection law and then delete or anonymise them. Copies may remain in backups for up to 30 days.
 
@@ -248,7 +248,7 @@ If we delete or block your account, you may not register a new account under you
   },
   {
     title: "24. Dispute resolution",
-    text: `Before going to court, write to us at support@tourricon.app describing your claim. We will try to settle the dispute by negotiation within 30 days of receiving it.
+    text: `Before going to court, write to us at support@tourricon.com describing your claim. We will try to settle the dispute by negotiation within 30 days of receiving it.
 
 If no agreement is reached, the dispute is referred to a court of the Kyrgyz Republic in accordance with "Governing law". The Company may also bring proceedings in the courts of the country where you reside or, if you use the Services in the course of your business, where your principal place of business is. Nothing in this section deprives a consumer of rights granted by law.`,
   },
@@ -290,7 +290,7 @@ These limitations do not apply to liability that cannot be limited by law, inclu
 
 Language. These terms are published in Russian, English and Kyrgyz. In case of discrepancies the Russian version prevails.
 
-Notices. We send notices to your account email, to Telegram (if the bot is connected) or post them in the Services, including as a banner on the Site. You send notices to us at support@tourricon.app.`,
+Notices. We send notices to your account email, to Telegram (if the bot is connected) or post them in the Services, including as a banner on the Site. You send notices to us at support@tourricon.com.`,
   },
   {
     title: "32. Marketplace role",
@@ -340,7 +340,7 @@ Validity. The validity period starts at the moment stated on the plan page (usua
 
 Refunds. If an eSIM cannot be issued, we refund the full amount by the same method you paid with, within 10 business days. An installed or activated eSIM is not refundable, except where the service did not work because of the provider and this is confirmed by the provider's check, in which case we refund the price or replace the plan. No refund is given for device incompatibility, a wrongly chosen country or plan, or deletion of the eSIM profile from the device.
 
-Support. For installation and connectivity questions write to support@tourricon.app with your order number and device model.`,
+Support. For installation and connectivity questions write to support@tourricon.com with your order number and device model.`,
   },
   {
     title: "36. Contests",
@@ -356,7 +356,7 @@ Highland Haven LLC (ОсОО «Хайленд Хэйвен»)
 Logvinenko Street 55/239, Pervomaisky District, Bishkek 720040, Kyrgyz Republic
 INN 02508202610112
 Phone: +996 222 900 800
-Email: support@tourricon.app`,
+Email: support@tourricon.com`,
   },
 ];
 

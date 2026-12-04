@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // IndexNow: tells Yandex and Bing that pages changed (docs/seo.md, «IndexNow»).
-// The key file https://tourricon.app/<INDEXNOW_KEY>.txt is served by
+// The key file https://tourricon.com/<INDEXNOW_KEY>.txt is served by
 // src/server.ts when INDEXNOW_KEY is set for the site.
 //
-//   INDEXNOW_KEY=<key> node scripts/indexnow.mjs https://tourricon.app/tours/<slug> …
+//   INDEXNOW_KEY=<key> node scripts/indexnow.mjs https://tourricon.com/tours/<slug> …
 //   INDEXNOW_KEY=<key> node scripts/indexnow.mjs --sitemap      every URL of the sitemaps
 //   … --dry-run                                                 print, send nothing
 //

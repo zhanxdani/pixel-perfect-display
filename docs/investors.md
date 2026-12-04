@@ -17,8 +17,8 @@
 
 | Адрес             | Куда ведёт                                                                               |
 | ----------------- | ---------------------------------------------------------------------------------------- |
-| `tourricon.app/g` | `/for-organizers?utm_source=business-card&utm_medium=print&utm_campaign=card-organizers` |
-| `tourricon.app/i` | `/investors?utm_source=business-card&utm_medium=print&utm_campaign=card-investors`       |
+| `tourricon.com/g` | `/for-organizers?utm_source=business-card&utm_medium=print&utm_campaign=card-organizers` |
+| `tourricon.com/i` | `/investors?utm_source=business-card&utm_medium=print&utm_campaign=card-investors`       |
 
 Ответ — `302` с `cache-control: no-store`, чтобы браузеры и CDN не запоминали старую цель. UTM-метки подхватывает PostHog (docs/seo.md, аналитика): число переходов с каждой визитки видно по `utm_campaign`.
 
@@ -28,4 +28,4 @@
 
 - Размер не меньше 20×20 мм, тёмный код на светлом фоне, вокруг чистое поле не уже 4 модулей.
 - Коррекция ошибок `M` без логотипа внутри кода (в макетах логотип стоит рядом, не поверх).
-- Под кодом адрес текстом: `tourricon.app/g` или `tourricon.app/i`.
+- Под кодом адрес текстом: `tourricon.com/g` или `tourricon.com/i`.

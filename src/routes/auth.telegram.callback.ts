@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 /**
  * The redirect URI Telegram knows (docs/telegram.md): on the site's own
- * domain, so the consent screen names tourricon.app, not the Supabase host.
+ * domain, so the consent screen names tourricon.com, not the Supabase host.
  * Telegram sends the browser here with ?code&state (or ?error&state); the
  * Edge Function telegram-auth does the rest, so this only forwards the query.
  */
