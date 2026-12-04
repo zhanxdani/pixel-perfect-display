@@ -281,7 +281,7 @@ test.describe("About page", () => {
     await expect(investors.getByText("120")).toBeVisible();
     await expect(investors.getByRole("link", { name: "Запросить презентацию" })).toHaveAttribute(
       "href",
-      /^mailto:support@tourricon\.app\?subject=/,
+      /^mailto:support@tourricon\.com\?subject=/,
     );
     await expect(investors.getByRole("link", { name: "Написать основателю" })).toHaveAttribute(
       "href",

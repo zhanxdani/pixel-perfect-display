@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
+import { legalBannerDue } from "../src/lib/legalEdition";
 import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 
 // Chat safety, step 2 (docs/chat-safety.md): the next edition of the policy is
@@ -77,38 +78,46 @@ test.afterAll(() => {
   `);
 });
 
-test("the new edition is announced: the banner, the policy page, no reporting yet", async ({
+// The new edition came into force on 5 December 2026 in Bishkek
+// (src/lib/legalEdition.ts): its additions are part of the text now, and the
+// database opens reporting from the same moment (chat_reports_from()).
+test("the new edition is in force: the policy pages, the banner, reporting open", async ({
   page,
 }) => {
   await open(page, "/privacy");
   await expect(page.getByTestId("legal-banner")).toHaveCount(0); // a guest: no banner
-  await expect(page.getByTestId("legal-next")).toContainText(
-    "С 5 декабря 2026 г. действует новая редакция",
-  );
-  await expect(page.getByTestId("legal-upcoming").first()).toContainText(
-    "модератор видит последние 50 сообщений этой переписки",
-  );
+  await expect(page.getByText("Редакция от 5 декабря 2026")).toBeVisible();
+  await expect(page.getByTestId("legal-next")).toHaveCount(0);
+  await expect(page.getByTestId("legal-upcoming")).toHaveCount(0);
+  await expect(
+    page.getByText("модератор видит последние 50 сообщений этой переписки").first(),
+  ).toBeVisible();
   await open(page, "/terms");
-  await expect(page.getByTestId("legal-upcoming").first()).toContainText(
-    "предлагать, продавать и рекламировать наркотические средства",
-  );
+  await expect(page.getByTestId("legal-upcoming")).toHaveCount(0);
+  await expect(
+    page.getByText("предлагать, продавать и рекламировать наркотические средства").first(),
+  ).toBeVisible();
 
   await signIn(page, DANA.email);
   await open(page, `/account/messages?with=${NURLAN.username}`);
+  await expect(page.getByTestId("chat-message")).toHaveCount(1);
+  await expect(page.getByTestId("chat-report")).toHaveCount(1);
   const banner = page.getByTestId("legal-banner");
-  await expect(banner).toContainText("С 5 декабря обновятся Политика конфиденциальности");
-  await expect(page.getByTestId("chat-message")).toHaveCount(1);
-  await expect(page.getByTestId("chat-report")).toHaveCount(0);
-  await banner.getByRole("button", { name: "Понятно" }).click();
-  await expect(banner).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId("chat-message")).toHaveCount(1);
+  // The banner stays 14 days after the date, then goes for everyone.
+  if (legalBannerDue()) {
+    await expect(banner).toContainText("С 5 декабря действуют новые Политика конфиденциальности");
+    await banner.getByRole("button", { name: "Понятно" }).click();
+    await expect(banner).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("chat-message")).toHaveCount(1);
+  }
   await expect(page.getByTestId("legal-banner")).toHaveCount(0);
   await signOut(page);
 });
 
 test("Дана reports Нурлан's chat: a reason, consent, then an offer to block", async ({ page }) => {
-  // From here on the new edition is in force.
+  // Reporting opens with the new edition; the window starts a day ago, so
+  // the test does not depend on the date.
   sql(`create or replace function public.chat_reports_from() returns timestamptz language sql
        stable set search_path = public as $$ select now() - interval '1 day' $$`);
   await signIn(page, DANA.email);
