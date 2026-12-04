@@ -48,7 +48,7 @@ const ANON_KEY = env("SUPABASE_ANON_KEY");
 const CLIENT_ID = env("TELEGRAM_CLIENT_ID");
 const CLIENT_SECRET = env("TELEGRAM_CLIENT_SECRET");
 const BOT_TOKEN = env("TELEGRAM_BOT_TOKEN");
-const SITE_URL = (env("SITE_URL") || "https://tourricon.app").replace(/\/+$/, "");
+const SITE_URL = (env("SITE_URL") || "https://tourricon.com").replace(/\/+$/, "");
 const OAUTH_URL = (env("TELEGRAM_OAUTH_URL") || "https://oauth.telegram.org").replace(/\/+$/, "");
 // The issuer is Telegram's even when the tests point OAUTH_URL at a stand-in that says so.
 const ISSUER = env("TELEGRAM_OAUTH_ISSUER") || "https://oauth.telegram.org";

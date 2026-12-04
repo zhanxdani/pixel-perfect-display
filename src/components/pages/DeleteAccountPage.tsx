@@ -4,7 +4,7 @@ import { accountPath } from "@/components/account/paths";
 import { routeTo, useLang, useT } from "@/i18n";
 
 /** The address people write to when they cannot sign in (privacy policy, section 13). */
-const SUPPORT_EMAIL = "support@tourricon.app";
+const SUPPORT_EMAIL = "support@tourricon.com";
 
 /**
  * «Удаление аккаунта» (/delete-account, docs/android-app.md): how to delete

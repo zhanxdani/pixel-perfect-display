@@ -52,9 +52,9 @@ test("«Удаление аккаунта» in three languages: the steps, the w
     "href",
     "/account/profile#delete-account",
   );
-  await expect(page.getByRole("link", { name: "support@tourricon.app" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "support@tourricon.com" })).toHaveAttribute(
     "href",
-    "mailto:support@tourricon.app",
+    "mailto:support@tourricon.com",
   );
   // Closed requests are kept without the person, not deleted (docs/account-deletion.md).
   const deleted = page.getByRole("region", { name: "Что удаляется" });

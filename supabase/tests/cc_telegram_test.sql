@@ -331,7 +331,7 @@ select pg_temp.act_as_service();
 create temp table batch as select public.telegram_notifications_claim(100) as b;
 grant all on batch to authenticated, anon;
 select pg_temp.check((select jsonb_array_length(b) from batch) = (select count(*) from public.telegram_notifications)
-  and (select bool_and(e ? 'chat_id' and e ->> 'site_url' = 'https://tourricon.app') from batch, jsonb_array_elements(b) e),
+  and (select bool_and(e ? 'chat_id' and e ->> 'site_url' = 'https://tourricon.com') from batch, jsonb_array_elements(b) e),
   '4) claim takes every pending message');
 select pg_temp.check(jsonb_array_length(public.telegram_notifications_claim(100)) = 0, '4) nothing twice');
 select public.telegram_notifications_mark((select (e ->> 'id')::uuid from batch, jsonb_array_elements(b) e limit 1), false, '403 blocked', null, true);

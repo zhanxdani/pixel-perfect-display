@@ -3038,7 +3038,7 @@ export const en: Dict = {
     contactsText:
       "Questions, ideas or partnership — write to us, and we will reply within a working day.",
     contacts: {
-      email: "support@tourricon.app",
+      email: "support@tourricon.com",
       phone: "+996 222 900 800",
       /** Digits only, for the wa.me link under the phone. */
       whatsapp: "996222900800",
@@ -3049,7 +3049,7 @@ export const en: Dict = {
       company: "Highland Haven LLC (ОсОО «Хайленд Хэйвен»)",
       inn: "INN 02508202610112",
     },
-    email: "support@tourricon.app",
+    email: "support@tourricon.com",
     emailLabel: "Email",
     phoneLabel: "Phone",
     companyLabel: "Legal entity",

@@ -95,7 +95,7 @@ select pg_temp.check(not exists (select 1 from pg_constraint c
     where c.contype = 'f' and c.confrelid = 'auth.users'::regclass
       and c.conrelid in ('public.booking_emails'::regclass, 'public.booking_email_settings'::regclass)),
   '0) no link to auth.users (Lovable refuses them)');
-select pg_temp.check((select site_url from public.booking_email_settings) = 'https://tourricon.app',
+select pg_temp.check((select site_url from public.booking_email_settings) = 'https://tourricon.com',
   '0) the site address for the links');
 
 -- ---------- 1) a new booking: the organizer is told ----------
@@ -220,7 +220,7 @@ select pg_temp.act_as_service();
 create temp table batch as select public.booking_emails_claim(100) as b;
 select pg_temp.check(
   (select jsonb_array_length(b) from batch) = (select count(*) from public.booking_emails)
-  and (select bool_and(e ->> 'site_url' = 'https://tourricon.app' and e ? 'to' and e ? 'data') from batch, jsonb_array_elements(b) e),
+  and (select bool_and(e ->> 'site_url' = 'https://tourricon.com' and e ? 'to' and e ? 'data') from batch, jsonb_array_elements(b) e),
   '9) claim takes every pending email with the site address');
 select pg_temp.check(jsonb_array_length(public.booking_emails_claim(100)) = 0, '9) nothing twice');
 -- The first booking's two emails: booking_new is sent, booking_accepted fails once.

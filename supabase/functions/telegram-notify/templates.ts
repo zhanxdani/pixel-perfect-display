@@ -176,7 +176,7 @@ export const T = {
     writeUs: "Написать нам",
     bookNow: "Записаться",
     whatsapp_login:
-      "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.app.",
+      "🔐 <b>Новый вход в Tourricon через WhatsApp</b>\nВ ваш аккаунт только что вошли, отправив сообщение с нашего сайта. Если это были не вы — отвяжите WhatsApp в профиле и напишите нам: support@tourricon.com.",
     openProfile: "Открыть профиль",
     tour_published: (tour: string) =>
       `✅ <b>Тур опубликован</b>\n«${tour}» прошёл модерацию и уже виден туристам в каталоге.`,
@@ -260,7 +260,7 @@ export const T = {
     writeUs: "Write to us",
     bookNow: "Book",
     whatsapp_login:
-      "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.app.",
+      "🔐 <b>New sign-in to Tourricon via WhatsApp</b>\nSomeone just signed in to your account by sending a message from our site. If it was not you, unlink WhatsApp in your profile and write to us: support@tourricon.com.",
     openProfile: "Open the profile",
     tour_published: (tour: string) =>
       `✅ <b>Your tour is published</b>\n“${tour}” passed moderation and travellers can see it in the catalog.`,
@@ -343,7 +343,7 @@ export const T = {
     writeUs: "Бизге жазуу",
     bookNow: "Жазылуу",
     whatsapp_login:
-      "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.app.",
+      "🔐 <b>Tourricon'го WhatsApp аркылуу жаңы кирүү</b>\nАккаунтуңузга азыр эле биздин сайттан билдирүү жөнөтүп киришти. Эгер бул сиз болбосоңуз — профилде WhatsApp'ты ажыратып, бизге жазыңыз: support@tourricon.com.",
     openProfile: "Профилди ачуу",
     tour_published: (tour: string) =>
       `✅ <b>Тур жарыяланды</b>\n«${tour}» модерациядан өттү, туристтер аны каталогдон көрө алышат.`,

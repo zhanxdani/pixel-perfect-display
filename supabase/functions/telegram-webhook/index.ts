@@ -31,7 +31,7 @@ const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
 const ANON_KEY = env("SUPABASE_ANON_KEY");
 const BOT_TOKEN = env("TELEGRAM_BOT_TOKEN");
 const WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET");
-const SITE_URL = (env("SITE_URL") || "https://tourricon.app").replace(/\/+$/, "");
+const SITE_URL = (env("SITE_URL") || "https://tourricon.com").replace(/\/+$/, "");
 const bot = telegramApi(BOT_TOKEN, env("TELEGRAM_API_URL") || undefined);
 
 // The site calls /setup from the browser (the admin's button).

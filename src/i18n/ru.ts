@@ -4304,7 +4304,7 @@ export const ru = {
         metricLabel: "Подпись",
         metricRemove: "Убрать метрику",
         email: "Почта для запросов",
-        emailHint: "Пусто — support@tourricon.app",
+        emailHint: "Пусто — support@tourricon.com",
         deck: "Презентация",
         deckHint:
           "PDF до 20 МБ или ссылка https://… Кнопка «Скачать презентацию» появится только с переключателем ниже.",
@@ -5897,7 +5897,7 @@ export const ru = {
     contactsText:
       "Вопросы, предложения и сотрудничество\u00a0— пишите нам, ответим в течение рабочего дня.",
     contacts: {
-      email: "support@tourricon.app",
+      email: "support@tourricon.com",
       phone: "+996 222 900 800",
       /** Digits only, for the wa.me link under the phone. */
       whatsapp: "996222900800",
@@ -5908,7 +5908,7 @@ export const ru = {
       company: "ОсОО «Хайленд Хэйвен» (Highland Haven LLC)",
       inn: "ИНН 02508202610112",
     },
-    email: "support@tourricon.app",
+    email: "support@tourricon.com",
     emailLabel: "Почта",
     phoneLabel: "Телефон",
     companyLabel: "Юридическое лицо",

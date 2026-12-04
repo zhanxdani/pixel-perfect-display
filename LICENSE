@@ -3,7 +3,7 @@ Copyright © 2026 Zhantai Daniiarov (Жантай Данияров). All rights 
 
 This repository contains the source code, database schema, migrations,
 server functions, interface texts, design and other materials of the
-Tourricon service (https://tourricon.app) (the "Software"). The Software
+Tourricon service (https://tourricon.com) (the "Software"). The Software
 was created by Zhantai Daniiarov, founder and principal developer of
 Tourricon, who holds the exclusive rights to it as its author.
 
@@ -32,4 +32,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. The author
 reserves the right to pursue any infringement under the law of the Kyrgyz
 Republic and applicable international treaties.
 
-Contact: support@tourricon.app
+Contact: support@tourricon.com

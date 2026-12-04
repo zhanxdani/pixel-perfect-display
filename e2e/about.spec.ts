@@ -57,9 +57,9 @@ test.describe("About page", () => {
     await expect(page.locator("#investors")).toHaveCount(0);
     await expect(page.getByText("От основателя")).toHaveCount(0);
     // The contacts with the company details.
-    await expect(page.getByRole("link", { name: "support@tourricon.app" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "support@tourricon.com" })).toHaveAttribute(
       "href",
-      "mailto:support@tourricon.app",
+      "mailto:support@tourricon.com",
     );
     await expect(page.getByRole("link", { name: "+996 222 900 800" })).toHaveAttribute(
       "href",
