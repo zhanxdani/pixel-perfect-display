@@ -435,6 +435,39 @@ export type Database = {
         }
         Relationships: []
       }
+      battle_regions: {
+        Row: {
+          code: string
+          is_city: boolean
+          names: NonNullable<Json>
+          region_id: string | null
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          is_city?: boolean
+          names: NonNullable<Json>
+          region_id?: string | null
+          sort: number
+        }
+        Update: {
+          code?: string
+          is_city?: boolean
+          names?: NonNullable<Json>
+          region_id?: string | null
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_regions_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_attendance: {
         Row: {
           booking_id: string
@@ -3130,6 +3163,7 @@ export type Database = {
       }
       profile_privacy: {
         Row: {
+          achievements: string
           completed: string
           friends_list: string
           reviews: string
@@ -3141,6 +3175,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          achievements?: string
           completed?: string
           friends_list?: string
           reviews?: string
@@ -3151,6 +3186,7 @@ export type Database = {
           wishlist?: string
         }
         Update: {
+          achievements?: string
           completed?: string
           friends_list?: string
           reviews?: string
@@ -6159,6 +6195,43 @@ export type Database = {
         }
         Relationships: []
       }
+      traveller_xp: {
+        Row: {
+          league_code: string
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          league_code?: string
+          total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          league_code?: string
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "traveller_xp_league_code_fkey"
+            columns: ["league_code"]
+            isOneToOne: false
+            referencedRelation: "xp_leagues"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "traveller_xp_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tutorial_videos: {
         Row: {
           audience: string
@@ -6580,6 +6653,457 @@ export type Database = {
           synonyms?: string[]
         }
         Relationships: []
+      }
+      xp_achievements: {
+        Row: {
+          bonus: number
+          code: string
+          descriptions: NonNullable<Json>
+          enabled: boolean
+          names: NonNullable<Json>
+          rarity: string
+          share_texts: NonNullable<Json>
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          bonus?: number
+          code: string
+          descriptions: NonNullable<Json>
+          enabled?: boolean
+          names: NonNullable<Json>
+          rarity: string
+          share_texts: NonNullable<Json>
+          sort: number
+        }
+        Update: {
+          bonus?: number
+          code?: string
+          descriptions?: NonNullable<Json>
+          enabled?: boolean
+          names?: NonNullable<Json>
+          rarity?: string
+          share_texts?: NonNullable<Json>
+          sort?: number
+        }
+        Relationships: []
+      }
+      xp_claim_photos: {
+        Row: {
+          claim_id: string
+          created_at: string
+          exif: Json | null
+          id: number
+          path: string
+          sha256: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id: string
+          created_at?: string
+          exif?: Json | null
+          id?: number
+          path: string
+          sha256: string
+        }
+        Update: {
+          claim_id?: string
+          created_at?: string
+          exif?: Json | null
+          id?: number
+          path?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_claim_photos_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "xp_claims"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_claims: {
+        Row: {
+          altitude: number | null
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          days: number | null
+          decided_at: string | null
+          decided_by: string | null
+          description: string
+          hike_date: string
+          id: string
+          kind: string
+          location_id: string | null
+          place_text: string | null
+          reason_code: string | null
+          region_code: string | null
+          staff_comment: string | null
+          status: string
+          user_id: string
+          xp_awarded: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          altitude?: number | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          days?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          description?: string
+          hike_date: string
+          id?: string
+          kind: string
+          location_id?: string | null
+          place_text?: string | null
+          reason_code?: string | null
+          region_code?: string | null
+          staff_comment?: string | null
+          status?: string
+          user_id: string
+          xp_awarded?: number | null
+        }
+        Update: {
+          altitude?: number | null
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          days?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          description?: string
+          hike_date?: string
+          id?: string
+          kind?: string
+          location_id?: string | null
+          place_text?: string | null
+          reason_code?: string | null
+          region_code?: string | null
+          staff_comment?: string | null
+          status?: string
+          user_id?: string
+          xp_awarded?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_claims_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_claims_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_claims_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_claims_region_code_fkey"
+            columns: ["region_code"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "xp_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_events: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          id: number
+          kind: string
+          payload: NonNullable<Json>
+          quiet: boolean
+          seen_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: number
+          kind: string
+          payload?: NonNullable<Json>
+          quiet?: boolean
+          seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: number
+          kind?: string
+          payload?: NonNullable<Json>
+          quiet?: boolean
+          seen_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_leagues: {
+        Row: {
+          code: string
+          color_token: string
+          names: NonNullable<Json>
+          perks: NonNullable<Json>
+          sort: number
+          threshold: number
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          color_token: string
+          names: NonNullable<Json>
+          perks?: NonNullable<Json>
+          sort: number
+          threshold: number
+        }
+        Update: {
+          code?: string
+          color_token?: string
+          names?: NonNullable<Json>
+          perks?: NonNullable<Json>
+          sort?: number
+          threshold?: number
+        }
+        Relationships: []
+      }
+      xp_ledger: {
+        Row: {
+          actor_id: string | null
+          amount: number
+          comment: string | null
+          created_at: string
+          id: number
+          reason_code: string | null
+          reversed_by: number | null
+          reverses_id: number | null
+          rule_code: string
+          source: string
+          source_ref: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          amount: number
+          comment?: string | null
+          created_at?: string
+          id?: number
+          reason_code?: string | null
+          reversed_by?: number | null
+          reverses_id?: number | null
+          rule_code: string
+          source: string
+          source_ref?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount?: number
+          comment?: string | null
+          created_at?: string
+          id?: number
+          reason_code?: string | null
+          reversed_by?: number | null
+          reverses_id?: number | null
+          rule_code?: string
+          source?: string
+          source_ref?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_ledger_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_reversed_by_fkey"
+            columns: ["reversed_by"]
+            isOneToOne: false
+            referencedRelation: "xp_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_reverses_id_fkey"
+            columns: ["reverses_id"]
+            isOneToOne: false
+            referencedRelation: "xp_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_place_tags: {
+        Row: {
+          location_id: string
+          tag: string
+        }
+        ComputedFields: never
+        Insert: {
+          location_id: string
+          tag: string
+        }
+        Update: {
+          location_id?: string
+          tag?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_place_tags_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_restrictions: {
+        Row: {
+          at: string
+          battle_banned_until: string | null
+          by: string | null
+          claims_banned_until: string | null
+          reason: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          battle_banned_until?: string | null
+          by?: string | null
+          claims_banned_until?: string | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          at?: string
+          battle_banned_until?: string | null
+          by?: string | null
+          claims_banned_until?: string | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_restrictions_by_fkey"
+            columns: ["by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_rules: {
+        Row: {
+          amount: number
+          code: string
+          enabled: boolean
+          params: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          code: string
+          enabled?: boolean
+          params?: NonNullable<Json>
+        }
+        Update: {
+          amount?: number
+          code?: string
+          enabled?: boolean
+          params?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      xp_user_achievements: {
+        Row: {
+          code: string
+          ledger_id: number | null
+          unlocked_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          ledger_id?: number | null
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          ledger_id?: number | null
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_user_achievements_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "xp_achievements"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "xp_user_achievements_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "xp_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_user_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -7169,6 +7693,25 @@ export type Database = {
       _trip_taken: { Args: { _trip_id: string }; Returns: number }
       _vis_rank: { Args: { _v: string }; Returns: number }
       _worker_urls_fix: { Args: Record<PropertyKey, never>; Returns: number }
+      _xp_apply: {
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_comment: string
+          p_quiet: boolean
+          p_reason_code: string
+          p_reverses: number
+          p_rule_code: string
+          p_source: string
+          p_source_ref: string
+          p_user: string
+        }
+        Returns: number
+      }
+      _xp_check_reason: {
+        Args: { p_comment: string; p_reason_code: string }
+        Returns: undefined
+      }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -8324,6 +8867,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_my_xp: { Args: Record<PropertyKey, never>; Returns: Json }
       get_organizer_page: {
         Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
         Returns: Json
@@ -8376,8 +8920,10 @@ export type Database = {
         }
         Returns: Json
       }
+      get_traveller_xp: { Args: { p_user: string }; Returns: Json }
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
+      get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
@@ -8466,6 +9012,7 @@ export type Database = {
         Args: { _tour_id: string }
         Returns: undefined
       }
+      mark_xp_events_seen: { Args: { p_ids: number[] }; Returns: undefined }
       moderator_queue_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8731,6 +9278,7 @@ export type Database = {
       }
       save_profile_privacy: {
         Args: {
+          p_achievements?: string
           p_completed?: string
           p_friends_list?: string
           p_reviews?: string
@@ -9255,6 +9803,55 @@ export type Database = {
       staff_trash: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_user_card: { Args: { p_user_id: string }; Returns: Json }
       staff_world: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_xp_adjust: {
+        Args: {
+          p_amount: number
+          p_comment: string
+          p_reason_code: string
+          p_user: string
+        }
+        Returns: number
+      }
+      staff_xp_ledger: {
+        Args: {
+          p_actor?: string
+          p_before_id?: number
+          p_from?: string
+          p_limit?: number
+          p_source?: string
+          p_to?: string
+          p_user?: string
+        }
+        Returns: {
+          actor_id: string
+          actor_nick: string
+          amount: number
+          comment: string
+          created_at: string
+          id: number
+          nick: string
+          reason_code: string
+          reversed_by: number
+          reverses_id: number
+          rule_code: string
+          source: string
+          source_ref: string
+          user_id: string
+        }[]
+      }
+      staff_xp_restrict: {
+        Args: {
+          p_days: number
+          p_kind: string
+          p_reason: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      staff_xp_reverse: {
+        Args: { p_comment: string; p_ledger_id: number; p_reason_code: string }
+        Returns: number
+      }
       start_reply_templates: { Args: { p_templates: Json }; Returns: Json }
       submit_contest_entry: {
         Args: {
@@ -9625,6 +10222,40 @@ export type Database = {
       world_tour_json: {
         Args: { _lang: string; _tour_id: string }
         Returns: Json
+      }
+      xp_award: {
+        Args: {
+          p_actor?: string
+          p_amount: number
+          p_comment?: string
+          p_quiet?: boolean
+          p_reason_code?: string
+          p_rule_code: string
+          p_source: string
+          p_source_ref: string
+          p_user: string
+        }
+        Returns: number
+      }
+      xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      xp_league_for: { Args: { p_total: number }; Returns: string }
+      xp_reverse: {
+        Args: {
+          p_actor?: string
+          p_comment?: string
+          p_ledger_id: number
+          p_reason_code?: string
+        }
+        Returns: number
+      }
+      xp_reverse_source: {
+        Args: { p_actor?: string; p_source: string; p_source_ref: string }
+        Returns: number
+      }
+      xp_unlock_achievement: {
+        Args: { p_code: string; p_quiet?: boolean; p_user: string }
+        Returns: boolean
       }
     }
     Enums: {

@@ -314,7 +314,9 @@ from unnest(array['about_roadmap_items', 'about_settings', 'about_team_members',
   'contest_translations', 'contests', 'home_hero_settings', 'home_hero_slides', 'locations',
   'partners', 'regions', 'reviews', 'share_preview', 'site_hero_media', 'site_live_signal', 'tour_activities',
   'tour_categories', 'tour_days', 'tour_locations', 'tour_media', 'tour_stops', 'tours',
-  'travel_activities', 'tutorial_videos', 'world_cities', 'world_countries']) t,
+  'travel_activities', 'tutorial_videos', 'world_cities', 'world_countries',
+  -- 20261206100000_cc_xp_core.sql: the catalogs of experience.
+  'xp_leagues', 'xp_achievements', 'battle_regions']) t,
   unnest(array['anon', 'authenticated']) r;
 
 -- Signed-in users read; the policies give each their own rows.
@@ -324,7 +326,9 @@ from unnest(array['admin_audit_log', 'booking_status_history', 'bookings', 'cont
   'contest_events', 'contest_reports', 'friendships', 'group_trip_members', 'group_trips',
   'profile_item_visibility', 'profile_privacy', 'profiles', 'review_reports',
   'social_notifications', 'tour_daily_stats', 'tour_likes', 'tour_moderation_edits',
-  'user_blocks', 'whatsapp_accounts']) t;
+  'user_blocks', 'whatsapp_accounts',
+  -- 20261206100000_cc_xp_core.sql: the own total, achievements and claim photos.
+  'traveller_xp', 'xp_user_achievements', 'xp_claim_photos']) t;
 
 -- Translations: guests read, organizers write their own (policies).
 insert into grants_allowed
@@ -359,6 +363,12 @@ from (values
           'is_demo']),
   ('contest_votes', array['authenticated'], 'SELECT',
     array['id', 'contest_id', 'entry_id', 'user_id', 'created_at', 'is_annulled']),
+  -- 20261206100000_cc_xp_core.sql: the own hike claims, without the staff's
+  -- fields (staff_comment, claimed_by, claimed_at, decided_by).
+  ('xp_claims', array['authenticated'], 'SELECT',
+    array['id', 'user_id', 'kind', 'location_id', 'place_text', 'region_code', 'hike_date',
+          'altitude', 'days', 'description', 'status', 'decided_at', 'reason_code', 'xp_awarded',
+          'created_at']),
   ('telegram_accounts', array['authenticated'], 'SELECT',
     array['user_id', 'telegram_id', 'telegram_username', 'first_name', 'last_name', 'photo_url',
           'chat_id', 'bot_can_message', 'bot_blocked_at', 'notify_bookings', 'linked_at',
@@ -382,10 +392,15 @@ from (values
 --   push_settings, push_subscriptions, push_notifications —
 --     20261202110000_cc_web_push.sql: save_push_subscription, my_push_status
 --     and the others for the site, push-notify (the service role) for the rest.
+--   xp_ledger, xp_rules, xp_place_tags, xp_events, xp_restrictions —
+--     20261206100000_cc_xp_core.sql: the ledger is never given to a traveller
+--     (staff_xp_ledger for the staff); the rest through get_my_xp,
+--     get_xp_catalog and the functions of the later tasks (docs/xp.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
-  ('push_settings'), ('push_subscriptions'), ('push_notifications');
+  ('push_settings'), ('push_subscriptions'), ('push_notifications'),
+  ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

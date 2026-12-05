@@ -51,6 +51,9 @@ insert into expected values
   ('sitemap_entries(p_kind text, p_slug text)'),
   -- поездка с друзьями по ссылке
   ('get_group_trip(p_code text, p_lang text)'),
+  -- опыт и лиги (docs/xp.md): опыт человека по видимости профиля, каталог
+  ('get_traveller_xp(p_user uuid)'),
+  ('get_xp_catalog()'),
   -- конкурсы
   ('contest_is_admin()'),
   ('contest_is_visible(_contest_id uuid)'),

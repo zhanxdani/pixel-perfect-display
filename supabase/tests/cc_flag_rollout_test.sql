@@ -7,8 +7,10 @@
 
 begin;
 
-\ir ../migrations/20261129221000_cc_flag_rollout.sql
-\ir ../migrations/20261129221000_cc_flag_rollout.sql
+-- The migration is not applied again here: 20261206100000_cc_xp_core.sql
+-- set site_flags_key_check anew with more keys (scripts/sql-tests-guard.mjs,
+-- health audit HA-0007). The checks run on the database as the migrations
+-- left it.
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
