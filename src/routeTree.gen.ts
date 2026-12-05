@@ -78,6 +78,7 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
+import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
@@ -555,6 +556,11 @@ const ContestsIndexRoute = ContestsIndexRouteImport.update({
 const ContestsSlugRoute = ContestsSlugRouteImport.update({
   id: '/contests/$slug',
   path: '/contests/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevXpShareRoute = DevXpShareRouteImport.update({
+  id: '/dev/xp-share',
+  path: '/dev/xp-share',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnIndexRoute = EnIndexRouteImport.update({
@@ -1303,6 +1309,7 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
   '/en/delete-account': typeof EnDeleteAccountRoute
@@ -1504,6 +1511,7 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
@@ -1705,6 +1713,7 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
   '/en/delete-account': typeof EnDeleteAccountRoute
@@ -1911,6 +1920,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
     | '/en/delete-account'
@@ -2112,6 +2122,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/delete-account'
     | '/en/esim'
@@ -2312,6 +2323,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
     | '/en/delete-account'
@@ -2485,6 +2497,7 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
+  DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
   EnDeleteAccountRoute: typeof EnDeleteAccountRoute
@@ -3055,6 +3068,13 @@ declare module '@tanstack/react-router' {
       path: '/contests/$slug'
       fullPath: '/contests/$slug'
       preLoaderRoute: typeof ContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/xp-share': {
+      id: '/dev/xp-share'
+      path: '/dev/xp-share'
+      fullPath: '/dev/xp-share'
+      preLoaderRoute: typeof DevXpShareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/': {
@@ -4260,6 +4280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,
+  DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
   EnDeleteAccountRoute: EnDeleteAccountRoute,

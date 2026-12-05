@@ -1,9 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { open } from "./support/helpers";
 
 // Pictures «поделиться» and the «Поделиться» window (docs/xp-share.md):
 // src/lib/xpImage.ts draws them in the browser, src/components/xp/ShareSheet.tsx
 // shares them. The window is checked on the dev-only page /dev/xp-share.
+
+const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 15"];
 
 const INVITE = "https://tourricon.com/battle?ref=nurbek_traveller";
 const NICK40 = "a".repeat(20) + "W".repeat(20); // 40 characters, the widest
@@ -93,7 +95,12 @@ const DRAW: Record<Kind, string> = {
 /** Draws every picture in every format in the page: type, size, the first bytes. */
 async function drawAll(page: Page) {
   const jobs = KINDS.flatMap((kind) =>
-    Object.keys(FORMATS).map((format) => ({ kind, format, fn: DRAW[kind], o: options(kind, format, false) })),
+    Object.keys(FORMATS).map((format) => ({
+      kind,
+      format,
+      fn: DRAW[kind],
+      o: options(kind, format, false),
+    })),
   );
   return page.evaluate(async (jobs) => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -103,7 +110,14 @@ async function drawAll(page: Page) {
       const blob: Blob = await m[j.fn](j.o);
       const head = Array.from(new Uint8Array(await blob.slice(0, 8).arrayBuffer()));
       const bmp = await createImageBitmap(blob);
-      out.push({ kind: j.kind, format: j.format, type: blob.type, head, w: bmp.width, h: bmp.height });
+      out.push({
+        kind: j.kind,
+        format: j.format,
+        type: blob.type,
+        head,
+        w: bmp.width,
+        h: bmp.height,
+      });
     }
     return out;
   }, jobs);
@@ -169,7 +183,12 @@ async function check(page: Page, kind: Kind, format: string, long: boolean): Pro
       const g = c.getContext("2d")!;
       g.drawImage(bmp, 0, 0);
       const count = (b: { x: number; y: number; w: number; h: number }) => {
-        const px = g.getImageData(Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)).data;
+        const px = g.getImageData(
+          Math.round(b.x),
+          Math.round(b.y),
+          Math.round(b.w),
+          Math.round(b.h),
+        ).data;
         let dark = 0;
         let light = 0;
         for (let i = 0; i < px.length; i += 4) {
@@ -185,11 +204,17 @@ async function check(page: Page, kind: Kind, format: string, long: boolean): Pro
       let logoInk = 0;
       if (logo) {
         const b = logo.box;
-        const px = g.getImageData(Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)).data;
+        const px = g.getImageData(
+          Math.round(b.x),
+          Math.round(b.y),
+          Math.round(b.w),
+          Math.round(b.h),
+        ).data;
         const [r0, g0, b0] = [px[0]!, px[1]!, px[2]!];
         let ink = 0;
         for (let i = 0; i < px.length; i += 4)
-          if (Math.abs(px[i]! - r0) + Math.abs(px[i + 1]! - g0) + Math.abs(px[i + 2]! - b0) > 90) ink++;
+          if (Math.abs(px[i]! - r0) + Math.abs(px[i + 1]! - g0) + Math.abs(px[i + 2]! - b0) > 90)
+            ink++;
         logoInk = ink / (px.length / 4);
       }
       return {
@@ -208,7 +233,10 @@ async function check(page: Page, kind: Kind, format: string, long: boolean): Pro
 }
 
 const inside = (b: Box, s: Box) =>
-  b.x >= s.x - 0.5 && b.y >= s.y - 0.5 && b.x + b.w <= s.x + s.w + 0.5 && b.y + b.h <= s.y + s.h + 0.5;
+  b.x >= s.x - 0.5 &&
+  b.y >= s.y - 0.5 &&
+  b.x + b.w <= s.x + s.w + 0.5 &&
+  b.y + b.h <= s.y + s.h + 0.5;
 const overlap = (a: Box, b: Box) =>
   a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
 
@@ -235,7 +263,10 @@ function expectFits(r: Checked) {
       expect(overlap(a.box, b.box), `${where}: ${a.role} over ${b.role}`).toBe(false);
 
   // On every picture: the logo, tourricon.com/battle and the QR of the invitation.
-  expect(r.items.some((i) => i.role === "logo"), where).toBe(true);
+  expect(
+    r.items.some((i) => i.role === "logo"),
+    where,
+  ).toBe(true);
   expect(r.logoInk, `${where}: logo`).toBeGreaterThan(0.02);
   const url = r.items.find((i) => i.role === "url");
   expect(url?.lines?.join(" "), where).toBe("tourricon.com/battle");
@@ -287,7 +318,9 @@ async function withoutWebShare(page: Page) {
 const events = (page: Page) =>
   page.evaluate(() => (window as any).__events.filter(([e]: [string]) => e === "xp_share"));
 
-test("without Web Share: «Скачать», «Копировать ссылку», Telegram and WhatsApp", async ({ page }) => {
+test("without Web Share: «Скачать», «Копировать ссылку», Telegram and WhatsApp", async ({
+  page,
+}) => {
   await withoutWebShare(page);
   await open(page, "/dev/xp-share");
   await page.getByRole("button", { name: "Достижение" }).click();
@@ -321,7 +354,9 @@ test("without Web Share: «Скачать», «Копировать ссылку
 
   const download = page.waitForEvent("download");
   await sheet.getByRole("button", { name: "Скачать" }).click();
-  expect((await download).suggestedFilename()).toMatch(/^tourricon-achievement-regions_all.*\.png$/);
+  expect((await download).suggestedFilename()).toMatch(
+    /^tourricon-achievement-regions_all.*\.png$/,
+  );
 
   // Links open elsewhere: the page itself stays.
   await page.context().route(/^https:\/\/(t\.me|wa\.me)\//, (r) => r.fulfill({ body: "ok" }));
@@ -343,7 +378,12 @@ test("with Web Share: «Поделиться» sends the picture, the text and t
     w.__shared = [];
     (Navigator.prototype as any).canShare = (d: { files?: File[] }) =>
       !!d && Array.isArray(d.files) && d.files.every((f) => f.type === "image/png");
-    (Navigator.prototype as any).share = async (d: { files?: File[]; text?: string; url?: string; title?: string }) => {
+    (Navigator.prototype as any).share = async (d: {
+      files?: File[];
+      text?: string;
+      url?: string;
+      title?: string;
+    }) => {
       w.__shared.push({
         title: d.title,
         text: d.text,
@@ -357,9 +397,7 @@ test("with Web Share: «Поделиться» sends the picture, the text and t
   const sheet = page.getByRole("dialog", { name: "Поделиться лигой" });
   await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
   await sheet.getByRole("button", { name: "Поделиться", exact: true }).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as any).__shared.length))
-    .toBe(1);
+  await expect.poll(() => page.evaluate(() => (window as any).__shared.length)).toBe(1);
   const [shared] = await page.evaluate(() => (window as any).__shared);
   expect(shared.files).toHaveLength(1);
   expect(shared.files[0].type).toBe("image/png");
@@ -380,4 +418,40 @@ test("without a picture: no «Скачать», the link is still shared", async
   await expect(sheet.getByRole("link", { name: "Telegram" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+});
+
+test.describe("on iPhone 15", () => {
+  test.use(IPHONE);
+
+  test("the bottom drawer: the picture, «Поделиться» with the file, nothing off the screen", async ({
+    page,
+  }) => {
+    await withoutWebShare(page);
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__shared = [];
+      (Navigator.prototype as any).canShare = (d: { files?: File[] }) => !!d?.files?.length;
+      (Navigator.prototype as any).share = async (d: { files?: File[]; text?: string }) =>
+        void w.__shared.push({ text: d.text, files: (d.files ?? []).map((f) => f.type) });
+    });
+    await open(page, "/dev/xp-share");
+    await page.getByRole("button", { name: "Батл" }).click();
+    const sheet = page.getByRole("dialog", { name: "Поделиться местом в батле" });
+    await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+    for (const name of ["Поделиться", "Скачать", "Копировать ссылку"])
+      await expect(sheet.getByRole("button", { name, exact: true })).toBeInViewport();
+    await expect(sheet.getByRole("link", { name: "Telegram" })).toBeInViewport();
+    await expect(sheet.getByRole("link", { name: "WhatsApp" })).toBeInViewport();
+    const box = (await sheet.boundingBox())!;
+    const width = await page.evaluate(() => window.innerWidth);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+
+    await sheet.getByRole("button", { name: "Поделиться", exact: true }).tap();
+    await expect.poll(() => page.evaluate(() => (window as any).__shared.length)).toBe(1);
+    const [shared] = await page.evaluate(() => (window as any).__shared);
+    expect(shared.files).toEqual(["image/png"]);
+    expect(shared.text).toContain("Я за Иссык-Кульскую область");
+    expect(await events(page)).toEqual([["xp_share", { type: "battle", channel: "share" }]]);
+  });
 });
