@@ -92,13 +92,47 @@ jobs:
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
 
+  # Whether the pull request changes anything besides documentation: a
+  # change of docs/ and *.md files only skips the e2e parts (the lint, the
+  # formatting, the build and the SQL tests still run). A manual run is
+  # always «code».
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      # The merge commit of the pull request: its first parent is the base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: files
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          cat "$RUNNER_TEMP/changed.txt"
+          if grep -v -E '^docs/|\.md$' "$RUNNER_TEMP/changed.txt" > /dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Documentation only: the e2e parts are skipped."
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          EVENT: ${{ github.event_name }}
+
   # Every spec of e2e/, in Chromium, the way e2e/run.sh runs them on a
   # developer's machine: its own database from the migrations, the local
   # Supabase stand-in, the site under vite dev. The specs share one database
-  # and run one after another, so the suite is cut into parts by file and each
+  # and run one after another, so the suite is cut into eight parts of about
+  # the same time (e2e/support/shards.mjs, by e2e/shard-times.json) and each
   # part gets a database of its own. WebKit runs at night: nightly-webkit.yml.
   e2e:
-    name: E2E (${{ matrix.part }}/4)
+    name: E2E (${{ matrix.part }}/8)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
     # Chromium only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
     runs-on: ubuntu-24.04
@@ -107,7 +141,7 @@ jobs:
       # One red part does not hide what the others would have said.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:16
@@ -134,13 +168,30 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: npm ci
         working-directory: e2e
-      - run: npx playwright install --with-deps chromium
+      # The browser is kept between runs, under the Playwright version of
+      # e2e/package-lock.json; the system libraries it needs are installed
+      # every time (they are not in the cache).
+      - id: pw-version
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
         working-directory: e2e
       # No PostgREST on the runner: run.sh serves its API with
       # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»).
       - run: |
           mkdir -p "$E2E_LOGS"
-          ./run.sh --shard=${{ matrix.part }}/4
+          node --test support/shards.test.mjs
+          mapfile -t SPECS < <(node support/shards.mjs ${{ matrix.part }}/8)
+          ./run.sh "${SPECS[@]}"
         working-directory: e2e
         env:
           E2E_PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
@@ -155,3 +206,22 @@ jobs:
             e2e/test-results
             ${{ runner.temp }}/e2e-logs
           retention-days: 7
+
+  # One check for every e2e part, to name in the rules of main (docs/deploy.md,
+  # «Проверки перед слиянием»): green when all eight passed, or when the
+  # pull request changes documentation only and they were skipped.
+  e2e-done:
+    name: E2E
+    needs: [changes, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "changes: $CHANGES, code: $CODE, e2e: $E2E"
+          if [ "$CHANGES" != "success" ]; then exit 1; fi
+          if [ "$CODE" = "true" ] && [ "$E2E" != "success" ]; then exit 1; fi
+          if [ "$CODE" != "true" ] && [ "$E2E" != "skipped" ]; then exit 1; fi
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          E2E: ${{ needs.e2e.result }}
