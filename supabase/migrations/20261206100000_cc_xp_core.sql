@@ -269,17 +269,33 @@ create table public.xp_place_tags (
   primary key (location_id, tag)
 );
 
+-- Правило по названиям места (ru, en, ky): какие теги оно получает. Одно на
+-- засев здесь и на места, которые админ добавит потом.
+create or replace function public._xp_place_tags_for(p_ru text, p_en text, p_ky text)
+returns text[]
+language sql
+immutable
+set search_path = public
+as $$
+  select coalesce(array_agg(t.tag order by t.tag) filter (where t.ok), '{}')
+  from (values
+    ('issyk_kul', lower(coalesce(p_ru, '')) ~ '(иссык|ыссык)[- ]?кул'
+                  or lower(coalesce(p_en, '')) ~ '(iss?yk|ysyk)[- ]?k[uoö]l'
+                  or lower(coalesce(p_ky, '')) ~ 'ысык[- ]?көл'),
+    ('son_kul', lower(coalesce(p_ru, '')) ~ 'сон[- ]?кул'
+                or lower(coalesce(p_en, '')) ~ 'so[n]g?[- ]?k[uoö]l'
+                or lower(coalesce(p_ky, '')) ~ 'соң[- ]?көл'),
+    -- Только сама вершина: не «Базовый лагерь пика Ленина», не «село Ленинское».
+    ('lenin_peak', lower(btrim(coalesce(p_ru, ''))) ~ '^(пик|вершина)\s+ленина(\s*\(.*\))?$'
+                   or lower(btrim(coalesce(p_en, ''))) ~ '^(lenin\s+peak|peak\s+lenin)(\s*\(.*\))?$'
+                   or lower(btrim(coalesce(p_ky, ''))) ~ '^ленин\s+чокусу(\s*\(.*\))?$')
+  ) t(tag, ok)
+$$;
+
 insert into public.xp_place_tags (location_id, tag)
 select l.id, t.tag
 from public.locations l
-cross join lateral (values
-  ('issyk_kul', lower(l.name_ru) ~ 'иссык[- ]?кул' or lower(l.name_en) ~ 'iss?yk[- ]?k[uo]l'
-                or lower(coalesce(l.names ->> 'ky', '')) ~ 'ысык[- ]?көл'),
-  ('son_kul', lower(l.name_ru) ~ 'сон[- ]?кул' or lower(l.name_en) ~ 'so[n]g?[- ]?k[uoö]l'
-              or lower(coalesce(l.names ->> 'ky', '')) ~ 'соң[- ]?көл'),
-  ('lenin_peak', lower(l.name_ru) ~ 'ленин' or lower(l.name_en) ~ 'lenin')
-) t(tag, ok)
-where t.ok
+cross join lateral unnest(public._xp_place_tags_for(l.name_ru, l.name_en, l.names ->> 'ky')) t(tag)
 on conflict do nothing;
 
 -- ====================================================================
@@ -349,9 +365,15 @@ create table public.xp_restrictions (
   user_id uuid primary key references public.profiles (id) on delete cascade,
   battle_banned_until timestamptz,
   claims_banned_until timestamptz,
+  -- Последнее действие (любого вида).
   reason text,
   "by" uuid references public.profiles (id) on delete set null,
-  at timestamptz not null default now()
+  at timestamptz not null default now(),
+  -- Причина и автор каждого вида отдельно: закрытие одного не стирает другое.
+  battle_reason text,
+  battle_set_by uuid references public.profiles (id) on delete set null,
+  claims_reason text,
+  claims_set_by uuid references public.profiles (id) on delete set null
 );
 
 -- Заявки на походы (ТЗ, 5.2, 14) — только таблицы; функции — задача 6.
@@ -417,7 +439,10 @@ alter table public.xp_claim_photos enable row level security;
 -- Справочники — всем.
 grant select on public.xp_leagues, public.xp_achievements, public.battle_regions to anon, authenticated;
 create policy "xp_leagues public read" on public.xp_leagues for select to anon, authenticated using (true);
-create policy "xp_achievements public read" on public.xp_achievements for select to anon, authenticated using (true);
+-- Выключенные достижения (и заготовки новых) видит только персонал.
+create policy "xp_achievements public read" on public.xp_achievements for select to anon using (enabled);
+create policy "xp_achievements signed-in read" on public.xp_achievements for select to authenticated
+  using (enabled or (select public.is_moderator()));
 create policy "battle_regions public read" on public.battle_regions for select to anon, authenticated using (true);
 
 -- Своё — себе. Чужое — только через get_traveller_xp.
@@ -624,6 +649,11 @@ declare
 begin
   select * into strict _row from public.traveller_xp t where t.user_id = p_user;
   _amount := greatest(p_amount, -_row.total);
+  -- Снимать нечего: строки нет. Отмена пишется и с нулём — она связывает
+  -- отменённую строку (reversed_by), и источник можно начислить снова.
+  if _amount = 0 and p_reverses is null then
+    return null;
+  end if;
   _total := _row.total + _amount;
   _league := public.xp_league_for(_total);
 
@@ -642,11 +672,14 @@ begin
       case when (select sort from public.xp_leagues where code = _league)
               > (select sort from public.xp_leagues where code = _row.league_code)
            then 'league_up' else 'league_down' end,
-      jsonb_build_object('from', _row.league_code, 'to', _league, 'total', _total, 'ledger_id', _id),
+      jsonb_build_object('from', _row.league_code, 'to', _league, 'total', _total),
       coalesce(p_quiet, false));
-    if _league = 'legend' then
-      perform public.xp_unlock_achievement(p_user, 'legend', p_quiet);
-    end if;
+  end if;
+  -- Не только при переходе: достижение могли включить, когда человек уже в лиге.
+  if _league = 'legend' and not exists (
+    select 1 from public.xp_user_achievements ua where ua.user_id = p_user and ua.code = 'legend'
+  ) then
+    perform public.xp_unlock_achievement(p_user, 'legend', p_quiet);
   end if;
   return _id;
 end
@@ -692,12 +725,14 @@ end
 $$;
 
 -- Отменить строку журнала: строка с −amount и reverses_id, у отменённой —
--- reversed_by. Отмену отменить нельзя; повторная отмена — null.
+-- reversed_by. Отмену отменить нельзя; повторная отмена — null. p_quiet —
+-- события лиги без уведомлений (отмена тихого начисления задним числом).
 create or replace function public.xp_reverse(
   p_ledger_id bigint,
   p_actor uuid default null,
   p_reason_code text default null,
-  p_comment text default null
+  p_comment text default null,
+  p_quiet boolean default false
 )
 returns bigint
 language plpgsql
@@ -721,17 +756,19 @@ begin
   end if;
 
   _id := public._xp_apply(_l.user_id, -_l.amount, _l.source, _l.source_ref, _l.rule_code, p_actor,
-    p_reason_code, p_comment, false, _l.id);
+    p_reason_code, p_comment, p_quiet, _l.id);
   update public.xp_ledger l set reversed_by = _id where l.id = _l.id;
   return _id;
 end
 $$;
 
 -- Отменить все действующие строки источника (у всех людей). Число отменённых.
+-- Строки — по человеку, потом по id: два вызова берут блокировки в одном порядке.
 create or replace function public.xp_reverse_source(
   p_source text,
   p_source_ref text,
-  p_actor uuid default null
+  p_actor uuid default null,
+  p_quiet boolean default false
 )
 returns integer
 language plpgsql
@@ -746,9 +783,9 @@ begin
     select l.id from public.xp_ledger l
     where l.source = p_source and l.source_ref = p_source_ref
       and l.reverses_id is null and l.reversed_by is null
-    order by l.id
+    order by l.user_id, l.id
   loop
-    if public.xp_reverse(_id, p_actor) is not null then
+    if public.xp_reverse(_id, p_actor, null, null, p_quiet) is not null then
       _n := _n + 1;
     end if;
   end loop;
@@ -941,10 +978,28 @@ begin
 end
 $$;
 
+-- Модератор не трогает опыт и доступ сотрудников: это решает администратор
+-- (как moderator_target_forbidden в admin_set_user_status, docs/moderators.md).
+create or replace function public._xp_check_target(p_user uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if exists (select 1 from public.profiles p where p.id = p_user and (p.is_moderator or p.is_admin)) then
+    raise exception 'moderator_target_forbidden: Опыт и доступ сотрудника меняет администратор'
+      using errcode = '42501', hint = 'forbidden';
+  end if;
+end
+$$;
+
 -- Ручное начисление или снятие. Модератор: не больше moderator_action_max за
 -- раз и moderator_daily_max за сутки по Бишкеку (сумма модулей его ручных
 -- строк) — под блокировкой на модератора, чтобы два запроса разом не обошли
--- предел; себе — нельзя. Админ — без пределов.
+-- предел; себе и другим сотрудникам — нельзя. Админ — без пределов. Снять у
+-- человека с нулём нечего — xp_nothing_to_take.
 create or replace function public.staff_xp_adjust(
   p_user uuid,
   p_amount integer,
@@ -976,19 +1031,24 @@ begin
     if p_user = _actor then
       raise exception 'xp_self_forbidden: Себе опыт не начисляют' using errcode = '42501', hint = 'forbidden';
     end if;
-    if abs(p_amount) > (select r.amount from public.xp_rules r where r.code = 'moderator_action_max') then
+    perform public._xp_check_target(p_user);
+    -- Нет строки правила — значения ТЗ: предел не пропадает.
+    if abs(p_amount) > coalesce((select r.amount from public.xp_rules r where r.code = 'moderator_action_max'), 500) then
       raise exception 'xp_action_limit: Больше предела за одно действие' using errcode = '22023', hint = 'xp_action_limit';
     end if;
     perform pg_advisory_xact_lock(hashtextextended('xp_moderator_daily:' || _actor::text, 0));
     select coalesce(sum(abs(l.amount)), 0) into _used
     from public.xp_ledger l
     where l.actor_id = _actor and l.source = 'manual' and l.reverses_id is null and l.created_at >= _day_start;
-    if _used + abs(p_amount) > (select r.amount from public.xp_rules r where r.code = 'moderator_daily_max') then
+    if _used + abs(p_amount) > coalesce((select r.amount from public.xp_rules r where r.code = 'moderator_daily_max'), 2000) then
       raise exception 'xp_daily_limit: Суточный предел модератора исчерпан' using errcode = '22023', hint = 'xp_daily_limit';
     end if;
   end if;
 
   _id := public.xp_award(p_user, p_amount, 'manual', null, 'manual', _actor, p_reason_code, p_comment);
+  if _id is null then
+    raise exception 'xp_nothing_to_take: У человека нет опыта, снимать нечего' using errcode = '22023', hint = 'xp_nothing_to_take';
+  end if;
   select l.amount into _amount from public.xp_ledger l where l.id = _id;
   perform public.log_admin_action('xp.adjust', 'profile', p_user, null,
     jsonb_build_object('ledger_id', _id, 'amount', _amount, 'requested', p_amount,
@@ -1020,8 +1080,8 @@ begin
   if not found then
     raise exception 'xp_ledger_not_found: Строка журнала не найдена' using errcode = 'P0002', hint = 'not_found';
   end if;
-  if not public.is_admin() and not (_l.source = 'manual' and _l.actor_id = _actor and _l.reverses_id is null
-      and _l.created_at > now() - interval '24 hours') then
+  if not public.is_admin() and (not (_l.source = 'manual' and _l.actor_id = _actor and _l.reverses_id is null
+      and _l.created_at > now() - interval '24 hours') or _l.user_id = _actor) then
     raise exception 'xp_reverse_forbidden: Модератор отменяет только своё ручное начисление в течение 24 часов'
       using errcode = '42501', hint = 'forbidden';
   end if;
@@ -1080,7 +1140,7 @@ $$;
 
 -- Закрыть доступ к батлу или к заявкам: модератор — до 30 дней, админ —
 -- любой срок; p_days = 0 снимает. Модератор не меняет закрытие, которое
--- длиннее его предела (его ставил админ).
+-- поставил администратор, и не закрывает доступ сотрудникам.
 create or replace function public.staff_xp_restrict(
   p_user uuid,
   p_kind text,
@@ -1097,7 +1157,9 @@ declare
   _admin boolean := public.is_admin();
   _old public.xp_restrictions%rowtype;
   _current timestamptz;
+  _setter uuid;
   _until timestamptz;
+  _reason text := nullif(btrim(coalesce(p_reason, '')), '');
 begin
   if p_kind is null or p_kind not in ('battle', 'claims') then
     raise exception 'invalid_data: Неизвестный вид ограничения' using errcode = '22023', hint = 'invalid_data';
@@ -1111,12 +1173,17 @@ begin
   if not exists (select 1 from public.profiles p where p.id = p_user) then
     raise exception 'user_not_found: Пользователь не найден' using errcode = 'P0002', hint = 'not_found';
   end if;
+  if not _admin then
+    perform public._xp_check_target(p_user);
+  end if;
 
   insert into public.xp_restrictions (user_id, "by") values (p_user, _actor) on conflict (user_id) do nothing;
   select * into _old from public.xp_restrictions r where r.user_id = p_user for update;
   _current := case p_kind when 'battle' then _old.battle_banned_until else _old.claims_banned_until end;
-  if not _admin and (p_days > 30 or _current > now() + interval '30 days 1 minute') then
-    raise exception 'xp_restrict_limit: Модератор закрывает доступ не больше чем на 30 дней'
+  _setter := case p_kind when 'battle' then _old.battle_set_by else _old.claims_set_by end;
+  if not _admin and (p_days > 30 or _current > now() + interval '30 days 1 minute'
+      or (_current > now() and exists (select 1 from public.profiles p where p.id = _setter and p.is_admin))) then
+    raise exception 'xp_restrict_limit: Модератор закрывает доступ не больше чем на 30 дней и не меняет решение администратора'
       using errcode = '42501', hint = 'forbidden';
   end if;
   _until := case when p_days = 0 then null else now() + make_interval(days => p_days) end;
@@ -1124,13 +1191,17 @@ begin
   update public.xp_restrictions r set
     battle_banned_until = case when p_kind = 'battle' then _until else r.battle_banned_until end,
     claims_banned_until = case when p_kind = 'claims' then _until else r.claims_banned_until end,
-    reason = nullif(btrim(coalesce(p_reason, '')), ''),
+    battle_reason = case when p_kind = 'battle' then _reason else r.battle_reason end,
+    battle_set_by = case when p_kind = 'battle' then _actor else r.battle_set_by end,
+    claims_reason = case when p_kind = 'claims' then _reason else r.claims_reason end,
+    claims_set_by = case when p_kind = 'claims' then _actor else r.claims_set_by end,
+    reason = _reason,
     "by" = _actor,
     at = now()
   where r.user_id = p_user;
   perform public.log_admin_action('xp.restrict', 'profile', p_user,
     jsonb_build_object('kind', p_kind, 'until', _current),
-    jsonb_build_object('kind', p_kind, 'until', _until, 'days', p_days, 'reason', nullif(btrim(coalesce(p_reason, '')), '')));
+    jsonb_build_object('kind', p_kind, 'until', _until, 'days', p_days, 'reason', _reason));
 end
 $$;
 
@@ -1148,8 +1219,10 @@ begin
     'public.xp_league_for(integer)',
     'public._xp_apply(uuid, integer, text, text, text, uuid, text, text, boolean, bigint)',
     'public.xp_award(uuid, integer, text, text, text, uuid, text, text, boolean)',
-    'public.xp_reverse(bigint, uuid, text, text)',
-    'public.xp_reverse_source(text, text, uuid)',
+    'public.xp_reverse(bigint, uuid, text, text, boolean)',
+    'public.xp_reverse_source(text, text, uuid, boolean)',
+    'public._xp_check_target(uuid)',
+    'public._xp_place_tags_for(text, text, text)',
     'public.xp_unlock_achievement(uuid, text, boolean)',
     'public._xp_check_reason(text, text)'
   ] loop

@@ -105,6 +105,19 @@ select pg_temp.check((select count(*) from public.site_flags
 select pg_temp.check(public._section_visibility(pg_temp.u(1), 'achievements') = 'everyone',
   '0) the «Achievements» section is open to everyone by default');
 
+-- The place tags as the migration seeds them: the same rule on test places.
+create temp table places (name_ru text, name_en text, tags text[]);
+insert into places values
+  ('Пик Ленина', 'Lenin Peak', '{lenin_peak}'),
+  ('Базовый лагерь пика Ленина', 'Lenin Peak base camp', '{}'),
+  ('Ленинское', 'Leninskoye', '{}'),
+  ('Озеро Иссык-Куль', 'Issyk-Kul Lake', '{issyk_kul}'),
+  ('Ыссык-Куль', 'Ysyk-Köl', '{issyk_kul}'),
+  ('Сон-Куль', 'Song-Kol', '{son_kul}');
+select pg_temp.check(public._xp_place_tags_for(p.name_ru, p.name_en, null) = p.tags,
+  '0) place tags: ' || p.name_ru || ' → ' || p.tags::text)
+from places p;
+
 -- ====================================================================
 -- 1) xp_award: totals, repeats, leagues
 -- ====================================================================
@@ -181,6 +194,21 @@ select pg_temp.check(pg_temp.league(6) = 'legend'
   and exists (select 1 from public.xp_user_achievements where user_id = pg_temp.u(6) and code = 'legend')
   and (select bool_and(quiet) from public.xp_events where user_id = pg_temp.u(6)),
   '4) reaching legend unlocks «legend»; quiet awards write quiet events');
+update public.xp_achievements set enabled = false where code = 'legend';
+select public.xp_award(pg_temp.u(5), 10000, 'backfill', 'x5', 'backfill', null, null, null, true);
+update public.xp_achievements set enabled = true where code = 'legend';
+select public.xp_award(pg_temp.u(5), 1, 'backfill', 'y5', 'backfill', null, null, null, true);
+select pg_temp.check(exists (select 1 from public.xp_user_achievements where user_id = pg_temp.u(5) and code = 'legend'),
+  '4) «legend» switched on later is given at the next award inside the league');
+select public.xp_reverse_source('backfill', 'x5', null, true);
+select pg_temp.check(pg_temp.league(5) = 'bronze'
+  and (select bool_and(quiet) from public.xp_events where user_id = pg_temp.u(5) and kind = 'league_down'),
+  '4) reversing a quiet award can be quiet too');
+select pg_temp.check(public.xp_award(pg_temp.u(7), -10, 'manual', null, 'manual') is null
+  and not exists (select 1 from public.xp_ledger where user_id = pg_temp.u(7)),
+  '4) taking from nothing writes no row');
+select pg_temp.check(not exists (select 1 from public.xp_events where payload ? 'ledger_id'),
+  '4) events carry no ledger ids');
 
 -- ====================================================================
 -- 5) Who sees the ledger
@@ -232,6 +260,11 @@ select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(
   '6) a moderator cannot give experience to himself');
 select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(4), 0, 'community_help', 'Ноль')$$) = 'xp_amount_invalid',
   '6) zero is not an adjustment');
+select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(5), 100, 'community_help', 'Коллеге')$$) = 'moderator_target_forbidden'
+  and pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(3), -100, 'rules_violation', 'Админу')$$) = 'moderator_target_forbidden',
+  '6) a moderator cannot change the experience of other staff');
+select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(7), -100, 'rules_violation', 'Нечего')$$) = 'xp_nothing_to_take',
+  '6) taking from a person with nothing is refused');
 select public.staff_xp_adjust(pg_temp.u(4), 500, 'community_help', 'Помог ' || n) from generate_series(1, 3) n;
 create temp table mod_own as select public.staff_xp_adjust(pg_temp.u(4), -500, 'rules_violation', 'Нарушил') as id;
 select pg_temp.check(pg_temp.total(4) = 1120, '6) four adjustments of 500 pass');
@@ -239,6 +272,11 @@ select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(
   '6) the fifth hits the daily limit of 2000');
 select pg_temp.check(pg_temp.audit('xp.adjust', pg_temp.u(2)) = 4,
   '6) every adjustment is in the admin log');
+select pg_temp.owner();
+delete from public.xp_rules where code = 'moderator_daily_max';
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check(pg_temp.error_of($$select public.staff_xp_adjust(pg_temp.u(4), 1, 'community_help', 'Ещё')$$) = 'xp_daily_limit',
+  '6) without its rule row the daily limit still holds (2000)');
 select pg_temp.act_as(pg_temp.u(5));
 select pg_temp.check(public.staff_xp_adjust(pg_temp.u(4), 10, 'promo', 'Акция') is not null,
   '6) the daily limit is per moderator');
@@ -300,8 +338,15 @@ select pg_temp.check(pg_temp.error_of($$select public.staff_xp_restrict(pg_temp.
 select public.staff_xp_restrict(pg_temp.u(4), 'battle', 0, null);
 select pg_temp.owner();
 select pg_temp.check((select battle_banned_until is null and claims_banned_until is not null
+    and claims_reason = 'Фальшивые заявки' and claims_set_by = pg_temp.u(3)
     from public.xp_restrictions where user_id = pg_temp.u(4)),
-  '8) p_days = 0 lifts the restriction');
+  '8) p_days = 0 lifts the restriction; the other kind keeps its reason and author');
+update public.xp_restrictions set claims_banned_until = now() + interval '10 days' where user_id = pg_temp.u(4);
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check(pg_temp.error_of($$select public.staff_xp_restrict(pg_temp.u(4), 'claims', 0, null)$$) = 'xp_restrict_limit',
+  '8) …even when less than 30 days of it are left');
+select pg_temp.check(pg_temp.error_of($$select public.staff_xp_restrict(pg_temp.u(3), 'battle', 1, 'Админу')$$) = 'moderator_target_forbidden',
+  '8) a moderator cannot restrict staff');
 select pg_temp.check(pg_temp.error_of($$select public.staff_xp_restrict(pg_temp.u(4), 'chat', 1, 'x')$$) is not null,
   '8) only battle and claims');
 
@@ -388,6 +433,11 @@ update public.xp_achievements set enabled = false where code = 'tours_20';
 select pg_temp.anon();
 select pg_temp.check(jsonb_array_length(public.get_xp_catalog() -> 'achievements') = 23,
   '9) the catalog lists only switched-on achievements');
+select pg_temp.check((select count(*) from public.xp_achievements) = 23,
+  '9) a guest does not read switched-off achievements from the table either');
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check((select count(*) from public.xp_achievements) = 24,
+  '9) the staff do');
 
 -- ====================================================================
 -- 10) xp_claims: the traveller sees his own claim, without the staff comment

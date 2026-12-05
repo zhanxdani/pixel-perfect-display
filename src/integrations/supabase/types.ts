@@ -7000,8 +7000,12 @@ export type Database = {
         Row: {
           at: string
           battle_banned_until: string | null
+          battle_reason: string | null
+          battle_set_by: string | null
           by: string | null
           claims_banned_until: string | null
+          claims_reason: string | null
+          claims_set_by: string | null
           reason: string | null
           user_id: string
         }
@@ -7009,23 +7013,45 @@ export type Database = {
         Insert: {
           at?: string
           battle_banned_until?: string | null
+          battle_reason?: string | null
+          battle_set_by?: string | null
           by?: string | null
           claims_banned_until?: string | null
+          claims_reason?: string | null
+          claims_set_by?: string | null
           reason?: string | null
           user_id: string
         }
         Update: {
           at?: string
           battle_banned_until?: string | null
+          battle_reason?: string | null
+          battle_set_by?: string | null
           by?: string | null
           claims_banned_until?: string | null
+          claims_reason?: string | null
+          claims_set_by?: string | null
           reason?: string | null
           user_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "xp_restrictions_battle_set_by_fkey"
+            columns: ["battle_set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "xp_restrictions_by_fkey"
             columns: ["by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_restrictions_claims_set_by_fkey"
+            columns: ["claims_set_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -7711,6 +7737,11 @@ export type Database = {
       _xp_check_reason: {
         Args: { p_comment: string; p_reason_code: string }
         Returns: undefined
+      }
+      _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_place_tags_for: {
+        Args: { p_en: string; p_ky: string; p_ru: string }
+        Returns: string[]
       }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
@@ -10245,12 +10276,18 @@ export type Database = {
           p_actor?: string
           p_comment?: string
           p_ledger_id: number
+          p_quiet?: boolean
           p_reason_code?: string
         }
         Returns: number
       }
       xp_reverse_source: {
-        Args: { p_actor?: string; p_source: string; p_source_ref: string }
+        Args: {
+          p_actor?: string
+          p_quiet?: boolean
+          p_source: string
+          p_source_ref: string
+        }
         Returns: number
       }
       xp_unlock_achievement: {
