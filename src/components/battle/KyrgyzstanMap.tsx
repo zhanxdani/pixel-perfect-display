@@ -23,7 +23,11 @@ import { cn } from "@/lib/utils";
 export type KyrgyzstanMapProps = {
   /** A region's fill; the rest are var(--color-secondary). */
   fills?: Partial<Record<BattleRegionCode, string>> | undefined;
-  /** Short text on the region (points, «Стань первым…»); read with its name. */
+  /**
+   * Short text on the region, read with its name: points, a place — a few
+   * characters. One line, not wrapped: a phrase («Стань первым за …») does not
+   * fit on the small regions, it goes next to the map.
+   */
   labels?: Partial<Record<BattleRegionCode, string>> | undefined;
   selected?: BattleRegionCode | undefined;
   /** Makes the regions buttons. */
@@ -45,17 +49,23 @@ function Casing({
   region,
   wide = 3,
   narrow = 1.25,
+  color = CASING,
+  outline = true,
 }: {
   region: BattleMapRegion;
   wide?: number;
   narrow?: number;
+  /** The wide line's colour. */
+  color?: string;
+  /** Marks the lines as the shape's border (e2e reads them). */
+  outline?: boolean;
 }) {
   return (
-    <g className="pointer-events-none" data-outline={region.code}>
+    <g className="pointer-events-none" data-outline={outline ? region.code : undefined}>
       <path
         d={region.d}
         fill="none"
-        stroke={CASING}
+        stroke={color}
         strokeWidth={wide}
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
@@ -131,16 +141,11 @@ export function KyrgyzstanMap({
    */
   const marks = (r: BattleMapRegion) => (
     <g key={`marks-${r.code}`} className="pointer-events-none">
+      {/* --ring is AA against the page and the light fills; the light core keeps it seen on a dark fill. */}
       {focused === r.code && (
-        <path
-          d={r.d}
-          fill="none"
-          stroke="var(--color-ring)"
-          strokeWidth={7}
-          strokeOpacity={0.5}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
+        <g data-focus-ring={r.code}>
+          <Casing region={r} wide={7} narrow={2} color="var(--color-ring)" outline={false} />
+        </g>
       )}
       {highlight === r.code && (
         <path
@@ -153,12 +158,12 @@ export function KyrgyzstanMap({
           vectorEffect="non-scaling-stroke"
         />
       )}
-      {selected === r.code && <Casing region={r} wide={4.5} narrow={1.75} />}
+      {selected === r.code && <Casing region={r} wide={6} narrow={2.5} />}
     </g>
   );
 
   return (
-    <figure data-testid="kyrgyzstan-map" className={cn("w-full max-w-3xl", className)}>
+    <div data-testid="kyrgyzstan-map" className={cn("w-full max-w-3xl", className)}>
       <svg
         viewBox={BATTLE_MAP.viewBox}
         role={interactive ? "group" : "img"}
@@ -191,11 +196,11 @@ export function KyrgyzstanMap({
                 y={r.label[1]}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize={30}
+                fontSize={36}
                 fontWeight={700}
                 fill="var(--color-foreground)"
                 stroke="var(--color-card)"
-                strokeWidth={5}
+                strokeWidth={9}
                 strokeLinejoin="round"
                 paintOrder="stroke"
               >
@@ -205,7 +210,15 @@ export function KyrgyzstanMap({
           })}
         </g>
       </svg>
-      <figcaption className="mt-1 text-right text-[11px] leading-tight text-muted-foreground">
+      {/* A picture only: the regions and their labels as text for screen readers. */}
+      {!interactive && (
+        <ul className="sr-only">
+          {BATTLE_MAP.regions.map((r) => (
+            <li key={r.code}>{name(r.code)}</li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 text-right text-[11px] leading-tight text-muted-foreground">
         {t.attribution.split("{osm}").map((part, i) =>
           i === 0 ? (
             part
@@ -223,7 +236,7 @@ export function KyrgyzstanMap({
             </span>
           ),
         )}
-      </figcaption>
-    </figure>
+      </p>
+    </div>
   );
 }

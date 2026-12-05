@@ -6,8 +6,10 @@
  * The oblast contours are simplified from OpenStreetMap through geoBoundaries
  * (KGZ ADM1, gbOpen): © OpenStreetMap contributors, Open Database License 1.0
  * (https://www.openstreetmap.org/copyright). This contour data is a derivative
- * database of OpenStreetMap and stays under the ODbL; the attribution is shown
- * under the map (KyrgyzstanMap). Bishkek and Osh are not shapes of their own
+ * database of OpenStreetMap and stays under the ODbL. KyrgyzstanMap shows the
+ * attribution under the map; anything else that draws these shapes (a share
+ * image on canvas, a season results picture) must put BATTLE_MAP_ATTRIBUTION
+ * on the picture itself. Bishkek and Osh are not shapes of their own
  * in the source: they are circles over their oblasts, large enough to tap on a
  * 360 px phone.
  *
@@ -32,6 +34,12 @@ export type BattleMapRegion = {
   /** Where the region's label goes (its middle), in viewBox units. */
   label: [number, number];
 };
+
+/**
+ * The licence's attribution, for every drawing of BATTLE_MAP outside
+ * KyrgyzstanMap (canvas images and the like): ODbL 1.0, section 4.3.
+ */
+export const BATTLE_MAP_ATTRIBUTION = "© OpenStreetMap contributors, ODbL";
 
 /** The two cities: drawn over their oblasts, last. */
 export const BATTLE_CITY_CODES = [
