@@ -23,7 +23,15 @@ const CODES = BATTLE_MAP.regions.map((r) => r.code);
 const isCity = (code: BattleRegionCode) => (BATTLE_CITY_CODES as readonly string[]).includes(code);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const map = (page: Page) => page.getByTestId("kyrgyzstan-map");
+/** The map's own name for screen readers. */
+const MAP_NAMES: Record<Lang, string> = {
+  ru: "Карта областей Кыргызстана",
+  en: "Map of Kyrgyzstan's regions",
+  ky: "Кыргызстандын облустарынын картасы",
+};
+/** The showcase has the map chosen from first, then the same map as a picture. */
+const map = (page: Page) => page.getByTestId("kyrgyzstan-map").first();
+const staticMap = (page: Page) => page.getByTestId("kyrgyzstan-map").nth(1);
 const region = (page: Page, code: BattleRegionCode, lang: Lang) =>
   map(page).getByRole("button", {
     name: new RegExp(`^${escape(BATTLE_REGION_NAMES[code][lang])}`),
@@ -52,6 +60,37 @@ async function tapPoint(page: Page, code: BattleRegionCode, button: Locator) {
     );
 }
 
+type Win = Window & { __ratio: (a: string, b: string) => number; __lum: (c: string) => number };
+
+/** WCAG contrast of two CSS colours, in the page (colours are read through a canvas). */
+async function installContrast(page: Page) {
+  await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const rgb = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const lum = (color: string) => {
+      const [r, g, b] = rgb(color).map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const w = window as unknown as Win;
+    w.__lum = lum;
+    w.__ratio = (a, b) => {
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return (x! + 0.05) / (y! + 0.05);
+    };
+  });
+}
+
 /** Which region the page puts on top at a point (what a tap there would hit). */
 const regionAt = (page: Page, { x, y }: { x: number; y: number }) =>
   page.evaluate(
@@ -69,6 +108,7 @@ test.describe("360 × 740 phone", () => {
     test(`all nine regions are seen and tapped, named in ${lang}`, async ({ page }) => {
       await open(page, PATHS[lang]);
       await expect(map(page)).toBeVisible();
+      await expect(map(page).getByRole("group", { name: MAP_NAMES[lang] })).toBeVisible();
       await expect(map(page).getByRole("button")).toHaveCount(9);
       // The map fits the phone: no sideways scrolling.
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -104,21 +144,78 @@ test.describe("360 × 740 phone", () => {
       await expect(region(page, "naryn", lang)).toHaveAccessibleName(
         new RegExp(`^${escape(BATTLE_REGION_NAMES.naryn[lang])}.*640`),
       );
+
+      // The licence's attribution, on the phone too, in the page's language.
+      const link = map(page).getByRole("link", { name: "OpenStreetMap" });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeVisible();
+      const linkBox = (await link.boundingBox())!;
+      expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(360);
+      await expect(map(page)).toContainText(
+        {
+          ru: "© участники OpenStreetMap, ODbL",
+          en: "© OpenStreetMap contributors, ODbL",
+          ky: "© OpenStreetMap катышуучулары, ODbL",
+        }[lang],
+      );
+
+      // Without onSelect the map is a picture, and its regions are text for screen readers.
+      await expect(staticMap(page).getByRole("button")).toHaveCount(0);
+      await expect(staticMap(page).getByRole("img", { name: MAP_NAMES[lang] })).toBeVisible();
+      await expect(staticMap(page).getByRole("listitem")).toHaveCount(9);
+      await expect(staticMap(page).getByRole("listitem").filter({ hasText: "640" })).toHaveText(
+        new RegExp(`^${escape(BATTLE_REGION_NAMES.naryn[lang])}.*640$`),
+      );
     });
   }
 
-  test("the keyboard: Tab goes region to region, Enter and Space choose", async ({ page }) => {
+  test("the keyboard: Tab goes through all nine and back, Enter and Space choose, the focus is seen", async ({
+    page,
+  }) => {
     await open(page, PATHS.ru);
+    await installContrast(page);
     const first = region(page, CODES[0]!, "ru");
     await first.focus();
     await expect(first).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(selected(page)).toHaveText(CODES[0]!);
-    await page.keyboard.press("Tab");
-    await expect(region(page, CODES[1]!, "ru")).toBeFocused();
+    for (const code of CODES.slice(1)) {
+      await page.keyboard.press("Tab");
+      await expect(region(page, code, "ru"), code).toBeFocused();
+    }
+    // The last one is a city: chosen with Space.
+    const last = CODES[CODES.length - 1]!;
     await page.keyboard.press(" ");
-    await expect(selected(page)).toHaveText(CODES[1]!);
+    await expect(selected(page)).toHaveText(last);
     await expect(region(page, CODES[0]!, "ru")).toHaveAttribute("aria-pressed", "false");
+    for (const code of [...CODES].reverse().slice(1)) {
+      await page.keyboard.press("Shift+Tab");
+      await expect(region(page, code, "ru"), code).toBeFocused();
+    }
+
+    // The keyboard's focus ring: at least 3:1 against the page (WCAG 1.4.11).
+    const ring = await map(page).evaluate((root, code) => {
+      const line = root.querySelector<SVGPathElement>(`[data-focus-ring="${code}"] path`);
+      if (!line) return null;
+      const w = window as unknown as Win;
+      const style = getComputedStyle(line);
+      // Opaque: a see-through ring does not keep its colour's contrast.
+      if (parseFloat(style.strokeOpacity) < 1 || parseFloat(style.opacity) < 1) return 0;
+      return w.__ratio(style.stroke, getComputedStyle(document.body).backgroundColor);
+    }, CODES[0]!);
+    expect(ring).not.toBeNull();
+    expect(ring!).toBeGreaterThanOrEqual(3);
+
+    // The chosen region's border is drawn again, wider, over its neighbours.
+    const widths = await map(page).evaluate(
+      (root, code) =>
+        [
+          ...root.querySelectorAll<SVGPathElement>(`[data-outline="${code}"] > path:first-child`),
+        ].map((p) => parseFloat(getComputedStyle(p).strokeWidth)),
+      last,
+    );
+    expect(widths).toHaveLength(2);
+    expect(Math.max(...widths)).toBeGreaterThanOrEqual(2 * Math.min(...widths));
   });
 
   test("the outlines are seen in the light theme and against a dark theme's tokens", async ({
@@ -126,58 +223,51 @@ test.describe("360 × 740 phone", () => {
   }) => {
     await open(page, PATHS.ru);
 
-    /** Contrast of each region's outline with the page and with its own fill. */
+    await installContrast(page);
+
+    /**
+     * Each region's border: its dark line against the page (the country's edge),
+     * the better of its two lines against its own fill (dark on light fills,
+     * light on dark ones).
+     */
     const contrasts = () =>
       map(page).evaluate((root) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 1;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-        const rgb = (color: string) => {
-          ctx.clearRect(0, 0, 1, 1);
-          ctx.fillStyle = "#000";
-          ctx.fillStyle = color;
-          ctx.fillRect(0, 0, 1, 1);
-          return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-        };
-        const lum = (c: number[]) => {
-          const [r, g, b] = c.map((v) => {
-            const s = v / 255;
-            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-          });
-          return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-        };
-        const ratio = (a: string, b: string) => {
-          const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m);
-          return (x! + 0.05) / (y! + 0.05);
-        };
+        const w = window as unknown as Win;
         const page = getComputedStyle(document.body).backgroundColor;
-        return [...root.querySelectorAll<SVGPathElement>("[data-region] > path")].map((shape) => {
-          const code = shape.closest<HTMLElement>("[data-region]")!.dataset["region"]!;
-          const fill = getComputedStyle(shape).fill;
-          // The border: a dark line and a light one over it (or one line).
-          const lines = [
-            ...root.querySelectorAll<SVGPathElement>(`[data-outline="${code}"] > path`),
-          ].map((l) => getComputedStyle(l));
-          const best = (against: string) =>
-            Math.max(
-              0,
-              ...lines.map((l) => (parseFloat(l.strokeWidth) > 0 ? ratio(l.stroke, against) : 0)),
-            );
-          return { region: code, lines: lines.length, withPage: best(page), withFill: best(fill) };
-        });
+        return {
+          pageLum: w.__lum(page),
+          rows: [...root.querySelectorAll<SVGPathElement>("[data-region] > path")].map((shape) => {
+            const code = shape.closest<HTMLElement>("[data-region]")!.dataset["region"]!;
+            const fill = getComputedStyle(shape).fill;
+            const [casing, core] = [
+              ...root.querySelectorAll<SVGPathElement>(`[data-outline="${code}"] > path`),
+            ].map((l) => getComputedStyle(l));
+            const seen = (l: CSSStyleDeclaration | undefined, against: string) =>
+              l && parseFloat(l.strokeWidth) > 0 ? w.__ratio(l.stroke, against) : 0;
+            return {
+              region: code,
+              casingWithPage: seen(casing, page),
+              withFill: Math.max(seen(casing, fill), seen(core, fill)),
+              casingWider:
+                !!casing && !!core && parseFloat(casing.strokeWidth) > parseFloat(core.strokeWidth),
+            };
+          }),
+        };
       });
 
-    const check = (rows: Awaited<ReturnType<typeof contrasts>>) => {
+    const check = ({ rows }: Awaited<ReturnType<typeof contrasts>>) => {
       expect(rows).toHaveLength(9);
       for (const r of rows) {
-        expect(r.lines, r.region).toBeGreaterThan(0);
+        expect(r.casingWider, r.region).toBe(true);
         // WCAG 1.4.11: a border that tells shapes apart, at least 3:1.
-        expect(r.withPage, r.region).toBeGreaterThanOrEqual(3);
+        expect(r.casingWithPage, r.region).toBeGreaterThanOrEqual(3);
         expect(r.withFill, r.region).toBeGreaterThanOrEqual(3);
       }
     };
 
-    check(await contrasts());
+    const light = await contrasts();
+    expect(light.pageLum).toBeGreaterThan(0.8);
+    check(light);
 
     // The site has one light theme (docs/app-shell.md); the map takes its
     // colours from the theme's tokens only, so a dark set of them must keep
@@ -195,7 +285,10 @@ test.describe("360 × 740 phone", () => {
       .dark body { background-color: var(--background); color: var(--foreground); }`,
     });
     await page.evaluate(() => document.documentElement.classList.add("dark"));
-    check(await contrasts());
+    const dark = await contrasts();
+    // The dark set is in force: the page is dark now.
+    expect(dark.pageLum).toBeLessThan(0.05);
+    check(dark);
   });
 });
 
