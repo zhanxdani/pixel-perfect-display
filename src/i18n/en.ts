@@ -4004,7 +4004,10 @@ export const en: Dict = {
     },
     /** A locked achievement: its condition in title, this as its name for screen readers. */
     locked: "Not earned yet: {title}",
+    lockedNamed: "Not earned yet — {name}: {title}",
     unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Experienced traveller",
   },
 };
 

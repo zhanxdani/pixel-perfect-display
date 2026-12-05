@@ -1,17 +1,12 @@
 import { formatNumberIn, useLang, useT } from "@/i18n";
-import {
-  DEFAULT_LEAGUES,
-  leagueColorVar,
-  leagueFgVar,
-  leagueProgress,
-  type LeagueDef,
-} from "@/lib/leagues";
+import { leagueColorVar, leagueEdgeVar, leagueProgress, type LeagueDef } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
+import { put } from "./text";
 
 type Props = {
   total: number;
-  /** The catalog's leagues (the admin may change thresholds); spec section 6 until it loads. */
-  leagues?: readonly LeagueDef[];
+  /** The catalog's leagues (the admin may change thresholds); an empty list — spec 6's. */
+  leagues: readonly LeagueDef[];
   className?: string;
 };
 
@@ -19,7 +14,7 @@ type Props = {
  * The line to the next league (spec 9.1): «▓▓▓░░ до Платины 1 080 XP»; the
  * last league shows «Высшая лига» and a full line.
  */
-export function XpProgress({ total, leagues = DEFAULT_LEAGUES, className }: Props) {
+export function XpProgress({ total, leagues, className }: Props) {
   const t = useT();
   const lang = useLang();
   const { current, next, toNext, ratio } = leagueProgress(total, leagues);
@@ -27,9 +22,7 @@ export function XpProgress({ total, leagues = DEFAULT_LEAGUES, className }: Prop
   const percent = Math.floor(ratio * 100);
   // «до Платины» needs the name's case (ru genitive, ky dative): the dictionary has it.
   const label = next
-    ? t.xp.toNext
-        .replace("{to}", t.xp.toLeague[next.code])
-        .replace("{xp}", formatNumberIn(lang, toNext))
+    ? put(put(t.xp.toNext, "to", t.xp.toLeague[next.code]), "xp", formatNumberIn(lang, toNext))
     : t.xp.topLeague;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
@@ -40,19 +33,21 @@ export function XpProgress({ total, leagues = DEFAULT_LEAGUES, className }: Prop
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-valuetext={label}
-        className="h-2 w-full overflow-hidden rounded-full bg-muted"
+        className="h-2 w-full overflow-hidden rounded-full"
+        // The track from the text color: light on a light page, and in a .dark container too.
+        style={{ backgroundColor: "color-mix(in oklch, currentColor 10%, transparent)" }}
       >
         <div
           className="h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none"
           style={{
             width: `${percent}%`,
             backgroundColor: leagueColorVar(current.code),
-            // Silver and platinum are pale: a thin edge keeps the fill visible on the track.
-            boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${leagueFgVar(current.code)} 22%, transparent)`,
+            // Silver and platinum are pale: the edge (≥ 3:1 on the page) keeps the fill visible.
+            boxShadow: `inset 0 0 0 1px ${leagueEdgeVar(current.code)}`,
           }}
         />
       </div>
-      <p className="text-xs leading-snug text-muted-foreground">{label}</p>
+      <p className="text-xs leading-snug opacity-75">{label}</p>
     </div>
   );
 }

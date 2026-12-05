@@ -4041,7 +4041,10 @@ export const ky: Dict = {
     },
     /** A locked achievement: its condition in title, this as its name for screen readers. */
     locked: "Алына элек: {title}",
+    lockedNamed: "Алына элек — {name}: {title}",
     unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Тажрыйбалуу турист",
   },
 };
 

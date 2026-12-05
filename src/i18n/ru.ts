@@ -7261,7 +7261,10 @@ export const ru = {
     },
     /** A locked achievement: its condition in title, this as its name for screen readers. */
     locked: "Не получено: {title}",
+    lockedNamed: "Не получено — {name}: {title}",
     unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Опытный турист",
   },
 } as const;
 

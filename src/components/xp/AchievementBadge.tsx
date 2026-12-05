@@ -3,6 +3,7 @@ import { useT } from "@/i18n";
 import { rarityColorVar, type AchievementRarity } from "@/lib/leagues";
 import { cn } from "@/lib/utils";
 import { achievementIcon } from "./achievementIcons";
+import { put } from "./text";
 
 const SIZES = { sm: 40, md: 56, lg: 80 } as const;
 
@@ -15,6 +16,8 @@ type Props = {
   size?: keyof typeof SIZES;
   /** The name when earned, the condition when locked: the tooltip and the accessible name. */
   title: string;
+  /** The achievement's name, when `title` is its condition: screen readers hear both. */
+  name?: string;
   className?: string;
 };
 
@@ -28,6 +31,7 @@ export function AchievementBadge({
   locked = false,
   size = "md",
   title,
+  name,
   className,
 }: Props) {
   const t = useT();
@@ -35,8 +39,10 @@ export function AchievementBadge({
   const px = SIZES[size];
   const color = locked ? "var(--muted-foreground)" : rarityColorVar(rarity);
   const label = locked
-    ? t.xp.locked.replace("{title}", title)
-    : t.xp.unlocked.replace("{title}", title).replace("{rarity}", t.xp.rarity[rarity]);
+    ? name
+      ? put(put(t.xp.lockedNamed, "name", name), "title", title)
+      : put(t.xp.locked, "title", title)
+    : put(put(t.xp.unlocked, "title", title), "rarity", t.xp.rarity[rarity]);
   return (
     <span
       role="img"
@@ -47,7 +53,7 @@ export function AchievementBadge({
       data-locked={locked ? "true" : undefined}
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center rounded-full",
-        locked ? "border border-dashed border-muted-foreground/40 bg-muted" : "border-2",
+        locked ? "border border-dashed" : "border-2",
         className,
       )}
       style={{
@@ -55,13 +61,17 @@ export function AchievementBadge({
         height: px,
         color,
         ...(locked
-          ? {}
+          ? {
+              // From the muted color, not --muted: right on a light page and in a .dark container.
+              borderColor: "color-mix(in oklch, var(--muted-foreground) 45%, transparent)",
+              backgroundColor: "color-mix(in oklch, var(--muted-foreground) 10%, transparent)",
+            }
           : {
               borderColor: color,
               backgroundColor: `color-mix(in oklch, ${color} 12%, transparent)`,
-              // Legendary wears a second, thin ring.
+              // Legendary wears a second, thin ring; the gap shows the page through.
               ...(rarity === "legendary"
-                ? { boxShadow: `0 0 0 2px var(--background), 0 0 0 3px ${color}` }
+                ? { outline: `1px solid ${color}`, outlineOffset: 2 }
                 : {}),
             }),
       }}

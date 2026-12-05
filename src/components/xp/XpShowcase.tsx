@@ -1,7 +1,13 @@
-import { LEAGUE_CODES, type AchievementCode, type AchievementRarity } from "@/lib/leagues";
+import {
+  ACHIEVEMENT_RARITIES,
+  DEFAULT_LEAGUES,
+  LEAGUE_CODES,
+  type AchievementCode,
+  type AchievementRarity,
+} from "@/lib/leagues";
 import { AchievementBadge } from "./AchievementBadge";
 import { LeagueAvatarFrame } from "./LeagueAvatarFrame";
-import { LeagueBadge } from "./LeagueBadge";
+import { ExperiencedBadge, LeagueBadge } from "./LeagueBadge";
 import { XpProgress } from "./XpProgress";
 
 // The starting set of spec section 7, for the showcase only: the site reads
@@ -68,12 +74,33 @@ function Leagues({ theme }: { theme: "light" | "dark" }) {
           <LeagueBadge key={`${code}-mark`} league={code} size="sm" showName={false} />
         ))}
       </div>
-      <div className="flex flex-wrap gap-6">
+      <div data-testid="frames" className="flex flex-wrap gap-6">
         {LEAGUE_CODES.map((code) => (
           <LeagueAvatarFrame key={code} league={code} size={64}>
             <Avatar testId="avatar-framed" />
           </LeagueAvatarFrame>
         ))}
+      </div>
+      {/* A 64 px avatar in a 40 px frame: it takes the frame's size. */}
+      <div data-testid="frames-small" className="flex flex-wrap gap-4">
+        {LEAGUE_CODES.map((code) => (
+          <LeagueAvatarFrame key={code} league={code} size={40}>
+            <Avatar testId="avatar-small" />
+          </LeagueAvatarFrame>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {LEAGUE_CODES.map((code) => (
+          <ExperiencedBadge key={code} league={code} leagues={DEFAULT_LEAGUES} />
+        ))}
+      </div>
+      <div data-testid="rarities" className="flex flex-wrap gap-4">
+        {ACHIEVEMENT_RARITIES.map((rarity) => (
+          <AchievementBadge key={rarity} code="alt_4000" rarity={rarity} size="sm" title={rarity} />
+        ))}
+      </div>
+      <div data-testid="progress-sample" className="max-w-sm">
+        <XpProgress total={1420} leagues={DEFAULT_LEAGUES} />
       </div>
     </section>
   );
@@ -94,7 +121,7 @@ export function XpShowcase() {
           {[0, 1420, 4999, 12000].map((total) => (
             <div key={total} data-testid={`progress-${total}`}>
               <p className="mb-1 text-sm font-medium">{total} XP</p>
-              <XpProgress total={total} />
+              <XpProgress total={total} leagues={DEFAULT_LEAGUES} />
             </div>
           ))}
         </div>
@@ -120,6 +147,7 @@ export function XpShowcase() {
               rarity="legendary"
               locked
               size="lg"
+              name="Пик Ленина"
               title="одобренная заявка на пик Ленина (7134)"
             />
           </div>
@@ -136,7 +164,9 @@ export function XpShowcase() {
               title={condition}
             />
           ))}
-          <AchievementBadge code="unknown_new" rarity="epic" size="sm" title="Новое достижение" />
+          <span data-testid="achievement-unknown">
+            <AchievementBadge code="unknown_new" rarity="epic" size="sm" title="Новое достижение" />
+          </span>
         </div>
       </section>
     </main>
