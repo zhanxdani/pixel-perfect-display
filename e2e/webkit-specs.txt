@@ -29,3 +29,5 @@ tour-editor.spec.ts
 team-chat.spec.ts
 # Browser notifications: on iPhone outside the home screen — how to add the site there.
 push-subscribe.spec.ts
+# The map of «Батл областей» on a 360 px phone: tapping the nine regions, the keyboard.
+battle-map.spec.ts
