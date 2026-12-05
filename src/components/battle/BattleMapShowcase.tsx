@@ -5,7 +5,7 @@ import type { BattleRegionCode } from "@/lib/battleMap";
 /*
  * The dev-only page of the battle map (/dev/battle-map, /en/…, /ky/…;
  * docs/battle-map.md, «Витрина»): the map with fills light and dark, labels,
- * a highlighted region and the choice, for e2e/battle-map.spec.ts and for
+ * a highlighted region and the choice, and the same map as a picture, for e2e/battle-map.spec.ts and for
  * looking at it. The routes answer 404 outside the dev server.
  */
 export function BattleMapShowcase() {
@@ -29,6 +29,8 @@ export function BattleMapShowcase() {
       <p className="mt-4 text-sm">
         selected: <output data-testid="battle-map-selected">{selected ?? ""}</output>
       </p>
+      <h2 className="mt-8 mb-2 text-lg font-bold">Static (no onSelect)</h2>
+      <KyrgyzstanMap labels={{ naryn: "640" }} />
     </main>
   );
 }
