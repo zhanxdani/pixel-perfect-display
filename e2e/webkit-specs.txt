@@ -29,3 +29,5 @@ tour-editor.spec.ts
 team-chat.spec.ts
 # Browser notifications: on iPhone outside the home screen — how to add the site there.
 push-subscribe.spec.ts
+# League badges and avatar frames: seen in Telegram and on iPhones (docs/xp-components.md).
+xp-components.spec.ts
