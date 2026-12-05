@@ -7229,6 +7229,13 @@ export const ru = {
       ios: "На iPhone уведомления приходят, когда Tourricon добавлен на экран «Домой»: «Поделиться» → «На экран „Домой“».",
     },
   },
+  battleMap: {
+    /** The map's name for screen readers. */
+    label: "Карта областей Кыргызстана",
+    /** «Нарынская область, 640 очков» — a region's button with its label. */
+    withLabel: "{name}, {label}",
+    attribution: "Карта: © участники {osm}, ODbL",
+  },
 } as const;
 
 export default ru;

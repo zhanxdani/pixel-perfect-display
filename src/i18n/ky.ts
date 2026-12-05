@@ -4009,6 +4009,11 @@ export const ky: Dict = {
       ios: "iPhone'до билдирүүлөр Tourricon «Үй» экранында болгондо келет: «Бөлүшүү» → «Үй экранына».",
     },
   },
+  battleMap: {
+    label: "Кыргызстандын облустарынын картасы",
+    withLabel: "{name}, {label}",
+    attribution: "Карта: © {osm} катышуучулары, ODbL",
+  },
 };
 
 export default ky;
