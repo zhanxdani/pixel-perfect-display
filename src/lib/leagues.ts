@@ -27,16 +27,17 @@ export const DEFAULT_LEAGUES: readonly LeagueDef[] = [
 export const isLeagueCode = (v: unknown): v is LeagueCode =>
   typeof v === "string" && (LEAGUE_CODES as readonly string[]).includes(v);
 
+/** Sorted by threshold; an empty list (the catalog still loading) stands for DEFAULT_LEAGUES. */
 function ordered(leagues: readonly LeagueDef[]): LeagueDef[] {
-  if (leagues.length === 0) throw new Error("leagues: the list is empty");
-  return [...leagues].sort((a, b) => a.threshold - b.threshold || a.sort - b.sort);
+  const list = leagues.length > 0 ? leagues : DEFAULT_LEAGUES;
+  return [...list].sort((a, b) => a.threshold - b.threshold || a.sort - b.sort);
 }
 
-/** The league of a total: the highest one whose threshold it reached; never below the first. */
-export function leagueFor(
-  total: number,
-  leagues: readonly LeagueDef[] = DEFAULT_LEAGUES,
-): LeagueDef {
+/**
+ * The league of a total: the highest one whose threshold it reached; never
+ * below the first. Pass the catalog's leagues — the admin may move thresholds.
+ */
+export function leagueFor(total: number, leagues: readonly LeagueDef[]): LeagueDef {
   const list = ordered(leagues);
   let current = list[0]!;
   for (const l of list) if (total >= l.threshold) current = l;
@@ -49,7 +50,7 @@ export function leagueFor(
  */
 export function leagueProgress(
   total: number,
-  leagues: readonly LeagueDef[] = DEFAULT_LEAGUES,
+  leagues: readonly LeagueDef[],
 ): { current: LeagueDef; next: LeagueDef | null; toNext: number; ratio: number } {
   const list = ordered(leagues);
   const current = leagueFor(total, list);
@@ -70,6 +71,47 @@ export const leagueColorVar = (code: LeagueCode): string => `var(--league-${code
 
 /** The text color on the league's color: AA (≥ 4.5:1) in both themes. */
 export const leagueFgVar = (code: LeagueCode): string => `var(--league-${code}-fg)`;
+
+/**
+ * The league's edge: a thin line around the frame's ring and the progress
+ * fill, ≥ 3:1 against the page in both themes, so pale silver and platinum
+ * stay visible (gold for «Легенда Тянь-Шаня»).
+ */
+export const leagueEdgeVar = (code: LeagueCode): string => `var(--league-${code}-edge)`;
+
+/**
+ * The league's colors as the page has them now, for a canvas (share pictures):
+ * `fillStyle` takes no var(). Read from `el` (a `.dark` container gives the dark ones).
+ */
+export function resolveLeagueColors(
+  code: LeagueCode,
+  el: Element = document.documentElement,
+): { bg: string; fg: string; edge: string } {
+  const cs = getComputedStyle(el);
+  const read = (name: string) => cs.getPropertyValue(name).trim();
+  return {
+    bg: read(`--league-${code}`),
+    fg: read(`--league-${code}-fg`),
+    edge: read(`--league-${code}-edge`),
+  };
+}
+
+/**
+ * Whether a league is `min` or above, by the catalog's order: «скидки от
+ * Золота», «Опытный турист» (Золото+, spec 6 and 10.3).
+ */
+export function leagueAtLeast(
+  code: LeagueCode,
+  min: LeagueCode,
+  leagues: readonly LeagueDef[],
+): boolean {
+  const list = ordered(leagues);
+  const rank = (c: LeagueCode) => list.findIndex((l) => l.code === c);
+  return rank(code) >= 0 && rank(code) >= rank(min);
+}
+
+/** The league from which a traveller is «Опытный турист» (spec 6, 10.3). */
+export const EXPERIENCED_FROM: LeagueCode = "gold";
 
 /** Rarity of an achievement (spec section 7). */
 export const ACHIEVEMENT_RARITIES = ["common", "rare", "epic", "legendary"] as const;

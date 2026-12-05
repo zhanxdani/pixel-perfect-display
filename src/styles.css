@@ -163,29 +163,38 @@
   --info: oklch(0.495 0.114 252);
 
   /* Leagues of the traveller XP (docs/xp-components.md): the badge's background
-     and the avatar frame's ring; -fg is the text on it — AA (≥ 4.5:1), checked by
-     e2e/xp-components.spec.ts. leagueColorVar() / leagueFgVar() in src/lib/leagues.ts. */
+     and the avatar frame's ring; -fg is the text on it — AA (≥ 4.5:1); -edge is the
+     thin line around the ring and the progress fill — ≥ 3:1 against the page, so pale
+     leagues stay visible (light: on white and --muted; dark: on #16191C). Checked by
+     e2e/xp-components.spec.ts; leagueColorVar() / leagueFgVar() / leagueEdgeVar() in
+     src/lib/leagues.ts. */
   /* #975529 on white — 5.7:1 */
   --league-bronze: oklch(0.52 0.105 52);
   --league-bronze-fg: oklch(1 0 0);
+  --league-bronze-edge: oklch(0.52 0.105 52);
   /* #CDD1D6, text #282F35 — 8.9:1 */
   --league-silver: oklch(0.86 0.008 250);
   --league-silver-fg: oklch(0.3 0.015 250);
+  --league-silver-edge: oklch(0.56 0.012 250);
   /* #E7B64A, text #4D2D05 — 6.6:1 */
   --league-gold: oklch(0.8 0.135 84);
   --league-gold-fg: oklch(0.33 0.07 65);
+  --league-gold-edge: oklch(0.58 0.12 75);
   /* icy #D3E5EC, text #233845 — 9.3:1 */
   --league-platinum: oklch(0.91 0.022 225);
   --league-platinum-fg: oklch(0.33 0.035 235);
+  --league-platinum-edge: oklch(0.55 0.04 230);
   /* turquoise-blue #34BFCD, text #002732 — 7.1:1 */
   --league-diamond: oklch(0.74 0.115 205);
   --league-diamond-fg: oklch(0.25 0.05 220);
+  --league-diamond-edge: oklch(0.54 0.1 210);
   /* Легенда Тянь-Шаня: deep purple #3E1665 with gold #F0C45E — 8.5:1 */
   --league-legend: oklch(0.31 0.13 302);
   --league-legend-fg: oklch(0.84 0.13 86);
   --league-legend-gold: oklch(0.8 0.13 84);
+  --league-legend-edge: var(--league-legend-gold);
 
-  /* Rarity of an achievement: the badge's icon and ring (≥ 3:1 on its 14% tint). */
+  /* Rarity of an achievement: the badge's icon and ring (≥ 3:1 against the page). */
   --rarity-common: oklch(0.508 0.01 248);
   --rarity-rare: oklch(0.495 0.114 252);
   --rarity-epic: oklch(0.47 0.17 302);
@@ -197,22 +206,28 @@
   /* #7C4521, text #F7E9D6 — 6.4:1 */
   --league-bronze: oklch(0.45 0.09 52);
   --league-bronze-fg: oklch(0.94 0.03 75);
+  --league-bronze-edge: oklch(0.7 0.1 55);
   /* #54595E, text #F0F2F4 — 6.3:1 */
   --league-silver: oklch(0.46 0.01 250);
   --league-silver-fg: oklch(0.96 0.004 250);
+  --league-silver-edge: oklch(0.74 0.01 250);
   /* #CD9C34, text #311900 — 6.6:1 */
   --league-gold: oklch(0.72 0.13 82);
   --league-gold-fg: oklch(0.24 0.055 65);
+  --league-gold-edge: oklch(0.76 0.13 82);
   /* #A4BCC7, text #0F1F29 — 8.5:1 */
   --league-platinum: oklch(0.78 0.03 228);
   --league-platinum-fg: oklch(0.23 0.03 238);
+  --league-platinum-edge: oklch(0.8 0.03 228);
   /* #13A5B2, text #00131B — 6.4:1 */
   --league-diamond: oklch(0.66 0.11 205);
   --league-diamond-fg: oklch(0.17 0.04 220);
+  --league-diamond-edge: oklch(0.72 0.11 205);
   /* #502180, text #F7CB65 — 7.3:1 */
   --league-legend: oklch(0.37 0.15 302);
   --league-legend-fg: oklch(0.86 0.13 86);
   --league-legend-gold: oklch(0.84 0.13 86);
+  --league-legend-edge: var(--league-legend-gold);
 
   --rarity-common: oklch(0.75 0.012 248);
   --rarity-rare: oklch(0.72 0.11 252);
