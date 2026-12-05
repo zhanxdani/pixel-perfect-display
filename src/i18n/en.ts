@@ -3972,6 +3972,40 @@ export const en: Dict = {
       ios: "On iPhone, notifications arrive when Tourricon is on the Home Screen: “Share” → “Add to Home Screen”.",
     },
   },
+  /** Leagues and achievement badges (docs/xp-components.md). */
+  xp: {
+    /** League names (spec section 6); a name the admin set in the catalog wins. */
+    leagues: {
+      bronze: "Bronze",
+      silver: "Silver",
+      gold: "Gold",
+      platinum: "Platinum",
+      diamond: "Diamond",
+      legend: "Legend of Tian Shan",
+    },
+    /** «до Платины 1 080 XP»: the words before the next league (ru genitive, ky dative + чейин). */
+    toLeague: {
+      bronze: "to Bronze",
+      silver: "to Silver",
+      gold: "to Gold",
+      platinum: "to Platinum",
+      diamond: "to Diamond",
+      legend: "to Legend of Tian Shan",
+    },
+    toNext: "{xp} XP {to}",
+    topLeague: "Top league",
+    league: "{league} league",
+    progress: "Progress to the next league",
+    rarity: {
+      common: "Common",
+      rare: "Rare",
+      epic: "Epic",
+      legendary: "Legendary",
+    },
+    /** A locked achievement: its condition in title, this as its name for screen readers. */
+    locked: "Not earned yet: {title}",
+    unlocked: "{title} · {rarity}",
+  },
 };
 
 export default en;
