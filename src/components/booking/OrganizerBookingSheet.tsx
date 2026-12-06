@@ -38,6 +38,7 @@ import {
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
 import { useFlag } from "@/lib/siteFlags";
+import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 
 const t = ru.booking;
 const o = ru.cabinet.organizer.bookings;
@@ -164,6 +165,9 @@ function Details({
             }
           />
         </dl>
+
+        {/* The league discount, fixed in the booking (docs/xp.md, «Награды»). */}
+        {b.league_discount ? <LeagueDiscountNote snapshot={b.league_discount} /> : null}
 
         {group ? (
           <section

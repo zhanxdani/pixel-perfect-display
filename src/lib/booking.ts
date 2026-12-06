@@ -7,6 +7,7 @@ import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
+import { parseLeagueDiscount, type LeagueDiscountSnapshot } from "@/lib/leagueRewards";
 import { untypedSupabase } from "@/lib/tours";
 import { fetchTourWorld, isWorldCategory, toTourWorld, type TourWorld } from "@/lib/world";
 import type { Lang, TourPage } from "@/types/i18n";
@@ -95,6 +96,8 @@ export type OrganizerBooking = MyBooking & {
   contact_email: string | null;
   /** The tourist's site language when they booked: the organizer can answer in it. */
   language: Lang;
+  /** The league discount fixed when the booking was made (docs/xp.md, «Награды»). */
+  league_discount: LeagueDiscountSnapshot | null;
 };
 
 export type OrganizerContacts =
@@ -425,7 +428,7 @@ export function useOrganizerBookings() {
       const { data, error } = await supabase
         .from("bookings")
         .select(
-          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, language, tourist_id, ${OWN_TOUR_SELECT}`,
+          `id, status, desired_date, participants_count, comment, cancel_reason, created_at, status_changed_at, contact_name, contact_phone, contact_email, language, tourist_id, league_discount, ${OWN_TOUR_SELECT}`,
         )
         .eq("tours.organizer_id", orgId!)
         .order("created_at", { ascending: false });
@@ -444,6 +447,7 @@ export function useOrganizerBookings() {
         contact_phone: b.contact_phone,
         contact_email: b.contact_email,
         language: (b.language === "en" || b.language === "ky" ? b.language : "ru") as Lang,
+        league_discount: parseLeagueDiscount(b.league_discount),
         tour: mapTour(b.tours),
       }));
       // Stable sort keeps newest-first inside each group.

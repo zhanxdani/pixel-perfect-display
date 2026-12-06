@@ -1583,6 +1583,57 @@ export const ru = {
    * «Шаблоны ответов»). The page and the button speak Russian like the rest of
    * the cabinet; the starter set is in the cabinet's language (en.ts, ky.ts).
    */
+  /**
+   * The organizers' discounts by league (docs/xp.md, «Награды»; spec 10.2):
+   * the organizer's cabinet, the booking and the admin's eSIM panel. Russian,
+   * like the rest of the cabinet and the admin panel.
+   */
+  leagueDiscounts: {
+    nav: "Скидки по лигам",
+    seoTitle: "Скидки по лигам",
+    title: "Скидки по лигам",
+    intro:
+      "Путешественники собирают опыт за туры и переходят в лиги. Дайте скидку опытным: на странице тура появится «−7% для Золота и выше», а путешественник нужной лиги увидит свою цену.",
+    rules: [
+      "Скидка фиксируется в заявке при её создании: лига, процент и цена. Вы увидите её в заявке, письме и Telegram.",
+      "Изменение скидки действует только на новые заявки.",
+      "В поездке вместе скидка считается каждому участнику по его лиге.",
+      "Tourricon не принимает оплату за туры: скидку даёте вы, когда турист платит вам.",
+    ],
+    allTours: "Все мои туры",
+    allToursHint: "Действует на туры, у которых нет своей скидки",
+    tour: "Тур",
+    tourOwn: "Своя скидка тура важнее скидки на все туры",
+    minLeague: "Минимальная лига",
+    percent: "Скидка, %",
+    percentHint: "От 1 до {max}%",
+    save: "Сохранить",
+    add: "Скидка на один тур",
+    addTitle: "Скидка на тур",
+    chooseTour: "Выберите тур",
+    noTours: "Сначала опубликуйте тур",
+    delete: "Удалить",
+    deleteTitle: "Удалить скидку?",
+    deleteText: "Новые заявки придут без неё. В уже созданных заявках скидка останется.",
+    cancel: "Отмена",
+    saved: "Скидка сохранена",
+    deleted: "Скидка удалена",
+    empty: "Скидок пока нет",
+    example: "{price} сом → {discounted} сом для лиги «{league}» и выше",
+    summary: "−{percent}% для лиги «{league}» и выше",
+    off: "Скидки по лигам скоро появятся.",
+    /** In the booking, the email and Telegram: «Скидка лиги Золото −7%: 9 300 сом вместо 10 000». */
+    line: "Скидка лиги {league} −{percent}%: {price} сом вместо {old}",
+    total: "Итого со скидками лиг: {price} сом вместо {old}",
+    bookingTitle: "Скидка лиги",
+    bookingNote: "Зафиксирована при создании заявки",
+    /** The admin's eSIM panel. */
+    esimSwitch: "Скидка лиги на eSIM",
+    esimSwitchHint:
+      "Покупатель получает скидку своей лиги при создании заказа: {list}. С другими акциями не суммируется — берётся большая; ниже цены TransitPay не опускается.",
+    esimOn: "Скидка лиги на eSIM включена",
+    esimOff: "Скидка лиги на eSIM выключена",
+  },
   replyTemplates: {
     /** Shown until the organizer changes the list; saved with the first change. */
     starter: [
@@ -7269,6 +7320,34 @@ export const ru = {
     unlocked: "{title} · {rarity}",
     /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
     experienced: "Опытный турист",
+    /** The rewards of the leagues (docs/xp.md, «Награды»; spec 10). */
+    rewards: {
+      /** «−7% для Золота и выше» on the tour page. */
+      fromLeague: {
+        bronze: "для всех",
+        silver: "для Серебра и выше",
+        gold: "для Золота и выше",
+        platinum: "для Платины и выше",
+        diamond: "для Алмаза и выше",
+        legend: "для Легенды Тянь-Шаня",
+      },
+      tourBadge: "Скидка лиги −{percent}% {from}",
+      tourYourPrice: "Ваша цена: {price} сом вместо {old}",
+      tourNotYet: "Ваша лига — «{league}»: скидка откроется позже",
+      tourGuest: "Войдите, чтобы увидеть свою цену",
+      tourHow: "Как собрать опыт",
+      /** The eSIM checkout and the admin panel: «−5% · Золото». */
+      esimDiscount: "−{percent}% · {league}",
+      esimWithout: "Без скидки лиги: {price}",
+      myTitle: "Мои награды",
+      myEsim: "Скидка на eSIM: −{percent}%",
+      myEsimNone: "Скидка на eSIM откроется с лиги «Серебро»",
+      myEsimOff: "Скидка лиги на eSIM сейчас выключена",
+      myBuyEsim: "Купить eSIM",
+      myTours: "Туры со скидкой для вашей лиги",
+      myToursNone: "Пока нет туров со скидкой для вашей лиги",
+      myTourPrice: "{price} сом вместо {old}",
+    },
   },
 } as const;
 

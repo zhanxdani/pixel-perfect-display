@@ -10,6 +10,7 @@ import {
   Map,
   MessageCircle,
   Pencil,
+  Percent,
   Plus,
   Send,
   ThumbsUp,
@@ -83,6 +84,7 @@ function ToursPage() {
   // «На модерацию» without the bot: the Telegram window, which sends the tour once it is connected.
   const telegram = useMyTelegramStatus();
   const [telegramFor, setTelegramFor] = useState<OrganizerTour | null>(null);
+  const discountsOn = useFlag("league_discounts");
 
   const toggle = (tour: OrganizerTour) => {
     setActionError(null);
@@ -129,12 +131,25 @@ function ToursPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="h2-display text-foreground">{t.title}</h1>
-        {tours.data && tours.data.length > 0 ? (
-          <Link to="/organizer/tours/new" className={createButtonClass}>
-            <Plus className="h-5 w-5" />
-            {t.create}
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* «Скидки по лигам» (docs/xp.md, «Награды»): the way in on phones too. */}
+          {discountsOn ? (
+            <Link
+              to="/organizer/discounts"
+              data-testid="league-discounts-link"
+              className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+            >
+              <Percent className="h-4 w-4 text-primary" aria-hidden />
+              {ru.leagueDiscounts.nav}
+            </Link>
+          ) : null}
+          {tours.data && tours.data.length > 0 ? (
+            <Link to="/organizer/tours/new" className={createButtonClass}>
+              <Plus className="h-5 w-5" />
+              {t.create}
+            </Link>
+          ) : null}
+        </div>
       </div>
       <TelegramNudge returnTo="/organizer/tours" />
       <TelegramConnectDialog

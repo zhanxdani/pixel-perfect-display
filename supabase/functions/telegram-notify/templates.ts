@@ -24,6 +24,7 @@ import {
 } from "../_shared/telegram-api.ts";
 import { groupFact, type BookingGroup } from "./social.ts";
 import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
+import { leagueDiscountLines, type LeagueDiscountData } from "../_shared/league-discount.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -71,6 +72,8 @@ export type TelegramJob = {
     note?: string | null;
     /** A booking of a group trip (docs/social.md): first names, no contacts. */
     group?: BookingGroup;
+    /** booking_new, booking_reminder: the booking's league discount (docs/xp.md, «Награды»). */
+    league_discount?: LeagueDiscountData;
     /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
     step?: number;
     hours?: number;
@@ -535,6 +538,8 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       // «Группа друзей»: one request for everyone, the members' first names.
       const group = groupFact(d.group, lang);
       if (group) facts.push(group);
+      // The league discount: a line per person with it, a total for a group.
+      for (const line of leagueDiscountLines(d.league_discount, lang)) facts.push(`🏷 ${e(line)}`);
       button = appButton(t.open, urls.organizerBookings(job.site_url));
       if (job.booking_id) {
         keyboardRows = [

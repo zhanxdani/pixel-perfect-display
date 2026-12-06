@@ -13,6 +13,7 @@ import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { BookingChatSheet } from "@/components/booking/BookingChat";
 import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
 import { StatusFilter } from "@/components/booking/StatusFilter";
+import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import {
@@ -261,6 +262,7 @@ function BookingRow({
           </span>
           <span>{t.received.replace("{date}", shortDate.format(new Date(b.created_at)))}</span>
         </div>
+        {b.league_discount ? <LeagueDiscountNote snapshot={b.league_discount} compact /> : null}
       </div>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
     </button>

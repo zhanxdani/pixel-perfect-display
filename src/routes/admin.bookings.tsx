@@ -40,6 +40,8 @@ import {
   type UnansweredHours,
 } from "@/lib/admin";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
+import { useStaffBookingLeagueDiscounts } from "@/lib/leagueRewards";
+import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -85,6 +87,10 @@ function BookingsPage() {
   const navigate = Route.useNavigate();
   const page = search.page ?? 1;
   const bookings = useAdminBookings(search);
+  // The league discounts fixed in the bookings (docs/xp.md, «Награды»).
+  const discounts = useStaffBookingLeagueDiscounts(
+    (bookings.data?.rows ?? []).map((b) => b.id),
+  ).data;
   const tours = useAdminTourOptions();
   const [editing, setEditing] = useState<AdminBooking | null>(null);
 
@@ -232,6 +238,11 @@ function BookingsPage() {
                         )}
                       >
                         {t.people.replace("{count}", String(b.participants_count))}
+                        {discounts?.[b.id] ? (
+                          <span className="mt-1 block whitespace-normal text-left">
+                            <LeagueDiscountNote snapshot={discounts[b.id]!} compact />
+                          </span>
+                        ) : null}
                       </td>
                       <td className={table.td}>
                         <BookingStatusBadge

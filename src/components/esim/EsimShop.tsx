@@ -27,6 +27,8 @@ import {
   type EsimPackage,
 } from "@/lib/esim";
 import { CONTINENTS, continentOf, type Continent } from "@/lib/esimContinents";
+import { useMyEsimLeagueDiscount } from "@/lib/leagueRewards";
+import { put } from "@/components/xp/text";
 import { cn } from "@/lib/utils";
 
 const primaryButton =
@@ -324,6 +326,9 @@ function BuyDialog({ pkg, onClose }: { pkg: EsimPackage | null; onClose: () => v
   const href = useRouterState({ select: (s) => s.location.href });
   const navigate = useNavigate();
   const create = useCreateEsimOrder();
+  // The league's discount (docs/xp.md, «Награды»): the order gets it by itself.
+  const league = useMyEsimLeagueDiscount(user && pkg ? pkg.id : null).data;
+  const leaguePrice = league?.price_usd ?? null;
 
   const order = () => {
     if (!pkg) return;
@@ -372,8 +377,27 @@ function BuyDialog({ pkg, onClose }: { pkg: EsimPackage | null; onClose: () => v
             </DialogHeader>
             <div className="flex items-baseline justify-between border-y border-border py-4">
               <span className="text-[15px] text-muted-foreground">{t.total}</span>
-              <span className="text-[24px] font-bold text-foreground">
-                {formatUsd(pkg.price_usd)}
+              <span className="text-right">
+                <span className="block text-[24px] font-bold text-foreground">
+                  {formatUsd(league && leaguePrice !== null ? leaguePrice : pkg.price_usd)}
+                </span>
+                {league && leaguePrice !== null ? (
+                  <span
+                    data-testid="esim-league-discount"
+                    className="mt-1 flex flex-wrap items-center justify-end gap-2 text-[14px]"
+                  >
+                    <span className="font-semibold text-primary">
+                      {put(
+                        put(dict.xp.rewards.esimDiscount, "percent", String(league.percent)),
+                        "league",
+                        dict.xp.leagues[league.league],
+                      )}
+                    </span>
+                    <span className="text-muted-foreground line-through">
+                      {formatUsd(league.price_list_usd ?? pkg.price_usd)}
+                    </span>
+                  </span>
+                ) : null}
               </span>
             </div>
             <p className="text-[14px] text-muted-foreground">{t.confirmNote}</p>

@@ -121,6 +121,8 @@ select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check((public.my_esim_league_discount() ->> 'league') = 'gold'
     and (public.my_esim_league_discount() ->> 'percent')::int = 5,
   '1) the checkout sees «−5% · Gold» before the order');
+select pg_temp.check(public.my_esim_league_discount(pg_temp.pkg()) @> '{"price_usd": 9.50, "price_list_usd": 10.00}',
+  '1) …and the package''s price as the order will have it');
 insert into ids select 'e_gold', public.esim_create_order(pg_temp.pkg());
 select pg_temp.owner();
 select pg_temp.check((select price_usd = 9.50 and league_code = 'gold' and league_percent = 5 and price_list_usd = 10.00
@@ -303,6 +305,18 @@ select pg_temp.check((select not (data ? 'league_discount') from public.booking_
 select pg_temp.act_as(pg_temp.u(4));
 select pg_temp.check((select (league_discount ->> 'total_discounted_kgs')::int from public.bookings
     where id = (select id from ids where name = 'b_gold')) = 9300, '4) the organizer sees the snapshot in the booking');
+
+-- The staff see it too (complaints about a refused discount); a traveller cannot ask.
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.check(public.staff_booking_league_discounts(array[(select id from ids where name = 'b_gold'),
+      (select id from ids where name = 'b_silver')])
+    -> ((select id from ids where name = 'b_gold')::text) ->> 'total_discounted_kgs' = '9300'
+  and not (public.staff_booking_league_discounts(array[(select id from ids where name = 'b_silver')])
+    ? ((select id from ids where name = 'b_silver')::text)),
+  '4) the admin sees the snapshot of the booking');
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(pg_temp.error_of(format('select public.staff_booking_league_discounts(array[%L]::uuid[])',
+    (select id from ids where name = 'b_gold'))) = 'moderator_only', '4) a traveller does not');
 
 -- Several people in one booking (not a group trip): only the one with the account has a league.
 select pg_temp.act_as(pg_temp.u(8));

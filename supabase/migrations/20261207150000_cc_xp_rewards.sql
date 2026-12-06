@@ -20,7 +20,8 @@
 --    важнее скидки «для всех туров» целиком. Таблица закрыта: функции
 --    organizer_save_league_discount, organizer_delete_league_discount,
 --    organizer_my_league_discounts; страница тура — get_tour_league_discount
---    (и гостю); «Мои награды» — my_league_rewards.
+--    (и гостю); «Мои награды» — my_league_rewards; снимки заявок для
+--    персонала — staff_booking_league_discounts.
 -- 3) bookings.league_discount — снимок при создании заявки (триггер before
 --    insert на bookings: функции заявок защищены). Цена — tours.price_kgs за
 --    человека. Строка — на каждого участника с аккаунтом по его лиге: в
@@ -72,6 +73,18 @@ as $$
   where x.user_id = _uid
 $$;
 
+-- The price with the league's percent: rounded to a cent, never below our
+-- cost at TransitPay (up to a cent).
+create or replace function public._esim_league_price(_list numeric, _cost numeric, _percent integer)
+returns numeric
+language sql
+immutable
+set search_path = public
+as $$
+  select greatest(round(_list * (100 - least(greatest(_percent, 0), 100)) / 100, 2),
+    (ceil(_cost * 100) / 100)::numeric(12,2), 0.01)::numeric(12,2)
+$$;
+
 create or replace function public.esim_orders_league_discount()
 returns trigger
 language plpgsql
@@ -95,8 +108,7 @@ begin
   end if;
   -- The price of the shop without any promotion.
   _list := coalesce(public.esim_customer_price(new.cost_usd), new.price_usd);
-  _price := greatest(round(_list * (100 - least(_lg.percent, 100)) / 100, 2),
-    (ceil(new.cost_usd * 100) / 100)::numeric(12,2), 0.01);
+  _price := public._esim_league_price(_list, new.cost_usd, _lg.percent);
   -- Another promotion already gave more: they do not add up.
   if _price < new.price_usd then
     new.price_list_usd := greatest(_list, new.price_usd);
@@ -111,8 +123,10 @@ drop trigger if exists esim_orders_league_discount on public.esim_orders;
 create trigger esim_orders_league_discount before insert on public.esim_orders
   for each row execute function public.esim_orders_league_discount();
 
--- The checkout: «−5% · Gold» before the order; null — no discount.
-create or replace function public.my_esim_league_discount()
+-- The checkout: «−5% · Gold» before the order; null — no discount. With a
+-- package: its price as the order will have it ({price_usd, price_list_usd};
+-- null — the discount would not lower it).
+create or replace function public.my_esim_league_discount(p_package_id uuid default null)
 returns jsonb
 language plpgsql
 stable
@@ -122,6 +136,9 @@ as $$
 declare
   _uid uuid := auth.uid();
   _lg record;
+  _p public.esim_packages;
+  _list numeric(12,2);
+  _price numeric(12,2);
 begin
   if _uid is null then
     return null;
@@ -130,7 +147,18 @@ begin
   if coalesce(_lg.percent, 0) <= 0 then
     return null;
   end if;
-  return jsonb_build_object('league', _lg.league, 'percent', _lg.percent);
+  if p_package_id is not null then
+    select * into _p from public.esim_packages p where p.id = p_package_id;
+    if found then
+      _list := public.esim_customer_price(_p.cost_usd);
+      _price := public._esim_league_price(_list, _p.cost_usd, _lg.percent);
+      if _price >= _list then
+        return null;
+      end if;
+    end if;
+  end if;
+  return jsonb_build_object('league', _lg.league, 'percent', _lg.percent,
+    'price_usd', _price, 'price_list_usd', _list);
 end
 $$;
 
@@ -657,6 +685,26 @@ begin
 end
 $$;
 
+-- The snapshots of bookings for the staff (/admin/bookings): complaints about
+-- a discount refused after the confirmation are judged by it (spec 10.2).
+-- {booking id: snapshot}, only the bookings that have one.
+create or replace function public.staff_booking_league_discounts(p_ids uuid[])
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.xp_is_staff() then
+    raise exception 'moderator_only: Только для модераторов' using errcode = '42501', hint = 'moderator_only';
+  end if;
+  return coalesce((select jsonb_object_agg(b.id::text, b.league_discount)
+    from public.bookings b
+    where b.id = any (coalesce(p_ids, '{}')) and b.league_discount is not null), '{}'::jsonb);
+end
+$$;
+
 -- ---------- права ----------
 do $$
 declare
@@ -665,6 +713,7 @@ begin
   -- Внутренние.
   foreach _f in array array[
     'public._esim_league_percent(uuid)',
+    'public._esim_league_price(numeric, numeric, integer)',
     'public.esim_orders_league_discount()',
     'public._league_discounts_on(uuid)',
     'public._league_discount_rule(uuid)',
@@ -685,14 +734,15 @@ begin
 
   -- Сайт, только вошедший.
   foreach _f in array array[
-    'public.my_esim_league_discount()',
+    'public.my_esim_league_discount(uuid)',
     'public.admin_esim_league_discount()',
     'public.admin_esim_set_league_discount(boolean)',
     'public.admin_esim_order_discounts(uuid[])',
     'public.organizer_save_league_discount(uuid, text, integer)',
     'public.organizer_delete_league_discount(uuid)',
     'public.organizer_my_league_discounts()',
-    'public.my_league_rewards()'
+    'public.my_league_rewards()',
+    'public.staff_booking_league_discounts(uuid[])'
   ] loop
     execute format('revoke all on function %s from public, anon', _f);
     execute format('grant execute on function %s to authenticated', _f);

@@ -7322,6 +7322,10 @@ export type Database = {
         Args: { _uid: string }
         Returns: Record<string, unknown>
       }
+      _esim_league_price: {
+        Args: { _cost: number; _list: number; _percent: number }
+        Returns: number
+      }
       _event_json: {
         Args: {
           _e: Omit<
@@ -9188,7 +9192,7 @@ export type Database = {
       my_chat_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
       my_esim_league_discount: {
-        Args: Record<PropertyKey, never>
+        Args: { p_package_id?: string }
         Returns: Json
       }
       my_esim_orders: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9845,6 +9849,10 @@ export type Database = {
       slugify: { Args: { _value: string }; Returns: string }
       social_badge_counts: { Args: Record<PropertyKey, never>; Returns: Json }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      staff_booking_league_discounts: {
+        Args: { p_ids: string[] }
+        Returns: Json
+      }
       staff_chat_filter_terms: {
         Args: Record<PropertyKey, never>
         Returns: Json

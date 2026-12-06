@@ -4046,6 +4046,34 @@ export const ky: Dict = {
     unlocked: "{title} · {rarity}",
     /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
     experienced: "Тажрыйбалуу турист",
+    /** The rewards of the leagues (docs/xp.md, «Награды»; spec 10). */
+    rewards: {
+      /** «−7% для Золота и выше» on the tour page. */
+      fromLeague: {
+        bronze: "баарына",
+        silver: "Күмүш жана андан жогору үчүн",
+        gold: "Алтын жана андан жогору үчүн",
+        platinum: "Платина жана андан жогору үчүн",
+        diamond: "Алмаз жана андан жогору үчүн",
+        legend: "Теңир-Тоо легендасы үчүн",
+      },
+      tourBadge: "Лига арзандатуусу −{percent}% {from}",
+      tourYourPrice: "Сиздин баа: {old} ордуна {price} сом",
+      tourNotYet: "Сиздин лига — «{league}»: арзандатуу кийинчерээк ачылат",
+      tourGuest: "Өз бааңызды көрүү үчүн кириңиз",
+      tourHow: "Тажрыйба кантип топтолот",
+      /** The eSIM checkout and the admin panel: «−5% · Золото». */
+      esimDiscount: "−{percent}% · {league}",
+      esimWithout: "Лига арзандатуусуз: {price}",
+      myTitle: "Менин сыйлыктарым",
+      myEsim: "eSIM арзандатуусу: −{percent}%",
+      myEsimNone: "eSIM арзандатуусу «Күмүш» лигасынан ачылат",
+      myEsimOff: "eSIM үчүн лига арзандатуусу азыр өчүк",
+      myBuyEsim: "eSIM сатып алуу",
+      myTours: "Сиздин лига үчүн арзандатуусу бар турлар",
+      myToursNone: "Сиздин лига үчүн арзандатуусу бар турлар азырынча жок",
+      myTourPrice: "{old} ордуна {price} сом",
+    },
   },
 };
 
