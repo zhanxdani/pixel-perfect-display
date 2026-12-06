@@ -1,0 +1,637 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AdminPageHeader, dialogButton, Tabs, Tag } from "@/components/admin/AdminUi";
+import { XpTabs } from "@/components/admin/xp/XpStaff";
+import { FormAlert } from "@/components/auth/AuthForm";
+import { ErrorBlock } from "@/components/LoadingBlock";
+import { TableSkeleton } from "@/components/Skeletons";
+import { LeagueBadge } from "@/components/xp/LeagueBadge";
+import ru from "@/i18n/ru";
+import { noindex } from "@/lib/seo";
+import { cn } from "@/lib/utils";
+import type { LangText } from "@/lib/xp";
+import {
+  useSaveXpAchievements,
+  useSaveXpBattleRegions,
+  useSaveXpLeagues,
+  useSaveXpRules,
+  useXpSettings,
+  xpErrorMessage,
+  type XpAchievementSetting,
+  type XpBattleRegionSetting,
+  type XpLeagueSetting,
+  type XpRuleSetting,
+  type XpSettings,
+} from "@/lib/xpAdmin";
+
+/*
+ * «Настройки опыта» (docs/xp.md, «Персонал»; spec 11.3): experience for each
+ * source, the moderators' limits and the claims' limits, the leagues (names,
+ * thresholds, perks), the achievements (on/off, bonus, texts — not the
+ * condition), the battle regions' link to the catalogue's regions. Admin
+ * only. A save changes no past award; a change of the league thresholds
+ * recounts everyone's league quietly.
+ */
+
+type Tab = "rules" | "limits" | "leagues" | "achievements" | "regions";
+
+const t = ru.admin.xp;
+const st = t.settings;
+const LANGS = ["ru", "en", "ky"] as const;
+
+export const Route = createFileRoute("/admin/xp/settings")({
+  head: () => ({ meta: [{ title: `${st.title} — Tourricon` }, noindex()] }),
+  component: SettingsPage,
+});
+
+const input =
+  "h-9 rounded-[8px] border border-input bg-card px-2 text-[14px] tabular-nums text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+
+function SettingsPage() {
+  const q = useXpSettings();
+  const [tab, setTab] = useState<Tab>("rules");
+  return (
+    <div>
+      <XpTabs active="settings" />
+      <AdminPageHeader title={st.title} />
+      <p className="-mt-3 mb-4 max-w-[760px] text-[14px] text-muted-foreground">{st.hint}</p>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={(Object.keys(st.tabs) as Tab[]).map((value) => ({ value, label: st.tabs[value] }))}
+      />
+      {q.isPending ? (
+        <TableSkeleton />
+      ) : q.isError ? (
+        <ErrorBlock onRetry={() => void q.refetch()} />
+      ) : tab === "rules" ? (
+        <RulesTab settings={q.data} kinds={["earn", "claim"]} />
+      ) : tab === "limits" ? (
+        <RulesTab settings={q.data} kinds={["limit"]} />
+      ) : tab === "leagues" ? (
+        <LeaguesTab settings={q.data} />
+      ) : tab === "achievements" ? (
+        <AchievementsTab settings={q.data} />
+      ) : (
+        <RegionsTab settings={q.data} />
+      )}
+    </div>
+  );
+}
+
+/** A draft of a list: starts from the saved one, starts again after each save. */
+function useDraft<T>(saved: T[]) {
+  const [draft, setDraft] = useState<T[]>(saved);
+  useEffect(() => setDraft(saved), [saved]);
+  const patch = (i: number, p: Partial<T>) =>
+    setDraft((d) => d.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  return { draft, patch };
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function SaveBar({
+  pending,
+  dirty,
+  error,
+  saved,
+  onSave,
+  children,
+}: {
+  pending: boolean;
+  dirty: boolean;
+  error: string | null;
+  saved: boolean;
+  onSave: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="sticky bottom-0 z-10 mt-4 flex flex-col gap-2 border-t border-border bg-background/95 py-3 backdrop-blur">
+      {error ? <FormAlert>{error}</FormAlert> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={pending || !dirty}
+          className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
+        >
+          {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {st.save}
+        </button>
+        {saved && !dirty ? (
+          <span className="inline-flex items-center gap-1 text-[14px] text-success" role="status">
+            <Check className="h-4 w-4" />
+            {st.saved}
+          </span>
+        ) : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The state of a save: the error in words and «Сохранено» until the next change. */
+function useSave() {
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  return {
+    error,
+    saved,
+    start: () => {
+      setError(null);
+      setSaved(false);
+    },
+    done: () => setSaved(true),
+    fail: (e: unknown) => setError(xpErrorMessage(e)),
+  };
+}
+
+const numberOr = (v: string, fallback: number) => {
+  const n = Number(v);
+  return v.trim() !== "" && Number.isFinite(n) ? Math.trunc(n) : fallback;
+};
+
+/* ---------------- Rules and limits ---------------- */
+
+function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSetting["kind"][] }) {
+  const kindsKey = kinds.join(",");
+  // One array per answer of the database: the draft starts again only after a save.
+  const saved = useMemo(
+    () => settings.rules.filter((r) => kindsKey.split(",").includes(r.kind)),
+    [settings.rules, kindsKey],
+  );
+  const { draft, patch } = useDraft(saved);
+  const save = useSaveXpRules();
+  const state = useSave();
+  const changed = draft.filter((r, i) => !same(r, saved[i]));
+
+  const onSave = () => {
+    state.start();
+    save.mutate(
+      changed.map((r) => {
+        const before = saved.find((s) => s.code === r.code);
+        const params = Object.fromEntries(
+          Object.entries(r.params).filter(([k, v]) => !same(v, before?.params[k])),
+        );
+        return {
+          code: r.code,
+          ...(r.amount !== before?.amount ? { amount: r.amount } : {}),
+          ...(r.enabled !== before?.enabled ? { enabled: r.enabled } : {}),
+          ...(Object.keys(params).length ? { params } : {}),
+        };
+      }),
+      { onSuccess: state.done, onError: state.fail },
+    );
+  };
+
+  const groups = kinds.includes("limit")
+    ? [{ kind: "limit" as const, title: null }]
+    : (["earn", "claim"] as const).map((kind) => ({ kind, title: st.groups[kind] }));
+
+  return (
+    <div className="flex flex-col gap-5" data-testid={`xp-settings-${kinds.join("-")}`}>
+      {groups.map((g) => (
+        <section
+          key={g.kind}
+          className="rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]"
+        >
+          {g.title ? (
+            <h2 className="border-b border-border px-4 py-3 text-[15px] font-bold text-foreground">
+              {g.title}
+            </h2>
+          ) : null}
+          <ul className="divide-y divide-border">
+            {draft.map((r, i) =>
+              r.kind !== g.kind ? null : (
+                <li
+                  key={r.code}
+                  data-rule={r.code}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                >
+                  <div className="min-w-[220px] flex-1">
+                    <p className="text-[14px] font-semibold text-foreground">
+                      {st.rules[r.code] ?? r.code}
+                    </p>
+                    <p className="text-[12px] text-muted-foreground">{r.code}</p>
+                  </div>
+                  {r.kind !== "limit" ? (
+                    <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={r.enabled}
+                        onChange={(e) => patch(i, { enabled: e.target.checked })}
+                        className="h-4 w-4 accent-[var(--primary)]"
+                      />
+                      {st.enabled}
+                    </label>
+                  ) : null}
+                  <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                    {r.kind === "limit" ? st.value : st.amount}
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      aria-label={`${st.rules[r.code] ?? r.code}: ${r.kind === "limit" ? st.value : st.amount}`}
+                      value={r.amount}
+                      onChange={(e) => patch(i, { amount: numberOr(e.target.value, r.amount) })}
+                      className={cn(input, "w-24")}
+                    />
+                  </label>
+                  {Object.entries(r.params).map(([k, v]) => (
+                    <label
+                      key={k}
+                      className="inline-flex items-center gap-2 text-[13px] text-muted-foreground"
+                    >
+                      {st.params[k] ?? k}
+                      {Array.isArray(v) ? (
+                        v.map((x, j) => (
+                          <input
+                            key={j}
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={x}
+                            onChange={(e) =>
+                              patch(i, {
+                                params: {
+                                  ...r.params,
+                                  [k]: v.map((y, m) => (m === j ? numberOr(e.target.value, y) : y)),
+                                },
+                              })
+                            }
+                            className={cn(input, "w-16")}
+                          />
+                        ))
+                      ) : (
+                        <input
+                          type="number"
+                          min={0}
+                          step={1}
+                          value={v}
+                          onChange={(e) =>
+                            patch(i, { params: { ...r.params, [k]: numberOr(e.target.value, v) } })
+                          }
+                          className={cn(input, "w-20")}
+                        />
+                      )}
+                    </label>
+                  ))}
+                </li>
+              ),
+            )}
+          </ul>
+        </section>
+      ))}
+      <SaveBar
+        pending={save.isPending}
+        dirty={changed.length > 0}
+        error={state.error}
+        saved={state.saved}
+        onSave={onSave}
+      />
+    </div>
+  );
+}
+
+/* ---------------- Leagues ---------------- */
+
+function LangInputs({
+  value,
+  onChange,
+  label,
+  multiline,
+}: {
+  value: LangText;
+  onChange: (v: LangText) => void;
+  label: string;
+  multiline?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      {LANGS.map((lang) => (
+        <label key={lang} className="flex items-start gap-2 text-[13px]">
+          <span className="mt-2 w-7 shrink-0 font-semibold text-muted-foreground">
+            {st.langs[lang]}
+          </span>
+          {multiline ? (
+            <textarea
+              rows={2}
+              aria-label={`${label} ${st.langs[lang]}`}
+              value={value[lang]}
+              onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
+              className={cn(input, "h-auto w-full resize-y py-1.5")}
+            />
+          ) : (
+            <input
+              aria-label={`${label} ${st.langs[lang]}`}
+              value={value[lang]}
+              onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
+              className={cn(input, "w-full")}
+            />
+          )}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function LeaguesTab({ settings }: { settings: XpSettings }) {
+  const saved = settings.leagues;
+  const { draft, patch } = useDraft<XpLeagueSetting>(saved);
+  const save = useSaveXpLeagues();
+  const state = useSave();
+  const changed = draft.filter((l, i) => !same(l, saved[i]));
+  const l = st.league;
+
+  const onSave = () => {
+    state.start();
+    save.mutate(
+      changed.map((x) => {
+        const before = saved.find((s) => s.code === x.code);
+        return {
+          code: x.code,
+          ...(x.threshold !== before?.threshold ? { threshold: x.threshold } : {}),
+          ...(!same(x.names, before?.names) ? { names: x.names } : {}),
+          ...(!same(x.perks, before?.perks) ? { perks: x.perks } : {}),
+        };
+      }),
+      { onSuccess: state.done, onError: state.fail },
+    );
+  };
+
+  return (
+    <div data-testid="xp-settings-leagues">
+      <p className="mb-3 max-w-[760px] text-[13px] text-muted-foreground">{l.thresholdsHint}</p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {draft.map((x, i) => (
+          <section
+            key={x.code}
+            data-league={x.code}
+            className="flex flex-col gap-3 rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <LeagueBadge league={x.code} name={x.names.ru || x.code} />
+              <span
+                title={l.colorHint}
+                className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground"
+              >
+                <span
+                  className="h-4 w-4 rounded-full border border-border"
+                  style={{ background: `var(${x.color_token})` }}
+                />
+                {x.color_token}
+              </span>
+            </div>
+            <LangInputs label={l.name} value={x.names} onChange={(names) => patch(i, { names })} />
+            <div className="flex flex-wrap gap-4">
+              <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                {l.threshold}
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  aria-label={`${x.names.ru}: ${l.threshold}`}
+                  value={x.threshold}
+                  disabled={x.code === "bronze"}
+                  onChange={(e) => patch(i, { threshold: numberOr(e.target.value, x.threshold) })}
+                  className={cn(input, "w-28")}
+                />
+              </label>
+              <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                {l.esim}
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={x.perks.esim_percent}
+                  onChange={(e) =>
+                    patch(i, {
+                      perks: {
+                        ...x.perks,
+                        esim_percent: numberOr(e.target.value, x.perks.esim_percent),
+                      },
+                    })
+                  }
+                  className={cn(input, "w-20")}
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-4 text-[14px] text-muted-foreground">
+              {(
+                [
+                  ["organizer_discounts", l.organizerDiscounts],
+                  ["experienced_badge", l.experiencedBadge],
+                  ["special_frame", l.specialFrame],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k} className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={x.perks[k]}
+                    onChange={(e) => patch(i, { perks: { ...x.perks, [k]: e.target.checked } })}
+                    className="h-4 w-4"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+      <p className="mt-3 text-[12px] text-muted-foreground">{l.colorHint}</p>
+      <SaveBar
+        pending={save.isPending}
+        dirty={changed.length > 0}
+        error={state.error}
+        saved={state.saved}
+        onSave={onSave}
+      />
+    </div>
+  );
+}
+
+/* ---------------- Achievements ---------------- */
+
+function AchievementsTab({ settings }: { settings: XpSettings }) {
+  const saved = settings.achievements;
+  const { draft, patch } = useDraft<XpAchievementSetting>(saved);
+  const save = useSaveXpAchievements();
+  const state = useSave();
+  const [open, setOpen] = useState<string | null>(null);
+  const changed = draft.filter((a, i) => !same(a, saved[i]));
+  const a = st.achievement;
+
+  const onSave = () => {
+    state.start();
+    save.mutate(
+      changed.map((x) => {
+        const before = saved.find((s) => s.code === x.code);
+        return {
+          code: x.code,
+          ...(x.enabled !== before?.enabled ? { enabled: x.enabled } : {}),
+          ...(x.bonus !== before?.bonus ? { bonus: x.bonus } : {}),
+          ...(!same(x.names, before?.names) ? { names: x.names } : {}),
+          ...(!same(x.descriptions, before?.descriptions) ? { descriptions: x.descriptions } : {}),
+          ...(!same(x.share_texts, before?.share_texts) ? { share_texts: x.share_texts } : {}),
+        };
+      }),
+      { onSuccess: state.done, onError: state.fail },
+    );
+  };
+
+  return (
+    <div data-testid="xp-settings-achievements">
+      <p className="mb-3 text-[13px] text-muted-foreground">{a.conditionHint}</p>
+      <ul className="divide-y divide-border rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]">
+        {draft.map((x, i) => (
+          <li key={x.code} data-achievement={x.code} className="flex flex-col gap-3 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="min-w-[200px] flex-1">
+                <p
+                  className={cn(
+                    "text-[14px] font-semibold",
+                    x.enabled ? "text-foreground" : "text-muted-foreground line-through",
+                  )}
+                >
+                  {x.names.ru}
+                </p>
+                <p className="text-[12px] text-muted-foreground">
+                  {x.code} · {x.descriptions.ru}
+                </p>
+              </div>
+              <Tag>{a.rarity[x.rarity]}</Tag>
+              <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={x.enabled}
+                  onChange={(e) => patch(i, { enabled: e.target.checked })}
+                  className="h-4 w-4"
+                />
+                {st.enabled}
+              </label>
+              <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+                {a.bonus}
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={x.bonus}
+                  onChange={(e) => patch(i, { bonus: numberOr(e.target.value, x.bonus) })}
+                  className={cn(input, "w-20")}
+                />
+              </label>
+              <button
+                type="button"
+                aria-expanded={open === x.code}
+                onClick={() => setOpen((o) => (o === x.code ? null : x.code))}
+                className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-[13px] font-semibold text-primary hover:bg-secondary"
+              >
+                {a.edit}
+                <ChevronDown
+                  className={cn("h-4 w-4 transition-transform", open === x.code && "rotate-180")}
+                />
+              </button>
+            </div>
+            {open === x.code ? (
+              <div className="grid gap-4 md:grid-cols-3">
+                <div>
+                  <p className="mb-1 text-[13px] font-semibold text-foreground">{a.names}</p>
+                  <LangInputs
+                    label={a.names}
+                    value={x.names}
+                    onChange={(names) => patch(i, { names })}
+                  />
+                </div>
+                <div>
+                  <p className="mb-1 text-[13px] font-semibold text-foreground">{a.descriptions}</p>
+                  <LangInputs
+                    label={a.descriptions}
+                    multiline
+                    value={x.descriptions}
+                    onChange={(descriptions) => patch(i, { descriptions })}
+                  />
+                </div>
+                <div>
+                  <p className="mb-1 text-[13px] font-semibold text-foreground">{a.share}</p>
+                  <LangInputs
+                    label={a.share}
+                    multiline
+                    value={x.share_texts}
+                    onChange={(share_texts) => patch(i, { share_texts })}
+                  />
+                </div>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <SaveBar
+        pending={save.isPending}
+        dirty={changed.length > 0}
+        error={state.error}
+        saved={state.saved}
+        onSave={onSave}
+      />
+    </div>
+  );
+}
+
+/* ---------------- Battle regions ---------------- */
+
+function RegionsTab({ settings }: { settings: XpSettings }) {
+  const saved = settings.battle_regions;
+  const { draft, patch } = useDraft<XpBattleRegionSetting>(saved);
+  const save = useSaveXpBattleRegions();
+  const state = useSave();
+  const changed = draft.filter((b, i) => b.region_id !== saved[i]?.region_id);
+  const r = st.region;
+
+  const onSave = () => {
+    state.start();
+    save.mutate(
+      changed.map((b) => ({ code: b.code, region_id: b.region_id })),
+      { onSuccess: state.done, onError: state.fail },
+    );
+  };
+
+  return (
+    <div data-testid="xp-settings-regions">
+      <p className="mb-3 text-[13px] text-muted-foreground">{r.hint}</p>
+      <ul className="divide-y divide-border rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]">
+        {draft.map((b, i) => (
+          <li key={b.code} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <span className="min-w-[200px] flex-1 text-[14px] font-semibold text-foreground">
+              {b.names.ru}
+            </span>
+            {b.is_city ? (
+              <span className="text-[14px] text-muted-foreground">{r.city}</span>
+            ) : (
+              <select
+                aria-label={`${b.names.ru}: ${r.catalog}`}
+                value={b.region_id ?? ""}
+                onChange={(e) => patch(i, { region_id: e.target.value || null })}
+                className={cn(input, "w-64")}
+              >
+                <option value="">{r.none}</option>
+                {settings.regions.map((reg) => (
+                  <option key={reg.id} value={reg.id}>
+                    {reg.name_ru}
+                  </option>
+                ))}
+              </select>
+            )}
+          </li>
+        ))}
+      </ul>
+      <SaveBar
+        pending={save.isPending}
+        dirty={changed.length > 0}
+        error={state.error}
+        saved={state.saved}
+        onSave={onSave}
+      />
+    </div>
+  );
+}
