@@ -12,6 +12,8 @@ import { routeTo, useLang, useT } from "@/i18n";
 import { useTravellerSection, type FriendItem } from "@/lib/social";
 import { secondaryBtn } from "@/components/social/ProfileActions";
 import { cn } from "@/lib/utils";
+import { useXpLeagues } from "@/lib/xp";
+import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
 
 /** A person's friends, when the list is visible to the viewer (friends_list). */
 export function ProfileFriendsSheet({
@@ -27,6 +29,8 @@ export function ProfileFriendsSheet({
   const t = useT().social.profile;
   const list = useTravellerSection<FriendItem>(username, "friends", lang, true);
   const items = list.data?.pages.flatMap((p) => p?.items ?? []) ?? [];
+  // The league's frame of each friend (docs/xp.md), one request for the list.
+  const leagues = useXpLeagues(items.map((f) => f.id));
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent
@@ -50,7 +54,9 @@ export function ProfileFriendsSheet({
                   onClick={onClose}
                   className="flex min-h-14 items-center gap-3 py-2 hover:text-primary"
                 >
-                  <PersonAvatar person={f} />
+                  <LeagueFrameIf league={leagues[f.id]} size={40}>
+                    <PersonAvatar person={f} />
+                  </LeagueFrameIf>
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-semibold text-foreground">
                       {f.name}

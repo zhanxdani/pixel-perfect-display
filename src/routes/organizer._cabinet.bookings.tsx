@@ -29,6 +29,9 @@ import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
+import type { LeagueCode } from "@/lib/leagues";
+import { useOrganizerBookingLeagues } from "@/lib/xp";
+import { LeagueBadge } from "@/components/xp/LeagueBadge";
 
 const t = ru.cabinet.organizer.bookings;
 
@@ -82,6 +85,8 @@ function OrganizerBookingsPage() {
     return c;
   }, [byTour]);
   const visible = byTour.filter((b) => status === "all" || b.status === status);
+  // The travellers' leagues at their names (docs/xp.md; flag «battle»): one request.
+  const leagues = useOrganizerBookingLeagues(visible.map((b) => b.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -149,6 +154,7 @@ function OrganizerBookingsPage() {
                     booking={b}
                     group={groups?.get(b.id) ?? null}
                     unread={unread[b.id] ?? 0}
+                    league={leagues[b.id] ?? null}
                     xpDisputable={b.status === "completed" && !!xpMarks?.get(b.id)?.can_dispute}
                     onOpen={() => select(b.id)}
                   />
@@ -193,6 +199,7 @@ function BookingRow({
   booking: b,
   group,
   unread,
+  league,
   xpDisputable,
   onOpen,
 }: {
@@ -200,6 +207,8 @@ function BookingRow({
   group: OrganizerGroup | null;
   /** Unread messages of the booking's chat. */
   unread: number;
+  /** The traveller's league (docs/xp.md): its mark at the name. */
+  league: LeagueCode | null;
   /** The traveller marked the tour «Состоялся» and it can still be disputed. */
   xpDisputable: boolean;
   onOpen: () => void;
@@ -220,6 +229,7 @@ function BookingRow({
             <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden />
           ) : null}
           <span className="text-[16px] font-bold text-foreground">{b.contact_name}</span>
+          {league ? <LeagueBadge league={league} size="sm" showName={false} /> : null}
           <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
           {group ? (
             <span

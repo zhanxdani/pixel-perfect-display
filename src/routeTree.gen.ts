@@ -50,6 +50,7 @@ import { Route as AccountNotificationsRouteImport } from './routes/account.notif
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountReviewsRouteImport } from './routes/account.reviews'
 import { Route as AccountSettingsRouteImport } from './routes/account.settings'
+import { Route as AccountXpRouteImport } from './routes/account.xp'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAboutRouteImport } from './routes/admin.about'
 import { Route as AdminBookingsRouteImport } from './routes/admin.bookings'
@@ -151,6 +152,7 @@ import { Route as EnAccountNotificationsRouteImport } from './routes/en.account.
 import { Route as EnAccountProfileRouteImport } from './routes/en.account.profile'
 import { Route as EnAccountReviewsRouteImport } from './routes/en.account.reviews'
 import { Route as EnAccountSettingsRouteImport } from './routes/en.account.settings'
+import { Route as EnAccountXpRouteImport } from './routes/en.account.xp'
 import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
@@ -177,6 +179,7 @@ import { Route as KyAccountNotificationsRouteImport } from './routes/ky.account.
 import { Route as KyAccountProfileRouteImport } from './routes/ky.account.profile'
 import { Route as KyAccountReviewsRouteImport } from './routes/ky.account.reviews'
 import { Route as KyAccountSettingsRouteImport } from './routes/ky.account.settings'
+import { Route as KyAccountXpRouteImport } from './routes/ky.account.xp'
 import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
@@ -423,6 +426,11 @@ const AccountReviewsRoute = AccountReviewsRouteImport.update({
 const AccountSettingsRoute = AccountSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountXpRoute = AccountXpRouteImport.update({
+  id: '/xp',
+  path: '/xp',
   getParentRoute: () => AccountRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -929,6 +937,11 @@ const EnAccountSettingsRoute = EnAccountSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => EnAccountRoute,
 } as any)
+const EnAccountXpRoute = EnAccountXpRouteImport.update({
+  id: '/xp',
+  path: '/xp',
+  getParentRoute: () => EnAccountRoute,
+} as any)
 const EnAuthTelegramRoute = EnAuthTelegramRouteImport.update({
   id: '/en/auth/telegram',
   path: '/en/auth/telegram',
@@ -1057,6 +1070,11 @@ const KyAccountReviewsRoute = KyAccountReviewsRouteImport.update({
 const KyAccountSettingsRoute = KyAccountSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => KyAccountRoute,
+} as any)
+const KyAccountXpRoute = KyAccountXpRouteImport.update({
+  id: '/xp',
+  path: '/xp',
   getParentRoute: () => KyAccountRoute,
 } as any)
 const KyAuthTelegramRoute = KyAuthTelegramRouteImport.update({
@@ -1325,6 +1343,7 @@ export interface FileRoutesByFullPath {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
+  '/account/xp': typeof AccountXpRoute
   '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/chat': typeof AdminChatRoute
@@ -1421,6 +1440,7 @@ export interface FileRoutesByFullPath {
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/account/settings': typeof EnAccountSettingsRoute
+  '/en/account/xp': typeof EnAccountXpRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
@@ -1442,6 +1462,7 @@ export interface FileRoutesByFullPath {
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/account/settings': typeof KyAccountSettingsRoute
+  '/ky/account/xp': typeof KyAccountXpRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
@@ -1534,6 +1555,7 @@ export interface FileRoutesByTo {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
+  '/account/xp': typeof AccountXpRoute
   '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/chat': typeof AdminChatRoute
@@ -1628,6 +1650,7 @@ export interface FileRoutesByTo {
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/account/settings': typeof EnAccountSettingsRoute
+  '/en/account/xp': typeof EnAccountXpRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
@@ -1649,6 +1672,7 @@ export interface FileRoutesByTo {
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/account/settings': typeof KyAccountSettingsRoute
+  '/ky/account/xp': typeof KyAccountXpRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
@@ -1743,6 +1767,7 @@ export interface FileRoutesById {
   '/account/profile': typeof AccountProfileRoute
   '/account/reviews': typeof AccountReviewsRoute
   '/account/settings': typeof AccountSettingsRoute
+  '/account/xp': typeof AccountXpRoute
   '/admin/about': typeof AdminAboutRoute
   '/admin/bookings': typeof AdminBookingsRoute
   '/admin/chat': typeof AdminChatRoute
@@ -1840,6 +1865,7 @@ export interface FileRoutesById {
   '/en/account/profile': typeof EnAccountProfileRoute
   '/en/account/reviews': typeof EnAccountReviewsRoute
   '/en/account/settings': typeof EnAccountSettingsRoute
+  '/en/account/xp': typeof EnAccountXpRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
@@ -1861,6 +1887,7 @@ export interface FileRoutesById {
   '/ky/account/profile': typeof KyAccountProfileRoute
   '/ky/account/reviews': typeof KyAccountReviewsRoute
   '/ky/account/settings': typeof KyAccountSettingsRoute
+  '/ky/account/xp': typeof KyAccountXpRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
@@ -1957,6 +1984,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/account/settings'
+    | '/account/xp'
     | '/admin/about'
     | '/admin/bookings'
     | '/admin/chat'
@@ -2053,6 +2081,7 @@ export interface FileRouteTypes {
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/account/settings'
+    | '/en/account/xp'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
@@ -2074,6 +2103,7 @@ export interface FileRouteTypes {
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/account/settings'
+    | '/ky/account/xp'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
@@ -2166,6 +2196,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/account/settings'
+    | '/account/xp'
     | '/admin/about'
     | '/admin/bookings'
     | '/admin/chat'
@@ -2260,6 +2291,7 @@ export interface FileRouteTypes {
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/account/settings'
+    | '/en/account/xp'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
@@ -2281,6 +2313,7 @@ export interface FileRouteTypes {
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/account/settings'
+    | '/ky/account/xp'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
@@ -2374,6 +2407,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/reviews'
     | '/account/settings'
+    | '/account/xp'
     | '/admin/about'
     | '/admin/bookings'
     | '/admin/chat'
@@ -2471,6 +2505,7 @@ export interface FileRouteTypes {
     | '/en/account/profile'
     | '/en/account/reviews'
     | '/en/account/settings'
+    | '/en/account/xp'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
@@ -2492,6 +2527,7 @@ export interface FileRouteTypes {
     | '/ky/account/profile'
     | '/ky/account/reviews'
     | '/ky/account/settings'
+    | '/ky/account/xp'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
@@ -2960,6 +2996,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/account/settings'
       preLoaderRoute: typeof AccountSettingsRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/account/xp': {
+      id: '/account/xp'
+      path: '/xp'
+      fullPath: '/account/xp'
+      preLoaderRoute: typeof AccountXpRouteImport
       parentRoute: typeof AccountRoute
     }
     '/admin/': {
@@ -3669,6 +3712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountSettingsRouteImport
       parentRoute: typeof EnAccountRoute
     }
+    '/en/account/xp': {
+      id: '/en/account/xp'
+      path: '/xp'
+      fullPath: '/en/account/xp'
+      preLoaderRoute: typeof EnAccountXpRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
     '/en/auth/telegram': {
       id: '/en/auth/telegram'
       path: '/en/auth/telegram'
@@ -3849,6 +3899,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/ky/account/settings'
       preLoaderRoute: typeof KyAccountSettingsRouteImport
+      parentRoute: typeof KyAccountRoute
+    }
+    '/ky/account/xp': {
+      id: '/ky/account/xp'
+      path: '/xp'
+      fullPath: '/ky/account/xp'
+      preLoaderRoute: typeof KyAccountXpRouteImport
       parentRoute: typeof KyAccountRoute
     }
     '/ky/auth/telegram': {
@@ -4160,6 +4217,7 @@ interface AccountRouteChildren {
   AccountProfileRoute: typeof AccountProfileRoute
   AccountReviewsRoute: typeof AccountReviewsRoute
   AccountSettingsRoute: typeof AccountSettingsRoute
+  AccountXpRoute: typeof AccountXpRoute
   AccountIndexRoute: typeof AccountIndexRoute
 }
 
@@ -4175,6 +4233,7 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountProfileRoute: AccountProfileRoute,
   AccountReviewsRoute: AccountReviewsRoute,
   AccountSettingsRoute: AccountSettingsRoute,
+  AccountXpRoute: AccountXpRoute,
   AccountIndexRoute: AccountIndexRoute,
 }
 
@@ -4332,6 +4391,7 @@ interface EnAccountRouteChildren {
   EnAccountProfileRoute: typeof EnAccountProfileRoute
   EnAccountReviewsRoute: typeof EnAccountReviewsRoute
   EnAccountSettingsRoute: typeof EnAccountSettingsRoute
+  EnAccountXpRoute: typeof EnAccountXpRoute
   EnAccountIndexRoute: typeof EnAccountIndexRoute
 }
 
@@ -4347,6 +4407,7 @@ const EnAccountRouteChildren: EnAccountRouteChildren = {
   EnAccountProfileRoute: EnAccountProfileRoute,
   EnAccountReviewsRoute: EnAccountReviewsRoute,
   EnAccountSettingsRoute: EnAccountSettingsRoute,
+  EnAccountXpRoute: EnAccountXpRoute,
   EnAccountIndexRoute: EnAccountIndexRoute,
 }
 
@@ -4366,6 +4427,7 @@ interface KyAccountRouteChildren {
   KyAccountProfileRoute: typeof KyAccountProfileRoute
   KyAccountReviewsRoute: typeof KyAccountReviewsRoute
   KyAccountSettingsRoute: typeof KyAccountSettingsRoute
+  KyAccountXpRoute: typeof KyAccountXpRoute
   KyAccountIndexRoute: typeof KyAccountIndexRoute
 }
 
@@ -4381,6 +4443,7 @@ const KyAccountRouteChildren: KyAccountRouteChildren = {
   KyAccountProfileRoute: KyAccountProfileRoute,
   KyAccountReviewsRoute: KyAccountReviewsRoute,
   KyAccountSettingsRoute: KyAccountSettingsRoute,
+  KyAccountXpRoute: KyAccountXpRoute,
   KyAccountIndexRoute: KyAccountIndexRoute,
 }
 
