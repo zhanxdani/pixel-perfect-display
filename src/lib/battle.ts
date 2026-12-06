@@ -194,6 +194,16 @@ export const useBattleVisibility = () =>
 
 export const regionName = (r: { names: LangText }, lang: SiteLang) => r.names[lang] || r.names.ru;
 
+/**
+ * The region after «за» («Стань первым за …», «Я за …»): Russian wants the
+ * accusative — «Нарынскую область»; «Бишкек» and «Ош (город)» stay as they are.
+ * English and Kyrgyz take the name as it is.
+ */
+export const regionNameFor = (r: { names: LangText }, lang: SiteLang) => {
+  const name = regionName(r, lang);
+  return lang === "ru" ? name.replace(/ая область$/, "ую область") : name;
+};
+
 export const seasonName = (s: { names: LangText }, lang: SiteLang) => s.names[lang] || s.names.ru;
 
 /** 12 840 → «12,8К» / "12.8k": a label on the map is a few characters. */

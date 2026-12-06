@@ -12,6 +12,7 @@ import { track } from "@/lib/analytics";
 import {
   battleError,
   regionName,
+  regionNameFor,
   useJoinBattle,
   type BattleRegion,
   type BattleRegionScore,
@@ -61,7 +62,7 @@ export function JoinBattleDialog({
         onSuccess: () => {
           track("battle_join", { region });
           const r = regions.find((x) => x.code === region);
-          toast.success(put(t.done, "region", r ? regionName(r, lang) : region));
+          toast.success(put(t.done, "region", r ? regionNameFor(r, lang) : region));
           onOpenChange(false);
         },
         onError: (e) => toast.error(battleError(e, lang)),
