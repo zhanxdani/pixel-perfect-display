@@ -223,6 +223,19 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
         >
           {label}
         </Link>
+      ) : e.entity === "profile" && e.entity_id ? (
+        // Experience changed by hand (xp.adjust, xp.reverse, xp.restrict): the person's card.
+        <Link
+          to="/admin/users"
+          search={{ card: e.entity_id }}
+          className="line-clamp-2 text-foreground hover:text-primary"
+        >
+          {own || t.openCard}
+        </Link>
+      ) : e.entity === "xp_settings" ? (
+        <Link to="/admin/xp/settings" className="line-clamp-2 text-foreground hover:text-primary">
+          {t.openSettings}
+        </Link>
       ) : (
         <p className={cn("line-clamp-2", own ? "text-foreground" : "text-muted-foreground")}>
           {label}
