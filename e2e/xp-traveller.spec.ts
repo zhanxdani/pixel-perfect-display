@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, rpcAs, signIn, sql } from "./support/helpers";
+import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 
 // The traveller's experience on the site (docs/xp.md, «Интерфейс
 // путешественника»; task 9 of the XP plan), all behind the flag «battle»:
@@ -26,7 +26,9 @@ const BOOKING = "e9d00000-0000-0000-0000-000000000001";
 const ids = PEOPLE.map((p) => `'${p.id}'`).join(", ");
 
 const flag = (key: string, audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null where key = '${key}'`);
+  sql(
+    `update public.site_flags set audience = '${audience}', percent = null, langs = null where key = '${key}'`,
+  );
 
 test.describe.configure({ mode: "serial" });
 
@@ -80,6 +82,12 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+/** Signs in as another person (the one signed in is signed out first). */
+async function switchTo(page: Page, email: string) {
+  await signOut(page);
+  await signIn(page, email);
+}
+
 /** Closes the congratulation if it is there (tests about something else). */
 async function seeCongrats(page: Page) {
   const dialog = page.getByRole("dialog", { name: /Новая лига/ });
@@ -99,7 +107,9 @@ test("1. the congratulation on a new league is shown once", async ({ page }) => 
   await expect(dialog).toBeHidden();
   await expect
     .poll(() =>
-      sql(`select count(*) from public.xp_events where user_id = '${G.id}' and kind = 'league_up' and seen_at is null`),
+      sql(
+        `select count(*) from public.xp_events where user_id = '${G.id}' and kind = 'league_up' and seen_at is null`,
+      ),
     )
     .toBe("0");
   await open(page, "/account");
@@ -114,7 +124,10 @@ test("2. home: the card above the feed, no layout shift", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { __cls: number }).__cls = 0;
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
+      for (const e of list.getEntries() as unknown as {
+        value: number;
+        hadRecentInput: boolean;
+      }[]) {
         if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
       }
     }).observe({ type: "layout-shift", buffered: true });
@@ -131,7 +144,9 @@ test("2. home: the card above the feed, no layout shift", async ({ page }) => {
   const feed = page.getByRole("heading", { level: 2 }).first();
   expect((await card.boundingBox())!.y).toBeLessThan((await feed.boundingBox())!.y);
   await page.waitForTimeout(1000);
-  expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1);
+  expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(
+    0.1,
+  );
 });
 
 test("3. home: a guest sees the promo to /battle", async ({ page }) => {
@@ -157,7 +172,7 @@ test("4. profile: frame, league and XP, achievements by their privacy", async ({
   await expect(page.getByTestId("counter-xp")).toContainText(/1\s420/);
   const ach = page.getByTestId("profile-achievements");
   await expect(ach.getByRole("heading", { name: "Достижения" })).toBeVisible();
-  await expect(ach.locator('[data-achievement=first_tour]:not([data-locked])')).toBeVisible();
+  await expect(ach.locator("[data-achievement=first_tour]:not([data-locked])")).toBeVisible();
   await expect(ach.locator("[data-achievement=tours_5][data-locked=true]")).toHaveAttribute(
     "title",
     /.+/,
@@ -172,24 +187,26 @@ test("4. profile: frame, league and XP, achievements by their privacy", async ({
   const r = await rpcAs(G.email, "get_traveller_xp", { p_user: F.id });
   expect(r.body).not.toHaveProperty("achievements");
   // His own profile: the section with its chip.
-  await signIn(page, F.email);
+  await switchTo(page, F.email);
   await open(page, `/u/${F.username}`);
   const own = page.getByTestId("profile-achievements");
   await expect(own).toBeVisible();
-  await expect(own.getByRole("button", { name: /Только я/ })).toBeVisible();
+  await expect(own.getByTestId("achievements-visibility")).toHaveAttribute("data-value", "only_me");
 });
 
-test("5. the league's frame in reviews, the friends list and at the organizer", async ({ page }) => {
+test("5. the league's frame in reviews, the friends list and at the organizer", async ({
+  page,
+}) => {
   await open(page, `/tours/${BURANA.slug}`);
   const review = page.locator("article", { hasText: "Башня Бурана — отличный день" });
   await expect(review.locator("[data-league-frame=gold]")).toBeVisible();
 
   await signIn(page, F.email);
-  await open(page, "/account/friends");
+  await open(page, "/account/friends?tab=friends");
   const row = page.locator("li", { hasText: G.name }).first();
   await expect(row.locator("[data-league-frame=gold]")).toBeVisible();
 
-  await signIn(page, ORGANIZER);
+  await switchTo(page, ORGANIZER);
   await open(page, `/organizer/bookings?id=${BOOKING}`);
   const sheet = page.getByRole("dialog");
   await expect(sheet.locator("[data-league-badge=gold]")).toBeVisible();
@@ -207,14 +224,17 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   const summary = page.getByTestId("xp-summary");
   await expect(summary).toContainText(/1\s420 XP/);
   await expect(summary.locator("[data-league-badge=gold]")).toBeVisible();
-  await expect(summary.getByRole("progressbar")).toHaveAttribute("aria-valuetext", /до Платины 1\s080 XP/);
+  await expect(summary.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuetext",
+    /до Платины 1\s080 XP/,
+  );
   const here = page.locator("[data-league-row=gold]");
   await expect(here).toContainText("ты здесь");
   await expect(page.locator("[data-league-row=silver]")).not.toContainText("ты здесь");
   await expect(page.locator("[data-league-row=silver]")).toContainText("eSIM −3%");
   await expect(page.locator("[data-league-row=gold]")).toContainText("Опытный турист");
   const ach = page.getByTestId("xp-achievements");
-  await expect(ach.locator('[data-achievement=first_tour]:not([data-locked])')).toBeVisible();
+  await expect(ach.locator("[data-achievement=first_tour]:not([data-locked])")).toBeVisible();
   await expect(ach.locator("[data-achievement=alt_4000][data-locked=true]")).toBeVisible();
   const earn = page.getByTestId("xp-earn");
   await expect(earn.getByRole("heading", { name: "Как заработать опыт" })).toBeVisible();
@@ -238,7 +258,9 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   flag("xp_claims", "off");
 
   await open(page, "/en/account/xp");
-  await expect(page.getByRole("heading", { level: 1, name: "Experience and rewards" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Experience and rewards" }),
+  ).toBeVisible();
   await expect(page.locator("[data-league-row=gold]")).toContainText("you are here");
 });
 
