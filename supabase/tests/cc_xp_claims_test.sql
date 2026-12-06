@@ -208,6 +208,20 @@ select pg_temp.check(pg_temp.error_of($$ select public.submit_xp_claim('peak', n
 select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Фото', pg_temp.today() - 5) $$)
     = 'xp_claim_place_repeat',
   '2) the same place again within a year is refused');
+select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'пик  фото.', pg_temp.today() - 6) $$)
+    = 'xp_claim_place_repeat',
+  '2) …also with other case, spaces and punctuation');
+
+-- The winter kind follows the months of the rule claim_winter.
+select pg_temp.owner();
+update public.xp_rules set params = params || '{"months": [11]}' where code = 'claim_winter';
+select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Ноябрь', make_date(
+      extract(year from pg_temp.today())::int - 1, 11, 10), null, null, 'winter') $$) is null
+  and pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Декабрь', make_date(
+      extract(year from pg_temp.today())::int - 1, 12, 10), null, null, 'winter') $$) = 'xp_claim_not_winter',
+  '2) a winter hike: the months of the rule claim_winter');
+select pg_temp.owner();
+update public.xp_rules set params = params || '{"months": [12, 1, 2]}' where code = 'claim_winter';
 
 -- ====================================================================
 -- 3) Limits: 3 waiting at once, 5 a week
@@ -335,12 +349,30 @@ select pg_temp.check((select q.default_xp from public.staff_xp_claims_queue() q
   '5) a lake from the directory: its altitude (3016 m) counts, 4 days +60');
 select public.staff_decide_xp_claim(c.id, 'approve') from public.xp_claims c
 where c.location_id = '7f0000c1-0000-4000-8000-0000000000a1';
-select pg_temp.check(pg_temp.has_achievement(1, 'son_kul') and pg_temp.has_achievement(1, 'tent'),
-  '5) …and the achievements son_kul (by the place tag) and tent (several days)');
+select pg_temp.check(pg_temp.has_achievement(1, 'son_kul') and not pg_temp.has_achievement(1, 'tent'),
+  '5) …and the achievement son_kul (by the place tag); tent only for a night in a tent (spec 7)');
+select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'озеро  Сон-Куль (тест).', pg_temp.summer(21),
+    null, null, 'lake') $$) = 'xp_claim_place_repeat',
+  '5) a free-text name of a directory place is that place: the same place within a year is refused');
+select pg_temp.submit(1, 'Ночёвка на Ала-Арче', pg_temp.summer(22), null, 2, 'tent');
+select pg_temp.act_as(pg_temp.u(2));
+select public.staff_decide_xp_claim(c.id, 'approve') from public.xp_claims c where c.place_text = 'Ночёвка на Ала-Арче';
+select pg_temp.check(pg_temp.has_achievement(1, 'tent'), '5) a claim of the kind tent gives tent');
 
--- Lenin Peak by its free-text name.
+-- Lenin Peak by its free-text name: only a peak claim at its altitude (spec 7).
+select pg_temp.submit(1, 'Пик Ленина (вид из базового лагеря)', pg_temp.summer(5), null, null, 'lake');
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check((select q.achievements from public.staff_xp_claims_queue() q
+    where q.place_text = 'Пик Ленина (вид из базового лагеря)') = '{}',
+  '5) a lake claim named «Пик Ленина» without the altitude promises no achievement');
+select public.staff_decide_xp_claim(c.id, 'approve') from public.xp_claims c
+where c.place_text = 'Пик Ленина (вид из базового лагеря)';
+select pg_temp.check(not pg_temp.has_achievement(1, 'lenin_peak'), '5) …and gives no lenin_peak');
 select pg_temp.submit(1, 'Пик Ленина', pg_temp.today() - 60, 7134);
 select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check((select q.achievements from public.staff_xp_claims_queue() q
+    where q.place_text = 'Пик Ленина') = '{alt_5000,lenin_peak}',
+  '5) the queue shows the achievements an approval will give (not those already had)');
 select public.staff_decide_xp_claim(c.id, 'approve') from public.xp_claims c where c.place_text = 'Пик Ленина';
 select pg_temp.check(pg_temp.has_achievement(1, 'lenin_peak') and pg_temp.has_achievement(1, 'alt_5000'),
   '5) Lenin Peak by name: lenin_peak and alt_5000');
@@ -357,6 +389,19 @@ select pg_temp.act_as(pg_temp.u(8));
 select public.staff_decide_xp_claim(c.id, 'approve') from public.xp_claims c where c.place_text = 'Пик Модератора';
 select pg_temp.check(pg_temp.status((select id from public.xp_claims where place_text = 'Пик Модератора')) = 'approved',
   '5) …another moderator may');
+select pg_temp.submit(2, 'Перевал Модератора', pg_temp.today() - 11);
+select pg_temp.act_as(pg_temp.u(8));
+select public.staff_decide_xp_claim(c.id, 'reject', null, 'insufficient', 'ВНУТРЕННЕЕ модератору')
+from public.xp_claims c where c.place_text = 'Перевал Модератора';
+select pg_temp.check((select q.staff_comment from public.staff_xp_claims_queue('rejected') q
+    where q.place_text = 'Перевал Модератора') = 'ВНУТРЕННЕЕ модератору',
+  '5) another moderator sees the internal comment');
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check((select q.staff_comment is null and q.decided_by is null and q.decided_by_nick is null
+    from public.staff_xp_claims_queue('rejected') q where q.place_text = 'Перевал Модератора')
+  and not exists (select 1 from public.staff_xp_claims_queue('all') q, jsonb_array_elements(q.user_claims) h
+    where q.user_id = pg_temp.u(2) and h ->> 'staff_comment' is not null),
+  '5) the author, a moderator, does not see the internal comment on his own claim (spec 9.3)');
 
 -- ====================================================================
 -- 6) A rejection and a request for more: what the traveller sees
@@ -425,9 +470,12 @@ select pg_temp.check(pg_temp.error_of($$ select public.staff_decide_xp_claim((se
 -- 7) The moderator's counts
 -- ====================================================================
 select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.submit(2, 'Пик Модератора Ждёт', pg_temp.today() - 12);
+select pg_temp.act_as(pg_temp.u(2));
 select pg_temp.check((select xp_claims from public.moderator_queue_counts())
-    = (select count(*) from public.xp_claims where status = 'pending'),
-  '7) moderator_queue_counts has xp_claims — the claims waiting for a moderator');
+    = (select count(*) from public.xp_claims where status = 'pending' and user_id <> pg_temp.u(2))
+  and exists (select 1 from public.xp_claims where status = 'pending' and user_id = pg_temp.u(2)),
+  '7) moderator_queue_counts has xp_claims — the claims waiting for this moderator, not his own');
 select pg_temp.check((select pending_tours is not null and edited_tours is not null and reports_new is not null
     and contest_entries_pending is not null and contest_comments_pending is not null
     and contest_reports_new is not null from public.moderator_queue_counts()),
@@ -438,6 +486,21 @@ select pg_temp.check(pg_temp.error_of($$ select * from public.moderator_queue_co
 select pg_temp.anon();
 select pg_temp.check(pg_temp.error_of($$ select * from public.moderator_queue_counts() $$) is not null,
   '7) nor a guest');
+
+-- Files never attached to a claim: ten fresh ones stop uploads, older than a day do not.
+select pg_temp.owner();
+insert into storage.objects (bucket_id, name, owner, created_at)
+select 'xp-claim-photos', pg_temp.u(6)::text || '/old-' || n || '.jpg', pg_temp.u(6), now() - interval '2 days'
+from generate_series(1, 10) n;
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.check(public.xp_claim_photo_upload_allowed(),
+  '7) ten unattached files older than a day do not stop uploads');
+select pg_temp.owner();
+insert into storage.objects (bucket_id, name, owner)
+select 'xp-claim-photos', pg_temp.u(6)::text || '/new-' || n || '.jpg', pg_temp.u(6) from generate_series(1, 10) n;
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.check(not public.xp_claim_photo_upload_allowed(),
+  '7) ten fresh unattached files do');
 
 -- ====================================================================
 -- 8) Rights

@@ -7761,6 +7761,17 @@ export type Database = {
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_claim_achievements: {
+        Args: {
+          p_altitude: number
+          p_date: string
+          p_kind: string
+          p_location: string
+          p_place: string
+          p_user: string
+        }
+        Returns: string[]
+      }
       _xp_claim_add_photos: {
         Args: {
           p_claim: string
@@ -7776,11 +7787,24 @@ export type Database = {
         Args: { p_altitude: number; p_date: string; p_days: number }
         Returns: number
       }
+      _xp_claim_norm: { Args: { p_text: string }; Returns: string }
       _xp_claim_photo_used: { Args: { p_path: string }; Returns: boolean }
       _xp_claim_place_key: {
         Args: { p_location: string; p_place: string }
         Returns: string
       }
+      _xp_claim_place_taken: {
+        Args: {
+          p_claim: string
+          p_date: string
+          p_location: string
+          p_place: string
+          p_user: string
+          p_with_waiting: boolean
+        }
+        Returns: boolean
+      }
+      _xp_claim_winter: { Args: { p_date: string }; Returns: boolean }
       _xp_claims_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
@@ -9930,6 +9954,7 @@ export type Database = {
         Args: { p_status?: string }
         Returns: {
           account_created_at: string
+          achievements: string[]
           altitude: number
           claimed_at: string
           claimed_by: string

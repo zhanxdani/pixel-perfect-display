@@ -9,7 +9,8 @@
 --   колонки:  xp_claims.info_request, info_requested_at, info_requested_by,
 --             info_text, info_added_at — «запросить уточнение» и ответ
 --   индекс:   xp_claim_photos(sha256) — уникальный: одно фото — одна заявка
---   внутри:   _xp_claims_on, _xp_claim_default_xp, _xp_claim_place_key,
+--   внутри:   _xp_claims_on, _xp_claim_default_xp, _xp_claim_norm, _xp_claim_place_key,
+--             _xp_claim_winter, _xp_claim_place_taken, _xp_claim_achievements,
 --             _xp_claim_clean_exif, _xp_claim_add_photos, _xp_claim_photo_used
 --   сайт:     submit_xp_claim, add_xp_claim_info, my_xp_claims,
 --             xp_claim_photo_upload_allowed (правило бакета)
@@ -91,18 +92,94 @@ as $$
           select jsonb_array_elements_text(coalesce(r.params -> 'months', '[12, 1, 2]'))::int)), 0)
 $$;
 
--- «Одно и то же место»: место справочника — по id, свободный текст — без
--- регистра и лишних пробелов.
-create or replace function public._xp_claim_place_key(p_location uuid, p_place text)
+-- Название без регистра, знаков препинания и лишних пробелов: «Пик  Х.» = «пик х».
+create or replace function public._xp_claim_norm(p_text text)
 returns text
 language sql
 immutable
 set search_path = public
 as $$
+  select lower(btrim(regexp_replace(coalesce(p_text, ''), '[^0-9A-Za-zА-Яа-яЁёӨөҮүҢң]+', ' ', 'g')))
+$$;
+
+-- «Одно и то же место»: место справочника — по id; свободный текст, который
+-- совпал с названием места справочника (ru, en, ky), — это место; иначе
+-- текст без регистра, знаков и лишних пробелов.
+create or replace function public._xp_claim_place_key(p_location uuid, p_place text)
+returns text
+language sql
+stable
+set search_path = public
+as $$
   select case
     when p_location is not null then 'loc:' || p_location::text
-    else 'txt:' || lower(regexp_replace(btrim(coalesce(p_place, '')), '\s+', ' ', 'g'))
+    else coalesce(
+      (select 'loc:' || l.id::text from public.locations l
+        where public._xp_claim_norm(p_place) <> ''
+          and public._xp_claim_norm(p_place) in (public._xp_claim_norm(l.name_ru),
+            public._xp_claim_norm(l.name_en), public._xp_claim_norm(l.names ->> 'ky'))
+        order by l.id limit 1),
+      'txt:' || public._xp_claim_norm(p_place))
   end
+$$;
+
+-- Зимний поход — месяцы правила claim_winter (по умолчанию декабрь–февраль).
+create or replace function public._xp_claim_winter(p_date date)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select p_date is not null and extract(month from p_date)::int in (
+    select jsonb_array_elements_text(coalesce(
+      (select r.params -> 'months' from public.xp_rules r where r.code = 'claim_winter'), '[12, 1, 2]'))::int)
+$$;
+
+-- Уже засчитано ли место человеку: одобренные (и, при подаче, ждущие)
+-- заявки ближе 365 дней по дате похода — не меньше claim_place_per_year.
+create or replace function public._xp_claim_place_taken(p_user uuid, p_claim uuid, p_location uuid,
+  p_place text, p_date date, p_with_waiting boolean)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select (select count(*) from public.xp_claims c
+      where c.user_id = p_user and c.id is distinct from p_claim
+        and (c.status = 'approved' or (p_with_waiting and c.status in ('pending', 'info_requested')))
+        and public._xp_claim_place_key(c.location_id, c.place_text) = public._xp_claim_place_key(p_location, p_place)
+        and abs(c.hike_date - p_date) < 365)
+    >= coalesce((select r.amount from public.xp_rules r where r.code = 'claim_place_per_year'), 1)
+$$;
+
+-- Достижения, которые даст одобрение (ТЗ, 7), без уже полученных и
+-- выключенных: высота; места — теги места справочника (и места, с которым
+-- совпал свободный текст) и название текстом; пик Ленина — только заявка
+-- «вершина» от 7000 м; зима; ночёвка в палатке — заявка «палатка».
+create or replace function public._xp_claim_achievements(p_user uuid, p_kind text, p_location uuid,
+  p_place text, p_altitude integer, p_date date)
+returns text[]
+language sql
+stable
+set search_path = public
+as $$
+  with place as (
+    select coalesce(p_location, (select nullif(substring(k from '^loc:(.*)$'), '')::uuid
+      from (select public._xp_claim_place_key(null, p_place) k) x)) id
+  ), codes as (
+    select 'alt_3000' code where coalesce(p_altitude, 0) >= 3000
+    union select 'alt_4000' where coalesce(p_altitude, 0) >= 4000
+    union select 'alt_5000' where coalesce(p_altitude, 0) >= 5000
+    union select pt.tag from public.xp_place_tags pt, place where pt.location_id = place.id
+    union select unnest(public._xp_place_tags_for(p_place, p_place, p_place))
+    union select 'winter' where public._xp_claim_winter(p_date)
+    union select 'tent' where p_kind = 'tent'
+  )
+  select coalesce(array_agg(c.code order by c.code), '{}')
+  from codes c
+  join public.xp_achievements a on a.code = c.code and a.enabled
+  where (c.code <> 'lenin_peak' or (p_kind = 'peak' and coalesce(p_altitude, 0) >= 7000))
+    and not exists (select 1 from public.xp_user_achievements u where u.user_id = p_user and u.code = c.code)
 $$;
 
 -- EXIF из браузера — подсказка модератору: только дата, координаты и камера,
@@ -219,7 +296,6 @@ declare
   _today date := (now() at time zone 'Asia/Bishkek')::date;
   _place text := nullif(btrim(coalesce(p_place_text, '')), '');
   _description text := btrim(coalesce(p_description, ''));
-  _key text;
   _id uuid;
 begin
   if not public._xp_claims_on() then
@@ -265,7 +341,7 @@ begin
     raise exception 'xp_claim_date_invalid: Дата похода — не в будущем и не старше 2 лет'
       using errcode = '22023', hint = 'xp_claim_date_invalid';
   end if;
-  if p_kind = 'winter' and extract(month from p_hike_date)::int not in (12, 1, 2) then
+  if p_kind = 'winter' and not public._xp_claim_winter(p_hike_date) then
     raise exception 'xp_claim_not_winter: Зимний поход — с декабря по февраль' using errcode = '22023', hint = 'xp_claim_not_winter';
   end if;
 
@@ -277,11 +353,7 @@ begin
       >= coalesce((select r.amount from public.xp_rules r where r.code = 'claims_per_week'), 5) then
     raise exception 'xp_claims_week_limit: Не больше 5 заявок за 7 дней' using errcode = '22023', hint = 'xp_claims_week_limit';
   end if;
-  _key := public._xp_claim_place_key(p_location_id, _place);
-  if exists (select 1 from public.xp_claims c
-      where c.user_id = _uid and c.status in ('pending', 'info_requested', 'approved')
-        and public._xp_claim_place_key(c.location_id, c.place_text) = _key
-        and abs(c.hike_date - p_hike_date) < 365) then
+  if public._xp_claim_place_taken(_uid, null, p_location_id, _place, p_hike_date, true) then
     raise exception 'xp_claim_place_repeat: Это место уже засчитано в этом году'
       using errcode = '22023', hint = 'xp_claim_place_repeat';
   end if;
@@ -363,7 +435,8 @@ end
 $$;
 
 -- Правило бакета: загрузить фото может вошедший активный при включённом
--- флаге, не больше 10 непривязанных файлов в своей папке. Блокировка до
+-- флаге, не больше 10 непривязанных файлов за сутки в своей папке (брошенные
+-- раньше не мешают: вкладку могли закрыть между загрузкой и отправкой). Блокировка до
 -- конца транзакции: две загрузки разом считаются по очереди.
 create or replace function public.xp_claim_photo_upload_allowed()
 returns boolean
@@ -385,6 +458,7 @@ begin
     and (select count(*) from storage.objects o
       where o.bucket_id = 'xp-claim-photos'
         and o.name like _uid::text || '/%'
+        and o.created_at > now() - interval '1 day'
         and not public._xp_claim_photo_used(o.name)) < 10;
 end
 $$;
@@ -408,15 +482,16 @@ returns table (
   default_xp integer, created_at timestamptz,
   claimed_by uuid, claimed_by_name text, claimed_at timestamptz,
   decided_by uuid, decided_by_nick text, decided_at timestamptz, reason_code text, staff_comment text,
-  xp_awarded integer, photos jsonb, user_claims jsonb
+  xp_awarded integer, photos jsonb, user_claims jsonb, achievements text[]
 )
 language plpgsql
 stable
 security definer
 set search_path = public
 as $$
+declare
+  _me uuid := public.assert_moderator();
 begin
-  perform public.assert_moderator();
   if p_status is null or p_status not in ('pending', 'approved', 'rejected', 'all') then
     raise exception 'invalid_data: Неизвестный статус' using errcode = '22023', hint = 'invalid_data';
   end if;
@@ -432,22 +507,27 @@ begin
     case when public._tour_review_claim_live(c.claimed_by, c.claimed_at)
       then public._tour_review_claimer_name(c.claimed_by) end,
     case when public._tour_review_claim_live(c.claimed_by, c.claimed_at) then c.claimed_at end,
-    c.decided_by, d.username, c.decided_at, c.reason_code, c.staff_comment,
+    -- Свою заявку модератор видит как турист: без внутреннего комментария и решавшего (ТЗ, 9.3).
+    case when c.user_id <> _me then c.decided_by end, case when c.user_id <> _me then d.username end,
+    c.decided_at, c.reason_code, case when c.user_id <> _me then c.staff_comment end,
     c.xp_awarded,
     coalesce((select jsonb_agg(jsonb_build_object('path', p.path, 'sha256', p.sha256, 'exif', p.exif) order by p.id)
       from public.xp_claim_photos p where p.claim_id = c.id), '[]'::jsonb),
     coalesce((select jsonb_agg(jsonb_build_object(
         'id', o.id, 'kind', o.kind, 'place', coalesce(ol.name_ru, o.place_text), 'hike_date', o.hike_date,
         'altitude', coalesce(o.altitude, ol.altitude), 'status', o.status, 'reason_code', o.reason_code,
-        'xp_awarded', o.xp_awarded, 'decided_at', o.decided_at, 'decided_by_nick', od.username,
-        'staff_comment', o.staff_comment, 'created_at', o.created_at,
+        'xp_awarded', o.xp_awarded, 'decided_at', o.decided_at,
+        'decided_by_nick', case when o.user_id <> _me then od.username end,
+        'staff_comment', case when o.user_id <> _me then o.staff_comment end, 'created_at', o.created_at,
         'same_place', public._xp_claim_place_key(o.location_id, o.place_text)
                       = public._xp_claim_place_key(c.location_id, c.place_text))
         order by o.created_at desc)
       from (select * from public.xp_claims x where x.user_id = c.user_id and x.id <> c.id
             order by x.created_at desc limit 20) o
       left join public.locations ol on ol.id = o.location_id
-      left join public.profiles od on od.id = o.decided_by), '[]'::jsonb)
+      left join public.profiles od on od.id = o.decided_by), '[]'::jsonb),
+    case when c.status in ('pending', 'info_requested') then public._xp_claim_achievements(c.user_id, c.kind,
+      c.location_id, c.place_text, coalesce(c.altitude, l.altitude), c.hike_date) else '{}' end
   from public.xp_claims c
   join public.profiles u on u.id = c.user_id
   left join public.traveller_xp t on t.user_id = c.user_id
@@ -582,10 +662,7 @@ begin
       raise exception 'xp_claim_xp_out_of_range: Опыт — в пределах ±% %% от %', _pct, _default
         using errcode = '22023', hint = 'xp_claim_xp_out_of_range';
     end if;
-    if exists (select 1 from public.xp_claims o
-        where o.user_id = _c.user_id and o.id <> _c.id and o.status = 'approved'
-          and public._xp_claim_place_key(o.location_id, o.place_text) = public._xp_claim_place_key(_c.location_id, _c.place_text)
-          and abs(o.hike_date - _c.hike_date) < 365) then
+    if public._xp_claim_place_taken(_c.user_id, _c.id, _c.location_id, _c.place_text, _c.hike_date, false) then
       raise exception 'xp_claim_place_repeat: Это место уже засчитано человеку в этом году'
         using errcode = '22023', hint = 'xp_claim_place_repeat';
     end if;
@@ -597,26 +674,12 @@ begin
       perform public.xp_award(_c.user_id, _xp, 'claim', _c.id::text, 'claim', _me);
     end if;
 
-    -- Достижения по заявке (ТЗ, 7): высота, места (теги справочника и
-    -- название свободным текстом), зима, палатка или несколько дней.
-    if _altitude >= 3000 then perform public.xp_unlock_achievement(_c.user_id, 'alt_3000'); end if;
-    if _altitude >= 4000 then perform public.xp_unlock_achievement(_c.user_id, 'alt_4000'); end if;
-    if _altitude >= 5000 then perform public.xp_unlock_achievement(_c.user_id, 'alt_5000'); end if;
-    select coalesce(array_agg(distinct x.tag), '{}') into _tags
-    from (
-      select pt.tag from public.xp_place_tags pt where pt.location_id = _c.location_id
-      union all
-      select unnest(public._xp_place_tags_for(_c.place_text, _c.place_text, _c.place_text))
-    ) x;
+    -- Достижения по заявке (ТЗ, 7): те же, что очередь показала модератору.
+    _tags := public._xp_claim_achievements(_c.user_id, _c.kind, _c.location_id, _c.place_text, _altitude,
+      _c.hike_date);
     foreach _tag in array _tags loop
       perform public.xp_unlock_achievement(_c.user_id, _tag);
     end loop;
-    if extract(month from _c.hike_date)::int in (12, 1, 2) then
-      perform public.xp_unlock_achievement(_c.user_id, 'winter');
-    end if;
-    if _c.kind = 'tent' or coalesce(_c.days, 0) >= 2 then
-      perform public.xp_unlock_achievement(_c.user_id, 'tent');
-    end if;
   end if;
 
   insert into public.xp_events (user_id, kind, payload)
@@ -633,7 +696,8 @@ end
 $$;
 
 -- Счётчик очереди модератора (ТЗ, 11.1): прежние поля и xp_claims — заявки,
--- которые ждут модератора (уточнения ждут человека и не считаются). Тип
+-- которые ждут модератора (уточнения ждут человека и не считаются; свои
+-- модератор решать не может — тоже). Тип
 -- ответа меняется, поэтому drop и create.
 drop function public.moderator_queue_counts();
 create function public.moderator_queue_counts()
@@ -662,7 +726,7 @@ begin
     (select count(*) from public.contest_entries x where x.status = 'pending'),
     (select count(*) from public.contest_comments x where x.status = 'pending'),
     (select count(*) from public.contest_reports x where x.status = 'new'),
-    (select count(*) from public.xp_claims x where x.status = 'pending');
+    (select count(*) from public.xp_claims x where x.status = 'pending' and x.user_id <> auth.uid());
 end
 $$;
 
@@ -740,7 +804,11 @@ begin
   foreach _f in array array[
     'public._xp_claims_on()',
     'public._xp_claim_default_xp(integer, integer, date)',
+    'public._xp_claim_norm(text)',
     'public._xp_claim_place_key(uuid, text)',
+    'public._xp_claim_winter(date)',
+    'public._xp_claim_place_taken(uuid, uuid, uuid, text, date, boolean)',
+    'public._xp_claim_achievements(uuid, text, uuid, text, integer, date)',
     'public._xp_claim_clean_exif(jsonb)',
     'public._xp_claim_add_photos(uuid, uuid, jsonb, integer, integer)',
     'public._profiles_forget_xp_claims()'

@@ -17,7 +17,7 @@ import {
   claimPlace,
   claimXpBounds,
   fill,
-  useClaimRules,
+  useClaimCatalog,
   useDecideXpClaim,
   useStaffXpClaims,
   useTakeXpClaim,
@@ -70,7 +70,7 @@ export function XpClaimsAdmin() {
   const [status, setStatus] = useState<StaffQueueStatus>("pending");
   const claims = useStaffXpClaims(status);
   const claimsOn = useFlag("xp_claims");
-  const rules = useClaimRules().data ?? [];
+  const rules = useClaimCatalog().data?.rules ?? [];
   const pct = rules.find((r) => r.code === "claim_adjust_percent")?.amount ?? 50;
   // Decided here: kept on the screen with their new state until the tab changes.
   const [kept, setKept] = useState<Record<string, StaffXpClaim>>({});
@@ -353,6 +353,12 @@ function DecisionPanel({
   const { user } = useAuth();
   const decide = useDecideXpClaim();
   const bounds = claimXpBounds(c.default_xp, pct);
+  // What an approval unlocks besides the XP (docs/xp-claims.md, «Достижения при одобрении»).
+  const catalog = useClaimCatalog().data?.achievements ?? [];
+  const achievementNames = (c.achievements ?? []).map((code) => {
+    const a = catalog.find((x) => x.code === code);
+    return a ? `${a.names.ru}${a.bonus ? ` (+${a.bonus} XP)` : ""}` : code;
+  });
   const [xp, setXp] = useState(String(c.default_xp));
   const [approveComment, setApproveComment] = useState("");
   const [reason, setReason] = useState<XpClaimRejectReason | "">("");
@@ -402,6 +408,11 @@ function DecisionPanel({
         <p className="text-[12px] text-muted-foreground">
           {fill(t.xpDefault, { xp: c.default_xp, min: bounds.min, max: bounds.max })}
         </p>
+        {achievementNames.length ? (
+          <p className="text-[12px] text-muted-foreground">
+            {fill(t.achievementsOnApprove, { list: achievementNames.join(", ") })}
+          </p>
+        ) : null}
         <textarea
           aria-label={t.approveComment}
           placeholder={t.approveComment}

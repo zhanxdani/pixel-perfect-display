@@ -141,6 +141,8 @@ export type StaffXpClaim = {
   xp_awarded: number | null;
   photos: { path: string; sha256: string; exif: PhotoExif | null }[];
   user_claims: StaffUserClaim[];
+  /** Achievement codes an approval will give (not those already had); empty once decided. */
+  achievements: string[] | null;
 };
 
 export type StaffQueueStatus = "pending" | "approved" | "rejected" | "all";
@@ -189,13 +191,29 @@ export function claimDefaultXp(
   return xp;
 }
 
-/** The claim rules of the catalog (get_xp_catalog), for the preview. */
-export function useClaimRules() {
+/** get_xp_catalog: the claim rules for the preview, achievement names for the moderator. */
+export function useClaimCatalog() {
   return useQuery({
     queryKey: ["xp", "catalog"],
     staleTime: 10 * 60 * 1000,
-    queryFn: async () => (await fetchXpCatalog())?.rules ?? [],
+    queryFn: fetchXpCatalog,
   });
+}
+
+/**
+ * Removes the person's uploads that never got into a claim (a tab closed
+ * between uploading and sending) and are older than an hour; a file in a
+ * claim is refused by the bucket's rule anyway. Best effort, quietly.
+ */
+export async function cleanClaimOrphans(uid: string, claims: readonly MyXpClaim[]) {
+  const used = new Set(claims.flatMap((c) => c.photos.map((p) => p.path)));
+  const { data } = await supabase.storage.from(XP_CLAIM_PHOTOS_BUCKET).list(uid, { limit: 100 });
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const orphans = (data ?? [])
+    .map((f) => ({ path: `${uid}/${f.name}`, at: f.created_at ? Date.parse(f.created_at) : 0 }))
+    .filter((f) => !used.has(f.path) && f.at < hourAgo)
+    .map((f) => f.path);
+  await removeClaimPhotos(orphans);
 }
 
 /** Today in Bishkek as YYYY-MM-DD: the latest date of a hike. */

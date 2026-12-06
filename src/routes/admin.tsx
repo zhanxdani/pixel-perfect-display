@@ -125,7 +125,7 @@ function AdminLayout() {
   // Badges: what waits for the signed-in person. Admin-only RPCs are never
   // called by a moderator, so their console stays clean.
   const stats = useAdminStats(admin).data;
-  const queue = useModeratorQueue(!admin || claimsOn).data;
+  const queue = useModeratorQueue().data;
   const claimsWaiting = queue?.xp_claims ?? 0;
   const items = visibleSections(profile).filter(
     (s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0,

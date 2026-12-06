@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Mountain, Sparkles } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
 import { SectionTitle } from "@/components/account/EmptyState";
@@ -18,7 +18,9 @@ import {
   claimEarliestDate,
   claimErrorText,
   fill,
-  useClaimRules,
+  cleanClaimOrphans,
+  useClaimCatalog,
+  useMyXpClaims,
   useSubmitXpClaim,
   XP_CLAIM_KINDS,
   XP_CLAIM_LIMITS,
@@ -73,7 +75,12 @@ function ClaimForm() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const locations = useLocations().data;
-  const rules = useClaimRules().data ?? [];
+  const rules = useClaimCatalog().data?.rules ?? [];
+  const mine = useMyXpClaims().data;
+  // Uploads left behind by an earlier, unsent form (docs/xp-claims.md, «Фото»).
+  useEffect(() => {
+    if (user && mine) void cleanClaimOrphans(user.id, mine).catch(() => undefined);
+  }, [user, mine]);
   const submit = useSubmitXpClaim();
   const photos = useClaimPhotoPicker(XP_CLAIM_LIMITS.photosMax);
 
@@ -231,7 +238,9 @@ function ClaimForm() {
               max={60}
               step={1}
               value={days}
-              onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 2))}
+              onChange={(e) =>
+                setDays(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 2))
+              }
             />
           </Field>
         </div>

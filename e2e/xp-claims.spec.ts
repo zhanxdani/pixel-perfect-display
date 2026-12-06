@@ -235,6 +235,8 @@ test.describe("Hike claims", () => {
     await expect(row.getByText(/15\.07\.2026/)).toBeVisible();
     await expect(row.getByText(/42\.5, 75\.25/)).toBeVisible();
     await expect(row.getByLabel("Опыт")).toHaveValue("150");
+    // What the approval unlocks besides the XP, before deciding.
+    await expect(row.getByText(/Одобрение откроет достижения: .*Четырёхтысячник/)).toBeVisible();
     await row.getByRole("button", { name: "Одобрить" }).click();
     await expect(row.getByText("Одобрена")).toBeVisible();
     await modContext.close();

@@ -4111,7 +4111,7 @@ export const en: Dict = {
     preparing: "Preparing the photo…",
     xpPreview: "This hike earns {xp} XP once approved",
     warning:
-      "A fake claim costs experience and closes claims for you. Only file hikes you did yourself.",
+      "A fake claim costs experience and can close the battle to you. Only file hikes you did yourself.",
     truth: "This is true: I did this route myself and took these photos on it",
     send: "Send the claim",
     sending: "Sending…",
