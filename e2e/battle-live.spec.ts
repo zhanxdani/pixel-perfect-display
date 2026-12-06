@@ -70,11 +70,15 @@ test.beforeAll(async () => {
     });
     expect(r.status, `${p.n} joins`).toBeLessThan(300);
     sql(
-      `select public.xp_award('${uid(mail(p.n))}', ${p.points}, 'booking', 'bl-${p.n}-${STAMP}', 'tour_completed')`,
+      // A review: «Отзывы» are open to everyone by default, so the award is in the feed.
+      `select public.xp_award('${uid(mail(p.n))}', ${p.points}, 'review', 'bl-${p.n}-${STAMP}', 'review')`,
     );
     markXpSeen(mail(p.n));
   }
   markXpSeen(mail(NEWCOMER));
+  // The places as they stand: the next count sees the overtake (pg_cron runs it every minute).
+  sql(`select public.battle_track_places()`);
+  sql(`delete from public.battle_overtakes where true`);
 });
 
 test.afterAll(() => {
@@ -259,6 +263,7 @@ test("4. a poll every 45 s brings the overtake; a hidden tab asks nothing", asyn
   sql(
     `select public.xp_award('${uid(mail("dastan"))}', 300, 'review', 'bl-pass-${STAMP}', 'review')`,
   );
+  sql(`select public.battle_track_places()`);
   await page.clock.fastForward(46_000);
   await expect.poll(() => asked).toBe(2);
   await expect(block.getByTestId("battle-overtake")).toContainText("Нарын обогнал Чуй");

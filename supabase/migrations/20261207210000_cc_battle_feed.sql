@@ -8,7 +8,8 @@
 --   флаг:     battle_nav — кнопка «Батл» в шапке и меню (вместе с battle)
 --   таблицы:  battle_region_places (места областей идущего сезона, какими их
 --             видел последний пересчёт), battle_overtakes (кто кого обогнал)
---   внутри:   _battle_track_places (триггер на battle_season_points)
+--   внутри:   battle_track_places (пересчёт мест и обгоны)
+--   pg_cron:  battle-track-places (раз в минуту, где есть pg_cron)
 --   сайт:     get_battle_feed (и гость)
 --
 -- Приватность (ТЗ, 15; Review Focus 3 плана опыта). Событие ленты — только
@@ -17,7 +18,12 @@
 -- закрытый доступ к батлу, покинувший батл, неактивный аккаунт, блокировка
 -- между зрителем и человеком, человек за пределами 50 лучших своей области —
 -- в ленту не попадают вовсе, и для самого себя тоже. За что начислено
--- (тур, отзыв, заявка) не отдаётся: это разделы профиля со своей видимостью.
+-- (тур, отзыв, заявка), не отдаётся. Но сумма и время сами говорят, за что:
+-- 1000 очков — одно достижение, 100 + 50 — тур. Поэтому начисление идёт в
+-- ленту, только если раздел профиля, из которого оно пришло, открыт всем
+-- (_section_visibility): достижения — «Достижения», туры, походы и групповые
+-- поездки — «Пройденные», отзывы — «Отзывы»; конкурсы открыты всегда.
+-- Приглашения и ручные начисления персонала в ленту не идут.
 -- Обгоны и «где набирают очки» — только области, без людей.
 
 -- ====================================================================
@@ -69,64 +75,79 @@ alter table public.battle_overtakes enable row level security;
 create index battle_point_rows_feed_idx on public.battle_point_rows (season_id, ledger_id desc);
 
 -- ====================================================================
--- Обгоны: триггер на очки сезона
+-- Обгоны: пересчёт мест раз в минуту
 -- ====================================================================
 
--- После каждого изменения очков идущего сезона места областей считаются
--- заново (_battle_region_scores) и сравниваются с запомненными. Область A
--- обогнала B, если была ниже, стала выше и у обеих есть очки: подъём над
--- областью без очков — не событие. Сезон, который ещё не начался, закончился
--- или закрыт, не отслеживается: отмены в окне пересчёта обгонов не пишут.
-create or replace function public._battle_track_places()
-returns trigger
+-- Места областей идущего сезона считаются заново (_battle_region_scores) и
+-- сравниваются с запомненными. Область обогнала другую, если была ниже,
+-- стала выше и у обеих есть очки: подъём над областью без очков — не
+-- событие. Скачок через несколько областей — один обгон: самой высокой из
+-- обойдённых. Сезон, который ещё не начался, закончился или закрыт, не
+-- отслеживается: отмены в окне пересчёта обгонов не пишут.
+--
+-- Это задание, а не триггер на начисление: начисление не ждёт пересчёта мест
+-- и не держит общую блокировку сезона вместе с блокировкой строки человека
+-- (так два начисления не могут запереть друг друга), а цена пересчёта —
+-- один раз в минуту, сколько бы ни было начислений. Обгон виден в ленте не
+-- позже чем через минуту. Два запуска сразу: второй ничего не делает.
+create or replace function public.battle_track_places()
+returns integer
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  _season uuid := case when tg_op = 'DELETE' then old.season_id else new.season_id end;
+  _season uuid := public._battle_season_at(now());
+  _n integer := 0;
+  _now jsonb;
 begin
-  if not exists (select 1 from public.battle_seasons s
-                 where s.id = _season and s.closed_at is null and s.starts_at <= now() and now() < s.ends_at) then
-    return null;
+  if _season is null then
+    return 0;
   end if;
-  -- Два начисления сразу считают места по очереди.
-  perform pg_advisory_xact_lock(hashtext('battle_places'), hashtext(_season::text));
+  if not pg_try_advisory_xact_lock(hashtext('battle_places'), hashtext(_season::text)) then
+    return 0;
+  end if;
+
+  -- Один расчёт мест на запуск.
+  select jsonb_agg(jsonb_build_object('code', x.code, 'place', x.place, 'points', x.points))
+  into _now
+  from public._battle_region_scores(_season) x;
 
   if exists (select 1 from public.battle_region_places p where p.season_id = _season) then
     insert into public.battle_overtakes (season_id, battle_region, passed_region, place)
-    select _season, a.code, b.code, a.place
-    from public._battle_region_scores(_season) a
+    select distinct on (a.code) _season, a.code, b.code, a.place
+    from jsonb_to_recordset(_now) as a(code text, place integer, points integer)
     join public.battle_region_places pa on pa.season_id = _season and pa.battle_region = a.code
-    join public._battle_region_scores(_season) b on b.code <> a.code
+    join jsonb_to_recordset(_now) as b(code text, place integer, points integer) on b.code <> a.code
     join public.battle_region_places pb on pb.season_id = _season and pb.battle_region = b.code
     where pa.place > pb.place and a.place < b.place and a.points > 0 and b.points > 0
-    order by a.place, b.place;
+    order by a.code, b.place;
+    get diagnostics _n = row_count;
   end if;
 
   insert into public.battle_region_places (season_id, battle_region, place, points)
-  select _season, x.code, x.place, x.points from public._battle_region_scores(_season) x
+  select _season, x.code, x.place, x.points
+  from jsonb_to_recordset(_now) as x(code text, place integer, points integer)
   on conflict (season_id, battle_region) do update set place = excluded.place, points = excluded.points;
-  return null;
+  return _n;
 end
 $$;
 
-create trigger battle_season_points_track_places
-  after update of points on public.battle_season_points
-  for each row when (old.points is distinct from new.points)
-  execute function public._battle_track_places();
--- Удаление аккаунта уносит его очки — места тоже могут измениться.
-create trigger battle_season_points_track_places_delete
-  after delete on public.battle_season_points
-  for each row when (old.points > 0)
-  execute function public._battle_track_places();
-
 -- Сезон, который уже идёт: запомнить места, чтобы первый же обгон был виден.
-insert into public.battle_region_places (season_id, battle_region, place, points)
-select s.id, x.code, x.place, x.points
-from public.battle_seasons s, lateral public._battle_region_scores(s.id) x
-where s.closed_at is null and s.starts_at <= now() and now() < s.ends_at
-on conflict do nothing;
+select public.battle_track_places();
+
+-- pg_cron: раз в минуту, где он есть (не на e2e и SQL-тестах — там функцию
+-- зовут сами). Чистый SQL, pg_net не нужен.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    execute 'select cron.unschedule(jobid) from cron.job where jobname = $1' using 'battle-track-places';
+    execute $cron$ select cron.schedule('battle-track-places', '* * * * *', 'select public.battle_track_places()') $cron$;
+  else
+    raise notice 'pg_cron is not installed: overtakes are written only when battle_track_places() is called (docs/battle.md)';
+  end if;
+end
+$$;
 
 -- ====================================================================
 -- Лента для сайта
@@ -167,8 +188,10 @@ begin
   if _s.id is not null then
     -- События. Люди — как в «Лучших» области у get_battle: нынешние участники
     -- без закрытого доступа (_battle_people), первые 50 своей области, видимые
-    -- в рейтинге и зрителю. Строки одного момента (два бонуса за выход на
-    -- батл) — одно событие. Отменённые строки и снятия — не события.
+    -- в рейтинге и зрителю. Начисление — только из раздела профиля, открытого
+    -- всем (сумма и время выдают, за что оно). Строки одного момента (два
+    -- бонуса за выход на батл) — одно событие. Отменённые строки и снятия —
+    -- не события.
     with people as (
       select * from public._battle_people(_s.id)
     ), ranked as (
@@ -183,6 +206,14 @@ begin
       from public.battle_point_rows r
       join public.xp_ledger l on l.id = r.ledger_id
       where r.season_id = _s.id and r.amount > 0 and l.reverses_id is null and l.reversed_by is null
+        and case
+          when l.source = 'achievement' then public._section_visibility(r.user_id, 'achievements') = 'everyone'
+          when l.source in ('booking', 'group_trip', 'claim')
+            then public._section_visibility(r.user_id, 'completed') = 'everyone'
+          when l.source = 'review' then public._section_visibility(r.user_id, 'reviews') = 'everyone'
+          when l.source in ('contest_entry', 'contest_result') then true
+          else false
+        end
       order by r.ledger_id desc
       limit 300
     ), grouped as (
@@ -191,7 +222,7 @@ begin
       from last_rows lr
       group by lr.user_id, lr.battle_region, lr.created_at
     ), shown as (
-      select g.first_id, g.created_at, g.points, g.battle_region, pr.username,
+      select g.first_id, g.user_id, g.created_at, g.points, g.battle_region, pr.username,
         coalesce(t.league_code, 'bronze') as league,
         case when k.show_city then k.city end as city
       from grouped g
@@ -205,7 +236,8 @@ begin
       limit 12
     )
     select coalesce(jsonb_agg(jsonb_build_object(
-        'id', substr(md5(_s.id::text || ':' || sh.first_id::text), 1, 16),
+        -- С id человека, которого нет в ответе: номер строки журнала не подобрать.
+        'id', substr(md5(sh.user_id::text || ':' || sh.first_id::text), 1, 16),
         'nick', sh.username,
         'league', sh.league,
         'city', sh.city,
@@ -247,7 +279,7 @@ $$;
 -- ====================================================================
 -- Права на функции
 -- ====================================================================
-revoke all on function public._battle_track_places() from public, anon, authenticated;
+revoke all on function public.battle_track_places() from public, anon, authenticated;
 revoke all on function public.get_battle_feed() from public;
 grant execute on function public.get_battle_feed() to anon, authenticated;
 

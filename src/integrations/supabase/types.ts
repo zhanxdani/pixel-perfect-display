@@ -9270,6 +9270,7 @@ export type Database = {
         Returns: undefined
       }
       battle_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      battle_track_places: { Args: Record<PropertyKey, never>; Returns: number }
       battle_update_visibility: {
         Args: { p_show_city: boolean; p_show_in_ranking: boolean }
         Returns: undefined

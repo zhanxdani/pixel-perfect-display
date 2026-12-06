@@ -90,6 +90,9 @@ select pg_temp.check((select get_site_flags() -> 'battle_nav' ->> 'audience') = 
 select pg_temp.check(to_regclass('public.battle_overtakes') is not null
   and to_regclass('public.battle_region_places') is not null,
   '0) the tables of the overtakes exist');
+select pg_temp.check(not has_function_privilege('anon', 'public.battle_track_places()', 'execute')
+  and not has_function_privilege('authenticated', 'public.battle_track_places()', 'execute'),
+  '0) the site cannot run the recount of places');
 select pg_temp.check(not has_table_privilege('anon', 'public.battle_overtakes', 'select')
   and not has_table_privilege('authenticated', 'public.battle_overtakes', 'select')
   and not has_table_privilege('anon', 'public.battle_region_places', 'select')
@@ -279,15 +282,71 @@ select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.get_b
   '3) points older than 24 hours do not make a region hot');
 
 -- ====================================================================
--- 4) Overtakes
+-- 2b) The amount and the time tell what an award was for: only from a
+--     section of the profile open to everyone
 -- ====================================================================
 select pg_temp.owner();
+-- An achievement while «Достижения» are closed.
+insert into public.profile_privacy (user_id, achievements) values (pg_temp.u(2), 'only_me')
+on conflict (user_id) do update set achievements = 'only_me';
+select public.xp_award(pg_temp.u(2), 1000, 'achievement', 'lenin_peak', 'achievement');
+-- A tour while «Пройденные» are open to friends (the default), then to everyone.
+select public.xp_award(pg_temp.u(1), 155, 'booking', 'p1', 'tour_completed');
+-- An invitation and a manual award are never in the feed.
+select public.xp_award(pg_temp.u(1), 33, 'invite', 'p2', 'invite');
+select pg_temp.act_as(pg_temp.u(9));
+select public.staff_xp_adjust(pg_temp.u(1), 44, 'error_fix', 'Вручную');
+select pg_temp.anon();
+create temp table p1 as select public.get_battle_feed() as f;
+select pg_temp.check((select not exists (select 1 from jsonb_array_elements(pg_temp.events_of(f, 2)) e
+    where (e ->> 'points')::int >= 1000) from p1),
+  '2b) an achievement of one whose «Достижения» are closed is not an event');
+select pg_temp.check((select jsonb_array_length(pg_temp.events_of(f, 2)) = 0 from p1),
+  '2b) …nor are the bonuses of joining (achievements too)');
+select pg_temp.check((select not exists (select 1 from jsonb_array_elements(pg_temp.events_of(f, 1)) e
+    where (e ->> 'points')::int in (155, 33, 44, 188, 199, 232, 77)) from p1),
+  '2b) a tour with «Пройденные» for friends, an invitation and a manual award are not events');
+select pg_temp.check((select (pg_temp.region(f, 'chui') ->> 'points')::int = 640 + 1000 from p1),
+  '2b) …the points of the region count them all the same');
+select pg_temp.owner();
+insert into public.profile_privacy (user_id, completed) values (pg_temp.u(1), 'everyone')
+on conflict (user_id) do update set completed = 'everyone';
+select pg_temp.anon();
+select pg_temp.check(exists (select 1 from jsonb_array_elements(pg_temp.events_of(public.get_battle_feed(), 1)) e
+    where (e ->> 'points')::int = 155),
+  '2b) the tour is an event once «Пройденные» are open to everyone');
+select pg_temp.owner();
+update public.profile_privacy set reviews = 'friends' where user_id = pg_temp.u(1);
+select pg_temp.anon();
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(pg_temp.events_of(public.get_battle_feed(), 1)) e
+    where (e ->> 'points')::int = 600),
+  '2b) a review of one whose «Отзывы» are for friends is not an event');
+select pg_temp.owner();
+update public.profile_privacy set reviews = 'everyone' where user_id = pg_temp.u(1);
+-- Back to the numbers of the next section.
+select public.xp_reverse_source('achievement', 'lenin_peak', null, true);
+select public.xp_reverse_source('booking', 'p1');
+select public.xp_reverse_source('invite', 'p2');
+select pg_temp.act_as(pg_temp.u(11));
+select public.staff_xp_adjust(pg_temp.u(1), -44, 'error_fix', 'Назад');
+
+-- ====================================================================
+-- 4) Overtakes: places are counted again by battle_track_places()
+--    (every minute by pg_cron), not by the awards
+-- ====================================================================
+select pg_temp.owner();
+delete from public.battle_overtakes;
+delete from public.battle_region_places;
+select pg_temp.check(public.battle_track_places() = 0, '4) the first count writes no overtake');
 select pg_temp.check((select count(*) from public.battle_region_places p
     join public.battle_seasons s on s.id = p.season_id where s.names ->> 'ru' = 'Лента') = 9,
-  '4) the places of the season are remembered');
-delete from public.battle_overtakes;
+  '4) …and remembers the places');
 -- Issyk-Kul (…01: 70 + 150 − 10 = 210) passes Chui (640).
 select pg_temp.award(1, 600, 'o1');
+select pg_temp.check((select count(*) from public.battle_overtakes) = 0,
+  '4) an award itself writes nothing: it does not wait for the places');
+select pg_temp.check(public.battle_track_places() = 1, '4) the count sees one overtake');
+select pg_temp.check(public.battle_track_places() = 0, '4) …once');
 select pg_temp.anon();
 create temp table f4 as select public.get_battle_feed() as f;
 select pg_temp.check((select jsonb_array_length(f -> 'overtakes') = 1
@@ -298,18 +357,26 @@ select pg_temp.check((select jsonb_array_length(f -> 'overtakes') = 1
 -- More points without a change of places: no new overtake.
 select pg_temp.owner();
 select pg_temp.award(1, 5, 'o2');
-select pg_temp.check((select count(*) from public.battle_overtakes) = 1,
+select pg_temp.check(public.battle_track_places() = 0,
   '4) points without a change of places are not an overtake');
 -- A region that gets its first points passes only regions with points.
 select pg_temp.act_as(pg_temp.u(10));
 select public.battle_join('bishkek', null, false, true);
 select pg_temp.owner();
-select pg_temp.check(not exists (select 1 from public.battle_overtakes o
-    join public.battle_region_places p on p.season_id = o.season_id and p.battle_region = o.passed_region
-    where o.battle_region = 'bishkek' and p.points = 0),
+select pg_temp.check(public.battle_track_places() = 0,
   '4) passing a region without points is not an overtake');
+-- A jump over several regions is one overtake: of the highest one passed.
+select pg_temp.award(10, 5000, 'o-jump');
+select pg_temp.check(public.battle_track_places() = 1, '4) a jump over several regions is one overtake');
+select pg_temp.check((select o.passed_region = 'issyk_kul' and o.place = 1 from public.battle_overtakes o
+    where o.battle_region = 'bishkek'),
+  '4) …of the highest region passed');
+select public.xp_reverse_source('review', 'o-jump');
+select public.battle_track_places();
+delete from public.battle_overtakes where battle_region = 'bishkek' or passed_region = 'bishkek';
 -- A hidden participant moves the region too: the overtake names regions only.
 select pg_temp.award(3, 2000, 'o3');
+select public.battle_track_places();
 select pg_temp.anon();
 create temp table f5 as select public.get_battle_feed() as f;
 select pg_temp.check((select f -> 'overtakes' -> 0 ->> 'region' = 'chui'
@@ -320,15 +387,21 @@ select pg_temp.check((select jsonb_array_length(pg_temp.events_of(f, 3)) = 0 fro
 -- A take that drops a region below another is the other one's overtake.
 select pg_temp.act_as(pg_temp.u(11));
 select public.staff_xp_adjust(pg_temp.u(3), -2400, 'fake_claim', 'Накрутка');
+select pg_temp.owner();
+select public.battle_track_places();
 select pg_temp.anon();
 select pg_temp.check((select public.get_battle_feed() -> 'overtakes' -> 0 ->> 'region') = 'issyk_kul',
   '4) a take that drops a region is the overtake of the one above now');
 -- Five at most, the newest first.
 select pg_temp.owner();
 select pg_temp.award(3, 3000, 'o4');
+select public.battle_track_places();
 select pg_temp.award(1, 3000, 'o5');
+select public.battle_track_places();
 select pg_temp.award(3, 3000, 'o6');
+select public.battle_track_places();
 select pg_temp.award(1, 3000, 'o7');
+select public.battle_track_places();
 select pg_temp.anon();
 create temp table f6 as select public.get_battle_feed() as f;
 select pg_temp.check((select jsonb_array_length(f -> 'overtakes') = 5
@@ -340,9 +413,8 @@ select pg_temp.check((select jsonb_array_length(f -> 'overtakes') = 5
 select pg_temp.owner();
 update public.battle_seasons set starts_at = now() - interval '30 days', ends_at = now() - interval '1 day'
 where names ->> 'ru' = 'Лента';
-create temp table n_before as select count(*) as n from public.battle_overtakes;
 select public.xp_reverse_source('review', 'o7');
-select pg_temp.check((select count(*) from public.battle_overtakes) = (select n from n_before),
+select pg_temp.check(public.battle_track_places() = 0,
   '4) a reversal after the end of a season is not an overtake');
 select pg_temp.anon();
 create temp table f7 as select public.get_battle_feed() as f;
