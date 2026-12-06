@@ -7662,6 +7662,13 @@ export const ru = {
       ok: "Отлично",
       more: "Опыт и награды",
     },
+    /** «Поделиться» — the picture for stories (task 3's ShareSheet, docs/xp-share.md). */
+    share: {
+      button: "Поделиться",
+      achievementTitle: "Поделиться достижением",
+      leagueTitle: "Поделиться лигой",
+      leagueText: "Я теперь {league} в Tourricon!",
+    },
   },
 } as const;
 

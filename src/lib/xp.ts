@@ -12,6 +12,7 @@ import type { SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import type { AchievementRarity, LeagueCode, LeagueDef } from "@/lib/leagues";
 import { isMissingFunction, rpc } from "@/lib/rpc";
+import { absolute } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 
 // One definition of the league codes and rarities: src/lib/leagues.ts (task 4).
@@ -168,6 +169,32 @@ export const xpKeys = {
   leagues: (kind: string, ids: string[], viewer: string | null) =>
     ["xp", "leagues", kind, viewer, ids.join(",")] as const,
 };
+
+/**
+ * An achievement's text «Поделиться» with {region} and {season} filled in
+ * (spec 10.3); a text whose blanks are not known here (the battle's region and
+ * season come with the battle) gives way to the achievement's name.
+ */
+export function achievementShareText(
+  a: Pick<XpAchievement, "names" | "share_texts">,
+  lang: SiteLang,
+  vars: Partial<Record<"region" | "season", string>> = {},
+): string {
+  const text = (a.share_texts[lang] ?? "").replace(
+    /\{(region|season)\}/g,
+    (all, key: "region" | "season") => vars[key] ?? all,
+  );
+  return !text || /\{\w+\}/.test(text) ? a.names[lang] : text;
+}
+
+/**
+ * The link and the QR of a picture «Поделиться» (docs/xp-share.md): the
+ * person's profile with ?ref=1 — the invitation link of spec 5 (task 11 makes
+ * it count); without a nick, the battle's page.
+ */
+export function xpInviteUrl(nick: string | null | undefined): string {
+  return absolute(nick ? `/u/${encodeURIComponent(nick)}?ref=1` : "/battle");
+}
 
 /** The catalog's leagues as the components take them (LeagueDef: the catalog's order). */
 export const leagueDefs = (catalog: XpCatalog | null | undefined): LeagueDef[] =>

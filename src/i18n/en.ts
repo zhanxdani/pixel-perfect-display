@@ -4122,6 +4122,12 @@ export const en: Dict = {
       ok: "Great",
       more: "Experience and rewards",
     },
+    share: {
+      button: "Share",
+      achievementTitle: "Share the achievement",
+      leagueTitle: "Share the league",
+      leagueText: "I'm {league} on Tourricon now!",
+    },
   },
 };
 

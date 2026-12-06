@@ -9,6 +9,7 @@ import { AchievementBadge } from "@/components/xp/AchievementBadge";
 import { LeagueAvatarFrame } from "@/components/xp/LeagueAvatarFrame";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import { XpProgress } from "@/components/xp/XpProgress";
+import { XpShareButton } from "@/components/xp/XpShare";
 import { put } from "@/components/xp/text";
 import { formatDateIn, formatNumberIn, localePath, useLang, useT, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
@@ -32,7 +33,7 @@ const H2 = "h3-display text-foreground";
  * «Опыт и награды» — /account/xp, /en/account/xp, /ky/account/xp (spec 9.3;
  * task 9 of the XP plan), behind the flag «battle»: the total, the league and
  * the line to the next, the leagues with their rewards and «ты здесь», the
- * achievements (earned with their date, the rest with their condition) and
+ * achievements (earned with their date and «Поделиться», the rest with their condition) and
  * «Как заработать опыт» from get_xp_catalog. Never the ledger: the traveller
  * sees the total only (docs/xp.md).
  */
@@ -211,7 +212,13 @@ function Achievements({ xp, catalog }: { xp: MyXp; catalog: XpCatalog }) {
                 <p className="text-[13px] text-muted-foreground">
                   {at ? put(t.me.unlockedOn, "date", formatDateIn(lang, at)) : a.descriptions[lang]}
                 </p>
-                {/* «Поделиться» with the picture comes with task 3 (drawAchievementImage, ShareSheet). */}
+                {at ? (
+                  <XpShareButton
+                    subject={{ kind: "achievement", achievement: a, league: xp.league }}
+                    label={`${t.share.button}: ${a.names[lang]}`}
+                    className="-ml-3 mt-0.5"
+                  />
+                ) : null}
               </div>
             </li>
           );

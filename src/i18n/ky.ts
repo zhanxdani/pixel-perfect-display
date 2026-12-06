@@ -4158,6 +4158,12 @@ export const ky: Dict = {
       ok: "Сонун",
       more: "Тажрыйба жана сыйлыктар",
     },
+    share: {
+      button: "Бөлүшүү",
+      achievementTitle: "Жетишкендик менен бөлүшүү",
+      leagueTitle: "Лига менен бөлүшүү",
+      leagueText: "Мен эми Tourricon'до {league}!",
+    },
   },
 };
 

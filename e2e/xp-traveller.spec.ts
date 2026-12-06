@@ -103,6 +103,16 @@ test("1. the congratulation on a new league is shown once", async ({ page }) => 
   const dialog = page.getByRole("dialog", { name: "Новая лига: Золото" });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("[data-league-badge=gold]")).toBeVisible();
+  // «Поделиться»: the picture for stories and the invitation link, over the congratulation.
+  await dialog.getByRole("button", { name: "Поделиться" }).click();
+  const share = page.getByRole("dialog", { name: "Поделиться лигой" });
+  await expect(share.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  await expect(share.getByRole("textbox", { name: "Ссылка" })).toHaveValue(
+    new RegExp(`/u/${G.username}\\?ref=1$`),
+  );
+  await page.keyboard.press("Escape");
+  await expect(share).toBeHidden();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Отлично" }).click();
   await expect(dialog).toBeHidden();
   await expect
@@ -242,6 +252,14 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   await expect(earn.locator("[data-rule=claim_4000]")).toContainText("+150 XP");
   // Never the ledger.
   await expect(page.getByText(/Журнал|promo|e2e/)).toHaveCount(0);
+  // «Поделиться» of an earned achievement: the picture for stories.
+  await ach.getByRole("button", { name: /^Поделиться: / }).first().click();
+  const share = page.getByRole("dialog", { name: "Поделиться достижением" });
+  await expect(share.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(share).toBeHidden();
+  await expect(ach.locator("[data-locked=true]").first()).toBeVisible();
+  await expect(ach.getByRole("button", { name: /^Поделиться: / })).toHaveCount(1);
   // The menu leads here.
   await expect(page.getByRole("link", { name: "Опыт и награды" }).first()).toHaveAttribute(
     "href",

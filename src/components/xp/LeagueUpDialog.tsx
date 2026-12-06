@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Share2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { accountPath } from "@/components/account/paths";
 import {
@@ -12,10 +13,18 @@ import {
 import { formatNumberIn, useLang, useT } from "@/i18n";
 import { track } from "@/lib/analytics";
 import { isLeagueCode, type AchievementRarity } from "@/lib/leagues";
-import { useMarkXpEventsSeen, useMyXp, useXpCatalog, useXpOn, type XpEvent } from "@/lib/xp";
+import {
+  achievementShareText,
+  useMarkXpEventsSeen,
+  useMyXp,
+  useXpCatalog,
+  useXpOn,
+  type XpEvent,
+} from "@/lib/xp";
 import { AchievementBadge } from "./AchievementBadge";
 import { LeagueBadge } from "./LeagueBadge";
 import { put } from "./text";
+import { XpShareSheet, type XpShareSubject } from "./XpShare";
 
 /** The events a traveller is congratulated on; league_down is only marked seen. */
 const KINDS = new Set(["league_up", "league_down", "achievement_unlocked"]);
@@ -28,8 +37,8 @@ const KINDS = new Set(["league_up", "league_down", "achievement_unlocked"]);
  * Quiet events (the experience counted back, docs/xp.md) never come here.
  * Showing it sends «league_up» / «achievement_unlocked» to analytics.
  *
- * The picture for stories comes with task 3 (drawLeagueImage,
- * drawAchievementImage and ShareSheet): «Поделиться» goes into the footer.
+ * «Поделиться» opens the picture for stories (XpShareSheet: drawLeagueImage
+ * for a league, drawAchievementImage for the first achievement) over it.
  */
 export function LeagueUpDialog() {
   const on = useXpOn();
@@ -40,6 +49,7 @@ export function LeagueUpDialog() {
   const dict = useT();
   const t = dict.xp.congrats;
   const [closed, setClosed] = useState<number[]>([]);
+  const [sharing, setSharing] = useState(false);
 
   const events = useMemo(
     () => (my.data?.unseen_events ?? []).filter((e) => KINDS.has(e.kind) && !closed.includes(e.id)),
@@ -82,59 +92,93 @@ export function LeagueUpDialog() {
   }, [silent]);
 
   const total = Number(up?.payload["total"] ?? my.data?.total ?? 0);
-  const leagueName = league ? dict.xp.leagues[league] : "";
+  const leagueName = league
+    ? (catalog.data?.leagues.find((l) => l.code === league)?.names[lang] ?? dict.xp.leagues[league])
+    : "";
   const title = league
     ? put(t.league, "league", leagueName)
     : achievements.length === 1
       ? put(t.achievement, "name", achievements[0]!.names[lang])
       : t.achievements;
 
+  const leagueIndex = catalog.data?.leagues.findIndex((l) => l.code === league) ?? -1;
+  const share: XpShareSubject | null = league
+    ? {
+        kind: "league",
+        league,
+        leagueName,
+        total,
+        nextThreshold:
+          leagueIndex >= 0 ? (catalog.data?.leagues[leagueIndex + 1]?.threshold ?? null) : null,
+      }
+    : achievements[0]
+      ? {
+          kind: "achievement",
+          achievement: achievements[0],
+          league: my.data?.league ?? "bronze",
+        }
+      : null;
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-[420px] rounded-[16px]" data-testid="xp-congrats">
-        <DialogHeader className="items-center text-center">
-          {league ? <LeagueBadge league={league} size="md" className="mb-2" /> : null}
-          <DialogTitle className="h3-display text-foreground">{title}</DialogTitle>
-          <DialogDescription className="text-[15px]">
-            {league
-              ? put(t.leagueText, "xp", formatNumberIn(lang, total))
-              : achievements.map((a) => a.share_texts[lang]).join(" ")}
-          </DialogDescription>
-        </DialogHeader>
-        {achievements.length ? (
-          <ul className="flex flex-wrap justify-center gap-3">
-            {achievements.map((a) => (
-              <li key={a.code} className="flex w-24 flex-col items-center gap-1.5 text-center">
-                <AchievementBadge
-                  code={a.code}
-                  rarity={a.rarity as AchievementRarity}
-                  title={a.names[lang]}
-                  size="md"
-                />
-                <span className="text-[13px] font-semibold leading-tight text-foreground">
-                  {a.names[lang]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <DialogFooter className="gap-2 sm:justify-center">
-          <Link
-            to={accountPath(lang, "xp")}
-            onClick={close}
-            className="inline-flex h-11 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
-          >
-            {t.more}
-          </Link>
-          <button
-            type="button"
-            onClick={close}
-            className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-          >
-            {t.ok}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      {/* While «Поделиться» is open over it, the congratulation stays (it is closed by its own buttons). */}
+      <Dialog open={open} onOpenChange={(o) => !o && !sharing && close()}>
+        <DialogContent className="max-w-[420px] rounded-[16px]" data-testid="xp-congrats">
+          <DialogHeader className="items-center text-center">
+            {league ? <LeagueBadge league={league} size="md" className="mb-2" /> : null}
+            <DialogTitle className="h3-display text-foreground">{title}</DialogTitle>
+            <DialogDescription className="text-[15px]">
+              {league
+                ? put(t.leagueText, "xp", formatNumberIn(lang, total))
+                : achievements.map((a) => achievementShareText(a, lang)).join(" ")}
+            </DialogDescription>
+          </DialogHeader>
+          {achievements.length ? (
+            <ul className="flex flex-wrap justify-center gap-3">
+              {achievements.map((a) => (
+                <li key={a.code} className="flex w-24 flex-col items-center gap-1.5 text-center">
+                  <AchievementBadge
+                    code={a.code}
+                    rarity={a.rarity as AchievementRarity}
+                    title={a.names[lang]}
+                    size="md"
+                  />
+                  <span className="text-[13px] font-semibold leading-tight text-foreground">
+                    {a.names[lang]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <DialogFooter className="gap-2 sm:justify-center">
+            <Link
+              to={accountPath(lang, "xp")}
+              onClick={close}
+              className="inline-flex h-11 items-center justify-center rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+            >
+              {t.more}
+            </Link>
+            {share ? (
+              <button
+                type="button"
+                onClick={() => setSharing(true)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-[12px] border border-border bg-card px-5 text-[15px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+              >
+                <Share2 className="h-4 w-4 text-primary" aria-hidden />
+                {dict.xp.share.button}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={close}
+              className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            >
+              {t.ok}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {share ? <XpShareSheet subject={share} open={sharing} onOpenChange={setSharing} /> : null}
+    </>
   );
 }
