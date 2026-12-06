@@ -63,7 +63,7 @@
 | `mark_xp_events_seen(ids)`                                         | вошедший         | отметить свои события просмотренными                                                                                                                                            |
 | `staff_xp_adjust(user, amount, reason_code, comment)`              | модератор, админ | ручное начисление или снятие (ниже)                                                                                                                                             |
 | `staff_xp_reverse(ledger_id, reason_code, comment)`                | модератор, админ | отмена (ниже)                                                                                                                                                                   |
-| `staff_xp_ledger(user, source, actor, from, to, before_id, limit)` | модератор, админ | журнал с никами и именами человека и автора (имя профиля, иначе почта; `20261207123000_cc_xp_ledger_names`); период `[from, to)`, страницы по `id` (новые сверху), до 500 строк |
+| `staff_xp_ledger(user, source, actor, from, to, before_id, limit)` | модератор, админ | журнал с никами и именами человека и автора (имя профиля, иначе почта; `20261207133000_cc_xp_ledger_names`); период `[from, to)`, страницы по `id` (новые сверху), до 500 строк |
 | `staff_xp_restrict(user, kind, days, reason)`                      | модератор, админ | закрыть доступ к `battle` или `claims` на `days` дней; `0` — снять                                                                                                              |
 
 ### Права персонала (ТЗ, 11.4)

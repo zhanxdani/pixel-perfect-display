@@ -52,7 +52,7 @@ export type XpLedgerRow = {
   id: number;
   user_id: string;
   nick: string | null;
-  /** The profile's name, else the e-mail (20261207123000_cc_xp_ledger_names). */
+  /** The profile's name, else the e-mail (20261207133000_cc_xp_ledger_names). */
   name: string | null;
   amount: number;
   source: XpSource;
