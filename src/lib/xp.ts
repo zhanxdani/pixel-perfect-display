@@ -7,7 +7,7 @@
  * Every read is soft: before the owner applies the migration the function is
  * missing, and the read answers null, so a page keeps working without XP.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import type { AchievementRarity, LeagueCode, LeagueDef } from "@/lib/leagues";
@@ -238,7 +238,8 @@ export type LeagueMap = Partial<Record<string, LeagueCode>>;
 
 function useLeagueMap(kind: "users" | "reviews" | "bookings", ids: string[], enabled: boolean) {
   const { user } = useAuth();
-  const list = [...new Set(ids.filter(Boolean))].sort().slice(0, 200);
+  // The first 200 as the list shows them (the newest bookings first), sorted for the key.
+  const list = [...new Set(ids.filter(Boolean))].slice(0, 200).sort();
   const read = (): Promise<unknown> =>
     kind === "users"
       ? rpc("get_xp_leagues", { p_users: list })
@@ -249,6 +250,8 @@ function useLeagueMap(kind: "users" | "reviews" | "bookings", ids: string[], ena
     queryKey: xpKeys.leagues(kind, list, user?.id ?? null),
     enabled: enabled && list.length > 0 && (kind !== "bookings" || !!user),
     staleTime: 5 * 60_000,
+    // Another filter of the same list: the frames known stay while the new set is read.
+    placeholderData: keepPreviousData,
     queryFn: async (): Promise<LeagueMap> => ((await soft(read)) as LeagueMap | null) ?? {},
   });
 }
@@ -278,9 +281,14 @@ export function useMarkXpEventsSeen() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: markXpEventsSeen,
-    onSuccess: (_v, ids) =>
+    // Off the cache at once, and a read of get_my_xp already on its way (from
+    // before the mark) is dropped: it would bring the congratulation back.
+    onMutate: async (ids) => {
+      await qc.cancelQueries({ queryKey: xpKeys.my(uid) });
       qc.setQueryData<MyXp | null>(xpKeys.my(uid), (d) =>
         d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
-      ),
+      );
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: xpKeys.my(uid) }),
   });
 }

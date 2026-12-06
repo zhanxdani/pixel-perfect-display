@@ -180,6 +180,24 @@ test("3. home: a guest sees the promo to /battle", async ({ page }) => {
   const slot = page.getByTestId("home-xp-slot");
   const h = (await slot.boundingBox())!.height;
   expect(h).toBeGreaterThan(80);
+
+  // A 320 px phone, in every language: the promo fits its slot — the button and
+  // the badges inside the card's padding, nothing cut off.
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const path of ["/", "/en", "/ky"]) {
+    await open(page, path);
+    const card = page.getByTestId("home-xp-promo");
+    await expect(card).toBeVisible();
+    const fits = await card.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(el).paddingBottom);
+      return [...el.querySelectorAll("a, h2, p, [data-league-badge]")].every((c) => {
+        const r = c.getBoundingClientRect();
+        return r.height === 0 || (r.top >= box.top && r.bottom <= box.bottom - pad + 0.5);
+      });
+    });
+    expect(fits, `${path}: the promo fits its slot at 320 px`).toBe(true);
+  }
 });
 
 test("4. profile: frame, league and XP, achievements by their privacy", async ({ page }) => {
@@ -259,7 +277,8 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   const earn = page.getByTestId("xp-earn");
   await expect(earn.getByRole("heading", { name: "Как заработать опыт" })).toBeVisible();
   await expect(earn.locator("[data-rule=tour_completed]")).toContainText("+100 XP");
-  await expect(earn.locator("[data-rule=claim_4000]")).toContainText("+150 XP");
+  // Hikes «по заявке» only while claims are open (flag xp_claims, below).
+  await expect(earn.locator("[data-rule=claim_4000]")).toHaveCount(0);
   // Never the ledger.
   await expect(page.getByText(/Журнал|promo|e2e/)).toHaveCount(0);
   // «Поделиться» of an earned achievement: the picture for stories.
@@ -286,6 +305,7 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
     "href",
     "/account/xp/claims",
   );
+  await expect(earn.locator("[data-rule=claim_4000]")).toContainText("+150 XP");
   flag("xp_claims", "off");
 
   await open(page, "/en/account/xp");
@@ -293,6 +313,25 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
     page.getByRole("heading", { level: 1, name: "Experience and rewards" }),
   ).toBeVisible();
   await expect(page.locator("[data-league-row=gold]")).toContainText("you are here");
+});
+
+test("6b. a league up taken back before the visit is no news", async ({ page }) => {
+  // Фарид (Серебро): Золото and back to Серебро (a correction) — both unseen.
+  sql(`update public.xp_events set seen_at = now() where user_id = '${F.id}' and seen_at is null`);
+  sql(`insert into public.xp_events (user_id, kind, payload) values
+    ('${F.id}', 'league_up', '{"from": "silver", "to": "gold", "total": 1050}'),
+    ('${F.id}', 'league_down', '{"from": "gold", "to": "silver", "total": 300}')`);
+  await enter(page, F.email);
+  await open(page, "/");
+  // Both are marked seen without a word: no «Новая лига: Золото» for a league he has not.
+  await expect
+    .poll(() =>
+      sql(
+        `select count(*) from public.xp_events where user_id = '${F.id}' and kind like 'league%' and seen_at is null`,
+      ),
+    )
+    .toBe("0");
+  await expect(page.getByRole("dialog", { name: /Новая лига/ })).toHaveCount(0);
 });
 
 test("7. the flag off: none of it", async ({ page }) => {

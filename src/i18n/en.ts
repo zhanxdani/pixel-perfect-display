@@ -4074,6 +4074,7 @@ export const en: Dict = {
       achievements: "Achievements",
       achievementsCount: "{n} of {total}",
       unlockedOn: "Earned {date}",
+      pickHint: "Tap a badge to see what it is for",
     },
     page: {
       title: "Experience and rewards",

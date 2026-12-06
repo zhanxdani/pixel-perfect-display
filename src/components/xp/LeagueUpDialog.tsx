@@ -52,17 +52,28 @@ export function LeagueUpDialog() {
   const [sharing, setSharing] = useState(false);
 
   const events = useMemo(
-    () => (my.data?.unseen_events ?? []).filter((e) => KINDS.has(e.kind) && !closed.includes(e.id)),
+    () =>
+      (my.data?.unseen_events ?? [])
+        .filter((e) => KINDS.has(e.kind) && !closed.includes(e.id))
+        .sort((a, b) => a.id - b.id),
     [my.data?.unseen_events, closed],
   );
-  const up = [...events].reverse().find((e) => e.kind === "league_up");
-  const league = up && isLeagueCode(up.payload["to"]) ? up.payload["to"] : null;
+  // The league: only when the last change of league was up, to the league the
+  // person has now — up and then down again (a correction) is no news.
+  const last = [...events]
+    .reverse()
+    .find((e) => e.kind === "league_up" || e.kind === "league_down");
+  const up = last?.kind === "league_up" ? last : undefined;
+  const to = up?.payload["to"];
+  const league = isLeagueCode(to) && to === my.data?.league ? to : null;
+  const hasAchievements = events.some((e) => e.kind === "achievement_unlocked");
   const achievements = events
     .filter((e) => e.kind === "achievement_unlocked")
     .map((e) => catalog.data?.achievements.find((a) => a.code === e.payload["code"]))
     .filter((a) => !!a);
-  // Something to congratulate on: a league up, or an achievement the catalog knows.
-  const open = on && !!(league || achievements.length) && (!!league || !catalog.isPending);
+  // Something to congratulate on: a league up, or an achievement the catalog
+  // knows — with achievements, once the catalog is read (or could not be).
+  const open = on && !!(league || achievements.length) && !(hasAchievements && catalog.isPending);
 
   // Analytics once per shown event.
   const sent = useRef(new Set<number>());
@@ -77,15 +88,19 @@ export function LeagueUpDialog() {
     }
   }, [open, events]);
 
+  // Seen: what was shown or has nothing to show. Achievements stay unseen while
+  // the catalog could not be read — shown on a later visit, not lost.
   const close = () => {
-    const ids = events.map((e: XpEvent) => e.id);
+    const ids = events
+      .filter((e: XpEvent) => e.kind !== "achievement_unlocked" || catalog.isSuccess)
+      .map((e) => e.id);
     setClosed((c) => [...c, ...ids]);
     if (ids.length) mark.mutate(ids);
   };
 
   // Nothing to congratulate on (a league down, an achievement switched off since):
   // seen at once, so the next unseen ones are not held back behind them.
-  const silent = on && events.length > 0 && !open && !catalog.isPending;
+  const silent = on && events.length > 0 && !open && (!hasAchievements || catalog.isSuccess);
   useEffect(() => {
     if (silent) close();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per batch of events

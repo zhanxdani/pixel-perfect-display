@@ -346,6 +346,9 @@ function Conversation({
   useMarkFriendChatRead(username, chat.data);
   const send = useSendFriendMessage(username);
   const other = chat.data?.other;
+  // A friend opened by ?with= before any chat with them is not in the list's map: asked alone.
+  const own = useXpLeagues(other && !leagues[other.id] ? [other.id] : []);
+  const otherLeague = other ? (leagues[other.id] ?? own[other.id]) : undefined;
 
   return (
     <>
@@ -365,7 +368,7 @@ function Conversation({
             className="flex min-w-0 items-center gap-3 rounded-[10px] pr-2 hover:bg-secondary"
             data-testid="friend-chat-peer"
           >
-            <LeagueFrameIf league={leagues[other.id]} size={40}>
+            <LeagueFrameIf league={otherLeague} size={40}>
               <PersonAvatar person={other} className="h-10 w-10" />
             </LeagueFrameIf>
             <span className="truncate text-[16px] font-semibold text-foreground">

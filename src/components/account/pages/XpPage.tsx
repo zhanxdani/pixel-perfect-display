@@ -239,10 +239,16 @@ function ruleLabel(text: string, params: Record<string, unknown>): string {
 
 function HowToEarn({ rules, lang }: { rules: XpRule[]; lang: SiteLang }) {
   const t = useT().xp.page;
+  // The hikes «по заявке» only while there is where to send one (flag «xp_claims»).
+  const claims = useFlag("xp_claims");
   const known = rules.filter((r) => t.rules[r.code]);
   const groups = [
     { key: "earn", title: t.earnAuto, list: known.filter((r) => r.kind === "earn") },
-    { key: "claim", title: t.earnClaims, list: known.filter((r) => r.kind === "claim") },
+    {
+      key: "claim",
+      title: t.earnClaims,
+      list: claims ? known.filter((r) => r.kind === "claim") : [],
+    },
   ].filter((g) => g.list.length);
   return (
     <section className={CARD} aria-labelledby="xp-earn-title" data-testid="xp-earn">

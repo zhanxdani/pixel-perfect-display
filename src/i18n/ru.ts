@@ -7614,6 +7614,7 @@ export const ru = {
       achievements: "Достижения",
       achievementsCount: "{n} из {total}",
       unlockedOn: "Получено {date}",
+      pickHint: "Нажми на значок — покажем, за что он",
     },
     page: {
       title: "Опыт и награды",

@@ -4111,6 +4111,7 @@ export const ky: Dict = {
       achievements: "Жетишкендиктер",
       achievementsCount: "{total} ичинен {n}",
       unlockedOn: "Алынды: {date}",
+      pickHint: "Значокту бас — эмне үчүн берилерин көрсөтөбүз",
     },
     page: {
       title: "Тажрыйба жана сыйлыктар",

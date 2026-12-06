@@ -101,6 +101,11 @@ export function TravellerProfilePage({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  // The owner's setting of «Достижения», kept for «Как видят другие» (the preview's answer has no privacy).
+  const [ownAchievements, setOwnAchievements] = useState<Visibility | null>(null);
+  useEffect(() => {
+    if (p?.self && !p.preview) setOwnAchievements(p.privacy?.achievements ?? "everyone");
+  }, [p]);
   // Experience (docs/xp.md): the league's frame, the league and XP, «Достижения» — flag «battle».
   const xpOn = useXpOn();
   const xp = useTravellerXp(p?.user.id, xpOn).data ?? null;
@@ -278,11 +283,12 @@ export function TravellerProfilePage({
           </dl>
         ) : null}
 
-        {xp && catalog && !p.preview ? (
+        {/* In «Как видят другие» — as a guest sees them: only when open to everyone. */}
+        {xp && catalog && (!p.preview || ownAchievements === "everyone") ? (
           <ProfileAchievements
             xp={xp}
             catalog={catalog}
-            owner={p.self}
+            owner={p.self && !p.preview}
             visibility={p.self ? (p.privacy?.achievements ?? null) : null}
           />
         ) : null}

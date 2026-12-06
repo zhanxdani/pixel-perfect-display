@@ -15,9 +15,10 @@ import { put } from "./text";
 /**
  * The slot's height, the same for the signed-in card, the guest's promo and
  * the placeholder before either is known: the feed under it never moves
- * (spec 9.1, «место зарезервировано»). The contents fit it; nothing grows it.
+ * (spec 9.1, «место зарезервировано»). The contents fit it at 320 px in every
+ * language (titles and texts clamped to two lines); nothing grows it.
  */
-const SLOT = "h-[176px] sm:h-[120px]";
+const SLOT = "h-[184px] sm:h-[120px]";
 const BOX =
   "flex h-full overflow-hidden rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:px-5";
 
@@ -35,14 +36,24 @@ export function HomeXpCard() {
   const { user, loading } = useAuth();
   const my = useMyXp(on);
   const catalog = useXpCatalog(on && !!user);
+  const lang = useLang();
   if (!on) return null;
 
   let body;
   if (loading || (user && (my.isPending || catalog.isPending))) body = <Placeholder />;
   else if (!user) body = <Promo />;
+  // The experience could not be read: the invitation to the battle rather than an empty slot.
+  else if (my.isError) body = <Promo />;
   // A database without the XP core (the read answers null): nothing to show, the slot stays quiet.
   else if (!my.data) body = null;
-  else body = <Mine xp={my.data} leagues={leagueDefs(catalog.data)} />;
+  else
+    body = (
+      <Mine
+        xp={my.data}
+        leagues={leagueDefs(catalog.data)}
+        name={catalog.data?.leagues.find((l) => l.code === my.data?.league)?.names[lang]}
+      />
+    );
 
   return (
     <div className="container-page pt-4 md:pt-6">
@@ -65,6 +76,8 @@ function Placeholder() {
   );
 }
 
+const LEAGUES_SHOWN = ["bronze", "gold", "legend"] as const;
+
 function Promo() {
   const lang = useLang();
   const t = useT().xp.me;
@@ -74,34 +87,56 @@ function Promo() {
       data-testid="home-xp-promo"
       aria-labelledby="home-xp-promo-title"
     >
-      <div className="flex shrink-0 items-center gap-1" aria-hidden>
-        {(["bronze", "gold", "legend"] as const).map((l) => (
+      {/* From 640 px the badges stand first; on a phone they share the button's row. */}
+      <div className="hidden shrink-0 items-center gap-1 sm:flex" aria-hidden>
+        {LEAGUES_SHOWN.map((l) => (
           <LeagueBadge key={l} league={l} showName={false} size="md" />
         ))}
       </div>
       <div className="min-w-0 flex-1">
-        <h2 id="home-xp-promo-title" className="text-[17px] font-bold leading-snug text-foreground">
+        <h2
+          id="home-xp-promo-title"
+          className="line-clamp-2 text-[17px] font-bold leading-snug text-foreground"
+        >
           {t.promoTitle}
         </h2>
-        <p className="mt-1 line-clamp-2 text-[14px] text-muted-foreground">{t.promoText}</p>
+        <p className="mt-1 line-clamp-2 text-[14px] leading-5 text-muted-foreground">
+          {t.promoText}
+        </p>
       </div>
-      <a
-        href={localePath(lang, "/battle")}
-        className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 sm:self-center"
-      >
-        {t.promoCta}
-        <ArrowRight className="h-4 w-4" />
-      </a>
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <a
+          href={localePath(lang, "/battle")}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+        >
+          {t.promoCta}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </a>
+        <div className="flex items-center gap-1 sm:hidden" aria-hidden>
+          {LEAGUES_SHOWN.map((l) => (
+            <LeagueBadge key={l} league={l} showName={false} size="sm" />
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
 
-function Mine({ xp, leagues }: { xp: MyXp; leagues: ReturnType<typeof leagueDefs> }) {
+function Mine({
+  xp,
+  leagues,
+  name: catalogName,
+}: {
+  xp: MyXp;
+  leagues: ReturnType<typeof leagueDefs>;
+  /** The league's name from the catalog (the admin may rename it). */
+  name: string | undefined;
+}) {
   const lang = useLang();
   const dict = useT();
   const t = dict.xp.me;
   const { profile } = useAuth();
-  const name = dict.xp.leagues[xp.league];
+  const name = catalogName ?? dict.xp.leagues[xp.league];
   return (
     <section
       className={cn(BOX, "flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-6")}
@@ -132,7 +167,7 @@ function Mine({ xp, leagues }: { xp: MyXp; leagues: ReturnType<typeof leagueDefs
         </p>
         <a
           href={localePath(lang, "/battle")}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] bg-primary px-3.5 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[12px] bg-primary px-3.5 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           <Swords className="h-4 w-4" aria-hidden />
           {t.battle}
