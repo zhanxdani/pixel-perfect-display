@@ -4085,6 +4085,7 @@ export const ky: Dict = {
       by: "@{nick} саякатчысынын жетишкендиги",
       join: "Баттлга чыгуу",
       profile: "@{nick} профили",
+      share: "Жетишкендик менен бөлүшүү",
       cta: "Кыргызстан боюнча турларда тажрыйба топто, жетишкендиктерди жана арзандатууларды ач.",
     },
     /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */

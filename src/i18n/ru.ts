@@ -7325,6 +7325,7 @@ export const ru = {
       by: "Достижение путешественника @{nick}",
       join: "Выйти на батл",
       profile: "Профиль @{nick}",
+      share: "Поделиться достижением",
       cta: "Собирай опыт в турах по Кыргызстану, открывай достижения и скидки.",
     },
     /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */

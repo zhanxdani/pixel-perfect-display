@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { Swords } from "lucide-react";
+import { Share2, Swords } from "lucide-react";
+import { useState } from "react";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { localePath, LOCALES, useLang, useT, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { drawAchievementImage, xpImageFile } from "@/lib/xpImage";
 import { fetchAchievementPage, type AchievementPage } from "@/lib/xpSocial";
 import { AchievementBadge } from "./AchievementBadge";
 import { LeagueBadge } from "./LeagueBadge";
+import { ShareSheet } from "./ShareSheet";
 import { put } from "./text";
 
 /**
@@ -70,7 +73,7 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
         <AchievementBadge
           code={page.code}
           rarity={page.rarity}
-          title={page.name}
+          title={d.xpSocial.page.share}
           size="lg"
           className="scale-125 md:scale-150 my-4 md:my-6"
         />
@@ -90,6 +93,7 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
           <p className="max-w-md text-[15px] italic text-muted-foreground">{page.share_text}</p>
         ) : null}
         <p className="text-[13px] text-muted-foreground">{put(t.unlocked, "date", date)}</p>
+        <OwnerShare page={page} lang={lang} />
         <a
           href={profile}
           className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-muted"
@@ -115,5 +119,64 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
         </div>
       </article>
     </div>
+  );
+}
+
+/**
+ * The owner's own page: «Поделиться» with the picture of task 3 (stories
+ * format, docs/xp-share.md). The link is this page — its preview is the
+ * picture drawn in advance; the QR on the picture is the owner's invitation
+ * link /u/<ник>?ref=1 (docs/xp.md, «Приглашения»).
+ */
+function OwnerShare({ page, lang }: { page: AchievementPage; lang: SiteLang }) {
+  const { profile } = useAuth();
+  const d = useT();
+  const [open, setOpen] = useState(false);
+  if (!profile?.username || profile.username.toLowerCase() !== page.username.toLowerCase()) {
+    return null;
+  }
+  const origin = typeof window === "undefined" ? "https://tourricon.com" : window.location.origin;
+  const nick = encodeURIComponent(page.username);
+  const url = `${origin}${localePath(lang, `/u/${nick}/a/${encodeURIComponent(page.code)}`)}`;
+  const inviteUrl = `${origin}${localePath(lang, `/u/${nick}`)}?ref=1`;
+  const text = page.share_text || page.name;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-input bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-muted"
+        data-testid="achievement-share"
+      >
+        <Share2 className="h-4 w-4" aria-hidden="true" />
+        {d.xpShare.share}
+      </button>
+      <ShareSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={d.xpSocial.page.share}
+        text={text}
+        url={url}
+        analytics={{ type: "achievement" }}
+        files={async () => [
+          xpImageFile(
+            await drawAchievementImage({
+              format: "story",
+              lang,
+              code: page.code,
+              name: page.name,
+              shareText: text,
+              rarity: page.rarity,
+              nick: page.username,
+              league: page.league,
+              inviteUrl,
+            }),
+            "achievement",
+            page.code,
+            "story",
+          ),
+        ]}
+      />
+    </>
   );
 }

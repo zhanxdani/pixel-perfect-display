@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { APP_URL, newTraveller, open, sql } from "./support/helpers";
+import { APP_URL, newTraveller, open, signIn, signOut, sql } from "./support/helpers";
 
 // The achievement page /u/<ник>/a/<код> (docs/xp.md, «Страница достижения»):
 // with «Достижения» open to everyone — the badge, «Выйти на батл» and the
@@ -49,6 +49,21 @@ test("open to everyone: the page, «Выйти на батл» and og:image", as
   await open(page, `/en/u/${P.username}/a/first_tour`);
   await expect(page.getByTestId("achievement-name")).toHaveText("First step");
   await expect(og).toHaveAttribute("content", /\/og\/achievements\/en\/first_tour\.jpg$/);
+});
+
+test("the owner: «Поделиться» with the picture; a visitor: none", async ({ page }) => {
+  privacy("everyone");
+  await open(page, `/u/${P.username}/a/first_tour`);
+  await expect(page.getByTestId("achievement-name")).toBeVisible();
+  await expect(page.getByTestId("achievement-share")).toHaveCount(0);
+
+  await signIn(page, P.email);
+  await open(page, `/u/${P.username}/a/first_tour`);
+  await page.getByTestId("achievement-share").click();
+  const sheet = page.getByRole("dialog", { name: "Поделиться достижением" });
+  await expect(sheet.locator("input")).toHaveValue(new RegExp(`/u/${P.username}/a/first_tour$`));
+  await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  await signOut(page);
 });
 
 test("«только я», not unlocked, unknown: 404 with nothing of the person", async ({ page }) => {

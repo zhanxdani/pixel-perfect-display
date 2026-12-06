@@ -4047,6 +4047,7 @@ export const en: Dict = {
       by: "An achievement of the traveller @{nick}",
       join: "Join the battle",
       profile: "@{nick}'s profile",
+      share: "Share the achievement",
       cta: "Earn experience on tours around Kyrgyzstan, unlock achievements and discounts.",
     },
     /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */
