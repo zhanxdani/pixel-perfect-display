@@ -3412,6 +3412,7 @@ export const en: Dict = {
       "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
       "the records of the site's errors that happened to you while signed in;",
       "the documents attached to the “Become a seller” form: the files are deleted within a day;",
+      "experience (XP), league, achievements and hike claims, together with the history of points;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
@@ -3976,6 +3977,43 @@ export const en: Dict = {
     label: "Map of Kyrgyzstan's regions",
     withLabel: "{name}, {label}",
     attribution: "Map: © {osm} contributors, ODbL",
+  },
+  /** Leagues and achievement badges (docs/xp-components.md). */
+  xp: {
+    /** League names (spec section 6); a name the admin set in the catalog wins. */
+    leagues: {
+      bronze: "Bronze",
+      silver: "Silver",
+      gold: "Gold",
+      platinum: "Platinum",
+      diamond: "Diamond",
+      legend: "Legend of Tian Shan",
+    },
+    /** «до Платины 1 080 XP»: the words before the next league (ru genitive, ky dative + чейин). */
+    toLeague: {
+      bronze: "to Bronze",
+      silver: "to Silver",
+      gold: "to Gold",
+      platinum: "to Platinum",
+      diamond: "to Diamond",
+      legend: "to Legend of Tian Shan",
+    },
+    toNext: "{xp} XP {to}",
+    topLeague: "Top league",
+    league: "{league} league",
+    progress: "Progress to the next league",
+    rarity: {
+      common: "Common",
+      rare: "Rare",
+      epic: "Epic",
+      legendary: "Legendary",
+    },
+    /** A locked achievement: its condition in title, this as its name for screen readers. */
+    locked: "Not earned yet: {title}",
+    lockedNamed: "Not earned yet — {name}: {title}",
+    unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Experienced traveller",
   },
 };
 

@@ -16,7 +16,7 @@
 
 **Выключатели сайта.** `shop_rent`, `investors_link`, `shop`, `agents_credit` работают по-старому: включены или выключены для всех (`is_on`), каждый своей функцией (`staff_set_shop_rent`, `admin_set_investors_link`, `admin_set_site_flag`), и `get_site_flags()` отдаёт их как `true` / `false`. Их `audience` всегда `all`, это держит проверка `site_flags_legacy_audience_check`. Клиент читает их через `useSiteFlags()`.
 
-**Флаги выкатки.** Все остальные ключи. `get_site_flags()` отдаёт каждый как объект `{"audience": …, "percent": …, "langs": […] | null}`. Сейчас заведены шесть флагов, все выключены (`audience = 'off'`). Каждый ждёт свою задачу плана:
+**Флаги выкатки.** Все остальные ключи. `get_site_flags()` отдаёт каждый как объект `{"audience": …, "percent": …, "langs": […] | null}`. Сейчас заведены девять флагов, все выключены (`audience = 'off'`). Каждый ждёт свою задачу плана:
 
 | Ключ                  | Задача                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------- |
@@ -26,6 +26,9 @@
 | `participants_list`   | O1. Список участников выезда (docs/departures.md, «Участники выезда»)                   |
 | `reply_templates`     | O3. Шаблоны быстрых ответов                                                             |
 | `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                        |
+| `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md)                                               |
+| `xp_claims`           | Заявки на походы за опыт (docs/xp.md)                                                   |
+| `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 
@@ -81,6 +84,7 @@
      check (key in ('shop_rent', 'investors_link', 'shop', 'agents_credit',
        'weather_widget', 'web_push', 'organizer_analytics', 'participants_list',
        'reply_templates', 'review_diff',
+       'battle', 'xp_claims', 'league_discounts',
        'my_feature'));
    insert into public.site_flags (key, is_on, audience) values ('my_feature', false, 'off')
    on conflict (key) do nothing;
@@ -89,7 +93,7 @@
 
    Последняя строка — отметка миграции: без неё деплой не выйдет (`AGENTS.md`, docs/deploy.md «Сверка миграций»).
 
-   Список скопируйте из последней миграции, которая задаёт `site_flags_key_check`, чтобы не потерять чужой ключ. `get_site_flags()`, `admin_set_site_flag_rollout` и журнал менять не нужно: они берут все ключи, кроме четырёх выключателей. Если флаг уже заведён (шесть ключей выше), миграция не нужна.
+   Список скопируйте из последней миграции, которая задаёт `site_flags_key_check`, чтобы не потерять чужой ключ. `get_site_flags()`, `admin_set_site_flag_rollout` и журнал менять не нужно: они берут все ключи, кроме четырёх выключателей. Если флаг уже заведён (девять ключей выше), миграция не нужна.
 
 2. **Ключ в коде:** добавьте его в `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и название для админки в `ru.admin.overview.switches.rollout.names` (`src/i18n/ru.ts`).
 

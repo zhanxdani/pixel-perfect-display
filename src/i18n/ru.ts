@@ -4562,6 +4562,9 @@ export const ru = {
             participants_list: "Список участников выезда",
             reply_templates: "Шаблоны быстрых ответов",
             review_diff: "Сравнение версий тура на модерации",
+            battle: "Опыт, лиги и «Батл областей»",
+            xp_claims: "Заявки на походы за опыт",
+            league_discounts: "Скидки организаторов по лигам",
           },
           audience: "Кому",
           audiences: {
@@ -6421,6 +6424,7 @@ export const ru = {
       "отметки автоматической проверки переписки и сигналы о вас для команды, а также сообщения команде о них с вашим именем;",
       "записи об ошибках сайта, которые случились у вас в аккаунте;",
       "документы, приложенные к анкете «Стать продавцом»: файлы удаляются в течение суток;",
+      "опыт (XP), лига, достижения, походы, отмеченные ради опыта, и история начислений;",
       "конкурсные работы уходят из галереи (уже опубликованные промо-материалы — по условиям Пользовательского соглашения).",
     ],
     keptTitle: "Что остаётся и сколько хранится",
@@ -7235,6 +7239,43 @@ export const ru = {
     /** «Нарынская область, 640 очков» — a region's button with its label. */
     withLabel: "{name}, {label}",
     attribution: "Карта: © участники {osm}, ODbL",
+  },
+  /** Leagues and achievement badges (docs/xp-components.md). */
+  xp: {
+    /** League names (spec section 6); a name the admin set in the catalog wins. */
+    leagues: {
+      bronze: "Бронза",
+      silver: "Серебро",
+      gold: "Золото",
+      platinum: "Платина",
+      diamond: "Алмаз",
+      legend: "Легенда Тянь-Шаня",
+    },
+    /** «до Платины 1 080 XP»: the words before the next league (ru genitive, ky dative + чейин). */
+    toLeague: {
+      bronze: "до Бронзы",
+      silver: "до Серебра",
+      gold: "до Золота",
+      platinum: "до Платины",
+      diamond: "до Алмаза",
+      legend: "до Легенды Тянь-Шаня",
+    },
+    toNext: "{to} {xp} XP",
+    topLeague: "Высшая лига",
+    league: "Лига «{league}»",
+    progress: "Прогресс до следующей лиги",
+    rarity: {
+      common: "Обычное",
+      rare: "Редкое",
+      epic: "Эпическое",
+      legendary: "Легендарное",
+    },
+    /** A locked achievement: its condition in title, this as its name for screen readers. */
+    locked: "Не получено: {title}",
+    lockedNamed: "Не получено — {name}: {title}",
+    unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Опытный турист",
   },
 } as const;
 
