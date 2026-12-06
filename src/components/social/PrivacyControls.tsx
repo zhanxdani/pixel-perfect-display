@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sheet";
 import { useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { useXpOn } from "@/lib/xp";
 import {
   COVERS,
   coverClass,
@@ -78,8 +79,20 @@ function Select<V extends string>({
 }
 
 /** Who sees each section and who may add me: the same controls on both screens. */
-function PrivacyFields({ value, onChange }: { value: Privacy; onChange: (p: Privacy) => void }) {
+function PrivacyFields({
+  value,
+  onChange,
+  withAchievements = false,
+}: {
+  value: Privacy;
+  onChange: (p: Privacy) => void;
+  /** Not in onboarding: complete_social_onboarding has no such setting. */
+  withAchievements?: boolean;
+}) {
   const t = useT().social;
+  // «Достижения» (docs/xp.md): with the flag «battle» and a database that has the setting.
+  const xpOn = useXpOn();
+  const achievements = withAchievements && xpOn && value.achievements ? value.achievements : null;
   return (
     <div className="flex flex-col divide-y divide-border rounded-[16px] border border-border bg-card">
       {SECTIONS.map((s) => (
@@ -98,6 +111,21 @@ function PrivacyFields({ value, onChange }: { value: Privacy; onChange: (p: Priv
           />
         </label>
       ))}
+      {achievements ? (
+        <label
+          htmlFor="privacy-achievements"
+          className="flex items-center justify-between gap-3 px-4 py-3"
+        >
+          <span className="text-[15px] font-medium text-foreground">{t.sections.achievements}</span>
+          <Select
+            id="privacy-achievements"
+            value={achievements}
+            options={VISIBILITIES}
+            labels={t.visibility}
+            onChange={(v) => onChange({ ...value, achievements: v })}
+          />
+        </label>
+      ) : null}
       <label htmlFor="privacy-who" className="flex items-center justify-between gap-3 px-4 py-3">
         <span className="text-[15px] font-medium text-foreground">{t.onboarding.whoCanAdd}</span>
         <Select
@@ -345,7 +373,7 @@ export function PrivacySheet({
               </label>
             </>
           ) : null}
-          <PrivacyFields value={value} onChange={setValue} />
+          <PrivacyFields value={value} onChange={setValue} withAchievements />
         </div>
         <div className="sticky bottom-0 border-t border-border bg-card p-6 pb-[max(1.5rem,var(--safe-bottom))]">
           <button
