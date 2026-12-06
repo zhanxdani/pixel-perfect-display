@@ -1,5 +1,6 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import {
+  Award,
   Bell,
   CalendarCheck,
   ClipboardList,
@@ -18,6 +19,7 @@ import { useChatUnread } from "@/lib/bookingChat";
 import { useLang, useT } from "@/i18n";
 import { useSocialCounts } from "@/lib/social";
 import { useMessagesUnread } from "@/lib/teamChat";
+import { useXpOn } from "@/lib/xp";
 
 const ITEMS = [
   { section: "home", icon: Home, exact: true },
@@ -31,6 +33,8 @@ const ITEMS = [
   { section: "completed", icon: CalendarCheck, exact: false },
   { section: "reviews", icon: MessageSquareText, exact: false },
   { section: "contests", icon: Trophy, exact: false },
+  // Experience and rewards (docs/xp.md): with the flag «battle».
+  { section: "xp", icon: Award, exact: false },
   { section: "esim", icon: Smartphone, exact: false },
   { section: "profile", icon: UserRound, exact: false },
 ] as const;
@@ -40,8 +44,11 @@ export function AccountLayout() {
   const lang = useLang();
   const t = useT().cabinet.account.nav;
   const social = useSocialCounts().data;
+  const xpOn = useXpOn();
   const items = ITEMS.filter(
-    (i) => social || (i.section !== "friends" && i.section !== "notifications"),
+    (i) =>
+      (social || (i.section !== "friends" && i.section !== "notifications")) &&
+      (xpOn || i.section !== "xp"),
   );
   // Unread messages in the chats of one's bookings (docs/booking-chat.md).
   const chats = useChatUnread().data?.tourist ?? 0;
