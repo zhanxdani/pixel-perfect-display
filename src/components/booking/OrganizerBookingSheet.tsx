@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  Flag,
   Languages,
   Mail,
   MessageCircle,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
 import { useFlag } from "@/lib/siteFlags";
+import { useDisputeXpMark, useOrganizerXpMarks, xpDisputeErrorCode } from "@/lib/xpMarks";
 
 const t = ru.booking;
 const o = ru.cabinet.organizer.bookings;
@@ -247,6 +249,8 @@ function Details({
           </p>
         ) : null}
 
+        {b.status === "completed" ? <XpMarkNote bookingId={b.id} /> : null}
+
         <section>
           <h3 className="text-[14px] font-semibold text-muted-foreground">{t.history.title}</h3>
           {history.isPending ? (
@@ -398,6 +402,106 @@ function ActionButton({
       <Icon className="h-4 w-4" />
       {children}
     </button>
+  );
+}
+
+/**
+ * «Турист отметил тур состоявшимся» (docs/xp.md, «Отметка туриста»): the
+ * participants get experience after a week unless the organizer disputes the
+ * mark here. Nothing when the organizer marked it, or before the migration.
+ */
+function XpMarkNote({ bookingId }: { bookingId: string }) {
+  const x = o.xpMark;
+  const mark = useOrganizerXpMarks(true).data?.get(bookingId);
+  const dispute = useDisputeXpMark();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (!mark) return null;
+
+  const submit = () => {
+    setError(null);
+    dispute.mutate(
+      { bookingId, note: note.trim() || null },
+      {
+        onSuccess: () => setOpen(false),
+        onError: (e) => {
+          const code = xpDisputeErrorCode(e);
+          setError(
+            code === "xp_dispute_too_late" ||
+              code === "xp_dispute_already" ||
+              code === "xp_dispute_note_too_long"
+              ? x.errors[code]
+              : x.errors.other,
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <section
+      className="flex flex-col gap-2 rounded-[12px] border border-border p-4"
+      data-testid="xp-mark"
+    >
+      <h3 className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-foreground">
+        <Flag className="h-4 w-4 text-primary" aria-hidden />
+        {x.title}
+      </h3>
+      {mark.disputed_at ? (
+        <p className="text-[14px] text-muted-foreground" data-testid="xp-mark-disputed">
+          {x.disputed.replace("{date}", dateTime.format(new Date(mark.disputed_at)))}
+        </p>
+      ) : mark.can_dispute ? (
+        <>
+          <p className="text-[14px] text-muted-foreground">
+            {x.text.replace("{date}", dateTime.format(new Date(mark.award_after)))}
+          </p>
+          {open ? (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-1 text-[14px] font-semibold text-muted-foreground">
+                {x.noteLabel}
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className="rounded-[12px] border border-input bg-card px-3 py-2 text-[15px] font-normal text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                />
+              </label>
+              {error ? (
+                <p role="alert" className="text-[14px] text-destructive">
+                  {error}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <ActionButton onClick={submit} disabled={dispute.isPending} icon={Flag}>
+                  {x.confirm}
+                </ActionButton>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  disabled={dispute.isPending}
+                  className="inline-flex h-11 flex-1 items-center justify-center rounded-[12px] px-4 text-[15px] font-semibold text-muted-foreground hover:bg-secondary disabled:opacity-60"
+                >
+                  {x.cancel}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex">
+              <ActionButton onClick={() => setOpen(true)} disabled={false} icon={Flag}>
+                {x.dispute}
+              </ActionButton>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-[14px] text-muted-foreground">
+          {x.closed.replace("{date}", dateTime.format(new Date(mark.award_after)))}
+        </p>
+      )}
+    </section>
   );
 }
 
