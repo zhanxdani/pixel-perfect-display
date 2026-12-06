@@ -12,7 +12,7 @@
 
 begin;
 
--- The migration is not applied again here: 20261207100000_cc_xp_auto.sql replaced its
+-- The migration is not applied again here: 20261207130000_cc_xp_auto.sql replaced its
 -- claim functions and kind checks (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$

@@ -397,7 +397,7 @@ from (values
 --     (staff_xp_ledger for the staff); the rest through get_my_xp,
 --     get_xp_catalog and the functions of the later tasks (docs/xp.md).
 --   xp_booking_completions, xp_auto_achievements —
---     20261207100000_cc_xp_auto.sql: written by triggers and xp_backfill, the
+--     20261207130000_cc_xp_auto.sql: written by triggers and xp_backfill, the
 --     organizer reads his tours' marks through organizer_xp_marks.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),

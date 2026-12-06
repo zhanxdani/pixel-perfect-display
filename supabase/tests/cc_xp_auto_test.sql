@@ -1,5 +1,5 @@
 -- Tests for experience from tours, reviews and contests, the achievements
--- they unlock and experience back-dated — supabase/migrations/20261207100000_cc_xp_auto.sql
+-- they unlock and experience back-dated — supabase/migrations/20261207130000_cc_xp_auto.sql
 -- (docs/xp.md, «Опыт за туры, отзывы и конкурсы»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_xp_auto_test.sql
@@ -106,7 +106,7 @@ select pg_temp.id(924), c.id from public.categories c where c.slug = 'type-agenc
 -- ====================================================================
 -- 0) The migration
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207100000_cc_xp_auto'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207130000_cc_xp_auto'),
   '0) the migration left its mark');
 select pg_temp.check(not has_table_privilege('authenticated', 'public.xp_booking_completions', 'select')
   and not has_table_privilege('anon', 'public.xp_booking_completions', 'select'),

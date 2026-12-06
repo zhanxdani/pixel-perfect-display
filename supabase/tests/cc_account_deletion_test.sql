@@ -311,7 +311,7 @@ declare
     'whatsapp_login_requests', 'wish_intents', 'wish_match_log',
     -- 20261206100000_cc_xp_core.sql (docs/xp.md): with the account.
     'traveller_xp', 'xp_claims', 'xp_events', 'xp_ledger', 'xp_restrictions', 'xp_user_achievements',
-    -- 20261207100000_cc_xp_auto.sql (docs/xp.md): with the account; marks stay without the person.
+    -- 20261207130000_cc_xp_auto.sql (docs/xp.md): with the account; marks stay without the person.
     'xp_auto_achievements', 'xp_booking_completions'];
   _new text;
   _gone text;

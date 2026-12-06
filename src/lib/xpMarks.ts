@@ -2,7 +2,7 @@
  * «Турист отметил тур состоявшимся» for the organizer (docs/xp.md, «Отметка
  * туриста»): the traveller's marks on the requests of the organizer's tours
  * and «Оспорить» — a disputed mark gives the traveller no experience
- * (supabase/migrations/20261207100000_cc_xp_auto.sql).
+ * (supabase/migrations/20261207130000_cc_xp_auto.sql).
  *
  * The read is soft: before the owner applies the migration the function is
  * missing, and the cabinet shows no marks.

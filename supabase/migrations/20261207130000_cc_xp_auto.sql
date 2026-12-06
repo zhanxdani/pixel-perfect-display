@@ -2,6 +2,12 @@
 -- за них и опыт задним числом (docs/xp.md, «Опыт за туры, отзывы и конкурсы»;
 -- ТЗ «Опыт, лиги, достижения и Батл областей», 5.1, 7, 13, 18; задача 5 плана).
 --
+-- Файл назывался 20261207100000_cc_xp_auto.sql и под этим именем применён в
+-- production; переименован после 20261207120000_cc_xp_admin.sql (слита раньше),
+-- как требует scripts/migration-marks-guard.mjs. Текст тот же, новая только
+-- отметка: в production её ставят одной строкой
+--   insert into public.cc_migration_marks(name) values ('20261207130000_cc_xp_auto') on conflict do nothing;
+--
 -- Кто отметил заявку «состоялась», запоминает xp_booking_completions (новый
 -- триггер на bookings, защищённые функции заявок не меняются). Отметка
 -- организатора или админа — опыт сразу; туриста — через 7 дней, если
@@ -1205,4 +1211,4 @@ $$;
 -- с поздравлениями. Повторный select xp_backfill() ничего не меняет.
 select public.xp_backfill();
 
-insert into public.cc_migration_marks(name) values ('20261207100000_cc_xp_auto') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207130000_cc_xp_auto') on conflict do nothing;
