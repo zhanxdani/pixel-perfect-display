@@ -45,6 +45,10 @@ export const ROLLOUT_FLAGS = [
   "participants_list",
   "reply_templates",
   "review_diff",
+  // Experience, leagues and the Battle of Regions (docs/xp.md).
+  "battle",
+  "xp_claims",
+  "league_discounts",
 ] as const;
 export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
 export type FlagAudience = "all" | "staff" | "percent" | "off";

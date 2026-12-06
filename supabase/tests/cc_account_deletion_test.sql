@@ -308,7 +308,9 @@ declare
     'telegram_auth_requests', 'telegram_chat_notifications', 'telegram_link_tokens',
     'telegram_notifications', 'telegram_shop_notifications', 'telegram_social_notifications', 'tour_likes',
     'tour_moderation_edits', 'trash', 'user_blocks', 'whatsapp_accounts', 'whatsapp_auth_codes',
-    'whatsapp_login_requests', 'wish_intents', 'wish_match_log'];
+    'whatsapp_login_requests', 'wish_intents', 'wish_match_log',
+    -- 20261206100000_cc_xp_core.sql (docs/xp.md): with the account.
+    'traveller_xp', 'xp_claims', 'xp_events', 'xp_ledger', 'xp_restrictions', 'xp_user_achievements'];
   _new text;
   _gone text;
 begin
