@@ -17,6 +17,7 @@ import { InstagramHandleForm } from "@/components/contests/InstagramHandleForm";
 import { PushSection } from "@/components/account/PushSection";
 import { TelegramSection } from "@/components/account/TelegramSection";
 import { WhatsAppSection } from "@/components/account/WhatsAppSection";
+import { XpNotifySection } from "@/components/xp/XpNotifySection";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -50,6 +51,7 @@ export function ProfilePage() {
       <InfoSection />
       <TelegramSection social />
       <PushSection />
+      <XpNotifySection />
       <WhatsAppSection />
       <ContestsSection />
       <PasswordSection />

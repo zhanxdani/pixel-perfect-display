@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { kickBookingEmails } from "@/lib/booking";
 import { kickEsimWorker } from "@/lib/esim";
-import { rpc } from "@/lib/rpc";
+import { isMissingFunction, rpc } from "@/lib/rpc";
 import { kickChatNotifications, kickTelegramNotifications } from "@/lib/telegram";
 
 /*
@@ -312,4 +312,68 @@ export function useServerHealth() {
     refetchIntervalInBackground: false,
     retry: 1,
   });
+}
+
+/* ---------------- experience events (docs/xp.md, «Уведомления») ---------------- */
+
+/** admin_xp_events_health() (20261207160000_cc_xp_invites_notify.sql). */
+export type XpEventsHealth = {
+  pending: number;
+  retrying: number;
+  oldest_pending_at: string | null;
+  oldest_pending_sec: number | null;
+  delivered_24h: number;
+  skipped_24h: number;
+  failed_24h: number;
+  failed_1h: number;
+  last_error: string | null;
+  last_error_at: string | null;
+  quiet_undelivered: number;
+};
+
+/** The job xp-events-deliver runs every 5 minutes: a wait past two runs is yellow, past four red. */
+export const XP_EVENTS_LIMITS = { pendingWarnSec: 10 * 60, pendingAlertSec: 20 * 60 } as const;
+
+/**
+ * The experience events' queue, asked beside admin_health(): null before the
+ * migration, so that the card stays away instead of failing the page.
+ */
+export function useXpEventsHealth() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: ["admin", uid, "health", "xp-events"] as const,
+    enabled: !!uid,
+    queryFn: async (): Promise<XpEventsHealth | null> => {
+      try {
+        return await rpc<XpEventsHealth>("admin_xp_events_health");
+      } catch (e) {
+        if (isMissingFunction(e)) return null;
+        throw e;
+      }
+    },
+    refetchInterval: HEALTH_LIMITS.refreshMs,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
+}
+
+export type XpEventsReason =
+  "xpStuck" | "xpFailedHour" | "xpWaiting" | "xpRetrying" | "xpFailedDay";
+
+/** Red: an event waits past four runs, or one failed in the last hour; yellow: retries, a failure today. */
+export function xpEventsLevel(h: XpEventsHealth): {
+  level: HealthLevel;
+  reasons: XpEventsReason[];
+} {
+  const reasons: XpEventsReason[] = [];
+  const wait = h.oldest_pending_sec ?? 0;
+  if (wait >= XP_EVENTS_LIMITS.pendingAlertSec) reasons.push("xpStuck");
+  if (h.failed_1h > 0) reasons.push("xpFailedHour");
+  if (reasons.length) return { level: "alert", reasons };
+  if (wait >= XP_EVENTS_LIMITS.pendingWarnSec) reasons.push("xpWaiting");
+  if (h.retrying > 0) reasons.push("xpRetrying");
+  if (h.failed_24h > 0) reasons.push("xpFailedDay");
+  return { level: reasons.length ? "warn" : "ok", reasons };
 }

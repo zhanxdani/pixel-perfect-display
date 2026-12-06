@@ -18,7 +18,9 @@ import {
   releaseLevel,
   useAdminHealth,
   useServerHealth,
+  useXpEventsHealth,
   workerLevel,
+  xpEventsLevel,
   type AdminHealth,
   type HealthAlert,
   type HealthLevel,
@@ -311,6 +313,7 @@ function Queues({ data, onKicked }: { data: AdminHealth; onKicked: () => void })
               onKicked={onKicked}
             />
           ))}
+          <XpEventsCard now={data.generated_at} />
         </div>
       )}
     </section>
@@ -399,6 +402,56 @@ function QueueCard({
         ) : (
           <Line>{t.queues.cronOnly}</Line>
         )}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The experience events (docs/xp.md, «Уведомления»): not a worker's queue but
+ * the pg_cron job xp-events-deliver, so no «run now». Hidden before the
+ * migration (admin_xp_events_health() is missing).
+ */
+function XpEventsCard({ now }: { now: string }) {
+  const q = useXpEventsHealth();
+  const h = q.data;
+  if (!h) return null;
+  const x = t.queues.xp;
+  const { level, reasons } = xpEventsLevel(h);
+  return (
+    <Card title={x.title} level={level} testId="health-xp-events">
+      {reasons.length ? (
+        <ul className="flex flex-col gap-0.5 text-[13px] font-medium text-foreground">
+          {reasons.map((r) => (
+            <li key={r}>{x.reasons[r]}</li>
+          ))}
+        </ul>
+      ) : null}
+      <dl className="grid grid-cols-3 gap-2 py-1 text-center">
+        <Stat label={x.pending} value={h.pending} testId="pending" />
+        <Stat label={x.retrying} value={h.retrying} testId="retrying" />
+        <Stat label={x.failed} value={h.failed_24h} testId="failed" />
+      </dl>
+      <Line>
+        {x.oldest}: {age(h.oldest_pending_sec)}
+      </Line>
+      <Line testId="xp-delivered">
+        {x.delivered}: {num.format(h.delivered_24h)} · {x.skipped}: {num.format(h.skipped_24h)}
+      </Line>
+      {h.quiet_undelivered ? (
+        <Line>{fill(x.quiet, { n: num.format(h.quiet_undelivered) })}</Line>
+      ) : null}
+      {h.last_error ? (
+        <div className="rounded-[8px] bg-muted/60 px-2.5 py-1.5 text-[12px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{t.queues.lastError}</span>
+          {h.last_error_at ? ` · ${ago(h.last_error_at, now)}` : null}
+          <p className="mt-0.5 line-clamp-3 break-words font-mono" data-testid="last-error">
+            {h.last_error}
+          </p>
+        </div>
+      ) : null}
+      <div className="mt-auto pt-1">
+        <Line>{x.hint}</Line>
       </div>
     </Card>
   );

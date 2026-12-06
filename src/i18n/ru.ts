@@ -1230,14 +1230,16 @@ export const ru = {
       searchPlaceholder: "@ник или имя",
       searchHint: "Введите хотя бы 2 буквы",
       nothingFound: "Никого не нашли",
-      myLink: "Ссылка на ваш профиль",
+      myLink: "Ваша ссылка-приглашение",
       copyLink: "Скопировать ссылку",
       linkCopied: "Ссылка скопирована",
       qrLabel: "QR-код вашего профиля",
       showQr: "Показать QR-код",
       hideQr: "Скрыть QR-код",
       inviteTitle: "Позовите друзей",
-      inviteText: "Отправьте ссылку на свой профиль: друг нажмёт «Добавить в друзья».",
+      inviteText:
+        "Отправьте ссылку-приглашение: друг зарегистрируется по ней и нажмёт «Добавить в друзья».",
+      inviteXp: "Когда приглашённый друг пройдёт первый тур, вам +100 XP (до 10 друзей в месяц).",
       blockedEmpty: "Вы никого не блокировали",
       unblock: "Разблокировать",
       unblocked: "Разблокировано",
@@ -3742,6 +3744,24 @@ export const ru = {
         run: "Запустить сейчас",
         running: "Запуск запрошен",
         cronOnly: "Только по расписанию pg_cron: функция contest-emails принимает лишь его секрет.",
+        xp: {
+          title: "События опыта",
+          hint: "Колокольчик, Telegram и браузер: задание xp-events-deliver раз в 5 минут (docs/xp.md, «Уведомления»).",
+          pending: "Ждут",
+          retrying: "Повторяются",
+          oldest: "Самое старое ждёт",
+          delivered: "Доставлено за 24 ч",
+          skipped: "Пропущено за 24 ч",
+          failed: "Отказы за 24 ч",
+          quiet: "Тихих (не доставляются): {n}",
+          reasons: {
+            xpStuck: "Событие ждёт больше 20 минут — задание не успевает или не запускается",
+            xpFailedHour: "Отказы за последний час",
+            xpWaiting: "Событие ждёт больше 10 минут",
+            xpRetrying: "Есть события, которые доставляются повторно",
+            xpFailedDay: "Были отказы за 24 часа",
+          },
+        },
       },
       reasons: {
         alertFired: "Сработало оповещение в Telegram",
@@ -7234,6 +7254,42 @@ export const ru = {
     },
   },
   /** Leagues and achievement badges (docs/xp-components.md). */
+  /** Invitations, notifications and the achievement page of experience (docs/xp.md, task 11). */
+  xpSocial: {
+    notify: {
+      title: "Батл и опыт",
+      text: "Новые достижения и лиги, решения по заявкам на походы и новости Батла областей — в колокольчик, Telegram и уведомления браузера. О батле — не чаще раза в день.",
+      label: "Присылать уведомления",
+      on: "Уведомления о батле и опыте включены",
+      off: "Уведомления о батле и опыте выключены",
+    },
+    bell: {
+      achievement: "Новое достижение «{name}»",
+      achievementBonus: "Новое достижение «{name}» · +{xp} XP",
+      leagueUp: "Новая лига: {league}!",
+      leagueDown: "Ваша лига теперь — {league}",
+      claimApproved: "Заявка на поход одобрена: +{xp} XP",
+      claimRejected: "Заявка на поход отклонена",
+      claimInfo: "Модератор просит уточнить заявку на поход",
+      battlePlace: "Область «{region}» поднялась на {place}-е место в батле",
+      battleEnding: "До конца сезона дней: {days}. Области «{region}» не хватает {points} очков",
+      battleOther: "Новости Батла областей",
+      seasonResult: "Итоги сезона: «{region}» — {place}-е место",
+    },
+    page: {
+      title: "«{name}» — достижение @{nick} на Tourricon",
+      unlocked: "Получено {date}",
+      by: "Достижение путешественника @{nick}",
+      join: "Выйти на батл",
+      profile: "Профиль @{nick}",
+      cta: "Собирай опыт в турах по Кыргызстану, открывай достижения и скидки.",
+    },
+    /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */
+    og: {
+      default: "Достижение на Tourricon",
+      tagline: "Туры по Кыргызстану · опыт, лиги и Батл областей",
+    },
+  },
   xp: {
     /** League names (spec section 6); a name the admin set in the catalog wins. */
     leagues: {

@@ -45,6 +45,7 @@ import {
   type Person,
   type Relation,
 } from "@/lib/social";
+import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 import { useFriendUnread } from "@/lib/friendChat";
 
@@ -480,11 +481,16 @@ function SearchBlock() {
   );
 }
 
+/**
+ * The invitation link (docs/xp.md, «Приглашения»): the profile with ?ref=1 —
+ * it asks «Добавить в друзья?» like ?add=1 and remembers the inviter for the
+ * friend's sign-up (src/lib/invite.ts).
+ */
 function useMyLink() {
   const lang = useLang();
   const { profile } = useAuth();
   if (!profile?.username || typeof window === "undefined") return null;
-  return `${window.location.origin}${routeTo(lang, "/u/$username").replace("$username", profile.username)}?add=1`;
+  return `${window.location.origin}${routeTo(lang, "/u/$username").replace("$username", profile.username)}?ref=1`;
 }
 
 function LinkActions({ link }: { link: string }) {
@@ -543,6 +549,7 @@ function LinkActions({ link }: { link: string }) {
 function InviteCard() {
   const t = useT().social.friends;
   const link = useMyLink();
+  const xp = useFlag("battle");
   if (!link) return null;
   return (
     <section
@@ -556,6 +563,11 @@ function InviteCard() {
         <h2 className="h3-display text-foreground">{t.inviteTitle}</h2>
       </div>
       <p className="text-[15px] text-muted-foreground">{t.inviteText}</p>
+      {xp ? (
+        <p className="text-[15px] text-foreground" data-testid="invite-xp">
+          {t.inviteXp}
+        </p>
+      ) : null}
       <LinkActions link={link} />
     </section>
   );
