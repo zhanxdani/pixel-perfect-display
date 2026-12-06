@@ -13,6 +13,7 @@ import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { BookingChatSheet } from "@/components/booking/BookingChat";
 import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
 import { StatusFilter } from "@/components/booking/StatusFilter";
+import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import {
@@ -24,10 +25,14 @@ import {
 import { useChatUnread } from "@/lib/bookingChat";
 import { useMyOrganizer } from "@/lib/organizer";
 import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
+import { useOrganizerXpMarks } from "@/lib/xpMarks";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
+import type { LeagueCode } from "@/lib/leagues";
+import { useOrganizerBookingLeagues } from "@/lib/xp";
+import { LeagueBadge } from "@/components/xp/LeagueBadge";
 
 const t = ru.cabinet.organizer.bookings;
 
@@ -52,6 +57,8 @@ function OrganizerBookingsPage() {
   const bookings = useOrganizerBookings();
   // «Группа друзей» (docs/social.md): nothing before the migration.
   const groups = useOrganizerGroups(!!bookings.data?.length).data;
+  // «Турист отметил тур состоявшимся» (docs/xp.md): nothing before the migration.
+  const xpMarks = useOrganizerXpMarks(!!bookings.data?.length).data;
   const [status, setStatus] = useState<BookingStatus | "all">("all");
   const [tourId, setTourId] = useState<string>("all");
 
@@ -79,6 +86,8 @@ function OrganizerBookingsPage() {
     return c;
   }, [byTour]);
   const visible = byTour.filter((b) => status === "all" || b.status === status);
+  // The travellers' leagues at their names (docs/xp.md; flag «battle»): one request.
+  const leagues = useOrganizerBookingLeagues(visible.map((b) => b.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,6 +155,8 @@ function OrganizerBookingsPage() {
                     booking={b}
                     group={groups?.get(b.id) ?? null}
                     unread={unread[b.id] ?? 0}
+                    league={leagues[b.id] ?? null}
+                    xpDisputable={b.status === "completed" && !!xpMarks?.get(b.id)?.can_dispute}
                     onOpen={() => select(b.id)}
                   />
                 </li>
@@ -189,12 +200,18 @@ function BookingRow({
   booking: b,
   group,
   unread,
+  league,
+  xpDisputable,
   onOpen,
 }: {
   booking: OrganizerBooking;
   group: OrganizerGroup | null;
   /** Unread messages of the booking's chat. */
   unread: number;
+  /** The traveller's league (docs/xp.md): its mark at the name. */
+  league: LeagueCode | null;
+  /** The traveller marked the tour «Состоялся» and it can still be disputed. */
+  xpDisputable: boolean;
   onOpen: () => void;
 }) {
   const isNew = b.status === "new";
@@ -213,6 +230,7 @@ function BookingRow({
             <span className="h-2 w-2 shrink-0 rounded-full bg-destructive" aria-hidden />
           ) : null}
           <span className="text-[16px] font-bold text-foreground">{b.contact_name}</span>
+          {league ? <LeagueBadge league={league} size="sm" showName={false} /> : null}
           <BookingStatusBadge status={b.status} className="px-2 py-0.5 text-[12px]" />
           {group ? (
             <span
@@ -221,6 +239,14 @@ function BookingRow({
             >
               <Users className="h-3.5 w-3.5" aria-hidden />
               {t.group.replace("{count}", String(b.participants_count))}
+            </span>
+          ) : null}
+          {xpDisputable ? (
+            <span
+              className="rounded-full bg-warning/15 px-2 py-0.5 text-[12px] font-semibold text-foreground"
+              data-testid="xp-mark-badge"
+            >
+              {t.xpMark.badge}
             </span>
           ) : null}
           {unread > 0 ? (
@@ -261,6 +287,7 @@ function BookingRow({
           </span>
           <span>{t.received.replace("{date}", shortDate.format(new Date(b.created_at)))}</span>
         </div>
+        {b.league_discount ? <LeagueDiscountNote snapshot={b.league_discount} compact /> : null}
       </div>
       <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
     </button>

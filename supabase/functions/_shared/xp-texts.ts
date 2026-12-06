@@ -1,7 +1,7 @@
 // The texts of experience events (docs/xp.md, «Уведомления») for Telegram
 // (telegram-notify/social.ts) and browser notifications (push-notify): one
 // title and one line, in the recipient's language. The data is what
-// _xp_event_data() writes (20261207160000_cc_xp_invites_notify.sql): the
+// _xp_event_data() writes (20261207190000_cc_xp_invites_notify.sql): the
 // event's payload, its kind, its page and the names in three languages. The
 // site's bell has the same texts in src/i18n (xpSocial.bell). The kyrgyz texts
 // want a native speaker's reading.

@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ExperiencedBadge, LeagueBadge } from "@/components/xp/LeagueBadge";
+import { leagueDefs, useOrganizerBookingLeagues, useXpCatalog } from "@/lib/xp";
 import type { OrganizerGroup } from "@/lib/social";
 import { untypedSupabase } from "@/lib/tours";
 import {
   CalendarDays,
   Check,
   CheckCheck,
+  Flag,
   Languages,
   Mail,
   MessageCircle,
@@ -38,6 +41,8 @@ import {
 } from "@/lib/booking";
 import { formatPrice } from "@/lib/organizer";
 import { useFlag } from "@/lib/siteFlags";
+import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
+import { useDisputeXpMark, useOrganizerXpMarks, xpDisputeErrorCode } from "@/lib/xpMarks";
 
 const t = ru.booking;
 const o = ru.cabinet.organizer.bookings;
@@ -165,6 +170,9 @@ function Details({
           />
         </dl>
 
+        {/* The league discount, fixed in the booking (docs/xp.md, «Награды»). */}
+        {b.league_discount ? <LeagueDiscountNote snapshot={b.league_discount} /> : null}
+
         {group ? (
           <section
             className="flex flex-col gap-1.5 rounded-[12px] bg-secondary p-4"
@@ -195,7 +203,10 @@ function Details({
 
         <section className="rounded-[12px] border border-border p-4">
           <h3 className="text-[14px] font-semibold text-muted-foreground">{o.tourist}</h3>
-          <p className="mt-1 text-[17px] font-bold text-foreground">{b.contact_name}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[17px] font-bold text-foreground">
+            {b.contact_name}
+            <TravellerLeague bookingId={b.id} />
+          </p>
           {b.language !== "ru" ? (
             <p className="mt-2 flex items-start gap-2 rounded-[10px] bg-secondary px-3 py-2 text-[14px] text-foreground">
               <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -246,6 +257,8 @@ function Details({
             {t.reasonLabel.replace("{reason}", b.cancel_reason)}
           </p>
         ) : null}
+
+        {b.status === "completed" ? <XpMarkNote bookingId={b.id} /> : null}
 
         <section>
           <h3 className="text-[14px] font-semibold text-muted-foreground">{t.history.title}</h3>
@@ -402,6 +415,106 @@ function ActionButton({
 }
 
 /**
+ * «Турист отметил тур состоявшимся» (docs/xp.md, «Отметка туриста»): the
+ * participants get experience after a week unless the organizer disputes the
+ * mark here. Nothing when the organizer marked it, or before the migration.
+ */
+function XpMarkNote({ bookingId }: { bookingId: string }) {
+  const x = o.xpMark;
+  const mark = useOrganizerXpMarks(true).data?.get(bookingId);
+  const dispute = useDisputeXpMark();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  if (!mark) return null;
+
+  const submit = () => {
+    setError(null);
+    dispute.mutate(
+      { bookingId, note: note.trim() || null },
+      {
+        onSuccess: () => setOpen(false),
+        onError: (e) => {
+          const code = xpDisputeErrorCode(e);
+          setError(
+            code === "xp_dispute_too_late" ||
+              code === "xp_dispute_already" ||
+              code === "xp_dispute_note_too_long"
+              ? x.errors[code]
+              : x.errors.other,
+          );
+        },
+      },
+    );
+  };
+
+  return (
+    <section
+      className="flex flex-col gap-2 rounded-[12px] border border-border p-4"
+      data-testid="xp-mark"
+    >
+      <h3 className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-foreground">
+        <Flag className="h-4 w-4 text-primary" aria-hidden />
+        {x.title}
+      </h3>
+      {mark.disputed_at ? (
+        <p className="text-[14px] text-muted-foreground" data-testid="xp-mark-disputed">
+          {x.disputed.replace("{date}", dateTime.format(new Date(mark.disputed_at)))}
+        </p>
+      ) : mark.can_dispute ? (
+        <>
+          <p className="text-[14px] text-muted-foreground">
+            {x.text.replace("{date}", dateTime.format(new Date(mark.award_after)))}
+          </p>
+          {open ? (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-1 text-[14px] font-semibold text-muted-foreground">
+                {x.noteLabel}
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className="rounded-[12px] border border-input bg-card px-3 py-2 text-[15px] font-normal text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20"
+                />
+              </label>
+              {error ? (
+                <p role="alert" className="text-[14px] text-destructive">
+                  {error}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <ActionButton onClick={submit} disabled={dispute.isPending} icon={Flag}>
+                  {x.confirm}
+                </ActionButton>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  disabled={dispute.isPending}
+                  className="inline-flex h-11 flex-1 items-center justify-center rounded-[12px] px-4 text-[15px] font-semibold text-muted-foreground hover:bg-secondary disabled:opacity-60"
+                >
+                  {x.cancel}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex">
+              <ActionButton onClick={() => setOpen(true)} disabled={false} icon={Flag}>
+                {x.dispute}
+              </ActionButton>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-[14px] text-muted-foreground">
+          {x.closed.replace("{date}", dateTime.format(new Date(mark.award_after)))}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
  * A booking on a departure (docs/departures.md): «Запись на выезд», a link
  * to the tour's departures and, with the flag participants_list, to the
  * departure's participants. Read on its own so the list of bookings works on
@@ -448,5 +561,22 @@ function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: strin
         </Link>
       ) : null}
     </p>
+  );
+}
+
+/**
+ * The traveller's league and «Опытный турист» (Gold and up) at the name in the
+ * organizer's booking (spec 6 and 10.3; docs/xp.md), behind the flag «battle».
+ */
+function TravellerLeague({ bookingId }: { bookingId: string }) {
+  const league = useOrganizerBookingLeagues([bookingId])[bookingId];
+  const catalog = useXpCatalog(!!league).data;
+  if (!league) return null;
+  const leagues = leagueDefs(catalog);
+  return (
+    <>
+      <LeagueBadge league={league} size="sm" />
+      <ExperiencedBadge league={league} leagues={leagues} />
+    </>
   );
 }

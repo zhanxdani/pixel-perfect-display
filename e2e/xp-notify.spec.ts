@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { newTraveller, open, runNotify, signIn, sql } from "./support/helpers";
+import { markXpSeen, newTraveller, open, runNotify, signIn, sql } from "./support/helpers";
 
 // Experience events reach people (docs/xp.md, «Уведомления»): the job
 // xp-events-deliver puts an achievement into the bell and the Telegram queue,
@@ -70,6 +70,8 @@ test("an achievement: the bell and Telegram", async ({ page }) => {
 });
 
 test("«Батл и опыт» off: nothing goes out", async ({ page }) => {
+  // The congratulation dialog would cover the switch: delivery is not about it.
+  markXpSeen(P.email);
   await signIn(page, P.email);
   await open(page, "/account/profile");
   const toggle = page.getByTestId("xp-notify");

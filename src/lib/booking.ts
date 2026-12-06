@@ -7,6 +7,7 @@ import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
+import { parseLeagueDiscount, type LeagueDiscountSnapshot } from "@/lib/leagueRewards";
 import { untypedSupabase } from "@/lib/tours";
 import { fetchTourWorld, isWorldCategory, toTourWorld, type TourWorld } from "@/lib/world";
 import type { Lang, TourPage } from "@/types/i18n";
@@ -95,6 +96,8 @@ export type OrganizerBooking = MyBooking & {
   contact_email: string | null;
   /** The tourist's site language when they booked: the organizer can answer in it. */
   language: Lang;
+  /** The league discount fixed when the booking was made (docs/xp.md, «Награды»). */
+  league_discount: LeagueDiscountSnapshot | null;
 };
 
 export type OrganizerContacts =
@@ -413,6 +416,28 @@ export function useMyReviewedBookingIds() {
   });
 }
 
+/**
+ * The league discounts of bookings (docs/xp.md, «Награды»), read apart from
+ * the bookings: before the owner applies the migration the column is missing
+ * and the bookings still load, without discounts.
+ */
+async function organizerLeagueDiscounts(
+  orgId: string,
+): Promise<Map<string, LeagueDiscountSnapshot>> {
+  const out = new Map<string, LeagueDiscountSnapshot>();
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("id, league_discount, tours!inner(organizer_id)")
+    .eq("tours.organizer_id", orgId)
+    .not("league_discount", "is", null);
+  if (error) return out;
+  for (const row of data) {
+    const s = parseLeagueDiscount(row.league_discount);
+    if (s) out.set(row.id, s);
+  }
+  return out;
+}
+
 /** Bookings on the organizer's own tours (not their own trips): new first, then newest. */
 export function useOrganizerBookings() {
   const { user, profile } = useAuth();
@@ -422,6 +447,8 @@ export function useOrganizerBookings() {
     queryKey: keys.organizer(uid),
     enabled: !!uid && !!orgId,
     queryFn: async (): Promise<OrganizerBooking[]> => {
+      // Asked together with the bookings; never fails them.
+      const discountsRead = organizerLeagueDiscounts(orgId!);
       const { data, error } = await supabase
         .from("bookings")
         .select(
@@ -430,6 +457,7 @@ export function useOrganizerBookings() {
         .eq("tours.organizer_id", orgId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
+      const discounts = await discountsRead;
       const rows = data.map((b) => ({
         id: b.id,
         status: b.status as BookingStatus,
@@ -444,6 +472,7 @@ export function useOrganizerBookings() {
         contact_phone: b.contact_phone,
         contact_email: b.contact_email,
         language: (b.language === "en" || b.language === "ky" ? b.language : "ru") as Lang,
+        league_discount: discounts.get(b.id) ?? null,
         tour: mapTour(b.tours),
       }));
       // Stable sort keeps newest-first inside each group.

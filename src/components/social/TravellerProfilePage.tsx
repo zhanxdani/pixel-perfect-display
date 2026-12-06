@@ -22,7 +22,16 @@ import {
 } from "@/components/social/SocialBits";
 import { TourRow } from "@/components/social/TourRow";
 import type { TripTour } from "@/components/social/CreateTripSheet";
-import { formatDate, pluralWord, routeTo, UNITS, useLang, useT, type SiteLang } from "@/i18n";
+import {
+  formatDate,
+  formatNumberIn,
+  pluralWord,
+  routeTo,
+  UNITS,
+  useLang,
+  useT,
+  type SiteLang,
+} from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { parseISODate } from "@/lib/booking";
 import { rememberInvite } from "@/lib/invite";
@@ -48,6 +57,9 @@ import {
   type WishItem,
 } from "@/lib/social";
 import { cn } from "@/lib/utils";
+import { useTravellerXp, useXpCatalog, useXpOn } from "@/lib/xp";
+import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
+import { ProfileAchievements, ProfileXpLine } from "@/components/xp/ProfileXp";
 
 // The calendar is not in the profile's bundle (docs/seo.md, «Скорость»).
 const CreateTripSheet = lazy(() =>
@@ -93,6 +105,15 @@ export function TravellerProfilePage({
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
+  // The owner's setting of «Достижения», kept for «Как видят другие» (the preview's answer has no privacy).
+  const [ownAchievements, setOwnAchievements] = useState<Visibility | null>(null);
+  useEffect(() => {
+    if (p?.self && !p.preview) setOwnAchievements(p.privacy?.achievements ?? "everyone");
+  }, [p]);
+  // Experience (docs/xp.md): the league's frame, the league and XP, «Достижения» — flag «battle».
+  const xpOn = useXpOn();
+  const xp = useTravellerXp(p?.user.id, xpOn).data ?? null;
+  const catalog = useXpCatalog(xpOn && !!xp).data ?? null;
 
   // The invitation link: remember whose it is, unless it is one's own.
   useEffect(() => {
@@ -155,11 +176,13 @@ export function TravellerProfilePage({
           <div className={cn("h-24 sm:h-32", coverClass(p.user.cover))} aria-hidden />
           <div className="px-5 pb-5 sm:px-6">
             <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
-              <PersonAvatar
-                person={p.user}
-                className="h-20 w-20 border-4 border-card"
-                textClassName="text-[24px]"
-              />
+              <LeagueFrameIf league={xp?.league} size={80}>
+                <PersonAvatar
+                  person={p.user}
+                  className="h-20 w-20 border-4 border-card"
+                  textClassName="text-[24px]"
+                />
+              </LeagueFrameIf>
               {p.preview ? null : <ProfileActions profile={p} askAdd={askAdd} />}
             </div>
             <h1 className="h2-display mt-3 text-foreground">{p.user.name}</h1>
@@ -167,6 +190,7 @@ export function TravellerProfilePage({
               @{p.user.username}
               {p.user.city ? ` · ${p.user.city}` : ""}
             </p>
+            {xp ? <ProfileXpLine xp={xp} catalog={catalog} /> : null}
             {/* The same account is a tour operator: their company's page (docs/social.md). */}
             {p.user.organizer ? (
               <p className="mt-2 flex">
@@ -218,10 +242,12 @@ export function TravellerProfilePage({
           </p>
         ) : null}
 
-        {counters.length ? (
+        {counters.length || xp ? (
           <dl
             className="grid gap-2 sm:gap-3"
-            style={{ gridTemplateColumns: `repeat(${counters.length}, minmax(0, 1fr))` }}
+            style={{
+              gridTemplateColumns: `repeat(${counters.length + (xp ? 1 : 0)}, minmax(0, 1fr))`,
+            }}
           >
             {counters.map((k) => {
               const body = (
@@ -251,7 +277,29 @@ export function TravellerProfilePage({
                 </div>
               );
             })}
+            {/* «XP» next to the tours and the regions (spec 9.2). */}
+            {xp ? (
+              <div
+                className="flex flex-col items-center rounded-[16px] border border-border bg-card px-2 py-3 text-center shadow-[var(--shadow-card)]"
+                data-testid="counter-xp"
+              >
+                <dd className="text-[22px] font-bold leading-tight text-foreground">
+                  {formatNumberIn(lang, xp.total)}
+                </dd>
+                <dt className="text-[13px] text-muted-foreground">{dict.xp.me.counter}</dt>
+              </div>
+            ) : null}
           </dl>
+        ) : null}
+
+        {/* In «Как видят другие» — as a guest sees them: only when open to everyone. */}
+        {xp && catalog && (!p.preview || ownAchievements === "everyone") ? (
+          <ProfileAchievements
+            xp={xp}
+            catalog={catalog}
+            owner={p.self && !p.preview}
+            visibility={p.self ? (p.privacy?.achievements ?? null) : null}
+          />
         ) : null}
 
         <ProfileSections profile={p} username={username} />

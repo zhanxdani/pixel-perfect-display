@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { APP_URL, newTraveller, open, signIn, signOut, sql } from "./support/helpers";
+import { APP_URL, markXpSeen, newTraveller, open, signIn, signOut, sql } from "./support/helpers";
 
 // The achievement page /u/<ник>/a/<код> (docs/xp.md, «Страница достижения»):
 // with «Достижения» open to everyone — the badge, «Выйти на батл» and the
@@ -57,6 +57,8 @@ test("the owner: «Поделиться» with the picture; a visitor: none", as
   await expect(page.getByTestId("achievement-name")).toBeVisible();
   await expect(page.getByTestId("achievement-share")).toHaveCount(0);
 
+  // The congratulation for «Первый шаг» is not what this test is about.
+  markXpSeen(P.email);
   await signIn(page, P.email);
   await open(page, `/u/${P.username}/a/first_tour`);
   await page.getByTestId("achievement-share").click();

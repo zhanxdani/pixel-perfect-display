@@ -435,6 +435,115 @@ export type Database = {
         }
         Relationships: []
       }
+      battle_participants: {
+        Row: {
+          battle_region: string
+          city: string | null
+          join_no: number | null
+          joined_at: string
+          left_at: string | null
+          region_changed_at: string | null
+          rules_accepted_at: string
+          show_city: boolean
+          show_in_ranking: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          city?: string | null
+          join_no?: number | null
+          joined_at?: string
+          left_at?: string | null
+          region_changed_at?: string | null
+          rules_accepted_at?: string
+          show_city?: boolean
+          show_in_ranking?: boolean
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          city?: string | null
+          join_no?: number | null
+          joined_at?: string
+          left_at?: string | null
+          region_changed_at?: string | null
+          rules_accepted_at?: string
+          show_city?: boolean
+          show_in_ranking?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_participants_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_point_rows: {
+        Row: {
+          amount: number
+          battle_region: string
+          ledger_id: number
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          battle_region: string
+          ledger_id: number
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          battle_region?: string
+          ledger_id?: number
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_point_rows_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "xp_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       battle_regions: {
         Row: {
           code: string
@@ -467,6 +576,199 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      battle_season_awards: {
+        Row: {
+          code: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_awards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_members: {
+        Row: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_members_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_members_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_points: {
+        Row: {
+          battle_region: string
+          points: number
+          season_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          points?: number
+          season_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          points?: number
+          season_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_points_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_points_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_points_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_results: {
+        Row: {
+          battle_region: string
+          participants: number
+          place: number
+          points: number
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          participants: number
+          place: number
+          points: number
+          season_id: string
+        }
+        Update: {
+          battle_region?: string
+          participants?: number
+          place?: number
+          points?: number
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_results_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_results_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_seasons: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          names: NonNullable<Json>
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          names: NonNullable<Json>
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          names?: NonNullable<Json>
+          starts_at?: string
+          status?: string
+        }
+        Relationships: []
       }
       booking_attendance: {
         Row: {
@@ -759,14 +1061,16 @@ export type Database = {
           id: string
           is_demo: boolean
           language: string
+          league_discount: Json | null
           participants_count: number
           status: string
           status_changed_at: string | null
           tour_id: string
           tourist_id: string | null
           updated_at: string
+          _league_discount_people: string[] | null
         }
-        ComputedFields: never
+        ComputedFields: "_league_discount_people"
         Insert: {
           cancel_reason?: string | null
           comment?: string | null
@@ -780,6 +1084,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           language?: string
+          league_discount?: Json | null
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -800,6 +1105,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           language?: string
+          league_discount?: Json | null
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -1996,6 +2302,8 @@ export type Database = {
           id: string
           issued_at: string | null
           last_error: string | null
+          league_code: string | null
+          league_percent: number | null
           locked_until: string | null
           next_attempt_at: string | null
           number: number
@@ -2005,6 +2313,7 @@ export type Database = {
           paid_by: string | null
           payment_note: string | null
           polls: number
+          price_list_usd: number | null
           price_override: boolean
           price_usd: number
           refund_note: string | null
@@ -2038,6 +2347,8 @@ export type Database = {
           id?: string
           issued_at?: string | null
           last_error?: string | null
+          league_code?: string | null
+          league_percent?: number | null
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
@@ -2047,6 +2358,7 @@ export type Database = {
           paid_by?: string | null
           payment_note?: string | null
           polls?: number
+          price_list_usd?: number | null
           price_override?: boolean
           price_usd: number
           refund_note?: string | null
@@ -2078,6 +2390,8 @@ export type Database = {
           id?: string
           issued_at?: string | null
           last_error?: string | null
+          league_code?: string | null
+          league_percent?: number | null
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
@@ -2087,6 +2401,7 @@ export type Database = {
           paid_by?: string | null
           payment_note?: string | null
           polls?: number
+          price_list_usd?: number | null
           price_override?: boolean
           price_usd?: number
           refund_note?: string | null
@@ -2213,6 +2528,7 @@ export type Database = {
           id: boolean
           install_video_url: string | null
           last_run_at: string | null
+          league_discount_enabled: boolean
           low_balance_alerted: boolean
           low_balance_usd: number
           markup_percent: number
@@ -2243,6 +2559,7 @@ export type Database = {
           id?: boolean
           install_video_url?: string | null
           last_run_at?: string | null
+          league_discount_enabled?: boolean
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -2272,6 +2589,7 @@ export type Database = {
           id?: boolean
           install_video_url?: string | null
           last_run_at?: string | null
+          league_discount_enabled?: boolean
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -2776,6 +3094,59 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      organizer_league_discounts: {
+        Row: {
+          created_at: string
+          id: string
+          min_league: string
+          organizer_id: string
+          percent: number
+          tour_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          min_league: string
+          organizer_id: string
+          percent: number
+          tour_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_league?: string
+          organizer_id?: string
+          percent?: number
+          tour_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_league_discounts_min_league_fkey"
+            columns: ["min_league"]
+            isOneToOne: false
+            referencedRelation: "xp_leagues"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "organizer_league_discounts_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizer_league_discounts_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organizer_profiles: {
         Row: {
@@ -6702,6 +7073,105 @@ export type Database = {
         }
         Relationships: []
       }
+      xp_auto_achievements: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_auto_achievements_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "xp_achievements"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "xp_auto_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_booking_completions: {
+        Row: {
+          award_after: string
+          awarded_at: string | null
+          booking_id: string
+          dispute_note: string | null
+          disputed_at: string | null
+          disputed_by: string | null
+          facts: NonNullable<Json>
+          marked_at: string
+          marked_by: string | null
+          marked_by_role: string
+          participants: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          award_after: string
+          awarded_at?: string | null
+          booking_id: string
+          dispute_note?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
+          facts: NonNullable<Json>
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_role: string
+          participants: string[]
+        }
+        Update: {
+          award_after?: string
+          awarded_at?: string | null
+          booking_id?: string
+          dispute_note?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
+          facts?: NonNullable<Json>
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_role?: string
+          participants?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_booking_completions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_booking_completions_disputed_by_fkey"
+            columns: ["disputed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_booking_completions_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xp_claim_photos: {
         Row: {
           claim_id: string
@@ -6750,6 +7220,11 @@ export type Database = {
           description: string
           hike_date: string
           id: string
+          info_added_at: string | null
+          info_request: string | null
+          info_requested_at: string | null
+          info_requested_by: string | null
+          info_text: string | null
           kind: string
           location_id: string | null
           place_text: string | null
@@ -6772,6 +7247,11 @@ export type Database = {
           description?: string
           hike_date: string
           id?: string
+          info_added_at?: string | null
+          info_request?: string | null
+          info_requested_at?: string | null
+          info_requested_by?: string | null
+          info_text?: string | null
           kind: string
           location_id?: string | null
           place_text?: string | null
@@ -6793,6 +7273,11 @@ export type Database = {
           description?: string
           hike_date?: string
           id?: string
+          info_added_at?: string | null
+          info_request?: string | null
+          info_requested_at?: string | null
+          info_requested_by?: string | null
+          info_text?: string | null
           kind?: string
           location_id?: string | null
           place_text?: string | null
@@ -6814,6 +7299,13 @@ export type Database = {
           {
             foreignKeyName: "xp_claims_decided_by_fkey"
             columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_claims_info_requested_by_fkey"
+            columns: ["info_requested_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -7178,6 +7670,49 @@ export type Database = {
         Returns: undefined
       }
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
+      _battle_add: {
+        Args: {
+          p_amount: number
+          p_ledger: number
+          p_region: string
+          p_season: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      _battle_award_season: { Args: { p_season: string }; Returns: undefined }
+      _battle_check_banned: { Args: { p_user: string }; Returns: undefined }
+      _battle_check_region_change: {
+        Args: { p_changed_at: string }
+        Returns: undefined
+      }
+      _battle_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _battle_people: {
+        Args: { p_season: string }
+        Returns: {
+          battle_region: string
+          city: string
+          show_city: boolean
+          show_in_ranking: boolean
+          user_id: string
+        }[]
+      }
+      _battle_region_scores: {
+        Args: { p_season: string }
+        Returns: {
+          code: string
+          participants: number
+          place: number
+          points: number
+          reached_at: string
+        }[]
+      }
+      _battle_season_at: { Args: { p_at: string }; Returns: string }
+      _battle_season_status: {
+        Args: { p_closed: string; p_starts: string }
+        Returns: string
+      }
+      _battle_write_results: { Args: { p_season: string }; Returns: undefined }
       _bishkek_today: { Args: Record<PropertyKey, never>; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
       _booking_chat_blocked: { Args: { _booking: string }; Returns: boolean }
@@ -7275,6 +7810,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      _esim_league_percent: {
+        Args: { _uid: string }
+        Returns: Record<string, unknown>
+      }
+      _esim_league_price: {
+        Args: { _cost: number; _list: number; _percent: number }
+        Returns: number
+      }
+      _esim_perk_percent: { Args: { _perks: Json }; Returns: number }
+      _esim_real_percent: {
+        Args: { _list: number; _price: number }
+        Returns: number
+      }
       _event_json: {
         Args: {
           _e: Omit<
@@ -7319,6 +7867,36 @@ export type Database = {
       _item_visibility: {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
+      }
+      _league_discount_build: {
+        Args: {
+          _participants: number
+          _price: number
+          _rule: Json
+          _users: string[]
+        }
+        Returns: Json
+      }
+      _league_discount_org: { Args: { _need_flag?: boolean }; Returns: string }
+      _league_discount_people: {
+        Args: {
+          _b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
+      _league_discount_rule: { Args: { _tour: string }; Returns: Json }
+      _league_discounts_on: { Args: { _uid: string }; Returns: boolean }
+      _league_of: { Args: { _uid: string }; Returns: string }
+      _league_price: {
+        Args: { _percent: number; _price: number }
+        Returns: number
+      }
+      _league_reaches: {
+        Args: { _league: string; _min: string }
+        Returns: boolean
       }
       _legal_notice_recipients: {
         Args: Record<PropertyKey, never>
@@ -7759,12 +8337,83 @@ export type Database = {
         }
         Returns: number
       }
+      _xp_auto_deserved: { Args: { p_user: string }; Returns: string[] }
+      _xp_auto_earned: {
+        Args: { p_user: string }
+        Returns: {
+          amount: number
+          rule_code: string
+          source: string
+          source_ref: string
+        }[]
+      }
+      _xp_auto_unlock: {
+        Args: { p_code: string; p_quiet: boolean; p_user: string }
+        Returns: boolean
+      }
       _xp_battle_allowed: { Args: { _uid: string }; Returns: boolean }
+      _xp_booking_participants: {
+        Args: { p_booking: string }
+        Returns: string[]
+      }
+      _xp_booking_users: {
+        Args: { p_booking: string; p_tourist: string; p_trip: string }
+        Returns: string[]
+      }
+      _xp_check_list: {
+        Args: { p_items: Json; p_keys: string[]; p_max: number }
+        Returns: undefined
+      }
       _xp_check_reason: {
         Args: { p_comment: string; p_reason_code: string }
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_claim_achievements: {
+        Args: {
+          p_altitude: number
+          p_date: string
+          p_kind: string
+          p_location: string
+          p_place: string
+          p_user: string
+        }
+        Returns: string[]
+      }
+      _xp_claim_add_photos: {
+        Args: {
+          p_claim: string
+          p_max: number
+          p_min: number
+          p_photos: Json
+          p_uid: string
+        }
+        Returns: undefined
+      }
+      _xp_claim_clean_exif: { Args: { p_exif: Json }; Returns: Json }
+      _xp_claim_default_xp: {
+        Args: { p_altitude: number; p_date: string; p_days: number }
+        Returns: number
+      }
+      _xp_claim_norm: { Args: { p_text: string }; Returns: string }
+      _xp_claim_photo_used: { Args: { p_path: string }; Returns: boolean }
+      _xp_claim_place_key: {
+        Args: { p_location: string; p_place: string }
+        Returns: string
+      }
+      _xp_claim_place_taken: {
+        Args: {
+          p_claim: string
+          p_date: string
+          p_location: string
+          p_place: string
+          p_user: string
+          p_with_waiting: boolean
+        }
+        Returns: boolean
+      }
+      _xp_claim_winter: { Args: { p_date: string }; Returns: boolean }
+      _xp_claims_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _xp_event_data: {
         Args: {
           _e: Omit<
@@ -7783,14 +8432,65 @@ export type Database = {
         }
         Returns: undefined
       }
+      _xp_int: {
+        Args: { p_max: number; p_min: number; p_value: Json }
+        Returns: number
+      }
       _xp_invite_award: {
         Args: { _invitee: string; _inviter: string; _quiet: boolean }
         Returns: undefined
       }
       _xp_invitees_travelled: { Args: { _inviter: string }; Returns: number }
+      _xp_league_of: { Args: { p_user: string }; Returns: string }
+      _xp_league_visible: {
+        Args: { p_user: string; p_viewer: string }
+        Returns: boolean
+      }
+      _xp_missing_marks: {
+        Args: { p_since: string }
+        Returns: {
+          awarded: boolean
+          booking_id: string
+          marked_by_role: string
+        }[]
+      }
+      _xp_notify_tourist_mark: {
+        Args: { p_booking: string }
+        Returns: undefined
+      }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
         Returns: string[]
+      }
+      _xp_sync_user: {
+        Args: { p_quiet?: boolean; p_user: string }
+        Returns: undefined
+      }
+      _xp_texts: { Args: { p_max: number; p_value: Json }; Returns: Json }
+      _xp_tour_facts: {
+        Args: { p_tour: string }
+        Returns: {
+          is_world: boolean
+          max_altitude: number
+          multiday: boolean
+          regions: string[]
+          tags: string[]
+        }[]
+      }
+      _xp_tour_facts_json: { Args: { p_tour: string }; Returns: Json }
+      _xp_user_tours: {
+        Args: { p_user: string }
+        Returns: {
+          booking_id: string
+          desired_date: string
+          is_world: boolean
+          marked_at: string
+          max_altitude: number
+          multiday: boolean
+          regions: string[]
+          tags: string[]
+          tour_id: string
+        }[]
       }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
@@ -7893,6 +8593,10 @@ export type Database = {
         Args: { p_entry_id: string; p_text: string }
         Returns: string
       }
+      add_xp_claim_info: {
+        Args: { p_claim: string; p_photos: Json; p_text: string }
+        Returns: undefined
+      }
       admin_annul_votes: {
         Args: {
           p_contest_id: string
@@ -7916,6 +8620,20 @@ export type Database = {
         Args: { p_reason?: string; p_until: string; p_user_id: string }
         Returns: undefined
       }
+      admin_battle_recalc_season: {
+        Args: { p_season: string }
+        Returns: undefined
+      }
+      admin_battle_save_season: {
+        Args: {
+          p_ends_at: string
+          p_id: string
+          p_names: Json
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      admin_battle_seasons: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_change_booking_status: {
         Args: { _booking_id: string; _comment: string; _new_status: string }
         Returns: undefined
@@ -7975,6 +8693,10 @@ export type Database = {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
       }
+      admin_esim_league_discount: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_esim_mark_paid: {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
@@ -7983,6 +8705,7 @@ export type Database = {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
       }
+      admin_esim_order_discounts: { Args: { p_ids: string[] }; Returns: Json }
       admin_esim_orders: {
         Args: {
           p_filter?: string
@@ -8003,6 +8726,10 @@ export type Database = {
         Returns: undefined
       }
       admin_esim_save_settings: { Args: { p_data: Json }; Returns: undefined }
+      admin_esim_set_league_discount: {
+        Args: { p_enabled: boolean }
+        Returns: boolean
+      }
       admin_esim_waiting: { Args: Record<PropertyKey, never>; Returns: number }
       admin_funnel: {
         Args: { p_from: string; p_group: string; p_to: string }
@@ -8416,6 +9143,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_xp_save_achievements: { Args: { p_items: Json }; Returns: Json }
+      admin_xp_save_battle_regions: { Args: { p_items: Json }; Returns: Json }
+      admin_xp_save_leagues: {
+        Args: { p_dry_run?: boolean; p_leagues: Json }
+        Returns: Json
+      }
+      admin_xp_save_rules: { Args: { p_rules: Json }; Returns: Json }
+      admin_xp_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_xp_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
       apply_category_order: {
         Args: Record<PropertyKey, never>
@@ -8432,6 +9168,25 @@ export type Database = {
       assert_active_user: { Args: Record<PropertyKey, never>; Returns: string }
       assert_admin: { Args: Record<PropertyKey, never>; Returns: string }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: string }
+      battle_change_region: { Args: { p_region: string }; Returns: undefined }
+      battle_close_seasons: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      battle_join: {
+        Args: {
+          p_city: string
+          p_region: string
+          p_show_city: boolean
+          p_show_in_ranking: boolean
+        }
+        Returns: undefined
+      }
+      battle_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      battle_update_visibility: {
+        Args: { p_show_city: boolean; p_show_in_ranking: boolean }
+        Returns: undefined
+      }
       become_organizer: {
         Args: {
           city?: string
@@ -8462,7 +9217,12 @@ export type Database = {
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: {
-        Args: { p_limit?: number; p_reminders?: boolean; p_tours?: boolean }
+        Args: {
+          p_limit?: number
+          p_reminders?: boolean
+          p_tours?: boolean
+          p_xp_marks?: boolean
+        }
         Returns: Json
       }
       booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
@@ -8868,6 +9628,10 @@ export type Database = {
         Returns: Json
       }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
+      get_battle: {
+        Args: { p_region?: string; p_season_id?: string }
+        Returns: Json
+      }
       get_contest_entries: {
         Args: {
           p_contest_id: string
@@ -8960,6 +9724,7 @@ export type Database = {
         Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
         Returns: Json
       }
+      get_review_leagues: { Args: { p_reviews: string[] }; Returns: Json }
       get_shop_home: { Args: { p_lang?: string }; Returns: Json }
       get_shop_item: {
         Args: { p_item_slug: string; p_lang?: string; p_seller_slug: string }
@@ -8991,6 +9756,7 @@ export type Database = {
         }
       }
       get_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
+      get_tour_league_discount: { Args: { p_tour: string }; Returns: Json }
       get_tour_page: {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
@@ -9012,6 +9778,7 @@ export type Database = {
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_xp_leagues: { Args: { p_users: string[] }; Returns: Json }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
@@ -9110,6 +9877,7 @@ export type Database = {
           edited_tours: number
           pending_tours: number
           reports_new: number
+          xp_claims: number
         }[]
       }
       my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9126,12 +9894,17 @@ export type Database = {
       my_chat_safety: { Args: Record<PropertyKey, never>; Returns: Json }
       my_chat_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
+      my_esim_league_discount: {
+        Args: { p_package_id?: string }
+        Returns: Json
+      }
       my_esim_orders: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_chats: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
+      my_league_rewards: { Args: Record<PropertyKey, never>; Returns: Json }
       my_notifications: {
         Args: { p_before?: string; p_lang?: string }
         Returns: Json
@@ -9180,10 +9953,38 @@ export type Database = {
       my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
       my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
+      my_xp_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          altitude: number
+          created_at: string
+          days: number
+          decided_at: string
+          description: string
+          hike_date: string
+          id: string
+          info_added_at: string
+          info_request: string
+          info_text: string
+          kind: string
+          location_id: string
+          location_name: string
+          photos: Json
+          place_text: string
+          reason_code: string
+          region_code: string
+          status: string
+          xp_awarded: number
+        }[]
+      }
       ops_check: { Args: Record<PropertyKey, never>; Returns: Json }
       organizer_add_departures: {
         Args: { p_dates: string[]; p_seats: number; p_tour_id: string }
         Returns: number
+      }
+      organizer_booking_leagues: {
+        Args: { p_bookings: string[] }
+        Returns: Json
       }
       organizer_cancel_departure: {
         Args: { p_departure_id: string; p_reason?: string }
@@ -9204,6 +10005,10 @@ export type Database = {
         Args: { p_date: string; p_tour_id: string }
         Returns: Json
       }
+      organizer_delete_league_discount: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       organizer_departure_participants: {
         Args: { p_departure_id: string }
         Returns: Json
@@ -9214,6 +10019,10 @@ export type Database = {
       }
       organizer_mark_attendance: {
         Args: { p_booking_id: string; p_status: string }
+        Returns: Json
+      }
+      organizer_my_league_discounts: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       organizer_response_stats: {
@@ -9234,10 +10043,28 @@ export type Database = {
           tour_title: string
         }[]
       }
+      organizer_save_league_discount: {
+        Args: { p_min_league: string; p_percent: number; p_tour: string }
+        Returns: string
+      }
       organizer_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
       organizer_update_departure: {
         Args: { p_departure_id: string; p_seats?: number; p_status?: string }
         Returns: undefined
+      }
+      organizer_xp_dispute: {
+        Args: { p_booking_id: string; p_note?: string }
+        Returns: undefined
+      }
+      organizer_xp_marks: {
+        Args: { p_booking_ids?: string[] }
+        Returns: {
+          award_after: string
+          booking_id: string
+          can_dispute: boolean
+          disputed_at: string
+          marked_at: string
+        }[]
       }
       partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
       partner_request_file_type: { Args: { _ext: string }; Returns: string }
@@ -9769,6 +10596,10 @@ export type Database = {
       slugify: { Args: { _value: string }; Returns: string }
       social_badge_counts: { Args: Record<PropertyKey, never>; Returns: Json }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      staff_booking_league_discounts: {
+        Args: { p_ids: string[] }
+        Returns: Json
+      }
       staff_chat_filter_terms: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -9776,6 +10607,17 @@ export type Database = {
       staff_chat_reports: { Args: { p_status?: string }; Returns: Json }
       staff_chat_signals: { Args: { p_status?: string }; Returns: Json }
       staff_claim_tour_review: { Args: { p_tour_id: string }; Returns: Json }
+      staff_claim_xp_claim: { Args: { p_claim: string }; Returns: undefined }
+      staff_decide_xp_claim: {
+        Args: {
+          p_claim: string
+          p_comment?: string
+          p_decision: string
+          p_reason_code?: string
+          p_xp?: number
+        }
+        Returns: undefined
+      }
       staff_delete_chat_filter_term: {
         Args: { p_id: string }
         Returns: undefined
@@ -9902,6 +10744,48 @@ export type Database = {
         }
         Returns: number
       }
+      staff_xp_claims_queue: {
+        Args: { p_status?: string }
+        Returns: {
+          account_created_at: string
+          achievements: string[]
+          altitude: number
+          claimed_at: string
+          claimed_by: string
+          claimed_by_name: string
+          claims_banned_until: string
+          created_at: string
+          days: number
+          decided_at: string
+          decided_by: string
+          decided_by_nick: string
+          default_xp: number
+          description: string
+          hike_date: string
+          id: string
+          info_added_at: string
+          info_request: string
+          info_requested_at: string
+          info_text: string
+          kind: string
+          league: string
+          location_altitude: number
+          location_id: string
+          location_name: string
+          nick: string
+          photos: Json
+          place_text: string
+          reason_code: string
+          region_code: string
+          staff_comment: string
+          status: string
+          total: number
+          user_claims: Json
+          user_id: string
+          user_name: string
+          xp_awarded: number
+        }[]
+      }
       staff_xp_ledger: {
         Args: {
           p_actor?: string
@@ -9914,11 +10798,13 @@ export type Database = {
         }
         Returns: {
           actor_id: string
+          actor_name: string
           actor_nick: string
           amount: number
           comment: string
           created_at: string
           id: number
+          name: string
           nick: string
           reason_code: string
           reversed_by: number
@@ -9942,6 +10828,7 @@ export type Database = {
         Args: { p_comment: string; p_ledger_id: number; p_reason_code: string }
         Returns: number
       }
+      staff_xp_user: { Args: { p_user: string }; Returns: Json }
       start_reply_templates: { Args: { p_templates: Json }; Returns: Json }
       submit_contest_entry: {
         Args: {
@@ -10000,6 +10887,20 @@ export type Database = {
           p_price_max?: number
         }
         Returns: boolean
+      }
+      submit_xp_claim: {
+        Args: {
+          p_altitude: number
+          p_days: number
+          p_description: string
+          p_hike_date: string
+          p_kind: string
+          p_location_id: string
+          p_photos: Json
+          p_place_text: string
+          p_region_code: string
+        }
+        Returns: string
       }
       team_chat_read: { Args: Record<PropertyKey, never>; Returns: undefined }
       telegram_booking_brief: {
@@ -10064,6 +10965,7 @@ export type Database = {
           p_trash_warnings?: boolean
           p_trip_reminders?: boolean
           p_whatsapp_login?: boolean
+          p_xp_marks?: boolean
         }
         Returns: Json
       }
@@ -10327,10 +11229,17 @@ export type Database = {
         }
         Returns: number
       }
+      xp_award_due: { Args: Record<PropertyKey, never>; Returns: Json }
+      xp_backfill: { Args: Record<PropertyKey, never>; Returns: Json }
+      xp_claim_photo_upload_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       xp_events_deliver: { Args: { p_limit?: number }; Returns: Json }
       xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_league_for: { Args: { p_total: number }; Returns: string }
+      xp_recount_leagues: { Args: Record<PropertyKey, never>; Returns: number }
       xp_reverse: {
         Args: {
           p_actor?: string

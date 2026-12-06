@@ -9,6 +9,7 @@ import { LiveFeedSection } from "@/components/home/LiveFeedSection";
 import { WorldCollectionsBlock } from "@/components/home/WorldCollectionsBlock";
 import { PartnersRow } from "@/components/partners/PartnersRow";
 import { HomeFriendsSection } from "@/components/social/HomeFriendsSection";
+import { HomeXpCard } from "@/components/xp/HomeXpCard";
 import { useReveal } from "@/hooks/use-reveal";
 import { useLang } from "@/i18n";
 import { useHomeFeed } from "@/lib/carousels";
@@ -38,6 +39,8 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
       <HeroCategoryStrip categories={heroData.categories} toursTotal={heroData.tours_total} />
       {/* Right under the hero: the banners load with the page. */}
       <PartnersRow initial={data?.partners} eager />
+      {/* «Мой опыт» above the feed, its height kept (docs/xp.md; flag «battle»). */}
+      <HomeXpCard />
 
       <HomeFeedSections initial={data?.feed} collections={data?.collections} />
     </>

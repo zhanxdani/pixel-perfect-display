@@ -1,7 +1,7 @@
 /*
  * Invitations, the delivery of experience events and the achievement page
  * (docs/xp.md, «Приглашения», «Уведомления», «Страница достижения»;
- * supabase/migrations/20261207160000_cc_xp_invites_notify.sql).
+ * supabase/migrations/20261207190000_cc_xp_invites_notify.sql).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { put } from "@/components/xp/text";

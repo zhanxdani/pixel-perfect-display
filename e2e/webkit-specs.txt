@@ -8,6 +8,8 @@ telegram-miniapp.spec.ts
 kochkor-telegram.spec.ts
 # The organizer's booking chat the bot's «Открыть чат» opens: inserting a reply template.
 reply-templates.spec.ts
+# The organizer's requests the bot's «Оспорить» opens (docs/xp.md, «Отметка „Состоялся“»).
+xp-auto.spec.ts
 # The tour page the bot's links open: «Погода и сезон».
 tour-weather.spec.ts
 
@@ -38,3 +40,11 @@ xp-components.spec.ts
 
 # The achievement page /u/<ник>/a/<код>: links shared into Telegram, opened on iPhones (docs/xp.md).
 xp-achievement-page.spec.ts
+# «Батл областей» itself (docs/battle.md): the page, joining, sharing — opened from Telegram and on iPhones.
+battle.spec.ts
+# League rewards: the tour page and the eSIM checkout the bot opens in Telegram (docs/xp.md, «Награды»).
+xp-rewards.spec.ts
+# Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
+xp-claims.spec.ts
+# The traveller's experience: home card, profile and the congratulation open in Telegram and on iPhones.
+xp-traveller.spec.ts

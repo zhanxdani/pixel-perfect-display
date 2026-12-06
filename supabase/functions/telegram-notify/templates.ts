@@ -15,6 +15,8 @@
 // The moderation's answer (tour_published, tour_rejected, docs/moderators.md,
 // «Причины отказа»): «Тур опубликован» with «Открыть тур», «Тур не прошёл
 // модерацию» with the reasons, the moderator's note and «Исправить».
+// «Турист отметил тур состоявшимся» (xp_tourist_completed, docs/xp.md): the
+// organizer can dispute it until the date, a button «Оспорить» to the requests.
 
 import {
   appButton,
@@ -24,6 +26,7 @@ import {
 } from "../_shared/telegram-api.ts";
 import { groupFact, type BookingGroup } from "./social.ts";
 import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
+import { leagueDiscountLines, type LeagueDiscountData } from "../_shared/league-discount.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -44,6 +47,7 @@ export type TelegramJob = {
     | "tour_purge_soon"
     | "tour_published"
     | "tour_rejected"
+    | "xp_tourist_completed"
     | "test";
   dedupe_key: string;
   chat_id: number;
@@ -71,9 +75,13 @@ export type TelegramJob = {
     note?: string | null;
     /** A booking of a group trip (docs/social.md): first names, no contacts. */
     group?: BookingGroup;
+    /** booking_new, booking_reminder: the booking's league discount (docs/xp.md, «Награды»). */
+    league_discount?: LeagueDiscountData;
     /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
     step?: number;
     hours?: number;
+    /** xp_tourist_completed: until when the organizer can dispute the mark (timestamptz). */
+    award_after?: string;
     /** The ram: the tour's page and the organizer's «Что взять с собой». */
     tour_slug?: string;
     what_to_bring?: string[];
@@ -122,6 +130,25 @@ export function formatDate(value: string | undefined, lang: Lang) {
   }
 }
 
+/** «13 октября 2026, 14:05» (Bishkek time) from a timestamptz. */
+export function formatDateTime(value: string | undefined, lang: Lang) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return new Intl.DateTimeFormat(LOCALE[lang], {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Bishkek",
+    }).format(date);
+  } catch {
+    return value;
+  }
+}
+
 export const T = {
   ru: {
     date: "Дата",
@@ -138,6 +165,12 @@ export const T = {
     review: "Оставить отзыв",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>Новая заявка</b>\n${name} хочет поехать с вами: «${tour}».`,
+    xp_tourist_completed: (name: string, tour: string) =>
+      `🏁 <b>Турист отметил тур состоявшимся</b>\n${name}: «${tour}».`,
+    xpDispute: "Оспорить",
+    xpDisputeUntil: "Оспорить до",
+    xpHint:
+      "После этого срока участники получат за тур опыт Tourricon. Тура не было — нажмите «Оспорить» в заявке.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>Турист всё ещё ждёт ответа</b>\n${name} оставил заявку на «${tour}», и ответа пока нет.`
@@ -221,6 +254,12 @@ export const T = {
     review: "Write a review",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>New request</b>\n${name} wants to go with you: “${tour}”.`,
+    xp_tourist_completed: (name: string, tour: string) =>
+      `🏁 <b>A traveller marked the tour as done</b>\n${name}: “${tour}”.`,
+    xpDispute: "Dispute",
+    xpDisputeUntil: "Dispute until",
+    xpHint:
+      "After this date the participants get Tourricon experience for the tour. If it did not take place, press “Dispute” on the request.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>The traveller is still waiting</b>\n${name} asked for “${tour}” and has no answer yet.`
@@ -305,6 +344,12 @@ export const T = {
     review: "Пикир жазуу",
     booking_new: (name: string, tour: string) =>
       `🆕 <b>Жаңы өтүнмө</b>\n${name} сиз менен барууну каалайт: «${tour}».`,
+    xp_tourist_completed: (name: string, tour: string) =>
+      `🏁 <b>Турист турду өттү деп белгиледи</b>\n${name}: «${tour}».`,
+    xpDispute: "Талашуу",
+    xpDisputeUntil: "Талашуу мөөнөтү",
+    xpHint:
+      "Бул мөөнөттөн кийин катышуучулар тур үчүн Tourricon тажрыйбасын алышат. Тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>Турист дагы эле жооп күтүп жатат</b>\n${name} «${tour}» турга өтүнмө калтырган, жооп али жок.`
@@ -389,6 +434,9 @@ export const urls = {
   tourDeparture: (s: string, l: Lang, slug: string, id: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}?departure=${encodeURIComponent(id)}`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
+  /** One request opened in the cabinet (its panel is kept in the address). */
+  organizerBooking: (s: string, bookingId: string | null) =>
+    `${base(s)}/organizer/bookings${bookingId ? `?id=${encodeURIComponent(bookingId)}` : ""}`,
   // «Тур опубликован»: the tour's page in the organizer's language.
   tourPage: (s: string, l: Lang, slug: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}`,
@@ -535,6 +583,8 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       // «Группа друзей»: one request for everyone, the members' first names.
       const group = groupFact(d.group, lang);
       if (group) facts.push(group);
+      // The league discount: a line per person with it, a total for a group.
+      for (const line of leagueDiscountLines(d.league_discount, lang)) facts.push(`🏷 ${e(line)}`);
       button = appButton(t.open, urls.organizerBookings(job.site_url));
       if (job.booking_id) {
         keyboardRows = [
@@ -595,6 +645,11 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
       button = appButton(t.tours, urls.tours(job.site_url, lang));
       break;
+    case "xp_tourist_completed":
+      head = t.xp_tourist_completed(tourist, tour);
+      facts.push(`${t.xpDisputeUntil}: ${formatDateTime(d.award_after, lang)}`);
+      button = appButton(t.xpDispute, urls.organizerBooking(job.site_url, job.booking_id));
+      break;
     case "booking_cancelled_by_tourist":
       head = t.booking_cancelled_by_tourist(tourist, tour);
       if (d.reason) facts.push(`${t.reason}: ${e(d.reason)}`);
@@ -612,7 +667,12 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
       break;
   }
   keyboardRows.push([button]);
-  const tail = job.kind === "booking_reminder" ? `\n\n${t.answerHint}` : "";
+  const tail =
+    job.kind === "booking_reminder"
+      ? `\n\n${t.answerHint}`
+      : job.kind === "xp_tourist_completed"
+        ? `\n\n${t.xpHint}`
+        : "";
   return {
     text: `${head}\n\n${facts.join("\n")}${tail}`,
     reply_markup: { inline_keyboard: keyboardRows },

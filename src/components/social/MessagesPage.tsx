@@ -24,6 +24,9 @@ import {
   type FriendChatItem,
 } from "@/lib/friendChat";
 import { cn } from "@/lib/utils";
+import type { LeagueCode } from "@/lib/leagues";
+import { useXpLeagues, type LeagueMap } from "@/lib/xp";
+import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
 
 /*
  * «Сообщения» — messages between friends (docs/friend-chat.md):
@@ -43,6 +46,8 @@ export function MessagesPage({ base = "account" }: { base?: "account" | "organiz
   const navigate = useNavigate();
   const chats = useFriendChats();
   const team = useTeamUnread(true, 15_000).data;
+  // The friends' league frames (docs/xp.md), one request for the list.
+  const leagues = useXpLeagues((chats.data ?? []).map((c) => c.other.id));
   const open = (username: string | null) =>
     void navigate({
       to: base === "organizer" ? "/organizer/messages" : accountPath(lang, "messages"),
@@ -66,6 +71,7 @@ export function MessagesPage({ base = "account" }: { base?: "account" | "organiz
         <li key={c.other.id}>
           <ChatRow
             item={c}
+            league={leagues[c.other.id]}
             active={!!peer && c.other.username?.toLowerCase() === peer.toLowerCase()}
             onOpen={() => open(c.other.username)}
           />
@@ -100,7 +106,12 @@ export function MessagesPage({ base = "account" }: { base?: "account" | "organiz
           {peer === TEAM_CHAT ? (
             <TeamConversation onBack={() => open(null)} />
           ) : peer ? (
-            <Conversation key={peer.toLowerCase()} username={peer} onBack={() => open(null)} />
+            <Conversation
+              key={peer.toLowerCase()}
+              username={peer}
+              leagues={leagues}
+              onBack={() => open(null)}
+            />
           ) : (
             <p className="m-auto px-6 text-center text-[15px] text-muted-foreground">{t.choose}</p>
           )}
@@ -263,8 +274,10 @@ function TeamConversation({ onBack }: { onBack: () => void }) {
 function ChatRow({
   item: c,
   active,
+  league,
   onOpen,
 }: {
+  league?: LeagueCode | null | undefined;
   item: FriendChatItem;
   active: boolean;
   onOpen: () => void;
@@ -281,7 +294,9 @@ function ChatRow({
         active && "bg-secondary",
       )}
     >
-      <PersonAvatar person={c.other} className="h-11 w-11" />
+      <LeagueFrameIf league={league} size={44}>
+        <PersonAvatar person={c.other} className="h-11 w-11" />
+      </LeagueFrameIf>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -316,13 +331,24 @@ function ChatRow({
   );
 }
 
-function Conversation({ username, onBack }: { username: string; onBack: () => void }) {
+function Conversation({
+  username,
+  leagues,
+  onBack,
+}: {
+  username: string;
+  leagues: LeagueMap;
+  onBack: () => void;
+}) {
   const lang = useLang();
   const t = useT().social.messages;
   const chat = useFriendChat(username);
   useMarkFriendChatRead(username, chat.data);
   const send = useSendFriendMessage(username);
   const other = chat.data?.other;
+  // A friend opened by ?with= before any chat with them is not in the list's map: asked alone.
+  const own = useXpLeagues(other && !leagues[other.id] ? [other.id] : []);
+  const otherLeague = other ? (leagues[other.id] ?? own[other.id]) : undefined;
 
   return (
     <>
@@ -342,7 +368,9 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
             className="flex min-w-0 items-center gap-3 rounded-[10px] pr-2 hover:bg-secondary"
             data-testid="friend-chat-peer"
           >
-            <PersonAvatar person={other} className="h-10 w-10" />
+            <LeagueFrameIf league={otherLeague} size={40}>
+              <PersonAvatar person={other} className="h-10 w-10" />
+            </LeagueFrameIf>
             <span className="truncate text-[16px] font-semibold text-foreground">
               {nameOf(other)}
             </span>

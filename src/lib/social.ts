@@ -168,6 +168,8 @@ export type Privacy = {
   reviews: Visibility;
   friends_list: Visibility;
   who_can_add: WhoCanAdd;
+  /** «Достижения» (docs/xp.md, «Приватность»); a database before the XP core: absent. */
+  achievements?: Visibility;
 };
 
 export type TravellerProfile = {
@@ -646,8 +648,14 @@ export function useSavePrivacy() {
         p_reviews: p.reviews ?? null,
         p_friends_list: p.friends_list ?? null,
         p_who_can_add: p.who_can_add ?? null,
+        // Only save_profile_privacy has it (docs/xp.md); sent only when set.
+        ...(p.achievements && !p.onboarding ? { p_achievements: p.achievements } : {}),
       }),
-    onSettled: () => invalidateSocial(qc, uid),
+    onSettled: () => {
+      invalidateSocial(qc, uid);
+      // The own XP's «Достижения» on the profile follows the setting.
+      void qc.invalidateQueries({ queryKey: ["xp", "traveller"] });
+    },
   });
 }
 

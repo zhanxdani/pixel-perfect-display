@@ -51,9 +51,14 @@ export type AdminSection = {
     | "esim"
     | "whatsapp"
     | "trash"
-    | "log";
+    | "log"
+    | "xpClaims"
+    | "xp"
+    | "xpLedger";
   access: StaffLevel;
   exact: boolean;
+  /** In the nav only for this level: the admin reaches the XP ledger from «Опыт». */
+  navFor?: StaffLevel;
 };
 
 /** The panel's sections in nav order with who may open them. */
@@ -65,6 +70,16 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/users", key: "users", access: "moderator", exact: false },
   // Chats with the team (docs/team-chat.md), reports about chats, the filter's signals, its word list (docs/chat-safety.md).
   { to: "/admin/chat", key: "chat", access: "moderator", exact: false },
+  // Experience (docs/xp.md, «Персонал»): the summary and the settings are the
+  // admin's; the ledger, manual awards and closed access — moderators' too.
+  { to: "/admin/xp", key: "xp", access: "admin", exact: false },
+  {
+    to: "/admin/xp/ledger",
+    key: "xpLedger",
+    access: "moderator",
+    exact: false,
+    navFor: "moderator",
+  },
   { to: "/admin/tours", key: "tours", access: "moderator", exact: false },
   { to: "/admin/featured", key: "featured", access: "moderator", exact: false },
   { to: "/admin/world", key: "world", access: "moderator", exact: false },
@@ -74,6 +89,9 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/reviews", key: "reviews", access: "moderator", exact: false },
   { to: "/admin/references", key: "references", access: "admin", exact: false },
   { to: "/admin/contests", key: "contests", access: "moderator", exact: false },
+  // Hike claims for experience (docs/xp-claims.md): shown while the flag
+  // xp_claims is on or claims still wait (src/routes/admin.tsx).
+  { to: "/admin/xp/claims", key: "xpClaims", access: "moderator", exact: false },
   { to: "/admin/home", key: "home", access: "admin", exact: false },
   { to: "/admin/hero", key: "hero", access: "admin", exact: false },
   // The link preview of tourricon.com in messengers (docs/share-preview.md).
@@ -111,7 +129,9 @@ export const canOpen = (profile: Profile | null | undefined, pathname: string): 
 
 /** The sections a profile sees in the nav. */
 export const visibleSections = (profile: Profile | null | undefined): AdminSection[] =>
-  ADMIN_SECTIONS.filter((s) => hasLevel(profile, s.access));
+  ADMIN_SECTIONS.filter(
+    (s) => hasLevel(profile, s.access) && (!s.navFor || staffLevel(profile) === s.navFor),
+  );
 
 /** Where a moderator lands when a page is not theirs. */
 export const MODERATOR_HOME = "/admin/moderation" as const;

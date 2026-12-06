@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  Award,
   Backpack,
   BriefcaseBusiness,
   Building2,
@@ -12,6 +13,7 @@ import {
   ExternalLink,
   MessageSquareText,
   MessagesSquare,
+  Mountain,
   Plus,
   Settings,
   Shield,
@@ -28,6 +30,7 @@ import { Group, Row } from "@/components/account/SettingsList";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { routeTo, useLang, useT } from "@/i18n";
 import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
+import { useXpOn } from "@/lib/xp";
 import { todayISO, useMyBookings, useMyReviewedBookingIds } from "@/lib/booking";
 import { useEsimSalesOpen, useMyEsimOrders } from "@/lib/esim";
 import { useSwitchMode } from "@/lib/mode";
@@ -35,6 +38,7 @@ import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
+import { useFlag } from "@/lib/siteFlags";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -85,6 +89,10 @@ export function ProfileHub({ className }: { className?: string }) {
   const hasApplication = !hasShop && !!shopState?.application;
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
+  // «Опыт и награды» (docs/xp.md): with the flag «battle».
+  const xpOn = useXpOn();
+  // Hike claims for experience (docs/xp-claims.md).
+  const claimsOpen = useFlag("xp_claims");
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -223,6 +231,16 @@ export function ProfileHub({ className }: { className?: string }) {
           <Row to={accountPath(lang, "contests")} icon={Trophy}>
             {nav.contests}
           </Row>
+          {xpOn ? (
+            <Row to={accountPath(lang, "xp")} icon={Award}>
+              {nav.xp}
+            </Row>
+          ) : null}
+          {claimsOpen ? (
+            <Row to={accountPath(lang, "xpClaims")} icon={Mountain}>
+              {nav.xpClaims}
+            </Row>
+          ) : null}
         </Group>
       ) : (
         <Group

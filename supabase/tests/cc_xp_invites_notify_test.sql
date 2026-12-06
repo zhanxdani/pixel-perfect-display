@@ -1,5 +1,5 @@
 -- Tests for invitations, the delivery of experience events and the achievement
--- page — supabase/migrations/20261207160000_cc_xp_invites_notify.sql (docs/xp.md,
+-- page — supabase/migrations/20261207190000_cc_xp_invites_notify.sql (docs/xp.md,
 -- «Приглашения», «Уведомления», «Страница достижения»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_xp_invites_notify_test.sql
@@ -79,7 +79,7 @@ update public.profiles set status = 'blocked' where id = pg_temp.u(5);
 -- ====================================================================
 -- 0) The migration
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207160000_cc_xp_invites_notify'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207190000_cc_xp_invites_notify'),
   '0) the migration left its mark');
 select pg_temp.check((select invited_by from public.profiles where id = pg_temp.u(2)) is null
   and (select notify_xp from public.profiles where id = pg_temp.u(2)),

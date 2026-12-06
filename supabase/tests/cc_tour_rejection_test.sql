@@ -12,8 +12,8 @@
 
 begin;
 
--- Applying the migration again is safe.
-\ir ../migrations/20261201100000_cc_tour_rejection.sql
+-- The migration is not applied again here: 20261207130000_cc_xp_auto.sql replaced its
+-- claim functions and kind checks (scripts/sql-tests-guard.mjs).
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
@@ -116,10 +116,10 @@ select pg_temp.check(
     and not has_function_privilege('authenticated', 'public._tour_rejection_codes()', 'execute'),
   '0) admin_reject_tour_v2 for signed-in users, the helpers for nobody');
 select pg_temp.check(
-  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
-    and not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean, boolean)', 'execute'),
+  not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
+    and not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean, boolean, boolean)', 'execute'),
   '0) the claims: service_role only');
 select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261201100000_cc_tour_rejection'),
   '0) the migration mark');

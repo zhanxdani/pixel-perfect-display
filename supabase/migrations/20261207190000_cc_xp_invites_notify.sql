@@ -532,4 +532,4 @@ begin
 end
 $$;
 
-insert into public.cc_migration_marks(name) values ('20261207160000_cc_xp_invites_notify') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207190000_cc_xp_invites_notify') on conflict do nothing;

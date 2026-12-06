@@ -316,7 +316,7 @@ export function useServerHealth() {
 
 /* ---------------- experience events (docs/xp.md, «Уведомления») ---------------- */
 
-/** admin_xp_events_health() (20261207160000_cc_xp_invites_notify.sql). */
+/** admin_xp_events_health() (20261207190000_cc_xp_invites_notify.sql). */
 export type XpEventsHealth = {
   pending: number;
   retrying: number;
