@@ -157,11 +157,15 @@ test("2. home: the card above the feed, no layout shift", async ({ page }) => {
   await expect(card).toBeVisible();
   await expect(card).toContainText(/Золото · 1\s420 XP/);
   await expect(card).toContainText(/до Платины 1\s080 XP/);
-  await expect(card).toContainText("Выйди на батл за свою область");
   await expect(card.locator("[data-league-frame=gold]")).toBeVisible();
-  await expect(card.getByRole("link", { name: /Батл/ })).toHaveAttribute("href", "/battle");
-  // Above the feed: before «Туры на Tourricon».
-  const feed = page.getByRole("heading", { level: 2 }).first();
+  // The battle is the block above the card (e2e/battle-live.spec.ts), not said twice.
+  await expect(card).not.toContainText("батл");
+  await expect(card.getByRole("link", { name: "Мой опыт" })).toHaveAttribute("href", /\/xp$/);
+  const battle = page.getByTestId("home-battle");
+  await expect(battle.getByTestId("home-battle-cta")).toHaveAttribute("href", "/battle");
+  // Under the battle's block, above the feed «Туры на Tourricon».
+  const feed = page.getByRole("heading", { level: 2, name: "Туры на Tourricon" });
+  expect((await battle.boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
   expect((await card.boundingBox())!.y).toBeLessThan((await feed.boundingBox())!.y);
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(
@@ -343,10 +347,11 @@ test("6c. home: joined the battle — the region instead of the invitation", asy
   await enter(page, G.email);
   await seeCongrats(page);
   await open(page, "/");
-  const card = page.getByTestId("home-xp-card");
-  await expect(card).toContainText("Выйди на батл за свою область");
+  const block = page.getByTestId("home-battle");
+  await expect(block.getByTestId("home-battle-cta")).toBeVisible();
+  await expect(block.getByTestId("home-battle-me")).toHaveCount(0);
 
-  // Joined (task 8): «Нарынская область» instead of the invitation (spec 9.1).
+  // Joined (task 8): «Ты за Нарын…» instead of the invitation (spec 9.1; docs/battle.md, «Главная»).
   const joined = await rpcAs(G.email, "battle_join", {
     p_region: "naryn",
     p_city: null,
@@ -357,8 +362,7 @@ test("6c. home: joined the battle — the region instead of the invitation", asy
   try {
     await page.reload();
     await page.waitForLoadState("networkidle");
-    await expect(card).toContainText("Нарынская область");
-    await expect(card).not.toContainText("Выйди на батл");
+    await expect(block.getByTestId("home-battle-me")).toContainText("Нарын");
   } finally {
     await rpcAs(G.email, "battle_leave", {});
   }

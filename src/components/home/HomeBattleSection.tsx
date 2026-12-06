@@ -49,7 +49,8 @@ export function HomeBattleSection() {
   if (!on) return null;
 
   const regions = feed?.regions ?? NO_REGIONS;
-  const mine = me && feed ? standing(regions, me.region) : null;
+  // A participant between seasons is still «Ты за Нарын», without a place.
+  const mine = me ? standing(regions, me.region) : null;
   const href = localePath(lang, "/battle");
   const lastOvertake = feed?.overtakes[0] ?? null;
 

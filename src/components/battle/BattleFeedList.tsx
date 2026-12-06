@@ -107,7 +107,10 @@ export function BattleFeedList({
 }
 
 function EventRow({ lang, t, e }: { lang: SiteLang; t: Dict["battle"]; e: BattleFeedEvent }) {
-  const sub = [e.city, t.short[e.region], battleAgo(t.live, e.at)].filter(Boolean).join(" · ");
+  const region = t.short[e.region];
+  // «Бишкек · Бишкек»: a city that is the region's own name is said once.
+  const city = e.city && e.city.trim().toLowerCase() !== region.toLowerCase() ? e.city : null;
+  const sub = [city, region, battleAgo(t.live, e.at)].filter(Boolean).join(" · ");
   return (
     <>
       <span className="grid h-9 w-9 place-items-center">
