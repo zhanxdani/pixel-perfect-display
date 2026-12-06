@@ -51,7 +51,8 @@ export type AdminSection = {
     | "esim"
     | "whatsapp"
     | "trash"
-    | "log";
+    | "log"
+    | "xpSeasons";
   access: StaffLevel;
   exact: boolean;
 };
@@ -91,6 +92,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   // Deleted tours and shop items, 14 days before they are wiped out (docs/trash.md).
   { to: "/admin/trash", key: "trash", access: "moderator", exact: false },
   { to: "/admin/log", key: "log", access: "admin", exact: false },
+  // «Батл областей» (docs/battle.md): seasons and their results.
+  { to: "/admin/xp/seasons", key: "xpSeasons", access: "admin", exact: false },
 ];
 
 /** Pages inside a «moderator» section that stay with the admin: contest settings. */

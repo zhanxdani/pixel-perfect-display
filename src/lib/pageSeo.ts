@@ -7,6 +7,7 @@ import {
   UNITS,
   type SiteLang,
 } from "@/i18n";
+import { leader, regionName, seasonName, type Battle } from "@/lib/battle";
 import type { PublicTour } from "@/lib/booking";
 import { contestPhotoUrl } from "@/lib/contests";
 import {
@@ -79,6 +80,7 @@ export type StaticPage =
   | "contests"
   | "tutorials"
   | "quiz"
+  | "battle"
   | "shop"
   | "shopNoRent"
   | "shopSell"
@@ -361,4 +363,44 @@ export function entryHead(
         ]
       : [],
   } satisfies Head;
+}
+
+/* ---------------- «Батл областей» ---------------- */
+
+export type BattleLoaderData = { battle: Battle | undefined };
+
+/**
+ * /battle (docs/battle.md): the link preview names the season's leader —
+ * «Батл областей: лидирует Нарынская область» — over a picture of the map
+ * with that region lit (public/og/battle-<code>.png, scripts/battle-og.ts).
+ * A closed battle stays out of search.
+ */
+export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
+  const b = data?.battle;
+  const t = dictionary(lang).battle;
+  if (b && !b.open) return staticHead(lang, "battle", "/battle", { robots: "noindex,follow" });
+  const top = b?.open ? leader(b) : null;
+  const season = b?.open && b.season ? seasonName(b.season, lang) : null;
+  if (!top || !season) {
+    return staticHead(lang, "battle", "/battle", {
+      image: { url: "/og/battle.png", width: 1200, height: 630, alt: t.og.plain },
+    });
+  }
+  const name = regionName(top, lang);
+  return staticHead(lang, "battle", "/battle", {
+    image: {
+      url: `/og/battle-${top.code}.png`,
+      width: 1200,
+      height: 630,
+      alt: fill(t.og.alt, { region: name }),
+    },
+    share: {
+      title: fill(t.og.title, { region: name }),
+      description: fill(t.og.description, {
+        region: name,
+        points: count(lang, top.points, UNITS.point),
+        season,
+      }),
+    },
+  });
 }

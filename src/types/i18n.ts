@@ -540,4 +540,21 @@ export type DbErrorCode =
   // 20261202110000_cc_web_push.sql (docs/push.md)
   | "push_unavailable"
   | "push_invalid_subscription"
-  | "push_no_devices";
+  | "push_no_devices"
+  | "battle_closed"
+  | "battle_nick_required"
+  | "battle_banned"
+  | "battle_region_invalid"
+  | "battle_city_too_long"
+  | "battle_already_joined"
+  | "battle_not_joined"
+  | "battle_region_change_limit"
+  | "battle_season_name"
+  | "battle_season_dates"
+  | "battle_season_not_found"
+  | "battle_season_finished"
+  | "battle_season_started"
+  | "battle_season_past"
+  | "battle_season_overlap"
+  | "battle_season_not_finished"
+  | "battle_recalc_expired";

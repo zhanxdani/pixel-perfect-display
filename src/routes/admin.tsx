@@ -22,6 +22,7 @@ import {
   PanelsTopLeft,
   Share2,
   Smartphone,
+  Swords,
   Trash2,
   Trophy,
   Users,
@@ -86,6 +87,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   whatsapp: MessageCircle,
   trash: Trash2,
   log: History,
+  xpSeasons: Swords,
 };
 
 /**

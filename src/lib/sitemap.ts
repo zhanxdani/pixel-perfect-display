@@ -132,12 +132,31 @@ async function shopPages(): Promise<Page[]> {
   ];
 }
 
+/**
+ * «Батл областей» (docs/battle.md): listed once the flag battle is open to
+ * every visitor (audience «all»), in the languages it is open in.
+ */
+async function battlePages(): Promise<Page[]> {
+  const { data } = await untypedSupabase.rpc("get_site_flags");
+  const flag = (data as { battle?: { audience?: string; langs?: SiteLang[] | null } } | null)
+    ?.battle;
+  if (flag?.audience !== "all") return [];
+  const langs = flag.langs?.length ? SITE_LANGS.filter((l) => flag.langs!.includes(l)) : SITE_LANGS;
+  return [{ path: "/battle", langs, listed: langs, lastmod: null }];
+}
+
 /** The XML of one sitemap. */
 export async function buildSitemap(name: SitemapName): Promise<string> {
   if (name === "pages") {
-    return urlset(
-      STATIC_PAGES.map((path) => ({ path, langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null })),
-    );
+    return urlset([
+      ...STATIC_PAGES.map((path) => ({
+        path,
+        langs: SITE_LANGS,
+        listed: SITE_LANGS,
+        lastmod: null,
+      })),
+      ...(await battlePages()),
+    ]);
   }
   if (name === "shop") return urlset(await shopPages());
   const kind = KINDS[name];
