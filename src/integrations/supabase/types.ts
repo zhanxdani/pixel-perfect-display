@@ -10585,11 +10585,13 @@ export type Database = {
         }
         Returns: {
           actor_id: string
+          actor_name: string
           actor_nick: string
           amount: number
           comment: string
           created_at: string
           id: number
+          name: string
           nick: string
           reason_code: string
           reversed_by: number
