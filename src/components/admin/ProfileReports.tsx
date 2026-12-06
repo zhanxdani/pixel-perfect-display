@@ -118,7 +118,7 @@ export function ProfileReports({
               type="button"
               disabled={resolve.isPending}
               onClick={() => resolve.mutate(r.id)}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+              className="inline-flex h-11 lg:h-10 shrink-0 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
             >
               {resolve.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Закрыть жалобу

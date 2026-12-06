@@ -290,7 +290,7 @@ function AccessRow({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-semibold text-primary hover:bg-secondary"
+          className="inline-flex h-11 lg:h-8 items-center gap-1.5 rounded-[8px] px-2 text-[13px] font-semibold text-primary hover:bg-secondary"
         >
           <Ban className="h-3.5 w-3.5" />
           {closed ? t.block.restrictLift : t.block.restrictAction}
@@ -305,7 +305,7 @@ export function ReverseButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 text-[13px] font-semibold text-destructive hover:bg-destructive/10"
+      className="inline-flex h-11 lg:h-8 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 text-[13px] font-semibold text-destructive hover:bg-destructive/10"
     >
       <Undo2 className="h-3.5 w-3.5" />
       {t.reverse}
@@ -658,39 +658,5 @@ function XpRestrictDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/* ---------------- Tabs of /admin/xp (the admin) ---------------- */
-
-export function XpTabs({ active }: { active: "summary" | "ledger" | "settings" | "seasons" }) {
-  const items = [
-    { key: "summary", to: "/admin/xp" },
-    { key: "ledger", to: "/admin/xp/ledger" },
-    { key: "settings", to: "/admin/xp/settings" },
-    // «Батл областей» (docs/battle.md): seasons and their results.
-    { key: "seasons", to: "/admin/xp/seasons" },
-  ] as const;
-  return (
-    <nav
-      aria-label={t.title}
-      className="mb-5 inline-flex max-w-full overflow-x-auto rounded-[12px] border border-border bg-card p-1"
-    >
-      {items.map((i) => (
-        <Link
-          key={i.key}
-          to={i.to}
-          aria-current={active === i.key ? "page" : undefined}
-          className={cn(
-            "inline-flex h-10 shrink-0 items-center rounded-[8px] px-3 text-[14px] font-medium transition-colors duration-150 lg:h-8",
-            active === i.key
-              ? "bg-secondary font-semibold text-primary"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {t.tabs[i.key]}
-        </Link>
-      ))}
-    </nav>
   );
 }

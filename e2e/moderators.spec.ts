@@ -93,7 +93,7 @@ test.describe("Moderators", () => {
   test("1) the admin grants the role in /admin/users", async ({ page }) => {
     await signIn(page, "admin@e2e.kg");
     await open(page, `/admin/users?q=${encodeURIComponent(MOD.email)}`);
-    await expect(page.getByTestId("admin-panel-title")).toHaveText("Админка");
+    await expect(page.getByTestId("admin-panel-title")).toHaveText("Пульт");
     await actionsOf(page, MOD.email).click();
     await page.getByRole("menuitem", { name: "Сделать модератором" }).click();
     const dialog = page.getByRole("alertdialog");
@@ -126,33 +126,36 @@ test.describe("Moderators", () => {
     const { failures, requested } = watch(page);
     await signIn(page, MOD.email);
     await open(page, "/admin");
-    await expect(page.getByRole("heading", { level: 1, name: "Очередь модерации" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Пульт" })).toBeVisible();
     await expect(page.getByTestId("admin-panel-title")).toHaveText("Модерация");
     const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
+    // «Пульт»: the groups' tiles, the moderator's sections only (docs/moderators.md).
     await expect(nav.getByRole("link")).toHaveText([
-      "Обзор",
-      /Модерация/,
-      "Пользователи",
-      // Reports about chats, the filter's signals and word list (docs/chat-safety.md).
-      /Переписка/,
-      // The ledger of experience, manual awards, closed access (docs/xp.md, «Персонал»).
-      "Журнал опыта",
-      "Туры",
-      "Выделение",
-      "Направления",
-      /Отзывы/,
+      // «Модерация»
+      /Туры на проверке/,
+      /Отзывы и жалобы/,
       /Конкурсы/,
-      // Requests from /partnership (docs/partners.md, «Стать партнёром»).
-      /Партнёрство/,
-      // «Магазин для туристов»: the staff are moderators too (docs/shop.md, «Режим магазина»).
-      /Магазин/,
       // Deleted tours and shop items (docs/trash.md).
       "Корзина",
+      // «Туры и каталог»: no «Справочники»
+      "Все туры",
+      "Выделение",
+      "Направления",
+      // «Заявки и общение»: reports about chats, the filter's signals and word list (docs/chat-safety.md).
+      /Переписка/,
+      // «Люди и опыт»: the ledger of experience, manual awards, closed access (docs/xp.md, «Персонал»).
+      "Пользователи",
+      "Журнал опыта",
+      // «Магазин и партнёры»: the staff are moderators too (docs/shop.md, «Режим магазина»).
+      /Снаряжение/,
+      // Requests from /partnership (docs/partners.md, «Стать партнёром»).
+      /Заявки партнёров/,
     ]);
     await expect(page.getByTestId("moderator-overview")).toContainText("Туры на модерации");
     await expect(page.getByText("Telegram-бот")).toHaveCount(0);
 
-    // The header's user menu says «Модерация».
+    // The site header's user menu says «Модерация» (the panel has its own bar).
+    await open(page, "/");
     await page.getByRole("button", { name: "Меню пользователя" }).click();
     await expect(page.getByRole("menuitem", { name: "Модерация" })).toHaveAttribute(
       "href",
@@ -286,7 +289,7 @@ test.describe("Moderators", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page, MOD.email);
     await open(page, "/admin");
-    await expect(page.getByRole("heading", { level: 1, name: "Очередь модерации" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Пульт" })).toBeVisible();
     await expect(page.getByTestId("moderator-overview")).toBeVisible();
     await open(page, "/admin/users");
     await expect(page.getByRole("heading", { level: 1, name: "Пользователи" })).toBeVisible();

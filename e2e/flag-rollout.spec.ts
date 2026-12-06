@@ -207,7 +207,7 @@ test("the panel: an administrator rolls a flag out, it is logged; others are ref
     );
   const before = logged();
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin");
+  await open(page, "/admin/switches");
   const row = page.getByTestId("rollout-reply_templates");
   await expect(page.getByTestId("site-switches")).toContainText("выкатка по частям");
   await expect(row).toContainText("Шаблоны быстрых ответов");

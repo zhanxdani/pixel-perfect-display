@@ -72,7 +72,7 @@ export function TeamTab({
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
           {t.add}
@@ -209,7 +209,7 @@ function LinkIcons({ member: m }: { member: AboutMemberRow }) {
           rel="noopener noreferrer"
           aria-label={label}
           title={label}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-secondary hover:text-primary"
+          className="flex h-11 lg:h-8 w-11 lg:w-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-secondary hover:text-primary"
         >
           <Icon className="h-4 w-4" />
         </a>
@@ -264,7 +264,7 @@ function DeleteDialog({ member, onClose }: { member: AboutMemberRow | null; onCl
                 onError: (e) => toast.error(errorMessage(e)),
               })
             }
-            className="inline-flex h-10 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
           >
             {t.deleteConfirm}
           </button>

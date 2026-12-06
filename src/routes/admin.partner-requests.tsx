@@ -371,7 +371,7 @@ function FileButton({ path, name, size }: { path: string; name: string; size: nu
         onClick={() => void open()}
         disabled={busy}
         title={t.openFile}
-        className="inline-flex h-10 max-w-[320px] items-center gap-2 rounded-[10px] border border-border bg-background px-3 text-[14px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+        className="inline-flex h-11 lg:h-10 max-w-[320px] items-center gap-2 rounded-[10px] border border-border bg-background px-3 text-[14px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
       >
         {busy ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />

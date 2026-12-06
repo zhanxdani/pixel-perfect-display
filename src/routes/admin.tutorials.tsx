@@ -71,7 +71,7 @@ function TutorialsAdminPage() {
             href="/tutorials"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >
             <ExternalLink className="h-4 w-4" />
             {t.openSite}
@@ -79,7 +79,7 @@ function TutorialsAdminPage() {
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
             {t.add}
@@ -271,7 +271,7 @@ function DeleteDialog({ value, onClose }: { value: TutorialVideo | null; onClose
             type="button"
             onClick={confirm}
             disabled={remove.isPending}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
           >
             {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {t.delete}

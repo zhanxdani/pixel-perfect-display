@@ -223,7 +223,7 @@ function StaffConversation({ user, onBack }: { user: string; onBack: () => void 
           type="button"
           onClick={onBack}
           aria-label="Все переписки"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary md:hidden"
+          className="inline-flex h-11 lg:h-10 w-11 lg:w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary md:hidden"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>

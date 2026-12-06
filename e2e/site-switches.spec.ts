@@ -47,7 +47,7 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   page,
 }) => {
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin");
+  await open(page, "/admin/switches");
   const shopRow = switches(page).getByTestId("switch-shop");
   await expect(switches(page)).toContainText("Выключатели сайта");
   await expect(shopRow).toContainText("Открыт для всех");
@@ -121,13 +121,16 @@ test("the shop: hidden from visitors with one button, the staff still see it, ba
   await signOut(page);
 });
 
-test("«Дирижёр и оркестр»: hidden and shown again from the overview", async ({ browser, page }) => {
+test("«Дирижёр и оркестр»: hidden and shown again from «Выключатели и функции»", async ({
+  browser,
+  page,
+}) => {
   const guest = await browser.newPage();
   await open(guest, "/about");
   await expect(footer(guest)).toContainText("AI-Agents");
 
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin");
+  await open(page, "/admin/switches");
   const row = switches(page).getByTestId("switch-agents_credit");
   await expect(row).toContainText("Показывается внизу каждой страницы");
   await row.getByRole("button", { name: "Скрыть" }).click();
@@ -158,6 +161,10 @@ test("only an administrator: a moderator sees neither button, a traveller is ref
     await signIn(page, MOD);
     await open(page, "/admin");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(switches(page)).toHaveCount(0);
+    // «Выключатели и функции» is the administrator's page: back to the queue.
+    await open(page, "/admin/switches");
+    await expect(page).toHaveURL(/\/admin\/moderation$/);
     await expect(switches(page)).toHaveCount(0);
     await open(page, "/admin/shop");
     await expect(page.getByTestId("shop-rent-site")).toBeVisible();

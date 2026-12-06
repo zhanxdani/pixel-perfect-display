@@ -167,7 +167,7 @@ function UsersPage() {
           <button
             type="button"
             onClick={() => void navigate({ search: {}, replace: true })}
-            className="h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
+            className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
             {ru.admin.table.reset}
           </button>
@@ -365,7 +365,7 @@ function UserRow({
             disabled={!hasActions}
             aria-label={t.actions}
             title={isMe ? t.you : hasActions ? t.actions : t.noActions}
-            className="inline-flex h-10 w-10 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:opacity-40"
+            className="inline-flex h-11 w-11 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground disabled:opacity-40"
           >
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
@@ -415,7 +415,7 @@ function UserRow({
 }
 
 const buttonBase =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
+  "inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
 
 /** The last non-null value, so a closing dialog keeps its text during the animation. */
 function useLastUser(user: AdminUser | null) {

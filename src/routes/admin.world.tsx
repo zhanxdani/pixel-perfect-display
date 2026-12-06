@@ -325,7 +325,7 @@ function CollectionDialog({
                   form.countries.filter((x) => x !== code),
                 )
               }
-              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-primary/10"
+              className="flex h-11 lg:h-7 w-11 lg:w-7 items-center justify-center rounded-full hover:bg-primary/10"
             >
               <X className="h-3.5 w-3.5" />
             </button>

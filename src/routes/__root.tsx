@@ -203,6 +203,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = isHomePath(pathname);
+  // The admin panel has its own bar and no footer (src/routes/admin.tsx).
+  const isAdmin = /^\/admin(\/|$)/.test(pathname);
   const t = useT();
   // Analytics: each navigation is a new page view (src/lib/analytics.ts).
   useEffect(() => startPageView(pathname), [pathname]);
@@ -231,12 +233,12 @@ function RootComponent() {
           >
             {t.common.skipToContent}
           </a>
-          <SiteHeader />
+          {isAdmin ? null : <SiteHeader />}
           <main
             id="main"
             tabIndex={-1}
             className={
-              isHome
+              isHome || isAdmin
                 ? "flex-1 outline-none"
                 : "flex-1 pt-[calc(4rem+var(--banner-h,0px))] outline-none md:pt-[calc(5rem+var(--banner-h,0px))]"
             }
@@ -244,7 +246,7 @@ function RootComponent() {
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
-          <SiteFooter />
+          {isAdmin ? null : <SiteFooter />}
         </div>
         <AppTabBar />
         <GuestAuthBar />

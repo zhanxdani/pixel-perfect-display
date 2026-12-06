@@ -149,7 +149,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
     <div>
       {back}
 
-      <div className="mt-3 rounded-[12px] border border-border bg-card/95 p-4 shadow-[var(--shadow-card)] backdrop-blur md:sticky md:top-[calc(5rem+var(--banner-h,0px)+8px)] md:z-30">
+      <div className="mt-3 rounded-[12px] border border-border bg-card/95 p-4 shadow-[var(--shadow-card)] backdrop-blur md:sticky md:top-[109px] md:z-30 lg:top-[113px]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -497,7 +497,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
 }
 
 const button =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
+  "inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
 
 function BackLink({
   to,

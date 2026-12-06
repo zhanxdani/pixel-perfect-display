@@ -233,7 +233,7 @@ function CoverForm({
           type="button"
           onClick={() => input.current?.click()}
           disabled={slot.busy || update.isPending}
-          className={cn(rowButton, "-ml-2 h-10 px-3 text-primary hover:bg-secondary lg:h-10")}
+          className={cn(rowButton, "-ml-2 h-11 px-3 text-primary hover:bg-secondary lg:h-10")}
         >
           <ImagePlus className="h-4 w-4" />
           {slot.url ? t.replacePhoto : t.uploadPhoto}
@@ -243,7 +243,7 @@ function CoverForm({
             type="button"
             onClick={() => setSlot(emptySlot())}
             disabled={slot.busy || update.isPending}
-            className={cn(rowButton, "h-10 px-3 text-destructive hover:bg-destructive/5 lg:h-10")}
+            className={cn(rowButton, "h-11 px-3 text-destructive hover:bg-destructive/5 lg:h-10")}
           >
             <Trash2 className="h-4 w-4" />
             {t.removePhoto}

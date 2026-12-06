@@ -119,7 +119,7 @@ function HealthPage() {
               void health.refetch();
               void server.refetch();
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-input bg-card px-3 text-[13px] font-semibold text-foreground transition-colors duration-150 hover:bg-muted"
+            className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-[10px] border border-input bg-card px-3 text-[13px] font-semibold text-foreground transition-colors duration-150 hover:bg-muted"
           >
             <RefreshCw
               className={cn("h-4 w-4", health.isFetching && "animate-spin")}
@@ -394,7 +394,7 @@ function QueueCard({
             type="button"
             onClick={run}
             disabled={busy}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-[10px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5" aria-hidden="true" />
             {busy ? t.queues.running : t.queues.run}

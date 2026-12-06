@@ -1,0 +1,181 @@
+import { expect, test, type Page } from "@playwright/test";
+import { open, signIn, signOut, sql } from "./support/helpers";
+
+// The admin panel on a 390 px phone (docs/admin-redesign/README.md): every
+// page of the administrator and of the moderator fits the screen — no page
+// scrolls sideways, tables turn into cards — and the panel's own bar leads
+// from one group to another: «Пульт», the group menu, the section tabs.
+// In WebKit too (webkit-specs.txt): the owner works from an iPhone.
+
+test.describe.configure({ mode: "serial" });
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+const MOD = "aigul@e2e.kg";
+const setModerator = (on: boolean) =>
+  sql(
+    `update public.profiles set is_moderator = ${on} where id = (select id from auth.users where email = '${MOD}')`,
+  );
+
+// Every section of the panel and the pages inside them a person opens most.
+const ADMIN_PAGES = [
+  "/admin",
+  "/admin/moderation",
+  "/admin/reviews",
+  "/admin/contests",
+  "/admin/contests/new",
+  "/admin/xp/claims",
+  "/admin/trash",
+  "/admin/tours",
+  "/admin/featured",
+  "/admin/world",
+  "/admin/references",
+  "/admin/bookings",
+  "/admin/chat",
+  "/admin/funnel",
+  "/admin/users",
+  "/admin/xp",
+  "/admin/xp/ledger",
+  "/admin/xp/seasons",
+  "/admin/xp/settings",
+  "/admin/shop",
+  "/admin/esim",
+  "/admin/partner-requests",
+  "/admin/partners",
+  "/admin/home",
+  "/admin/hero",
+  "/admin/share",
+  "/admin/about",
+  "/admin/tutorials",
+  "/admin/health",
+  "/admin/switches",
+  "/admin/log",
+  "/admin/whatsapp",
+];
+
+const MODERATOR_PAGES = [
+  "/admin",
+  "/admin/moderation",
+  "/admin/reviews",
+  "/admin/contests",
+  "/admin/trash",
+  "/admin/tours",
+  "/admin/featured",
+  "/admin/world",
+  "/admin/chat",
+  "/admin/users",
+  "/admin/xp/ledger",
+  "/admin/shop",
+  "/admin/partner-requests",
+];
+
+/** The page is as wide as the screen: nothing sticks out to the right. */
+async function expectNoSideScroll(page: Page, path: string) {
+  // Wait for the page itself, not the bar: its heading is there.
+  await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeVisible();
+  const over = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(over, `${path} scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
+}
+
+test.beforeAll(() => setModerator(true));
+test.afterAll(() => setModerator(false));
+
+test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
+  await signIn(page, "admin@e2e.kg");
+  for (const path of ADMIN_PAGES) {
+    await open(page, path);
+    await expect(page, path).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}$`));
+    await expectNoSideScroll(page, path);
+  }
+  await signOut(page);
+});
+
+test("2) every moderator's page fits a 390 px screen", async ({ page }) => {
+  await signIn(page, MOD);
+  for (const path of MODERATOR_PAGES) {
+    await open(page, path);
+    await expect(page, path).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}$`));
+    await expectNoSideScroll(page, path);
+  }
+  await signOut(page);
+});
+
+test("3) a table is cards on a phone: each value under its column's name", async ({ page }) => {
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin/users?q=aigul");
+  const row = page.getByRole("row").filter({ hasText: MOD });
+  await expect(row).toBeVisible();
+  // The column's name goes with the value: «Статус» over «Активен».
+  await expect(row.locator('td[data-label="Статус"]')).toBeVisible();
+  const box = await row.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(390);
+  await signOut(page);
+});
+
+test("4) the menu: «Пульт», the group menu and the tabs lead to the sections", async ({ page }) => {
+  await signIn(page, "admin@e2e.kg");
+  await open(page, "/admin");
+  await expect(page.getByRole("heading", { level: 1, name: "Пульт" })).toBeVisible();
+
+  // On «Пульт» a group's tile opens its first section.
+  await page.getByRole("link", { name: "Открыть: Магазин и партнёры" }).click();
+  await expect(page).toHaveURL(/\/admin\/shop$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Снаряжение" })).toBeVisible();
+
+  // The group menu: another group, one tap.
+  await page.getByRole("button", { name: /Группа разделов: Магазин и партнёры/ }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Пульт",
+    /Модерация/,
+    "Туры и каталог",
+    /Заявки и общение/,
+    "Люди и опыт",
+    /Магазин и партнёры/,
+    "Контент сайта",
+    "Система",
+    "На сайт",
+  ]);
+  await menu.getByRole("menuitem", { name: "Люди и опыт" }).click();
+  await expect(page).toHaveURL(/\/admin\/users$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Пользователи" })).toBeVisible();
+
+  // The group's tabs: a section of the same group.
+  const tabs = page.getByRole("navigation", { name: "Разделы админ-панели" });
+  await expect(tabs.getByRole("link", { name: "Пользователи" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await tabs.getByRole("link", { name: "Журнал опыта" }).click();
+  await expect(page).toHaveURL(/\/admin\/xp\/ledger$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Журнал опыта" })).toBeVisible();
+
+  // Back to «Пульт» with the grid button.
+  await page.getByRole("link", { name: "Все разделы" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Пульт" })).toBeVisible();
+  await signOut(page);
+});
+
+test("5) the moderator's menu has their groups only", async ({ page }) => {
+  await signIn(page, MOD);
+  await open(page, "/admin/moderation");
+  await page.getByRole("button", { name: /Группа разделов: Модерация/ }).click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Пульт",
+    /Модерация/,
+    "Туры и каталог",
+    /Заявки и общение/,
+    "Люди и опыт",
+    /Магазин и партнёры/,
+    "На сайт",
+  ]);
+  await menu.getByRole("menuitem", { name: "Туры и каталог" }).click();
+  await expect(page).toHaveURL(/\/admin\/tours$/);
+  // No «Справочники» in the moderator's tabs: an administrator's section.
+  const tabs = page.getByRole("navigation", { name: "Разделы админ-панели" });
+  await expect(tabs.getByRole("link")).toHaveText(["Все туры", "Выделение", "Направления"]);
+  await signOut(page);
+});

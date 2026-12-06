@@ -266,7 +266,7 @@ test.describe("desktop 1440", () => {
     await signIn(page, MOD.email);
     await open(page, "/admin/shop?tab=reviews");
     const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
-    await expect(nav.getByRole("link", { name: /Магазин/ })).toContainText("1");
+    await expect(nav.getByRole("link", { name: /Снаряжение/ })).toContainText("1");
     const report = page.getByTestId("admin-shop-report");
     await expect(report).toHaveCount(1);
     await expect(report).toContainText("Другое");

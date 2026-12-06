@@ -1,6 +1,7 @@
 import { Check, Copy, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import ru from "@/i18n/ru";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,11 @@ export function WhatsAppSetupPage() {
 
       <StatusCard />
 
+      {/* The Telegram bot (docs/telegram.md): the other messenger, on the same page. */}
+      <div className="mt-4">
+        <TelegramSetupCard />
+      </div>
+
       <div className="mb-3 mt-8 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-[14px] font-semibold text-foreground" data-testid="whatsapp-progress">
           {t.progress
@@ -109,7 +115,7 @@ export function WhatsAppSetupPage() {
                           href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
+                          className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-[10px] border border-border bg-card px-3 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary"
                         >
                           {link.label}
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -164,7 +170,7 @@ function StatusCard() {
           type="button"
           onClick={() => void health.refetch()}
           disabled={checking}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+          className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
         >
           {checking ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -249,7 +255,7 @@ function CopyChip({ value }: { value: string }) {
       onClick={() => void copy()}
       title={copied ? t.copied : t.copy}
       aria-label={`${t.copy}: ${value}`}
-      className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-secondary px-3 font-mono text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
+      className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-[10px] border border-border bg-secondary px-3 font-mono text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
     >
       {value}
       {copied ? (

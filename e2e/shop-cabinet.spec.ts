@@ -257,7 +257,7 @@ test.describe("desktop 1440", () => {
     await open(page, "/admin/shop?tab=applications");
     const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
     // One thing waits in the section: the application.
-    await expect(nav.getByRole("link", { name: /Магазин/ })).toContainText("1");
+    await expect(nav.getByRole("link", { name: /Снаряжение/ })).toContainText("1");
     await expect(page.getByRole("tab", { name: /Продавцы: заявки/ })).toContainText("1");
     const card = page.getByTestId("admin-shop-application");
     await expect(card).toHaveCount(1);

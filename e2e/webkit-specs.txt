@@ -48,3 +48,6 @@ xp-rewards.spec.ts
 xp-claims.spec.ts
 # The traveller's experience: home card, profile and the congratulation open in Telegram and on iPhones.
 xp-traveller.spec.ts
+
+# The admin panel on an iPhone (docs/admin-redesign/README.md): no page scrolls sideways, the menu leads to the sections.
+admin-mobile.spec.ts

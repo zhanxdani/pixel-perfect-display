@@ -29,7 +29,7 @@ const t = ru.admin.home;
 const IMAGE_ACCEPT = MEDIA_LIMITS.imageTypes.join(",");
 
 const inputClass =
-  "h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-11 lg:h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
 type SlotKey = "image" | "mobile" | "mp4" | "webm" | "poster";
 type Slots = Record<SlotKey, SlotState>;

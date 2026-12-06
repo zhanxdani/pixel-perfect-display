@@ -398,7 +398,7 @@ function LocationsTable({
           options={regions.map((r) => ({ value: r.id, label: r.name_ru }))}
           className="w-full sm:w-64"
         />
-        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-input bg-card px-3 text-[14px] font-semibold text-foreground">
+        <label className="inline-flex h-11 lg:h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-input bg-card px-3 text-[14px] font-semibold text-foreground">
           <input
             type="checkbox"
             checked={!!search.nopoint}

@@ -23,11 +23,11 @@ import type { ContestEntryStatus, ContestStatus } from "@/types/contests";
 const t = ru.admin.contests;
 
 export const inputClass =
-  "h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive disabled:opacity-60";
+  "h-11 lg:h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive disabled:opacity-60";
 export const textareaClass =
   "w-full resize-y rounded-[10px] border border-input bg-card px-3 py-2 text-[14px] leading-relaxed text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
 const buttonBase =
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-11 lg:h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-3 text-[14px] font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50";
 export const button = {
   primary: cn(buttonBase, "bg-primary text-primary-foreground hover:bg-primary/90"),
   outline: cn(buttonBase, "border border-border bg-card text-foreground hover:bg-secondary"),

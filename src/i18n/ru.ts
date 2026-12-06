@@ -3063,34 +3063,69 @@ export const ru = {
   admin: {
     nav: {
       label: "Разделы админ-панели",
-      overview: "Обзор",
-      moderation: "Модерация",
+      overview: "Пульт",
+      moderation: "Туры на проверке",
       users: "Пользователи",
       chat: "Переписка",
-      tours: "Туры",
-      bookings: "Заявки",
-      reviews: "Отзывы",
+      tours: "Все туры",
+      bookings: "Заявки на туры",
+      reviews: "Отзывы и жалобы",
       references: "Справочники",
       featured: "Выделение",
       world: "Направления",
-      hero: "Главная: заголовок",
+      hero: "Заголовок главной",
       share: "Превью ссылки",
       home: "Главная страница",
       contests: "Конкурсы",
       partners: "Партнёры",
-      partnerRequests: "Партнёрство",
-      shop: "Магазин",
+      partnerRequests: "Заявки партнёров",
+      shop: "Снаряжение",
       about: "О нас",
       tutorials: "Видеоуроки",
       esim: "eSIM",
-      whatsapp: "WhatsApp",
+      whatsapp: "WhatsApp и Telegram",
       funnel: "Воронка",
       health: "Здоровье системы",
-      log: "Журнал",
+      log: "Журнал действий",
       trash: "Корзина",
       xpClaims: "Заявки на походы",
-      xp: "Опыт",
+      xp: "Опыт: сводка",
       xpLedger: "Журнал опыта",
+      xpSeasons: "Сезоны батла",
+      xpSettings: "Настройки опыта",
+      switches: "Выключатели и функции",
+    },
+    /**
+     * The panel's own bar and groups (docs/admin-redesign/README.md): «Пульт»
+     * shows one tile per group, a group's sections are the tabs under the bar.
+     */
+    shell: {
+      home: "Пульт",
+      /** The button that opens «Пульт» from a section (the grid icon). */
+      allSections: "Все разделы",
+      groupMenu: "Группа разделов",
+      toSite: "На сайт",
+      themeDark: "Тёмная тема",
+      themeLight: "Светлая тема",
+      open: "Открыть",
+      waitingTitle: "Ждут решения",
+      waitingEmpty: "Очереди пусты — всё разобрано.",
+      waitingTotal: "ждут решения: {n}",
+      waitingContests: "Конкурсы: работы, комментарии, жалобы",
+      waitingChat: "Чаты ждут ответа команды",
+      waitingUnanswered: "Заявки без ответа больше 48 ч",
+      waitingEsim: "eSIM ждут выдачи",
+      numbersTitle: "Цифры",
+      groups: {
+        today: "Пульт",
+        moderation: "Модерация",
+        catalog: "Туры и каталог",
+        demand: "Заявки и общение",
+        people: "Люди и опыт",
+        shop: "Магазин и партнёры",
+        content: "Контент сайта",
+        system: "Система",
+      },
     },
     /** /admin/xp/claims (docs/xp-claims.md): hike claims for experience. */
     xpClaims: {
@@ -3184,7 +3219,7 @@ export const ru = {
     },
     /** Experience for the staff (docs/xp.md, «Персонал»): /admin/xp, the ledger, the settings, the user card. */
     xp: {
-      title: "Опыт и лиги",
+      title: "Опыт: сводка",
       tabs: {
         summary: "Сводка",
         ledger: "Журнал",
@@ -3934,9 +3969,9 @@ export const ru = {
       migration:
         "Заявки партнёров ещё не подключены: примените миграцию 20261112120000_cc_partner_requests.sql и создайте приватный бакет partner-requests.",
     },
-    /** «Подключение WhatsApp» (docs/whatsapp.md): what to set up by hand, and the live status. */
+    /** «WhatsApp и Telegram» (docs/whatsapp.md): what to set up by hand, and the live status. */
     whatsapp: {
-      title: "Подключение WhatsApp",
+      title: "WhatsApp и Telegram",
       hint: "Вход через WhatsApp бесплатный: человек сам отправляет нам сообщение с одноразовым кодом, а сайт узнаёт его и входит. Мы ничего не отвечаем, поэтому Meta не берёт плату. Чтобы это заработало, нужно один раз подключить номер Tourricon к WhatsApp Business у Meta и добавить три секрета в Supabase. Платные коды по номеру — запасной способ, последний шаг, его можно не делать.",
       status: {
         title: "Состояние",
@@ -4899,7 +4934,7 @@ export const ru = {
       },
     },
     hero: {
-      title: "Главная: заголовок",
+      title: "Заголовок главной",
       openSite: "Открыть главную",
       moved: "Фон Hero и фото категорий меняются в разделе",
       movedLink: "«Главная страница»",
@@ -5115,7 +5150,7 @@ export const ru = {
         failed: "Не удалось настроить бота. Проверьте, что функция telegram-webhook задеплоена.",
         hint: "Нажимайте после деплоя функции telegram-webhook и при смене токена или секрета вебхука. Повторное нажатие безопасно.",
       },
-      title: "Обзор",
+      title: "Пульт",
       users: "Пользователи",
       tourists: "Туристы",
       organizers: "Организаторы",
@@ -5142,7 +5177,7 @@ export const ru = {
       reportsHint: "Жалобы туристов на отзывы ждут решения в разделе «Отзывы».",
     },
     moderation: {
-      title: "Модерация туров",
+      title: "Туры на проверке",
       all: "Все на модерации",
       edited: "Изменены после модерации",
       emptyTitle: "Очередь пуста",
@@ -5178,7 +5213,7 @@ export const ru = {
         "На тур есть открытые заявки: его нельзя удалить, пока организатор не ответит на новые и не завершит или не отменит подтверждённые. Тур можно скрыть.",
     },
     /** The panel's name in the sidebar: admins and moderators (docs/moderators.md). */
-    panel: { admin: "Админка", moderator: "Модерация" },
+    panel: { admin: "Пульт", moderator: "Модерация" },
     moderatorOnly: "Этот раздел доступен только администратору.",
     moderatorOverview: {
       title: "Очередь модерации",
@@ -5261,7 +5296,7 @@ export const ru = {
       cancel: "Отмена",
     },
     tours: {
-      title: "Туры",
+      title: "Все туры",
       search: "Тур или организатор",
       allStatuses: "Все статусы",
       allRegions: "Все регионы",
@@ -5451,7 +5486,7 @@ export const ru = {
         "Проверьте координаты: широта от −90 до 90, долгота от −180 до 180, высота от −500 до 9000 м.",
     },
     bookings: {
-      title: "Заявки",
+      title: "Заявки на туры",
       search: "Имя, телефон или email",
       allStatuses: "Все статусы",
       allTours: "Все туры",
@@ -5486,7 +5521,7 @@ export const ru = {
       waiting: "Ждёт ответа {hours} ч",
     },
     reviews: {
-      title: "Отзывы",
+      title: "Отзывы и жалобы",
       tabReports: "Жалобы",
       tabAll: "Все отзывы",
       reportStatuses: { new: "Новая", resolved: "Решена", dismissed: "Отклонена" },
