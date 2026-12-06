@@ -82,10 +82,20 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+/**
+ * Signs in and waits for the cabinet the login leads to: in WebKit that
+ * redirect can come late and cut the next navigation short.
+ */
+async function enter(page: Page, email: string) {
+  await signIn(page, email);
+  await page.waitForURL(/\/(account|organizer)(\/[^?]*)?(\?.*)?$/);
+  await page.waitForLoadState("networkidle");
+}
+
 /** Signs in as another person (the one signed in is signed out first). */
 async function switchTo(page: Page, email: string) {
   await signOut(page);
-  await signIn(page, email);
+  await enter(page, email);
 }
 
 /** Closes the congratulation if it is there (tests about something else). */
@@ -98,7 +108,7 @@ async function seeCongrats(page: Page) {
 }
 
 test("1. the congratulation on a new league is shown once", async ({ page }) => {
-  await signIn(page, G.email);
+  await enter(page, G.email);
   await open(page, "/");
   const dialog = page.getByRole("dialog", { name: "Новая лига: Золото" });
   await expect(dialog).toBeVisible();
@@ -129,7 +139,7 @@ test("1. the congratulation on a new league is shown once", async ({ page }) => 
 });
 
 test("2. home: the card above the feed, no layout shift", async ({ page }) => {
-  await signIn(page, G.email);
+  await enter(page, G.email);
   await seeCongrats(page);
   await page.addInitScript(() => {
     (window as unknown as { __cls: number }).__cls = 0;
@@ -188,7 +198,7 @@ test("4. profile: frame, league and XP, achievements by their privacy", async ({
     /.+/,
   );
   // Фарид keeps «Достижения» to himself: his friend sees the league, not the section.
-  await signIn(page, G.email);
+  await enter(page, G.email);
   await seeCongrats(page);
   await open(page, `/u/${F.username}`);
   await expect(page.getByTestId("profile-xp")).toContainText("Серебро");
@@ -211,7 +221,7 @@ test("5. the league's frame in reviews, the friends list and at the organizer", 
   const review = page.locator("article", { hasText: "Башня Бурана — отличный день" });
   await expect(review.locator("[data-league-frame=gold]")).toBeVisible();
 
-  await signIn(page, F.email);
+  await enter(page, F.email);
   await open(page, "/account/friends?tab=friends");
   const row = page.locator("li", { hasText: G.name }).first();
   await expect(row.locator("[data-league-frame=gold]")).toBeVisible();
@@ -227,7 +237,7 @@ test("5. the league's frame in reviews, the friends list and at the organizer", 
 });
 
 test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page }) => {
-  await signIn(page, G.email);
+  await enter(page, G.email);
   await seeCongrats(page);
   await open(page, "/account/xp");
   await expect(page.getByRole("heading", { level: 1, name: "Опыт и награды" })).toBeVisible();
@@ -253,7 +263,10 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   // Never the ledger.
   await expect(page.getByText(/Журнал|promo|e2e/)).toHaveCount(0);
   // «Поделиться» of an earned achievement: the picture for stories.
-  await ach.getByRole("button", { name: /^Поделиться: / }).first().click();
+  await ach
+    .getByRole("button", { name: /^Поделиться: / })
+    .first()
+    .click();
   const share = page.getByRole("dialog", { name: "Поделиться достижением" });
   await expect(share.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -285,7 +298,7 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
 test("7. the flag off: none of it", async ({ page }) => {
   flag("battle", "off");
   try {
-    await signIn(page, G.email);
+    await enter(page, G.email);
     await open(page, "/");
     await expect(page.getByTestId("home-xp-slot")).toHaveCount(0);
     await open(page, `/u/${G.username}`);

@@ -120,6 +120,10 @@ select pg_temp.check(public.get_xp_leagues(null) = '{}'::jsonb and public.get_xp
 select pg_temp.check((select count(*) from jsonb_object_keys(public.get_xp_leagues(
     (select array_agg(pg_temp.u(1)) from generate_series(1, 300))))) = 1,
   '1) the same id many times — once');
+select pg_temp.check(not (public.get_xp_leagues(
+    (select array_agg(gen_random_uuid()) from generate_series(1, 200)) || pg_temp.u(1))
+    ? pg_temp.u(1)::text),
+  '1) ids past the 200th are not read');
 -- The answer has league codes only: no totals, no ledger.
 select pg_temp.check(not exists (select 1 from jsonb_each(public.get_xp_leagues(array[pg_temp.u(1)])) e
     where jsonb_typeof(e.value) <> 'string'),
