@@ -133,6 +133,9 @@ import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderat
 import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
+import { Route as AdminXpIndexRouteImport } from './routes/admin.xp.index'
+import { Route as AdminXpLedgerRouteImport } from './routes/admin.xp.ledger'
+import { Route as AdminXpSettingsRouteImport } from './routes/admin.xp.settings'
 import { Route as ApiWeatherPlaceRouteImport } from './routes/api.weather.$place'
 import { Route as AuthTelegramCallbackRouteImport } from './routes/auth.telegram.callback'
 import { Route as ContestsSlugSubmitRouteImport } from './routes/contests.$slug_.submit'
@@ -836,6 +839,21 @@ const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
   path: '/tours/$tourId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminXpIndexRoute = AdminXpIndexRouteImport.update({
+  id: '/xp/',
+  path: '/xp/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminXpLedgerRoute = AdminXpLedgerRouteImport.update({
+  id: '/xp/ledger',
+  path: '/xp/ledger',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminXpSettingsRoute = AdminXpSettingsRouteImport.update({
+  id: '/xp/settings',
+  path: '/xp/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiWeatherPlaceRoute = ApiWeatherPlaceRouteImport.update({
   id: '/api/weather/$place',
   path: '/api/weather/$place',
@@ -1387,6 +1405,8 @@ export interface FileRoutesByFullPath {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
@@ -1443,6 +1463,7 @@ export interface FileRoutesByFullPath {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
@@ -1591,6 +1612,8 @@ export interface FileRoutesByTo {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
@@ -1647,6 +1670,7 @@ export interface FileRoutesByTo {
   '/admin/contests': typeof AdminContestsIndexRoute
   '/admin/moderation': typeof AdminModerationIndexRoute
   '/admin/tours': typeof AdminToursIndexRoute
+  '/admin/xp': typeof AdminXpIndexRoute
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
   '/en/partners': typeof EnPartnersIndexRoute
@@ -1800,6 +1824,8 @@ export interface FileRoutesById {
   '/admin/contests/new': typeof AdminContestsNewRoute
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug_/submit': typeof ContestsSlugSubmitRoute
@@ -1856,6 +1882,7 @@ export interface FileRoutesById {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
@@ -2010,6 +2037,8 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
@@ -2066,6 +2095,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
     | '/en/partners/'
@@ -2214,6 +2244,8 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
@@ -2270,6 +2302,7 @@ export interface FileRouteTypes {
     | '/admin/contests'
     | '/admin/moderation'
     | '/admin/tours'
+    | '/admin/xp'
     | '/en/account'
     | '/en/contests'
     | '/en/partners'
@@ -2422,6 +2455,8 @@ export interface FileRouteTypes {
     | '/admin/contests/new'
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug_/submit'
@@ -2478,6 +2513,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
     | '/en/partners/'
@@ -3507,6 +3543,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminToursTourIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/xp/': {
+      id: '/admin/xp/'
+      path: '/xp'
+      fullPath: '/admin/xp/'
+      preLoaderRoute: typeof AdminXpIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/xp/ledger': {
+      id: '/admin/xp/ledger'
+      path: '/xp/ledger'
+      fullPath: '/admin/xp/ledger'
+      preLoaderRoute: typeof AdminXpLedgerRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/xp/settings': {
+      id: '/admin/xp/settings'
+      path: '/xp/settings'
+      fullPath: '/admin/xp/settings'
+      preLoaderRoute: typeof AdminXpSettingsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/weather/$place': {
       id: '/api/weather/$place'
       path: '/api/weather/$place'
@@ -4150,9 +4207,12 @@ interface AdminRouteChildren {
   AdminContestsNewRoute: typeof AdminContestsNewRoute
   AdminModerationTourIdRoute: typeof AdminModerationTourIdRoute
   AdminToursTourIdRoute: typeof AdminToursTourIdRoute
+  AdminXpLedgerRoute: typeof AdminXpLedgerRoute
+  AdminXpSettingsRoute: typeof AdminXpSettingsRoute
   AdminContestsIndexRoute: typeof AdminContestsIndexRoute
   AdminModerationIndexRoute: typeof AdminModerationIndexRoute
   AdminToursIndexRoute: typeof AdminToursIndexRoute
+  AdminXpIndexRoute: typeof AdminXpIndexRoute
   AdminContestsContestIdEditRoute: typeof AdminContestsContestIdEditRoute
   AdminToursTourIdEditRoute: typeof AdminToursTourIdEditRoute
   AdminContestsContestIdIndexRoute: typeof AdminContestsContestIdIndexRoute
@@ -4184,9 +4244,12 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContestsNewRoute: AdminContestsNewRoute,
   AdminModerationTourIdRoute: AdminModerationTourIdRoute,
   AdminToursTourIdRoute: AdminToursTourIdRoute,
+  AdminXpLedgerRoute: AdminXpLedgerRoute,
+  AdminXpSettingsRoute: AdminXpSettingsRoute,
   AdminContestsIndexRoute: AdminContestsIndexRoute,
   AdminModerationIndexRoute: AdminModerationIndexRoute,
   AdminToursIndexRoute: AdminToursIndexRoute,
+  AdminXpIndexRoute: AdminXpIndexRoute,
   AdminContestsContestIdEditRoute: AdminContestsContestIdEditRoute,
   AdminToursTourIdEditRoute: AdminToursTourIdEditRoute,
   AdminContestsContestIdIndexRoute: AdminContestsContestIdIndexRoute,

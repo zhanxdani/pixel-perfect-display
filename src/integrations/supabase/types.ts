@@ -7734,15 +7734,24 @@ export type Database = {
         }
         Returns: number
       }
+      _xp_check_list: {
+        Args: { p_items: Json; p_keys: string[]; p_max: number }
+        Returns: undefined
+      }
       _xp_check_reason: {
         Args: { p_comment: string; p_reason_code: string }
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_int: {
+        Args: { p_max: number; p_min: number; p_value: Json }
+        Returns: number
+      }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
         Returns: string[]
       }
+      _xp_texts: { Args: { p_max: number; p_value: Json }; Returns: Json }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -8363,6 +8372,15 @@ export type Database = {
       }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
+      admin_xp_save_achievements: { Args: { p_items: Json }; Returns: Json }
+      admin_xp_save_battle_regions: { Args: { p_items: Json }; Returns: Json }
+      admin_xp_save_leagues: {
+        Args: { p_dry_run?: boolean; p_leagues: Json }
+        Returns: Json
+      }
+      admin_xp_save_rules: { Args: { p_rules: Json }; Returns: Json }
+      admin_xp_settings: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_xp_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
       apply_category_order: {
         Args: Record<PropertyKey, never>
@@ -9883,6 +9901,7 @@ export type Database = {
         Args: { p_comment: string; p_ledger_id: number; p_reason_code: string }
         Returns: number
       }
+      staff_xp_user: { Args: { p_user: string }; Returns: Json }
       start_reply_templates: { Args: { p_templates: Json }; Returns: Json }
       submit_contest_entry: {
         Args: {
@@ -10271,6 +10290,7 @@ export type Database = {
       xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_league_for: { Args: { p_total: number }; Returns: string }
+      xp_recount_leagues: { Args: Record<PropertyKey, never>; Returns: number }
       xp_reverse: {
         Args: {
           p_actor?: string
