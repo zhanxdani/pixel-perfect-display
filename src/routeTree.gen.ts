@@ -80,6 +80,7 @@ import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as DevOgRouteImport } from './routes/dev.og'
 import { Route as DevXpRouteImport } from './routes/dev.xp'
+import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
@@ -570,6 +571,11 @@ const DevOgRoute = DevOgRouteImport.update({
 const DevXpRoute = DevXpRouteImport.update({
   id: '/dev/xp',
   path: '/dev/xp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevXpShareRoute = DevXpShareRouteImport.update({
+  id: '/dev/xp-share',
+  path: '/dev/xp-share',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnIndexRoute = EnIndexRouteImport.update({
@@ -1335,6 +1341,7 @@ export interface FileRoutesByFullPath {
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
   '/en/delete-account': typeof EnDeleteAccountRoute
@@ -1541,6 +1548,7 @@ export interface FileRoutesByTo {
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
@@ -1747,6 +1755,7 @@ export interface FileRoutesById {
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
+  '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
   '/en/delete-account': typeof EnDeleteAccountRoute
@@ -1958,6 +1967,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/dev/og'
     | '/dev/xp'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
     | '/en/delete-account'
@@ -2164,6 +2174,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/dev/og'
     | '/dev/xp'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/delete-account'
     | '/en/esim'
@@ -2369,6 +2380,7 @@ export interface FileRouteTypes {
     | '/contests/$slug'
     | '/dev/og'
     | '/dev/xp'
+    | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
     | '/en/delete-account'
@@ -2547,6 +2559,7 @@ export interface RootRouteChildren {
   ContestsSlugRoute: typeof ContestsSlugRoute
   DevOgRoute: typeof DevOgRoute
   DevXpRoute: typeof DevXpRoute
+  DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
   EnDeleteAccountRoute: typeof EnDeleteAccountRoute
@@ -3134,6 +3147,13 @@ declare module '@tanstack/react-router' {
       path: '/dev/xp'
       fullPath: '/dev/xp'
       preLoaderRoute: typeof DevXpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/xp-share': {
+      id: '/dev/xp-share'
+      path: '/dev/xp-share'
+      fullPath: '/dev/xp-share'
+      preLoaderRoute: typeof DevXpShareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/': {
@@ -4362,6 +4382,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsSlugRoute: ContestsSlugRoute,
   DevOgRoute: DevOgRoute,
   DevXpRoute: DevXpRoute,
+  DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
   EnDeleteAccountRoute: EnDeleteAccountRoute,
