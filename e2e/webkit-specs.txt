@@ -31,3 +31,5 @@ team-chat.spec.ts
 push-subscribe.spec.ts
 # League badges and avatar frames: seen in Telegram and on iPhones (docs/xp-components.md).
 xp-components.spec.ts
+# Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
+xp-claims.spec.ts

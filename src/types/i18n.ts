@@ -540,4 +540,18 @@ export type DbErrorCode =
   // 20261202110000_cc_web_push.sql (docs/push.md)
   | "push_unavailable"
   | "push_invalid_subscription"
-  | "push_no_devices";
+  | "push_no_devices"
+  // 20261207110000_cc_xp_claims.sql (docs/xp-claims.md): what a traveller can meet.
+  | "xp_claims_off"
+  | "xp_claims_banned"
+  | "xp_claim_account_young"
+  | "xp_claim_account_unverified"
+  | "xp_claim_date_invalid"
+  | "xp_claim_not_winter"
+  | "xp_claims_pending_limit"
+  | "xp_claims_week_limit"
+  | "xp_claim_place_repeat"
+  | "xp_photo_duplicate"
+  | "xp_photo_invalid"
+  | "xp_photos_count"
+  | "xp_claim_info_not_requested";

@@ -19,6 +19,7 @@ import {
   MessageCircle,
   MessageSquareText,
   MessageSquareWarning,
+  Mountain,
   PanelsTopLeft,
   Share2,
   Smartphone,
@@ -36,6 +37,7 @@ import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
 import { useStaffShopCounts } from "@/lib/shop";
+import { useFlag } from "@/lib/siteFlags";
 import { useStaffTeamUnread } from "@/lib/teamChat";
 import {
   canOpen,
@@ -86,6 +88,7 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   whatsapp: MessageCircle,
   trash: Trash2,
   log: History,
+  xpClaims: Mountain,
 };
 
 /**
@@ -96,7 +99,9 @@ const icons: Record<AdminSection["key"], typeof Users> = {
 function AdminLayout() {
   const { profile } = useAuth();
   const admin = isAdminProfile(profile);
-  const items = visibleSections(profile);
+  // Hike claims (docs/xp-claims.md): the queue's counts come from
+  // moderator_queue_counts, which admins read too while the flag is on.
+  const claimsOn = useFlag("xp_claims");
   // The committed location: `location` already points at the next page while
   // the Outlet still shows the previous matches, so a redirect away from an
   // admin-only page must not let that page render (and call admin RPCs).
@@ -120,7 +125,11 @@ function AdminLayout() {
   // Badges: what waits for the signed-in person. Admin-only RPCs are never
   // called by a moderator, so their console stays clean.
   const stats = useAdminStats(admin).data;
-  const queue = useModeratorQueue(!admin).data;
+  const queue = useModeratorQueue(!admin || claimsOn).data;
+  const claimsWaiting = queue?.xp_claims ?? 0;
+  const items = visibleSections(profile).filter(
+    (s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0,
+  );
   const contestsWaiting = useAdminContestsWaiting().data;
   const esimWaiting = useAdminEsimWaiting(admin).data;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data;
@@ -134,6 +143,7 @@ function AdminLayout() {
     "/admin/esim": esimWaiting ?? 0,
     "/admin/partner-requests": partnerRequestsNew ?? 0,
     "/admin/chat": teamWaiting ?? 0,
+    "/admin/xp/claims": claimsWaiting,
     // Travellers' requests, sellers' applications, things for moderation and reports on reviews.
     "/admin/shop": shop ? shop.requests + shop.applications + shop.items + (shop.reports ?? 0) : 0,
   };
