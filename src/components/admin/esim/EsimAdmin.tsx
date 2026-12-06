@@ -43,9 +43,15 @@ import {
   type AdminEsimOrder,
   type AdminEsimOverview,
 } from "@/lib/esim";
+import {
+  useAdminEsimLeagueSettings,
+  useAdminEsimOrderDiscounts,
+  useSetAdminEsimLeagueDiscount,
+} from "@/lib/leagueRewards";
 import { cn } from "@/lib/utils";
 
 const t = ru.admin.esim;
+const ld = ru.leagueDiscounts;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const when = (iso: string | null) =>
   iso
@@ -250,6 +256,8 @@ function Orders() {
   const [filter, setFilter] = useState<AdminEsimFilter>("action");
   const [search, setSearch] = useState("");
   const orders = useAdminEsimOrders(filter, search);
+  // «−5% · Золото» of the league (docs/xp.md, «Награды»).
+  const discounts = useAdminEsimOrderDiscounts((orders.data?.orders ?? []).map((o) => o.id)).data;
   const resend = useResendEsim();
   const [pending, setPending] = useState<Pending>(null);
 
@@ -325,6 +333,17 @@ function Orders() {
                     </td>
                     <td className={cn(table.td, "whitespace-nowrap tabular-nums")}>
                       {formatUsd(o.price_usd)}
+                      {discounts?.[o.id] ? (
+                        <span
+                          data-testid="esim-order-league"
+                          className="block text-[12px] font-semibold text-primary"
+                          title={`${ld.esimSwitch}: ${formatUsd(discounts[o.id]!.price_list_usd)} → ${formatUsd(o.price_usd)}`}
+                        >
+                          {ru.xp.rewards.esimDiscount
+                            .replace("{percent}", String(discounts[o.id]!.percent))
+                            .replace("{league}", ru.xp.leagues[discounts[o.id]!.league])}
+                        </span>
+                      ) : null}
                       <span className="block text-[12px] text-muted-foreground">
                         {formatUsd(o.cost_usd)}
                       </span>
@@ -586,6 +605,7 @@ function Settings({ o }: { o: AdminEsimOverview }) {
               <span className="block text-[13px] text-muted-foreground">{t.salesHint}</span>
             </span>
           </label>
+          <LeagueDiscountSwitch />
           <label className="block">
             <span className="text-[13px] font-semibold text-foreground">{t.markup}</span>
             <input
@@ -732,6 +752,39 @@ function Settings({ o }: { o: AdminEsimOverview }) {
 }
 
 /** «Например: $10.00 у TransitPay → $14.00 на сайте» for the markup typed in the form. */
+/** The eSIM discount of the league (docs/xp.md, «Награды»): saved at once, on its own. */
+function LeagueDiscountSwitch() {
+  const settings = useAdminEsimLeagueSettings();
+  const set = useSetAdminEsimLeagueDiscount();
+  if (!settings.data) return null;
+  const list = settings.data.leagues
+    .filter((l) => l.percent > 0)
+    .map((l) => `${l.names["ru"] ?? ru.xp.leagues[l.code]} −${l.percent}%`)
+    .join(", ");
+  return (
+    <label className="flex items-start gap-3">
+      <Switch
+        data-testid="esim-league-switch"
+        checked={settings.data.enabled}
+        disabled={set.isPending}
+        onCheckedChange={(v) =>
+          set.mutate(v, {
+            onSuccess: () => toast.success(v ? ld.esimOn : ld.esimOff),
+            onError: (e) => toast.error(errorMessage(e)),
+          })
+        }
+        aria-label={ld.esimSwitch}
+      />
+      <span>
+        <span className="block text-[14px] font-semibold text-foreground">{ld.esimSwitch}</span>
+        <span className="block text-[13px] text-muted-foreground">
+          {ld.esimSwitchHint.replace("{list}", list)}
+        </span>
+      </span>
+    </label>
+  );
+}
+
 function MarkupExample({ markup }: { markup: string }) {
   const percent = Number(esimDecimalInput(markup));
   if (!markup.trim() || !Number.isFinite(percent) || percent < 0 || percent > 500) return null;
