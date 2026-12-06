@@ -7233,6 +7233,43 @@ export const ru = {
       ios: "На iPhone уведомления приходят, когда Tourricon добавлен на экран «Домой»: «Поделиться» → «На экран „Домой“».",
     },
   },
+  /** Leagues and achievement badges (docs/xp-components.md). */
+  xp: {
+    /** League names (spec section 6); a name the admin set in the catalog wins. */
+    leagues: {
+      bronze: "Бронза",
+      silver: "Серебро",
+      gold: "Золото",
+      platinum: "Платина",
+      diamond: "Алмаз",
+      legend: "Легенда Тянь-Шаня",
+    },
+    /** «до Платины 1 080 XP»: the words before the next league (ru genitive, ky dative + чейин). */
+    toLeague: {
+      bronze: "до Бронзы",
+      silver: "до Серебра",
+      gold: "до Золота",
+      platinum: "до Платины",
+      diamond: "до Алмаза",
+      legend: "до Легенды Тянь-Шаня",
+    },
+    toNext: "{to} {xp} XP",
+    topLeague: "Высшая лига",
+    league: "Лига «{league}»",
+    progress: "Прогресс до следующей лиги",
+    rarity: {
+      common: "Обычное",
+      rare: "Редкое",
+      epic: "Эпическое",
+      legendary: "Легендарное",
+    },
+    /** A locked achievement: its condition in title, this as its name for screen readers. */
+    locked: "Не получено: {title}",
+    lockedNamed: "Не получено — {name}: {title}",
+    unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Опытный турист",
+  },
 } as const;
 
 export default ru;
