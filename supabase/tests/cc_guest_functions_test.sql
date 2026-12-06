@@ -54,6 +54,9 @@ insert into expected values
   -- опыт и лиги (docs/xp.md): опыт человека по видимости профиля, каталог
   ('get_traveller_xp(p_user uuid)'),
   ('get_xp_catalog()'),
+  -- лиги в списках (отзывы, друзья, чаты) — по той же видимости
+  ('get_xp_leagues(p_users uuid[])'),
+  ('get_review_leagues(p_reviews uuid[])'),
   -- конкурсы
   ('contest_is_admin()'),
   ('contest_is_visible(_contest_id uuid)'),

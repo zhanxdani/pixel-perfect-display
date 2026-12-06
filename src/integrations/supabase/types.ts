@@ -7739,6 +7739,11 @@ export type Database = {
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_league_of: { Args: { p_user: string }; Returns: string }
+      _xp_league_visible: {
+        Args: { p_user: string; p_viewer: string }
+        Returns: boolean
+      }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
         Returns: string[]
@@ -8903,6 +8908,7 @@ export type Database = {
         Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
         Returns: Json
       }
+      get_review_leagues: { Args: { p_reviews: string[] }; Returns: Json }
       get_shop_home: { Args: { p_lang?: string }; Returns: Json }
       get_shop_item: {
         Args: { p_item_slug: string; p_lang?: string; p_seller_slug: string }
@@ -8955,6 +8961,7 @@ export type Database = {
       get_world_collections: { Args: { p_lang?: string }; Returns: Json }
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_xp_leagues: { Args: { p_users: string[] }; Returns: Json }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
@@ -9127,6 +9134,10 @@ export type Database = {
       organizer_add_departures: {
         Args: { p_dates: string[]; p_seats: number; p_tour_id: string }
         Returns: number
+      }
+      organizer_booking_leagues: {
+        Args: { p_bookings: string[] }
+        Returns: Json
       }
       organizer_cancel_departure: {
         Args: { p_departure_id: string; p_reason?: string }
