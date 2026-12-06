@@ -185,3 +185,13 @@ export function trackContestInstagramSet(source: "contest" | "profile") {
 export function trackContestInstagramEmbedOpen(entryId: string) {
   track("contest_instagram_embed_open", { entry_id: entryId });
 }
+
+/* ---------------- Experience and the battle (docs/xp-share.md) ---------------- */
+
+/** Where a picture or a link «поделиться» went from the «Поделиться» window. */
+export type XpShareChannel = "share" | "download" | "copy" | "telegram" | "whatsapp";
+
+/** Shared from the «Поделиться» window: `type` is what (achievement, league, battle, …). */
+export function trackXpShare(type: string, channel: XpShareChannel) {
+  track("xp_share", { type, channel });
+}
