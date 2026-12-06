@@ -61,4 +61,4 @@ revoke all on function public.staff_xp_ledger(uuid, text, uuid, timestamptz, tim
 grant execute on function public.staff_xp_ledger(uuid, text, uuid, timestamptz, timestamptz, bigint, integer)
   to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261207133000_cc_xp_ledger_names') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207141000_cc_xp_ledger_names') on conflict do nothing;

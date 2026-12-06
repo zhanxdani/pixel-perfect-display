@@ -1,4 +1,4 @@
--- Tests for the names in the staff's ledger — supabase/migrations/20261207133000_cc_xp_ledger_names.sql
+-- Tests for the names in the staff's ledger — supabase/migrations/20261207141000_cc_xp_ledger_names.sql
 -- (docs/xp.md, «Персонал»): staff_xp_ledger gives the person's and the
 -- author's name (the profile's name, else the e-mail) next to the nick, so a
 -- person without a nick is not «без ника» in «Журнал опыта».
@@ -53,7 +53,7 @@ update public.profiles set name = 'Модератор Бакыт', username = nu
 update public.profiles set name = '', username = null where id = pg_temp.u(3);
 update public.profiles set name = 'Админ', username = 'xpn_admin', is_admin = true where id = pg_temp.u(4);
 
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207133000_cc_xp_ledger_names'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207141000_cc_xp_ledger_names'),
   '0) the migration left its mark');
 select pg_temp.check(not has_function_privilege('anon',
       'public.staff_xp_ledger(uuid, text, uuid, timestamptz, timestamptz, bigint, integer)', 'execute')
