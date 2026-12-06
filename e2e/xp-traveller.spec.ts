@@ -1,0 +1,264 @@
+import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, open, rpcAs, signIn, sql } from "./support/helpers";
+
+// The traveller's experience on the site (docs/xp.md, «Интерфейс
+// путешественника»; task 9 of the XP plan), all behind the flag «battle»:
+// the card above the home feed (signed in: «Золото · 1 420 XP», «до Платины
+// 1 080 XP», «Выйди на батл»; a guest: the promo to /battle) without shifting
+// the page; the profile /u/<ник> — the league's frame, the league and XP in its
+// header, the «XP» counter, «Достижения» by its privacy setting; the league's
+// frame in reviews, the friends list and the chat of a booking; the league
+// badge and «Опытный турист» at the name in the organizer's booking;
+// /account/xp (+ /en) — the total, the progress, the leagues with «ты
+// здесь», achievements, «Как заработать опыт» from get_xp_catalog, «Мои
+// заявки на походы» under the flag «xp_claims»; the congratulation on a new
+// league shown once. With the flag off none of it is there. In
+// webkit-specs.txt: the home page and the profile open inside Telegram and on
+// iPhones.
+
+const id = (n: number) => `e9c00000-0000-0000-0000-00000000000${n}`;
+const G = { id: id(1), email: "gulnara-xp@e2e.kg", username: "gulnara_xp", name: "Гульнара" };
+const F = { id: id(2), email: "farid-xp@e2e.kg", username: "farid_xp", name: "Фарид" };
+const PEOPLE = [G, F];
+const ORGANIZER = "trek@e2e.kg"; // owns Burana (seed)
+const BURANA = { id: "e5000000-0000-0000-0000-000000000007", slug: "burana-day" };
+const BOOKING = "e9d00000-0000-0000-0000-000000000001";
+const ids = PEOPLE.map((p) => `'${p.id}'`).join(", ");
+
+const flag = (key: string, audience: "all" | "off") =>
+  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null where key = '${key}'`);
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(() => {
+  sql(`
+    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at)
+    values ${PEOPLE.map((p) => `('${p.id}', '${p.email}', '${PASSWORD}', '{"name": "${p.name}"}', now(), now() - interval '30 days')`).join(", ")};
+    ${PEOPLE.map(
+      (p) => `update public.profiles set first_name = '${p.name}', last_name = 'Тестова',
+        name = '${p.name} Тестова', username = '${p.username}', avatar_url = '/demo/kyrgyzstan.jpg',
+        profile_completed_at = now(), social_onboarded_at = now() where id = '${p.id}';`,
+    ).join("\n")}
+    insert into public.friendships (user_low, user_high, status, requested_by, accepted_at)
+    values (least('${G.id}'::uuid, '${F.id}'::uuid), greatest('${G.id}'::uuid, '${F.id}'::uuid),
+      'accepted', '${G.id}', now());
+    -- Гульнара: «Первый шаг» quietly (+50), then 1370 more — 1420, Gold, a congratulation.
+    select public.xp_unlock_achievement('${G.id}', 'first_tour', true);
+    select public.xp_award('${G.id}', 1370, 'manual', null, 'manual', null, 'promo', 'e2e', false);
+    -- Фарид: 300 (Silver) quietly, an achievement, and «Достижения» for himself only.
+    select public.xp_unlock_achievement('${F.id}', 'reviewer', true);
+    select public.xp_award('${F.id}', 225, 'manual', null, 'manual', null, 'promo', 'e2e', true);
+    insert into public.profile_privacy (user_id, achievements) values ('${F.id}', 'only_me')
+      on conflict (user_id) do update set achievements = 'only_me';
+    -- Гульнара's booking of Burana, done, with a review.
+    insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date,
+      participants_count, status, status_changed_at, is_demo)
+    values ('${BOOKING}', '${BURANA.id}', '${G.id}', 'Гульнара', '+996555000201',
+      (now() at time zone 'Asia/Bishkek')::date - 20, 1, 'completed', now() - interval '19 days', true);
+    insert into public.reviews (booking_id, tour_id, organizer_id, tourist_id, rating, text, status)
+    select '${BOOKING}', t.id, t.organizer_id, '${G.id}', 5,
+      'Башня Бурана — отличный день, гид рассказал всё о городе Баласагун.', 'published'
+    from public.tours t where t.id = '${BURANA.id}';
+  `);
+  flag("battle", "all");
+  flag("xp_claims", "off");
+});
+
+test.afterAll(() => {
+  flag("battle", "off");
+  flag("xp_claims", "off");
+  sql(`
+    delete from public.reviews where tourist_id in (${ids});
+    delete from public.bookings where id = '${BOOKING}';
+    delete from auth.users where id in (${ids});
+  `);
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+  );
+});
+
+/** Closes the congratulation if it is there (tests about something else). */
+async function seeCongrats(page: Page) {
+  const dialog = page.getByRole("dialog", { name: /Новая лига/ });
+  if (await dialog.isVisible().catch(() => false)) {
+    await dialog.getByRole("button", { name: "Отлично" }).click();
+    await expect(dialog).toBeHidden();
+  }
+}
+
+test("1. the congratulation on a new league is shown once", async ({ page }) => {
+  await signIn(page, G.email);
+  await open(page, "/");
+  const dialog = page.getByRole("dialog", { name: "Новая лига: Золото" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-league-badge=gold]")).toBeVisible();
+  await dialog.getByRole("button", { name: "Отлично" }).click();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      sql(`select count(*) from public.xp_events where user_id = '${G.id}' and kind = 'league_up' and seen_at is null`),
+    )
+    .toBe("0");
+  await open(page, "/account");
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("dialog", { name: /Новая лига/ })).toHaveCount(0);
+});
+
+test("2. home: the card above the feed, no layout shift", async ({ page }) => {
+  await signIn(page, G.email);
+  await seeCongrats(page);
+  await page.addInitScript(() => {
+    (window as unknown as { __cls: number }).__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) {
+        if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await open(page, "/");
+  const card = page.getByTestId("home-xp-card");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(/Золото · 1\s420 XP/);
+  await expect(card).toContainText(/до Платины 1\s080 XP/);
+  await expect(card).toContainText("Выйди на батл за свою область");
+  await expect(card.locator("[data-league-frame=gold]")).toBeVisible();
+  await expect(card.getByRole("link", { name: /Батл/ })).toHaveAttribute("href", "/battle");
+  // Above the feed: before «Туры на Tourricon».
+  const feed = page.getByRole("heading", { level: 2 }).first();
+  expect((await card.boundingBox())!.y).toBeLessThan((await feed.boundingBox())!.y);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.1);
+});
+
+test("3. home: a guest sees the promo to /battle", async ({ page }) => {
+  await open(page, "/");
+  const promo = page.getByTestId("home-xp-promo");
+  await expect(promo).toBeVisible();
+  await expect(promo).toContainText("Собирай опыт, открывай скидки");
+  await expect(promo.getByRole("link")).toHaveAttribute("href", "/battle");
+  await expect(page.getByTestId("home-xp-card")).toHaveCount(0);
+  // The slot keeps its height whatever is in it: the same box for the guest and the signed in.
+  const slot = page.getByTestId("home-xp-slot");
+  const h = (await slot.boundingBox())!.height;
+  expect(h).toBeGreaterThan(80);
+});
+
+test("4. profile: frame, league and XP, achievements by their privacy", async ({ page }) => {
+  // A guest on Гульнара's profile: «Достижения» are open to everyone.
+  await open(page, `/u/${G.username}`);
+  const profile = page.getByTestId("traveller-profile");
+  await expect(profile.locator("[data-league-frame=gold]")).toBeVisible();
+  await expect(page.getByTestId("profile-xp")).toContainText("Золото");
+  await expect(page.getByTestId("profile-xp")).toContainText(/1\s420 XP/);
+  await expect(page.getByTestId("counter-xp")).toContainText(/1\s420/);
+  const ach = page.getByTestId("profile-achievements");
+  await expect(ach.getByRole("heading", { name: "Достижения" })).toBeVisible();
+  await expect(ach.locator('[data-achievement=first_tour]:not([data-locked])')).toBeVisible();
+  await expect(ach.locator("[data-achievement=tours_5][data-locked=true]")).toHaveAttribute(
+    "title",
+    /.+/,
+  );
+  // Фарид keeps «Достижения» to himself: his friend sees the league, not the section.
+  await signIn(page, G.email);
+  await seeCongrats(page);
+  await open(page, `/u/${F.username}`);
+  await expect(page.getByTestId("profile-xp")).toContainText("Серебро");
+  await expect(page.getByTestId("profile-achievements")).toHaveCount(0);
+  // The database answers the same: no achievements of Фарид for her.
+  const r = await rpcAs(G.email, "get_traveller_xp", { p_user: F.id });
+  expect(r.body).not.toHaveProperty("achievements");
+  // His own profile: the section with its chip.
+  await signIn(page, F.email);
+  await open(page, `/u/${F.username}`);
+  const own = page.getByTestId("profile-achievements");
+  await expect(own).toBeVisible();
+  await expect(own.getByRole("button", { name: /Только я/ })).toBeVisible();
+});
+
+test("5. the league's frame in reviews, the friends list and at the organizer", async ({ page }) => {
+  await open(page, `/tours/${BURANA.slug}`);
+  const review = page.locator("article", { hasText: "Башня Бурана — отличный день" });
+  await expect(review.locator("[data-league-frame=gold]")).toBeVisible();
+
+  await signIn(page, F.email);
+  await open(page, "/account/friends");
+  const row = page.locator("li", { hasText: G.name }).first();
+  await expect(row.locator("[data-league-frame=gold]")).toBeVisible();
+
+  await signIn(page, ORGANIZER);
+  await open(page, `/organizer/bookings?id=${BOOKING}`);
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.locator("[data-league-badge=gold]")).toBeVisible();
+  await expect(sheet.getByText("Опытный турист")).toBeVisible();
+  // The chat of the booking: the traveller in the league's frame.
+  await open(page, `/organizer/bookings?chat=${BOOKING}`);
+  await expect(page.getByTestId("booking-chat").locator("[data-league-frame=gold]")).toBeVisible();
+});
+
+test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page }) => {
+  await signIn(page, G.email);
+  await seeCongrats(page);
+  await open(page, "/account/xp");
+  await expect(page.getByRole("heading", { level: 1, name: "Опыт и награды" })).toBeVisible();
+  const summary = page.getByTestId("xp-summary");
+  await expect(summary).toContainText(/1\s420 XP/);
+  await expect(summary.locator("[data-league-badge=gold]")).toBeVisible();
+  await expect(summary.getByRole("progressbar")).toHaveAttribute("aria-valuetext", /до Платины 1\s080 XP/);
+  const here = page.locator("[data-league-row=gold]");
+  await expect(here).toContainText("ты здесь");
+  await expect(page.locator("[data-league-row=silver]")).not.toContainText("ты здесь");
+  await expect(page.locator("[data-league-row=silver]")).toContainText("eSIM −3%");
+  await expect(page.locator("[data-league-row=gold]")).toContainText("Опытный турист");
+  const ach = page.getByTestId("xp-achievements");
+  await expect(ach.locator('[data-achievement=first_tour]:not([data-locked])')).toBeVisible();
+  await expect(ach.locator("[data-achievement=alt_4000][data-locked=true]")).toBeVisible();
+  const earn = page.getByTestId("xp-earn");
+  await expect(earn.getByRole("heading", { name: "Как заработать опыт" })).toBeVisible();
+  await expect(earn.locator("[data-rule=tour_completed]")).toContainText("+100 XP");
+  await expect(earn.locator("[data-rule=claim_4000]")).toContainText("+150 XP");
+  // Never the ledger.
+  await expect(page.getByText(/Журнал|promo|e2e/)).toHaveCount(0);
+  // The menu leads here.
+  await expect(page.getByRole("link", { name: "Опыт и награды" }).first()).toHaveAttribute(
+    "href",
+    "/account/xp",
+  );
+  // «Мои заявки на походы» only with the flag xp_claims.
+  await expect(page.getByRole("link", { name: "Мои заявки на походы" })).toHaveCount(0);
+  flag("xp_claims", "all");
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Мои заявки на походы" })).toHaveAttribute(
+    "href",
+    "/account/xp/claims",
+  );
+  flag("xp_claims", "off");
+
+  await open(page, "/en/account/xp");
+  await expect(page.getByRole("heading", { level: 1, name: "Experience and rewards" })).toBeVisible();
+  await expect(page.locator("[data-league-row=gold]")).toContainText("you are here");
+});
+
+test("7. the flag off: none of it", async ({ page }) => {
+  flag("battle", "off");
+  try {
+    await signIn(page, G.email);
+    await open(page, "/");
+    await expect(page.getByTestId("home-xp-slot")).toHaveCount(0);
+    await open(page, `/u/${G.username}`);
+    await expect(page.getByTestId("traveller-profile")).toBeVisible();
+    await expect(page.locator("[data-league-frame]")).toHaveCount(0);
+    await expect(page.getByTestId("profile-xp")).toHaveCount(0);
+    await expect(page.getByTestId("profile-achievements")).toHaveCount(0);
+    await open(page, "/account/xp");
+    await expect(page.getByRole("heading", { name: "Опыт и награды" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Опыт и награды" })).toHaveCount(0);
+    await open(page, `/tours/${BURANA.slug}`);
+    await expect(page.locator("[data-league-frame]")).toHaveCount(0);
+  } finally {
+    flag("battle", "all");
+  }
+});
