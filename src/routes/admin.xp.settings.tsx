@@ -5,6 +5,14 @@ import { AdminPageHeader, dialogButton, Tabs, Tag } from "@/components/admin/Adm
 import { XpTabs } from "@/components/admin/xp/XpStaff";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { TableSkeleton } from "@/components/Skeletons";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import ru from "@/i18n/ru";
@@ -16,9 +24,11 @@ import {
   useSaveXpBattleRegions,
   useSaveXpLeagues,
   useSaveXpRules,
+  useXpLeaguePreview,
   useXpSettings,
   xpErrorMessage,
   type XpAchievementSetting,
+  type XpLeaguePreview,
   type XpBattleRegionSetting,
   type XpLeagueSetting,
   type XpRuleSetting,
@@ -51,6 +61,13 @@ const input =
 function SettingsPage() {
   const q = useXpSettings();
   const [tab, setTab] = useState<Tab>("rules");
+  // The open tab's unsaved changes: switching tabs drops them, so ask first.
+  const [dirty, setDirty] = useState(false);
+  const switchTab = (next: Tab) => {
+    if (next === tab || (dirty && !window.confirm(st.leaveUnsaved))) return;
+    setDirty(false);
+    setTab(next);
+  };
   return (
     <div>
       <XpTabs active="settings" />
@@ -58,7 +75,7 @@ function SettingsPage() {
       <p className="-mt-3 mb-4 max-w-[760px] text-[14px] text-muted-foreground">{st.hint}</p>
       <Tabs
         value={tab}
-        onChange={setTab}
+        onChange={switchTab}
         items={(Object.keys(st.tabs) as Tab[]).map((value) => ({ value, label: st.tabs[value] }))}
       />
       {q.isPending ? (
@@ -66,15 +83,15 @@ function SettingsPage() {
       ) : q.isError ? (
         <ErrorBlock onRetry={() => void q.refetch()} />
       ) : tab === "rules" ? (
-        <RulesTab settings={q.data} kinds={["earn", "claim"]} />
+        <RulesTab key="rules" settings={q.data} kinds={["earn", "claim"]} onDirty={setDirty} />
       ) : tab === "limits" ? (
-        <RulesTab settings={q.data} kinds={["limit"]} />
+        <RulesTab key="limits" settings={q.data} kinds={["limit"]} onDirty={setDirty} />
       ) : tab === "leagues" ? (
-        <LeaguesTab settings={q.data} />
+        <LeaguesTab settings={q.data} onDirty={setDirty} />
       ) : tab === "achievements" ? (
-        <AchievementsTab settings={q.data} />
+        <AchievementsTab settings={q.data} onDirty={setDirty} />
       ) : (
-        <RegionsTab settings={q.data} />
+        <RegionsTab settings={q.data} onDirty={setDirty} />
       )}
     </div>
   );
@@ -97,10 +114,12 @@ function SaveBar({
   error,
   saved,
   onSave,
+  invalid = false,
   children,
 }: {
   pending: boolean;
   dirty: boolean;
+  invalid?: boolean;
   error: string | null;
   saved: boolean;
   onSave: () => void;
@@ -113,12 +132,17 @@ function SaveBar({
         <button
           type="button"
           onClick={onSave}
-          disabled={pending || !dirty}
+          disabled={pending || !dirty || invalid}
           className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
         >
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {st.save}
         </button>
+        {invalid ? (
+          <span className="text-[14px] text-destructive" role="status">
+            {st.fillNumbers}
+          </span>
+        ) : null}
         {saved && !dirty ? (
           <span className="inline-flex items-center gap-1 text-[14px] text-success" role="status">
             <Check className="h-4 w-4" />
@@ -147,14 +171,37 @@ function useSave() {
   };
 }
 
-const numberOr = (v: string, fallback: number) => {
-  const n = Number(v);
-  return v.trim() !== "" && Number.isFinite(n) ? Math.trunc(n) : fallback;
-};
+/**
+ * A number field's value: an emptied field is NaN (shown empty, so «300» can be
+ * cleared and typed anew); a draft with one cannot be saved (hasBadNumber).
+ */
+const toInt = (v: string) => (v.trim() === "" ? Number.NaN : Math.trunc(Number(v)));
+const shown = (n: number) => (Number.isFinite(n) ? n : "");
+const hasBadNumber = (v: unknown): boolean =>
+  typeof v === "number"
+    ? !Number.isFinite(v)
+    : Array.isArray(v)
+      ? v.some(hasBadNumber)
+      : v !== null && typeof v === "object"
+        ? Object.values(v).some(hasBadNumber)
+        : false;
+
+/** Tells the page whether the tab has unsaved changes. */
+function useReportDirty(dirty: boolean, onDirty: (d: boolean) => void) {
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+}
 
 /* ---------------- Rules and limits ---------------- */
 
-function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSetting["kind"][] }) {
+function RulesTab({
+  settings,
+  kinds,
+  onDirty,
+}: {
+  settings: XpSettings;
+  kinds: XpRuleSetting["kind"][];
+  onDirty: (d: boolean) => void;
+}) {
   const kindsKey = kinds.join(",");
   // One array per answer of the database: the draft starts again only after a save.
   const saved = useMemo(
@@ -165,6 +212,7 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
   const save = useSaveXpRules();
   const state = useSave();
   const changed = draft.filter((r, i) => !same(r, saved[i]));
+  useReportDirty(changed.length > 0, onDirty);
 
   const onSave = () => {
     state.start();
@@ -190,7 +238,11 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
     : (["earn", "claim"] as const).map((kind) => ({ kind, title: st.groups[kind] }));
 
   return (
-    <div className="flex flex-col gap-5" data-testid={`xp-settings-${kinds.join("-")}`}>
+    <fieldset
+      disabled={save.isPending}
+      className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+      data-testid={`xp-settings-${kinds.join("-")}`}
+    >
       {groups.map((g) => (
         <section
           key={g.kind}
@@ -233,8 +285,8 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
                       min={0}
                       step={1}
                       aria-label={`${st.rules[r.code] ?? r.code}: ${r.kind === "limit" ? st.value : st.amount}`}
-                      value={r.amount}
-                      onChange={(e) => patch(i, { amount: numberOr(e.target.value, r.amount) })}
+                      value={shown(r.amount)}
+                      onChange={(e) => patch(i, { amount: toInt(e.target.value) })}
                       className={cn(input, "w-24")}
                     />
                   </label>
@@ -251,12 +303,12 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
                             type="number"
                             min={0}
                             step={1}
-                            value={x}
+                            value={shown(x)}
                             onChange={(e) =>
                               patch(i, {
                                 params: {
                                   ...r.params,
-                                  [k]: v.map((y, m) => (m === j ? numberOr(e.target.value, y) : y)),
+                                  [k]: v.map((y, m) => (m === j ? toInt(e.target.value) : y)),
                                 },
                               })
                             }
@@ -268,9 +320,9 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
                           type="number"
                           min={0}
                           step={1}
-                          value={v}
+                          value={shown(v)}
                           onChange={(e) =>
-                            patch(i, { params: { ...r.params, [k]: numberOr(e.target.value, v) } })
+                            patch(i, { params: { ...r.params, [k]: toInt(e.target.value) } })
                           }
                           className={cn(input, "w-20")}
                         />
@@ -289,8 +341,9 @@ function RulesTab({ settings, kinds }: { settings: XpSettings; kinds: XpRuleSett
         error={state.error}
         saved={state.saved}
         onSave={onSave}
+        invalid={hasBadNumber(changed)}
       />
-    </div>
+    </fieldset>
   );
 }
 
@@ -301,11 +354,14 @@ function LangInputs({
   onChange,
   label,
   multiline,
+  max,
 }: {
   value: LangText;
   onChange: (v: LangText) => void;
   label: string;
   multiline?: boolean;
+  /** The database's limit (admin_xp_save_*): longer is refused. */
+  max: number;
 }) {
   return (
     <div className="flex flex-col gap-1">
@@ -318,6 +374,7 @@ function LangInputs({
             <textarea
               rows={2}
               aria-label={`${label} ${st.langs[lang]}`}
+              maxLength={max}
               value={value[lang]}
               onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
               className={cn(input, "h-auto w-full resize-y py-1.5")}
@@ -325,6 +382,7 @@ function LangInputs({
           ) : (
             <input
               aria-label={`${label} ${st.langs[lang]}`}
+              maxLength={max}
               value={value[lang]}
               onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
               className={cn(input, "w-full")}
@@ -336,32 +394,49 @@ function LangInputs({
   );
 }
 
-function LeaguesTab({ settings }: { settings: XpSettings }) {
+function LeaguesTab({
+  settings,
+  onDirty,
+}: {
+  settings: XpSettings;
+  onDirty: (d: boolean) => void;
+}) {
   const saved = settings.leagues;
   const { draft, patch } = useDraft<XpLeagueSetting>(saved);
   const save = useSaveXpLeagues();
+  const preview = useXpLeaguePreview();
   const state = useSave();
+  const [confirm, setConfirm] = useState<XpLeaguePreview | null>(null);
   const changed = draft.filter((l, i) => !same(l, saved[i]));
+  useReportDirty(changed.length > 0, onDirty);
   const l = st.league;
 
+  const items = () =>
+    changed.map((x) => {
+      const before = saved.find((s) => s.code === x.code);
+      return {
+        code: x.code,
+        ...(x.threshold !== before?.threshold ? { threshold: x.threshold } : {}),
+        ...(!same(x.names, before?.names) ? { names: x.names } : {}),
+        ...(!same(x.perks, before?.perks) ? { perks: x.perks } : {}),
+      };
+    });
+  const commit = () => save.mutate(items(), { onSuccess: state.done, onError: state.fail });
+
+  // New thresholds move people between leagues at once and quietly: the admin
+  // first sees how many (and who would get the legend achievement for good).
   const onSave = () => {
     state.start();
-    save.mutate(
-      changed.map((x) => {
-        const before = saved.find((s) => s.code === x.code);
-        return {
-          code: x.code,
-          ...(x.threshold !== before?.threshold ? { threshold: x.threshold } : {}),
-          ...(!same(x.names, before?.names) ? { names: x.names } : {}),
-          ...(!same(x.perks, before?.perks) ? { perks: x.perks } : {}),
-        };
-      }),
-      { onSuccess: state.done, onError: state.fail },
-    );
+    if (!changed.some((x, i) => x.threshold !== saved[i]?.threshold)) return commit();
+    preview.mutate(items(), { onSuccess: setConfirm, onError: state.fail });
   };
 
   return (
-    <div data-testid="xp-settings-leagues">
+    <fieldset
+      disabled={save.isPending || preview.isPending}
+      className="m-0 min-w-0 border-0 p-0"
+      data-testid="xp-settings-leagues"
+    >
       <p className="mb-3 max-w-[760px] text-[13px] text-muted-foreground">{l.thresholdsHint}</p>
       <div className="grid gap-4 lg:grid-cols-2">
         {draft.map((x, i) => (
@@ -383,7 +458,12 @@ function LeaguesTab({ settings }: { settings: XpSettings }) {
                 {x.color_token}
               </span>
             </div>
-            <LangInputs label={l.name} value={x.names} onChange={(names) => patch(i, { names })} />
+            <LangInputs
+              label={l.name}
+              max={60}
+              value={x.names}
+              onChange={(names) => patch(i, { names })}
+            />
             <div className="flex flex-wrap gap-4">
               <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
                 {l.threshold}
@@ -392,9 +472,9 @@ function LeaguesTab({ settings }: { settings: XpSettings }) {
                   min={0}
                   step={1}
                   aria-label={`${x.names.ru}: ${l.threshold}`}
-                  value={x.threshold}
+                  value={shown(x.threshold)}
                   disabled={x.code === "bronze"}
-                  onChange={(e) => patch(i, { threshold: numberOr(e.target.value, x.threshold) })}
+                  onChange={(e) => patch(i, { threshold: toInt(e.target.value) })}
                   className={cn(input, "w-28")}
                 />
               </label>
@@ -405,12 +485,12 @@ function LeaguesTab({ settings }: { settings: XpSettings }) {
                   min={0}
                   max={100}
                   step={1}
-                  value={x.perks.esim_percent}
+                  value={shown(x.perks.esim_percent)}
                   onChange={(e) =>
                     patch(i, {
                       perks: {
                         ...x.perks,
-                        esim_percent: numberOr(e.target.value, x.perks.esim_percent),
+                        esim_percent: toInt(e.target.value),
                       },
                     })
                   }
@@ -442,25 +522,95 @@ function LeaguesTab({ settings }: { settings: XpSettings }) {
       </div>
       <p className="mt-3 text-[12px] text-muted-foreground">{l.colorHint}</p>
       <SaveBar
-        pending={save.isPending}
+        pending={save.isPending || preview.isPending}
         dirty={changed.length > 0}
         error={state.error}
         saved={state.saved}
         onSave={onSave}
+        invalid={hasBadNumber(changed)}
       />
-    </div>
+      <LeaguePreviewDialog
+        preview={confirm}
+        pending={save.isPending}
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          setConfirm(null);
+          commit();
+        }}
+      />
+    </fieldset>
+  );
+}
+
+/** «Пороги изменятся у N человек» — before a save of new thresholds. */
+function LeaguePreviewDialog({
+  preview,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  preview: XpLeaguePreview | null;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const c = st.league.confirm;
+  const fill = (text: string, n: number) => text.replace("{n}", String(n));
+  return (
+    <Dialog open={!!preview} onOpenChange={(o) => !o && onCancel()}>
+      <DialogContent className="max-w-[480px] rounded-[16px]" data-testid="xp-league-confirm">
+        <DialogHeader>
+          <DialogTitle className="text-[20px]">{c.title}</DialogTitle>
+          <DialogDescription className="text-[15px]">
+            {preview && preview.changed > 0
+              ? fill(c.changed, preview.changed)
+                  .replace("{up}", String(preview.up))
+                  .replace("{down}", String(preview.down))
+              : c.nobody}
+          </DialogDescription>
+        </DialogHeader>
+        {preview && preview.new_legends > 0 ? (
+          <p className="text-[14px] text-foreground">{fill(c.legends, preview.new_legends)}</p>
+        ) : null}
+        <p className="text-[14px] text-muted-foreground">{c.quiet}</p>
+        <DialogFooter className="gap-2 sm:gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(dialogButton, "border border-border bg-card hover:bg-secondary")}
+          >
+            {c.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={pending}
+            className={cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90")}
+          >
+            {c.ok}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 /* ---------------- Achievements ---------------- */
 
-function AchievementsTab({ settings }: { settings: XpSettings }) {
+function AchievementsTab({
+  settings,
+  onDirty,
+}: {
+  settings: XpSettings;
+  onDirty: (d: boolean) => void;
+}) {
   const saved = settings.achievements;
   const { draft, patch } = useDraft<XpAchievementSetting>(saved);
   const save = useSaveXpAchievements();
   const state = useSave();
   const [open, setOpen] = useState<string | null>(null);
   const changed = draft.filter((a, i) => !same(a, saved[i]));
+  useReportDirty(changed.length > 0, onDirty);
   const a = st.achievement;
 
   const onSave = () => {
@@ -482,7 +632,11 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
   };
 
   return (
-    <div data-testid="xp-settings-achievements">
+    <fieldset
+      disabled={save.isPending}
+      className="m-0 min-w-0 border-0 p-0"
+      data-testid="xp-settings-achievements"
+    >
       <p className="mb-3 text-[13px] text-muted-foreground">{a.conditionHint}</p>
       <ul className="divide-y divide-border rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]">
         {draft.map((x, i) => (
@@ -517,8 +671,8 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
                   type="number"
                   min={0}
                   step={1}
-                  value={x.bonus}
-                  onChange={(e) => patch(i, { bonus: numberOr(e.target.value, x.bonus) })}
+                  value={shown(x.bonus)}
+                  onChange={(e) => patch(i, { bonus: toInt(e.target.value) })}
                   className={cn(input, "w-20")}
                 />
               </label>
@@ -540,6 +694,7 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
                   <p className="mb-1 text-[13px] font-semibold text-foreground">{a.names}</p>
                   <LangInputs
                     label={a.names}
+                    max={60}
                     value={x.names}
                     onChange={(names) => patch(i, { names })}
                   />
@@ -549,6 +704,7 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
                   <LangInputs
                     label={a.descriptions}
                     multiline
+                    max={200}
                     value={x.descriptions}
                     onChange={(descriptions) => patch(i, { descriptions })}
                   />
@@ -558,6 +714,7 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
                   <LangInputs
                     label={a.share}
                     multiline
+                    max={280}
                     value={x.share_texts}
                     onChange={(share_texts) => patch(i, { share_texts })}
                   />
@@ -573,19 +730,27 @@ function AchievementsTab({ settings }: { settings: XpSettings }) {
         error={state.error}
         saved={state.saved}
         onSave={onSave}
+        invalid={hasBadNumber(changed)}
       />
-    </div>
+    </fieldset>
   );
 }
 
 /* ---------------- Battle regions ---------------- */
 
-function RegionsTab({ settings }: { settings: XpSettings }) {
+function RegionsTab({
+  settings,
+  onDirty,
+}: {
+  settings: XpSettings;
+  onDirty: (d: boolean) => void;
+}) {
   const saved = settings.battle_regions;
   const { draft, patch } = useDraft<XpBattleRegionSetting>(saved);
   const save = useSaveXpBattleRegions();
   const state = useSave();
   const changed = draft.filter((b, i) => b.region_id !== saved[i]?.region_id);
+  useReportDirty(changed.length > 0, onDirty);
   const r = st.region;
 
   const onSave = () => {
@@ -597,7 +762,11 @@ function RegionsTab({ settings }: { settings: XpSettings }) {
   };
 
   return (
-    <div data-testid="xp-settings-regions">
+    <fieldset
+      disabled={save.isPending}
+      className="m-0 min-w-0 border-0 p-0"
+      data-testid="xp-settings-regions"
+    >
       <p className="mb-3 text-[13px] text-muted-foreground">{r.hint}</p>
       <ul className="divide-y divide-border rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]">
         {draft.map((b, i) => (
@@ -632,6 +801,6 @@ function RegionsTab({ settings }: { settings: XpSettings }) {
         saved={state.saved}
         onSave={onSave}
       />
-    </div>
+    </fieldset>
   );
 }

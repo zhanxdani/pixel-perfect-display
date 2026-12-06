@@ -151,10 +151,32 @@ test("2) the admin sees it in the general log and reverses it: the total is back
 
   // The summary and the settings open for the admin.
   await open(page, "/admin/xp");
-  await expect(page.getByTestId("xp-summary-week")).toContainText("Вручную");
+  // The week counts what stands (Aida's tour); a reversed row is not «awarded» —
+  // cc_xp_admin_test.sql checks the sums, other specs may add rows here.
+  await expect(page.getByTestId("xp-summary-week")).toContainText("Тур");
   await open(page, "/admin/xp/settings");
   await page.getByRole("tab", { name: "Лиги" }).click();
-  await expect(page.getByTestId("xp-settings-leagues").locator("[data-league]")).toHaveCount(6);
+  const leagues = page.getByTestId("xp-settings-leagues");
+  await expect(leagues.locator("[data-league]")).toHaveCount(6);
+  // A threshold emptied cannot be saved; a new one is shown before it is saved
+  // (Aida with 50 would be silver), and «Отмена» writes nothing.
+  const silver = leagues.getByLabel("Серебро: Опыт от");
+  const save = page.getByRole("button", { name: "Сохранить", exact: true });
+  await silver.fill("");
+  await expect(page.getByText("Заполните пустые числа.")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await silver.fill("40");
+  await save.click();
+  const confirm = page.getByTestId("xp-league-confirm");
+  await expect(confirm).toContainText("Лига сразу изменится у");
+  await expect(confirm).toContainText("Пересчёт тихий");
+  await confirm.getByRole("button", { name: "Отмена" }).click();
+  await expect(confirm).toBeHidden();
+  expect(sql(`select threshold from public.xp_leagues where code = 'silver'`)).toBe("300");
+  // Leaving the tab with the change asks first.
+  page.once("dialog", (d) => void d.dismiss());
+  await page.getByRole("tab", { name: "Достижения" }).click();
+  await expect(silver).toHaveValue("40");
   await signOut(page);
 });
 

@@ -291,6 +291,17 @@ export const useSaveXpLeagues = () =>
     rpc<XpSettings>("admin_xp_save_leagues", { p_leagues: leagues }),
   );
 
+/** What a save of new thresholds would do (nothing written): admin_xp_save_leagues(…, p_dry_run). */
+export type XpLeaguePreview = { changed: number; up: number; down: number; new_legends: number };
+export const useXpLeaguePreview = () =>
+  useMutation({
+    mutationFn: (leagues: Patch<Pick<XpLeagueSetting, "threshold" | "names" | "perks">>) =>
+      rpc<{ preview: XpLeaguePreview }>("admin_xp_save_leagues", {
+        p_leagues: leagues,
+        p_dry_run: true,
+      }).then((r) => r.preview),
+  });
+
 export const useSaveXpAchievements = () =>
   useXpMutation(
     (

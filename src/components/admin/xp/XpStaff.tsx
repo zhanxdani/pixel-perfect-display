@@ -529,7 +529,7 @@ export function XpReverseDialog({
             {shown
               ? fill(t.reverseDialog.text, {
                   amount: signed(shown.amount),
-                  name: shown.nick ? `@${shown.nick}` : name,
+                  name: personLabel(shown.nick, name || null),
                   source: sourceLabel(shown),
                 })
               : null}
