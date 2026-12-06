@@ -167,7 +167,7 @@ export const T = {
     xpDispute: "Оспорить",
     xpDisputeUntil: "Оспорить до",
     xpHint:
-      "Через 7 дней турист получит за тур опыт Tourricon. Тура не было — нажмите «Оспорить» в заявке.",
+      "После этого срока участники получат за тур опыт Tourricon. Тура не было — нажмите «Оспорить» в заявке.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>Турист всё ещё ждёт ответа</b>\n${name} оставил заявку на «${tour}», и ответа пока нет.`
@@ -256,7 +256,7 @@ export const T = {
     xpDispute: "Dispute",
     xpDisputeUntil: "Dispute until",
     xpHint:
-      "In 7 days the traveller gets Tourricon experience for the tour. If it did not take place, press “Dispute” on the request.",
+      "After this date the participants get Tourricon experience for the tour. If it did not take place, press “Dispute” on the request.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>The traveller is still waiting</b>\n${name} asked for “${tour}” and has no answer yet.`
@@ -346,7 +346,7 @@ export const T = {
     xpDispute: "Талашуу",
     xpDisputeUntil: "Талашуу мөөнөтү",
     xpHint:
-      "7 күндөн кийин турист тур үчүн Tourricon тажрыйбасын алат. Тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз.",
+      "Бул мөөнөттөн кийин катышуучулар тур үчүн Tourricon тажрыйбасын алышат. Тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз.",
     booking_reminder: (step: number, name: string, tour: string) =>
       step > 1
         ? `⏰ <b>Турист дагы эле жооп күтүп жатат</b>\n${name} «${tour}» турга өтүнмө калтырган, жооп али жок.`
@@ -431,6 +431,9 @@ export const urls = {
   tourDeparture: (s: string, l: Lang, slug: string, id: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}?departure=${encodeURIComponent(id)}`,
   organizerBookings: (s: string) => `${base(s)}/organizer/bookings`,
+  /** One request opened in the cabinet (its panel is kept in the address). */
+  organizerBooking: (s: string, bookingId: string | null) =>
+    `${base(s)}/organizer/bookings${bookingId ? `?id=${encodeURIComponent(bookingId)}` : ""}`,
   // «Тур опубликован»: the tour's page in the organizer's language.
   tourPage: (s: string, l: Lang, slug: string) =>
     `${base(s)}${prefix(l)}/tours/${encodeURIComponent(slug)}`,
@@ -640,7 +643,7 @@ export function renderMessage(job: TelegramJob): { text: string; reply_markup?: 
     case "xp_tourist_completed":
       head = t.xp_tourist_completed(tourist, tour);
       facts.push(`${t.xpDisputeUntil}: ${formatDateTime(d.award_after, lang)}`);
-      button = appButton(t.xpDispute, urls.organizerBookings(job.site_url));
+      button = appButton(t.xpDispute, urls.organizerBooking(job.site_url, job.booking_id));
       break;
     case "booking_cancelled_by_tourist":
       head = t.booking_cancelled_by_tourist(tourist, tour);

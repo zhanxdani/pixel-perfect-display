@@ -6730,9 +6730,11 @@ export type Database = {
           dispute_note: string | null
           disputed_at: string | null
           disputed_by: string | null
+          facts: NonNullable<Json>
           marked_at: string
           marked_by: string | null
           marked_by_role: string
+          participants: string[]
         }
         ComputedFields: never
         Insert: {
@@ -6742,9 +6744,11 @@ export type Database = {
           dispute_note?: string | null
           disputed_at?: string | null
           disputed_by?: string | null
+          facts: NonNullable<Json>
           marked_at?: string
           marked_by?: string | null
           marked_by_role: string
+          participants: string[]
         }
         Update: {
           award_after?: string
@@ -6753,9 +6757,11 @@ export type Database = {
           dispute_note?: string | null
           disputed_at?: string | null
           disputed_by?: string | null
+          facts?: NonNullable<Json>
           marked_at?: string
           marked_by?: string | null
           marked_by_role?: string
+          participants?: string[]
         }
         Relationships: [
           {
@@ -7837,6 +7843,14 @@ export type Database = {
           source_ref: string
         }[]
       }
+      _xp_auto_unlock: {
+        Args: { p_code: string; p_quiet: boolean; p_user: string }
+        Returns: boolean
+      }
+      _xp_booking_participants: {
+        Args: { p_booking: string }
+        Returns: string[]
+      }
       _xp_booking_users: {
         Args: { p_booking: string; p_tourist: string; p_trip: string }
         Returns: string[]
@@ -7846,6 +7860,14 @@ export type Database = {
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_missing_marks: {
+        Args: { p_since: string }
+        Returns: {
+          awarded: boolean
+          booking_id: string
+          marked_by_role: string
+        }[]
+      }
       _xp_notify_tourist_mark: {
         Args: { p_booking: string }
         Returns: undefined
@@ -7868,6 +7890,7 @@ export type Database = {
           tags: string[]
         }[]
       }
+      _xp_tour_facts_json: { Args: { p_tour: string }; Returns: Json }
       _xp_user_tours: {
         Args: { p_user: string }
         Returns: {

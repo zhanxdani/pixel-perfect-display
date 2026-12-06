@@ -19,8 +19,9 @@
 -- изменение касается; защищённые функции заявок и конкурсов не меняются.
 --
 --   таблицы:  xp_booking_completions, xp_auto_achievements
---   внутри:   _xp_tour_facts, _xp_user_tours, _xp_auto_earned, _xp_auto_deserved,
---             _xp_sync_user, _xp_booking_users, _xp_notify_tourist_mark,
+--   внутри:   _xp_tour_facts, _xp_tour_facts_json, _xp_booking_participants,
+--             _xp_user_tours, _xp_auto_earned, _xp_auto_deserved, _xp_auto_unlock,
+--             _xp_sync_user, _xp_booking_users, _xp_notify_tourist_mark, _xp_missing_marks,
 --             триггеры bookings_xp_auto, reviews_xp_auto, contest_entries_xp_auto,
 --             contests_xp_auto
 --   сайт:     organizer_xp_marks, organizer_xp_dispute, xp_backfill (админ)
@@ -37,6 +38,9 @@
 -- новая строка. award_after — с какого момента отметка даёт опыт (у туриста —
 -- через tourist_mark_delay_days дней), awarded_at — когда опыт начислен,
 -- disputed_at — организатор оспорил отметку туриста (опыта не будет).
+-- facts и participants — тур и участники на момент отметки (_xp_tour_facts,
+-- _xp_booking_participants): правка тура или поездки потом не меняет опыта,
+-- уже положенного за эту заявку («изменение правил не пересчитывает прошлое»).
 create table public.xp_booking_completions (
   booking_id uuid primary key references public.bookings (id) on delete cascade,
   marked_by_role text not null check (marked_by_role in ('organizer', 'tourist', 'admin')),
@@ -46,7 +50,9 @@ create table public.xp_booking_completions (
   disputed_at timestamptz,
   disputed_by uuid references public.profiles (id) on delete set null,
   dispute_note text check (char_length(dispute_note) <= 500),
-  awarded_at timestamptz
+  awarded_at timestamptz,
+  facts jsonb not null,
+  participants uuid[] not null
 );
 create index xp_booking_completions_due_idx on public.xp_booking_completions (award_after)
   where marked_by_role = 'tourist' and awarded_at is null and disputed_at is null;
@@ -116,11 +122,50 @@ as $$
   where t.id = p_tour
 $$;
 
+-- Тур на момент отметки — для xp_booking_completions.facts.
+create or replace function public._xp_tour_facts_json(p_tour uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((
+    select jsonb_build_object('is_world', f.is_world, 'multiday', coalesce(f.multiday, false),
+      'max_altitude', f.max_altitude, 'regions', to_jsonb(f.regions), 'tags', to_jsonb(f.tags))
+    from public._xp_tour_facts(p_tour) f),
+    jsonb_build_object('is_world', false, 'multiday', false, 'max_altitude', null,
+      'regions', '[]'::jsonb, 'tags', '[]'::jsonb))
+$$;
+
+-- Кому заявка даёт опыт на момент отметки: турист заявки (не «Дополнения к
+-- группе») и участники поездки вместе, которых везла принятая заявка
+-- (_member_went); никогда не организатор этого тура.
+create or replace function public._xp_booking_participants(p_booking uuid)
+returns uuid[]
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(array_agg(distinct x.u order by x.u), '{}'::uuid[])
+  from (
+    select b.tourist_id as u from public.bookings b
+    where b.id = p_booking and (b.group_trip_id is null or exists (
+      select 1 from public.group_trips g where g.id = b.group_trip_id and g.booking_id = b.id))
+    union all
+    select m.user_id from public.group_trips g
+    join public.group_trip_members m on m.trip_id = g.id
+    where g.booking_id = p_booking and m.status = 'joined' and public._member_went(g.id, m.user_id)
+  ) x
+  where x.u is not null
+    and x.u is distinct from public.tour_owner_id((select b.tour_id from public.bookings b where b.id = p_booking))
+$$;
+
 -- Пройденные туры человека, которые дают опыт: заявка в completed, не демо,
 -- отметка есть и действует (организатор или админ; турист — после срока и
--- без спора), человек — турист заявки (не «Дополнения к группе») или
--- участник поездки вместе, которого везла принятая заявка (_member_went), и
--- никогда не организатор этого тура.
+-- без спора), человек — среди участников отметки и не организатор этого
+-- тура. Тур — каким он был в момент отметки.
 create or replace function public._xp_user_tours(p_user uuid)
 returns table (booking_id uuid, tour_id uuid, marked_at timestamptz, desired_date date,
   is_world boolean, multiday boolean, max_altitude integer, regions text[], tags text[])
@@ -129,24 +174,21 @@ stable
 security definer
 set search_path = public
 as $$
-  select b.id, b.tour_id, c.marked_at, b.desired_date, f.is_world, f.multiday, f.max_altitude, f.regions, f.tags
+  select b.id, b.tour_id, c.marked_at, b.desired_date,
+    coalesce((c.facts ->> 'is_world')::boolean, false),
+    coalesce((c.facts ->> 'multiday')::boolean, false),
+    (c.facts ->> 'max_altitude')::integer,
+    array(select jsonb_array_elements_text(coalesce(c.facts -> 'regions', '[]'::jsonb))),
+    array(select jsonb_array_elements_text(coalesce(c.facts -> 'tags', '[]'::jsonb)))
   from public.bookings b
   join public.xp_booking_completions c on c.booking_id = b.id
   join public.tours t on t.id = b.tour_id
-  cross join lateral public._xp_tour_facts(b.tour_id) f
   where b.status = 'completed'
     and not coalesce(b.is_demo, false) and not coalesce(t.is_demo, false)
     and c.disputed_at is null
     and (c.marked_by_role <> 'tourist' or c.award_after <= now())
+    and p_user = any (c.participants)
     and public.tour_owner_id(b.tour_id) is distinct from p_user
-    and (
-      (b.tourist_id = p_user and (b.group_trip_id is null or exists (
-        select 1 from public.group_trips g where g.id = b.group_trip_id and g.booking_id = b.id)))
-      or exists (
-        select 1 from public.group_trips g
-        join public.group_trip_members m on m.trip_id = g.id
-        where g.booking_id = b.id and m.user_id = p_user and m.status = 'joined'
-          and public._member_went(g.id, p_user)))
 $$;
 
 -- Начисления, которые человеку положены сейчас (ТЗ, 5.1): источник, ссылка,
@@ -275,14 +317,72 @@ $$;
 -- Сверка
 -- ====================================================================
 
+-- Выдать достижение по сверке. Впервые — xp_unlock_achievement (с
+-- поздравлением, если не p_quiet). Если сверка его уже выдавала и потом
+-- забрала (заявка ушла из completed и вернулась), — тихо и с бонусом не
+-- больше того, что реально сняла отмена: иначе цикл статусов стёр бы штраф,
+-- упёршийся в ноль. Бонус, который отменил персонал, не возвращается.
+create or replace function public._xp_auto_unlock(p_user uuid, p_code text, p_quiet boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _a public.xp_achievements%rowtype;
+  _last record;
+  _bonus integer;
+  _ledger bigint;
+begin
+  select * into _a from public.xp_achievements a where a.code = p_code;
+  if not found or not _a.enabled then
+    return false;
+  end if;
+  if exists (select 1 from public.xp_user_achievements ua where ua.user_id = p_user and ua.code = p_code) then
+    return false;
+  end if;
+  select l.id, l.reversed_by, rv.amount as reversed_amount, rv.actor_id as reversed_actor into _last
+  from public.xp_ledger l left join public.xp_ledger rv on rv.id = l.reversed_by
+  where l.user_id = p_user and l.source = 'achievement' and l.source_ref = p_code and l.reverses_id is null
+  order by l.id desc limit 1;
+  if not found then
+    return public.xp_unlock_achievement(p_user, p_code, p_quiet);
+  end if;
+
+  if exists (
+    select 1 from public.xp_ledger l join public.xp_ledger rv on rv.id = l.reversed_by
+    where l.user_id = p_user and l.source = 'achievement' and l.source_ref = p_code and rv.actor_id is not null
+  ) or _last.reversed_by is null then
+    _bonus := 0;
+  else
+    _bonus := least(_a.bonus, greatest(-coalesce(_last.reversed_amount, 0), 0));
+  end if;
+  insert into public.xp_user_achievements (user_id, code) values (p_user, p_code) on conflict do nothing;
+  if not found then
+    return false;
+  end if;
+  insert into public.xp_events (user_id, kind, payload, quiet)
+  values (p_user, 'achievement_unlocked', jsonb_build_object('code', p_code, 'bonus', _bonus), true);
+  if _bonus > 0 then
+    _ledger := public.xp_award(p_user, _bonus, 'achievement', p_code, 'achievement', null, null, null, true);
+    update public.xp_user_achievements ua set ledger_id = _ledger
+    where ua.user_id = p_user and ua.code = p_code;
+  end if;
+  return true;
+end
+$$;
+
 -- Привести журнал человека к тому, что ему положено: лишнее отменить (тихо:
 -- это исправление, а не наказание), недостающее начислить (p_quiet — опыт
--- задним числом). Не начисляет снова то, что отменил персонал (отмена с
--- автором, docs/xp.md), и правило, которое админ выключил; выключенное правило
--- не снимает уже начисленного. Достижения: положенные выдаются
--- (xp_unlock_achievement), выданные сверкой и больше не положенные — снимаются
--- вместе с бонусом. Под блокировкой итога человека: две сверки одного человека
--- идут одна за другой.
+-- задним числом). Отменяется только то, чей источник пропал (заявка больше
+-- не засчитана, отзыв скрыт, работа снята): правка тура и смена параметров
+-- правил не снимают уже начисленного. Не начисляет снова то, что отменил
+-- персонал (отмена с автором, docs/xp.md), и правило, которое админ выключил.
+-- Начисление, которое сверка сама отменила и теперь возвращает (цикл
+-- статусов), — тихо и не больше реально снятого. Достижения: положенные
+-- выдаются (_xp_auto_unlock), выданные сверкой и больше не положенные —
+-- снимаются вместе с бонусом. Под блокировкой итога человека: две сверки
+-- одного человека идут одна за другой.
 create or replace function public._xp_sync_user(p_user uuid, p_quiet boolean default false)
 returns void
 language plpgsql
@@ -297,10 +397,14 @@ declare
     'group_leader'];
   _earned jsonb;
   _keys text[];
+  _tours uuid[];
   _deserved text[];
   _r record;
   _id bigint;
   _code text;
+  _amount integer;
+  _quiet boolean;
+  _back integer;
 begin
   if p_user is null or not exists (select 1 from public.profiles p where p.id = p_user) then
     return;
@@ -311,14 +415,36 @@ begin
   select coalesce(jsonb_agg(to_jsonb(e)), '[]'::jsonb) into _earned from public._xp_auto_earned(p_user) e;
   _keys := array(select (x ->> 'rule_code') || '|' || (x ->> 'source_ref') from jsonb_array_elements(_earned) x);
   _deserved := public._xp_auto_deserved(p_user);
+  _tours := array(select t.booking_id from public._xp_user_tours(p_user) t);
 
-  -- 1) Начисления, которые больше не положены.
+  -- 1) Начисления, источник которых пропал. Положенное по текущим правилам
+  -- (_keys) и то, чей источник жив, остаётся.
   for _id in
     select l.id from public.xp_ledger l
     where l.user_id = p_user and l.rule_code = any (_rules)
       and l.source in ('booking', 'review', 'contest_entry', 'contest_result', 'group_trip')
       and l.reverses_id is null and l.reversed_by is null
       and not ((l.rule_code || '|' || l.source_ref) = any (_keys))
+      and not case l.source
+        when 'booking' then split_part(l.source_ref, ':', 1) = any (_tours::text[])
+        when 'review' then exists (
+          select 1 from public.reviews rv
+          where rv.id::text = l.source_ref and rv.tourist_id = p_user and rv.status = 'published'
+            and not coalesce(rv.is_demo, false) and rv.booking_id = any (_tours))
+        when 'contest_entry' then exists (
+          select 1 from public.contest_entries e join public.contests c on c.id = e.contest_id
+          where e.id::text = l.source_ref and e.user_id = p_user and e.status = 'approved'
+            and not coalesce(e.is_demo, false) and not coalesce(c.is_demo, false))
+        when 'contest_result' then exists (
+          select 1 from public.contest_entries e join public.contests c on c.id = e.contest_id
+          where e.id::text = l.source_ref and e.user_id = p_user and e.status = 'approved'
+            and e.place between 1 and 3 and c.status = 'finished' and c.results_published_at is not null
+            and not coalesce(e.is_demo, false) and not coalesce(c.is_demo, false))
+        when 'group_trip' then exists (
+          select 1 from public.group_trips g
+          where g.id::text = l.source_ref and g.host_id = p_user and g.booking_id = any (_tours))
+        else false
+      end
     order by l.id
   loop
     perform public.xp_reverse(_id, null, null, null, true);
@@ -356,13 +482,31 @@ begin
       select 1 from public.xp_ledger l join public.xp_ledger rv on rv.id = l.reversed_by
       where l.user_id = p_user and l.rule_code = _r.rule_code and l.source_ref = _r.source_ref
         and rv.actor_id is not null);
-    perform public.xp_award(p_user, _r.amount, _r.source, _r.source_ref, _r.rule_code, null, null, null, p_quiet);
+    continue when exists (
+      select 1 from public.xp_ledger l
+      where l.user_id = p_user and l.rule_code = _r.rule_code and l.source_ref = _r.source_ref
+        and l.reverses_id is null and l.reversed_by is null);
+    -- Сверка сама отменила это начисление раньше: вернуть тихо и не больше,
+    -- чем реально сняла отмена (она могла упереться в ноль).
+    _amount := _r.amount;
+    _quiet := p_quiet;
+    select -rv.amount into _back
+    from public.xp_ledger l join public.xp_ledger rv on rv.id = l.reversed_by
+    where l.user_id = p_user and l.rule_code = _r.rule_code and l.source_ref = _r.source_ref
+      and l.reverses_id is null
+    order by l.id desc limit 1;
+    if found then
+      _amount := least(_amount, greatest(coalesce(_back, 0), 0));
+      _quiet := true;
+    end if;
+    continue when _amount <= 0;
+    perform public.xp_award(p_user, _amount, _r.source, _r.source_ref, _r.rule_code, null, null, null, _quiet);
   end loop;
 
   -- 4) Положенные достижения.
   foreach _code in array _codes loop
     continue when not (_code = any (_deserved));
-    if public.xp_unlock_achievement(p_user, _code, p_quiet) then
+    if public._xp_auto_unlock(p_user, _code, p_quiet) then
       insert into public.xp_auto_achievements (user_id, code) values (p_user, _code) on conflict do nothing;
     end if;
   end loop;
@@ -382,6 +526,8 @@ as $$
   select coalesce(array_agg(distinct x.u order by x.u), '{}'::uuid[])
   from (
     select p_tourist as u
+    union all
+    select unnest(c.participants) from public.xp_booking_completions c where c.booking_id = p_booking
     union all
     select l.user_id from public.xp_ledger l where l.source = 'booking' and l.source_ref = p_booking::text
     union all
@@ -477,7 +623,9 @@ $$;
 -- auth.uid()), турист заявки, админ (admin_change_booking_status); без
 -- auth.uid() — сама база (задание, владелец в SQL), это как админ. Кто-то
 -- другой — как турист (с ожиданием). Ошибка опыта не мешает смене статуса:
--- предупреждение в лог, сверка или xp_backfill потом поправят.
+-- предупреждение в лог. Отметка пишется отдельно от сверок, а каждый человек
+-- сверяется отдельно: сбой у одного не теряет отметку и опыт остальных;
+-- пропавшую отметку восстановит xp_award_due (_xp_missing_marks).
 create or replace function public._xp_bookings_auto()
 returns trigger
 language plpgsql
@@ -490,6 +638,7 @@ declare
   _delay integer;
   _b public.bookings%rowtype;
   _u uuid;
+  _users uuid[];
 begin
   if tg_op = 'UPDATE' and new.status is not distinct from old.status then
     return new;
@@ -510,27 +659,46 @@ begin
         else 'tourist'
       end;
       _delay := greatest(coalesce((select r.amount from public.xp_rules r where r.code = 'tourist_mark_delay_days'), 7), 0);
-      insert into public.xp_booking_completions (booking_id, marked_by_role, marked_by, marked_at, award_after, awarded_at)
+      insert into public.xp_booking_completions (booking_id, marked_by_role, marked_by, marked_at, award_after,
+        awarded_at, facts, participants)
       values (new.id, _role, _uid, now(),
         case when _role = 'tourist' then now() + make_interval(days => _delay) else now() end,
-        case when _role = 'tourist' then null else now() end)
+        case when _role = 'tourist' then null else now() end,
+        public._xp_tour_facts_json(new.tour_id), public._xp_booking_participants(new.id))
       on conflict (booking_id) do update set
         marked_by_role = excluded.marked_by_role, marked_by = excluded.marked_by, marked_at = excluded.marked_at,
         award_after = excluded.award_after, awarded_at = excluded.awarded_at,
-        disputed_at = null, disputed_by = null, dispute_note = null;
-      if _role = 'tourist' then
-        perform public._xp_notify_tourist_mark(new.id);
-      end if;
+        disputed_at = null, disputed_by = null, dispute_note = null,
+        facts = excluded.facts, participants = excluded.participants;
     elsif tg_op = 'UPDATE' and old.status = 'completed' then
       delete from public.xp_booking_completions c where c.booking_id = new.id;
     end if;
-
-    foreach _u in array public._xp_booking_users(_b.id, _b.tourist_id, _b.group_trip_id) loop
-      perform public._xp_sync_user(_u, false);
-    end loop;
   exception when others then
-    raise warning 'xp: booking % (%): %', _b.id, tg_op, sqlerrm;
+    raise warning 'xp: booking % mark (%): %', _b.id, tg_op, sqlerrm;
+    _role := null;  -- отметки нет — и уведомлять не о чем
   end;
+
+  if _role = 'tourist' then
+    begin
+      perform public._xp_notify_tourist_mark(new.id);
+    exception when others then
+      raise warning 'xp: booking % notify: %', _b.id, sqlerrm;
+    end;
+  end if;
+
+  begin
+    _users := public._xp_booking_users(_b.id, _b.tourist_id, _b.group_trip_id);
+  exception when others then
+    raise warning 'xp: booking % users: %', _b.id, sqlerrm;
+    _users := array_remove(array[_b.tourist_id], null);
+  end;
+  foreach _u in array _users loop
+    begin
+      perform public._xp_sync_user(_u, false);
+    exception when others then
+      raise warning 'xp: booking % (%), user %: %', _b.id, tg_op, _u, sqlerrm;
+    end;
+  end loop;
   return null;
 end
 $$;
@@ -550,17 +718,17 @@ as $$
 declare
   _u uuid;
 begin
-  begin
-    for _u in
-      select distinct x.u from (values (case when tg_op <> 'DELETE' then new.tourist_id end),
-        (case when tg_op <> 'INSERT' then old.tourist_id end)) x(u)
-      where x.u is not null order by x.u
-    loop
+  for _u in
+    select distinct x.u from (values (case when tg_op <> 'DELETE' then new.tourist_id end),
+      (case when tg_op <> 'INSERT' then old.tourist_id end)) x(u)
+    where x.u is not null order by x.u
+  loop
+    begin
       perform public._xp_sync_user(_u, false);
-    end loop;
-  exception when others then
-    raise warning 'xp: review (%): %', tg_op, sqlerrm;
-  end;
+    exception when others then
+      raise warning 'xp: review (%), user %: %', tg_op, _u, sqlerrm;
+    end;
+  end loop;
   return null;
 end
 $$;
@@ -580,17 +748,17 @@ as $$
 declare
   _u uuid;
 begin
-  begin
-    for _u in
-      select distinct x.u from (values (case when tg_op <> 'DELETE' then new.user_id end),
-        (case when tg_op <> 'INSERT' then old.user_id end)) x(u)
-      where x.u is not null order by x.u
-    loop
+  for _u in
+    select distinct x.u from (values (case when tg_op <> 'DELETE' then new.user_id end),
+      (case when tg_op <> 'INSERT' then old.user_id end)) x(u)
+    where x.u is not null order by x.u
+  loop
+    begin
       perform public._xp_sync_user(_u, false);
-    end loop;
-  exception when others then
-    raise warning 'xp: contest entry (%): %', tg_op, sqlerrm;
-  end;
+    exception when others then
+      raise warning 'xp: contest entry (%), user %: %', tg_op, _u, sqlerrm;
+    end;
+  end loop;
   return null;
 end
 $$;
@@ -614,15 +782,15 @@ begin
     and new.is_demo is not distinct from old.is_demo then
     return null;
   end if;
-  begin
-    for _u in
-      select distinct e.user_id from public.contest_entries e where e.contest_id = new.id order by e.user_id
-    loop
+  for _u in
+    select distinct e.user_id from public.contest_entries e where e.contest_id = new.id order by e.user_id
+  loop
+    begin
       perform public._xp_sync_user(_u, false);
-    end loop;
-  exception when others then
-    raise warning 'xp: contest %: %', new.id, sqlerrm;
-  end;
+    exception when others then
+      raise warning 'xp: contest %, user %: %', new.id, _u, sqlerrm;
+    end;
+  end loop;
   return null;
 end
 $$;
@@ -651,6 +819,7 @@ as $$
   join public.bookings b on b.id = c.booking_id
   where c.marked_by_role = 'tourist'
     and auth.uid() is not null
+    and public.is_active_user(auth.uid())
     and public.tour_owner_id(b.tour_id) = auth.uid()
     and (p_booking_ids is null or c.booking_id = any (p_booking_ids))
   order by c.marked_at desc
@@ -699,8 +868,53 @@ $$;
 -- Задание и опыт задним числом
 -- ====================================================================
 
--- Отметки туристов, срок которых подошёл и которые не оспорены: опыт
--- участникам (с уведомлениями). Раз в час (pg_cron xp-award-due).
+-- Отметки для завершённых заявок, у которых их нет: кто отметил — по
+-- последней записи истории статусов (турист, организатор, иначе админ), когда —
+-- оттуда же; тур и участники — как сейчас. Отметка туриста старше срока уже
+-- засчитана, свежая ждёт свой срок. p_since — только заявки, завершённые с этого
+-- времени (null — все). Возвращает новые отметки.
+create or replace function public._xp_missing_marks(p_since timestamptz)
+returns table (booking_id uuid, marked_by_role text, awarded boolean)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _delay interval := make_interval(days => greatest(coalesce(
+    (select r.amount from public.xp_rules r where r.code = 'tourist_mark_delay_days'), 7), 0));
+begin
+  return query
+  with last_mark as (
+    select distinct on (b.id) b.id, b.tour_id,
+      case h.changed_by_role when 'tourist' then 'tourist' when 'organizer' then 'organizer' else 'admin' end as role,
+      h.changed_by,
+      coalesce(h.created_at, b.status_changed_at, b.updated_at) as at
+    from public.bookings b
+    left join public.booking_status_history h on h.booking_id = b.id and h.to_status = 'completed'
+    where b.status = 'completed'
+      and not exists (select 1 from public.xp_booking_completions c where c.booking_id = b.id)
+    order by b.id, h.created_at desc nulls last
+  ), ins as (
+    insert into public.xp_booking_completions as c (booking_id, marked_by_role, marked_by, marked_at, award_after,
+      awarded_at, facts, participants)
+    select m.id, m.role, case when exists (select 1 from public.profiles p where p.id = m.changed_by) then m.changed_by end,
+      m.at,
+      case when m.role = 'tourist' then m.at + _delay else m.at end,
+      case when m.role <> 'tourist' or m.at + _delay <= now() then now() end,
+      public._xp_tour_facts_json(m.tour_id), public._xp_booking_participants(m.id)
+    from last_mark m
+    where p_since is null or m.at >= p_since
+    on conflict on constraint xp_booking_completions_pkey do nothing
+    returning c.booking_id, c.marked_by_role, c.awarded_at is not null
+  )
+  select * from ins;
+end
+$$;
+
+-- Раз в час (pg_cron xp-award-due): отметки туристов, срок которых подошёл и
+-- которые не оспорены, — опыт участникам (с уведомлениями). Ещё восстанавливает
+-- отметки заявок, завершённых за последние 30 дней, которые потерялись из-за
+-- сбоя в триггере. Сбой одной заявки не останавливает остальные.
 create or replace function public.xp_award_due()
 returns jsonb
 language plpgsql
@@ -711,21 +925,47 @@ declare
   _r record;
   _u uuid;
   _n integer := 0;
+  _restored uuid[] := '{}';
 begin
+  for _r in select * from public._xp_missing_marks(now() - interval '30 days') loop
+    if _r.awarded then
+      _restored := _restored || _r.booking_id;
+    end if;
+    begin
+      if _r.marked_by_role = 'tourist' and not _r.awarded then
+        perform public._xp_notify_tourist_mark(_r.booking_id);
+      end if;
+    exception when others then
+      raise warning 'xp: booking % notify: %', _r.booking_id, sqlerrm;
+    end;
+  end loop;
+
   for _r in
-    select c.booking_id, b.tourist_id, b.group_trip_id
+    select c.booking_id, b.tourist_id, b.group_trip_id, c.awarded_at is null as due
     from public.xp_booking_completions c
     join public.bookings b on b.id = c.booking_id
-    where c.marked_by_role = 'tourist' and c.awarded_at is null and c.disputed_at is null
-      and c.award_after <= now() and b.status = 'completed'
+    where b.status = 'completed' and (
+      (c.marked_by_role = 'tourist' and c.awarded_at is null and c.disputed_at is null and c.award_after <= now())
+      -- только что восстановленные отметки: участники ещё не сверены
+      or c.booking_id = any (_restored))
     order by c.award_after, c.booking_id
-    for update of c skip locked
   loop
-    update public.xp_booking_completions c set awarded_at = now() where c.booking_id = _r.booking_id;
-    foreach _u in array public._xp_booking_users(_r.booking_id, _r.tourist_id, _r.group_trip_id) loop
-      perform public._xp_sync_user(_u, false);
-    end loop;
-    _n := _n + 1;
+    begin
+      update public.xp_booking_completions c set awarded_at = now()
+      where c.booking_id = _r.booking_id and c.awarded_at is null;
+      foreach _u in array public._xp_booking_users(_r.booking_id, _r.tourist_id, _r.group_trip_id) loop
+        begin
+          perform public._xp_sync_user(_u, false);
+        exception when others then
+          raise warning 'xp: booking % due, user %: %', _r.booking_id, _u, sqlerrm;
+        end;
+      end loop;
+      if _r.due then
+        _n := _n + 1;
+      end if;
+    exception when others then
+      raise warning 'xp: booking % due: %', _r.booking_id, sqlerrm;
+    end;
   end loop;
   return jsonb_build_object('awarded', _n);
 end
@@ -744,7 +984,6 @@ security definer
 set search_path = public
 as $$
 declare
-  _delay interval;
   _marks integer;
   _users integer := 0;
   _u uuid;
@@ -753,30 +992,7 @@ begin
     raise exception 'admin_only: Только для администратора' using errcode = '42501', hint = 'forbidden';
   end if;
   perform pg_advisory_xact_lock(hashtext('public.xp_backfill'));
-  _delay := make_interval(days => greatest(coalesce(
-    (select r.amount from public.xp_rules r where r.code = 'tourist_mark_delay_days'), 7), 0));
-
-  with last_mark as (
-    select distinct on (b.id) b.id,
-      case h.changed_by_role when 'tourist' then 'tourist' when 'organizer' then 'organizer' else 'admin' end as role,
-      h.changed_by,
-      coalesce(h.created_at, b.status_changed_at, b.updated_at) as at
-    from public.bookings b
-    left join public.booking_status_history h on h.booking_id = b.id and h.to_status = 'completed'
-    where b.status = 'completed'
-      and not exists (select 1 from public.xp_booking_completions c where c.booking_id = b.id)
-    order by b.id, h.created_at desc nulls last
-  ), ins as (
-    insert into public.xp_booking_completions (booking_id, marked_by_role, marked_by, marked_at, award_after, awarded_at)
-    select m.id, m.role, case when exists (select 1 from public.profiles p where p.id = m.changed_by) then m.changed_by end,
-      m.at,
-      case when m.role = 'tourist' then m.at + _delay else m.at end,
-      case when m.role <> 'tourist' or m.at + _delay <= now() then now() end
-    from last_mark m
-    on conflict (booking_id) do nothing
-    returning 1
-  )
-  select count(*) into _marks from ins;
+  select count(*) into _marks from public._xp_missing_marks(null);
 
   for _u in
     select distinct x.u from (
@@ -798,7 +1014,11 @@ begin
     where x.u is not null
     order by x.u
   loop
-    perform public._xp_sync_user(_u, true);
+    begin
+      perform public._xp_sync_user(_u, true);
+    exception when others then
+      raise warning 'xp: backfill, user %: %', _u, sqlerrm;
+    end;
     _users := _users + 1;
   end loop;
 
@@ -944,6 +1164,10 @@ grant execute on function public.booking_emails_claim(integer, boolean, boolean,
 -- ====================================================================
 
 revoke execute on function public._xp_tour_facts(uuid) from public, anon, authenticated;
+revoke execute on function public._xp_tour_facts_json(uuid) from public, anon, authenticated;
+revoke execute on function public._xp_booking_participants(uuid) from public, anon, authenticated;
+revoke execute on function public._xp_auto_unlock(uuid, text, boolean) from public, anon, authenticated;
+revoke execute on function public._xp_missing_marks(timestamptz) from public, anon, authenticated;
 revoke execute on function public._xp_user_tours(uuid) from public, anon, authenticated;
 revoke execute on function public._xp_auto_earned(uuid) from public, anon, authenticated;
 revoke execute on function public._xp_auto_deserved(uuid) from public, anon, authenticated;
@@ -975,5 +1199,10 @@ begin
   end if;
 end
 $$;
+
+-- Опыт задним числом сразу (ТЗ, 13): иначе до ручного вызова любое событие
+-- человека с прежними турами, отзывами или работами начислило бы ему старое
+-- с поздравлениями. Повторный select xp_backfill() ничего не меняет.
+select public.xp_backfill();
 
 insert into public.cc_migration_marks(name) values ('20261207100000_cc_xp_auto') on conflict do nothing;

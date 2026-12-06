@@ -356,4 +356,99 @@ select pg_temp.check((select sum(total) from public.traveller_xp) = (select tota
 select pg_temp.check(pg_temp.total(2) = 600 and pg_temp.total(3) = 230 and pg_temp.total(7) = 255,
   '11) earlier awards are not given twice');
 
+-- ====================================================================
+-- 12) The tour or a rule changes later: what was earned stays
+-- ====================================================================
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.u(n), 'xpauto-' || n || '@test.kg', jsonb_build_object('name', 'Человек ' || n), now()
+from generate_series(15, 18) n;
+update public.profiles set username = 'xpauto_' || n from generate_series(15, 18) n where id = pg_temp.u(n);
+
+select pg_temp.book(15, 921, 15);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(15), 'completed');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(15) = 600, '12) 600 for the two days at 4100 m');
+create temp table rules_15 as select pg_temp.rules(15) as r;
+update public.tours set duration_hours = 8 where id = pg_temp.id(921);
+delete from public.tour_locations where tour_id = pg_temp.id(921);
+update public.xp_rules set params = params || '{"min_altitude": 5000}'::jsonb where code = 'tour_altitude';
+select public._xp_sync_user(pg_temp.u(15), false);
+select pg_temp.check(pg_temp.total(15) = 600 and pg_temp.rules(15) = (select r from rules_15)
+    and pg_temp.has(15, 'alt_4000') and pg_temp.has(15, 'tent'),
+  '12) the tour made a day without places, the altitude rule raised: still 600, the same rows');
+update public.tours set duration_hours = 48 where id = pg_temp.id(921);
+insert into public.tour_locations (tour_id, location_id) values (pg_temp.id(921), pg_temp.id(911));
+update public.xp_rules set params = params - 'min_altitude' where code = 'tour_altitude';
+
+-- ====================================================================
+-- 13) A staff penalty between two passes of the status stays (Review Focus 1)
+-- ====================================================================
+select pg_temp.book(16, 922, 16);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(16), 'completed');
+select pg_temp.act_as(pg_temp.u(6));
+select public.staff_xp_adjust(pg_temp.u(16), -200, 'rules_violation', 'Нарушение правил');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(16) = 30, '13) 230 for the tour, −200 by the staff: 30');
+create temp table loud_13 as select pg_temp.loud_events() as n;
+select pg_temp.act_as(pg_temp.u(6));
+select public.admin_change_booking_status(pg_temp.id(16), 'accepted', 'Ошибка');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(16) = 0, '13) back to accepted: 0 (the reversals stop at zero)');
+select pg_temp.act_as(pg_temp.u(6));
+select public.admin_change_booking_status(pg_temp.id(16), 'completed', 'Тур прошёл');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(16) = 30, '13) completed again: 30 as after one pass (' || pg_temp.total(16) || ')');
+select pg_temp.check(pg_temp.has(16, 'first_tour') and pg_temp.loud_events() = (select n from loud_13),
+  '13) first_tour is back, and nobody is congratulated twice');
+
+-- ====================================================================
+-- 14) An achievement bonus reversed by the staff is not given back
+-- ====================================================================
+select pg_temp.book(17, 922, 17);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(17), 'completed');
+select pg_temp.owner();
+create temp table bonus_row as select id from public.xp_ledger
+where user_id = pg_temp.u(17) and source = 'achievement' and source_ref = 'first_tour';
+grant select on bonus_row to authenticated;
+select pg_temp.act_as(pg_temp.u(6));
+select public.staff_xp_reverse((select id from bonus_row), 'error_fix', 'Бонус по ошибке');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(17) = 180, '14) 230, the first_tour bonus reversed by the staff: 180');
+select pg_temp.act_as(pg_temp.u(6));
+select public.admin_change_booking_status(pg_temp.id(17), 'accepted', 'Ошибка');
+select public.admin_change_booking_status(pg_temp.id(17), 'completed', 'Тур прошёл');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(17) = 180 and pg_temp.has(17, 'first_tour'),
+  '14) after two passes: 180, the bonus is not back (' || pg_temp.total(17) || ')');
+
+-- ====================================================================
+-- 15) A failing sync keeps the mark; a lost mark comes back with the job
+-- ====================================================================
+create function public._xp_test_fail() returns trigger language plpgsql as $$
+begin
+  if new.user_id = pg_temp.u(18) then
+    raise exception 'xp test failure';
+  end if;
+  return new;
+end $$;
+create trigger xp_test_fail before insert on public.xp_ledger
+  for each row execute function public._xp_test_fail();
+select pg_temp.book(18, 922, 18);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(18), 'completed');
+select pg_temp.owner();
+select pg_temp.check((select status from public.bookings where id = pg_temp.id(18)) = 'completed'
+    and exists (select 1 from public.xp_booking_completions where booking_id = pg_temp.id(18))
+    and pg_temp.total(18) = 0,
+  '15) the sync failed: the status changed, the mark is kept, no experience yet');
+drop trigger xp_test_fail on public.xp_ledger;
+delete from public.xp_booking_completions where booking_id = pg_temp.id(18);
+select public.xp_award_due();
+select pg_temp.check((select marked_by_role from public.xp_booking_completions where booking_id = pg_temp.id(18)) = 'organizer'
+    and pg_temp.total(18) = 230,
+  '15) a lost mark: the job restores it from the history and awards 230 (' || pg_temp.total(18) || ')');
+
 rollback;

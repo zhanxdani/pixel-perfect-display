@@ -148,7 +148,7 @@ const T = {
     xp_tourist_completed: {
       subject: (tour: string) => `Турист отметил тур состоявшимся: ${tour}`,
       lead: (name: string, tour: string) => `${name} отметил, что тур «${tour}» состоялся.`,
-      hint: "Через 7 дней турист получит за тур опыт Tourricon. Если тура не было, нажмите «Оспорить» в заявке — тогда опыта не будет.",
+      hint: "После этого срока участники получат за тур опыт Tourricon. Если тура не было, нажмите «Оспорить» в заявке — тогда опыта не будет.",
       button: "Оспорить",
     },
     disputeUntil: "Оспорить до",
@@ -212,7 +212,7 @@ const T = {
     xp_tourist_completed: {
       subject: (tour: string) => `A traveller marked the tour as done: ${tour}`,
       lead: (name: string, tour: string) => `${name} marked “${tour}” as done.`,
-      hint: "In 7 days the traveller gets Tourricon experience for the tour. If the tour did not take place, press “Dispute” on the request — then there is no experience.",
+      hint: "After this date the participants get Tourricon experience for the tour. If the tour did not take place, press “Dispute” on the request — then there is no experience.",
       button: "Dispute",
     },
     disputeUntil: "Dispute until",
@@ -276,7 +276,7 @@ const T = {
     xp_tourist_completed: {
       subject: (tour: string) => `Турист турду өттү деп белгиледи: ${tour}`,
       lead: (name: string, tour: string) => `${name} «${tour}» туру өттү деп белгиледи.`,
-      hint: "7 күндөн кийин турист тур үчүн Tourricon тажрыйбасын алат. Эгер тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз — анда тажрыйба берилбейт.",
+      hint: "Бул мөөнөттөн кийин катышуучулар тур үчүн Tourricon тажрыйбасын алышат. Эгер тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз — анда тажрыйба берилбейт.",
       button: "Талашуу",
     },
     disputeUntil: "Талашуу мөөнөтү",
@@ -374,6 +374,9 @@ export const urls = {
   completed: (siteUrl: string, lang: Lang) => `${base(siteUrl)}${prefix(lang)}/account/completed`,
   tours: (siteUrl: string, lang: Lang) => `${base(siteUrl)}${prefix(lang)}/tours`,
   organizerBookings: (siteUrl: string) => `${base(siteUrl)}/organizer/bookings`,
+  /** One request opened in the cabinet (its panel is kept in the address). */
+  organizerBooking: (siteUrl: string, bookingId: string | null) =>
+    `${base(siteUrl)}/organizer/bookings${bookingId ? `?id=${encodeURIComponent(bookingId)}` : ""}`,
 };
 
 /** «Айгерим, Нурлан, Дана +1 без аккаунта». */
@@ -533,7 +536,7 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
       break;
     case "xp_tourist_completed":
       lead = k.lead(tourist, tour);
-      url = urls.organizerBookings(job.site_url);
+      url = urls.organizerBooking(job.site_url, job.booking_id);
       facts.push([t.disputeUntil, formatDateTime(d.award_after, lang)]);
       break;
     case "booking_cancelled_by_tourist":
