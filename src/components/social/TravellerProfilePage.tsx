@@ -34,6 +34,7 @@ import {
 } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { parseISODate } from "@/lib/booking";
+import { rememberInvite } from "@/lib/invite";
 import {
   canGoTogether,
   coverClass,
@@ -86,10 +87,13 @@ export function TravellerProfilePage({
   username,
   initial,
   askAdd = false,
+  invite = false,
 }: {
   username: string;
   initial?: TravellerProfile | null;
   askAdd?: boolean;
+  /** ?ref=1: remember the inviter for the sign-up (src/lib/invite.ts). */
+  invite?: boolean;
 }) {
   const lang = useLang();
   const dict = useT();
@@ -110,6 +114,11 @@ export function TravellerProfilePage({
   const xpOn = useXpOn();
   const xp = useTravellerXp(p?.user.id, xpOn).data ?? null;
   const catalog = useXpCatalog(xpOn && !!xp).data ?? null;
+
+  // The invitation link: remember whose it is, unless it is one's own.
+  useEffect(() => {
+    if (invite && p && !p.self && !p.preview && p.user.username) rememberInvite(p.user.username);
+  }, [invite, p]);
 
   // The first visit of the owner: «Твой профиль путешественника».
   useEffect(() => {

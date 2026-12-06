@@ -14,6 +14,7 @@ import { errorText } from "@/lib/errors";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { untypedSupabase } from "@/lib/tours";
 import { rpc, type RpcCall } from "@/lib/rpc";
+import type { XpBellData } from "@/lib/xpSocial";
 
 /*
  * Friends, the traveller profile, «Хочу поехать», group trips, the feed and
@@ -300,7 +301,9 @@ export type NotificationKind =
   | "trip_booking_sent"
   | "trip_status"
   /** A seat freed up on a departure one waits for (docs/departures.md). */
-  | "seat_free";
+  | "seat_free"
+  /** An experience event: achievement, league, hike claim, battle (docs/xp.md). */
+  | "xp";
 
 export type SocialNotification = {
   id: string;
@@ -320,7 +323,7 @@ export type SocialNotification = {
     departure_id?: string;
     starts_on?: string;
     seats_left?: number;
-  };
+  } & XpBellData;
 };
 
 export type OrganizerGroup = {

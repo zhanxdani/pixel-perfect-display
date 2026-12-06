@@ -5,10 +5,14 @@ import { profileHead } from "@/lib/socialSeo";
 
 // A traveller profile (docs/social.md): read on the server as a guest sees
 // it; the page reads it again for a signed-in visitor. ?add=1 — the invite
-// link: a confirm, never a request sent by itself.
+// link: a confirm, never a request sent by itself. ?ref=1 — the invitation
+// link (docs/xp.md): the same confirm, and the nick is remembered for the
+// sign-up (src/lib/invite.ts).
 export const Route = createFileRoute("/en/u/$username")({
-  validateSearch: (search: Record<string, unknown>): { add?: 1 } =>
-    search["add"] === 1 || search["add"] === "1" ? { add: 1 } : {},
+  validateSearch: (search: Record<string, unknown>): { add?: 1; ref?: 1 } => ({
+    ...(search["add"] === 1 || search["add"] === "1" ? { add: 1 as const } : {}),
+    ...(search["ref"] === 1 || search["ref"] === "1" ? { ref: 1 as const } : {}),
+  }),
   loader: async ({ params }) => ({
     profile: await fetchTravellerProfile(params.username, "en").catch(() => null),
   }),
@@ -18,12 +22,13 @@ export const Route = createFileRoute("/en/u/$username")({
 
 function Profile() {
   const { username } = Route.useParams();
-  const { add } = Route.useSearch();
+  const { add, ref } = Route.useSearch();
   return (
     <TravellerProfilePage
       username={username}
       initial={Route.useLoaderData().profile}
-      askAdd={add === 1}
+      askAdd={add === 1 || ref === 1}
+      invite={ref === 1}
     />
   );
 }

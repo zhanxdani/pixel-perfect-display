@@ -351,6 +351,8 @@ from (values
   ('organizer_profiles', array['authenticated'], 'UPDATE',
     array['display_name', 'type', 'description', 'logo_url', 'region_id', 'city', 'phone',
           'whatsapp', 'telegram', 'instagram', 'tiktok', 'facebook', 'website', 'whatsapp_public']),
+  -- Not invited_by and notify_xp (20261207190000_cc_xp_invites_notify.sql):
+  -- only set_invited_by (once, the first 24 hours) and set_xp_notify write them.
   ('profiles', array['authenticated'], 'UPDATE',
     array['name', 'avatar_url', 'phone', 'preferred_language']),
   ('contest_entries', array['anon', 'authenticated'], 'SELECT',
