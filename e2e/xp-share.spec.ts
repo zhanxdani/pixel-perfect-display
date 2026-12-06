@@ -297,6 +297,51 @@ test("text stays inside the margins: ordinary and the longest nick and Kyrgyz na
       }
 });
 
+test("«…» only when the text is too long even at the smallest size", async ({ page }) => {
+  await open(page, "/");
+  const fits =
+    "мыкты сыйлык кошулду дагы бир мыкты Саякатчы эң сыйлык кошулду сыйлык жайлоо жайлоо";
+  const huge = Array.from({ length: 40 }, () => KY_LONG).join(" ");
+  const result = await page.evaluate(
+    async ({ fits, huge, formats }) => {
+      const m: any = await import("/src/lib/xpImage.ts" as string);
+      const out = [];
+      for (const format of formats)
+        for (const name of [fits, huge]) {
+          const layout = await m.layoutXpImage("achievement", {
+            format,
+            lang: "ky",
+            code: "x",
+            name,
+            shareText: "12 840 XP",
+            rarity: "rare",
+            nick: "nurbek",
+            league: "gold",
+            inviteUrl: "https://tourricon.com/battle?ref=nurbek",
+          });
+          const item = layout.items.find((i: any) => i.role === "name");
+          const text = layout.items.find((i: any) => i.role === "text");
+          out.push({ format, long: name === huge, lines: item.lines, text: text?.lines });
+        }
+      return out;
+    },
+    { fits, huge, formats: Object.keys(FORMATS) },
+  );
+  for (const r of result) {
+    if (r.long) {
+      expect(r.lines.at(-1), r.format).toMatch(/…$/);
+      expect(
+        r.lines.filter((l: string) => l === "…"),
+        r.format,
+      ).toHaveLength(0);
+    } else {
+      expect(r.lines.join(" "), r.format).toBe(fits);
+    }
+    // A number with a non-breaking space is never split across lines.
+    expect(r.text, r.format).toEqual(["12 840 XP"]);
+  }
+});
+
 /* ---------------- The «Поделиться» window ---------------- */
 
 /** Without the Web Share API (a computer's browser); the clipboard and analytics are recorded. */
@@ -332,6 +377,7 @@ test("without Web Share: «Скачать», «Копировать ссылку
   await expect(sheet.getByRole("button", { name: "Копировать ссылку" })).toBeVisible();
   // The picture is ready: its preview is shown.
   await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__xpFilesCalls)).toBe(1);
 
   const url = "https://tourricon.com/u/nurbek/a/regions_all?ref=nurbek";
   const text = "Я побывал во всех областях Кыргызстана!";
@@ -363,11 +409,15 @@ test("without Web Share: «Скачать», «Копировать ссылку
   const popup = page.waitForEvent("popup");
   await tg.click();
   await (await popup).close();
+  const popup2 = page.waitForEvent("popup");
+  await wa.click();
+  await (await popup2).close();
 
   expect(await events(page)).toEqual([
     ["xp_share", { type: "achievement", channel: "copy" }],
     ["xp_share", { type: "achievement", channel: "download" }],
     ["xp_share", { type: "achievement", channel: "telegram" }],
+    ["xp_share", { type: "achievement", channel: "whatsapp" }],
   ]);
 });
 
@@ -406,6 +456,31 @@ test("with Web Share: «Поделиться» sends the picture, the text and t
   expect(`${shared.text} ${shared.url ?? ""}`).toContain("Я теперь Легенда Тянь-Шаня");
   expect(`${shared.text} ${shared.url ?? ""}`).toContain("https://tourricon.com/battle?ref=nurbek");
   expect(await events(page)).toEqual([["xp_share", { type: "league", channel: "share" }]]);
+});
+
+test("a cancelled share sends nothing; a failed one points to the other ways", async ({ page }) => {
+  await withoutWebShare(page);
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__shareError = "AbortError";
+    (Navigator.prototype as any).canShare = () => true;
+    (Navigator.prototype as any).share = async () => {
+      throw new DOMException("no", w.__shareError);
+    };
+  });
+  await open(page, "/dev/xp-share");
+  await page.getByRole("button", { name: "Достижение" }).click();
+  const sheet = page.getByRole("dialog", { name: "Поделиться достижением" });
+  await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  const shareButton = sheet.getByRole("button", { name: "Поделиться", exact: true });
+  await shareButton.click();
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+  await page.evaluate(() => ((window as any).__shareError = "NotAllowedError"));
+  await shareButton.click();
+  await expect(sheet.getByRole("alert")).toHaveText(
+    "Не получилось поделиться — скачайте картинку или скопируйте ссылку",
+  );
+  expect(await events(page)).toEqual([]);
 });
 
 test("without a picture: no «Скачать», the link is still shared", async ({ page }) => {
@@ -453,5 +528,17 @@ test.describe("on iPhone 15", () => {
     expect(shared.files).toEqual(["image/png"]);
     expect(shared.text).toContain("Я за Иссык-Кульскую область");
     expect(await events(page)).toEqual([["xp_share", { type: "battle", channel: "share" }]]);
+  });
+
+  test("a window mounted already open draws its picture once, as the drawer only", async ({
+    page,
+  }) => {
+    await withoutWebShare(page);
+    await open(page, "/dev/xp-share?open=league");
+    const sheet = page.getByRole("dialog", { name: "Поделиться лигой" });
+    await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+    // The drawer's own close button, not the dialog's.
+    await expect(sheet.getByRole("button", { name: "Закрыть" })).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__xpFilesCalls)).toBe(1);
   });
 });

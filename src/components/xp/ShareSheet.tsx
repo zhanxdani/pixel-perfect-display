@@ -8,10 +8,9 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useT } from "@/i18n";
 import { trackXpShare, type XpShareChannel } from "@/lib/analytics";
-import { miniAppOpenLink } from "@/lib/tma";
+import { isMiniApp, miniAppOpenLink } from "@/lib/tma";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,9 +20,11 @@ import { cn } from "@/lib/utils";
  * WhatsApp. Every way sends the analytics event xp_share with `type` and
  * `channel`. On a phone it is a bottom drawer, from 768 px a dialog.
  *
- * `files` makes the pictures (src/lib/xpImage.ts); it is called when the
- * window opens, so that «Поделиться» runs straight from the tap — Safari
- * shares only within the tap's own moment.
+ * `files` makes the pictures (src/lib/xpImage.ts); it is called once each
+ * time the window opens (not when it changes while open), so that
+ * «Поделиться» runs straight from the tap — Safari shares only within the
+ * tap's own moment. All the files are shared; the first picture is shown
+ * and downloaded.
  */
 export function ShareSheet({
   open,
@@ -42,10 +43,12 @@ export function ShareSheet({
   files?: (() => Promise<File[]>) | undefined;
   analytics: { type: string };
 }) {
-  const mobile = useIsMobile();
+  const mobile = usePhone();
   const t = useT().xpShare;
   const body = <ShareBody text={text} url={url} files={files} analytics={analytics} open={open} />;
 
+  // Not known yet (the server, the first render): nothing, rather than the dialog for a moment.
+  if (mobile === null) return null;
   if (mobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
@@ -82,6 +85,19 @@ export function ShareSheet({
   );
 }
 
+/** Phone width (below 768 px) — null until the browser has said. */
+function usePhone(): boolean | null {
+  const [phone, setPhone] = useState<boolean | null>(null);
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 767px)");
+    const update = () => setPhone(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+  return phone;
+}
+
 type Prepared =
   | { status: "none" }
   | { status: "loading" }
@@ -105,22 +121,35 @@ function ShareBody({
   const [prepared, setPrepared] = useState<Prepared>({ status: files ? "loading" : "none" });
   const [webShare, setWebShare] = useState(false);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+  const [shareFailed, setShareFailed] = useState(false);
+  const [miniApp, setMiniApp] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
   const makeFiles = useRef(files);
   makeFiles.current = files;
   const hasFiles = !!files;
 
   // Only in the browser: on the server there is no navigator.
-  useEffect(() => setWebShare(typeof navigator.share === "function"), []);
+  useEffect(() => {
+    setWebShare(typeof navigator.share === "function");
+    // A blob download does nothing inside Telegram's WebView: no «Скачать» there.
+    setMiniApp(isMiniApp());
+  }, []);
 
-  // The pictures are made when the window opens, and again on the next opening.
+  // The pictures are made once per opening (StrictMode's second run reuses the
+  // same job) and made again on the next opening.
+  const job = useRef<Promise<File[]> | null>(null);
   useEffect(() => {
     const make = makeFiles.current;
+    if (!open) job.current = null;
     if (!open || !make) return;
     let alive = true;
     let preview: string | null = null;
-    setPrepared({ status: "loading" });
-    make()
+    if (!job.current) {
+      job.current = make();
+      setPrepared({ status: "loading" });
+      setShareFailed(false);
+    }
+    job.current
       .then((list) => {
         if (!alive) return;
         const image = list.find((f) => f.type.startsWith("image/"));
@@ -151,24 +180,27 @@ function ShareBody({
       navigator.canShare({ files: ready });
     // With a picture the link goes into the text: some apps take only the files and the text.
     const data: ShareData = withFiles ? { files: ready, text: `${text} ${url}` } : { text, url };
+    setShareFailed(false);
     try {
       await navigator.share(data);
       sent("share");
-    } catch {
-      // Closed without sharing, or not allowed: the other buttons are still there.
+    } catch (e) {
+      // Closed without sharing: nothing to say. Anything else: point to the other ways.
+      if (!(e instanceof DOMException && e.name === "AbortError")) setShareFailed(true);
     }
   };
 
+  // The picture shown in the preview, one file: browsers block a burst of downloads.
+  const picture = ready.find((f) => f.type.startsWith("image/")) ?? ready[0];
   const download = () => {
-    for (const file of ready) {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-    }
+    if (!picture) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(picture);
+    a.download = picture.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     sent("download");
   };
 
@@ -201,6 +233,8 @@ function ShareBody({
     if (miniAppOpenLink(href)) e.preventDefault();
   };
 
+  const canDownload = hasFiles && prepared.status !== "failed" && !miniApp;
+
   return (
     <div className="mt-4 flex flex-col gap-4">
       {hasFiles ? (
@@ -231,7 +265,7 @@ function ShareBody({
             {t.share}
           </ActionButton>
         ) : null}
-        {hasFiles && prepared.status !== "failed" ? (
+        {canDownload ? (
           <ActionButton
             onClick={download}
             disabled={ready.length === 0}
@@ -243,7 +277,7 @@ function ShareBody({
         <ActionButton
           onClick={() => void copyLink()}
           icon={copy === "done" ? <Check className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
-          className={hasFiles && prepared.status !== "failed" ? undefined : "col-span-2"}
+          className={canDownload ? undefined : "col-span-2"}
         >
           {copy === "done" ? t.copied : t.copy}
         </ActionButton>
@@ -276,6 +310,15 @@ function ShareBody({
           {t.copyFailed}
         </p>
       ) : null}
+      {shareFailed ? (
+        <p role="alert" className="text-[14px] text-destructive">
+          {t.shareFailed}
+        </p>
+      ) : null}
+      {/* For screen readers: the copied link is said aloud, not only shown on the button. */}
+      <p className="sr-only" aria-live="polite">
+        {copy === "done" ? t.copied : ""}
+      </p>
     </div>
   );
 }

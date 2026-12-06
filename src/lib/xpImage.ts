@@ -26,7 +26,8 @@ export const XP_IMAGE_SIZES: Record<XpImageFormat, { width: number; height: numb
 // The league codes of src/lib/leagues.ts (task 4 of the plan). Until it is in
 // main, the union is repeated here — replace with the import then.
 type LeagueCode = "bronze" | "silver" | "gold" | "platinum" | "diamond" | "legend";
-type Rarity = "common" | "rare" | "epic" | "legendary";
+export type XpRarity = "common" | "rare" | "epic" | "legendary";
+type Rarity = XpRarity;
 
 export type XpImageMap = { viewBox: string; regions: { code: string; d: string }[] };
 
@@ -62,7 +63,7 @@ export type BattleImageOptions = {
   seasonName: string;
   nick: string;
   inviteUrl: string;
-  map?: XpImageMap;
+  map?: XpImageMap | undefined;
 };
 
 export type SeasonResultImageOptions = {
@@ -70,7 +71,7 @@ export type SeasonResultImageOptions = {
   lang: SiteLang;
   seasonName: string;
   places: { regionName: string; points: number }[];
-  map?: XpImageMap;
+  map?: XpImageMap | undefined;
 };
 
 /* ---------------- Colours ---------------- */
@@ -155,12 +156,12 @@ const FRAMES: Record<
   XpImageFormat,
   { safe: XpBox; logo: number; qr: number; visual: number; scale: number; gap: number }
 > = {
-  // Stories: the top and bottom ~150 px are under Instagram's own buttons.
+  // Stories: the top and bottom 250 px are under the app's own header and reply bar.
   story: {
-    safe: { x: 90, y: 160, w: 900, h: 1600 },
+    safe: { x: 90, y: 250, w: 900, h: 1420 },
     logo: 60,
     qr: 230,
-    visual: 540,
+    visual: 460,
     scale: 1,
     gap: 44,
   },
@@ -213,8 +214,19 @@ type Scene = {
 };
 
 /** Words, and a word wider than the line broken by letters. */
+/** Letters as the eye sees them: «❄️» or a flag is one, never cut in two. */
+function graphemes(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl)
+    return Array.from(new Intl.Segmenter().segment(text), (g) => g.segment);
+  return Array.from(text);
+}
+
 function wrapHard(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
+  // Ordinary spaces only: the non-breaking ones inside «12 840» keep a number whole.
+  const words = text
+    .trim()
+    .split(/[ \t\r\n]+/)
+    .filter(Boolean);
   const lines: string[] = [];
   let line = "";
   const push = (w: string) => {
@@ -231,7 +243,7 @@ function wrapHard(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     }
     // The word alone is too wide: as many letters as fit, line after line.
     let part = "";
-    for (const ch of Array.from(w)) {
+    for (const ch of graphemes(w)) {
       if (ctx.measureText(part + ch).width > maxWidth && part) {
         lines.push(part);
         part = ch;
@@ -254,18 +266,21 @@ function fitText(
   min: number,
   maxLines: number,
 ): { size: number; lines: string[] } {
-  const top = Math.max(size, min);
-  for (let s = top; s >= min; s -= 2) {
+  // From the size down by 2, and min itself last: a fractional start never skips it.
+  const sizes: number[] = [];
+  for (let s = Math.max(size, min); s > min; s -= 2) sizes.push(s);
+  sizes.push(min);
+  let lines: string[] = [];
+  for (const s of sizes) {
     ctx.font = font(weight, s);
-    const lines = wrapHard(ctx, text, maxWidth);
+    lines = wrapHard(ctx, text, maxWidth);
     if (lines.length <= maxLines) return { size: s, lines };
   }
-  ctx.font = font(weight, min);
-  const lines = wrapHard(ctx, text, maxWidth).slice(0, maxLines);
-  let last = lines[maxLines - 1] ?? "";
-  while (last && ctx.measureText(`${last}…`).width > maxWidth)
-    last = Array.from(last).slice(0, -1).join("");
-  lines[maxLines - 1] = `${last.trimEnd()}…`;
+  // Too long even at min: the first maxLines lines, the last one ending with «…».
+  lines = lines.slice(0, maxLines);
+  const last = graphemes(lines[maxLines - 1] ?? "");
+  while (last.length && ctx.measureText(`${last.join("")}…`).width > maxWidth) last.pop();
+  lines[maxLines - 1] = `${last.join("").trimEnd()}…`;
   return { size: min, lines };
 }
 
@@ -562,7 +577,7 @@ function scene<K extends Kind>(kind: K, o: OptionsOf<K>): Scene {
           {
             kind: "text",
             role: "kicker",
-            text: `${t.newAchievement} · ${t.rarity[a.rarity] ?? ""}`,
+            text: [t.newAchievement, t.rarity[a.rarity]].filter(Boolean).join(" · "),
             weight: 700,
             size: 34,
             min: 16,
@@ -896,16 +911,18 @@ function drawItem(ctx: CanvasRenderingContext2D, it: XpLayoutItem) {
       return;
     }
     case "qr": {
-      const qr = encode(it.value, { ecc: "M", border: 2 });
+      // Whole pixels per cell, centred, with the standard quiet zone of 4 cells: no blur to misread.
+      const qr = encode(it.value, { ecc: "M", border: 4 });
       ctx.fillStyle = WHITE;
-      roundRect(ctx, b, b.w * 0.06);
+      roundRect(ctx, b, b.w * 0.04);
       ctx.fill();
-      const cell = b.w / qr.size;
+      const cell = Math.max(1, Math.floor(b.w / qr.size));
+      const x0 = Math.round(b.x + (b.w - cell * qr.size) / 2);
+      const y0 = Math.round(b.y + (b.h - cell * qr.size) / 2);
       ctx.fillStyle = "#000000";
       qr.data.forEach((row, y) =>
         row.forEach((dark, x) => {
-          // Cells overlap by a hair so no seams show between them.
-          if (dark) ctx.fillRect(b.x + x * cell, b.y + y * cell, cell + 0.5, cell + 0.5);
+          if (dark) ctx.fillRect(x0 + x * cell, y0 + y * cell, cell, cell);
         }),
       );
       return;
@@ -1000,13 +1017,17 @@ function drawItem(ctx: CanvasRenderingContext2D, it: XpLayoutItem) {
       ctx.translate(-it.origin[0], -it.origin[1]);
       ctx.lineJoin = "round";
       ctx.lineWidth = 2.5 / it.scale;
-      for (const r of it.map.regions) {
+      // Opaque fills, so an inset (Bishkek over Chui) never blends with what is under it;
+      // the lit region last, so no neighbour covers it.
+      const lit = it.map.regions.filter((r) => r.code === it.highlight);
+      const rest = it.map.regions.filter((r) => r.code !== it.highlight);
+      for (const r of [...rest, ...lit]) {
         const path = new Path2D(r.d);
-        const on = it.highlight === null || r.code === it.highlight;
-        ctx.fillStyle =
-          it.highlight === null ? "rgba(232,177,58,0.55)" : on ? GOLD : "rgba(255,255,255,0.16)";
+        const on = r.code === it.highlight;
+        ctx.fillStyle = it.highlight === null ? "#9C8F45" : on ? GOLD : "#2B7A7F";
         ctx.fill(path);
-        ctx.strokeStyle = on ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.5)";
+        ctx.strokeStyle =
+          on || it.highlight === null ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.55)";
         ctx.stroke(path);
       }
       ctx.restore();

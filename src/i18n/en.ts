@@ -3974,6 +3974,7 @@ export const en: Dict = {
   },
   xpShare: {
     share: "Share",
+    shareFailed: "Could not share — download the picture or copy the link",
     download: "Download",
     copy: "Copy link",
     copied: "Link copied",

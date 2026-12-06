@@ -40,7 +40,10 @@ type Case = {
 export function XpShareShowcase() {
   const lang = useLang();
   const [format, setFormat] = useState<XpImageFormat>("story");
-  const [open, setOpen] = useState<string | null>(null);
+  // ?open=<case> mounts that window already open, as a caller showing it at once would.
+  const [open, setOpen] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("open"),
+  );
 
   const cases: Case[] = [
     {
@@ -188,7 +191,16 @@ export function XpShareShowcase() {
           title={c.title}
           text={c.text}
           url={c.url}
-          files={c.files ? () => c.files!(format) : undefined}
+          files={
+            c.files
+              ? () => {
+                  // Counted for the e2e: a window draws its picture once per opening.
+                  const w = window as unknown as { __xpFilesCalls?: number };
+                  w.__xpFilesCalls = (w.__xpFilesCalls ?? 0) + 1;
+                  return c.files!(format);
+                }
+              : undefined
+          }
           analytics={{ type: c.key }}
         />
       ))}
