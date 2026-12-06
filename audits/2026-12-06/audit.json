@@ -1,0 +1,1728 @@
+{
+  "schema_version": 1,
+  "id": "2026-12-06",
+  "created_at": "2026-12-06T18:36:58.958Z",
+  "previous": "2026-12-01",
+  "scope": {
+    "base": "3cbe3e2e0c8bfa70a060fbc57911c94808b77ffd",
+    "head": "02aad4e2c6f74bcbb11e22deaa6a579dd8d9aca7",
+    "prs": [
+      {
+        "number": 262,
+        "title": "Опыт: ядро в базе — журнал, лиги, достижения (задача 1)",
+        "merged_at": "2026-12-06T10:13:43+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 260,
+        "title": "XP task 4: лиги и значки достижений — токены и компоненты",
+        "merged_at": "2026-12-06T10:23:52+01:00",
+        "layers": [
+          "app",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 263,
+        "title": "Опыт и батл, задача 3: картинки «поделиться» и окно «Поделиться»",
+        "merged_at": "2026-12-06T11:05:30+01:00",
+        "layers": [
+          "app",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 261,
+        "title": "Задача 2: карта Кыргызстана для «Батла областей»",
+        "merged_at": "2026-12-06T11:41:16+01:00",
+        "layers": [
+          "app",
+          "docs",
+          "i18n",
+          "other",
+          "tests"
+        ]
+      },
+      {
+        "number": 266,
+        "title": "Опыт для персонала: журнал, ручной опыт, настройки и сводка (задача 7)",
+        "merged_at": "2026-12-06T14:23:32+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 264,
+        "title": "Опыт за туры, отзывы и конкурсы; достижения и опыт задним числом (задача 5)",
+        "merged_at": "2026-12-06T15:11:23+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 268,
+        "title": "XP task 6: заявки на походы и их модерация",
+        "merged_at": "2026-12-06T16:09:34+01:00",
+        "layers": [
+          "app",
+          "auth",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 271,
+        "title": "Журнал опыта: имена вместо «без ника» (staff_xp_ledger)",
+        "merged_at": "2026-12-06T16:28:23+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "tests"
+        ]
+      },
+      {
+        "number": 265,
+        "title": "XP 10: награды лиг — скидка eSIM и скидки организаторов",
+        "merged_at": "2026-12-06T16:50:10+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 267,
+        "title": "Опыт и батл, задача 8: «Батл областей» — сезоны, очки, /battle, /admin/xp/seasons",
+        "merged_at": "2026-12-06T17:02:11+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "other",
+          "tests"
+        ]
+      },
+      {
+        "number": 272,
+        "title": "Сводка опыта: участники батла по областям без вышедших",
+        "merged_at": "2026-12-06T17:10:29+01:00",
+        "layers": [
+          "database",
+          "docs",
+          "tests"
+        ]
+      },
+      {
+        "number": 270,
+        "title": "Опыт путешественника: карточка на главной, профиль, рамка лиги, «Опыт и награды», поздравление (задача 9)",
+        "merged_at": "2026-12-06T18:12:23+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "i18n",
+          "tests"
+        ]
+      },
+      {
+        "number": 269,
+        "title": "XP задача 11: приглашения, уведомления об опыте, страница достижения",
+        "merged_at": "2026-12-06T18:30:45+01:00",
+        "layers": [
+          "app",
+          "database",
+          "database-types",
+          "docs",
+          "edge-functions",
+          "i18n",
+          "other",
+          "tests"
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "build": {
+      "status": "passed"
+    },
+    "lint": {
+      "status": "passed",
+      "note": "0 ошибок, 43 предупреждения"
+    },
+    "sql_tests": {
+      "status": "passed",
+      "note": "96 из 96 на базе из 142 миграций"
+    },
+    "e2e": {
+      "status": "passed",
+      "note": "локально Chromium: спеки xp-*, battle*, whatsapp-message, organizer-guard — 76 из 76; Nightly WebKit на main (run 47681639735) — 142 прошли, 1 нестабильный (organizer-guard). На c80822d «Checks» упал на whatsapp-message (локально проходит), WebKit — на xp-achievement-page (на main проходит)"
+    },
+    "dependencies": {
+      "status": "failed",
+      "note": "bun audit: 26 уязвимостей (1 критическая — cross-spawn через eslint, 16 высоких); PR плана зависимости не меняли"
+    }
+  },
+  "overview": "Проверены вместе 13 PR плана геймификации (опыт, лиги, достижения, «Батл областей», задачи 1–11) на main 02aad4e: четыре проверяющих Fable (три группы задач и стыки), каждая находка перепроверена SQL-сценарием, тестом или чтением кода. Каждый PR сам по себе согласован со своими тестами, но договорённости между задачами в нескольких местах не выполнены: уведомление о решении по заявке всегда говорит «отклонена», итог сезона называет место человека местом области, заявка не закрепляет достижение, выданное за тур, поздравления может вытеснить накопление событий. Пять таких находок исправлены в PR #273 (миграция 20261207200000 — применить в production до слияния); отдельное ревью Fable самого PR #273 серьёзного не нашло, его находка средней важности и три мелкие исправлены там же. Отдельно: #269 слит с красными «Checks» и Nightly WebKit (оба падения нестабильные: на main и локально проходят), а Deploy вышел без сверки миграций — секрета SUPABASE_SERVICE_ROLE_KEY нет, и применены ли в production 10 миграций плана, неизвестно. Сборка, lint, форматирование, 96 SQL-тестов, e2e плана в Chromium и Nightly WebKit на main зелёные.",
+  "summary": {
+    "open": 30,
+    "new": 21,
+    "carried": 9,
+    "resolved": 6,
+    "by_severity": {
+      "high": 2,
+      "medium": 10,
+      "low": 18
+    },
+    "by_category": {
+      "logic": 15,
+      "security": 3,
+      "api": 2,
+      "performance": 1,
+      "dependencies": 1,
+      "architecture": 6,
+      "testing": 2
+    },
+    "by_pattern": {
+      "cross_pr": 20,
+      "recurring": 4,
+      "single_pr": 6
+    }
+  },
+  "intersections": [
+    {
+      "prs": [
+        268,
+        269
+      ],
+      "subject": "контракт событий xp_events: claim_decided пишет задача 6, доставляет задача 11",
+      "result": "problem",
+      "findings": [
+        "HA-0055"
+      ]
+    },
+    {
+      "prs": [
+        267,
+        269
+      ],
+      "subject": "контракт событий: season_result и battle_* пишет батл, доставляет задача 11",
+      "result": "problem",
+      "findings": [
+        "HA-0056",
+        "HA-0064"
+      ]
+    },
+    {
+      "prs": [
+        264,
+        268
+      ],
+      "subject": "xp_auto_achievements: достижения сверки туров и одобренные заявки",
+      "result": "problem",
+      "findings": [
+        "HA-0057"
+      ]
+    },
+    {
+      "prs": [
+        262,
+        267,
+        268,
+        270
+      ],
+      "subject": "непросмотренные события: get_my_xp (50), поздравление отмечает только лиги и достижения",
+      "result": "problem",
+      "findings": [
+        "HA-0058"
+      ]
+    },
+    {
+      "prs": [
+        264,
+        267
+      ],
+      "subject": "снятие достижения: сверка гасит поздравление, пересчёт сезона — нет",
+      "result": "problem",
+      "findings": [
+        "HA-0059"
+      ]
+    },
+    {
+      "prs": [
+        262,
+        265
+      ],
+      "subject": "флаги выкатки и скидка лиги на eSIM",
+      "result": "problem",
+      "findings": [
+        "HA-0062"
+      ]
+    },
+    {
+      "prs": [
+        262,
+        266,
+        268
+      ],
+      "subject": "отмена: сторно ядра, админка, решение по заявке",
+      "result": "problem",
+      "findings": [
+        "HA-0063"
+      ]
+    },
+    {
+      "prs": [
+        260,
+        266,
+        270
+      ],
+      "subject": "настройки лиг в админке и компоненты лиг",
+      "result": "problem",
+      "findings": [
+        "HA-0069"
+      ]
+    },
+    {
+      "prs": [
+        269,
+        270
+      ],
+      "subject": "страница достижения и «Поделиться» достижением",
+      "result": "problem",
+      "findings": [
+        "HA-0067"
+      ]
+    },
+    {
+      "prs": [
+        263,
+        267,
+        269
+      ],
+      "subject": "картинка батла и ссылка-приглашение",
+      "result": "problem",
+      "findings": [
+        "HA-0068"
+      ]
+    },
+    {
+      "prs": [
+        264,
+        267,
+        269
+      ],
+      "subject": "признак тихого опыта задним числом в триггерах батла и приглашений",
+      "result": "problem",
+      "findings": [
+        "HA-0070"
+      ]
+    },
+    {
+      "prs": [
+        261,
+        262,
+        267
+      ],
+      "subject": "названия областей: база, карта, тексты страницы батла",
+      "result": "problem",
+      "findings": [
+        "HA-0071"
+      ]
+    },
+    {
+      "prs": [
+        267,
+        270
+      ],
+      "subject": "главная страница и get_battle",
+      "result": "problem",
+      "findings": [
+        "HA-0072"
+      ]
+    },
+    {
+      "prs": [
+        265,
+        267,
+        268,
+        269,
+        270
+      ],
+      "subject": "помощники «флаг включён» в SQL и flag() в e2e",
+      "result": "problem",
+      "findings": [
+        "HA-0073"
+      ]
+    },
+    {
+      "prs": [
+        262,
+        267
+      ],
+      "subject": "скрытый участник батла и открытый раздел «Достижения»",
+      "result": "problem",
+      "findings": [
+        "HA-0074"
+      ]
+    },
+    {
+      "prs": [
+        262,
+        271
+      ],
+      "subject": "staff_xp_ledger переопределена: проверки доступа и права",
+      "result": "clean",
+      "note": "assert_moderator и права на месте"
+    },
+    {
+      "prs": [
+        266,
+        272
+      ],
+      "subject": "admin_xp_summary переопределена",
+      "result": "clean",
+      "note": "assert_admin на месте, участники без вышедших"
+    },
+    {
+      "prs": [
+        262,
+        264,
+        265,
+        268,
+        269
+      ],
+      "subject": "пересозданные ограничения: kind уведомлений, app_errors.source, site_flags.key",
+      "result": "clean",
+      "note": "все прежние значения сохранены"
+    },
+    {
+      "prs": [
+        262,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272
+      ],
+      "subject": "порядок миграций: имена и порядок слияния, отметки cc_migration_marks",
+      "result": "clean",
+      "note": "порядок имён совпадает с порядком слияния; у каждой отметка"
+    },
+    {
+      "prs": [
+        262,
+        266,
+        268,
+        265,
+        267,
+        269
+      ],
+      "subject": "права: revoke после create table, функции закрыты для anon и authenticated",
+      "result": "clean"
+    },
+    {
+      "prs": [
+        262,
+        264,
+        266,
+        268,
+        271,
+        265,
+        267,
+        270,
+        269
+      ],
+      "subject": "types.ts против итоговой схемы",
+      "result": "clean",
+      "note": "gen-types.sh не меняет файл"
+    },
+    {
+      "prs": [
+        267,
+        270,
+        269
+      ],
+      "subject": "приватность get_battle, get_traveller_xp, get_achievement_page",
+      "result": "clean",
+      "note": "ни id, ни ника скрытого, ни города без согласия; страница достижения — общая 404"
+    },
+    {
+      "prs": [
+        269,
+        270
+      ],
+      "subject": "e2e-помощник markXpSeen и вход в спеках после поздравления",
+      "result": "problem",
+      "findings": [
+        "HA-0075"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "HA-0055",
+      "title": "Любое решение по заявке на поход приходит туристу как «Заявка отклонена» — и одобрение, и вопрос",
+      "category": "api",
+      "severity": "high",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        268,
+        269
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207140000_cc_xp_claims.sql",
+          "line": 686,
+          "note": "событие пишет decision"
+        },
+        {
+          "path": "supabase/migrations/20261207190000_cc_xp_invites_notify.sql",
+          "line": 275,
+          "note": "белый список пропускает status, а не decision"
+        },
+        {
+          "path": "src/lib/xpSocial.ts",
+          "line": 84,
+          "note": "нет status — ветка «отклонена»"
+        },
+        {
+          "path": "supabase/functions/_shared/xp-texts.ts",
+          "line": 140
+        }
+      ],
+      "problem": "Задача 6 пишет claim_decided с ключом decision (approve, reject, request_info), как в docs/xp-claims.md. Задача 11 по docs/xp.md ждёт status и пропускает в колокольчик, Telegram и push только ключи договорённости. Ключа status нет, и все три текста выбирают «Заявка отклонена».",
+      "evidence": "На проверочной базе _xp_event_data для claim_decided с decision approve отдаёт {\"xp\":150,\"event\":\"claim_decided\",…} без status и decision. Тест supabase/tests/cc_xp_audit_fixes_test.sql (раздел 1) на main падает. Тесты задач проверяли каждый свою сторону: cc_xp_invites_notify_test кладёт событие руками с status.",
+      "impact": "Каждый турист, чью заявку одобрили или по которой задали вопрос, получает сообщение об отказе; при одобрении рядом приходят «Новое достижение» и «Новая лига».",
+      "recommendation": "Слить PR #273: _xp_event_data переводит decision в status. Чтобы не повторялось: SQL-тест доставки, который ставит событие через функцию задачи, а не вставкой руками.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0057",
+      "title": "Достижение, подтверждённое одобренной заявкой, снимается вместе с бонусом, когда тур уходит из «Завершена»",
+      "category": "logic",
+      "severity": "high",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        264,
+        268
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207130000_cc_xp_auto.sql",
+          "line": 66,
+          "note": "договор: другой источник удаляет строку здесь"
+        },
+        {
+          "path": "supabase/migrations/20261207140000_cc_xp_claims.sql",
+          "line": 182,
+          "note": "уже полученные пропускаются, строка сверки остаётся"
+        }
+      ],
+      "problem": "Сверка туров (задача 5) записывает выданные ею достижения в xp_auto_achievements и забирает их, когда тур перестал быть завершённым. Договор таблицы — источник, сам подтвердивший достижение, удаляет строку. Задача 6 этого не делает: одобренная заявка пропускает уже полученные alt_*, winter, tent и места.",
+      "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 4): alt_3000 от сверки, одобрена заявка на 3500 м, сверка без тура снимает alt_3000 на main. Fable воспроизвёл: итог 750 → 150, сняты alt_3000 и alt_4000.",
+      "impact": "Путешественник теряет честно подтверждённые достижения, их бонусы и, возможно, лигу со скидками — при смене статуса заявки или удалении аккаунта организатора.",
+      "recommendation": "Слить PR #273: триггер xp_claims_takes_over удаляет строки сверки при одобрении.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0003",
+      "title": "Красные проверки слияние в main не запрещают: у ветки нет защиты, хотя e2e теперь идут на каждый PR",
+      "category": "testing",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        160,
+        165,
+        166,
+        167,
+        174,
+        176
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 26,
+          "note": "на push в main: установка, сборка, деплой — и всё"
+        },
+        {
+          "path": ".github/workflows/android.yml",
+          "line": 13,
+          "note": "единственная проверка на pull_request, только для android/**"
+        },
+        {
+          "path": "e2e/playwright.config.ts",
+          "line": 21,
+          "note": "только Chromium; WebKit из правила AGENTS.md запустить нечем"
+        }
+      ],
+      "problem": "С PR #177 «Checks» запускает на каждом PR линтер, типы, сборку и SQL-тесты. Остались две части: тесты в браузере (e2e) запускаются только вручную, и правила защиты ветки main нет — PR с красными проверками можно слить.",
+      "evidence": "Прочитаны все три workflow. Следы в истории: #166 чинил ошибку, которая прошла все тесты и сломалась на рабочем сайте; #174 слит с ошибкой линтера (main не проходит bun run lint и сейчас); точный список функций для гостей в cc_dual_mode_test.sql не мог проходить с #160 по #166, и в #167 тест ослабили. В папке e2e слова webkit нет.",
+      "impact": "Упавший тест или ошибка линтера не останавливают деплой. С #174 слияние ещё и сразу разворачивает функции Supabase. Следующая ошибка вроде #166 дойдёт до сайта тем же путём.",
+      "recommendation": "Включить в GitHub → Settings → Branches правило для main с обязательными «Lint, types, build» и «SQL tests». e2e — отдельным заданием (весь набор идёт около 50 минут) или хотя бы затронутые спеки на PR.",
+      "status": "open",
+      "first_seen": "2026-11-26",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0043",
+      "title": "Сверка миграций перед деплоем не работает: секрета нет, сайт с #224 и #225 вышел, не спросив базу",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        210,
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "scripts/migrations-applied.mjs",
+          "line": 46,
+          "note": "нет ключа — предупреждение и exit 0, деплой идёт дальше"
+        },
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 33,
+          "note": "шаг «Migrations applied in production»"
+        },
+        {
+          "path": "AGENTS.md",
+          "line": 5,
+          "note": "«Deploy does not put the site out until production has that mark»"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 62,
+          "note": "задача «добавить секрет SUPABASE_SERVICE_ROLE_KEY» не отмечена"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 87,
+          "note": "применение 20261130140000_cc_admin_health не отмечено"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 116,
+          "note": "применение 20261130120000_cc_ops_alerts не отмечено"
+        }
+      ],
+      "problem": "#210 обещает «сначала база, потом сайт»: Deploy не выкладывает сайт, пока в боевой базе нет отметки миграции, и AGENTS.md пишет это как правило. Но без секрета SUPABASE_SERVICE_ROLE_KEY шаг сверки только предупреждает и выходит с кодом 0. Секрета нет, и после #210 слиты #224 и #225 с миграциями, у которых есть отметки (20261130120000_cc_ops_alerts, 20261130140000_cc_admin_health), — их сайт выложен без сверки, а в roadmap.md их применение не отмечено. Порядок из docs/deploy.md «применить миграцию → слить PR» тоже не соблюдён.",
+      "evidence": "GitHub API (только чтение): аннотации запусков Deploy 46510769664 (#223), 46520052035 (#224), 46528307146 (#225), 46529305840 (#221) и 46549890635 (#227) — у всех warning «Миграции не сверены»; в логе последнего запуска `SUPABASE_SERVICE_ROLE_KEY: ` пуст и «Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, не проверено, деплой идёт дальше». scripts/migrations-applied.mjs:46 `if (!key) { … process.exit(0); }`. roadmap.md:61-62 — «Apply …20261129223000_cc_migration_marks.sql» и «Then add the repository secret» не отмечены.",
+      "impact": "Защита R5 выключена, а документы и AGENTS.md говорят, что она работает. Сегодня вред мал: код #224 и #225 сам терпит отсутствие миграции (переключатель «сбои сайта» прячется, пульт пишет «ещё не подключён к базе»). Но следующий PR, код которого без своей миграции падает, выйдет на сайт так же — сверка его не остановит.",
+      "recommendation": "Применить 20261129223000_cc_migration_marks.sql (и 20261130120000, 20261130140000 по roadmap), задать секрет, перезапустить Deploy и увидеть «Все N миграций с отметкой применены». Затем убрать «тихий» режим: без секрета migrations-applied.mjs должен падать (или хотя бы падать, когда в main есть миграции с отметкой), иначе выключенная защита снова будет выглядеть зелёной.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0056",
+      "title": "«Итоги сезона» называют место человека в области местом области («Нарынская — 37-е место»; без очков — «0-е»)",
+      "category": "api",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        267,
+        269
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207160000_cc_battle.sql",
+          "line": 495,
+          "note": "place — место человека, region_place — области"
+        },
+        {
+          "path": "supabase/migrations/20261207190000_cc_xp_invites_notify.sql",
+          "line": 275,
+          "note": "region_place не пропускается"
+        },
+        {
+          "path": "supabase/functions/_shared/xp-texts.ts",
+          "line": 148
+        }
+      ],
+      "problem": "Батл пишет в season_result и region_place, и place (место человека, у участника без очков — null). Доставка пропускает только place, а тексты читают его как место области.",
+      "evidence": "Прочитано до конца; тест cc_xp_audit_fixes_test.sql (раздел 1, season_result) на main падает.",
+      "impact": "Главное уведомление сезона приходит каждому участнику с неверным местом.",
+      "recommendation": "Слить PR #273: в уведомление идёт place = region_place.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0058",
+      "title": "После 50 непросмотренных решений по заявкам и итогов сезона поздравления с лигой и достижением больше не показываются",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        262,
+        267,
+        268,
+        270
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261206100000_cc_xp_core.sql",
+          "line": 872,
+          "note": "order by e.id limit 50"
+        },
+        {
+          "path": "src/components/xp/LeagueUpDialog.tsx",
+          "line": 30,
+          "note": "отмечает только три вида"
+        }
+      ],
+      "problem": "get_my_xp отдаёт 50 самых старых непросмотренных событий; просмотренными их отмечает только поздравление и только league_up, league_down, achievement_unlocked. claim_decided и season_result копятся и вытесняют новые поздравления.",
+      "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 2): 60 claim_decided, затем Серебро — на main league_up нет в unseen_events.",
+      "impact": "Активный путешественник со временем перестаёт получать поздравления, ради которых делалась задача 9.",
+      "recommendation": "Слить PR #273: поздравления первыми среди 50. Отдельно решить, кто отмечает просмотренными остальные виды.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0059",
+      "title": "Пересчёт сезона забирает «Защитника области», а поздравление с ним остаётся и может уйти в Telegram",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        264,
+        267
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207160000_cc_battle.sql",
+          "line": 421,
+          "note": "delete без гашения события"
+        },
+        {
+          "path": "supabase/migrations/20261207130000_cc_xp_auto.sql",
+          "line": 475,
+          "note": "сверка гасит"
+        }
+      ],
+      "problem": "_battle_award_season удаляет зря выданное достижение, но не трогает его событие achievement_unlocked; сверка задачи 5 в той же ситуации событие гасит.",
+      "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 3) на main падает; Fable воспроизвёл через admin_battle_recalc_season.",
+      "impact": "Человек видит поздравление и «Поделиться» с достижением, которого у него нет.",
+      "recommendation": "Слить PR #273: триггер xp_user_achievements_removed гасит событие при любом снятии.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0062",
+      "title": "Скидка лиги на eSIM работает при выключенных флагах: деньги и «−5% · Золото» до запуска",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        262,
+        264,
+        265
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207150000_cc_xp_rewards.sql",
+          "line": 53,
+          "note": "league_discount_enabled default true"
+        },
+        {
+          "path": "supabase/migrations/20261207150000_cc_xp_rewards.sql",
+          "line": 76,
+          "note": "флаги не проверяются"
+        }
+      ],
+      "problem": "_esim_league_percent смотрит только переключатель eSIM (по умолчанию включён), а не флаг battle. Лиги раздаются тихим опытом задним числом сразу после миграции.",
+      "evidence": "Прочитано до конца; Fable при battle, xp_claims, league_discounts = off получил заказ eSIM 9.50 вместо 10.00 для Золота.",
+      "impact": "Если миграции применены в production, скидки eSIM уже идут, и путешественник видит лигу, которую ему ещё не показали.",
+      "recommendation": "Владелец решает: скидка под флагом battle (новая миграция) или выключить переключатель в /admin/esim до запуска.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0063",
+      "title": "Решение по заявке нельзя отменить: сторно оставляет заявку «одобренной», значки и их бонусы на месте",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        262,
+        266,
+        268
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207140000_cc_xp_claims.sql",
+          "line": 621
+        },
+        {
+          "path": "supabase/migrations/20261206100000_cc_xp_core.sql",
+          "line": 1062
+        }
+      ],
+      "problem": "ТЗ 11.4: модератор отменяет своё решение в течение 24 ч, админ — любое. Функции отмены решения нет; staff_xp_reverse снимает строку опыта, но заявка остаётся approved, а достижения по ней (lenin_peak, alt_*) снять нечем. Ошибочный отказ тоже не вернуть: новая заявка с теми же фото — xp_photo_duplicate.",
+      "evidence": "Прочитано: update xp_claims есть только в четырёх местах миграции заявок, отмены решения нет; Fable воспроизвёл сценарий «Пик Ленина».",
+      "impact": "Накрутку через поддельную заявку не убрать целиком; значок остаётся на открытом профиле.",
+      "recommendation": "Владелец решает, что значит отмена решения (что с достижениями и бонусами); затем отдельная задача.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0064",
+      "title": "Уведомления «область поднялась на 2-е место» и «до конца сезона 3 дня» никто не создаёт",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        267,
+        269
+      ],
+      "files": [
+        {
+          "path": "supabase/functions/_shared/xp-texts.ts",
+          "line": 143,
+          "note": "тексты есть"
+        },
+        {
+          "path": "supabase/migrations/20261207160000_cc_battle.sql",
+          "line": 493,
+          "note": "пишется только season_result"
+        }
+      ],
+      "problem": "Задача 11 сделала тексты, белый список и предел «раз в сутки» для battle_region_place и battle_season_ending, а задача 8 эти события не пишет; план не назначил их ни одной задаче.",
+      "evidence": "grep по всем .sql, .ts, .tsx: события встречаются только в текстах, тесте и docs/xp.md.",
+      "impact": "Призывы ТЗ 12.3, ради которых батл возвращает людей, не приходят никогда.",
+      "recommendation": "Владелец решает, делать ли их сейчас; это новая работа (задание pg_cron).",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0066",
+      "title": "Поздравление показывается один раз за жизнь вкладки: в долго открытой вкладке новые лиги не поздравляются",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        270
+      ],
+      "files": [
+        {
+          "path": "src/components/xp/XpCongrats.tsx",
+          "line": 62
+        }
+      ],
+      "problem": "Набор событий визита пишется в sessionStorage при первом get_my_xp и не обновляется, пока вкладку не закроют или не выйдут из аккаунта.",
+      "evidence": "Прочитано до конца; в браузере не воспроизводилось.",
+      "impact": "Кто держит вкладку открытой днями (телефон), не видит поздравлений «при следующем входе».",
+      "recommendation": "Владелец решает, когда кончается визит (например, через N часов без активности); затем срок в XpCongrats.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0067",
+      "title": "Страница достижения /u/<ник>/a/<код> ниоткуда не открывается: «Поделиться» ведёт на профиль",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        269,
+        270
+      ],
+      "files": [
+        {
+          "path": "src/components/xp/XpShare.tsx",
+          "line": 41
+        },
+        {
+          "path": "src/lib/xp.ts",
+          "line": 195
+        }
+      ],
+      "problem": "Ссылка на страницу достижения есть только на ней самой; «Поделиться» на /account/xp и в поздравлении даёт /u/<ник>?ref=1. Превью 1200×630 никто не увидит, если не наберёт адрес.",
+      "evidence": "grep по src: /a/ встречается только в AchievementPageView и socialSeo.",
+      "impact": "Задача 11 сделала страницу и превью, которыми не пользуются.",
+      "recommendation": "Владелец решает: вести «Поделиться» на страницу достижения, когда раздел открыт всем (иначе она 404), с ?ref=1.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0048",
+      "title": "Node в workflow разный: «SQL tests» на Node 20 (ниже требования генератора типов), Deploy на незакреплённом Node раннера",
+      "category": "dependencies",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        202,
+        210,
+        223
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/checks.yml",
+          "line": 66,
+          "note": "node-version: 20 в «SQL tests», где идёт scripts/gen-types.sh --check"
+        },
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 31,
+          "note": "Node раннера, без setup-node; wrangler 4.160 требует >=22.12.0"
+        },
+        {
+          "path": "scripts/gen-types.sh",
+          "line": 12,
+          "note": "«Needs … node >= 20»"
+        },
+        {
+          "path": "docs/deploy.md",
+          "line": 16,
+          "note": "«Нужны bun и Node.js 20+» — ручной `npx wrangler deploy` на 20 не запустится"
+        }
+      ],
+      "problem": "#223 убрал setup-node 20 из Deploy, потому что wrangler требует Node 22.12+. Тот же пин Node 20 (#202) остался в «SQL tests», где запускается @supabase/postgres-meta 1.1.0 с engines node >=22.12.0; e2e и ночной WebKit — на 22; сборка в «Checks» и весь Deploy — на Node раннера, который не закреплён. Node 20 закончил поддержку в апреле 2026, GitHub уже пишет «Node.js 20 is deprecated». Документы и скрипты обещают «Node 20+».",
+      "evidence": "node_modules/wrangler/package.json engines {node: '>=22.12.0'}; scripts/gen-types/node_modules/@supabase/postgres-meta/package.json engines {node: '>=22.12.0'}; checks.yml:64-66 `uses: actions/setup-node@v4 … node-version: 20`; deploy.yml:31-32 — комментарий #223 про Node раннера. Сегодня всё зелёное: генератор на 20 пока работает, Deploy успешен.",
+      "impact": "Сейчас ничего не сломано. Dependabot (#209) обновляет и wrangler (группа minor-and-patch корня), и генератор типов: версия, которая всерьёз опирается на новый Node, уронит «SQL tests» по причине, не связанной с PR, или Deploy после слияния — «Checks» wrangler не запускает и такую поломку не увидит.",
+      "recommendation": "Одна версия Node (22, как в e2e) явно во всех заданиях, включая «Lint, types, build» и Deploy; убрать node-version: 20 из «SQL tests»; в docs/deploy.md и gen-types.sh написать 22.12+. Чтобы не повторилось: версию хранить в одном месте (.nvmrc / node-version-file у setup-node) и читать её во всех workflow.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0049",
+      "title": "«Run workflow» у Deploy выкладывает на tourricon.com любую выбранную ветку, а документ обещает «текущий main»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "likely",
+      "pattern": "single_pr",
+      "prs": [
+        211
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/deploy.yml",
+          "line": 12,
+          "note": "workflow_dispatch без проверки ветки; concurrency group deploy-${{ github.ref }} — у другой ветки своя очередь"
+        },
+        {
+          "path": "docs/deploy.md",
+          "line": 50,
+          "note": "«Run workflow (выкладывает текущий main)»"
+        }
+      ],
+      "problem": "#210 и #211 сделали «Actions → Deploy → Run workflow» штатным способом повторить деплой, а #211 записал, что так выкладывается текущий main. Но workflow_dispatch выкладывает ту ветку, что выбрана в меню, и в deploy.yml нет условия на github.ref. «Nightly WebKit» (#222) как раз учит запускать workflow на своей ветке. Очередь concurrency разделена по ref, так что деплой ветки может идти одновременно с деплоем main.",
+      "evidence": "Прочитано: deploy.yml:9-16 (`on: push: branches: [main]` и `workflow_dispatch:` без inputs; `group: deploy-${{ github.ref }}`); ни в одном шаге нет `if: github.ref == 'refs/heads/main'`. Не запускалось.",
+      "impact": "Ошибка в меню выкладывает на сайт неслитый и непроверенный код (smoke его примет — версия совпадёт с коммитом ветки) до следующего push в main.",
+      "recommendation": "В задание deploy добавить `if: github.ref == 'refs/heads/main'` (и группу concurrency без ref), либо явно отказывать с понятным текстом при запуске не с main.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0050",
+      "title": "Заблокированный аккаунт видит последнее сообщение команды и получает его в Telegram, хотя переписку ему не открывают",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        196,
+        199
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261128160000_cc_team_chat.sql",
+          "line": 190,
+          "note": "my_team_unread() — language sql, только «where auth.uid() is not null», без assert_active_user"
+        },
+        {
+          "path": "supabase/migrations/20261128160000_cc_team_chat.sql",
+          "line": 109,
+          "note": "_team_message_notify: смотрит только на Telegram-аккаунт, не на is_active_user получателя"
+        },
+        {
+          "path": "docs/chat-safety.md",
+          "line": 9,
+          "note": "#196: «Заблокированный командой аккаунт не пишет и не читает ни переписку, ни списки с непрочитанным»"
+        },
+        {
+          "path": "src/components/social/MessagesPage.tsx",
+          "line": 184,
+          "note": "золотая строка «Команда Tourricon» показывает last.body из my_team_unread"
+        },
+        {
+          "path": "src/lib/teamChat.ts",
+          "line": 143,
+          "note": "teamChatErrorMessage не знает account_blocked — при открытии переписки общая ошибка"
+        }
+      ],
+      "problem": "#196 закрыл HA-0032: my_friend_chats, my_friend_unread, my_chat_unread получили assert_active_user, а в docs/chat-safety.md записано, что заблокированный аккаунт не читает ни переписку, ни списки с непрочитанным. #199 (ветка уже содержала #196) добавил переписку с командой: my_team_chat, send_team_message и team_chat_read проверяют активный аккаунт, а новая функция для строки в «Сообщениях» и счётчиков my_team_unread — нет. Кроме того, _team_message_notify ставит весточку в Telegram любому аккаунту с ботом, тогда как _friend_chat_notify и _booking_chat_notify пропускают неактивных (is_active_user(_to)). Та же ошибка, что HA-0032, повторена в новой функции через несколько часов после исправления.",
+      "evidence": "psql, внутри begin … rollback: администратор вызывает staff_send_team_message(…02, 'Здравствуйте, по вашему аккаунту: …'); профиль …02 переводится в status = 'blocked'; от имени …02: my_team_unread() → {\"last\": {\"body\": \"Здравствуйте, по вашему аккаунту: …\", \"mine\": false}, \"unread\": 1, …}; my_team_chat() → account_blocked; my_friend_chats() → account_blocked. Второй прогон с telegram_accounts у …02 (bot_can_message = true): после staff_send_team_message в telegram_chat_notifications строка team_message, status pending, data.text — весь текст. В cc_team_chat_test.sql проверки для заблокированного аккаунта нет.",
+      "impact": "Заблокированный человек с живым токеном видит до 120 знаков последнего сообщения команды (и число непрочитанных) в золотой строке, получает полный текст до 300 знаков в Telegram с кнопкой «Ответить», а по кнопке — непонятную ошибку вместо переписки. Вред небольшой (это его собственная переписка), но обещание #196 в документе нарушено, и правило уже второй раз теряется в новых функциях.",
+      "recommendation": "Новая миграция: my_team_unread() через public.assert_active_user() (сайт при ошибке и так показывает пусто); в _team_message_notify — выход, если not public.is_active_user(_m.user_id), как у друзей и заявок, — либо явно решить, что команда пишет заблокированному в Telegram, и тогда сказать это в docs/team-chat.md и не вести кнопку на закрытую страницу. В teamChatErrorMessage — понятный текст для account_blocked. Чтобы не повторялось: SQL-тест, который перебирает все функции public.my_*, доступные authenticated, и проверяет, что заблокированному они отвечают account_blocked (или числятся в явном списке исключений); строка в AGENTS.md: каждая новая функция «для меня» начинается с assert_active_user().",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0051",
+      "title": "Отзыв на удалённый и даже стёртый магазин база принимает: запрет есть только в кнопке",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        203
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 385,
+          "note": "can_review = … and s.deleted_at is null — только флаг для страницы"
+        },
+        {
+          "path": "supabase/migrations/20261120140000_cc_shop_reviews.sql",
+          "line": 330,
+          "note": "submit_shop_review читает магазин, но deleted_at и purged_at не проверяет"
+        },
+        {
+          "path": "docs/shop.md",
+          "line": 161,
+          "note": "обещание: «отзыв на такой магазин оставить нельзя»"
+        }
+      ],
+      "problem": "#203 пишет, что на удалённый магазин отзыв не оставить, но запрет сделан только в JSON заявки (can_review), а функция submit_shop_review, которую вызывает страница, не изменена. Стирание магазина удаляет отзывы, но после него турист с выданной заявкой (60 дней) может оставить отзыв снова — он ляжет на строку, от которой «осталось одно название», и поменяет её рейтинг.",
+      "evidence": "psql в begin … rollback: заявка done двухдневной давности → staff_delete_shop → shop_request_json(...)->'can_review' = false, но submit_shop_review от туриста возвращает id. Затем _trash_purge магазина (остаётся строка с purged_at, user_id пуст) → submit_shop_review снова принят: в shop_reviews 1 отзыв status published, rating_avg 1.0, rating_count 1.",
+      "impact": "Небольшое: магазин скрыт, отзыв никто из посетителей не видит. Но обещание документа не выполнено, у стёртого магазина снова появляются отзывы, а пока магазин в корзине, его владельцу может уйти «Новый отзыв о магазине» (уведомление идёт по user_id, который ещё не очищен; не проверял на живом боте).",
+      "recommendation": "В submit_shop_review (и update_shop_review) отказывать, если у магазина deleted_at не пуст, с тем же кодом, что у прочих отказов отзыва; случай в cc_shop_delete_test.sql. Правило: запрет, который показывает страница через can_*, повторяется в функции, которая пишет.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0052",
+      "title": "Сводки администратору о заявках без ответа 48 ч нет: #217 оставил её R3, а R3 журнал не читает",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        217,
+        224
+      ],
+      "files": [
+        {
+          "path": "docs/booking-emails.md",
+          "line": 51,
+          "note": "«Сводки в Telegram для администратора нет: её добавит R3 … прочитав booking_nudge_log (rule = 'unanswered48')»"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 281,
+          "note": "unanswered48 только пишется в журнал и считается"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 249,
+          "note": "ops_check(): правил о заявках нет"
+        }
+      ],
+      "problem": "#217 пишет правило unanswered48 в booking_nudge_log и в документации откладывает уведомление администратора до R3. #224 (R3) вышел без этого правила; документация по-прежнему говорит «добавит R3», хотя R3 уже в main.",
+      "evidence": "grep по репозиторию: booking_nudge_log и unanswered48 встречаются только в миграции #217, её тестах, e2e и docs; в 20261130120000_cc_ops_alerts.sql, chat.ts и admin_health их нет. Счётчик «Без ответа > 48 ч» на «Обзоре» считает по bookings.created_at, а не по журналу.",
+      "impact": "Админ узнаёт о туристах, ждущих ответа двое суток, только если сам откроет «Обзор»; владелец по документации считает, что R3 это закрыл. Записи unanswered48 никто не читает.",
+      "recommendation": "Либо добавить в ops_check правило (например, «заявки без ответа 48 ч: N» раз в сутки по booking_nudge_log), либо исправить docs/booking-emails.md и убрать неиспользуемую запись unanswered48.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0053",
+      "title": "Пульт ждёт «сработавшее errors_new», но ops_check никогда не отмечает его active — ветка мёртвая, в таблице оповещений оно «не срабатывает»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 370,
+          "note": "errors_new пишет в ops_alert_state только last_sent_at и last_value; active остаётся false"
+        },
+        {
+          "path": "src/lib/health.ts",
+          "line": 234,
+          "note": "active.has(\"errors_new\") никогда не true"
+        },
+        {
+          "path": "docs/health.md",
+          "line": 41,
+          "note": "«(или сработал errors_new) — жёлтая»"
+        }
+      ],
+      "problem": "#225 читает строки ops_alert_state и считает правило сработавшим по active = true. #224 ведёт errors_new в обход _ops_rule: строка вставляется без active. Два правила о «новой ошибке» расходятся: пульт желтеет только по своему is_new (не было в окне 8 дней — 24 часа), а не по оповещению.",
+      "evidence": "В tourricon_audit: вставлена ошибка с новым fingerprint, ops_check() вернул item errors_new со status 'alert'; ops_alert_state: rule = errors_new, active = f, announced = f; admin_health()->'alerts' отдал ту же строку с active: false.",
+      "impact": "Сразу после сообщения «🆕 Новые ошибки» в Telegram пульт в блоке «Оповещения» показывает правило несработавшим; жёлтая карточка держится только своим расчётом. Документация обещает иное. Вреда сейчас мало.",
+      "recommendation": "Выставлять active/since для errors_new (и снимать, когда новых нет) или убрать errors_new из activeRules и поправить docs/health.md. Тест в cc_admin_health_test.sql или e2e: после ops_check с новой ошибкой карточка «Ошибки» жёлтая по правилу.",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0054",
+      "title": "В docs/deploy.md «Расписание» нет заданий booking-nudges, ops-check и app-errors-purge",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        217,
+        224,
+        220
+      ],
+      "files": [
+        {
+          "path": "docs/deploy.md",
+          "line": 76,
+          "note": "таблица заданий pg_cron: семь строк, последних трёх заданий нет"
+        },
+        {
+          "path": "docs/health.md",
+          "line": 53,
+          "note": "«Расписание всех воркеров — docs/deploy.md, «Расписание»»"
+        }
+      ],
+      "problem": "#212 завёл в deploy.md таблицу всех заданий pg_cron как место, где владелец проверяет расписание. Следующие PR добавили задания (booking-nudges в #217, ops-check в #224, app-errors-purge в #220) и описали их только в своих документах.",
+      "evidence": "grep cron.schedule в миграциях: 20261129220000_cc_booking_nudges.sql, 20261130120000_cc_ops_alerts.sql, 20261129210000_cc_app_errors.sql; в docs/deploy.md строки 76–84 этих имён нет.",
+      "impact": "Сверяя задания на рабочей базе по deploy.md, владелец не узнает, что пропало, например, ops-check — тогда оповещения молча не приходят, а пульт показывает только те задания, что есть.",
+      "recommendation": "Дописать три строки. Чтобы не повторялось: строка в AGENTS.md «новое cron.schedule — строка в docs/deploy.md «Расписание»» или проверка в «Checks», сравнивающая имена из cron.schedule в миграциях с таблицей; на пульте — список ожидаемых заданий и отметка «нет задания».",
+      "status": "open",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0060",
+      "title": "Путешественник читает ledger_id своих достижений — номер строки журнала, который ему не отдаётся",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        262
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261206100000_cc_xp_core.sql",
+          "line": 449
+        }
+      ],
+      "problem": "grant select на всю таблицу xp_user_achievements: вошедший через PostgREST получает ledger_id. Global Constraints: журнал не отдаётся ни полем в ответе.",
+      "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 5) на main падает: select ledger_id под ролью authenticated проходит.",
+      "impact": "Содержимого журнала нет, но сквозной номер показывает общий объём начислений.",
+      "recommendation": "Слить PR #273: права только на user_id, code, unlocked_at.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0061",
+      "title": "На странице батла «Стань первым за Нарынская область», «Я за Нарынская область…» — именительный падеж после «за»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        261,
+        267
+      ],
+      "files": [
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 8005
+        },
+        {
+          "path": "src/components/battle/BattlePage.tsx",
+          "line": 169
+        }
+      ],
+      "problem": "docs/battle-map.md оставлял винительный падеж задаче 8; задача 8 подставила именительный и закрепила его в e2e.",
+      "evidence": "Прочитано; e2e battle.spec.ts с правильным падежом на main падает.",
+      "impact": "Ошибка в главных призывах батла и в тексте для соцсетей.",
+      "recommendation": "Слить PR #273 (regionNameFor).",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0065",
+      "title": "Отмена персонала «не начислять снова» теряется после удаления аккаунта сотрудника — сверка начисляет заново",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        264
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207130000_cc_xp_auto.sql",
+          "line": 487
+        }
+      ],
+      "problem": "Сверка отличает отмену персонала по actor_id is not null; actor_id обнуляется при удалении аккаунта (on delete set null), и отмена выглядит системной.",
+      "evidence": "Прочитано; Fable воспроизвёл: после удаления админа сверка вернула tour_completed:100. staff_xp_reverse всегда пишет reason_code — по нему можно отличать.",
+      "impact": "Снятая накрутка возвращается сама при следующей сверке.",
+      "recommendation": "Новой миграцией: признак отмены персонала по reason_code (или отдельной колонке), не по actor_id.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0068",
+      "title": "QR на картинке батла ведёт на /battle без приглашения: друзья по ней не засчитываются",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        263,
+        267,
+        269
+      ],
+      "files": [
+        {
+          "path": "src/components/battle/BattlePage.tsx",
+          "line": 181
+        }
+      ],
+      "problem": "ТЗ 12.1: на каждой картинке QR со ссылкой-приглашением (ref). docs/battle.md отложил это задаче 11; задача 11 слита, а картинка батла по-прежнему получает inviteUrl: pageUrl.",
+      "evidence": "Прочитано; xpInviteUrl(nick) есть в src/lib/xp.ts.",
+      "impact": "Приглашения через картинку батла не дают friend_trip.",
+      "recommendation": "inviteUrl: xpInviteUrl(nick) в BattlePage.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0069",
+      "title": "Настройки лиг из админки («Опытный турист», рамка, цвет, название) интерфейс не читает",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        260,
+        266,
+        270
+      ],
+      "files": [
+        {
+          "path": "src/lib/leagues.ts",
+          "line": 114,
+          "note": "EXPERIENCED_FROM = gold"
+        },
+        {
+          "path": "src/routes/admin.xp.settings.tsx",
+          "line": 505
+        }
+      ],
+      "problem": "Админ меняет perks.experienced_badge, special_frame, color_token, а значок, рамка и цвет берутся из кода; названия — из i18n, а профиль и письма — из базы.",
+      "evidence": "Прочитано: experienced_badge и special_frame читает только таблица наград на /account/xp.",
+      "impact": "Админ думает, что поменял награду, а люди видят прежнее; названия расходятся между экранами.",
+      "recommendation": "Компоненты лиг берут правила из каталога (get_xp_catalog) или настройки убрать из админки.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0070",
+      "title": "Признак «опыт задним числом», на который опираются батл и приглашения, никто не ставит",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        264,
+        267,
+        269
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207160000_cc_battle.sql",
+          "line": 247
+        },
+        {
+          "path": "supabase/migrations/20261207130000_cc_xp_auto.sql",
+          "line": 986
+        }
+      ],
+      "problem": "Триггеры батла и приглашений пропускают source = 'backfill' или tourricon.xp_backfill, а xp_backfill() пишет обычные источники и настройку не ставит.",
+      "evidence": "Прочитано. Первый прогон безвреден (сезона и приглашений ещё нет).",
+      "impact": "Повторный прогон xp_backfill во время сезона зачтёт старое в очки и разошлёт приглашения.",
+      "recommendation": "xp_backfill ставит set_config('tourricon.xp_backfill', 'on', true) — новой миграцией.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0071",
+      "title": "Названия областей расходятся между базой и картой (en «Chüy»/«Chuy», ky «Бишкек»/«Бишкек шаары»)",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        261,
+        262
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261206100000_cc_xp_core.sql",
+          "line": 228
+        },
+        {
+          "path": "src/lib/battleMap.ts",
+          "line": 116
+        }
+      ],
+      "problem": "Рейтинг на /battle берёт имена из battle_regions, aria-label карты — из BATTLE_REGION_NAMES; два источника разошлись.",
+      "evidence": "Прочитано: строки battle_regions и BATTLE_REGION_NAMES.",
+      "impact": "Одна область на странице называется по-разному.",
+      "recommendation": "Один источник (база) для подписи карты или выровнять тексты.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0072",
+      "title": "Главная для вошедшего зовёт полный get_battle ради одной строки «область · место»",
+      "category": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        267,
+        270
+      ],
+      "files": [
+        {
+          "path": "src/components/xp/HomeXpCard.tsx",
+          "line": 43
+        }
+      ],
+      "problem": "На каждый заход вошедшего на главную читаются 9 областей и топ-50 с проверкой видимости по строке; кэш сервера — только для гостя.",
+      "evidence": "Прочитано; нагрузку не мерили.",
+      "impact": "Лишние тяжёлые запросы на самой посещаемой странице.",
+      "recommendation": "Лёгкая функция «моя область и место» или поле в get_my_xp.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0073",
+      "title": "Проверка «флаг включён для человека» написана четыре раза, e2e-помощник flag() скопирован по спекам",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        265,
+        267,
+        268,
+        269,
+        270
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207190000_cc_xp_invites_notify.sql",
+          "line": 76,
+          "note": "_xp_battle_allowed"
+        },
+        {
+          "path": "e2e/battle.spec.ts",
+          "line": 28
+        },
+        {
+          "path": "e2e/xp-traveller.spec.ts",
+          "line": 28
+        }
+      ],
+      "problem": "_battle_open, _xp_battle_allowed, _xp_claims_on, _league_discounts_on — разные правила для одного вопроса (последняя не смотрит status = 'active'). flag() повторяется в battle, xp-traveller и site-switches.",
+      "evidence": "grep по миграциям и e2e.",
+      "impact": "Правило выкатки меняется в одном месте и не меняется в других.",
+      "recommendation": "Один SQL-помощник флага и setFlag() в e2e/support/helpers.ts; строка в AGENTS.md о флагах в SQL.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0074",
+      "title": "Скрытый участник батла виден по значкам battle_join, pioneer, season_* в открытом разделе «Достижения»",
+      "category": "security",
+      "severity": "low",
+      "confidence": "likely",
+      "pattern": "cross_pr",
+      "prs": [
+        262,
+        267
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261206100000_cc_xp_core.sql",
+          "line": 880
+        }
+      ],
+      "problem": "get_battle скрывает ник, лигу и город скрытого участника, но get_traveller_xp и страница достижения показывают значки батла с датой, если раздел открыт всем.",
+      "evidence": "Вывод из чтения обеих функций; сценарием не проверялся.",
+      "impact": "Участие (не область) раскрывается тем, кто выбрал «скрыть себя».",
+      "recommendation": "Владелец решает, прятать ли значки батла у скрытых.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    },
+    {
+      "id": "HA-0075",
+      "title": "WebKit-спеки нестабильны из-за двойного перехода после входа; xp-achievement-page не переживает повтор",
+      "category": "testing",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        269
+      ],
+      "files": [
+        {
+          "path": "src/components/auth/pages/LoginPage.tsx",
+          "line": 71,
+          "note": "сначала «/», затем кабинет"
+        },
+        {
+          "path": "e2e/xp-achievement-page.spec.ts",
+          "line": 21
+        }
+      ],
+      "problem": "LoginPage уходит на «/», пока профиль не прочитан, и затем на /account; signIn в e2e возвращается между ними, и следующий goto прерывается. Повтор xp-achievement-page падал на users_email_key, поэтому нестабильность стала падением.",
+      "evidence": "Логи Nightly WebKit на c80822d (run 47679459133) и на main (run 47681639735: organizer-guard flaky); повтор исправлен в PR #273.",
+      "impact": "Ложные красные прогоны WebKit; из-за них #269 слит при красном.",
+      "recommendation": "LoginPage ждёт профиль перед переходом (или signIn ждёт кабинет); спеки, создающие пользователей, — повторяемые.",
+      "status": "open",
+      "first_seen": "2026-12-06",
+      "last_seen": "2026-12-06"
+    }
+  ],
+  "resolved": [
+    {
+      "id": "HA-0041",
+      "title": "Гость скриптом заполняет журнал ошибок: настоящие ошибки браузера и сервера теряются, админам идут ложные «сбои», база растёт",
+      "category": "security",
+      "severity": "high",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        220,
+        224
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 87,
+          "note": "один общий лимит 300 строк за 10 минут на всех: гостей, вошедших и ошибки сервера"
+        },
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 166,
+          "note": "report_client_error открыта anon — любой с публичным ключом, без браузера и без лимита «10 с вкладки»"
+        },
+        {
+          "path": "supabase/migrations/20261129210000_cc_app_errors.sql",
+          "line": 133,
+          "note": "report_server_error пишет через тот же _app_error_write и упирается в тот же лимит"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 336,
+          "note": "errors_spike считает все строки app_errors, в том числе написанные гостем"
+        }
+      ],
+      "problem": "#220 обещает: «a loop in one tab or a flood cannot fill the table» (комментарий миграции, строки 13–15). Но защита от потока — один общий счётчик: 20 строк на fingerprint и 300 строк на всю таблицу за 10 минут. Fingerprint выбирает отправитель, report_client_error открыта гостю, лимит «10 отчётов с вкладки» живёт только в браузере. Поэтому один скрипт с публичным ключом пишет 300 строк каждые 10 минут и занимает весь лимит — и для браузеров, и для ошибок сервера (report_server_error идёт через тот же _app_error_write). #224 строит на этой таблице оповещения: errors_spike (больше 30 строк за 10 минут) и errors_new (новый fingerprint), не отличая строки гостя от настоящих.",
+      "evidence": "psql, база tourricon_audit, внутри begin … rollback: от роли anon 320 вызовов report_client_error с разными fingerprint → в app_errors ровно 300 строк. После этого report_server_error('ssr', …, 'Error: real server crash') и report_client_error('realclient', 'TypeError: real bug') — обе строки не записаны (select count(*) filter (where message like '%real%') → 0). Отдельно: 40 строк гостя → ops_check() возвращает items [\"errors_spike\", \"errors_new\"], в errors_new — текст гостя («Позвоните +996555123456 …»; ссылки и почту chat.ts заменяет, телефон — нет). Размер: 300 строк с кириллицей в сообщении, стеке, пути и user_agent заняли 3,2 МБ таблицы (pg_total_relation_size) — около 470 МБ в сутки, при хранении 30 дней до ~14 ГБ.",
+      "impact": "Пока идёт поток, журнал слеп: падения страниц на сервере и в браузерах посетителей не записываются, пульт /admin/health показывает мусор. Админы раз в час получают в Telegram «🚨 Tourricon: сбой» и «новые ошибки» с текстом, который написал посторонний. База Supabase растёт на сотни мегабайт в сутки; на тарифе с жёстким лимитом диска это переводит базу в режим только чтения — тогда не работают заявки и вход.",
+      "recommendation": "Разделить лимиты: ошибки сервера (ssr) — своя квота, гость её не трогает; гостю — свой меньший лимит, отдельно от вошедших, и счёт по отправителю (auth.uid(), для гостя — адрес из request.headers, например cf-connecting-ip). Для гостевых строк — короче стек и срок хранения. В ops_check считать всплеск по ssr и вошедшим или по числу разных отправителей, а не по сырым строкам. Либо принимать отчёты только через свой серверный маршрут сайта с ограничением частоты Cloudflare, а report_client_error закрыть от anon. Тест: в cc_app_errors_test.sql — поток гостя не мешает записи report_server_error.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено миграциями 20261201160000_cc_app_errors_limits.sql (раздельные лимиты) и 20261201161000_cc_ops_noise.sql (гости не дают оповещений)."
+    },
+    {
+      "id": "HA-0042",
+      "title": "Ошибки гидрации (React #418) не попадают в журнал ошибок, а выкатка флагов полагается на журнал",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "likely",
+      "pattern": "cross_pr",
+      "prs": [
+        220,
+        221
+      ],
+      "files": [
+        {
+          "path": "src/routes/__root.tsx",
+          "line": 216,
+          "note": "useEffect(() => startErrorReports(), []) — обработчики error/unhandledrejection ставятся только после первого коммита"
+        },
+        {
+          "path": "src/lib/errorReport.ts",
+          "line": 246,
+          "note": "startErrorReports: единственный путь в журнал для ошибок вне PageError"
+        },
+        {
+          "path": "src/components/FlagsProbe.tsx",
+          "line": 8,
+          "note": "решение флага рисуется в корне, вне Outlet — расхождение здесь пересоздаёт всю страницу"
+        },
+        {
+          "path": "docs/flags.md",
+          "line": 68,
+          "note": "выкатка: «5–10 % → посмотреть ошибки и аналитику → 50 %»"
+        }
+      ],
+      "problem": "#221 добавляет в корень страницы решения, которые сервер и браузер должны принимать одинаково (FlagsProbe, будущие useFlag в шапке), и в docs/flags.md велит при доле 5–10 % «посмотреть ошибки», прежде чем идти дальше. #220 ловит в браузере только PageError и глобальные error/unhandledrejection, а их подписка ставится в useEffect корня. React 19 сообщает о расхождении при гидрации через onRecoverableError → window.reportError → событие error на window сразу после коммита, до пассивных эффектов этого же коммита, — то есть раньше, чем startErrorReports подписался. Своей точки входа с hydrateRoot(…, { onRecoverableError }) в проекте нет. Каждый PR верен сам по себе, но вместе флаг, который рисуется по-разному на сервере и в браузере, в журнале не виден.",
+      "evidence": "Прочитано, в браузере не запускалось. node_modules/react-dom/cjs/react-dom-client.production.js (19.2.8): flushSpawnedWork вызывает root.onRecoverableError для recoverableErrors (строки ~11700–11712) до flushPendingEffects; defaultOnRecoverableError → reportGlobalError → window.reportError. В проекте нет src/client.tsx, используется node_modules/@tanstack/react-start/dist/plugin/default-entry/client.tsx — hydrateRoot(document, <StrictMode><StartClient/></StrictMode>) без опций, внутри startTransition (пассивные эффекты не сбрасываются синхронно). grep onRecoverableError по src — пусто. docs/seo.md строки 273–277 показывают, что #418 на рабочем сайте уже был («#418 в 3 загрузках из 4»).",
+      "impact": "Если флаг выкатки (или любое другое решение в корне) разойдётся между сервером и браузером, у части посетителей HTML сервера выбрасывается и страница рисуется заново (мигание, повторная загрузка картинок, хуже для поиска), а журнал и оповещения #224 молчат — администратор поднимет долю с 10 % до 50 %, не увидев проблемы.",
+      "recommendation": "Ставить слушатели журнала до гидрации: вызывать startErrorReports() в getRouter() (src/router.tsx), как уже делается с watchForNewBuild(), или завести src/client.tsx с hydrateRoot(document, …, { onRecoverableError: (e) => reportError(e) }). Добавить в e2e/flag-rollout.spec.ts проверку: искусственное расхождение даёт строку в app_errors.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено коммитом 4dc50d4: журнал ошибок слушает страницу до гидрации."
+    },
+    {
+      "id": "HA-0044",
+      "title": "Сверка миграций не видит новую миграцию с меткой времени раньше 20261129223000 — так ушла миграция флагов #221",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        210,
+        221
+      ],
+      "files": [
+        {
+          "path": "scripts/migration-marks.mjs",
+          "line": 28,
+          "note": ".filter((n) => n >= FIRST_MARKED) — всё, что названо раньше, не проверяется"
+        },
+        {
+          "path": "supabase/migrations/20261129221000_cc_flag_rollout.sql",
+          "note": "слита 30.11 после #210, без отметки"
+        },
+        {
+          "path": "roadmap.md",
+          "line": 123,
+          "note": "«renamed since for a unique timestamp before the migration marks — same text, no mark needed»"
+        }
+      ],
+      "problem": "#210 решает, какие миграции должны иметь отметку, по имени файла: только те, что не раньше 20261129223000_cc_migration_marks. Новый файл с более ранней меткой времени не проверяют ни сторож в «Checks», ни сверка в Deploy. #221 слит после #210 и при слиянии main переименовал свою миграцию в 20261129221000 — «до начала отметок», чтобы отметка была не нужна. Ветка, начатая раньше, получает такую метку времени сама собой.",
+      "evidence": "В копии main: migration-marks-guard.mjs на файле 20261201090000_cc_zz_probe.sql без отметки — «no mark», exit 1; тот же файл, названный 20261129222500_cc_zz_probe.sql, — «every migration since the marks began ends with its own mark», exit 0, а markedMigrations() его не содержит (false). git log: d39ce0d «Слияние main; миграция флагов — 20261129221000, до начала отметок» (#221, слит 2026-11-30 22:39 UTC, #210 — 16:41 UTC).",
+      "impact": "Сегодня миграцию флагов применили руками до слияния (roadmap.md:123), вреда нет. Но любой следующий PR с «старой» меткой времени (длинная ветка, переименование при слиянии) выйдет на сайт раньше своей миграции, и ни «Checks», ни Deploy этого не заметят.",
+      "recommendation": "Зафиксировать список миграций без отметки (те, что были в main на момент 20261129223000) в scripts/migration-marks.mjs и требовать отметку от любого файла не из этого списка, а не по метке времени. Сторожу заодно проверять, что новая миграция не старше последней уже слитой.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено коммитом f0090a1: закрытый список scripts/migration-marks-unmarked.txt и проверка порядка имён."
+    },
+    {
+      "id": "HA-0045",
+      "title": "«Вернуть» удалённый магазин снова показывает его на сайте, даже если владельца за это время заблокировали или он удалил аккаунт",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        203
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 212,
+          "note": "trash_restore: is_active = coalesce((_t.data ->> 'is_active')::boolean, true) — снимок на момент удаления"
+        },
+        {
+          "path": "supabase/migrations/20261129013000_cc_shop_delete.sql",
+          "line": 94,
+          "note": "staff_delete_shop запоминает is_active, но не blocked_off"
+        },
+        {
+          "path": "supabase/migrations/20261126200000_cc_shop_blocked_account.sql",
+          "line": 38,
+          "note": "блокировка выключает только магазин, который сейчас показан (and s.is_active), — удалённый уже выключен, blocked_off не ставится"
+        },
+        {
+          "path": "supabase/migrations/20261126180000_cc_account_deletion.sql",
+          "line": 106,
+          "note": "удаление аккаунта выключает магазин так же — только показанный"
+        },
+        {
+          "path": "docs/account-deletion.md",
+          "line": 45,
+          "note": "обещание: магазин удалённого аккаунта без аккаунта и выключен"
+        }
+      ],
+      "problem": "#178 обещает: магазин заблокированного аккаунта снят с витрины и заявок не принимает (HA-0006). #177 обещает: магазин удалённого аккаунта выключен (и /delete-account: «магазин аккаунта снимается с витрины»). #203 при «Вернуть» ставит «Показан» из снимка на момент удаления и не смотрит, что с владельцем сейчас. Пока магазин лежит в «Корзине», он уже выключен, поэтому блокировка и удаление аккаунта его не трогают и отметку blocked_off не ставят — после возврата командой магазин снова на витрине. Обратный случай: магазин заблокированного владельца удалили, владельца разблокировали, команда вернула — магазин остаётся скрытым, хотя и аккаунт, и магазин в порядке.",
+      "evidence": "psql на tourricon_audit в begin … rollback: магазин с товаром → staff_delete_shop (модератор) → владельца блокируют (status = 'blocked'): is_active f, blocked_off f → trash_restore модератором → is_active t при status blocked; гость получает магазин из get_shop_seller('ashop') и вещь из search_shop_items; турист отправляет submit_shop_request — заявка создана. То же с delete_own_account() владельца вместо блокировки: после возврата is_active t, user_id пуст, заявка принимается. Обратный случай: блокировка → удаление → разблокировка → возврат: is_active f, blocked_off f, status active.",
+      "impact": "Туристы видят магазин заблокированного или удалённого аккаунта и оставляют заявки, на которые никто не ответит — ровно то, что закрывали HA-0004 и HA-0006. Во втором случае магазин, который команда вернула, молча остаётся скрытым.",
+      "recommendation": "В trash_restore для 'shop' считать «Показан» заново: false, если user_id пуст или is_active_user(user_id) ложно (и тогда ставить blocked_off = true для заблокированного), иначе — снимок; либо отказывать с понятной ошибкой. В staff_delete_shop сохранять и blocked_off. Случаи «заблокировали / удалил аккаунт, пока магазин в корзине» — в cc_shop_delete_test.sql; строку о возврате — в docs/account-deletion.md.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено миграцией 20261201162000_cc_shop_restore_owner.sql: «Вернуть» смотрит на аккаунт как он есть сейчас."
+    },
+    {
+      "id": "HA-0046",
+      "title": "Человек заблокировал бота — администраторы получают «🚨 Tourricon: сбой», а пульт краснеет на час",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        224,
+        225
+      ],
+      "files": [
+        {
+          "path": "supabase/functions/telegram-notify/index.ts",
+          "line": 213,
+          "note": "403 / chat not found — сообщение помечается окончательным отказом: p_final: blocked"
+        },
+        {
+          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
+          "line": 296,
+          "note": "queue_failed срабатывает на любую failed-строку за час, без разбора причины"
+        },
+        {
+          "path": "supabase/migrations/20261130140000_cc_admin_health.sql",
+          "line": 99,
+          "note": "failed_1h считает те же строки"
+        },
+        {
+          "path": "src/lib/health.ts",
+          "line": 190,
+          "note": "failed_1h > 0 — карточка очереди красная"
+        }
+      ],
+      "problem": "telegram-notify давно (docs/telegram.md: «403 — чат помечается заблокированным, сообщение failed») переводит в failed сообщение человеку, который заблокировал бота или удалил чат. Это обычное событие, а не сбой. #224 сделал «отказ за последний час» правилом queue_failed для всех семи очередей, #225 — красной карточкой. Ни один не отличает такой отказ от настоящего.",
+      "evidence": "Воспроизведено в tourricon_audit (begin … rollback): админ с Telegram и notify_ops; строка telegram_notifications в 'sending' помечена telegram_notifications_mark(id, false, '403 Forbidden: bot was blocked by the user', null, true) → status failed, failed_at выставлен; ops_check() вернул {\"sent\": 1, \"items\": [{\"rule\": \"queue_failed:telegram_notifications\", \"status\": \"alert\", \"failed\": 1, \"last_error\": \"403 Forbidden: bot was blocked by the user\"}]} и поставил ops_alert админу. Строка index.ts:213 `p_final: blocked,`; ops_alerts.sql:296 `public._ops_item('queue_failed:' || _q, _failed > 0, _value)`. cc_ops_alerts_test.sql этот случай не проверяет.",
+      "impact": "Каждый человек, заблокировавший бота, пока ему шло сообщение (заявка, друзья, магазин, переписка), даёт всем администраторам «❌ Telegram: …: отказов за час — 1», через час «✅ …», и красную карточку на пульте. При живой аудитории это ежедневный шум: настоящие сбои теряются, админы выключают «Сбои сайта в Telegram».",
+      "recommendation": "Не считать отказом окончательные ответы Telegram «бот заблокирован / чат не найден / deactivated»: отдельный статус (например 'skipped') или признак в *_mark, и фильтр в ops_check и admin_health. Либо порог (например, ≥3 отказа за час или доля). Добавить в cc_ops_alerts_test.sql проверку: отказ с p_final из-за блокировки не даёт queue_failed.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено миграцией 20261201161000_cc_ops_noise.sql: заблокировавший бота — не сбой."
+    },
+    {
+      "id": "HA-0047",
+      "title": "Заблокированный организатор получает напоминания о заявках с телефоном и почтой туриста, а кнопки в них отвечают «Аккаунт заблокирован»",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        217
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 269,
+          "note": "booking_nudges: отбор заявок — статус, дата, демо; активность организатора не проверяется"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 210,
+          "note": "_booking_remind кладёт в данные tourist_phone и tourist_email"
+        },
+        {
+          "path": "supabase/migrations/20261129220000_cc_booking_nudges.sql",
+          "line": 229,
+          "note": "условие Telegram — только каналы, без is_active_user"
+        }
+      ],
+      "problem": "Правило проекта (docs/dual-mode.md: «Заблокированный ничего не может»; «Контакты туристов для заблокированного организатора… Теперь не видит»; _create_booking не принимает заявки к заблокированному организатору) #217 не соблюдает: заявка, созданная до блокировки, через 12 и 36 часов отправляет организатору письмо и сообщение с именем, телефоном, почтой и комментарием туриста и кнопками «Подтвердить»/«Отклонить». telegram_change_booking_status отвечает такому аккаунту account_blocked.",
+      "evidence": "Воспроизведено в tourricon_audit (begin … rollback): организатор e0000000-…-0002 переведён в status = 'blocked', у него Telegram с notify_bookings; заявка на его тур создана 13 часов назад на дату через 5 дней; booking_nudges() вернул {\"reminder12\": 1}; в telegram_notifications и booking_emails появились строки booking_reminder (pending). В отборе (строки 266–274) только `b.status = 'new'`, дата и is_demo.",
+      "impact": "Контакты туриста продолжают уходить аккаунту, который команда заблокировала (возможно, за мошенничество); заблокированный получает напоминания, на которые не может ответить. Турист ждёт, а заявка ещё и попадает в «Без ответа».",
+      "recommendation": "В booking_nudges() добавить `and public.is_active_user(o.user_id)` (и, для надёжности, проверку в _booking_remind). Заявки заблокированного организатора лучше показывать админу отдельно. Тест в cc_booking_nudges_test.sql: заблокированный организатор ничего не получает.",
+      "status": "fixed",
+      "first_seen": "2026-12-01",
+      "last_seen": "2026-12-01",
+      "resolved_in": "2026-12-06",
+      "resolution": "Исправлено миграцией 20261201163000_cc_booking_nudges_active.sql: напоминания только активным организаторам."
+    }
+  ]
+}
