@@ -7,13 +7,16 @@
  * Every read is soft: before the owner applies the migration the function is
  * missing, and the read answers null, so a page keeps working without XP.
  */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
+import { useAuth } from "@/lib/auth";
+import type { AchievementRarity, LeagueCode, LeagueDef } from "@/lib/leagues";
 import { isMissingFunction, rpc } from "@/lib/rpc";
+import { useFlag } from "@/lib/siteFlags";
 
-export const LEAGUE_CODES = ["bronze", "silver", "gold", "platinum", "diamond", "legend"] as const;
-export type LeagueCode = (typeof LEAGUE_CODES)[number];
-
-export type AchievementRarity = "common" | "rare" | "epic" | "legendary";
+// One definition of the league codes and rarities: src/lib/leagues.ts (task 4).
+export { LEAGUE_CODES } from "@/lib/leagues";
+export type { AchievementRarity, LeagueCode } from "@/lib/leagues";
 
 /** A text in the three languages of the site. */
 export type LangText = Record<SiteLang, string>;
@@ -146,4 +149,111 @@ export function leagueFor(
     }
   }
   return best;
+}
+
+/* ---------------- Hooks of the traveller's pages (task 9) ---------------- */
+
+/**
+ * Everything a traveller sees of experience is behind the flag «battle»
+ * (docs/xp.md, «Флаги»): off — no card, no frame, no page.
+ */
+export const useXpOn = (): boolean => useFlag("battle");
+
+export const xpKeys = {
+  all: ["xp"] as const,
+  catalog: ["xp", "catalog"] as const,
+  my: (uid: string | null) => ["xp", "my", uid] as const,
+  traveller: (uid: string | null, viewer: string | null) =>
+    ["xp", "traveller", uid, viewer] as const,
+  leagues: (kind: string, ids: string[], viewer: string | null) =>
+    ["xp", "leagues", kind, viewer, ids.join(",")] as const,
+};
+
+/** The catalog's leagues as the components take them (LeagueDef: the catalog's order). */
+export const leagueDefs = (catalog: XpCatalog | null | undefined): LeagueDef[] =>
+  (catalog?.leagues ?? []).map((l, i) => ({ code: l.code, sort: i + 1, threshold: l.threshold }));
+
+/** Leagues, achievements and «how to earn» (for everyone): read once in a while. */
+export function useXpCatalog(enabled = true) {
+  return useQuery({
+    queryKey: xpKeys.catalog,
+    enabled,
+    staleTime: 10 * 60_000,
+    queryFn: fetchXpCatalog,
+  });
+}
+
+/** The signed-in traveller's own experience (null for a guest or with the flag off). */
+export function useMyXp(enabled = true) {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: xpKeys.my(uid),
+    enabled: enabled && !!uid,
+    staleTime: 60_000,
+    queryFn: fetchMyXp,
+  });
+}
+
+/** Another person's experience as their profile shows it (null when not visible). */
+export function useTravellerXp(userId: string | null | undefined, enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: xpKeys.traveller(userId ?? null, user?.id ?? null),
+    enabled: enabled && !!userId,
+    staleTime: 60_000,
+    queryFn: () => fetchTravellerXp(userId!),
+  });
+}
+
+/** League codes of a list: {id: league}; ids the viewer may not see are left out. */
+export type LeagueMap = Partial<Record<string, LeagueCode>>;
+
+function useLeagueMap(kind: "users" | "reviews" | "bookings", ids: string[], enabled: boolean) {
+  const { user } = useAuth();
+  const list = [...new Set(ids.filter(Boolean))].sort().slice(0, 200);
+  const read = (): Promise<unknown> =>
+    kind === "users"
+      ? rpc("get_xp_leagues", { p_users: list })
+      : kind === "reviews"
+        ? rpc("get_review_leagues", { p_reviews: list })
+        : rpc("organizer_booking_leagues", { p_bookings: list });
+  return useQuery({
+    queryKey: xpKeys.leagues(kind, list, user?.id ?? null),
+    enabled: enabled && list.length > 0 && (kind !== "bookings" || !!user),
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<LeagueMap> => ((await soft(read)) as LeagueMap | null) ?? {},
+  });
+}
+
+/**
+ * Leagues of people in a list (friends, chats): one request for the list, only
+ * with the flag «battle» on. The frame waits for it; no league — no frame.
+ */
+export function useXpLeagues(userIds: string[]): LeagueMap {
+  return useLeagueMap("users", userIds, useXpOn()).data ?? {};
+}
+
+/** Leagues of the authors of reviews, by the review's id (the author's id is not given). */
+export function useReviewLeagues(reviewIds: string[]): LeagueMap {
+  return useLeagueMap("reviews", reviewIds, useXpOn()).data ?? {};
+}
+
+/** Leagues of the travellers of the organizer's bookings, by the booking's id. */
+export function useOrganizerBookingLeagues(bookingIds: string[]): LeagueMap {
+  return useLeagueMap("bookings", bookingIds, useXpOn()).data ?? {};
+}
+
+/** Marks the shown congratulations seen and drops them from the own experience. */
+export function useMarkXpEventsSeen() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: markXpEventsSeen,
+    onSuccess: (_v, ids) =>
+      qc.setQueryData<MyXp | null>(xpKeys.my(uid), (d) =>
+        d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
+      ),
+  });
 }
