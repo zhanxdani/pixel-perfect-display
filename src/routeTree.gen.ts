@@ -78,6 +78,7 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
+import { Route as DevBattleMapRouteImport } from './routes/dev.battle-map'
 import { Route as DevXpRouteImport } from './routes/dev.xp'
 import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
@@ -153,6 +154,7 @@ import { Route as EnAccountSettingsRouteImport } from './routes/en.account.setti
 import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
+import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
 import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
@@ -178,6 +180,7 @@ import { Route as KyAccountSettingsRouteImport } from './routes/ky.account.setti
 import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
+import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
 import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
@@ -562,6 +565,11 @@ const ContestsSlugRoute = ContestsSlugRouteImport.update({
   path: '/contests/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevBattleMapRoute = DevBattleMapRouteImport.update({
+  id: '/dev/battle-map',
+  path: '/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevXpRoute = DevXpRouteImport.update({
   id: '/dev/xp',
   path: '/dev/xp',
@@ -936,6 +944,11 @@ const EnContestsSlugRoute = EnContestsSlugRouteImport.update({
   path: '/en/contests/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
+  id: '/en/dev/battle-map',
+  path: '/en/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnOrganizersSlugRoute = EnOrganizersSlugRouteImport.update({
   id: '/en/organizers/$slug',
   path: '/en/organizers/$slug',
@@ -1059,6 +1072,11 @@ const KyContestsIndexRoute = KyContestsIndexRouteImport.update({
 const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
   id: '/ky/contests/$slug',
   path: '/ky/contests/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
+  id: '/ky/dev/battle-map',
+  path: '/ky/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyOrganizersSlugRoute = KyOrganizersSlugRouteImport.update({
@@ -1333,6 +1351,7 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1404,6 +1423,7 @@ export interface FileRoutesByFullPath {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1424,6 +1444,7 @@ export interface FileRoutesByFullPath {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1539,6 +1560,7 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1608,6 +1630,7 @@ export interface FileRoutesByTo {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1628,6 +1651,7 @@ export interface FileRoutesByTo {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1745,6 +1769,7 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1817,6 +1842,7 @@ export interface FileRoutesById {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1837,6 +1863,7 @@ export interface FileRoutesById {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1956,6 +1983,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2027,6 +2055,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2047,6 +2076,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2162,6 +2192,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2231,6 +2262,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2251,6 +2283,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2367,6 +2400,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2439,6 +2473,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2459,6 +2494,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2545,6 +2581,7 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
+  DevBattleMapRoute: typeof DevBattleMapRoute
   DevXpRoute: typeof DevXpRoute
   DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
@@ -2596,6 +2633,7 @@ export interface RootRouteChildren {
   ContestsSlugSubmitRoute: typeof ContestsSlugSubmitRoute
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
+  EnDevBattleMapRoute: typeof EnDevBattleMapRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
   EnShopSellRoute: typeof EnShopSellRoute
@@ -2605,6 +2643,7 @@ export interface RootRouteChildren {
   EnUnsubscribeContestsRoute: typeof EnUnsubscribeContestsRoute
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
+  KyDevBattleMapRoute: typeof KyDevBattleMapRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
   KyShopSellRoute: typeof KyShopSellRoute
@@ -3117,6 +3156,13 @@ declare module '@tanstack/react-router' {
       path: '/contests/$slug'
       fullPath: '/contests/$slug'
       preLoaderRoute: typeof ContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/battle-map': {
+      id: '/dev/battle-map'
+      path: '/dev/battle-map'
+      fullPath: '/dev/battle-map'
+      preLoaderRoute: typeof DevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/xp': {
@@ -3644,6 +3690,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnContestsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/dev/battle-map': {
+      id: '/en/dev/battle-map'
+      path: '/en/dev/battle-map'
+      fullPath: '/en/dev/battle-map'
+      preLoaderRoute: typeof EnDevBattleMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/organizers/$slug': {
       id: '/en/organizers/$slug'
       path: '/en/organizers/$slug'
@@ -3817,6 +3870,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/contests/$slug'
       fullPath: '/ky/contests/$slug'
       preLoaderRoute: typeof KyContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/dev/battle-map': {
+      id: '/ky/dev/battle-map'
+      path: '/ky/dev/battle-map'
+      fullPath: '/ky/dev/battle-map'
+      preLoaderRoute: typeof KyDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/organizers/$slug': {
@@ -4363,6 +4423,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,
+  DevBattleMapRoute: DevBattleMapRoute,
   DevXpRoute: DevXpRoute,
   DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
@@ -4414,6 +4475,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsSlugSubmitRoute: ContestsSlugSubmitRoute,
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
+  EnDevBattleMapRoute: EnDevBattleMapRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
   EnShopSellRoute: EnShopSellRoute,
@@ -4423,6 +4485,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnUnsubscribeContestsRoute: EnUnsubscribeContestsRoute,
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
+  KyDevBattleMapRoute: KyDevBattleMapRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
   KyShopSellRoute: KyShopSellRoute,
