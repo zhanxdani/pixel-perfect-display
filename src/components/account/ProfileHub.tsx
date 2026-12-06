@@ -12,6 +12,7 @@ import {
   ExternalLink,
   MessageSquareText,
   MessagesSquare,
+  Mountain,
   Plus,
   Settings,
   Shield,
@@ -35,6 +36,7 @@ import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
+import { useFlag } from "@/lib/siteFlags";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -85,6 +87,8 @@ export function ProfileHub({ className }: { className?: string }) {
   const hasApplication = !hasShop && !!shopState?.application;
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
+  // Hike claims for experience (docs/xp-claims.md).
+  const claimsOpen = useFlag("xp_claims");
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -223,6 +227,11 @@ export function ProfileHub({ className }: { className?: string }) {
           <Row to={accountPath(lang, "contests")} icon={Trophy}>
             {nav.contests}
           </Row>
+          {claimsOpen ? (
+            <Row to={accountPath(lang, "xpClaims")} icon={Mountain}>
+              {nav.xpClaims}
+            </Row>
+          ) : null}
         </Group>
       ) : (
         <Group

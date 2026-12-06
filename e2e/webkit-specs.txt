@@ -39,3 +39,5 @@ xp-share.spec.ts
 xp-components.spec.ts
 # League rewards: the tour page and the eSIM checkout the bot opens in Telegram (docs/xp.md, «Награды»).
 xp-rewards.spec.ts
+# Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
+xp-claims.spec.ts
