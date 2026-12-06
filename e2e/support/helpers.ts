@@ -430,3 +430,14 @@ export function newTraveller(email: string, username: string, name = "Тест")
   completeProfileSql(email, username);
   return email;
 }
+
+/**
+ * The traveller has already seen their XP congratulations (docs/xp.md,
+ * «Поздравление»): a spec about something else signs in without the dialog
+ * over the page. By e-mail, straight in the database.
+ */
+export function markXpSeen(email: string) {
+  sql(`update public.xp_events e set seen_at = now()
+       from auth.users u
+       where u.email = '${email}' and e.user_id = u.id and e.seen_at is null`);
+}

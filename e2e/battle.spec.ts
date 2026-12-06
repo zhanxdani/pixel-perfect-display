@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { APP_URL, newTraveller, open, rpcAs, signIn, sql } from "./support/helpers";
+import { APP_URL, markXpSeen, newTraveller, open, rpcAs, signIn, sql } from "./support/helpers";
 
 // «Батл областей» (docs/battle.md): the page /battle (and /en/…) on a 360 px
 // phone and at 1280, in the light theme and against a dark set of tokens —
@@ -323,6 +323,8 @@ test("a traveller joins, changes the settings and shares", async ({ page }) => {
 
 test("1280: «Стань первым» opens joining for that region", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  // The achievements of joining were shown at an earlier visit (docs/xp.md).
+  markXpSeen(mail(JOINER.n));
   await signIn(page, mail(JOINER.n));
   await open(page, "/battle");
   await page
