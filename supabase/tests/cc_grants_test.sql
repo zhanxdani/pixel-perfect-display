@@ -396,11 +396,14 @@ from (values
 --     20261206100000_cc_xp_core.sql: the ledger is never given to a traveller
 --     (staff_xp_ledger for the staff); the rest through get_my_xp,
 --     get_xp_catalog and the functions of the later tasks (docs/xp.md).
+--   organizer_league_discounts — 20261207150000_cc_xp_rewards.sql:
+--     organizer_save_league_discount and the others, get_tour_league_discount.
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
   ('push_settings'), ('push_subscriptions'), ('push_notifications'),
-  ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions');
+  ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions'),
+  ('organizer_league_discounts');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
