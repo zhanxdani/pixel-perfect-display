@@ -10,6 +10,7 @@ import {
   TableMessage,
   Tag,
 } from "@/components/admin/AdminUi";
+import { XpTabs } from "@/components/admin/xp/XpStaff";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -146,6 +147,7 @@ export function BattleSeasonsAdmin() {
 
   return (
     <div data-testid="admin-battle-seasons">
+      <XpTabs active="seasons" />
       <AdminPageHeader title={t.title} count={seasons.data ? list.length : undefined}>
         <button
           type="button"

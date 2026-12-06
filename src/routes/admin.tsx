@@ -22,10 +22,11 @@ import {
   PanelsTopLeft,
   Share2,
   Smartphone,
-  Swords,
   Trash2,
   Trophy,
   Users,
+  ScrollText,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -87,7 +88,8 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   whatsapp: MessageCircle,
   trash: Trash2,
   log: History,
-  xpSeasons: Swords,
+  xp: Sparkles,
+  xpLedger: ScrollText,
 };
 
 /**
