@@ -6688,6 +6688,105 @@ export type Database = {
         }
         Relationships: []
       }
+      xp_auto_achievements: {
+        Row: {
+          code: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_auto_achievements_code_fkey"
+            columns: ["code"]
+            isOneToOne: false
+            referencedRelation: "xp_achievements"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "xp_auto_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_booking_completions: {
+        Row: {
+          award_after: string
+          awarded_at: string | null
+          booking_id: string
+          dispute_note: string | null
+          disputed_at: string | null
+          disputed_by: string | null
+          facts: NonNullable<Json>
+          marked_at: string
+          marked_by: string | null
+          marked_by_role: string
+          participants: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          award_after: string
+          awarded_at?: string | null
+          booking_id: string
+          dispute_note?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
+          facts: NonNullable<Json>
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_role: string
+          participants: string[]
+        }
+        Update: {
+          award_after?: string
+          awarded_at?: string | null
+          booking_id?: string
+          dispute_note?: string | null
+          disputed_at?: string | null
+          disputed_by?: string | null
+          facts?: NonNullable<Json>
+          marked_at?: string
+          marked_by?: string | null
+          marked_by_role?: string
+          participants?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_booking_completions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_booking_completions_disputed_by_fkey"
+            columns: ["disputed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_booking_completions_marked_by_fkey"
+            columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       xp_claim_photos: {
         Row: {
           claim_id: string
@@ -7734,6 +7833,28 @@ export type Database = {
         }
         Returns: number
       }
+      _xp_auto_deserved: { Args: { p_user: string }; Returns: string[] }
+      _xp_auto_earned: {
+        Args: { p_user: string }
+        Returns: {
+          amount: number
+          rule_code: string
+          source: string
+          source_ref: string
+        }[]
+      }
+      _xp_auto_unlock: {
+        Args: { p_code: string; p_quiet: boolean; p_user: string }
+        Returns: boolean
+      }
+      _xp_booking_participants: {
+        Args: { p_booking: string }
+        Returns: string[]
+      }
+      _xp_booking_users: {
+        Args: { p_booking: string; p_tourist: string; p_trip: string }
+        Returns: string[]
+      }
       _xp_check_list: {
         Args: { p_items: Json; p_keys: string[]; p_max: number }
         Returns: undefined
@@ -7747,11 +7868,52 @@ export type Database = {
         Args: { p_max: number; p_min: number; p_value: Json }
         Returns: number
       }
+      _xp_missing_marks: {
+        Args: { p_since: string }
+        Returns: {
+          awarded: boolean
+          booking_id: string
+          marked_by_role: string
+        }[]
+      }
+      _xp_notify_tourist_mark: {
+        Args: { p_booking: string }
+        Returns: undefined
+      }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
         Returns: string[]
       }
+      _xp_sync_user: {
+        Args: { p_quiet?: boolean; p_user: string }
+        Returns: undefined
+      }
       _xp_texts: { Args: { p_max: number; p_value: Json }; Returns: Json }
+      _xp_tour_facts: {
+        Args: { p_tour: string }
+        Returns: {
+          is_world: boolean
+          max_altitude: number
+          multiday: boolean
+          regions: string[]
+          tags: string[]
+        }[]
+      }
+      _xp_tour_facts_json: { Args: { p_tour: string }; Returns: Json }
+      _xp_user_tours: {
+        Args: { p_user: string }
+        Returns: {
+          booking_id: string
+          desired_date: string
+          is_world: boolean
+          marked_at: string
+          max_altitude: number
+          multiday: boolean
+          regions: string[]
+          tags: string[]
+          tour_id: string
+        }[]
+      }
       about_bool: {
         Args: { _data: Json; _default: boolean; _key: string }
         Returns: boolean
@@ -8427,7 +8589,12 @@ export type Database = {
       booking_chat_read: { Args: { p_booking: string }; Returns: undefined }
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: {
-        Args: { p_limit?: number; p_reminders?: boolean; p_tours?: boolean }
+        Args: {
+          p_limit?: number
+          p_reminders?: boolean
+          p_tours?: boolean
+          p_xp_marks?: boolean
+        }
         Returns: Json
       }
       booking_emails_kick: { Args: Record<PropertyKey, never>; Returns: string }
@@ -9199,6 +9366,20 @@ export type Database = {
       organizer_update_departure: {
         Args: { p_departure_id: string; p_seats?: number; p_status?: string }
         Returns: undefined
+      }
+      organizer_xp_dispute: {
+        Args: { p_booking_id: string; p_note?: string }
+        Returns: undefined
+      }
+      organizer_xp_marks: {
+        Args: { p_booking_ids?: string[] }
+        Returns: {
+          award_after: string
+          booking_id: string
+          can_dispute: boolean
+          disputed_at: string
+          marked_at: string
+        }[]
       }
       partner_instagram_ok: { Args: { _url: string }; Returns: boolean }
       partner_request_file_type: { Args: { _ext: string }; Returns: string }
@@ -10026,6 +10207,7 @@ export type Database = {
           p_trash_warnings?: boolean
           p_trip_reminders?: boolean
           p_whatsapp_login?: boolean
+          p_xp_marks?: boolean
         }
         Returns: Json
       }
@@ -10289,6 +10471,8 @@ export type Database = {
         }
         Returns: number
       }
+      xp_award_due: { Args: Record<PropertyKey, never>; Returns: Json }
+      xp_backfill: { Args: Record<PropertyKey, never>; Returns: Json }
       xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_league_for: { Args: { p_total: number }; Returns: string }
