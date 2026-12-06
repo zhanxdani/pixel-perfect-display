@@ -7,6 +7,8 @@
 // tour_published, tour_rejected (docs/booking-emails.md, «Модерация тура»):
 // the moderation's answer to the organizer, in the organizer's language — no
 // booking, the tour instead.
+// xp_tourist_completed (docs/xp.md, «Отметка туриста»): the traveller marked
+// the tour «took place»; the organizer can dispute it until award_after.
 
 import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
 
@@ -21,7 +23,8 @@ export type BookingEmailKind =
   | "booking_cancelled_by_organizer"
   | "booking_completed"
   | "tour_published"
-  | "tour_rejected";
+  | "tour_rejected"
+  | "xp_tourist_completed";
 
 export type BookingEmailJob = {
   id: string;
@@ -54,6 +57,8 @@ export type BookingEmailJob = {
     /** booking_reminder: 1 — the first reminder (12 h), 2 — the second (36 h); how long the traveller waits. */
     step?: number;
     hours?: number;
+    /** xp_tourist_completed: until when the organizer can dispute the mark (timestamptz). */
+    award_after?: string;
     /** A booking of a group trip (docs/social.md): first names, no contacts. */
     group?: {
       people?: number;
@@ -94,6 +99,25 @@ export function formatDate(value: string | undefined, lang: Lang) {
   }
 }
 
+/** «13 октября 2026, 14:05» (Bishkek time) from a timestamptz, in the recipient's language. */
+export function formatDateTime(value: string | undefined, lang: Lang) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  try {
+    return new Intl.DateTimeFormat(LOCALE[lang], {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Bishkek",
+    }).format(date);
+  } catch {
+    return value;
+  }
+}
+
 const LANG_NAME: Record<Lang, Record<string, string>> = {
   ru: { ru: "русский", en: "английский", ky: "кыргызский" },
   en: { ru: "Russian", en: "English", ky: "Kyrgyz" },
@@ -121,6 +145,13 @@ const T = {
       hint: "Ответьте в кабинете: подтвердите заявку или отклоните её. После подтверждения турист увидит ваши контакты.",
       button: "Открыть заявки",
     },
+    xp_tourist_completed: {
+      subject: (tour: string) => `Турист отметил тур состоявшимся: ${tour}`,
+      lead: (name: string, tour: string) => `${name} отметил, что тур «${tour}» состоялся.`,
+      hint: "Через 7 дней турист получит за тур опыт Tourricon. Если тура не было, нажмите «Оспорить» в заявке — тогда опыта не будет.",
+      button: "Оспорить",
+    },
+    disputeUntil: "Оспорить до",
     booking_reminder: {
       subject: (tour: string) => `Заявка ждёт ответа: ${tour}`,
       lead: (name: string, tour: string) => `${name} ждёт ответа на заявку «${tour}».`,
@@ -178,6 +209,13 @@ const T = {
       hint: "Answer in your cabinet: accept the request or decline it. Once accepted, the traveller sees your contacts.",
       button: "Open requests",
     },
+    xp_tourist_completed: {
+      subject: (tour: string) => `A traveller marked the tour as done: ${tour}`,
+      lead: (name: string, tour: string) => `${name} marked “${tour}” as done.`,
+      hint: "In 7 days the traveller gets Tourricon experience for the tour. If the tour did not take place, press “Dispute” on the request — then there is no experience.",
+      button: "Dispute",
+    },
+    disputeUntil: "Dispute until",
     booking_reminder: {
       subject: (tour: string) => `A request is waiting for your answer: ${tour}`,
       lead: (name: string, tour: string) => `${name} is waiting for your answer about “${tour}”.`,
@@ -235,6 +273,13 @@ const T = {
       hint: "Кабинетте жооп бериңиз: өтүнмөнү ырастаңыз же четке кагыңыз. Ырастагандан кийин турист байланыштарыңызды көрөт.",
       button: "Өтүнмөлөрдү ачуу",
     },
+    xp_tourist_completed: {
+      subject: (tour: string) => `Турист турду өттү деп белгиледи: ${tour}`,
+      lead: (name: string, tour: string) => `${name} «${tour}» туру өттү деп белгиледи.`,
+      hint: "7 күндөн кийин турист тур үчүн Tourricon тажрыйбасын алат. Эгер тур болбосо, өтүнмөдөгү «Талашуу» баскычын басыңыз — анда тажрыйба берилбейт.",
+      button: "Талашуу",
+    },
+    disputeUntil: "Талашуу мөөнөтү",
     booking_reminder: {
       subject: (tour: string) => `Өтүнмө жооп күтүп жатат: ${tour}`,
       lead: (name: string, tour: string) => `${name} «${tour}» боюнча өтүнмөгө жооп күтүп жатат.`,
@@ -485,6 +530,11 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
       lead = k.lead(org, tour);
       url = urls.tours(job.site_url, lang);
       if (d.reason) facts.push([t.reason, d.reason]);
+      break;
+    case "xp_tourist_completed":
+      lead = k.lead(tourist, tour);
+      url = urls.organizerBookings(job.site_url);
+      facts.push([t.disputeUntil, formatDateTime(d.award_after, lang)]);
       break;
     case "booking_cancelled_by_tourist":
       lead = k.lead(tourist, tour);
