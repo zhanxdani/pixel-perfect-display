@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  Award,
   Backpack,
   BriefcaseBusiness,
   Building2,
@@ -29,6 +30,7 @@ import { Group, Row } from "@/components/account/SettingsList";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { routeTo, useLang, useT } from "@/i18n";
 import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
+import { useXpOn } from "@/lib/xp";
 import { todayISO, useMyBookings, useMyReviewedBookingIds } from "@/lib/booking";
 import { useEsimSalesOpen, useMyEsimOrders } from "@/lib/esim";
 import { useSwitchMode } from "@/lib/mode";
@@ -87,6 +89,8 @@ export function ProfileHub({ className }: { className?: string }) {
   const hasApplication = !hasShop && !!shopState?.application;
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
+  // «Опыт и награды» (docs/xp.md): with the flag «battle».
+  const xpOn = useXpOn();
   // Hike claims for experience (docs/xp-claims.md).
   const claimsOpen = useFlag("xp_claims");
 
@@ -227,6 +231,11 @@ export function ProfileHub({ className }: { className?: string }) {
           <Row to={accountPath(lang, "contests")} icon={Trophy}>
             {nav.contests}
           </Row>
+          {xpOn ? (
+            <Row to={accountPath(lang, "xp")} icon={Award}>
+              {nav.xp}
+            </Row>
+          ) : null}
           {claimsOpen ? (
             <Row to={accountPath(lang, "xpClaims")} icon={Mountain}>
               {nav.xpClaims}

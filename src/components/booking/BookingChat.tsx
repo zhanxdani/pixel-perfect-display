@@ -21,6 +21,9 @@ import {
 } from "@/lib/bookingChat";
 import type { ReplyContext } from "@/lib/replyTemplates";
 import { useFlag } from "@/lib/siteFlags";
+import { useOrganizerBookingLeagues } from "@/lib/xp";
+import { PersonAvatar } from "@/components/social/SocialBits";
+import { LeagueAvatarFrame } from "@/components/xp/LeagueAvatarFrame";
 
 /*
  * The chat of a booking (docs/booking-chat.md): a panel on the right (full
@@ -64,6 +67,8 @@ function ChatBody({ booking }: { booking: ChatBooking }) {
   const t = useT().booking.chat;
   const chat = useBookingChat(booking.id);
   useMarkChatRead(booking.id, chat.data);
+  // The organizer's side: the traveller in the league's frame (docs/xp.md; flag «battle»).
+  const league = useOrganizerBookingLeagues(booking.reply ? [booking.id] : [])[booking.id];
   const date = formatDate(lang, new Date(`${booking.desired_date}T00:00:00`), {
     day: "numeric",
     month: "long",
@@ -71,8 +76,16 @@ function ChatBody({ booking }: { booking: ChatBooking }) {
   return (
     <>
       <SheetHeader className="space-y-1 border-b border-border p-5 pr-14 text-left">
-        <SheetTitle className="text-[20px] font-bold text-foreground">
-          {chat.data?.other.name ?? t.title}
+        <SheetTitle className="flex items-center gap-3 text-[20px] font-bold text-foreground">
+          {league && chat.data ? (
+            <LeagueAvatarFrame league={league} size={36}>
+              <PersonAvatar
+                person={{ name: chat.data.other.name, avatar_url: chat.data.other.avatar }}
+                textClassName="text-[12px]"
+              />
+            </LeagueAvatarFrame>
+          ) : null}
+          <span className="min-w-0">{chat.data?.other.name ?? t.title}</span>
         </SheetTitle>
         <SheetDescription className="text-[14px] text-muted-foreground">
           {t.subtitle.replace("{tour}", booking.tour_title).replace("{date}", date)}

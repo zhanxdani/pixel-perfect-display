@@ -43,3 +43,5 @@ battle.spec.ts
 xp-rewards.spec.ts
 # Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
 xp-claims.spec.ts
+# The traveller's experience: home card, profile and the congratulation open in Telegram and on iPhones.
+xp-traveller.spec.ts

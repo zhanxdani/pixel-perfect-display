@@ -7,6 +7,9 @@ import { ReportDialog } from "@/components/reviews/ReportDialog";
 import { count, formatDateIn, LOCALES, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyReportedReviewIds, useTourReviews, type PublicReview } from "@/lib/reviews";
+import { useReviewLeagues, useXpOn } from "@/lib/xp";
+import { PersonAvatar } from "@/components/social/SocialBits";
+import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
 
 const REVIEW_UNIT = {
   ru: ["отзыв", "отзыва", "отзывов"],
@@ -31,6 +34,10 @@ export function TourReviews({
   const [reporting, setReporting] = useState<string | null>(null);
 
   const list = reviews.data ?? [];
+  // The authors' leagues (docs/xp.md; flag «battle»): one request for the list.
+  const leagues = useReviewLeagues(list.map((r) => r.id));
+  // With the flag «battle» every review has the author's initial; the frame comes on it when the league is known.
+  const xpOn = useXpOn();
   const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
 
   return (
@@ -69,6 +76,16 @@ export function TourReviews({
                   <article className="rounded-[16px] border border-border bg-card p-5 shadow-[var(--shadow-card)]">
                     <header className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-3">
+                        {xpOn ? (
+                          <LeagueFrameIf league={leagues[r.id]} size={32}>
+                            <PersonAvatar
+                              person={{ name: r.author_name || t.anonymous }}
+                              className="h-8 w-8 shrink-0"
+                              textClassName="text-[11px]"
+                              oneLetter
+                            />
+                          </LeagueFrameIf>
+                        ) : null}
                         <Stars value={r.rating} />
                         <span className="text-[15px] font-semibold text-foreground">
                           {r.author_name || t.anonymous}

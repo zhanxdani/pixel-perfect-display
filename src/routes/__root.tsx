@@ -35,6 +35,7 @@ import { AuthProvider } from "@/lib/auth";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
+import { XpCongrats } from "@/components/xp/XpCongrats";
 import { startPageView } from "@/lib/analytics";
 import { startPwa } from "@/lib/pwa";
 import { startPostHog } from "@/lib/posthog";
@@ -249,6 +250,8 @@ function RootComponent() {
         {/* The ram helper in the corner (docs/kochkor-helper.md). */}
         <KochkorHelper />
         <UpdateToast />
+        {/* A new league or achievement, once (docs/xp.md; flag «battle»). */}
+        <XpCongrats />
         <Toaster position="top-center" />
         <OAuthReturn />
         {/* Inside Telegram only (docs/telegram-mini-app.md). */}

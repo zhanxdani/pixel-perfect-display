@@ -130,6 +130,7 @@ import { Route as ToursSlugRouteImport } from './routes/tours.$slug'
 import { Route as TripsCodeRouteImport } from './routes/trips.$code'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as UnsubscribeContestsRouteImport } from './routes/unsubscribe.contests'
+import { Route as AccountXpIndexRouteImport } from './routes/account.xp.index'
 import { Route as AccountXpClaimRouteImport } from './routes/account.xp.claim'
 import { Route as AccountXpClaimsRouteImport } from './routes/account.xp.claims'
 import { Route as AdminContestsIndexRouteImport } from './routes/admin.contests.index'
@@ -213,11 +214,13 @@ import { Route as AdminContestsContestIdEditRouteImport } from './routes/admin.c
 import { Route as AdminToursTourIdEditRouteImport } from './routes/admin.tours.$tourId_.edit'
 import { Route as ApiWeatherLocLocationIdRouteImport } from './routes/api.weather.loc.$locationId'
 import { Route as ContestsSlugEntriesEntryIdRouteImport } from './routes/contests.$slug_.entries.$entryId'
+import { Route as EnAccountXpIndexRouteImport } from './routes/en.account.xp.index'
 import { Route as EnAccountXpClaimRouteImport } from './routes/en.account.xp.claim'
 import { Route as EnAccountXpClaimsRouteImport } from './routes/en.account.xp.claims'
 import { Route as EnContestsSlugSubmitRouteImport } from './routes/en.contests.$slug_.submit'
 import { Route as EnShopSellerItemRouteImport } from './routes/en.shop.$seller.$item'
 import { Route as EnShopSellersSlugRouteImport } from './routes/en.shop.sellers.$slug'
+import { Route as KyAccountXpIndexRouteImport } from './routes/ky.account.xp.index'
 import { Route as KyAccountXpClaimRouteImport } from './routes/ky.account.xp.claim'
 import { Route as KyAccountXpClaimsRouteImport } from './routes/ky.account.xp.claims'
 import { Route as KyContestsSlugSubmitRouteImport } from './routes/ky.contests.$slug_.submit'
@@ -836,6 +839,11 @@ const UnsubscribeContestsRoute = UnsubscribeContestsRouteImport.update({
   path: '/unsubscribe/contests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountXpIndexRoute = AccountXpIndexRouteImport.update({
+  id: '/xp/',
+  path: '/xp/',
+  getParentRoute: () => AccountRoute,
+} as any)
 const AccountXpClaimRoute = AccountXpClaimRouteImport.update({
   id: '/xp/claim',
   path: '/xp/claim',
@@ -1258,6 +1266,11 @@ const ContestsSlugEntriesEntryIdRoute =
     path: '/contests/$slug/entries/$entryId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const EnAccountXpIndexRoute = EnAccountXpIndexRouteImport.update({
+  id: '/xp/',
+  path: '/xp/',
+  getParentRoute: () => EnAccountRoute,
+} as any)
 const EnAccountXpClaimRoute = EnAccountXpClaimRouteImport.update({
   id: '/xp/claim',
   path: '/xp/claim',
@@ -1282,6 +1295,11 @@ const EnShopSellersSlugRoute = EnShopSellersSlugRouteImport.update({
   id: '/en/shop/sellers/$slug',
   path: '/en/shop/sellers/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const KyAccountXpIndexRoute = KyAccountXpIndexRouteImport.update({
+  id: '/xp/',
+  path: '/xp/',
+  getParentRoute: () => KyAccountRoute,
 } as any)
 const KyAccountXpClaimRoute = KyAccountXpClaimRouteImport.update({
   id: '/xp/claim',
@@ -1541,6 +1559,7 @@ export interface FileRoutesByFullPath {
   '/organizer/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
+  '/account/xp/': typeof AccountXpIndexRoute
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
@@ -1572,6 +1591,8 @@ export interface FileRoutesByFullPath {
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
+  '/en/account/xp/': typeof EnAccountXpIndexRoute
+  '/ky/account/xp/': typeof KyAccountXpIndexRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
@@ -1760,6 +1781,7 @@ export interface FileRoutesByTo {
   '/organizer/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
+  '/account/xp': typeof AccountXpIndexRoute
   '/admin/contests': typeof AdminContestsIndexRoute
   '/admin/moderation': typeof AdminModerationIndexRoute
   '/admin/tours': typeof AdminToursIndexRoute
@@ -1790,6 +1812,8 @@ export interface FileRoutesByTo {
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId': typeof AdminContestsContestIdIndexRoute
+  '/en/account/xp': typeof EnAccountXpIndexRoute
+  '/ky/account/xp': typeof KyAccountXpIndexRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
@@ -1984,6 +2008,7 @@ export interface FileRoutesById {
   '/organizer/_cabinet/templates': typeof OrganizerCabinetTemplatesRoute
   '/shop/$seller/$item': typeof ShopSellerItemRoute
   '/shop/sellers/$slug': typeof ShopSellersSlugRoute
+  '/account/xp/': typeof AccountXpIndexRoute
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
@@ -2015,6 +2040,8 @@ export interface FileRoutesById {
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
+  '/en/account/xp/': typeof EnAccountXpIndexRoute
+  '/ky/account/xp/': typeof KyAccountXpIndexRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
@@ -2209,6 +2236,7 @@ export interface FileRouteTypes {
     | '/organizer/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
+    | '/account/xp/'
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
@@ -2240,6 +2268,8 @@ export interface FileRouteTypes {
     | '/ky/shop/sellers/$slug'
     | '/organizer/tours/new'
     | '/admin/contests/$contestId/'
+    | '/en/account/xp/'
+    | '/ky/account/xp/'
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
@@ -2428,6 +2458,7 @@ export interface FileRouteTypes {
     | '/organizer/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
+    | '/account/xp'
     | '/admin/contests'
     | '/admin/moderation'
     | '/admin/tours'
@@ -2458,6 +2489,8 @@ export interface FileRouteTypes {
     | '/ky/shop/sellers/$slug'
     | '/organizer/tours/new'
     | '/admin/contests/$contestId'
+    | '/en/account/xp'
+    | '/ky/account/xp'
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
     | '/ky/contests/$slug/entries/$entryId'
@@ -2651,6 +2684,7 @@ export interface FileRouteTypes {
     | '/organizer/_cabinet/templates'
     | '/shop/$seller/$item'
     | '/shop/sellers/$slug'
+    | '/account/xp/'
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
@@ -2682,6 +2716,8 @@ export interface FileRouteTypes {
     | '/ky/shop/sellers/$slug'
     | '/organizer/_cabinet/tours/new'
     | '/admin/contests/$contestId/'
+    | '/en/account/xp/'
+    | '/ky/account/xp/'
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
     | '/ky/contests/$slug_/entries/$entryId'
@@ -3670,6 +3706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeContestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/xp/': {
+      id: '/account/xp/'
+      path: '/xp'
+      fullPath: '/account/xp/'
+      preLoaderRoute: typeof AccountXpIndexRouteImport
+      parentRoute: typeof AccountRoute
+    }
     '/account/xp/claim': {
       id: '/account/xp/claim'
       path: '/xp/claim'
@@ -4251,6 +4294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContestsSlugEntriesEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/account/xp/': {
+      id: '/en/account/xp/'
+      path: '/xp'
+      fullPath: '/en/account/xp/'
+      preLoaderRoute: typeof EnAccountXpIndexRouteImport
+      parentRoute: typeof EnAccountRoute
+    }
     '/en/account/xp/claim': {
       id: '/en/account/xp/claim'
       path: '/xp/claim'
@@ -4285,6 +4335,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/en/shop/sellers/$slug'
       preLoaderRoute: typeof EnShopSellersSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/ky/account/xp/': {
+      id: '/ky/account/xp/'
+      path: '/xp'
+      fullPath: '/ky/account/xp/'
+      preLoaderRoute: typeof KyAccountXpIndexRouteImport
+      parentRoute: typeof KyAccountRoute
     }
     '/ky/account/xp/claim': {
       id: '/ky/account/xp/claim'
@@ -4395,6 +4452,7 @@ interface AccountRouteChildren {
   AccountIndexRoute: typeof AccountIndexRoute
   AccountXpClaimRoute: typeof AccountXpClaimRoute
   AccountXpClaimsRoute: typeof AccountXpClaimsRoute
+  AccountXpIndexRoute: typeof AccountXpIndexRoute
 }
 
 const AccountRouteChildren: AccountRouteChildren = {
@@ -4412,6 +4470,7 @@ const AccountRouteChildren: AccountRouteChildren = {
   AccountIndexRoute: AccountIndexRoute,
   AccountXpClaimRoute: AccountXpClaimRoute,
   AccountXpClaimsRoute: AccountXpClaimsRoute,
+  AccountXpIndexRoute: AccountXpIndexRoute,
 }
 
 const AccountRouteWithChildren =
@@ -4577,6 +4636,7 @@ interface EnAccountRouteChildren {
   EnAccountIndexRoute: typeof EnAccountIndexRoute
   EnAccountXpClaimRoute: typeof EnAccountXpClaimRoute
   EnAccountXpClaimsRoute: typeof EnAccountXpClaimsRoute
+  EnAccountXpIndexRoute: typeof EnAccountXpIndexRoute
 }
 
 const EnAccountRouteChildren: EnAccountRouteChildren = {
@@ -4594,6 +4654,7 @@ const EnAccountRouteChildren: EnAccountRouteChildren = {
   EnAccountIndexRoute: EnAccountIndexRoute,
   EnAccountXpClaimRoute: EnAccountXpClaimRoute,
   EnAccountXpClaimsRoute: EnAccountXpClaimsRoute,
+  EnAccountXpIndexRoute: EnAccountXpIndexRoute,
 }
 
 const EnAccountRouteWithChildren = EnAccountRoute._addFileChildren(
@@ -4615,6 +4676,7 @@ interface KyAccountRouteChildren {
   KyAccountIndexRoute: typeof KyAccountIndexRoute
   KyAccountXpClaimRoute: typeof KyAccountXpClaimRoute
   KyAccountXpClaimsRoute: typeof KyAccountXpClaimsRoute
+  KyAccountXpIndexRoute: typeof KyAccountXpIndexRoute
 }
 
 const KyAccountRouteChildren: KyAccountRouteChildren = {
@@ -4632,6 +4694,7 @@ const KyAccountRouteChildren: KyAccountRouteChildren = {
   KyAccountIndexRoute: KyAccountIndexRoute,
   KyAccountXpClaimRoute: KyAccountXpClaimRoute,
   KyAccountXpClaimsRoute: KyAccountXpClaimsRoute,
+  KyAccountXpIndexRoute: KyAccountXpIndexRoute,
 }
 
 const KyAccountRouteWithChildren = KyAccountRoute._addFileChildren(
