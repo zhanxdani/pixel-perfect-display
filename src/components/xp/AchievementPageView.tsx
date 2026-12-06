@@ -73,7 +73,7 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
         <AchievementBadge
           code={page.code}
           rarity={page.rarity}
-          title={d.xpSocial.page.share}
+          title={page.name}
           size="lg"
           className="scale-125 md:scale-150 my-4 md:my-6"
         />

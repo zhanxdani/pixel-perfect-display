@@ -7783,6 +7783,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      _xp_invite_award: {
+        Args: { _invitee: string; _inviter: string; _quiet: boolean }
+        Returns: undefined
+      }
       _xp_invitees_travelled: { Args: { _inviter: string }; Returns: number }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }

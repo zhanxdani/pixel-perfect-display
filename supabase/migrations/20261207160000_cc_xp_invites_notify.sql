@@ -93,8 +93,11 @@ $$;
 -- ====================================================================
 
 -- Кто пригласил: сам себе, один раз, только в первые 24 часа после создания
--- аккаунта, не себя, не заблокированного и не того, с кем блокировка. true —
--- записано; false — нет (сайт ничего не показывает: ссылка просто не сработала).
+-- аккаунта, не себя, не заблокированного и не того, с кем блокировка, и без
+-- круга (A пригласил B, B — A: друг другу friend_trip). true — записано;
+-- false — нет (сайт ничего не показывает: ссылка просто не сработала). Если
+-- первый тур уже в журнале (завершён до того, как ссылку отправили), friend_trip
+-- начисляется сразу: триггер на журнале его уже не увидит.
 create or replace function public.set_invited_by(p_nick text)
 returns boolean
 language plpgsql
@@ -107,6 +110,9 @@ declare
   _nick text := lower(ltrim(btrim(coalesce(p_nick, '')), '@'));
   _inviter uuid;
 begin
+  -- Все записи по очереди: два новых аккаунта, называющие друг друга
+  -- одновременно, не обойдут проверку круга. Регистраций мало — ждать некому.
+  perform pg_advisory_xact_lock(hashtextextended('xp_invite_link', 0));
   select * into _me from public.profiles p where p.id = _uid for update;
   if _me.invited_by is not null or _me.created_at < now() - interval '24 hours' or _nick = '' then
     return false;
@@ -118,7 +124,23 @@ begin
      or public._blocked_pair(_uid, _inviter) then
     return false;
   end if;
+  -- Круг: я уже есть среди тех, кто пригласил пригласившего (по цепочке).
+  if exists (
+    with recursive up(id, depth) as (
+      select _inviter, 0
+      union all
+      select p.invited_by, u.depth + 1
+      from public.profiles p join up u on p.id = u.id
+      where p.invited_by is not null and u.depth < 100)
+    select 1 from up where up.id = _uid) then
+    return false;
+  end if;
   update public.profiles p set invited_by = _inviter where p.id = _uid;
+  if exists (select 1 from public.xp_ledger l
+             where l.user_id = _uid and l.rule_code = 'tour_completed'
+               and l.reverses_id is null and l.reversed_by is null) then
+    perform public._xp_invite_award(_uid, _inviter, false);
+  end if;
   return true;
 end
 $$;
@@ -138,10 +160,45 @@ as $$
                   and l.reverses_id is null and l.reversed_by is null)
 $$;
 
+-- friend_trip пригласившему за приглашённого (не больше max_per_month за
+-- календарный месяц по Бишкеку, под блокировкой на пригласившего), «inviter»
+-- после трёх приглашённых с туром.
+create or replace function public._xp_invite_award(_invitee uuid, _inviter uuid, _quiet boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  _rule public.xp_rules%rowtype;
+  _max integer;
+  _month timestamptz;
+begin
+  if _inviter is null or not public.is_active_user(_inviter) then
+    return;
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('xp_invite:' || _inviter::text, 0));
+
+  select * into _rule from public.xp_rules r where r.code = 'friend_trip';
+  if found and _rule.enabled and _rule.amount > 0 then
+    _max := coalesce((_rule.params ->> 'max_per_month')::int, 10);
+    _month := date_trunc('month', now() at time zone 'Asia/Bishkek') at time zone 'Asia/Bishkek';
+    if (select count(*) from public.xp_ledger l
+        where l.user_id = _inviter and l.source = 'invite' and l.rule_code = 'friend_trip'
+          and l.reverses_id is null and l.reversed_by is null and l.created_at >= _month) < _max then
+      perform public.xp_award(_inviter, _rule.amount, 'invite', _invitee::text, 'friend_trip',
+        null, null, null, _quiet);
+    end if;
+  end if;
+
+  if public._xp_invitees_travelled(_inviter) >= 3 then
+    perform public.xp_unlock_achievement(_inviter, 'inviter', _quiet);
+  end if;
+end
+$$;
+
 -- Триггер на xp_ledger: первая действующая строка tour_completed приглашённого
--- → friend_trip пригласившему (не больше max_per_month за календарный месяц
--- по Бишкеку, под блокировкой на пригласившего), «inviter» после трёх;
--- отменили последнюю такую строку → friend_trip отменяется.
+-- → _xp_invite_award; отменили последнюю такую строку → friend_trip отменяется.
 create or replace function public._xp_ledger_invites()
 returns trigger
 language plpgsql
@@ -149,10 +206,6 @@ security definer
 set search_path = public
 as $$
 declare
-  _inviter uuid;
-  _rule public.xp_rules%rowtype;
-  _max integer;
-  _month timestamptz;
   _quiet boolean := new.source = 'backfill';
 begin
   if new.rule_code <> 'tour_completed' or new.reverses_id is not null then
@@ -173,27 +226,8 @@ begin
     return null;
   end if;
 
-  select p.invited_by into _inviter from public.profiles p where p.id = new.user_id;
-  if _inviter is null or not public.is_active_user(_inviter) then
-    return null;
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended('xp_invite:' || _inviter::text, 0));
-
-  select * into _rule from public.xp_rules r where r.code = 'friend_trip';
-  if found and _rule.enabled and _rule.amount > 0 then
-    _max := coalesce((_rule.params ->> 'max_per_month')::int, 10);
-    _month := date_trunc('month', now() at time zone 'Asia/Bishkek') at time zone 'Asia/Bishkek';
-    if (select count(*) from public.xp_ledger l
-        where l.user_id = _inviter and l.source = 'invite' and l.rule_code = 'friend_trip'
-          and l.reverses_id is null and l.reversed_by is null and l.created_at >= _month) < _max then
-      perform public.xp_award(_inviter, _rule.amount, 'invite', new.user_id::text, 'friend_trip',
-        null, null, null, _quiet);
-    end if;
-  end if;
-
-  if public._xp_invitees_travelled(_inviter) >= 3 then
-    perform public.xp_unlock_achievement(_inviter, 'inviter', _quiet);
-  end if;
+  perform public._xp_invite_award(new.user_id,
+    (select p.invited_by from public.profiles p where p.id = new.user_id), _quiet);
   return null;
 end
 $$;
@@ -225,7 +259,7 @@ begin
 end
 $$;
 
--- То, что нужно текстам всех трёх каналов: payload события, его вид, страница
+-- То, что нужно текстам всех трёх каналов: ключи payload события, его вид, страница
 -- (без языка), названия достижения, лиги и области на трёх языках.
 create or replace function public._xp_event_data(_e public.xp_events)
 returns jsonb
@@ -234,7 +268,13 @@ stable
 security definer
 set search_path = public
 as $$
-  select _e.payload || jsonb_strip_nulls(jsonb_build_object(
+  -- Из payload — только ключи договорённости (docs/xp.md, «Уведомления»):
+  -- что задачи заявок и батла положат сверх них (комментарий персонала, кто
+  -- решил), в колокольчик, Telegram и браузер не попадёт.
+  select coalesce((select jsonb_object_agg(k.key, k.value) from jsonb_each(_e.payload) k
+                   where k.key in ('code', 'bonus', 'to', 'status', 'xp', 'region', 'place',
+                                   'days_left', 'points_needed')), '{}'::jsonb)
+    || jsonb_strip_nulls(jsonb_build_object(
     'event', _e.kind,
     'event_id', _e.id,
     'path', case when _e.kind like 'battle\_%' or _e.kind = 'season_result' then '/battle' else '/account/xp' end,
@@ -438,7 +478,7 @@ begin
     'bonus', _a.bonus,
     'name', coalesce(_a.names ->> _lang, _a.names ->> 'ru'),
     'description', coalesce(_a.descriptions ->> _lang, _a.descriptions ->> 'ru'),
-    -- {region} и {season} подставляет только картинка «поделиться» владельца.
+    -- С {region} или {season} — пусто: страница не знает, какую область и сезон подставить.
     'share_text', case when _share ~ '\{(region|season)\}' then null else _share end,
     'unlocked_at', _at);
 end
@@ -454,6 +494,7 @@ begin
   foreach _f in array array[
     'public._xp_battle_allowed(uuid)',
     'public._xp_invitees_travelled(uuid)',
+    'public._xp_invite_award(uuid, uuid, boolean)',
     'public._xp_ledger_invites()',
     'public._xp_event_data(public.xp_events)',
     'public._xp_event_send(public.xp_events)',

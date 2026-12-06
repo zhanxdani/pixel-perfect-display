@@ -81,6 +81,7 @@ const TTL: Record<PushJob["kind"], number> = {
   trip_reminder: 12 * 3600,
   seat_free: 6 * 3600,
   test: 600,
+  xp: 24 * 3600,
 };
 
 /** One browser: the push service's status, 0 when it did not answer. */

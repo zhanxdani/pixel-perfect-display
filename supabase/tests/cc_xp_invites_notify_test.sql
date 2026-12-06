@@ -50,7 +50,9 @@ end $$;
 
 -- …01 an inviter, …02 a new account (invitee), …03 an account 25 hours old,
 -- …04 an admin, …05 a blocked account, …06 a second invitee, …07 a moderator,
--- …10 an inviter with many friends, …11–…21 his eleven invitees.
+-- …08 and …09 two new accounts that try to invite each other, …10 an inviter
+-- with many friends, …11–…21 his eleven invitees, …22 invited by …09, …23 a new
+-- account whose first tour comes before the link, …24 its inviter.
 create function pg_temp.u(_n integer) returns uuid language sql immutable as $$
   select ('7f110000-0000-4000-8000-' || lpad(_n::text, 12, '0'))::uuid $$;
 create function pg_temp.total(_n integer) returns integer language sql security definer as $$
@@ -64,12 +66,12 @@ create function pg_temp.has_achievement(_n integer, _code text) returns boolean 
 
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
 select pg_temp.u(n), 'xpi-' || n || '@test.kg', jsonb_build_object('name', 'Человек ' || n), now()
-from (select generate_series(1, 7) union all select generate_series(10, 21)) s(n);
+from (select generate_series(1, 24)) s(n);
 update public.profiles set username = 'xpi_user_' || n
-from (select generate_series(1, 7) union all select generate_series(10, 21)) s(n)
+from (select generate_series(1, 24)) s(n)
 where id = pg_temp.u(n);
 update public.profiles set created_at = now() - interval '25 hours' where id = pg_temp.u(3);
-update public.profiles set created_at = now() - interval '30 days' where id in (pg_temp.u(1), pg_temp.u(10));
+update public.profiles set created_at = now() - interval '30 days' where id in (pg_temp.u(1), pg_temp.u(10), pg_temp.u(24));
 update public.profiles set is_admin = true where id = pg_temp.u(4);
 update public.profiles set is_moderator = true where id = pg_temp.u(7);
 update public.profiles set status = 'blocked' where id = pg_temp.u(5);
@@ -118,6 +120,18 @@ select pg_temp.owner();
 select pg_temp.check((select invited_by from public.profiles where id = pg_temp.u(3)) is null
   and (select invited_by from public.profiles where id = pg_temp.u(6)) = pg_temp.u(1),
   '1) invited_by as written');
+-- No circle: two new accounts cannot invite each other (each would get friend_trip).
+select pg_temp.act_as(pg_temp.u(9));
+select pg_temp.check(public.set_invited_by('xpi_user_8'), '1) …09 names …08');
+select pg_temp.act_as(pg_temp.u(8));
+select pg_temp.check(not public.set_invited_by('xpi_user_9'), '1) …08 naming …09 back: false (a circle)');
+select pg_temp.owner();
+update public.profiles set invited_by = pg_temp.u(9) where id = pg_temp.u(22);
+select pg_temp.act_as(pg_temp.u(8));
+select pg_temp.check(not public.set_invited_by('xpi_user_22'), '1) a longer circle (…22 ← …09 ← …08): false');
+select pg_temp.owner();
+select pg_temp.check((select invited_by from public.profiles where id = pg_temp.u(8)) is null,
+  '1) …08 stays without an inviter');
 -- The eleven invitees of …10.
 update public.profiles set invited_by = pg_temp.u(10) where id in (select pg_temp.u(n) from generate_series(11, 21) n);
 
@@ -153,6 +167,15 @@ select pg_temp.check(not exists (select 1 from public.xp_ledger where source = '
 update public.profiles set invited_by = pg_temp.u(5) where id = pg_temp.u(7);
 select public.xp_award(pg_temp.u(7), 100, 'booking', 'bk-7', 'tour_completed');
 select pg_temp.check(pg_temp.total(5) = 0, '2) a blocked inviter gets nothing');
+-- The first tour already in the journal when the link is sent: the award comes with the link.
+select public.xp_award(pg_temp.u(23), 100, 'booking', 'bk-23-1', 'tour_completed');
+select pg_temp.act_as(pg_temp.u(23));
+select pg_temp.check(public.set_invited_by('xpi_user_24'), '2) …23 names …24 after its first tour');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(24) = 100 and pg_temp.invites(24) = 1,
+  '2) …and …24 gets friend_trip at once');
+select public.xp_award(pg_temp.u(23), 100, 'booking', 'bk-23-2', 'tour_completed');
+select pg_temp.check(pg_temp.invites(24) = 1, '2) the second tour gives nothing more');
 
 -- ====================================================================
 -- 3) At most 10 a month; «inviter» after 3
@@ -213,6 +236,21 @@ create temp table run2 as select public.xp_events_deliver(100) as r;
 select pg_temp.check((select (r ->> 'sent')::int from run2) = 0
   and (select count(*) from public.social_notifications where recipient_id = pg_temp.u(2) and kind = 'xp') = 1,
   '4) a second run delivers nothing again');
+
+-- Only the agreed payload keys reach the person: nothing a staff task adds on top.
+insert into public.xp_events (user_id, kind, payload)
+values (pg_temp.u(2), 'claim_decided',
+  '{"status": "approved", "xp": 150, "staff_comment": "внутреннее", "decided_by": "7f110000-0000-4000-8000-000000000007"}');
+select public.xp_events_deliver(100);
+select pg_temp.check(exists (select 1 from public.social_notifications where recipient_id = pg_temp.u(2)
+    and data ->> 'event' = 'claim_decided' and data ->> 'status' = 'approved' and (data ->> 'xp')::int = 150
+    and not data ? 'staff_comment' and not data ? 'decided_by'),
+  '4) the bell gets status and xp, not the staff comment or who decided');
+select pg_temp.check(not exists (select 1 from public.telegram_social_notifications where user_id = pg_temp.u(2)
+    and data ->> 'event' = 'claim_decided' and (data ? 'staff_comment' or data ? 'decided_by'))
+  and not exists (select 1 from public.push_notifications where user_id = pg_temp.u(2)
+    and data ->> 'event' = 'claim_decided' and (data ? 'staff_comment' or data ? 'decided_by')),
+  '4) …nor Telegram, nor push');
 
 -- Battle: at most one a day.
 insert into public.xp_events (user_id, kind, payload)

@@ -59,11 +59,17 @@ export async function claimInvite(): Promise<boolean> {
     forgetInvite();
     return ok === true;
   } catch (e) {
-    // Not applied yet: keep it for when it is. Anything else: the link failed.
-    if (!isMissingFunction(e)) forgetInvite();
+    // The database answered with an error (not the missing function): the
+    // link failed for good. No answer at all (offline, a network error) or the
+    // function not applied yet: kept for the next page.
+    if (isDatabaseError(e) && !isMissingFunction(e)) forgetInvite();
     return false;
   }
 }
+
+/** An error the database sent (PostgREST or Postgres code), not a failed request. */
+const isDatabaseError = (e: unknown): boolean =>
+  typeof (e as { code?: unknown } | null)?.code === "string" && (e as { code: string }).code !== "";
 
 let sending: string | null = null;
 
