@@ -135,6 +135,8 @@ test.describe("Moderators", () => {
       "Пользователи",
       // Reports about chats, the filter's signals and word list (docs/chat-safety.md).
       /Переписка/,
+      // The ledger of experience, manual awards, closed access (docs/xp.md, «Персонал»).
+      "Журнал опыта",
       "Туры",
       "Выделение",
       "Направления",

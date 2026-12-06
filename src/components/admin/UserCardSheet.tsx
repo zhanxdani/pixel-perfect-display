@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Tag, UserStatusBadge } from "@/components/admin/AdminUi";
+import { XpUserBlock } from "@/components/admin/xp/XpStaff";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   Sheet,
@@ -227,6 +228,12 @@ function CardBody({ card }: { card: UserCard }) {
             {t.cancel_share !== null ? ` · ${Math.round(t.cancel_share * 100)} %` : ""}
           </Row>
           {t.no_shows !== null ? <Row label="Не пришёл">{t.no_shows}</Row> : null}
+        </Section>
+
+        {/* Experience (docs/xp.md, «Персонал»): its own query, staff_xp_user —
+            staff_user_card stays as it is. */}
+        <Section title={ru.admin.xp.block.title} testId="user-card-xp">
+          <XpUserBlock userId={a.id} withLedger />
         </Section>
 
         {o ? (
