@@ -82,6 +82,10 @@ select pg_temp.check(
     ? 'reason_code',
   '1) …with the experience; the reason and the rest stay out');
 select pg_temp.check(
+  not pg_temp.delivered('claim_decided', '{"claim_id": 1, "decision": "approve", "xp": 150, "place": "Секретное озеро"}')
+    ? 'place',
+  '1) …and the place of the claim (a name or the traveller''s own text) stays out: «place» is a number');
+select pg_temp.check(
   (pg_temp.delivered('season_result', '{"region": "naryn", "region_place": 1, "place": 37, "points": 120}')
     ->> 'place')::int = 1
   and (pg_temp.delivered('season_result', '{"region": "naryn", "region_place": 3, "place": null, "points": 0}')
