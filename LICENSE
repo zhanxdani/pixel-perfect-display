@@ -28,6 +28,12 @@ Third-party libraries and components included in or used by the Software
 remain subject to their own licences, which do not extend to the Software
 itself.
 
+The region contours in src/lib/battleMap.ts (the "d" shapes of BATTLE_MAP)
+are derived from OpenStreetMap data, © OpenStreetMap contributors, and are
+available under the Open Database License 1.0
+(https://opendatacommons.org/licenses/odbl/1-0/); see docs/battle-map.md.
+This exception covers that contour data only, not the rest of the Software.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. The author
 reserves the right to pursue any infringement under the law of the Kyrgyz
 Republic and applicable international treaties.
