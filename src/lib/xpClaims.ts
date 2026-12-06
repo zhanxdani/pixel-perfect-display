@@ -10,6 +10,7 @@
  * a JPEG of at most 2048 px.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { put } from "@/components/xp/text";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
@@ -154,9 +155,9 @@ export const claimXpBounds = (defaultXp: number, percent = 50) => ({
   max: Math.floor((defaultXp * (100 + percent)) / 100),
 });
 
-/** «Фото {n}» → «Фото 2». */
+/** Several values into a dictionary text with the shared `put`: «Фото {n}» → «Фото 2». */
 export const fill = (template: string, vars: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+  Object.entries(vars).reduce((text, [key, value]) => put(text, key, String(value)), template);
 
 /**
  * The experience a claim earns by default — the same sum as the database's
