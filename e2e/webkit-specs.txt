@@ -39,3 +39,5 @@ xp-share.spec.ts
 xp-components.spec.ts
 # «Батл областей» itself (docs/battle.md): the page, joining, sharing — opened from Telegram and on iPhones.
 battle.spec.ts
+# Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
+xp-claims.spec.ts

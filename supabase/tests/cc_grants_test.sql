@@ -368,7 +368,10 @@ from (values
   ('xp_claims', array['authenticated'], 'SELECT',
     array['id', 'user_id', 'kind', 'location_id', 'place_text', 'region_code', 'hike_date',
           'altitude', 'days', 'description', 'status', 'decided_at', 'reason_code', 'xp_awarded',
-          'created_at']),
+          'created_at',
+          -- 20261207140000_cc_xp_claims.sql: the moderator's question and the
+          -- traveller's answer (not info_requested_by).
+          'info_request', 'info_requested_at', 'info_text', 'info_added_at']),
   ('telegram_accounts', array['authenticated'], 'SELECT',
     array['user_id', 'telegram_id', 'telegram_username', 'first_name', 'last_name', 'photo_url',
           'chat_id', 'bot_can_message', 'bot_blocked_at', 'notify_bookings', 'linked_at',
@@ -402,7 +405,7 @@ from (values
 --   battle_participants, battle_seasons, battle_season_points,
 --     battle_point_rows, battle_season_results, battle_season_members,
 --     battle_season_awards —
---     20261207140000_cc_battle.sql: get_battle for everyone, battle_join and
+--     20261207150000_cc_battle.sql: get_battle for everyone, battle_join and
 --     the other functions of the battle, admin_battle_* (docs/battle.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),

@@ -7137,6 +7137,11 @@ export type Database = {
           description: string
           hike_date: string
           id: string
+          info_added_at: string | null
+          info_request: string | null
+          info_requested_at: string | null
+          info_requested_by: string | null
+          info_text: string | null
           kind: string
           location_id: string | null
           place_text: string | null
@@ -7159,6 +7164,11 @@ export type Database = {
           description?: string
           hike_date: string
           id?: string
+          info_added_at?: string | null
+          info_request?: string | null
+          info_requested_at?: string | null
+          info_requested_by?: string | null
+          info_text?: string | null
           kind: string
           location_id?: string | null
           place_text?: string | null
@@ -7180,6 +7190,11 @@ export type Database = {
           description?: string
           hike_date?: string
           id?: string
+          info_added_at?: string | null
+          info_request?: string | null
+          info_requested_at?: string | null
+          info_requested_by?: string | null
+          info_text?: string | null
           kind?: string
           location_id?: string | null
           place_text?: string | null
@@ -7201,6 +7216,13 @@ export type Database = {
           {
             foreignKeyName: "xp_claims_decided_by_fkey"
             columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "xp_claims_info_requested_by_fkey"
+            columns: ["info_requested_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -8209,6 +8231,51 @@ export type Database = {
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_claim_achievements: {
+        Args: {
+          p_altitude: number
+          p_date: string
+          p_kind: string
+          p_location: string
+          p_place: string
+          p_user: string
+        }
+        Returns: string[]
+      }
+      _xp_claim_add_photos: {
+        Args: {
+          p_claim: string
+          p_max: number
+          p_min: number
+          p_photos: Json
+          p_uid: string
+        }
+        Returns: undefined
+      }
+      _xp_claim_clean_exif: { Args: { p_exif: Json }; Returns: Json }
+      _xp_claim_default_xp: {
+        Args: { p_altitude: number; p_date: string; p_days: number }
+        Returns: number
+      }
+      _xp_claim_norm: { Args: { p_text: string }; Returns: string }
+      _xp_claim_photo_used: { Args: { p_path: string }; Returns: boolean }
+      _xp_claim_place_key: {
+        Args: { p_location: string; p_place: string }
+        Returns: string
+      }
+      _xp_claim_place_taken: {
+        Args: {
+          p_claim: string
+          p_date: string
+          p_location: string
+          p_place: string
+          p_user: string
+          p_with_waiting: boolean
+        }
+        Returns: boolean
+      }
+      _xp_claim_winter: { Args: { p_date: string }; Returns: boolean }
+      _xp_claims_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _xp_int: {
         Args: { p_max: number; p_min: number; p_value: Json }
         Returns: number
@@ -8359,6 +8426,10 @@ export type Database = {
       add_contest_comment: {
         Args: { p_entry_id: string; p_text: string }
         Returns: string
+      }
+      add_xp_claim_info: {
+        Args: { p_claim: string; p_photos: Json; p_text: string }
+        Returns: undefined
       }
       admin_annul_votes: {
         Args: {
@@ -9620,6 +9691,7 @@ export type Database = {
           edited_tours: number
           pending_tours: number
           reports_new: number
+          xp_claims: number
         }[]
       }
       my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -9690,6 +9762,30 @@ export type Database = {
       my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
       my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
+      my_xp_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          altitude: number
+          created_at: string
+          days: number
+          decided_at: string
+          description: string
+          hike_date: string
+          id: string
+          info_added_at: string
+          info_request: string
+          info_text: string
+          kind: string
+          location_id: string
+          location_name: string
+          photos: Json
+          place_text: string
+          reason_code: string
+          region_code: string
+          status: string
+          xp_awarded: number
+        }[]
+      }
       ops_check: { Args: Record<PropertyKey, never>; Returns: Json }
       organizer_add_departures: {
         Args: { p_dates: string[]; p_seats: number; p_tour_id: string }
@@ -10298,6 +10394,17 @@ export type Database = {
       staff_chat_reports: { Args: { p_status?: string }; Returns: Json }
       staff_chat_signals: { Args: { p_status?: string }; Returns: Json }
       staff_claim_tour_review: { Args: { p_tour_id: string }; Returns: Json }
+      staff_claim_xp_claim: { Args: { p_claim: string }; Returns: undefined }
+      staff_decide_xp_claim: {
+        Args: {
+          p_claim: string
+          p_comment?: string
+          p_decision: string
+          p_reason_code?: string
+          p_xp?: number
+        }
+        Returns: undefined
+      }
       staff_delete_chat_filter_term: {
         Args: { p_id: string }
         Returns: undefined
@@ -10424,6 +10531,48 @@ export type Database = {
         }
         Returns: number
       }
+      staff_xp_claims_queue: {
+        Args: { p_status?: string }
+        Returns: {
+          account_created_at: string
+          achievements: string[]
+          altitude: number
+          claimed_at: string
+          claimed_by: string
+          claimed_by_name: string
+          claims_banned_until: string
+          created_at: string
+          days: number
+          decided_at: string
+          decided_by: string
+          decided_by_nick: string
+          default_xp: number
+          description: string
+          hike_date: string
+          id: string
+          info_added_at: string
+          info_request: string
+          info_requested_at: string
+          info_text: string
+          kind: string
+          league: string
+          location_altitude: number
+          location_id: string
+          location_name: string
+          nick: string
+          photos: Json
+          place_text: string
+          reason_code: string
+          region_code: string
+          staff_comment: string
+          status: string
+          total: number
+          user_claims: Json
+          user_id: string
+          user_name: string
+          xp_awarded: number
+        }[]
+      }
       staff_xp_ledger: {
         Args: {
           p_actor?: string
@@ -10523,6 +10672,20 @@ export type Database = {
           p_price_max?: number
         }
         Returns: boolean
+      }
+      submit_xp_claim: {
+        Args: {
+          p_altitude: number
+          p_days: number
+          p_description: string
+          p_hike_date: string
+          p_kind: string
+          p_location_id: string
+          p_photos: Json
+          p_place_text: string
+          p_region_code: string
+        }
+        Returns: string
       }
       team_chat_read: { Args: Record<PropertyKey, never>; Returns: undefined }
       telegram_booking_brief: {
@@ -10853,6 +11016,10 @@ export type Database = {
       }
       xp_award_due: { Args: Record<PropertyKey, never>; Returns: Json }
       xp_backfill: { Args: Record<PropertyKey, never>; Returns: Json }
+      xp_claim_photo_upload_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_league_for: { Args: { p_total: number }; Returns: string }

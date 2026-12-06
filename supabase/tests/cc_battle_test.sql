@@ -1,4 +1,4 @@
--- Tests for «Батл областей» — supabase/migrations/20261207140000_cc_battle.sql
+-- Tests for «Батл областей» — supabase/migrations/20261207150000_cc_battle.sql
 -- (docs/battle.md; ТЗ «Опыт, лиги, достижения и Батл областей», раздел 8,
 -- задача 8 плана).
 --
@@ -91,7 +91,7 @@ grant select on season to anon, authenticated;
 -- ====================================================================
 -- 0) The migration
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207140000_cc_battle'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207150000_cc_battle'),
   '0) the migration left its mark');
 select pg_temp.check(to_regclass('public.battle_participants') is not null
   and to_regclass('public.battle_seasons') is not null

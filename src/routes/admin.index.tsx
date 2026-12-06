@@ -1,5 +1,5 @@
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
-import { Flag, Inbox, Map, MessageSquareText, Trophy, Users } from "lucide-react";
+import { Flag, Inbox, Map, MessageSquareText, Mountain, Trophy, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { SiteSwitchesCard } from "@/components/admin/SiteSwitches";
@@ -10,6 +10,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
 import { useAdminStats, useModeratorQueue, useUnansweredCount } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
+import { useFlag } from "@/lib/siteFlags";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { StatsSkeleton } from "@/components/Skeletons";
@@ -34,6 +35,7 @@ function OverviewPage() {
 function ModeratorOverview() {
   const m = ru.admin.moderatorOverview;
   const queue = useModeratorQueue();
+  const claimsOn = useFlag("xp_claims");
   if (queue.isPending) return <StatsSkeleton />;
   if (queue.isError || !queue.data) return <ErrorBlock onRetry={() => void queue.refetch()} />;
   const q = queue.data;
@@ -43,7 +45,8 @@ function ModeratorOverview() {
     q.reports_new +
     q.contest_entries_pending +
     q.contest_comments_pending +
-    q.contest_reports_new;
+    q.contest_reports_new +
+    q.xp_claims;
   return (
     <div>
       <AdminPageHeader title={m.title} />
@@ -93,6 +96,17 @@ function ModeratorOverview() {
             />
           </div>
         </Card>
+        {/* Hike claims (docs/xp-claims.md): while the flag is on or claims still wait. */}
+        {claimsOn || q.xp_claims > 0 ? (
+          <Card title={ru.admin.nav.xpClaims} icon={Mountain}>
+            <Stat
+              label={m.xpClaims}
+              value={q.xp_claims}
+              tone={q.xp_claims > 0 ? "warning" : undefined}
+              link={{ to: "/admin/xp/claims", search: {} }}
+            />
+          </Card>
+        ) : null}
       </div>
     </div>
   );

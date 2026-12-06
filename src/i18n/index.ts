@@ -99,6 +99,8 @@ const TRANSLATED_PAGES = [
   /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
+  // Hike claims for experience (docs/xp-claims.md).
+  /^\/account\/xp\/claims?\/?$/,
   // The traveller profile and a group trip (docs/social.md).
   /^\/u\/[^/]+\/?$/,
   /^\/trips\/[^/]+\/?$/,

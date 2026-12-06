@@ -1,6 +1,6 @@
 # «Батл областей»
 
-Сезонное соревнование областей Кыргызстана (ТЗ опыта и батла, раздел 8; задача 8 плана). Путешественник выходит на батл за свою область, и опыт, который он собирает в сезоне, становится очками области. База — миграция `supabase/migrations/20261207140000_cc_battle.sql`, SQL-тест — `supabase/tests/cc_battle_test.sql`, страница — `/battle` (`/en/battle`, `/ky/battle`), админка — `/admin/xp/seasons`, e2e — `e2e/battle.spec.ts`. Опыт, лиги и достижения — [xp.md](xp.md), карта — [battle-map.md](battle-map.md), картинки «поделиться» — [xp-share.md](xp-share.md).
+Сезонное соревнование областей Кыргызстана (ТЗ опыта и батла, раздел 8; задача 8 плана). Путешественник выходит на батл за свою область, и опыт, который он собирает в сезоне, становится очками области. База — миграция `supabase/migrations/20261207150000_cc_battle.sql`, SQL-тест — `supabase/tests/cc_battle_test.sql`, страница — `/battle` (`/en/battle`, `/ky/battle`), админка — `/admin/xp/seasons`, e2e — `e2e/battle.spec.ts`. Опыт, лиги и достижения — [xp.md](xp.md), карта — [battle-map.md](battle-map.md), картинки «поделиться» — [xp-share.md](xp-share.md).
 
 Всё за флагом `battle` ([flags.md](flags.md)). Пока флаг выключен, `get_battle` отвечает `{"open": false}`, а функции участника — ошибкой `battle_closed`; страница показывает «не найдено».
 

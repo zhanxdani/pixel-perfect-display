@@ -20,6 +20,8 @@ const PATHS = {
     notifications: "/account/notifications",
     messages: "/account/messages",
     settings: "/account/settings",
+    xpClaims: "/account/xp/claims",
+    xpClaim: "/account/xp/claim",
   },
   en: {
     home: "/en/account",
@@ -34,6 +36,8 @@ const PATHS = {
     notifications: "/en/account/notifications",
     messages: "/en/account/messages",
     settings: "/en/account/settings",
+    xpClaims: "/en/account/xp/claims",
+    xpClaim: "/en/account/xp/claim",
   },
   ky: {
     home: "/ky/account",
@@ -48,6 +52,8 @@ const PATHS = {
     notifications: "/ky/account/notifications",
     messages: "/ky/account/messages",
     settings: "/ky/account/settings",
+    xpClaims: "/ky/account/xp/claims",
+    xpClaim: "/ky/account/xp/claim",
   },
 } as const;
 

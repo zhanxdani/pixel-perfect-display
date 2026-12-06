@@ -7,6 +7,8 @@
  * translate by the code, then by the hint, then fall back to a generic text.
  */
 import type { SiteLang } from "@/i18n";
+import en from "@/i18n/en";
+import ky from "@/i18n/ky";
 import { errorCode } from "@/lib/errors";
 import type { DbErrorCode } from "@/types/i18n";
 
@@ -370,6 +372,20 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   battle_season_overlap: "Seasons cannot overlap.",
   battle_season_not_finished: "The season is not closed yet.",
   battle_recalc_expired: "Results can be recounted within 7 days after the season ends.",
+  // Hike claims (docs/xp-claims.md): the texts of the claim pages.
+  xp_claims_off: en.xpClaims.errors.xp_claims_off,
+  xp_claims_banned: en.xpClaims.errors.xp_claims_banned,
+  xp_claim_account_young: en.xpClaims.errors.xp_claim_account_young,
+  xp_claim_account_unverified: en.xpClaims.errors.xp_claim_account_unverified,
+  xp_claim_date_invalid: en.xpClaims.errors.xp_claim_date_invalid,
+  xp_claim_not_winter: en.xpClaims.errors.xp_claim_not_winter,
+  xp_claims_pending_limit: en.xpClaims.errors.xp_claims_pending_limit,
+  xp_claims_week_limit: en.xpClaims.errors.xp_claims_week_limit,
+  xp_claim_place_repeat: en.xpClaims.errors.xp_claim_place_repeat,
+  xp_photo_duplicate: en.xpClaims.errors.xp_photo_duplicate,
+  xp_photo_invalid: en.xpClaims.errors.xp_photo_invalid,
+  xp_photos_count: en.xpClaims.errors.xp_photos_count,
+  xp_claim_info_not_requested: en.xpClaims.errors.xp_claim_info_not_requested,
 };
 
 /**
@@ -378,6 +394,20 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
  * admin panel are Russian only; a code missing here shows the Russian text.
  */
 export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
+  // Hike claims (docs/xp-claims.md): the texts of the claim pages.
+  xp_claims_off: ky.xpClaims.errors.xp_claims_off,
+  xp_claims_banned: ky.xpClaims.errors.xp_claims_banned,
+  xp_claim_account_young: ky.xpClaims.errors.xp_claim_account_young,
+  xp_claim_account_unverified: ky.xpClaims.errors.xp_claim_account_unverified,
+  xp_claim_date_invalid: ky.xpClaims.errors.xp_claim_date_invalid,
+  xp_claim_not_winter: ky.xpClaims.errors.xp_claim_not_winter,
+  xp_claims_pending_limit: ky.xpClaims.errors.xp_claims_pending_limit,
+  xp_claims_week_limit: ky.xpClaims.errors.xp_claims_week_limit,
+  xp_claim_place_repeat: ky.xpClaims.errors.xp_claim_place_repeat,
+  xp_photo_duplicate: ky.xpClaims.errors.xp_photo_duplicate,
+  xp_photo_invalid: ky.xpClaims.errors.xp_photo_invalid,
+  xp_photos_count: ky.xpClaims.errors.xp_photos_count,
+  xp_claim_info_not_requested: ky.xpClaims.errors.xp_claim_info_not_requested,
   moderator_only: "Модераторлор жана администраторлор үчүн гана.",
   rejection_codes_required: "Жок дегенде бир себепти тандаңыз.",
   rejection_code_unknown: "Белгисиз себеп — баракты жаңыртыңыз.",
