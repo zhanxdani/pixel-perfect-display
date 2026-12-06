@@ -45,6 +45,9 @@ import {
   type Person,
   type Relation,
 } from "@/lib/social";
+import type { LeagueCode } from "@/lib/leagues";
+import { useXpLeagues } from "@/lib/xp";
+import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
 import { cn } from "@/lib/utils";
 import { useFriendUnread } from "@/lib/friendChat";
 
@@ -202,6 +205,8 @@ function FriendsTab() {
   const outgoing = requests.data?.outgoing ?? [];
   const list = friends.data ?? [];
   const suggest = suggestions.data ?? [];
+  // The leagues of the friends, one request for the list (docs/xp.md).
+  const leagues = useXpLeagues(list.map((p) => p.id));
   const lonely =
     !friends.isPending &&
     list.length === 0 &&
@@ -268,7 +273,7 @@ function FriendsTab() {
       {list.length ? (
         <Block title={`${t.list} · ${list.length}`} testid="friends-list">
           {list.map((p) => (
-            <PersonRow key={p.id} person={p} sub={`@${p.username}`} link>
+            <PersonRow key={p.id} person={p} sub={`@${p.username}`} link league={leagues[p.id]}>
               {p.username ? <WriteButton username={p.username} name={firstName(p)} /> : null}
             </PersonRow>
           ))}
@@ -323,17 +328,22 @@ function PersonRow({
   person: p,
   sub,
   link = false,
+  league,
   children,
 }: {
   person: Person;
   sub?: string;
   link?: boolean;
+  /** The league's frame (docs/xp.md): friends, with the flag «battle». */
+  league?: LeagueCode | null | undefined;
   children?: React.ReactNode;
 }) {
   const lang = useLang();
   const inner = (
     <>
-      <PersonAvatar person={p} />
+      <LeagueFrameIf league={league} size={40}>
+        <PersonAvatar person={p} />
+      </LeagueFrameIf>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold text-foreground">{p.name}</span>
         {sub || p.organizer ? (

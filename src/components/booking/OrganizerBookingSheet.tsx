@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ExperiencedBadge, LeagueBadge } from "@/components/xp/LeagueBadge";
+import { leagueDefs, useOrganizerBookingLeagues, useXpCatalog } from "@/lib/xp";
 import type { OrganizerGroup } from "@/lib/social";
 import { untypedSupabase } from "@/lib/tours";
 import {
@@ -195,7 +197,10 @@ function Details({
 
         <section className="rounded-[12px] border border-border p-4">
           <h3 className="text-[14px] font-semibold text-muted-foreground">{o.tourist}</h3>
-          <p className="mt-1 text-[17px] font-bold text-foreground">{b.contact_name}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-[17px] font-bold text-foreground">
+            {b.contact_name}
+            <TravellerLeague bookingId={b.id} />
+          </p>
           {b.language !== "ru" ? (
             <p className="mt-2 flex items-start gap-2 rounded-[10px] bg-secondary px-3 py-2 text-[14px] text-foreground">
               <Languages className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -448,5 +453,22 @@ function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: strin
         </Link>
       ) : null}
     </p>
+  );
+}
+
+/**
+ * The traveller's league and «Опытный турист» (Gold and up) at the name in the
+ * organizer's booking (spec 6 and 10.3; docs/xp.md), behind the flag «battle».
+ */
+function TravellerLeague({ bookingId }: { bookingId: string }) {
+  const league = useOrganizerBookingLeagues([bookingId])[bookingId];
+  const catalog = useXpCatalog(!!league).data;
+  if (!league) return null;
+  const leagues = leagueDefs(catalog);
+  return (
+    <>
+      <LeagueBadge league={league} size="sm" />
+      <ExperiencedBadge league={league} leagues={leagues} />
+    </>
   );
 }
