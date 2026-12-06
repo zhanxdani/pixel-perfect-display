@@ -40,7 +40,12 @@ const KINDS = new Set(["league_up", "league_down", "achievement_unlocked"]);
  * «Поделиться» opens the picture for stories (XpShareSheet: drawLeagueImage
  * for a league, drawAchievementImage for the first achievement) over it.
  */
-export function LeagueUpDialog() {
+export function LeagueUpDialog({
+  entryIds,
+}: {
+  /** The events unseen when this visit began (XpCongrats): only these are congratulated on. */
+  entryIds: ReadonlySet<number>;
+}) {
   const on = useXpOn();
   const my = useMyXp(on);
   const catalog = useXpCatalog(on && !!my.data?.unseen_events.length);
@@ -54,9 +59,9 @@ export function LeagueUpDialog() {
   const events = useMemo(
     () =>
       (my.data?.unseen_events ?? [])
-        .filter((e) => KINDS.has(e.kind) && !closed.includes(e.id))
+        .filter((e) => entryIds.has(e.id) && KINDS.has(e.kind) && !closed.includes(e.id))
         .sort((a, b) => a.id - b.id),
-    [my.data?.unseen_events, closed],
+    [my.data?.unseen_events, closed, entryIds],
   );
   // The league: only when the last change of league was up, to the league the
   // person has now — up and then down again (a correction) is no news.

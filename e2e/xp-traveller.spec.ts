@@ -271,6 +271,10 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   await expect(page.locator("[data-league-row=silver]")).not.toContainText("ты здесь");
   await expect(page.locator("[data-league-row=silver]")).toContainText("eSIM −3%");
   await expect(page.locator("[data-league-row=gold]")).toContainText("Опытный турист");
+  // «Мои награды» (task 10) in its place on the page.
+  const rewards = page.getByTestId("my-rewards");
+  await expect(rewards.getByRole("heading", { name: "Мои награды" })).toBeVisible();
+  await expect(rewards.locator("[data-league-badge=gold]")).toBeVisible();
   const ach = page.getByTestId("xp-achievements");
   await expect(ach.locator("[data-achievement=first_tour]:not([data-locked])")).toBeVisible();
   await expect(ach.locator("[data-achievement=alt_4000][data-locked=true]")).toBeVisible();
@@ -332,6 +336,32 @@ test("6b. a league up taken back before the visit is no news", async ({ page }) 
     )
     .toBe("0");
   await expect(page.getByRole("dialog", { name: /Новая лига/ })).toHaveCount(0);
+});
+
+test("6c. home: joined the battle — the region instead of the invitation", async ({ page }) => {
+  // Last of the signed-in tests: joining the battle gives experience (the totals above are 1 420).
+  await enter(page, G.email);
+  await seeCongrats(page);
+  await open(page, "/");
+  const card = page.getByTestId("home-xp-card");
+  await expect(card).toContainText("Выйди на батл за свою область");
+
+  // Joined (task 8): «Нарынская область» instead of the invitation (spec 9.1).
+  const joined = await rpcAs(G.email, "battle_join", {
+    p_region: "naryn",
+    p_city: null,
+    p_show_city: false,
+    p_show_in_ranking: true,
+  });
+  expect(joined.status, JSON.stringify(joined.body)).toBeLessThan(300);
+  try {
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(card).toContainText("Нарынская область");
+    await expect(card).not.toContainText("Выйди на батл");
+  } finally {
+    await rpcAs(G.email, "battle_leave", {});
+  }
 });
 
 test("7. the flag off: none of it", async ({ page }) => {
