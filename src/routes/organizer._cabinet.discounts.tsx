@@ -70,7 +70,8 @@ function Discounts() {
 
   const all = list.data.find((d) => d.tour_id === null) ?? null;
   const own = list.data.filter((d) => d.tour_id !== null);
-  const published = tours.filter((x) => x.status === "published");
+  // A free tour has nothing to discount (organizer_save_league_discount refuses it).
+  const published = tours.filter((x) => x.status === "published" && x.price_kgs > 0);
   const free = published.filter((x) => !own.some((d) => d.tour_id === x.id));
   const samplePrice = published[0]?.price_kgs ?? 10000;
 
@@ -137,7 +138,8 @@ function Discounts() {
             <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
             <button
               type="button"
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground"
+              disabled={del.isPending}
+              className="inline-flex h-10 disabled:opacity-60 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground"
               onClick={() =>
                 deleting &&
                 del.mutate(deleting.id, {

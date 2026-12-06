@@ -766,8 +766,9 @@ export type Database = {
           tour_id: string
           tourist_id: string | null
           updated_at: string
+          _league_discount_people: string[] | null
         }
-        ComputedFields: never
+        ComputedFields: "_league_discount_people"
         Insert: {
           cancel_reason?: string | null
           comment?: string | null
@@ -7326,6 +7327,11 @@ export type Database = {
         Args: { _cost: number; _list: number; _percent: number }
         Returns: number
       }
+      _esim_perk_percent: { Args: { _perks: Json }; Returns: number }
+      _esim_real_percent: {
+        Args: { _list: number; _price: number }
+        Returns: number
+      }
       _event_json: {
         Args: {
           _e: Omit<
@@ -7373,7 +7379,6 @@ export type Database = {
       }
       _league_discount_build: {
         Args: {
-          _old: Json
           _participants: number
           _price: number
           _rule: Json
@@ -7381,21 +7386,16 @@ export type Database = {
         }
         Returns: Json
       }
-      _league_discount_org: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
+      _league_discount_org: { Args: { _need_flag?: boolean }; Returns: string }
       _league_discount_people: {
         Args: {
           _b: Omit<
             Database["public"]["Tables"]["bookings"]["Row"],
             Database["public"]["Tables"]["bookings"]["ComputedFields"]
           >
-          _new: boolean
         }
         Returns: string[]
       }
-      _league_discount_refresh: { Args: { _id: string }; Returns: undefined }
       _league_discount_rule: { Args: { _tour: string }; Returns: Json }
       _league_discounts_on: { Args: { _uid: string }; Returns: boolean }
       _league_of: { Args: { _uid: string }; Returns: string }

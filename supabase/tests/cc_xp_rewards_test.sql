@@ -111,7 +111,7 @@ select pg_temp.check(to_regclass('public.organizer_league_discounts') is not nul
 select pg_temp.check(exists (select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'bookings' and column_name = 'league_discount' and data_type = 'jsonb'),
   '0) bookings.league_discount (jsonb)');
-select pg_temp.check(not has_function_privilege('authenticated', 'public._league_discount_build(jsonb, integer, integer, uuid[], jsonb)', 'execute'),
+select pg_temp.check(not has_function_privilege('authenticated', 'public._league_discount_build(jsonb, integer, integer, uuid[])', 'execute'),
   '0) the internal helpers are not open to the site');
 
 -- ====================================================================
@@ -169,7 +169,27 @@ select pg_temp.owner();
 select pg_temp.check((select price_usd = 5.00 and price_usd >= cost_usd and league_code = 'legend'
     from pg_temp.order_of((select id from ids where name = 'e_legend'))),
   '1) the discount stops at our cost ($5.25 − 12% would be below $5)');
+select pg_temp.check((select league_percent = 5 from pg_temp.order_of((select id from ids where name = 'e_legend'))),
+  '1) …and the order says the percent it really got: 5%, not 12%');
+select pg_temp.act_as(pg_temp.u(7));
+select pg_temp.check(public.my_esim_league_discount(pg_temp.pkg()) @> '{"percent": 5, "price_usd": 5.00, "price_list_usd": 5.25}',
+  '1) the checkout says the same 5%');
+select pg_temp.owner();
 update public.esim_settings set markup_percent = 100 where id;
+
+-- A bad esim_percent in the league's perks never breaks the orders.
+update public.xp_leagues set perks = perks || '{"esim_percent": 7.5}' where code = 'gold';
+select pg_temp.act_as(pg_temp.u(8));
+select pg_temp.check(public.my_esim_league_discount() is null and (public.my_league_rewards() ->> 'esim_percent')::int = 0,
+  '1) esim_percent 7.5: no discount, no error');
+insert into ids select 'e_bad', public.esim_create_order(pg_temp.pkg());
+select pg_temp.owner();
+select pg_temp.check((select price_usd = 10.00 and league_code is null from pg_temp.order_of((select id from ids where name = 'e_bad'))),
+  '1) …and the order is made at $10');
+update public.xp_leagues set perks = perks || '{"esim_percent": 150}' where code = 'gold';
+select pg_temp.check(public._esim_perk_percent((select perks from public.xp_leagues where code = 'gold')) = 99,
+  '1) esim_percent 150 counts as 99');
+update public.xp_leagues set perks = perks || '{"esim_percent": 5}' where code = 'gold';
 
 -- The admin panel: the switch and the orders' discounts.
 select pg_temp.act_as(pg_temp.u(1));
@@ -229,8 +249,11 @@ select pg_temp.check(pg_temp.error_of(format('select public.organizer_save_leagu
 
 select pg_temp.act_as(pg_temp.u(4));
 insert into ids select 'd_all', public.organizer_save_league_discount(null, 'gold', 7);
-select pg_temp.check(public.organizer_save_league_discount(null, 'gold', 7) = (select id from ids where name = 'd_all'),
-  '2) one discount «for every tour»: saving again changes it');
+select pg_temp.check(public.organizer_save_league_discount(null, 'platinum', 8) = (select id from ids where name = 'd_all'),
+  '2) one discount «for every tour»: saving again keeps it');
+select pg_temp.check(public.organizer_my_league_discounts() -> 0 @> '{"min_league": "platinum", "percent": 8}',
+  '2) …and changes it');
+select public.organizer_save_league_discount(null, 'gold', 7);
 select pg_temp.check(jsonb_array_length(public.organizer_my_league_discounts()) = 1
     and public.organizer_my_league_discounts() -> 0 @> '{"tour_id": null, "min_league": "gold", "percent": 7}',
   '2) the organizer sees the discount');
@@ -377,17 +400,19 @@ select pg_temp.owner();
 select pg_temp.check(pg_temp.snap((select id from ids where name = 'b_new')) @> '{"percent": 20, "total_discounted_kgs": 8000}',
   '4) …a new booking gets 20%');
 
--- The group grows before the organizer answers («Обновить заявку»): the new
--- person gets a line by the rule of the snapshot (7%), the old lines stay.
+-- The group grows before the organizer answers («Обновить заявку»): the
+-- snapshot of the booking stays as it was made (plan: «снимок не меняется
+-- после создания»).
 insert into public.group_trip_members (trip_id, user_id, status, seats)
 values ('7e500000-0000-4000-8000-000000000001', pg_temp.u(7), 'joined', 1);
 select pg_temp.act_as(pg_temp.u(9));
 select public.send_trip_booking('7e500000-0000-4000-8000-000000000001', 'Золото', '+996 700 000 009');
 select pg_temp.owner();
 select pg_temp.check(pg_temp.snap((select id from ids where name = 'b_group'))
-    @> '{"percent": 7, "participants": 3, "total_kgs": 30000, "total_discounted_kgs": 28600}'
-  and jsonb_array_length(pg_temp.snap((select id from ids where name = 'b_group')) -> 'lines') = 3,
-  '4) the group of 3 (Gold, Bronze, Legend) by the snapshot''s 7%: 28 600 of 30 000');
+    @> '{"percent": 7, "participants": 2, "total_kgs": 20000, "total_discounted_kgs": 19300}'
+  and jsonb_array_length(pg_temp.snap((select id from ids where name = 'b_group')) -> 'lines') = 2
+  and (select participants_count from public.bookings where id = (select id from ids where name = 'b_group')) = 3,
+  '4) the group grew to 3: the snapshot stays 19 300 of 20 000, as made');
 
 -- Nothing writes the snapshot but the database's own triggers; after the
 -- organizer answers it does not change.
@@ -399,7 +424,7 @@ select public.change_booking_status((select id from ids where name = 'b_group'),
 select pg_temp.owner();
 update public.group_trip_members set status = 'left', covered_by = null
 where trip_id = '7e500000-0000-4000-8000-000000000001' and user_id = pg_temp.u(7);
-select pg_temp.check(jsonb_array_length(pg_temp.snap((select id from ids where name = 'b_group')) -> 'lines') = 3,
+select pg_temp.check(jsonb_array_length(pg_temp.snap((select id from ids where name = 'b_group')) -> 'lines') = 2,
   '4) after «accepted» the snapshot is fixed');
 
 -- The flag off: new bookings get no discount, the tour page shows none.
@@ -411,12 +436,33 @@ select pg_temp.check(public.get_tour_league_discount(pg_temp.t('A')) is null
     and public.my_league_rewards() -> 'tours' = '[]'::jsonb, '4) the flag off: no discount on the tour page or in «My rewards»');
 select pg_temp.owner();
 select pg_temp.check(pg_temp.snap((select id from ids where name = 'b_off')) is null, '4) the flag off: the booking has no snapshot');
-update public.site_flags set audience = 'all' where key = 'league_discounts';
-
--- The organizer deletes the discount.
+-- With the flag off the organizer may still delete a discount, not save one.
 select pg_temp.act_as(pg_temp.u(4));
 select public.organizer_delete_league_discount((select id from ids where name = 'd_b'));
-select pg_temp.check(jsonb_array_length(public.organizer_my_league_discounts()) = 1, '4) the tour''s discount is deleted');
+select pg_temp.owner();
+select pg_temp.check(not exists (select 1 from public.organizer_league_discounts where id = (select id from ids where name = 'd_b')),
+  '4) the flag off: the tour''s discount is deleted all the same');
+update public.site_flags set audience = 'all' where key = 'league_discounts';
+select pg_temp.act_as(pg_temp.u(4));
+select pg_temp.check(jsonb_array_length(public.organizer_my_league_discounts()) = 1, '4) one discount left: for every tour');
+select pg_temp.owner();
+
+-- A free tour has no discount to give.
+update public.tours set price_kgs = 0 where id = pg_temp.t('B');
+select pg_temp.act_as(pg_temp.u(4));
+select pg_temp.check(pg_temp.error_of(format('select public.organizer_save_league_discount(%L, %L, 7)', pg_temp.t('B'), 'gold'))
+    = 'league_discount_free_tour', '2) no discount for a free tour');
+select pg_temp.owner();
+update public.tours set price_kgs = 10000 where id = pg_temp.t('B');
+
+-- «My rewards» lists the tours of others, not the organizer's own.
+insert into public.traveller_xp (user_id, total, league_code) values (pg_temp.u(4), 1200, 'gold');
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(exists (select 1 from jsonb_array_elements(public.my_league_rewards() -> 'tours') x
+    where x ->> 'id' = pg_temp.t('A')::text), '5) Gold sees tour A in «My rewards»');
+select pg_temp.act_as(pg_temp.u(4));
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.my_league_rewards() -> 'tours') x
+    where x ->> 'id' in (pg_temp.t('A')::text, pg_temp.t('B')::text)), '5) its organizer, Gold too, does not see his own');
 select pg_temp.owner();
 
 rollback;

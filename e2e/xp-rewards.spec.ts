@@ -170,12 +170,18 @@ test("eSIM: the checkout shows «−5% · Золото», the order and the admi
   await page.locator("article").first().getByRole("button", { name: "Купить" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("esim-league-discount")).toContainText("−5% · Золото");
+  const shown = (await dialog.textContent()) ?? "";
   await dialog.getByRole("button", { name: "Заказать" }).click();
   await expect(page).toHaveURL(/\/account\/esim\?id=/);
-  expect(
-    sql(`select league_code || ' ' || league_percent || ' ' || (price_usd < price_list_usd)
-      from public.esim_orders where user_id = '${goldId()}' order by created_at desc limit 1`),
-  ).toBe("gold 5 true");
+  const [league, price, list] = sql(
+    `select league_code || ' ' || league_percent || '|' || price_usd || '|' || price_list_usd
+      from public.esim_orders where user_id = '${goldId()}' order by created_at desc limit 1`,
+  ).split("|");
+  expect(league).toBe("gold 5");
+  expect(Number(price)).toBeLessThan(Number(list));
+  // The checkout said the price the order got, and the price without the discount.
+  expect(shown).toContain(`$${Number(price).toFixed(2)}`);
+  expect(shown).toContain(`$${Number(list).toFixed(2)}`);
 
   await signOut(page);
   await signIn(page, "admin@e2e.kg");

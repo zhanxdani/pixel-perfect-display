@@ -51,7 +51,8 @@ export function LeagueDiscountNote({
         className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary"
       >
         <BadgePercent className="h-4 w-4 shrink-0" aria-hidden />
-        {lines[0]}
+        {/* A group: its total; one person: the line. */}
+        {lines[lines.length - 1]}
       </p>
     );
   return (
@@ -64,8 +65,8 @@ export function LeagueDiscountNote({
         {t.bookingTitle}
       </p>
       <ul className="mt-1 flex flex-col gap-0.5 text-[14px] text-foreground">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
+        {lines.map((line, i) => (
+          <li key={i}>{line}</li>
         ))}
       </ul>
       <p className="mt-1 text-[13px] text-muted-foreground">{t.bookingNote}</p>
