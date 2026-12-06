@@ -17,6 +17,9 @@ const ROLLOUT_KEYS = [
   "participants_list",
   "reply_templates",
   "review_diff",
+  "battle",
+  "xp_claims",
+  "league_discounts",
 ];
 const MOD = "aigul@e2e.kg";
 const PAGE = "/about";

@@ -1,6 +1,7 @@
 import { encode } from "uqr";
 import { RAM_MARK_PATHS, RAM_MARK_VIEWBOX } from "@/components/ramMarkPaths";
 import { dictionary, formatNumberIn, type SiteLang } from "@/i18n";
+import { resolveLeagueColors, type AchievementRarity, type LeagueCode } from "@/lib/leagues";
 
 /**
  * Pictures «поделиться» of experience and the battle (docs/xp-share.md),
@@ -23,11 +24,8 @@ export const XP_IMAGE_SIZES: Record<XpImageFormat, { width: number; height: numb
   og: { width: 1200, height: 630 },
 };
 
-// The league codes of src/lib/leagues.ts (task 4 of the plan). Until it is in
-// main, the union is repeated here — replace with the import then.
-type LeagueCode = "bronze" | "silver" | "gold" | "platinum" | "diamond" | "legend";
-export type XpRarity = "common" | "rare" | "epic" | "legendary";
-type Rarity = XpRarity;
+export type XpRarity = AchievementRarity;
+type Rarity = AchievementRarity;
 
 export type XpImageMap = { viewBox: string; regions: { code: string; d: string }[] };
 
@@ -76,9 +74,11 @@ export type SeasonResultImageOptions = {
 
 /* ---------------- Colours ---------------- */
 
-// TEMPORARY: the league colours, until the tokens --league-<code> of task 4
-// (light and dark theme) are in main; task 4 replaces this table with them.
-// base — the league's own colour, deep — the background of its pictures.
+// The league's colour on a picture is its token of the dark theme
+// (--league-<code>-edge, src/styles.css, src/lib/leagues.ts): the pictures are
+// dark, and that edge is made to stand out on a dark page. `base` below is
+// only the fallback for a browser whose canvas does not take the token's
+// oklch(); `deep` is the picture's own background, not a token.
 const LEAGUE_COLORS: Record<LeagueCode, { base: string; deep: string }> = {
   bronze: { base: "#D08A55", deep: "#4A2A16" },
   silver: { base: "#C3CBD5", deep: "#2F3743" },
@@ -88,12 +88,54 @@ const LEAGUE_COLORS: Record<LeagueCode, { base: string; deep: string }> = {
   legend: { base: "#E8B13A", deep: "#2A0F4A" },
 };
 
+// The fallback of --rarity-<rarity> (dark theme), as above.
 const RARITY_COLORS: Record<Rarity, string> = {
   common: "#B9C7C5",
   rare: "#5CC2E6",
   epic: "#B987F0",
   legendary: "#E8B13A",
 };
+
+/** The dark theme's tokens, read once per picture from a hidden `.dark` element. */
+function darkTokens(): { league: (c: LeagueCode) => string; rarity: (r: Rarity) => string } {
+  const fallback = {
+    league: (c: LeagueCode) => (LEAGUE_COLORS[c] ?? LEAGUE_COLORS.bronze).base,
+    rarity: (r: Rarity) => RARITY_COLORS[r] ?? RARITY_COLORS.common,
+  };
+  if (typeof document === "undefined" || !document.body) return fallback;
+  const el = document.createElement("div");
+  el.className = "dark";
+  el.hidden = true;
+  document.body.appendChild(el);
+  const ctx = document.createElement("canvas").getContext("2d");
+  // A colour the canvas takes, or the fallback: fillStyle ignores what it cannot parse.
+  const usable = (value: string, or: string) => {
+    if (!value || !ctx) return or;
+    ctx.fillStyle = "#010203";
+    ctx.fillStyle = value;
+    return ctx.fillStyle === "#010203" ? or : value;
+  };
+  const cs = getComputedStyle(el);
+  const leagues = new Map<string, string>();
+  const rarities = new Map<string, string>();
+  const read = {
+    league: (c: LeagueCode) => {
+      if (!leagues.has(c))
+        leagues.set(c, usable(resolveLeagueColors(c, el).edge, fallback.league(c)));
+      return leagues.get(c)!;
+    },
+    rarity: (r: Rarity) => {
+      if (!rarities.has(r))
+        rarities.set(r, usable(cs.getPropertyValue(`--rarity-${r}`).trim(), fallback.rarity(r)));
+      return rarities.get(r)!;
+    },
+  };
+  // Read now, while the element is on the page.
+  for (const c of Object.keys(LEAGUE_COLORS) as LeagueCode[]) read.league(c);
+  for (const r of Object.keys(RARITY_COLORS) as Rarity[]) read.rarity(r);
+  el.remove();
+  return read;
+}
 
 // The site's teal (src/lib/quizImage.ts) for the battle and the season.
 const TEAL: [string, string] = ["#0F6E74", "#083E42"];
@@ -566,8 +608,12 @@ function scene<K extends Kind>(kind: K, o: OptionsOf<K>): Scene {
   switch (kind) {
     case "achievement": {
       const a = o as AchievementImageOptions;
-      const league = LEAGUE_COLORS[a.league] ?? LEAGUE_COLORS.bronze;
-      const rarity = RARITY_COLORS[a.rarity] ?? RARITY_COLORS.common;
+      const tokens = darkTokens();
+      const league = {
+        base: tokens.league(a.league),
+        deep: (LEAGUE_COLORS[a.league] ?? LEAGUE_COLORS.bronze).deep,
+      };
+      const rarity = tokens.rarity(a.rarity);
       return {
         background: [league.deep, "#0B1416"],
         visual: { type: "medal", color: rarity, deep: league.deep },
@@ -623,7 +669,10 @@ function scene<K extends Kind>(kind: K, o: OptionsOf<K>): Scene {
     }
     case "league": {
       const l = o as LeagueImageOptions;
-      const c = LEAGUE_COLORS[l.league] ?? LEAGUE_COLORS.bronze;
+      const c = {
+        base: darkTokens().league(l.league),
+        deep: (LEAGUE_COLORS[l.league] ?? LEAGUE_COLORS.bronze).deep,
+      };
       const next = l.nextThreshold;
       return {
         background: [c.deep, "#0B1416"],

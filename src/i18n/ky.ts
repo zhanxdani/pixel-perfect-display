@@ -3451,6 +3451,7 @@ export const ky: Dict = {
       "кат алышууну автоматтык текшерүүнүн белгилери жана команда үчүн сиз тууралуу сигналдар, ошондой эле алар тууралуу командага жөнөтүлгөн, атыңыз жазылган билдирүүлөр;",
       "аккаунтуңузда болгон сайттын каталары тууралуу жазуулар;",
       "«Сатуучу болуу» анкетасына тиркелген документтер: файлдар бир сутканын ичинде өчүрүлөт;",
+      "тажрыйба (XP), лига, жетишкендиктер жана жөө жүрүштөргө арыздар, упайлардын тарыхы менен бирге;",
       "сынак иштери галереядан алынат (жарыяланып калган промо-материалдар — Колдонуу шарттары боюнча).",
     ],
     keptTitle: "Эмне калат жана канча убакыт сакталат",
@@ -4051,6 +4052,43 @@ export const ky: Dict = {
       row: "{n}. {region} · {points}",
       cta: "Облустар баттлына кошул",
     },
+  },
+  /** Leagues and achievement badges (docs/xp-components.md). Kyrgyz: to be proofread. */
+  xp: {
+    /** League names (spec section 6); a name the admin set in the catalog wins. */
+    leagues: {
+      bronze: "Коло",
+      silver: "Күмүш",
+      gold: "Алтын",
+      platinum: "Платина",
+      diamond: "Алмаз",
+      legend: "Теңир-Тоо легендасы",
+    },
+    /** «до Платины 1 080 XP»: the words before the next league (ru genitive, ky dative + чейин). */
+    toLeague: {
+      bronze: "Колого чейин",
+      silver: "Күмүшкө чейин",
+      gold: "Алтынга чейин",
+      platinum: "Платинага чейин",
+      diamond: "Алмазга чейин",
+      legend: "Теңир-Тоо легендасына чейин",
+    },
+    toNext: "{to} {xp} XP",
+    topLeague: "Эң жогорку лига",
+    league: "«{league}» лигасы",
+    progress: "Кийинки лигага чейинки жол",
+    rarity: {
+      common: "Кадимки",
+      rare: "Сейрек",
+      epic: "Эпикалык",
+      legendary: "Легендарлуу",
+    },
+    /** A locked achievement: its condition in title, this as its name for screen readers. */
+    locked: "Алына элек: {title}",
+    lockedNamed: "Алына элек — {name}: {title}",
+    unlocked: "{title} · {rarity}",
+    /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
+    experienced: "Тажрыйбалуу турист",
   },
 };
 
