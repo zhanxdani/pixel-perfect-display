@@ -27,7 +27,7 @@
 | `reply_templates`     | O3. Шаблоны быстрых ответов                                                             |
 | `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                        |
 | `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md)                                               |
-| `xp_claims`           | Заявки на походы за опыт (docs/xp.md)                                                   |
+| `xp_claims`           | Заявки на походы за опыт (docs/xp-claims.md)                                            |
 | `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.

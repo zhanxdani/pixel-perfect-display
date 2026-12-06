@@ -52,6 +52,7 @@ export type AdminSection = {
     | "whatsapp"
     | "trash"
     | "log"
+    | "xpClaims"
     | "xp"
     | "xpLedger";
   access: StaffLevel;
@@ -88,6 +89,9 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/reviews", key: "reviews", access: "moderator", exact: false },
   { to: "/admin/references", key: "references", access: "admin", exact: false },
   { to: "/admin/contests", key: "contests", access: "moderator", exact: false },
+  // Hike claims for experience (docs/xp-claims.md): shown while the flag
+  // xp_claims is on or claims still wait (src/routes/admin.tsx).
+  { to: "/admin/xp/claims", key: "xpClaims", access: "moderator", exact: false },
   { to: "/admin/home", key: "home", access: "admin", exact: false },
   { to: "/admin/hero", key: "hero", access: "admin", exact: false },
   // The link preview of tourricon.com in messengers (docs/share-preview.md).

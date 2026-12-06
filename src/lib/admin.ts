@@ -140,6 +140,8 @@ export type ModeratorQueue = {
   contest_entries_pending: number;
   contest_comments_pending: number;
   contest_reports_new: number;
+  /** Hike claims waiting for a decision (docs/xp-claims.md); 0 before the migration. */
+  xp_claims: number;
 };
 
 export function useModeratorQueue(enabled = true) {
@@ -159,6 +161,7 @@ export function useModeratorQueue(enabled = true) {
             contest_entries_pending: Number(row.contest_entries_pending),
             contest_comments_pending: Number(row.contest_comments_pending),
             contest_reports_new: Number(row.contest_reports_new),
+            xp_claims: Number(row.xp_claims ?? 0),
           }
         : null;
     },
