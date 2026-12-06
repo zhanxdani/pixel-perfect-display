@@ -33,6 +33,7 @@ import {
   canReverse,
   personLabel,
   sourceLabel,
+  whoLabel,
   useStaffXpUser,
   useXpLedger,
   XP_SOURCES,
@@ -181,8 +182,13 @@ function LedgerPage() {
                           onClick={() => set({ user: row.user_id })}
                           className="font-semibold text-foreground hover:text-primary"
                         >
-                          {personLabel(row.nick)}
+                          {whoLabel(row.nick, row.name)}
                         </button>
+                        {row.name && row.nick ? (
+                          <span className="ml-1.5 text-[12px] text-muted-foreground">
+                            @{row.nick}
+                          </span>
+                        ) : null}
                         <Link
                           to="/admin/users"
                           search={{ card: row.user_id }}
@@ -209,7 +215,7 @@ function LedgerPage() {
                             onClick={() => set({ actor: row.actor_id ?? undefined })}
                             className="text-foreground hover:text-primary"
                           >
-                            {personLabel(row.actor_nick)}
+                            {whoLabel(row.actor_nick, row.actor_name)}
                           </button>
                         ) : (
                           <span className="text-muted-foreground">{t.filters.system}</span>

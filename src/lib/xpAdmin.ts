@@ -52,12 +52,16 @@ export type XpLedgerRow = {
   id: number;
   user_id: string;
   nick: string | null;
+  /** The profile's name, else the e-mail (20261207141000_cc_xp_ledger_names). */
+  name: string | null;
   amount: number;
   source: XpSource;
   source_ref: string | null;
   rule_code: string;
   actor_id: string | null;
   actor_nick: string | null;
+  /** The author's name, else the e-mail; null for the system. */
+  actor_name: string | null;
   reason_code: string | null;
   comment: string | null;
   reverses_id: number | null;
@@ -322,6 +326,9 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n
 /** «@nick», else the fallback (a name), else «без ника». */
 export const personLabel = (nick: string | null, fallback?: string | null) =>
   nick ? `@${nick}` : fallback || ru.admin.xp.noNick;
+
+/** A person in the ledger: the name, else «@nick», else «без ника». */
+export const whoLabel = (nick: string | null, name: string | null) => name || personLabel(nick);
 
 const sourceLabels: Record<string, string> = ru.admin.xp.sources;
 export const sourceLabel = (row: Pick<XpLedgerRow, "source">) =>
