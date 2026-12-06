@@ -449,5 +449,15 @@ from (select public.admin_xp_summary() s) x;
 select pg_temp.check(s -> 'leagues' @> '[{"code": "silver", "people": 1}]' and s ? 'people',
   '7) people by league')
 from (select public.admin_xp_summary() s) x;
+-- Participants of the battle: whoever left is not counted (20261207170000_cc_xp_summary_battle).
+select pg_temp.owner();
+insert into public.battle_participants (user_id, battle_region, left_at)
+values (pg_temp.u(1), 'chui', null), (pg_temp.u(4), 'chui', now() - interval '1 day'),
+       (pg_temp.u(6), 'talas', null);
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check(s -> 'participants_by_region' @> '[{"code": "chui", "participants": 1}, {"code": "talas", "participants": 1}, {"code": "naryn", "participants": 0}]'
+    and (s ->> 'battle')::boolean,
+  '7) participants by region: only those still in the battle')
+from (select public.admin_xp_summary() s) x;
 
 rollback;
