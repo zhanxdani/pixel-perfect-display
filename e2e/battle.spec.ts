@@ -59,6 +59,8 @@ test.beforeAll(async () => {
   sql(
     `select public.xp_award('${uid(mail("hidden"))}', 400, 'booking', 'bt-past-${STAMP}', 'tour_completed')`,
   );
+  // They joined during that season: the close keeps who was in it then.
+  sql(`update public.battle_participants set joined_at = now() - interval '10 days' where true`);
   sql(`update public.battle_seasons set ends_at = now() - interval '3 days'
     where names ->> 'ru' = 'Осень 2026'`);
   sql(`select public.battle_close_seasons()`);
