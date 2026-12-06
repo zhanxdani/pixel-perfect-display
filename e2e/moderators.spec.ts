@@ -151,7 +151,7 @@ test.describe("Moderators", () => {
       // Requests from /partnership (docs/partners.md, «Стать партнёром»).
       /Заявки партнёров/,
     ]);
-    await expect(page.getByTestId("moderator-overview")).toContainText("Туры на модерации");
+    await expect(page.getByTestId("moderator-overview")).toContainText("Туры на проверке");
     await expect(page.getByText("Telegram-бот")).toHaveCount(0);
 
     // The site header's user menu says «Модерация» (the panel has its own bar).

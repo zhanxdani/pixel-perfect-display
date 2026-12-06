@@ -187,7 +187,7 @@ export function useAdminNav() {
   const all: WaitingItem[] = [
     {
       key: "pending",
-      label: m.pendingTours,
+      label: ru.admin.nav.moderation,
       group: g.moderation,
       count: pendingTours,
       icon: ClipboardCheck,
