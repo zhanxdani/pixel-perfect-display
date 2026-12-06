@@ -150,6 +150,15 @@ select pg_temp.check(public.get_review_leagues(array[pg_temp.b(11), pg_temp.b(12
   '2) a guest: the gold author; not the one without a username, the blocked or a hidden review');
 select pg_temp.check(public.get_review_leagues(array[pg_temp.u(1)]) = '{}'::jsonb,
   '2) a user id is not a review');
+-- The same answer for everyone: blocking the author does not hide the league,
+-- or a block would tell who wrote a review.
+select pg_temp.owner();
+insert into public.user_blocks (blocker_id, blocked_id) values (pg_temp.u(6), pg_temp.u(1));
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.check(public.get_review_leagues(array[pg_temp.b(11)]) = jsonb_build_object(pg_temp.b(11)::text, 'gold'),
+  '2) the viewer''s own block does not change the answer');
+select pg_temp.owner();
+delete from public.user_blocks where blocker_id = pg_temp.u(6) and blocked_id = pg_temp.u(1);
 select pg_temp.owner();
 update public.tours set status = 'draft' where id = '7e300000-0000-4000-8000-000000000007';
 select pg_temp.anon();

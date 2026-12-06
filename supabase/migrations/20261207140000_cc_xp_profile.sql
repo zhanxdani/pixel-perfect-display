@@ -64,29 +64,24 @@ revoke all on function public.get_xp_leagues(uuid[]) from public;
 grant execute on function public.get_xp_leagues(uuid[]) to anon, authenticated;
 
 -- Лиги авторов отзывов: {"<review_id>": "gold", …} — опубликованные отзывы
--- опубликованного тура (как tour_reviews), автор виден зрителю. Id автора не
--- отдаётся. До 200 отзывов.
+-- опубликованного тура (как tour_reviews), автор — активный аккаунт с ником.
+-- Ответ один для всех, как у гостя: зависимость от блокировок зрителя дала бы
+-- узнать автора отзыва (заблокировал человека — лига у отзыва пропала). Id
+-- автора не отдаётся. До 200 отзывов.
 create or replace function public.get_review_leagues(p_reviews uuid[])
 returns jsonb
-language plpgsql
+language sql
 stable
 security definer
 set search_path = public
 as $$
-declare
-  _viewer uuid := auth.uid();
-begin
-  if _viewer is not null and not public.is_active_user(_viewer) then
-    _viewer := null;
-  end if;
-  return coalesce((
+  select coalesce((
     select jsonb_object_agg(r.id, public._xp_league_of(r.tourist_id))
     from public.reviews r
     join public.tours t on t.id = r.tour_id
     where r.id in (select x.id from unnest(coalesce(p_reviews, '{}')) with ordinality x(id, n) where x.n <= 200)
       and r.status = 'published' and t.status = 'published' and t.deleted_at is null
-      and public._xp_league_visible(_viewer, r.tourist_id)), '{}'::jsonb);
-end
+      and public._xp_league_visible(null, r.tourist_id)), '{}'::jsonb)
 $$;
 revoke all on function public.get_review_leagues(uuid[]) from public;
 grant execute on function public.get_review_leagues(uuid[]) to anon, authenticated;
