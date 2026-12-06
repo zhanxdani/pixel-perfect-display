@@ -1,3 +1,4 @@
+import { BattleMenuCard, useBattleNav } from "@/components/battle/BattleNav";
 import { Link } from "@tanstack/react-router";
 import {
   Award,
@@ -93,6 +94,7 @@ export function ProfileHub({ className }: { className?: string }) {
   const xpOn = useXpOn();
   // Hike claims for experience (docs/xp-claims.md).
   const claimsOpen = useFlag("xp_claims");
+  const battleNav = useBattleNav();
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -208,6 +210,10 @@ export function ProfileHub({ className }: { className?: string }) {
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
         </Link>
       ) : null}
+
+      {/* «Батл областей» (docs/battle.md): the signed-in have no burger on phones —
+          their menu is this page, so the battle's card stands here. */}
+      {mode === "tourist" && battleNav ? <BattleMenuCard /> : null}
 
       {mode === "tourist" ? (
         <Group title={t.travel}>

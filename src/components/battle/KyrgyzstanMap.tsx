@@ -1,4 +1,10 @@
-import { useState, type FocusEvent, type KeyboardEvent } from "react";
+import {
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { useLang, useT } from "@/i18n";
 import {
   BATTLE_CITY_CODES,
@@ -34,12 +40,54 @@ export type KyrgyzstanMapProps = {
   onSelect?: ((code: BattleRegionCode) => void) | undefined;
   /** A region to point out (the person's own): a dashed outline. */
   highlight?: BattleRegionCode | undefined;
+  /**
+   * "arena": the map on the battle's dark surface (--arena…) — light borders
+   * and labels, a gold dashed outline for the highlight. The default is the
+   * light card.
+   */
+  tone?: "light" | "arena" | undefined;
+  /** The mouse is over a region, or has left the map (null). Not for touches. */
+  onHover?: ((code: BattleRegionCode | null) => void) | undefined;
+  /**
+   * Regions to light up once: «key» makes it one-shot (a new key — a new
+   * flash). Opacity only; the shapes themselves are not redrawn.
+   */
+  flashes?: { key: string; code: BattleRegionCode }[] | undefined;
+  /**
+   * Elements over the map (pulses, «+N»): the box of the drawing itself, so a
+   * point of the viewBox is left: x / 10 %, top: y / 5.02 % (mapPoint).
+   */
+  overlay?: ReactNode;
   className?: string | undefined;
 };
 
-const DEFAULT_FILL = "var(--color-secondary)";
-const CASING = "var(--color-foreground)";
-const CORE = "var(--color-card)";
+/** A point of the map's viewBox as CSS left / top of the overlay. */
+export function mapPoint([x, y]: readonly [number, number]): { left: string; top: string } {
+  return { left: `${x / 10}%`, top: `${(y / 502) * 100}%` };
+}
+
+const TONES = {
+  light: {
+    fill: "var(--color-secondary)",
+    casing: "var(--color-foreground)",
+    core: "var(--color-card)",
+    label: "var(--color-foreground)",
+    halo: "var(--color-card)",
+    highlight: "var(--color-primary)",
+    selected: "var(--color-foreground)",
+    note: "text-muted-foreground [&_a:hover]:text-foreground",
+  },
+  arena: {
+    fill: "var(--color-arena-3)",
+    casing: "var(--color-arena)",
+    core: "oklch(1 0 0 / 0.42)",
+    label: "#fff",
+    halo: "var(--color-arena)",
+    highlight: "var(--color-battle-gold)",
+    selected: "#fff",
+    note: "text-arena-muted [&_a:hover]:text-arena-text",
+  },
+} as const;
 const CITIES: readonly BattleRegionCode[] = BATTLE_CITY_CODES;
 const OBLASTS = BATTLE_MAP.regions.filter((r) => !CITIES.includes(r.code));
 const CITY_SHAPES = BATTLE_MAP.regions.filter((r) => CITIES.includes(r.code));
@@ -49,14 +97,17 @@ function Casing({
   region,
   wide = 3,
   narrow = 1.25,
-  color = CASING,
+  color,
+  core,
   outline = true,
 }: {
   region: BattleMapRegion;
   wide?: number;
   narrow?: number;
   /** The wide line's colour. */
-  color?: string;
+  color: string;
+  /** The narrow line's colour. */
+  core: string;
   /** Marks the lines as the shape's border (e2e reads them). */
   outline?: boolean;
 }) {
@@ -73,7 +124,7 @@ function Casing({
       <path
         d={region.d}
         fill="none"
-        stroke={CORE}
+        stroke={core}
         strokeWidth={narrow}
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
@@ -88,8 +139,13 @@ export function KyrgyzstanMap({
   selected,
   onSelect,
   highlight,
+  tone = "light",
+  onHover,
+  flashes,
+  overlay,
   className,
 }: KyrgyzstanMapProps) {
+  const c = TONES[tone];
   const lang = useLang();
   const t = useT().battleMap;
   const [focused, setFocused] = useState<BattleRegionCode | null>(null);
@@ -122,6 +178,11 @@ export function KyrgyzstanMap({
             onFocus: (e: FocusEvent<SVGGElement>) =>
               setFocused(e.currentTarget.matches(":focus-visible") ? r.code : null),
             onBlur: () => setFocused(null),
+            ...(onHover
+              ? {
+                  onPointerEnter: (e: PointerEvent) => e.pointerType === "mouse" && onHover(r.code),
+                }
+              : {}),
           }
         : {})}
       className={cn("outline-none", interactive && "group cursor-pointer")}
@@ -129,7 +190,7 @@ export function KyrgyzstanMap({
       <path
         d={r.d}
         fillRule="evenodd"
-        style={{ fill: fills?.[r.code] ?? DEFAULT_FILL }}
+        style={{ fill: fills?.[r.code] ?? c.fill }}
         className="transition-opacity duration-150 group-hover:opacity-85"
       />
     </g>
@@ -144,72 +205,101 @@ export function KyrgyzstanMap({
       {/* --ring is AA against the page and the light fills; the light core keeps it seen on a dark fill. */}
       {focused === r.code && (
         <g data-focus-ring={r.code}>
-          <Casing region={r} wide={7} narrow={2} color="var(--color-ring)" outline={false} />
+          <Casing
+            region={r}
+            wide={7}
+            narrow={2}
+            color={tone === "arena" ? "#fff" : "var(--color-ring)"}
+            core={tone === "arena" ? "var(--color-arena)" : c.core}
+            outline={false}
+          />
         </g>
       )}
       {highlight === r.code && (
         <path
           d={r.d}
           fill="none"
-          stroke="var(--color-primary)"
+          stroke={c.highlight}
           strokeWidth={3}
           strokeDasharray="6 4"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
       )}
-      {selected === r.code && <Casing region={r} wide={6} narrow={2.5} />}
+      {selected === r.code && (
+        <Casing region={r} wide={6} narrow={2.5} color={c.selected} core={c.halo} />
+      )}
     </g>
   );
 
   return (
     <div data-testid="kyrgyzstan-map" className={cn("w-full max-w-3xl", className)}>
-      <svg
-        viewBox={BATTLE_MAP.viewBox}
-        role={interactive ? "group" : "img"}
-        aria-label={t.label}
-        className="block h-auto w-full select-none"
-        style={{ WebkitTapHighlightColor: "transparent" }}
-      >
-        {OBLASTS.map(shape)}
-        {OBLASTS.map((r) => (
-          <Casing key={r.code} region={r} />
-        ))}
-        {OBLASTS.map(marks)}
-        {/* The cities go over the oblasts, each with its own border. */}
-        {CITY_SHAPES.map((r) => (
-          <g key={r.code}>
-            {shape(r)}
-            <Casing region={r} />
-            {marks(r)}
-          </g>
-        ))}
+      <div className="relative">
+        <svg
+          viewBox={BATTLE_MAP.viewBox}
+          role={interactive ? "group" : "img"}
+          aria-label={t.label}
+          className="block h-auto w-full select-none"
+          style={{ WebkitTapHighlightColor: "transparent" }}
+          onPointerLeave={onHover ? () => onHover(null) : undefined}
+        >
+          {OBLASTS.map(shape)}
+          {OBLASTS.map((r) => (
+            <Casing key={r.code} region={r} color={c.casing} core={c.core} />
+          ))}
+          {OBLASTS.map(marks)}
+          {/* The cities go over the oblasts, each with its own border. */}
+          {CITY_SHAPES.map((r) => (
+            <g key={r.code}>
+              {shape(r)}
+              <Casing region={r} color={c.casing} core={c.core} />
+              {marks(r)}
+            </g>
+          ))}
 
-        <g aria-hidden className="pointer-events-none">
-          {BATTLE_MAP.regions.map((r) => {
-            const label = labels?.[r.code];
-            if (!label) return null;
-            return (
-              <text
-                key={r.code}
-                x={r.label[0]}
-                y={r.label[1]}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={36}
-                fontWeight={700}
-                fill="var(--color-foreground)"
-                stroke="var(--color-card)"
-                strokeWidth={9}
-                strokeLinejoin="round"
-                paintOrder="stroke"
-              >
-                {label}
-              </text>
-            );
+          <g aria-hidden className="pointer-events-none">
+            {BATTLE_MAP.regions.map((r) => {
+              const label = labels?.[r.code];
+              if (!label) return null;
+              return (
+                <text
+                  key={r.code}
+                  x={r.label[0]}
+                  y={r.label[1]}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={36}
+                  fontWeight={700}
+                  fill={c.label}
+                  stroke={c.halo}
+                  strokeWidth={9}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                >
+                  {label}
+                </text>
+              );
+            })}
+          </g>
+          {flashes?.map((f) => {
+            const r = BATTLE_MAP.regions.find((x) => x.code === f.code);
+            return r ? (
+              <path
+                key={f.key}
+                d={r.d}
+                fillRule="evenodd"
+                className="battle-map-flash"
+                aria-hidden
+              />
+            ) : null;
           })}
-        </g>
-      </svg>
+        </svg>
+        {overlay ? (
+          <div className="battle-map-over" aria-hidden>
+            {overlay}
+          </div>
+        ) : null}
+      </div>
       {/* A picture only: the regions and their labels as text for screen readers. */}
       {!interactive && (
         <ul className="sr-only">
@@ -218,7 +308,7 @@ export function KyrgyzstanMap({
           ))}
         </ul>
       )}
-      <p className="mt-1 text-right text-[11px] leading-tight text-muted-foreground">
+      <p className={cn("mt-1 text-right text-[11px] leading-tight", c.note)}>
         {t.attribution.split("{osm}").map((part, i) =>
           i === 0 ? (
             part
@@ -228,7 +318,7 @@ export function KyrgyzstanMap({
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 hover:text-foreground"
+                className="underline underline-offset-2"
               >
                 OpenStreetMap
               </a>

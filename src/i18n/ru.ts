@@ -13,6 +13,8 @@ export const ru = {
     tours: "Туры",
     /** «Всё для туристов» (docs/shop.md). */
     gear: "Снаряжение",
+    /** «Батл областей» (docs/battle.md): the header's tab and the menu's card. */
+    battle: "Батл",
     contests: "Конкурсы",
     forOrganizers: "Организаторам",
     /** The phone menu (the burger): «О нас» under «Организаторам». */
@@ -5080,6 +5082,7 @@ export const ru = {
             reply_templates: "Шаблоны быстрых ответов",
             review_diff: "Сравнение версий тура на модерации",
             battle: "Опыт, лиги и «Батл областей»",
+            battle_nav: "Кнопка «Батл» в шапке и меню (вместе с «Батлом»)",
             xp_claims: "Заявки на походы за опыт",
             league_discounts: "Скидки организаторов по лигам",
           },
@@ -8093,6 +8096,68 @@ export const ru = {
     past: {
       title: "Итоги сезона «{season}»",
       top10: "Топ-10 области: нажмите на область на карте.",
+    },
+    /** The battle «live» (docs/battle.md, «Лента и обгоны»): the tab, the home block, the page. */
+    live: {
+      /** The word on the tab's badge and the chips while a season is going on. */
+      badge: "LIVE",
+      /** The tab's badge for screen readers: «в батле 2 151 участник». */
+      inBattle: "в батле {count}",
+      lead: "Какая область Кыргызстана путешествует больше всех? Твои туры, отзывы и походы — очки твоей области.",
+      /** The home block without a season going on. */
+      between: "Сейчас сезон не идёт. Выйди на батл заранее — очки пойдут с начала сезона.",
+      open: "Открыть батл",
+      /** The phone menu's card: «Лидер — Чуй · осталось 12 дней». */
+      leader: "Лидер — {region}",
+      leads: "лидирует",
+      untilEnd: "До конца сезона",
+      days: "дней",
+      hours: "часов",
+      minutes: "минут",
+      seconds: "секунд",
+      now: "Сейчас в батле",
+      /** No awards in the season yet. */
+      quiet: "Пока тихо. Первое же начисление появится здесь.",
+      /** «Иссык-Куль обогнал Чуй» — with the regions' short names. */
+      overtook: "{a} обогнал {b}",
+      justNow: "только что",
+      minAgo: "{n} мин назад",
+      hourAgo: "{n} ч назад",
+      dayAgo: "{n} дн назад",
+      podium: "Топ-3 областей",
+      race: "Гонка областей",
+      raceLead:
+        "Очки области — сумма {top} лучших участников. Рядом — сколько людей играет и сколько в среднем приносит каждый.",
+      liveNow: "вживую",
+      pointsTotal: "очков за сезон",
+      /** The member's line: «Ты за Нарын · 4-е место». */
+      youFor: "Ты за {region}",
+      /** «до 3-го места 1 240 очков». */
+      toNext: "до {place}-го места {points}",
+      /** The leader: «отрыв от 2-го места 130 очков». */
+      ahead: "отрыв от {place}-го места {points}",
+      /** «мой вклад 640 очков · я 7-й в области». */
+      mine: "мой вклад {points}",
+      meTitle: "Твоя область ждёт",
+      howTo: "Как заработать очки",
+      howToLead:
+        "Очки области — это твой опыт (XP) за сезон. Всё, что подтверждено на сайте, идёт в зачёт.",
+      hover: "Наведите на область на карте",
+      tap: "Нажмите на область на карте",
+      legendPlaces: "от 1-го места к последнему",
+      legendHot: "приносят очки сейчас",
+    },
+    /** The regions' short names, for «X обогнал Y», the podium and phones. */
+    short: {
+      bishkek: "Бишкек",
+      osh_city: "Ош (город)",
+      chui: "Чуй",
+      issyk_kul: "Иссык-Куль",
+      naryn: "Нарын",
+      talas: "Талас",
+      jalal_abad: "Джалал-Абад",
+      osh: "Ош (область)",
+      batken: "Баткен",
     },
     closed: "Батл пока закрыт",
     failed: "Не получилось загрузить батл.",

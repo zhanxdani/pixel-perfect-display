@@ -1,23 +1,37 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Share2, Swords, Trophy, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Clock3, Crown, MousePointerClick, Share2, Trophy, X, Zap } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { BattleArenaMap } from "@/components/battle/BattleArenaMap";
+import { BattleCountdown } from "@/components/battle/BattleCountdown";
 import { BattleEarn } from "@/components/battle/BattleEarn";
+import { BattleFeedList } from "@/components/battle/BattleFeedList";
+import { BattleIcon } from "@/components/battle/BattleIcon";
 import { BattleMe } from "@/components/battle/BattleMe";
+import { BattleRace } from "@/components/battle/BattleRace";
 import { BattleTop } from "@/components/battle/BattleTop";
 import { JoinBattleDialog } from "@/components/battle/JoinBattleDialog";
-import { KyrgyzstanMap } from "@/components/battle/KyrgyzstanMap";
+import { Odometer } from "@/components/battle/Odometer";
 import { NotFoundPage } from "@/components/NotFoundPage";
-import { primaryBtn, secondaryBtn } from "@/components/social/ProfileActions";
+import { secondaryBtn } from "@/components/social/ProfileActions";
 import { ShareSheet } from "@/components/xp/ShareSheet";
 import { put } from "@/components/xp/text";
-import { count, formatNumberIn, localePath, routeTo, UNITS, useT, type SiteLang } from "@/i18n";
+import {
+  count,
+  formatNumberIn,
+  localePath,
+  pluralWord,
+  routeTo,
+  UNITS,
+  useT,
+  type SiteLang,
+} from "@/i18n";
+import { useLive } from "@/hooks/use-live";
 import { useAuth } from "@/lib/auth";
 import {
   battleDate,
   daysLeft,
   regionName,
   seasonName,
-  shortPoints,
   useBattle,
   type Battle,
   type BattleOpen,
@@ -25,6 +39,7 @@ import {
   type BattleRegionScore,
   type BattleSearch,
 } from "@/lib/battle";
+import { liveFeed, useBattleFeed, useBattleNews } from "@/lib/battleFeed";
 import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 import { drawBattleImage, xpImageFile } from "@/lib/xpImage";
@@ -32,22 +47,17 @@ import { drawBattleImage, xpImageFile } from "@/lib/xpImage";
 /** Where the page goes: a season, a region (undefined drops it). */
 type Nav = { season?: string | undefined; region?: BattleRegion | undefined };
 
-/**
- * The fill of a region by its place: the first in the brand's colour, the
- * last close to the plain map. Regions without points keep the plain fill.
- */
-function placeFill(place: number, of: number): string {
-  const pct = Math.round(100 - ((place - 1) / Math.max(1, of - 1)) * 80);
-  return `color-mix(in oklch, var(--color-primary) ${pct}%, var(--color-secondary))`;
-}
-
 const card = "rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5";
 
 /**
- * «Батл областей» (docs/battle.md, spec 8.4): the season, the map (colour —
- * the place, label — the points), the regions' ranking, my region, «Лучшие»
- * (everyone or a region), joining, sharing and past seasons. One read of
- * get_battle per view; a guest starts from the server's read.
+ * «Батл областей» (docs/battle.md, spec 8.4): the dark hero with the season
+ * and the countdown, the map (colour — the place, label — the points; a
+ * region's card by the mouse or a tap), «Сейчас в батле», the race of regions,
+ * my region, «Лучшие» (everyone or a region), «Как заработать очки», joining,
+ * sharing and past seasons. One read of get_battle per view; a guest starts
+ * from the server's read. The season going on is live: get_battle_feed is
+ * asked every 45 s while the tab is visible (src/lib/battleFeed.ts); a past
+ * season has no live parts.
  */
 export function BattlePage({
   lang,
@@ -96,7 +106,7 @@ export function BattlePage({
             </button>
           </div>
         ) : (
-          <div className="mx-auto h-[480px] max-w-5xl animate-pulse rounded-[16px] bg-muted" />
+          <div className="h-[480px] animate-pulse rounded-[16px] bg-muted" />
         )}
       </div>
     );
@@ -115,6 +125,7 @@ export function BattlePage({
     <BattleView
       lang={lang}
       b={b}
+      readAt={q.dataUpdatedAt}
       region={region}
       go={(next) => go({ season: season ?? undefined, region: region ?? undefined, ...next })}
       // «me» is known only from the person's own read, not the guest's.
@@ -128,6 +139,7 @@ export function BattlePage({
 function BattleView({
   lang,
   b,
+  readAt,
   region,
   go,
   meKnown,
@@ -136,6 +148,8 @@ function BattleView({
 }: {
   lang: SiteLang;
   b: BattleOpen;
+  /** When get_battle was read: a later answer of the feed moves the regions on. */
+  readAt: number;
   region: BattleRegion | null;
   go: (next: Nav) => void;
   meKnown: boolean;
@@ -145,26 +159,29 @@ function BattleView({
   const t = useT().battle;
   const [joinFor, setJoinFor] = useState<BattleRegion | null | false>(false);
   const [share, setShare] = useState(false);
+  const [hovered, setHovered] = useState<BattleRegion | null>(null);
   const s = b.season;
   const finished = s?.status === "finished";
+  const active = s?.status === "active";
   const me = meKnown ? b.me : null;
   const joined = me?.joined ? me : null;
-  const scored = b.regions.filter((r) => r.points > 0);
-  const selected = region ? b.regions.find((r) => r.code === region) : undefined;
 
-  const fills: Partial<Record<BattleRegion, string>> = {};
-  const labels: Partial<Record<BattleRegion, string>> = {};
-  for (const r of b.regions) {
-    if (r.points > 0) {
-      fills[r.code] = placeFill(r.place, b.regions.length);
-      labels[r.code] = shortPoints(lang, r.points, t.kilo);
-    }
-  }
-  const few = !finished && s ? b.regions.filter((r) => r.few) : [];
-  const winner = finished && b.winner ? b.regions.find((r) => r.code === b.winner) : undefined;
+  // The season going on is live; a past one (and an upcoming one) is not.
+  const { ref, live } = useLive<HTMLDivElement>();
+  const feedQuery = useBattleFeed({ live: live && active, enabled: active });
+  const liveNow = liveFeed(feedQuery.data);
+  const feed = active && liveNow && liveNow.season.id === s.id ? liveNow : null;
+  const news = useBattleNews(feed ?? undefined);
+  const regions = useLiveRegions(b.regions, feed && feedQuery.dataUpdatedAt > readAt ? feed : null);
+
+  const scored = regions.filter((r) => r.points > 0);
+  const selected = region ? regions.find((r) => r.code === region) : undefined;
+  const few = !finished && s ? regions.filter((r) => r.few) : [];
+  const winner = finished && b.winner ? regions.find((r) => r.code === b.winner) : undefined;
+  const first = scored.find((r) => r.place === 1);
 
   const pageUrl = `https://tourricon.com${localePath(lang, "/battle")}`;
-  const myRegion = joined ? b.regions.find((r) => r.code === joined.region) : undefined;
+  const myRegion = joined ? regions.find((r) => r.code === joined.region) : undefined;
   const shareText = myRegion
     ? put(t.shareText, "region", regionName(myRegion, lang))
     : put(t.shareTextGuest, "season", s ? seasonName(s, lang) : t.title);
@@ -193,191 +210,364 @@ function BattleView({
 
   const canJoin = signedIn && me && !me.joined && !me.banned_until;
   const openJoin = (code: BattleRegion | null) => setJoinFor(code);
+  const pick = (code: BattleRegion) => go({ region: code === region ? undefined : code });
+
+  // The region's card: under the mouse, else the chosen one, else mine or the leader.
+  const shown =
+    (hovered ? regions.find((r) => r.code === hovered) : undefined) ??
+    selected ??
+    myRegion ??
+    first;
+  const people = feed ? feed.participants : regions.reduce((n, r) => n + r.participants, 0);
+  const points = regions.reduce((n, r) => n + r.points, 0);
+
+  // The call to join, wherever it stands: a guest signs in first.
+  const callText = me && !me.joined && me.left_region ? t.join.rejoin : t.join.cta;
+  const wantsCall = !finished && meKnown && (!signedIn || !!canJoin);
+  const call = (testid: string, className: string, body?: ReactNode) =>
+    !signedIn ? (
+      <Link
+        to={routeTo(lang, "/login")}
+        search={{ redirect: localePath(lang, "/battle") }}
+        className={className}
+        data-testid={testid}
+      >
+        {body ?? (
+          <>
+            <BattleIcon plain />
+            {t.join.guest}
+          </>
+        )}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        className={className}
+        onClick={() => openJoin(null)}
+        data-testid={testid}
+      >
+        {body ?? (
+          <>
+            <BattleIcon plain />
+            {callText}
+          </>
+        )}
+      </button>
+    );
 
   return (
-    <div className="container-page py-8 md:py-12" data-testid="battle-page">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="h2-display flex items-center gap-2 text-foreground">
-            <Swords aria-hidden className="h-7 w-7 shrink-0 text-primary" />
-            {t.title}
-          </h1>
-          <SeasonLine lang={lang} b={b} />
-          <p className="max-w-[680px] text-[15px] text-muted-foreground">
-            {put(t.lead, "top", String(b.top_per_region))}
-          </p>
-          {b.seasons.length > 1 && (
-            <label className="mt-1 inline-flex items-center gap-2 text-[14px] text-muted-foreground">
-              {t.seasonPicker}
-              <select
-                data-testid="battle-season-picker"
-                value={s?.id ?? ""}
-                onChange={(e) => go({ season: e.target.value, region: undefined })}
-                className="h-10 rounded-[10px] border border-input bg-card px-3 text-[14px] font-semibold text-foreground"
-              >
-                {b.seasons.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.status === "active"
-                      ? put(t.current, "season", seasonName(x, lang))
-                      : seasonName(x, lang)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </header>
-
-        {winner && (
-          <div
-            className={cn(card, "flex items-center gap-3 border-primary/30")}
-            data-testid="battle-winner"
-          >
-            <Trophy aria-hidden className="h-6 w-6 shrink-0 text-rating" />
-            <div>
-              <p className="text-[16px] font-bold text-foreground">
-                {put(t.winner, "region", regionName(winner, lang))}
+    <div ref={ref} data-testid="battle-page">
+      <section className="battle-arena" aria-label={t.title}>
+        <div className="container-page pb-6 pt-6 md:pb-10 md:pt-10">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
+            <header className="flex min-w-0 flex-col gap-2.5">
+              <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1.5">
+                {active ? (
+                  <span className="battle-live-chip">
+                    <i className="battle-dot" aria-hidden />
+                    {t.live.badge}
+                  </span>
+                ) : null}
+                <SeasonLine lang={lang} b={b} />
+              </div>
+              <h1 className="text-[32px] font-extrabold leading-[1.1] tracking-[-0.015em] text-white md:text-[48px]">
+                {t.title}
+              </h1>
+              <p className="max-w-[620px] text-[14px] leading-relaxed text-arena-muted md:text-[15px]">
+                {put(t.lead, "top", String(b.top_per_region))}
               </p>
-              <p className="text-[14px] text-muted-foreground">{t.past.top10}</p>
+              {b.seasons.length > 1 && (
+                <label className="inline-flex items-center gap-2 text-[14px] text-arena-muted">
+                  {t.seasonPicker}
+                  <select
+                    data-testid="battle-season-picker"
+                    value={s?.id ?? ""}
+                    onChange={(e) => go({ season: e.target.value, region: undefined })}
+                    className="h-10 min-w-0 rounded-[10px] border border-white/20 bg-arena-2 px-3 text-[14px] font-semibold text-white"
+                  >
+                    {b.seasons.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.status === "active"
+                          ? put(t.current, "season", seasonName(x, lang))
+                          : seasonName(x, lang)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!finished && (
+                <div
+                  className="mt-1.5 flex min-h-12 flex-wrap gap-2.5"
+                  data-testid="battle-hero-actions"
+                >
+                  {wantsCall ? call("battle-hero-cta", "battle-cta max-sm:w-full") : null}
+                  <a href="#battle-earn" className="battle-ghost max-sm:w-full">
+                    {t.live.howTo}
+                  </a>
+                </div>
+              )}
+            </header>
+
+            <div className="flex min-w-0 flex-col gap-4 lg:items-end">
+              {active ? (
+                <div className="min-w-0 lg:flex lg:flex-col lg:items-end">
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase leading-none tracking-[0.08em] text-arena-muted">
+                    <Clock3 aria-hidden className="h-3.5 w-3.5" />
+                    {t.live.untilEnd}
+                  </p>
+                  <BattleCountdown endsAt={s.ends_at} live={live} fill />
+                </div>
+              ) : null}
+              <dl
+                className="grid grid-cols-3 gap-4 text-left lg:text-right"
+                data-testid="battle-stats"
+              >
+                <Stat
+                  value={<Odometer text={formatNumberIn(lang, people)} />}
+                  label={pluralWord(lang, people, UNITS.participant)}
+                />
+                <Stat
+                  value={<Odometer text={formatNumberIn(lang, points)} />}
+                  label={t.live.pointsTotal}
+                />
+                <Stat
+                  value={
+                    <span className="block truncate text-battle-gold">
+                      {first ? t.short[first.code] : "—"}
+                    </span>
+                  }
+                  label={t.live.leads}
+                />
+              </dl>
             </div>
           </div>
-        )}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-          <section className={card} aria-label={t.title}>
-            <KyrgyzstanMap
-              fills={fills}
-              labels={labels}
-              selected={region ?? undefined}
-              highlight={joined?.region}
-              onSelect={(code) => go({ region: code === region ? undefined : code })}
-              className="mx-auto"
-            />
-            {few.length > 0 && (
-              <div className="mt-3" data-testid="battle-be-first">
-                <p className="text-[13px] font-semibold text-muted-foreground">{t.beFirstTitle}</p>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {few.map((r) => (
-                    <li key={r.code}>
+          <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+            <div className="battle-pane min-w-0 p-2.5 sm:p-4">
+              <BattleArenaMap
+                regions={regions}
+                hot={feed?.hot}
+                news={news}
+                live={!!feed}
+                selected={region ?? undefined}
+                highlight={joined?.region}
+                onSelect={pick}
+                onHover={setHovered}
+              />
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-arena-muted">
+                <span className="inline-flex items-center gap-2">
+                  <i
+                    aria-hidden
+                    className="block h-2 w-14 rounded-full bg-[linear-gradient(90deg,var(--battle-map-hi),var(--battle-map-lo))]"
+                  />
+                  {t.live.legendPlaces}
+                </span>
+                {feed ? (
+                  <span className="inline-flex items-center gap-2">
+                    <i aria-hidden className="block h-2 w-2 rounded-full bg-battle-gold" />
+                    {t.live.legendHot}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="hidden items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:flex">
+                <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
+                {t.live.hover}
+              </p>
+              <p className="flex items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:hidden">
+                <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
+                {t.live.tap}
+              </p>
+              {shown ? (
+                <RegionPanel
+                  lang={lang}
+                  r={shown}
+                  regions={regions}
+                  // Phones: the card comes with a tap, not before it.
+                  className={shown === selected ? undefined : "hidden lg:block"}
+                  onClose={shown === selected ? () => go({ region: undefined }) : undefined}
+                  action={
+                    !finished && canJoin ? (
                       <button
                         type="button"
-                        onClick={() => (canJoin ? openJoin(r.code) : go({ region: r.code }))}
-                        className="press inline-flex min-h-9 items-center rounded-full border border-dashed border-primary/50 px-3 text-[13px] font-semibold text-primary hover:bg-secondary"
+                        className="battle-ghost h-11 w-full whitespace-normal text-[14px] leading-tight"
+                        onClick={() => openJoin(shown.code)}
                       >
-                        {put(t.beFirst, "region", regionName(r, lang))}
+                        {put(t.join.ctaFor, "region", regionName(shown, lang))}
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-
-          <section className={card} aria-labelledby="battle-regions-title">
-            <h2 id="battle-regions-title" className="text-[18px] font-bold text-foreground">
-              {t.regions}
-            </h2>
-            <ol className="mt-3 flex flex-col" data-testid="battle-regions">
-              {b.regions.map((r) => (
-                <RegionRow
-                  key={r.code}
-                  lang={lang}
-                  r={r}
-                  mine={joined?.region === r.code}
-                  active={region === r.code}
-                  onClick={() => go({ region: r.code === region ? undefined : r.code })}
+                    ) : null
+                  }
                 />
-              ))}
-            </ol>
-            {scored.length === 0 && (
-              <p className="mt-2 text-[14px] text-muted-foreground">{t.noPoints}</p>
-            )}
-          </section>
-        </div>
-
-        {selected && (
-          <RegionPanel
-            lang={lang}
-            r={selected}
-            onClose={() => go({ region: undefined })}
-            action={
-              !finished && canJoin ? (
-                <button
-                  type="button"
-                  className={primaryBtn}
-                  onClick={() => openJoin(selected.code)}
-                >
-                  {put(t.join.ctaFor, "region", regionName(selected, lang))}
-                </button>
-              ) : null
-            }
-          />
-        )}
-
-        {!finished && (
-          <section className={card} data-testid="battle-me">
-            {!meKnown ? (
-              <div className="h-16 animate-pulse rounded-[12px] bg-muted" />
-            ) : !signedIn ? (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[15px] text-muted-foreground">{t.join.guestText}</p>
-                <Link
-                  to={routeTo(lang, "/login")}
-                  search={{ redirect: localePath(lang, "/battle") }}
-                  className={cn(primaryBtn, "shrink-0")}
-                  data-testid="battle-guest-cta"
-                >
-                  {t.join.guest}
-                </Link>
-              </div>
-            ) : joined && myRegion ? (
-              <BattleMe lang={lang} me={joined} region={myRegion} regions={b.regions} />
-            ) : me && !me.joined && me.banned_until ? (
-              <p className="text-[15px] text-muted-foreground">
-                {put(t.me.banned, "date", battleDate(lang, me.banned_until))}
-              </p>
-            ) : (
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[15px] text-muted-foreground">{t.join.guestText}</p>
-                <button
-                  type="button"
-                  className={cn(primaryBtn, "shrink-0")}
-                  onClick={() => openJoin(null)}
-                  data-testid="battle-join"
-                >
-                  {me && !me.joined && me.left_region ? t.join.rejoin : t.join.cta}
-                </button>
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className={secondaryBtn}
-                onClick={() => setShare(true)}
-                data-testid="battle-share"
-              >
-                <Share2 aria-hidden className="h-4 w-4" />
-                {t.share}
-              </button>
-              <BattleEarn />
+              ) : null}
             </div>
-          </section>
-        )}
+          </div>
 
-        <BattleTop
-          lang={lang}
-          b={b}
-          region={region}
-          myRegion={joined?.region ?? null}
-          onRegion={(code) => go({ region: code ?? undefined })}
-        />
+          {feed ? (
+            <div className="mt-6">
+              <h2 className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-arena-aqua">
+                <i className="battle-dot" aria-hidden />
+                {t.live.now}
+              </h2>
+              <BattleFeedList
+                feed={feed}
+                news={news}
+                limit={4}
+                className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+                itemClassName="max-sm:[&:nth-child(n+4)]:hidden"
+              />
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <div className="container-page py-6 md:py-10">
+        <div className="flex flex-col gap-6 md:gap-8">
+          {winner && (
+            <div
+              className={cn(card, "flex items-center gap-3 border-primary/30")}
+              data-testid="battle-winner"
+            >
+              <Trophy aria-hidden className="h-6 w-6 shrink-0 text-rating" />
+              <div>
+                <p className="text-[16px] font-bold text-foreground">
+                  {put(t.winner, "region", regionName(winner, lang))}
+                </p>
+                <p className="text-[14px] text-muted-foreground">{t.past.top10}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <section
+              className={card}
+              aria-labelledby="battle-regions-title"
+              data-testid="battle-race"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2 id="battle-regions-title" className="text-[22px] font-bold text-foreground">
+                  {t.live.race}
+                </h2>
+                {feed ? (
+                  <span className="inline-flex h-7 shrink-0 items-center gap-2 rounded-full bg-[color-mix(in_oklch,var(--spark)_12%,var(--card))] px-3 text-[12px] font-bold text-spark-ink">
+                    <i className="battle-dot" aria-hidden />
+                    {t.live.liveNow}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 max-w-[560px] text-[14px] text-muted-foreground">
+                {put(t.live.raceLead, "top", String(b.top_per_region))}
+              </p>
+              <BattleRace
+                lang={lang}
+                regions={regions}
+                mine={joined?.region ?? null}
+                active={region}
+                onPick={pick}
+              />
+              {scored.length === 0 && (
+                <p className="mt-2 text-[14px] text-muted-foreground">{t.noPoints}</p>
+              )}
+            </section>
+
+            <div className="flex min-w-0 flex-col gap-6">
+              {!finished && (
+                <section
+                  className={cn(
+                    joined || !meKnown || (me && !me.joined && me.banned_until)
+                      ? card
+                      : "battle-arena overflow-hidden rounded-[16px] p-4 sm:p-5",
+                  )}
+                  data-testid="battle-me"
+                >
+                  {!meKnown ? (
+                    <div className="h-16 animate-pulse rounded-[12px] bg-muted" />
+                  ) : joined && myRegion ? (
+                    <BattleMe lang={lang} me={joined} region={myRegion} regions={regions} />
+                  ) : me && !me.joined && me.banned_until ? (
+                    <p className="text-[15px] text-muted-foreground">
+                      {put(t.me.banned, "date", battleDate(lang, me.banned_until))}
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      <h2 className="text-[22px] font-bold leading-tight text-white">
+                        {t.live.meTitle}
+                      </h2>
+                      <p className="text-[14px] leading-relaxed text-arena-muted">
+                        {t.join.guestText}
+                      </p>
+                      {!signedIn
+                        ? call("battle-guest-cta", "battle-cta w-full", t.join.guest)
+                        : call("battle-join", "battle-cta w-full", callText)}
+                    </div>
+                  )}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className={
+                        joined || !meKnown || (me && !me.joined && me.banned_until)
+                          ? secondaryBtn
+                          : "battle-ghost h-11 text-[14px]"
+                      }
+                      onClick={() => setShare(true)}
+                      data-testid="battle-share"
+                    >
+                      <Share2 aria-hidden className="h-4 w-4" />
+                      {t.share}
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {few.length > 0 && (
+                <section
+                  className="rounded-[16px] border border-dashed border-[color-mix(in_oklch,var(--battle-gold)_80%,var(--foreground))] bg-[color-mix(in_oklch,var(--battle-gold)_12%,var(--card))] p-4 sm:p-5"
+                  data-testid="battle-be-first"
+                >
+                  <h2 className="text-[16px] font-bold text-foreground">{t.beFirstTitle}</h2>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {few.map((r) => (
+                      <li key={r.code} className="max-w-full">
+                        <button
+                          type="button"
+                          onClick={() => (canJoin ? openJoin(r.code) : go({ region: r.code }))}
+                          className="press inline-flex min-h-9 max-w-full items-center rounded-full border border-border bg-card px-3 py-1.5 text-left text-[13px] font-semibold leading-tight text-foreground hover:bg-secondary"
+                        >
+                          {put(t.beFirst, "region", regionName(r, lang))}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </div>
+
+          <BattleTop
+            lang={lang}
+            b={b}
+            region={region}
+            myRegion={joined?.region ?? null}
+            onRegion={(code) => go({ region: code ?? undefined })}
+          />
+
+          {!finished && <BattleEarn />}
+        </div>
       </div>
+
+      {wantsCall ? (
+        <StickyCall people={people}>
+          {call("battle-sticky-cta", "battle-cta w-full shadow-[0_10px_30px_oklch(0_0_0/0.3)]")}
+        </StickyCall>
+      ) : null}
 
       {joinFor !== false && me && !me.joined && (
         <JoinBattleDialog
           lang={lang}
           open
           onOpenChange={(open) => !open && setJoinFor(false)}
-          regions={b.regions}
+          regions={regions}
           initialRegion={joinFor ?? me.left_region ?? null}
           hasNick={me.has_nick}
         />
@@ -395,6 +585,73 @@ function BattleView({
   );
 }
 
+/**
+ * The regions as the page shows them: get_battle's, moved on by a later
+ * answer of the feed (points, places, participants) — so the race and the map
+ * change between two reads of the page. Names, «few» and the rest stay.
+ */
+function useLiveRegions(
+  regions: BattleRegionScore[],
+  feed: {
+    regions: { code: BattleRegion; points: number; place: number; participants: number }[];
+  } | null,
+): BattleRegionScore[] {
+  if (!feed) return regions;
+  const fresh = new Map(feed.regions.map((r) => [r.code, r]));
+  return regions
+    .map((r) => {
+      const f = fresh.get(r.code);
+      if (!f || (f.points === r.points && f.place === r.place && f.participants === r.participants))
+        return r;
+      return {
+        ...r,
+        points: f.points,
+        place: f.place,
+        participants: f.participants,
+        avg: f.participants > 0 ? Math.round(f.points / f.participants) : 0,
+      };
+    })
+    .sort((a, b) => a.place - b.place);
+}
+
+function Stat({ value, label }: { value: ReactNode; label: string }) {
+  return (
+    <div className="min-w-0">
+      <dd className="text-[20px] font-extrabold leading-tight text-white md:text-[24px]">
+        {value}
+      </dd>
+      <dt className="truncate text-[11px] font-semibold leading-tight text-arena-muted md:text-[12px]">
+        {label}
+      </dt>
+    </div>
+  );
+}
+
+/**
+ * Phones: «Выйти на батл» pinned to the bottom once the hero's own button has
+ * scrolled away — above the tab bar and the home indicator
+ * (--tabbar-offset, --safe-bottom: docs/app-shell.md). Not where the guests'
+ * sign-in bar stands (html.has-authbar): that bar is the way in there.
+ */
+function StickyCall({ people, children }: { people: number; children: ReactNode }) {
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const hero = document.querySelector('[data-testid="battle-hero-actions"]');
+    if (!hero || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setAway(!e?.isIntersecting));
+    io.observe(hero);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      className="battle-sticky md:hidden"
+      data-hidden={away ? undefined : ""}
+      data-people={people}
+    >
+      {children}
+    </div>
+  );
+}
 function SeasonLine({ lang, b }: { lang: SiteLang; b: BattleOpen }) {
   const t = useT().battle;
   const s = b.season;
@@ -422,101 +679,107 @@ function SeasonLine({ lang, b }: { lang: SiteLang; b: BattleOpen }) {
     }`;
   }
   return (
-    <p className="text-[16px] font-semibold text-foreground" data-testid="battle-season">
+    // Plain text on the arena itself (no chip): e2e reads its contrast against the surface under it.
+    <p
+      className="text-[15px] font-semibold leading-snug text-arena-text"
+      data-testid="battle-season"
+    >
       {text}
     </p>
-  );
-}
-
-function RegionRow({
-  lang,
-  r,
-  mine,
-  active,
-  onClick,
-}: {
-  lang: SiteLang;
-  r: BattleRegionScore;
-  mine: boolean;
-  active: boolean;
-  onClick: () => void;
-}) {
-  const t = useT().battle;
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-pressed={active}
-        data-region-row={r.code}
-        className={cn(
-          "press flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors duration-150 hover:bg-secondary",
-          active && "bg-secondary",
-        )}
-      >
-        <span className="w-6 shrink-0 text-right text-[15px] font-bold tabular-nums text-muted-foreground">
-          {r.points > 0 ? r.place : "—"}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              "block truncate text-[15px] font-semibold",
-              mine ? "text-primary" : "text-foreground",
-            )}
-          >
-            {regionName(r, lang)}
-          </span>
-          <span className="block text-[13px] text-muted-foreground">
-            {r.few
-              ? put(t.beFirst, "region", regionName(r, lang))
-              : `${count(lang, r.participants, UNITS.participant)} · ${put(
-                  t.avg,
-                  "points",
-                  formatNumberIn(lang, r.avg),
-                )}`}
-          </span>
-        </span>
-        <span className="shrink-0 text-[15px] font-bold tabular-nums text-foreground">
-          {formatNumberIn(lang, r.points)}
-        </span>
-      </button>
-    </li>
   );
 }
 
 function RegionPanel({
   lang,
   r,
+  regions,
   onClose,
   action,
+  className,
 }: {
   lang: SiteLang;
   r: BattleRegionScore;
-  onClose: () => void;
+  regions: BattleRegionScore[];
+  /** The chosen region can be let go. */
+  onClose?: (() => void) | undefined;
   action: ReactNode;
+  className?: string | undefined;
 }) {
   const t = useT().battle;
+  const scored = r.points > 0;
+  const above = scored
+    ? regions.filter((x) => x.place < r.place && x.points > 0).at(-1)
+    : undefined;
+  const below = scored ? regions.find((x) => x.place > r.place && x.points > 0) : undefined;
+  const gap = above
+    ? put(
+        put(t.live.toNext, "place", String(above.place)),
+        "points",
+        count(lang, Math.max(0, above.points - r.points), UNITS.point),
+      )
+    : below
+      ? put(
+          put(t.live.ahead, "place", String(below.place)),
+          "points",
+          count(lang, r.points - below.points, UNITS.point),
+        )
+      : null;
   return (
-    <section className={cn(card, "relative")} data-testid="battle-region-panel" aria-live="polite">
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label={t.region.close}
-        className="press absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground"
-      >
-        <X className="h-5 w-5" />
-      </button>
-      <h2 className="pr-10 text-[20px] font-bold text-foreground">{regionName(r, lang)}</h2>
-      <p className="mt-1 text-[15px] text-muted-foreground">
-        {[
-          ...(r.points > 0 ? [put(t.region.place, "place", String(r.place))] : []),
-          count(lang, r.points, UNITS.point),
-          count(lang, r.participants, UNITS.participant),
-          put(t.avg, "points", formatNumberIn(lang, r.avg)),
-        ].join(" · ")}
+    <section
+      className={cn("battle-pane relative p-4", className)}
+      data-testid="battle-region-panel"
+      aria-live="polite"
+    >
+      {onClose ? (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t.region.close}
+          className="press absolute right-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-arena-muted hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      ) : scored && r.place === 1 ? (
+        <Crown
+          aria-hidden
+          className="absolute right-4 top-4 h-5 w-5 fill-current text-battle-gold"
+        />
+      ) : null}
+      <h2 className="pr-10 text-[18px] font-bold leading-tight text-white">
+        {regionName(r, lang)}
+      </h2>
+      <p className="mt-0.5 min-h-5 text-[13px] text-arena-muted">
+        {scored ? put(t.region.place, "place", String(r.place)) : t.noPoints}
+      </p>
+      <dl className="mt-3 grid grid-cols-3 gap-2">
+        {(
+          [
+            [formatNumberIn(lang, r.points), pluralWord(lang, r.points, UNITS.point)],
+            [
+              formatNumberIn(lang, r.participants),
+              pluralWord(lang, r.participants, UNITS.participant),
+            ],
+            [formatNumberIn(lang, r.avg), put(t.avg, "points", "").trim()],
+          ] as const
+        ).map(([value, label], i) => (
+          <div key={i} className="min-w-0 rounded-[12px] bg-white/[0.07] px-2.5 py-2">
+            <dd className="truncate text-[18px] font-extrabold tabular-nums leading-tight text-white">
+              {value}
+            </dd>
+            <dt className="truncate text-[11px] leading-tight text-arena-muted">{label}</dt>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 flex min-h-5 items-center gap-1.5 text-[13px] text-arena-text">
+        {gap ? (
+          <>
+            <Zap aria-hidden className="h-3.5 w-3.5 shrink-0 fill-current text-spark" />
+            {gap}
+          </>
+        ) : null}
       </p>
       {r.few && (
-        <p className="mt-1 text-[14px] font-semibold text-primary">
+        <p className="mt-1 text-[13px] font-semibold text-battle-gold">
           {put(t.beFirst, "region", regionName(r, lang))}
         </p>
       )}

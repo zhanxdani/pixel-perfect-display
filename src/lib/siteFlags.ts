@@ -47,6 +47,8 @@ export const ROLLOUT_FLAGS = [
   "review_diff",
   // Experience, leagues and the Battle of Regions (docs/xp.md).
   "battle",
+  // The header's «Батл» tab and the menu's card: shown with «battle» on too.
+  "battle_nav",
   "xp_claims",
   "league_discounts",
 ] as const;
