@@ -4173,6 +4173,10 @@ export const en: Dict = {
       description: "{region} — {points} in season “{season}”. Join the battle for your region!",
       alt: "Map of Kyrgyzstan: the Battle of Regions leader is {region}",
       plain: "Map of Kyrgyzstan — Tourricon Battle of Regions",
+      winnerTitle: "Battle of Regions: {region} won “{season}”",
+      winnerDescription:
+        "{region} won season “{season}” with {points}. Join the battle for your region!",
+      winnerAlt: "Map of Kyrgyzstan: the Battle of Regions winner is {region}",
     },
     errors: {
       battle_closed: "The battle is closed for now.",

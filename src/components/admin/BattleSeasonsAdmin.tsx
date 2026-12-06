@@ -20,10 +20,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { put } from "@/components/xp/text";
-import { formatDateIn, formatNumberIn } from "@/i18n";
+import { formatNumberIn } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import ru from "@/i18n/ru";
 import {
+  battleDate,
   bishkekDate,
   bishkekMidnight,
   nextQuarterStart,
@@ -262,7 +263,7 @@ export function BattleSeasonsAdmin() {
                   <tr key={s.id} className={table.row} data-season={s.names.ru}>
                     <td className={cn(table.td, "font-semibold text-foreground")}>{s.names.ru}</td>
                     <td className={cn(table.td, "whitespace-nowrap text-muted-foreground")}>
-                      {formatDateIn("ru", s.starts_at)} — {formatDateIn("ru", s.ends_at)}
+                      {battleDate("ru", s.starts_at)} — {battleDate("ru", s.ends_at)}
                     </td>
                     <td className={table.td}>
                       <Tag tone={STATUS_TONE[s.status]}>{t.status[s.status]}</Tag>
@@ -284,7 +285,7 @@ export function BattleSeasonsAdmin() {
                       )}
                       {canRecalc && s.recalc_until && (
                         <p className="mt-1 text-muted-foreground">
-                          {put(t.recalcUntil, "date", formatDateIn("ru", s.recalc_until))}
+                          {put(t.recalcUntil, "date", battleDate("ru", s.recalc_until))}
                         </p>
                       )}
                     </td>

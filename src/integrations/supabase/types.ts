@@ -524,7 +524,7 @@ export type Database = {
           {
             foreignKeyName: "battle_point_rows_ledger_id_fkey"
             columns: ["ledger_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "xp_ledger"
             referencedColumns: ["id"]
           },
@@ -604,6 +604,47 @@ export type Database = {
           },
           {
             foreignKeyName: "battle_season_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_members: {
+        Row: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_members_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_members_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_members_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -7431,6 +7472,16 @@ export type Database = {
         Returns: undefined
       }
       _battle_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _battle_people: {
+        Args: { p_season: string }
+        Returns: {
+          battle_region: string
+          city: string
+          show_city: boolean
+          show_in_ranking: boolean
+          user_id: string
+        }[]
+      }
       _battle_region_scores: {
         Args: { p_season: string }
         Returns: {

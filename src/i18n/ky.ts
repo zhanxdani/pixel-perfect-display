@@ -4211,6 +4211,10 @@ export const ky: Dict = {
       description: "{region} — «{season}» мезгилинде {points}. Өз облусуң үчүн баттлга чык!",
       alt: "Кыргызстандын картасы: Облустар баттлынын лидери — {region}",
       plain: "Кыргызстандын картасы — Tourricon Облустар баттлы",
+      winnerTitle: "Облустар баттлы: «{season}» мезгилинин жеңүүчүсү — {region}",
+      winnerDescription:
+        "«{season}» мезгилинин жеңүүчүсү — {region}, {points}. Өз облусуң үчүн баттлга чык!",
+      winnerAlt: "Кыргызстандын картасы: Облустар баттлынын жеңүүчүсү — {region}",
     },
     errors: {
       battle_closed: "Баттл азырынча жабык.",

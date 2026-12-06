@@ -10,18 +10,10 @@ import { NotFoundPage } from "@/components/NotFoundPage";
 import { primaryBtn, secondaryBtn } from "@/components/social/ProfileActions";
 import { ShareSheet } from "@/components/xp/ShareSheet";
 import { put } from "@/components/xp/text";
-import {
-  count,
-  formatDateIn,
-  formatNumberIn,
-  localePath,
-  routeTo,
-  UNITS,
-  useT,
-  type SiteLang,
-} from "@/i18n";
+import { count, formatNumberIn, localePath, routeTo, UNITS, useT, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import {
+  battleDate,
   daysLeft,
   regionName,
   seasonName,
@@ -341,7 +333,7 @@ function BattleView({
               <BattleMe lang={lang} me={joined} region={myRegion} regions={b.regions} />
             ) : me && !me.joined && me.banned_until ? (
               <p className="text-[15px] text-muted-foreground">
-                {put(t.me.banned, "date", formatDateIn(lang, me.banned_until))}
+                {put(t.me.banned, "date", battleDate(lang, me.banned_until))}
               </p>
             ) : (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -412,14 +404,14 @@ function SeasonLine({ lang, b }: { lang: SiteLang; b: BattleOpen }) {
       ? put(
           put(t.upcoming, "season", seasonName(b.next, lang)),
           "date",
-          formatDateIn(lang, b.next.starts_at),
+          battleDate(lang, b.next.starts_at),
         )
       : t.noSeason;
   } else if (s.status === "upcoming") {
     text = put(
       put(t.upcoming, "season", seasonName(s, lang)),
       "date",
-      formatDateIn(lang, s.starts_at),
+      battleDate(lang, s.starts_at),
     );
   } else if (s.status === "finished") {
     text = `${put(t.season, "season", seasonName(s, lang))} · ${t.finished}`;
@@ -463,7 +455,7 @@ function RegionRow({
         )}
       >
         <span className="w-6 shrink-0 text-right text-[15px] font-bold tabular-nums text-muted-foreground">
-          {r.place}
+          {r.points > 0 ? r.place : "—"}
         </span>
         <span className="min-w-0 flex-1">
           <span
@@ -517,7 +509,7 @@ function RegionPanel({
       <h2 className="pr-10 text-[20px] font-bold text-foreground">{regionName(r, lang)}</h2>
       <p className="mt-1 text-[15px] text-muted-foreground">
         {[
-          put(t.region.place, "place", String(r.place)),
+          ...(r.points > 0 ? [put(t.region.place, "place", String(r.place))] : []),
           count(lang, r.points, UNITS.point),
           count(lang, r.participants, UNITS.participant),
           put(t.avg, "points", formatNumberIn(lang, r.avg)),

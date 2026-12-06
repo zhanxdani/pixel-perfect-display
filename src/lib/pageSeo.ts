@@ -387,20 +387,19 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
     });
   }
   const name = regionName(top, lang);
+  // A finished season (?season=<past>) has a winner, not a leader.
+  const won = b?.open && b.season?.status === "finished";
+  const vars = { region: name, points: count(lang, top.points, UNITS.point), season };
   return staticHead(lang, "battle", "/battle", {
     image: {
       url: `/og/battle-${top.code}.png`,
       width: 1200,
       height: 630,
-      alt: fill(t.og.alt, { region: name }),
+      alt: fill(won ? t.og.winnerAlt : t.og.alt, vars),
     },
     share: {
-      title: fill(t.og.title, { region: name }),
-      description: fill(t.og.description, {
-        region: name,
-        points: count(lang, top.points, UNITS.point),
-        season,
-      }),
+      title: fill(won ? t.og.winnerTitle : t.og.title, vars),
+      description: fill(won ? t.og.winnerDescription : t.og.description, vars),
     },
   });
 }

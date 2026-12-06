@@ -312,7 +312,8 @@ declare
     -- 20261206100000_cc_xp_core.sql (docs/xp.md): with the account.
     'traveller_xp', 'xp_claims', 'xp_events', 'xp_ledger', 'xp_restrictions', 'xp_user_achievements',
     -- 20261207130000_cc_battle.sql (docs/battle.md): with the account.
-    'battle_participants', 'battle_point_rows', 'battle_season_awards', 'battle_season_points'];
+    'battle_participants', 'battle_point_rows', 'battle_season_awards', 'battle_season_members',
+    'battle_season_points'];
   _new text;
   _gone text;
 begin

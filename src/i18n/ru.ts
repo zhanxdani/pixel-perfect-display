@@ -7493,6 +7493,10 @@ export const ru = {
       description: "{region} — {points} в сезоне «{season}». Выходи на батл за свою область!",
       alt: "Карта Кыргызстана: лидер Батла областей — {region}",
       plain: "Карта Кыргызстана — Батл областей Tourricon",
+      winnerTitle: "Батл областей: {region} — победитель сезона «{season}»",
+      winnerDescription:
+        "{region} — победитель сезона «{season}»: {points}. Выходи на батл за свою область!",
+      winnerAlt: "Карта Кыргызстана: победитель Батла областей — {region}",
     },
     errors: {
       battle_closed: "Батл пока закрыт",

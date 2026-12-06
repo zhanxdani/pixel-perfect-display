@@ -10,11 +10,13 @@
 --
 --   таблицы:  battle_participants, battle_seasons, battle_season_points,
 --             battle_season_results, battle_point_rows (какая строка журнала
---             пошла в какие очки), battle_season_awards (какие достижения
---             выдал сезон — их забирает пересчёт)
+--             пошла в какие очки), battle_season_members (кто был участником
+--             на закрытии), battle_season_awards (какие достижения выдал
+--             сезон — их забирает пересчёт)
 --   внутри:   _battle_open, _battle_season_at, _battle_season_status,
 --             _battle_add, _battle_ledger_points (триггер на xp_ledger),
---             _battle_region_scores, _battle_award_season, battle_close_seasons
+--             _battle_people, _battle_region_scores, _battle_award_season,
+--             _battle_write_results, battle_close_seasons
 --   сайт:     battle_join, battle_change_region, battle_leave,
 --             battle_update_visibility, get_battle (и гость),
 --             admin_battle_seasons, admin_battle_save_season,
@@ -75,13 +77,16 @@ create index battle_season_points_user_idx on public.battle_season_points (user_
 
 -- Строка журнала, которая пошла в очки, и сколько она реально изменила
 -- (очки не уходят ниже 0). Отмена такой строки возвращает ровно это —
--- и в течение 7 дней после конца сезона тоже.
+-- и в течение 7 дней после конца сезона тоже. Снятие после конца сезона
+-- может задеть два сезона и две области — отсюда несколько строк на одну
+-- строку журнала.
 create table public.battle_point_rows (
-  ledger_id bigint primary key references public.xp_ledger (id) on delete cascade,
+  ledger_id bigint not null references public.xp_ledger (id) on delete cascade,
   season_id uuid not null references public.battle_seasons (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
   battle_region text not null references public.battle_regions (code) on update cascade,
-  amount integer not null
+  amount integer not null,
+  primary key (ledger_id, season_id, battle_region)
 );
 create index battle_point_rows_season_idx on public.battle_point_rows (season_id, user_id);
 
@@ -95,6 +100,18 @@ create table public.battle_season_results (
   primary key (season_id, battle_region)
 );
 
+-- Кто был участником на закрытии сезона и за какую область. Пересчёт и
+-- «Лучшие» прошлого сезона берут людей отсюда, а не из нынешнего состава:
+-- кто покинул батл после закрытия, сохраняет то, что сезон ему дал; кто
+-- вышел после — в итог не попадает.
+create table public.battle_season_members (
+  season_id uuid not null references public.battle_seasons (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  battle_region text not null references public.battle_regions (code) on update cascade,
+  primary key (season_id, user_id)
+);
+create index battle_season_members_region_idx on public.battle_season_members (season_id, battle_region);
+
 -- Достижения, которые выдал этот сезон (season_top10, season_champion,
 -- region_winner): пересчёт забирает их у тех, кто больше не проходит.
 create table public.battle_season_awards (
@@ -106,13 +123,15 @@ create table public.battle_season_awards (
 
 -- Права (docs/dual-mode.md): всё закрыто, читают и пишут только функции.
 revoke all on public.battle_participants, public.battle_seasons, public.battle_season_points,
-  public.battle_point_rows, public.battle_season_results, public.battle_season_awards
+  public.battle_point_rows, public.battle_season_results, public.battle_season_members,
+  public.battle_season_awards
   from anon, authenticated;
 alter table public.battle_participants enable row level security;
 alter table public.battle_seasons enable row level security;
 alter table public.battle_season_points enable row level security;
 alter table public.battle_point_rows enable row level security;
 alter table public.battle_season_results enable row level security;
+alter table public.battle_season_members enable row level security;
 alter table public.battle_season_awards enable row level security;
 
 -- ====================================================================
@@ -187,19 +206,27 @@ begin
   end if;
   insert into public.battle_point_rows (ledger_id, season_id, user_id, battle_region, amount)
   values (p_ledger, p_season, p_user, p_region, _applied)
-  on conflict (ledger_id) do nothing;
+  on conflict (ledger_id, season_id, battle_region) do nothing;
 end
 $$;
 
 -- Триггер на новую строку журнала опыта (ТЗ, 8.3).
+--   * Достижения за итоги сезона в очки не идут никогда. Опыт задним числом
+--     (source backfill и всё, что пишется, пока идёт расчёт задним числом:
+--     он ставит tourricon.xp_backfill = on) — тоже (ТЗ, 13).
 --   * Отмена строки, которая пошла в очки, возвращает ровно то, что та
 --     изменила, той же области того же сезона — пока сезон не закрыт и ещё
---     7 дней после его конца (окно пересчёта).
+--     7 дней после его конца (окно пересчёта). Отмена строки, которая в очки
+--     не шла (до выхода на батл, при закрытом доступе), очков не меняет.
+--   * Минус (снятие модератором) в течение 7 дней после конца сезона сначала
+--     снимается с того сезона — со строки нынешней области, потом с другой,
+--     — остаток с текущего (ТЗ, 8.3: «снятие … в течение 7 дней пересчёта
+--     после конца сезона меняют его итоги»). Так — и у покинувшего батл, и
+--     при закрытом доступе.
 --   * Иначе строка идёт в очки, если человек сейчас участник (вышел на батл
---     не позже строки, не покинул), доступ к батлу не закрыт и строка
---     создана в датах сезона: за область, за которую он играет сейчас.
---     Минусы и отмены — тоже; очки не ниже 0.
---   * Достижения за итоги сезона в очки не идут никогда.
+--     не позже строки, не покинул) и строка создана в датах сезона: за
+--     область, за которую он играет сейчас. При закрытом доступе плюсы не
+--     идут, минусы идут. Очки не ниже 0.
 create or replace function public._battle_ledger_points()
 returns trigger
 language plpgsql
@@ -209,29 +236,55 @@ as $$
 declare
   _orig public.battle_point_rows%rowtype;
   _p public.battle_participants%rowtype;
+  _r record;
   _season uuid;
+  _left integer := new.amount;
+  _take integer;
 begin
   if new.source = 'achievement' and new.source_ref in ('season_top10', 'season_champion', 'region_winner') then
     return null;
   end if;
+  if new.source = 'backfill' or coalesce(current_setting('tourricon.xp_backfill', true), '') = 'on' then
+    return null;
+  end if;
 
   if new.reverses_id is not null then
-    select * into _orig from public.battle_point_rows r where r.ledger_id = new.reverses_id;
-    if found then
-      if exists (select 1 from public.battle_seasons s
-                 where s.id = _orig.season_id and new.created_at < s.ends_at + interval '7 days') then
-        perform public._battle_add(_orig.season_id, new.user_id, _orig.battle_region, -_orig.amount, new.id);
-      end if;
+    for _orig in
+      select r.* from public.battle_point_rows r
+      join public.battle_seasons s on s.id = r.season_id
+      where r.ledger_id = new.reverses_id and new.created_at < s.ends_at + interval '7 days'
+      order by r.season_id, r.battle_region
+    loop
+      perform public._battle_add(_orig.season_id, new.user_id, _orig.battle_region, -_orig.amount, new.id);
+    end loop;
+    return null;
+  end if;
+
+  select * into _p from public.battle_participants p where p.user_id = new.user_id;
+
+  if _left < 0 then
+    for _r in
+      select sp.season_id, sp.battle_region, sp.points
+      from public.battle_season_points sp
+      join public.battle_seasons s on s.id = sp.season_id
+      where sp.user_id = new.user_id and sp.points > 0
+        and s.ends_at <= new.created_at and new.created_at < s.ends_at + interval '7 days'
+      order by s.ends_at desc, (sp.battle_region = _p.battle_region) desc, sp.points desc, sp.battle_region
+    loop
+      exit when _left = 0;
+      _take := greatest(_left, -_r.points);
+      perform public._battle_add(_r.season_id, new.user_id, _r.battle_region, _take, new.id);
+      _left := _left - _take;
+    end loop;
+    if _left = 0 then
       return null;
     end if;
   end if;
 
-  select * into _p from public.battle_participants p
-  where p.user_id = new.user_id and p.left_at is null and p.joined_at <= new.created_at;
-  if not found then
+  if _p.user_id is null or _p.left_at is not null or _p.joined_at > new.created_at then
     return null;
   end if;
-  if exists (select 1 from public.xp_restrictions r
+  if _left > 0 and exists (select 1 from public.xp_restrictions r
              where r.user_id = new.user_id and r.battle_banned_until > new.created_at) then
     return null;
   end if;
@@ -239,7 +292,7 @@ begin
   if _season is null then
     return null;
   end if;
-  perform public._battle_add(_season, new.user_id, _p.battle_region, new.amount, new.id);
+  perform public._battle_add(_season, new.user_id, _p.battle_region, _left, new.id);
   return null;
 end
 $$;
@@ -247,6 +300,29 @@ $$;
 create trigger xp_ledger_battle_points
   after insert on public.xp_ledger
   for each row execute function public._battle_ledger_points();
+
+-- Люди рейтинга сезона и их область. Текущий сезон — нынешние участники
+-- за нынешнюю область; закрытый — участники на закрытии
+-- (battle_season_members) за тогдашнюю область, кроме покинувших батл с тех
+-- пор (из рейтинга они пропадают, ТЗ, 8.2). Закрытый доступ к батлу —
+-- не в рейтинге и без наград (ТЗ, 11.1).
+create or replace function public._battle_people(p_season uuid)
+returns table (user_id uuid, battle_region text, show_in_ranking boolean, show_city boolean, city text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.user_id,
+    case when s.closed_at is null then p.battle_region else m.battle_region end,
+    p.show_in_ranking, p.show_city, p.city
+  from public.battle_participants p
+  join public.battle_seasons s on s.id = p_season
+  left join public.battle_season_members m on m.season_id = p_season and m.user_id = p.user_id
+  where p.left_at is null
+    and (s.closed_at is null or m.user_id is not null)
+    and not exists (select 1 from public.xp_restrictions r where r.user_id = p.user_id and r.battle_banned_until > now())
+$$;
 
 -- Очки областей сезона: сумма N лучших (xp_rules.battle_top_per_region, 50),
 -- участников (сейчас в батле за область), место. Ничья — выше область,
@@ -283,11 +359,14 @@ as $$
   left join people pe on pe.battle_region = b.code
 $$;
 
--- Достижения итогов сезона (ТЗ, 7): лучший в области — season_champion,
--- десять лучших — season_top10, все с очками в области-победителе —
--- region_winner. Покинувшие батл мест не получают. Выдаёт недостающее и
--- забирает выданное этим сезоном у тех, кто больше не проходит (пересчёт):
--- бонус отменяется тихо, достижение снимается.
+-- Достижения итогов сезона (ТЗ, 7): лучший в своей области —
+-- season_champion, десять лучших своей области — season_top10, все с очками
+-- сезона, чья область победила, — region_winner. Люди — участники на
+-- закрытии (battle_season_members) за ту область, за которую играли тогда:
+-- кто сменил область, в прежней мест не занимает; кто покинул батл после
+-- закрытия, своё сохраняет; закрытый доступ к батлу — без наград. Выдаёт
+-- недостающее и забирает выданное этим сезоном у тех, кто больше не
+-- проходит (пересчёт): бонус отменяется тихо, достижение снимается.
 create or replace function public._battle_award_season(p_season uuid)
 returns void
 language plpgsql
@@ -305,11 +384,15 @@ begin
   create temp table if not exists _battle_due (user_id uuid, code text) on commit drop;
   truncate _battle_due;
   insert into _battle_due (user_id, code)
-  with ranked as (
+  with members as (
+    select m.user_id, m.battle_region from public.battle_season_members m
+    where m.season_id = p_season
+      and not exists (select 1 from public.xp_restrictions r where r.user_id = m.user_id and r.battle_banned_until > now())
+  ), ranked as (
     select s.user_id, s.battle_region,
       row_number() over (partition by s.battle_region order by s.points desc, s.updated_at, s.user_id) as rn
     from public.battle_season_points s
-    join public.battle_participants p on p.user_id = s.user_id and p.left_at is null
+    join members m on m.user_id = s.user_id and m.battle_region = s.battle_region
     where s.season_id = p_season and s.points > 0
   )
   select distinct x.user_id, x.code from (
@@ -317,7 +400,10 @@ begin
     union all
     select r.user_id, 'season_top10' from ranked r where r.rn <= 10
     union all
-    select r.user_id, 'region_winner' from ranked r where r.battle_region = _winner
+    select m.user_id, 'region_winner' from members m
+    where m.battle_region = _winner
+      and exists (select 1 from public.battle_season_points s
+                  where s.season_id = p_season and s.user_id = m.user_id and s.points > 0)
   ) x;
 
   -- Забрать то, что этот сезон выдал зря.
@@ -353,7 +439,8 @@ begin
 end
 $$;
 
--- Итоги сезона: таблица мест по областям заново.
+-- Итоги сезона: таблица мест по областям заново. «Участников» — на
+-- закрытии (battle_season_members), а не сегодня.
 create or replace function public._battle_write_results(p_season uuid)
 returns void
 language plpgsql
@@ -363,7 +450,10 @@ as $$
 begin
   delete from public.battle_season_results r where r.season_id = p_season;
   insert into public.battle_season_results (season_id, battle_region, place, points, participants)
-  select p_season, s.code, s.place, s.points, s.participants from public._battle_region_scores(p_season) s;
+  select p_season, s.code, s.place, s.points,
+    (select count(*)::integer from public.battle_season_members m
+     where m.season_id = p_season and m.battle_region = s.code)
+  from public._battle_region_scores(p_season) s;
 end
 $$;
 
@@ -390,25 +480,34 @@ begin
     order by s.ends_at
     for update skip locked
   loop
+    -- Кто участник на закрытии: вышел на батл до конца сезона и не покинул.
+    insert into public.battle_season_members (season_id, user_id, battle_region)
+    select _s.id, p.user_id, p.battle_region from public.battle_participants p
+    where p.left_at is null and p.joined_at < _s.ends_at
+    on conflict do nothing;
     perform public._battle_write_results(_s.id);
     perform public._battle_award_season(_s.id);
     update public.battle_seasons s set status = 'finished', closed_at = now() where s.id = _s.id;
 
-    -- Одно уведомление человеку: строка его нынешней области, иначе лучшая.
+    -- Одно уведомление каждому участнику на закрытии: его область, её место,
+    -- его место в ней и очки за неё (без очков — место null).
     insert into public.xp_events (user_id, kind, payload)
-    select distinct on (s.user_id) s.user_id, 'season_result',
-      jsonb_build_object('season_id', _s.id, 'season', _s.names, 'region', s.battle_region,
-        'region_place', r.place, 'place', (
-          select count(*) + 1 from public.battle_season_points o
-          join public.battle_participants op on op.user_id = o.user_id and op.left_at is null
-          where o.season_id = _s.id and o.battle_region = s.battle_region and o.points > 0
-            and (o.points > s.points or (o.points = s.points and (o.updated_at, o.user_id) < (s.updated_at, s.user_id)))),
-        'points', s.points)
-    from public.battle_season_points s
-    join public.battle_participants p on p.user_id = s.user_id and p.left_at is null
-    join public.battle_season_results r on r.season_id = _s.id and r.battle_region = s.battle_region
-    where s.season_id = _s.id and s.points > 0
-    order by s.user_id, (s.battle_region = p.battle_region) desc, s.points desc;
+    select m.user_id, 'season_result',
+      jsonb_build_object('season_id', _s.id, 'season', _s.names, 'region', m.battle_region,
+        'region_place', r.place, 'place', rk.place, 'points', coalesce(sp.points, 0))
+    from public.battle_season_members m
+    join public.battle_season_results r on r.season_id = _s.id and r.battle_region = m.battle_region
+    left join public.battle_season_points sp
+      on sp.season_id = _s.id and sp.user_id = m.user_id and sp.battle_region = m.battle_region
+    left join (
+      select s.user_id, row_number() over (partition by s.battle_region
+          order by s.points desc, s.updated_at, s.user_id) as place
+      from public.battle_season_points s
+      join public.battle_season_members om
+        on om.season_id = _s.id and om.user_id = s.user_id and om.battle_region = s.battle_region
+      where s.season_id = _s.id and s.points > 0
+    ) rk on rk.user_id = m.user_id
+    where m.season_id = _s.id;
     _n := _n + 1;
   end loop;
   return _n;
@@ -649,7 +748,8 @@ begin
     select jsonb_agg(jsonb_build_object('code', b.code, 'names', b.names, 'is_city', b.is_city,
         'points', r.points, 'place', r.place, 'participants', r.participants,
         'avg', case when r.participants > 0 then round(r.points::numeric / r.participants)::int else 0 end,
-        'few', r.participants < 3) order by r.place)
+        -- «Стань первым» — призыв в идущем сезоне, у закрытого его нет.
+        'few', false) order by r.place)
     into _regions
     from public.battle_season_results r join public.battle_regions b on b.code = r.battle_region
     where r.season_id = _s.id;
@@ -662,13 +762,22 @@ begin
     from public._battle_region_scores(_s.id) x join public.battle_regions b on b.code = x.code;
   end if;
 
-  -- Лучшие: строки очков сезона нынешних участников.
-  with ranked as (
-    select s.user_id, s.battle_region, s.points, p.show_in_ranking, p.show_city, p.city,
-      row_number() over (order by s.points desc, s.updated_at, s.user_id) as place
-    from public.battle_season_points s
-    join public.battle_participants p on p.user_id = s.user_id and p.left_at is null
-    where s.season_id = _s.id and s.points > 0 and (p_region is null or s.battle_region = p_region)
+  -- Лучшие (_battle_people). «Все» — один человек одной строкой: его очки
+  -- сезона во всех областях, под областью, за которую он играет. Область —
+  -- кто за неё играет, с очками за неё.
+  with people as (
+    select * from public._battle_people(_s.id)
+  ), scored as (
+    select pe.user_id, pe.battle_region, pe.show_in_ranking, pe.show_city, pe.city,
+      sum(s.points)::integer as points, max(s.updated_at) as updated_at
+    from people pe
+    join public.battle_season_points s on s.user_id = pe.user_id and s.season_id = _s.id
+      and (p_region is null or s.battle_region = pe.battle_region)
+    where s.points > 0 and (p_region is null or pe.battle_region = p_region)
+    group by pe.user_id, pe.battle_region, pe.show_in_ranking, pe.show_city, pe.city
+  ), ranked as (
+    select sc.*, row_number() over (order by sc.points desc, sc.updated_at, sc.user_id) as place
+    from scored sc
   ), shown as (
     select r.*, coalesce(r.user_id = _viewer, false) as me,
       (coalesce(r.user_id = _viewer, false)
@@ -714,7 +823,7 @@ begin
           select x.place from (
             select s.user_id, row_number() over (order by s.points desc, s.updated_at, s.user_id) as place
             from public.battle_season_points s
-            join public.battle_participants op on op.user_id = s.user_id and op.left_at is null
+            join public._battle_people(_s.id) pe on pe.user_id = s.user_id and pe.battle_region = s.battle_region
             where s.season_id = _s.id and s.battle_region = _p.battle_region and s.points > 0) x
           where x.user_id = _viewer));
     else
@@ -904,6 +1013,7 @@ begin
     'public._battle_season_status(timestamptz, timestamptz)',
     'public._battle_add(uuid, uuid, text, integer, bigint)',
     'public._battle_ledger_points()',
+    'public._battle_people(uuid)',
     'public._battle_region_scores(uuid)',
     'public._battle_award_season(uuid)',
     'public._battle_write_results(uuid)',

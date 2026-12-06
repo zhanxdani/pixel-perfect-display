@@ -5,7 +5,7 @@
  * changing the region, leaving, the visibility, and the admin's seasons.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { dictionary, formatNumberIn, type SiteLang } from "@/i18n";
+import { dictionary, formatDate, formatNumberIn, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { isBattleRegionCode, type BattleRegionCode } from "@/lib/battleMap";
 import type { LeagueCode } from "@/lib/leagues";
@@ -122,7 +122,11 @@ export function fetchBattleForGuest(
   season: string | null,
   region: BattleRegion | null,
 ): Promise<Battle> {
-  return serverCached(`battle:${season ?? ""}:${region ?? ""}`, () => fetchBattle(season, region));
+  // A past season (?season=<id>) is read directly: any well-formed id is a
+  // valid address, and a cache entry per made-up id would push the pages'
+  // entries out of the server's small memory.
+  if (season) return fetchBattle(season, region);
+  return serverCached(`battle::${region ?? ""}`, () => fetchBattle(null, region));
 }
 
 export const battleKey = (uid: string | null, season: string | null, region: string | null) =>
@@ -206,6 +210,20 @@ export function battleError(error: unknown, lang: SiteLang): string {
 }
 
 /** Whole days left until the end (0 on the last day). */
+/**
+ * A date of the battle — a season's start or end, a ban's end — as it is in
+ * Bishkek: «1 марта 2027», wherever the page is drawn or read (seasons start
+ * at midnight in Bishkek, 18:00 UTC the day before).
+ */
+export function battleDate(lang: SiteLang, iso: string): string {
+  return formatDate(lang, new Date(iso), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Bishkek",
+  }).replace(/\s?г\.$/, "");
+}
+
 export function daysLeft(endsAt: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 86_400_000));
 }
