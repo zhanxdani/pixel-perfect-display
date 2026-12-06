@@ -25,6 +25,7 @@ import {
 import { useChatUnread } from "@/lib/bookingChat";
 import { useMyOrganizer } from "@/lib/organizer";
 import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
+import { useOrganizerXpMarks } from "@/lib/xpMarks";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -53,6 +54,8 @@ function OrganizerBookingsPage() {
   const bookings = useOrganizerBookings();
   // «Группа друзей» (docs/social.md): nothing before the migration.
   const groups = useOrganizerGroups(!!bookings.data?.length).data;
+  // «Турист отметил тур состоявшимся» (docs/xp.md): nothing before the migration.
+  const xpMarks = useOrganizerXpMarks(!!bookings.data?.length).data;
   const [status, setStatus] = useState<BookingStatus | "all">("all");
   const [tourId, setTourId] = useState<string>("all");
 
@@ -147,6 +150,7 @@ function OrganizerBookingsPage() {
                     booking={b}
                     group={groups?.get(b.id) ?? null}
                     unread={unread[b.id] ?? 0}
+                    xpDisputable={b.status === "completed" && !!xpMarks?.get(b.id)?.can_dispute}
                     onOpen={() => select(b.id)}
                   />
                 </li>
@@ -190,12 +194,15 @@ function BookingRow({
   booking: b,
   group,
   unread,
+  xpDisputable,
   onOpen,
 }: {
   booking: OrganizerBooking;
   group: OrganizerGroup | null;
   /** Unread messages of the booking's chat. */
   unread: number;
+  /** The traveller marked the tour «Состоялся» and it can still be disputed. */
+  xpDisputable: boolean;
   onOpen: () => void;
 }) {
   const isNew = b.status === "new";
@@ -222,6 +229,14 @@ function BookingRow({
             >
               <Users className="h-3.5 w-3.5" aria-hidden />
               {t.group.replace("{count}", String(b.participants_count))}
+            </span>
+          ) : null}
+          {xpDisputable ? (
+            <span
+              className="rounded-full bg-warning/15 px-2 py-0.5 text-[12px] font-semibold text-foreground"
+              data-testid="xp-mark-badge"
+            >
+              {t.xpMark.badge}
             </span>
           ) : null}
           {unread > 0 ? (
