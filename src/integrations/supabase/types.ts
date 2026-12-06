@@ -1061,14 +1061,16 @@ export type Database = {
           id: string
           is_demo: boolean
           language: string
+          league_discount: Json | null
           participants_count: number
           status: string
           status_changed_at: string | null
           tour_id: string
           tourist_id: string | null
           updated_at: string
+          _league_discount_people: string[] | null
         }
-        ComputedFields: never
+        ComputedFields: "_league_discount_people"
         Insert: {
           cancel_reason?: string | null
           comment?: string | null
@@ -1082,6 +1084,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           language?: string
+          league_discount?: Json | null
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -1102,6 +1105,7 @@ export type Database = {
           id?: string
           is_demo?: boolean
           language?: string
+          league_discount?: Json | null
           participants_count?: number
           status?: string
           status_changed_at?: string | null
@@ -2298,6 +2302,8 @@ export type Database = {
           id: string
           issued_at: string | null
           last_error: string | null
+          league_code: string | null
+          league_percent: number | null
           locked_until: string | null
           next_attempt_at: string | null
           number: number
@@ -2307,6 +2313,7 @@ export type Database = {
           paid_by: string | null
           payment_note: string | null
           polls: number
+          price_list_usd: number | null
           price_override: boolean
           price_usd: number
           refund_note: string | null
@@ -2340,6 +2347,8 @@ export type Database = {
           id?: string
           issued_at?: string | null
           last_error?: string | null
+          league_code?: string | null
+          league_percent?: number | null
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
@@ -2349,6 +2358,7 @@ export type Database = {
           paid_by?: string | null
           payment_note?: string | null
           polls?: number
+          price_list_usd?: number | null
           price_override?: boolean
           price_usd: number
           refund_note?: string | null
@@ -2380,6 +2390,8 @@ export type Database = {
           id?: string
           issued_at?: string | null
           last_error?: string | null
+          league_code?: string | null
+          league_percent?: number | null
           locked_until?: string | null
           next_attempt_at?: string | null
           number?: never
@@ -2389,6 +2401,7 @@ export type Database = {
           paid_by?: string | null
           payment_note?: string | null
           polls?: number
+          price_list_usd?: number | null
           price_override?: boolean
           price_usd?: number
           refund_note?: string | null
@@ -2515,6 +2528,7 @@ export type Database = {
           id: boolean
           install_video_url: string | null
           last_run_at: string | null
+          league_discount_enabled: boolean
           low_balance_alerted: boolean
           low_balance_usd: number
           markup_percent: number
@@ -2545,6 +2559,7 @@ export type Database = {
           id?: boolean
           install_video_url?: string | null
           last_run_at?: string | null
+          league_discount_enabled?: boolean
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -2574,6 +2589,7 @@ export type Database = {
           id?: boolean
           install_video_url?: string | null
           last_run_at?: string | null
+          league_discount_enabled?: boolean
           low_balance_alerted?: boolean
           low_balance_usd?: number
           markup_percent?: number
@@ -3078,6 +3094,59 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      organizer_league_discounts: {
+        Row: {
+          created_at: string
+          id: string
+          min_league: string
+          organizer_id: string
+          percent: number
+          tour_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          min_league: string
+          organizer_id: string
+          percent: number
+          tour_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_league?: string
+          organizer_id?: string
+          percent?: number
+          tour_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizer_league_discounts_min_league_fkey"
+            columns: ["min_league"]
+            isOneToOne: false
+            referencedRelation: "xp_leagues"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "organizer_league_discounts_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizer_league_discounts_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: false
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organizer_profiles: {
         Row: {
@@ -7716,6 +7785,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      _esim_league_percent: {
+        Args: { _uid: string }
+        Returns: Record<string, unknown>
+      }
+      _esim_league_price: {
+        Args: { _cost: number; _list: number; _percent: number }
+        Returns: number
+      }
+      _esim_perk_percent: { Args: { _perks: Json }; Returns: number }
+      _esim_real_percent: {
+        Args: { _list: number; _price: number }
+        Returns: number
+      }
       _event_json: {
         Args: {
           _e: Omit<
@@ -7760,6 +7842,36 @@ export type Database = {
       _item_visibility: {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
+      }
+      _league_discount_build: {
+        Args: {
+          _participants: number
+          _price: number
+          _rule: Json
+          _users: string[]
+        }
+        Returns: Json
+      }
+      _league_discount_org: { Args: { _need_flag?: boolean }; Returns: string }
+      _league_discount_people: {
+        Args: {
+          _b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
+      _league_discount_rule: { Args: { _tour: string }; Returns: Json }
+      _league_discounts_on: { Args: { _uid: string }; Returns: boolean }
+      _league_of: { Args: { _uid: string }; Returns: string }
+      _league_price: {
+        Args: { _percent: number; _price: number }
+        Returns: number
+      }
+      _league_reaches: {
+        Args: { _league: string; _min: string }
+        Returns: boolean
       }
       _legal_notice_recipients: {
         Args: Record<PropertyKey, never>
@@ -8527,6 +8639,10 @@ export type Database = {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
       }
+      admin_esim_league_discount: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_esim_mark_paid: {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
@@ -8535,6 +8651,7 @@ export type Database = {
         Args: { p_id: string; p_note?: string }
         Returns: undefined
       }
+      admin_esim_order_discounts: { Args: { p_ids: string[] }; Returns: Json }
       admin_esim_orders: {
         Args: {
           p_filter?: string
@@ -8555,6 +8672,10 @@ export type Database = {
         Returns: undefined
       }
       admin_esim_save_settings: { Args: { p_data: Json }; Returns: undefined }
+      admin_esim_set_league_discount: {
+        Args: { p_enabled: boolean }
+        Returns: boolean
+      }
       admin_esim_waiting: { Args: Record<PropertyKey, never>; Returns: number }
       admin_funnel: {
         Args: { p_from: string; p_group: string; p_to: string }
@@ -9572,6 +9693,7 @@ export type Database = {
         }
       }
       get_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
+      get_tour_league_discount: { Args: { p_tour: string }; Returns: Json }
       get_tour_page: {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
@@ -9708,12 +9830,17 @@ export type Database = {
       my_chat_safety: { Args: Record<PropertyKey, never>; Returns: Json }
       my_chat_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_esim_installation: { Args: { p_order_id: string }; Returns: Json }
+      my_esim_league_discount: {
+        Args: { p_package_id?: string }
+        Returns: Json
+      }
       my_esim_orders: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_chats: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
+      my_league_rewards: { Args: Record<PropertyKey, never>; Returns: Json }
       my_notifications: {
         Args: { p_before?: string; p_lang?: string }
         Returns: Json
@@ -9810,6 +9937,10 @@ export type Database = {
         Args: { p_date: string; p_tour_id: string }
         Returns: Json
       }
+      organizer_delete_league_discount: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       organizer_departure_participants: {
         Args: { p_departure_id: string }
         Returns: Json
@@ -9820,6 +9951,10 @@ export type Database = {
       }
       organizer_mark_attendance: {
         Args: { p_booking_id: string; p_status: string }
+        Returns: Json
+      }
+      organizer_my_league_discounts: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       organizer_response_stats: {
@@ -9839,6 +9974,10 @@ export type Database = {
           tour_id: string
           tour_title: string
         }[]
+      }
+      organizer_save_league_discount: {
+        Args: { p_min_league: string; p_percent: number; p_tour: string }
+        Returns: string
       }
       organizer_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
       organizer_update_departure: {
@@ -10387,6 +10526,10 @@ export type Database = {
       slugify: { Args: { _value: string }; Returns: string }
       social_badge_counts: { Args: Record<PropertyKey, never>; Returns: Json }
       soft_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
+      staff_booking_league_discounts: {
+        Args: { p_ids: string[] }
+        Returns: Json
+      }
       staff_chat_filter_terms: {
         Args: Record<PropertyKey, never>
         Returns: Json

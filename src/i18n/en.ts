@@ -4063,6 +4063,32 @@ export const en: Dict = {
     unlocked: "{title} · {rarity}",
     /** Gold and up, next to the name in the organizer's booking (spec 10.3). */
     experienced: "Experienced traveller",
+    /** The rewards of the leagues (docs/xp.md, «Награды»; spec 10). */
+    rewards: {
+      /** «−7% для Золота и выше» on the tour page. */
+      fromLeague: {
+        bronze: "for everyone",
+        silver: "for Silver and above",
+        gold: "for Gold and above",
+        platinum: "for Platinum and above",
+        diamond: "for Diamond and above",
+        legend: "for Legend of Tian Shan",
+      },
+      tourBadge: "League discount −{percent}% {from}",
+      tourYourPrice: "Your price: {price} som instead of {old}",
+      tourNotYet: "Your league is {league}: the discount opens later",
+      tourGuest: "Sign in to see your price",
+      /** The eSIM checkout and the admin panel: «−5% · Золото». */
+      esimDiscount: "−{percent}% · {league}",
+      myTitle: "My rewards",
+      myEsim: "eSIM discount: −{percent}%",
+      myEsimNone: "The eSIM discount opens in the next leagues",
+      myEsimOff: "The league discount on eSIM is off for now",
+      myBuyEsim: "Buy eSIM",
+      myTours: "Tours with a discount for your league",
+      myToursNone: "No tours with a discount for your league yet",
+      myTourPrice: "{price} som instead of {old}",
+    },
   },
   battle: {
     title: "Battle of Regions",

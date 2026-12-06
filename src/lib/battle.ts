@@ -1,5 +1,5 @@
 /*
- * «Батл областей» (docs/battle.md, supabase/migrations/20261207150000_cc_battle.sql):
+ * «Батл областей» (docs/battle.md, supabase/migrations/20261207160000_cc_battle.sql):
  * the types and calls of the battle — get_battle (one read per view of
  * /battle, served from the server's short memory to guests), joining,
  * changing the region, leaving, the visibility, and the admin's seasons.

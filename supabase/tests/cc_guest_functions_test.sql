@@ -56,6 +56,8 @@ insert into expected values
   ('get_xp_catalog()'),
   -- «Батл областей» (docs/battle.md): карта, рейтинг областей и людей, без скрытых
   ('get_battle(p_season_id uuid, p_region text)'),
+  -- скидка лиги на странице тура (docs/xp.md, «Награды»)
+  ('get_tour_league_discount(p_tour uuid)'),
   -- конкурсы
   ('contest_is_admin()'),
   ('contest_is_visible(_contest_id uuid)'),

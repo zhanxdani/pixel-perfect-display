@@ -1058,4 +1058,4 @@ begin
 end
 $$;
 
-insert into public.cc_migration_marks(name) values ('20261207150000_cc_battle') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207160000_cc_battle') on conflict do nothing;
