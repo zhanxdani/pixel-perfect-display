@@ -327,8 +327,9 @@ from unnest(array['admin_audit_log', 'booking_status_history', 'bookings', 'cont
   'profile_item_visibility', 'profile_privacy', 'profiles', 'review_reports',
   'social_notifications', 'tour_daily_stats', 'tour_likes', 'tour_moderation_edits',
   'user_blocks', 'whatsapp_accounts',
-  -- 20261206100000_cc_xp_core.sql: the own total, achievements and claim photos.
-  'traveller_xp', 'xp_user_achievements', 'xp_claim_photos']) t;
+  -- 20261206100000_cc_xp_core.sql: the own total and claim photos (the own
+  -- achievements: a column grant below).
+  'traveller_xp', 'xp_claim_photos']) t;
 
 -- Translations: guests read, organizers write their own (policies).
 insert into grants_allowed
@@ -355,6 +356,9 @@ from (values
   -- only set_invited_by (once, the first 24 hours) and set_xp_notify write them.
   ('profiles', array['authenticated'], 'UPDATE',
     array['name', 'avatar_url', 'phone', 'preferred_language']),
+  -- The own achievements without ledger_id, a row of the ledger
+  -- (20261207200000_cc_xp_audit_fixes.sql).
+  ('xp_user_achievements', array['authenticated'], 'SELECT', array['user_id', 'code', 'unlocked_at']),
   ('contest_entries', array['anon', 'authenticated'], 'SELECT',
     array['id', 'contest_id', 'user_id', 'photo_path', 'photo_url', 'photo_width', 'photo_height',
           'title', 'story', 'location_id', 'instagram_post_url', 'instagram_handle_snapshot',
@@ -412,7 +416,7 @@ from (values
 --     20261207160000_cc_battle.sql: get_battle for everyone, battle_join and
 --     the other functions of the battle, admin_battle_* (docs/battle.md).
 --   battle_region_places, battle_overtakes —
---     20261207200000_cc_battle_feed.sql: written by the trigger on season
+--     20261207210000_cc_battle_feed.sql: written by the trigger on season
 --     points, read by get_battle_feed (docs/battle.md, «Лента и обгоны»).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),

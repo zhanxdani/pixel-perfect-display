@@ -251,4 +251,4 @@ revoke all on function public._battle_track_places() from public, anon, authenti
 revoke all on function public.get_battle_feed() from public;
 grant execute on function public.get_battle_feed() to anon, authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261207200000_cc_battle_feed') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207210000_cc_battle_feed') on conflict do nothing;

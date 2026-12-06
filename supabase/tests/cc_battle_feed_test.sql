@@ -1,5 +1,5 @@
 -- Tests for the live feed of «Батл областей» and the flag of its button —
--- supabase/migrations/20261207200000_cc_battle_feed.sql (docs/battle.md,
+-- supabase/migrations/20261207210000_cc_battle_feed.sql (docs/battle.md,
 -- «Лента и обгоны»; docs/flags.md, battle_nav).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_battle_feed_test.sql
@@ -77,7 +77,7 @@ update public.profiles set is_admin = true where id = pg_temp.u(11);
 -- ====================================================================
 -- 0) The migration and the flag of the button
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207200000_cc_battle_feed'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207210000_cc_battle_feed'),
   '0) the migration left its mark');
 select pg_temp.check((select audience = 'off' and not is_on from public.site_flags where key = 'battle_nav'),
   '0) the flag battle_nav exists and is off');

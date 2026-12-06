@@ -18,7 +18,10 @@ const privacy = (achievements: string) =>
        on conflict (user_id) do update set achievements = excluded.achievements`);
 
 test.beforeAll(() => {
-  newTraveller(P.email, P.username, P.name);
+  // A retry runs beforeAll again: the traveller from the first try stays.
+  if (!sql(`select 1 from auth.users where email = '${P.email}'`)) {
+    newTraveller(P.email, P.username, P.name);
+  }
   uid = sql(`select id from auth.users where email = '${P.email}'`);
   sql(`select public.xp_unlock_achievement('${uid}', 'first_tour')`);
   battleBefore = sql(`select audience from public.site_flags where key = 'battle'`);

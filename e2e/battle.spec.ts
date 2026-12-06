@@ -161,7 +161,7 @@ for (const [label, size] of [
     // The map: the points on the leading region, its fill by its place.
     await expect(page.locator('[data-testid="kyrgyzstan-map"] text').first()).toBeAttached();
     await expect(page.getByTestId("battle-be-first")).toContainText(
-      "Стань первым за Нарынская область",
+      "Стань первым за Нарынскую область",
     );
 
     // People: medals, nicks and leagues; a hidden one without a nick; a town only with consent.
@@ -271,7 +271,7 @@ test("a traveller joins, changes the settings and shares", async ({ page }) => {
   await expect(submit).toBeDisabled();
   await dialog.getByTestId("battle-join-rules").click();
   await submit.click();
-  await expect(page.getByText("Вы в батле за Нарынская область!")).toBeVisible();
+  await expect(page.getByText("Вы в батле за Нарынскую область!")).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("battle-me-line")).toHaveText(
     "Нарынская область · я 2-й · 70 очков",
@@ -308,7 +308,7 @@ test("a traveller joins, changes the settings and shares", async ({ page }) => {
   // «Поделиться»: the window with the picture of my region.
   await page.getByTestId("battle-share").click();
   await expect(page.getByRole("heading", { name: "Поделиться батлом" })).toBeVisible();
-  await expect(page.getByText("Я за Нарынская область в Батле областей Tourricon")).toBeVisible();
+  await expect(page.getByText("Я за Нарынскую область в Батле областей Tourricon")).toBeVisible();
   await expect(page.getByRole("img", { name: "Картинка для публикации" })).toBeVisible({
     timeout: 15_000,
   });
@@ -329,7 +329,7 @@ test("1280: «Стань первым» opens joining for that region", async ({
   await open(page, "/battle");
   await page
     .getByTestId("battle-be-first")
-    .getByRole("button", { name: "Стань первым за Таласская область" })
+    .getByRole("button", { name: "Стань первым за Таласскую область" })
     .click();
   const dialog = page.getByTestId("battle-join-dialog");
   await expect(dialog.getByRole("radio", { name: "Таласская область" })).toBeChecked();

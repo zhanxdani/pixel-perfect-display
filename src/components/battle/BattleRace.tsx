@@ -3,7 +3,7 @@ import { Odometer } from "@/components/battle/Odometer";
 import { put } from "@/components/xp/text";
 import { count, formatNumberIn, UNITS, useT, type SiteLang } from "@/i18n";
 import { useFlip } from "@/hooks/use-flip";
-import { regionName, type BattleRegion, type BattleRegionScore } from "@/lib/battle";
+import { regionName, regionNameFor, type BattleRegion, type BattleRegionScore } from "@/lib/battle";
 import { cn } from "@/lib/utils";
 
 const PLACE_TONE = [
@@ -72,7 +72,7 @@ export function BattleRace({
                 </span>
                 <span className="block truncate text-[12px] leading-snug text-muted-foreground">
                   {r.few
-                    ? put(t.beFirst, "region", regionName(r, lang))
+                    ? put(t.beFirst, "region", regionNameFor(r, lang))
                     : `${count(lang, r.participants, UNITS.participant)} · ${put(
                         t.avg,
                         "points",

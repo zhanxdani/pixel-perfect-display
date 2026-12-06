@@ -31,6 +31,7 @@ import {
   battleDate,
   daysLeft,
   regionName,
+  regionNameFor,
   seasonName,
   useBattle,
   type Battle,
@@ -183,7 +184,7 @@ function BattleView({
   const pageUrl = `https://tourricon.com${localePath(lang, "/battle")}`;
   const myRegion = joined ? regions.find((r) => r.code === joined.region) : undefined;
   const shareText = myRegion
-    ? put(t.shareText, "region", regionName(myRegion, lang))
+    ? put(t.shareText, "region", regionNameFor(myRegion, lang))
     : put(t.shareTextGuest, "season", s ? seasonName(s, lang) : t.title);
   const canPicture = !!(joined && myRegion && s && joined.region_place && nick);
   const files = canPicture
@@ -395,7 +396,7 @@ function BattleView({
                         className="battle-ghost h-11 w-full whitespace-normal text-[14px] leading-tight"
                         onClick={() => openJoin(shown.code)}
                       >
-                        {put(t.join.ctaFor, "region", regionName(shown, lang))}
+                        {put(t.join.ctaFor, "region", regionNameFor(shown, lang))}
                       </button>
                     ) : null
                   }
@@ -534,7 +535,7 @@ function BattleView({
                           onClick={() => (canJoin ? openJoin(r.code) : go({ region: r.code }))}
                           className="press inline-flex min-h-9 max-w-full items-center rounded-full border border-border bg-card px-3 py-1.5 text-left text-[13px] font-semibold leading-tight text-foreground hover:bg-secondary"
                         >
-                          {put(t.beFirst, "region", regionName(r, lang))}
+                          {put(t.beFirst, "region", regionNameFor(r, lang))}
                         </button>
                       </li>
                     ))}
@@ -780,7 +781,7 @@ function RegionPanel({
       </p>
       {r.few && (
         <p className="mt-1 text-[13px] font-semibold text-battle-gold">
-          {put(t.beFirst, "region", regionName(r, lang))}
+          {put(t.beFirst, "region", regionNameFor(r, lang))}
         </p>
       )}
       {action && <div className="mt-3">{action}</div>}

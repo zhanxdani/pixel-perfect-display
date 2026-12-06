@@ -342,6 +342,25 @@ test("6b. a league up taken back before the visit is no news", async ({ page }) 
   await expect(page.getByRole("dialog", { name: /Новая лига/ })).toHaveCount(0);
 });
 
+test("6d. only a decision on a claim unseen: the congratulation is not loaded", async ({
+  page,
+}) => {
+  // claim_decided and season_result are never marked seen (the claims page and
+  // /battle show them): they are no reason to load the dialog on every page.
+  sql(`update public.xp_events set seen_at = now() where user_id = '${F.id}' and seen_at is null`);
+  sql(`insert into public.xp_events (user_id, kind, payload) values
+    ('${F.id}', 'claim_decided', '{"claim_id": "e2e", "decision": "reject"}')`);
+  const loaded: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("LeagueUpDialog")) loaded.push(r.url());
+  });
+  await enter(page, F.email);
+  await open(page, "/");
+  await page.waitForLoadState("networkidle");
+  expect(loaded).toEqual([]);
+  await expect(page.getByRole("dialog", { name: /Новая лига|Новое достижение/ })).toHaveCount(0);
+});
+
 test("6c. home: joined the battle — the region instead of the invitation", async ({ page }) => {
   // Last of the signed-in tests: joining the battle gives experience (the totals above are 1 420).
   await enter(page, G.email);
