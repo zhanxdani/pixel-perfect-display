@@ -435,6 +435,115 @@ export type Database = {
         }
         Relationships: []
       }
+      battle_participants: {
+        Row: {
+          battle_region: string
+          city: string | null
+          join_no: number | null
+          joined_at: string
+          left_at: string | null
+          region_changed_at: string | null
+          rules_accepted_at: string
+          show_city: boolean
+          show_in_ranking: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          city?: string | null
+          join_no?: number | null
+          joined_at?: string
+          left_at?: string | null
+          region_changed_at?: string | null
+          rules_accepted_at?: string
+          show_city?: boolean
+          show_in_ranking?: boolean
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          city?: string | null
+          join_no?: number | null
+          joined_at?: string
+          left_at?: string | null
+          region_changed_at?: string | null
+          rules_accepted_at?: string
+          show_city?: boolean
+          show_in_ranking?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_participants_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_point_rows: {
+        Row: {
+          amount: number
+          battle_region: string
+          ledger_id: number
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          battle_region: string
+          ledger_id: number
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          battle_region?: string
+          ledger_id?: number
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_point_rows_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_ledger_id_fkey"
+            columns: ["ledger_id"]
+            isOneToOne: false
+            referencedRelation: "xp_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_point_rows_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       battle_regions: {
         Row: {
           code: string
@@ -467,6 +576,199 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      battle_season_awards: {
+        Row: {
+          code: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_awards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_awards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_members: {
+        Row: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_members_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_members_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_points: {
+        Row: {
+          battle_region: string
+          points: number
+          season_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          points?: number
+          season_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          battle_region?: string
+          points?: number
+          season_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_points_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_points_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "battle_season_points_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_season_results: {
+        Row: {
+          battle_region: string
+          participants: number
+          place: number
+          points: number
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          participants: number
+          place: number
+          points: number
+          season_id: string
+        }
+        Update: {
+          battle_region?: string
+          participants?: number
+          place?: number
+          points?: number
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_season_results_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_season_results_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_seasons: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          names: NonNullable<Json>
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          names: NonNullable<Json>
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          names?: NonNullable<Json>
+          starts_at?: string
+          status?: string
+        }
+        Relationships: []
       }
       booking_attendance: {
         Row: {
@@ -7343,6 +7645,49 @@ export type Database = {
         Returns: undefined
       }
       _are_friends: { Args: { _a: string; _b: string }; Returns: boolean }
+      _battle_add: {
+        Args: {
+          p_amount: number
+          p_ledger: number
+          p_region: string
+          p_season: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      _battle_award_season: { Args: { p_season: string }; Returns: undefined }
+      _battle_check_banned: { Args: { p_user: string }; Returns: undefined }
+      _battle_check_region_change: {
+        Args: { p_changed_at: string }
+        Returns: undefined
+      }
+      _battle_open: { Args: Record<PropertyKey, never>; Returns: boolean }
+      _battle_people: {
+        Args: { p_season: string }
+        Returns: {
+          battle_region: string
+          city: string
+          show_city: boolean
+          show_in_ranking: boolean
+          user_id: string
+        }[]
+      }
+      _battle_region_scores: {
+        Args: { p_season: string }
+        Returns: {
+          code: string
+          participants: number
+          place: number
+          points: number
+          reached_at: string
+        }[]
+      }
+      _battle_season_at: { Args: { p_at: string }; Returns: string }
+      _battle_season_status: {
+        Args: { p_closed: string; p_starts: string }
+        Returns: string
+      }
+      _battle_write_results: { Args: { p_season: string }; Returns: undefined }
       _bishkek_today: { Args: Record<PropertyKey, never>; Returns: string }
       _blocked_pair: { Args: { _a: string; _b: string }; Returns: boolean }
       _booking_chat_blocked: { Args: { _booking: string }; Returns: boolean }
@@ -8221,6 +8566,20 @@ export type Database = {
         Args: { p_reason?: string; p_until: string; p_user_id: string }
         Returns: undefined
       }
+      admin_battle_recalc_season: {
+        Args: { p_season: string }
+        Returns: undefined
+      }
+      admin_battle_save_season: {
+        Args: {
+          p_ends_at: string
+          p_id: string
+          p_names: Json
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      admin_battle_seasons: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_change_booking_status: {
         Args: { _booking_id: string; _comment: string; _new_status: string }
         Returns: undefined
@@ -8751,6 +9110,25 @@ export type Database = {
       assert_active_user: { Args: Record<PropertyKey, never>; Returns: string }
       assert_admin: { Args: Record<PropertyKey, never>; Returns: string }
       assert_moderator: { Args: Record<PropertyKey, never>; Returns: string }
+      battle_change_region: { Args: { p_region: string }; Returns: undefined }
+      battle_close_seasons: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      battle_join: {
+        Args: {
+          p_city: string
+          p_region: string
+          p_show_city: boolean
+          p_show_in_ranking: boolean
+        }
+        Returns: undefined
+      }
+      battle_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      battle_update_visibility: {
+        Args: { p_show_city: boolean; p_show_in_ranking: boolean }
+        Returns: undefined
+      }
       become_organizer: {
         Args: {
           city?: string
@@ -9188,6 +9566,10 @@ export type Database = {
       }
       friends_wanting: { Args: { p_tour_ids: string[] }; Returns: Json }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
+      get_battle: {
+        Args: { p_region?: string; p_season_id?: string }
+        Returns: Json
+      }
       get_contest_entries: {
         Args: {
           p_contest_id: string

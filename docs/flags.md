@@ -26,7 +26,7 @@
 | `participants_list`   | O1. Список участников выезда (docs/departures.md, «Участники выезда»)                   |
 | `reply_templates`     | O3. Шаблоны быстрых ответов                                                             |
 | `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                        |
-| `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md)                                               |
+| `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md, docs/battle.md)                               |
 | `xp_claims`           | Заявки на походы за опыт (docs/xp-claims.md)                                            |
 | `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
 

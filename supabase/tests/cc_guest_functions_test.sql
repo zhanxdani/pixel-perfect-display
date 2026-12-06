@@ -54,6 +54,8 @@ insert into expected values
   -- опыт и лиги (docs/xp.md): опыт человека по видимости профиля, каталог
   ('get_traveller_xp(p_user uuid)'),
   ('get_xp_catalog()'),
+  -- «Батл областей» (docs/battle.md): карта, рейтинг областей и людей, без скрытых
+  ('get_battle(p_season_id uuid, p_region text)'),
   -- скидка лиги на странице тура (docs/xp.md, «Награды»)
   ('get_tour_league_discount(p_tour uuid)'),
   -- конкурсы

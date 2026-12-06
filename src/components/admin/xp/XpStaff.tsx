@@ -663,11 +663,13 @@ function XpRestrictDialog({
 
 /* ---------------- Tabs of /admin/xp (the admin) ---------------- */
 
-export function XpTabs({ active }: { active: "summary" | "ledger" | "settings" }) {
+export function XpTabs({ active }: { active: "summary" | "ledger" | "settings" | "seasons" }) {
   const items = [
     { key: "summary", to: "/admin/xp" },
     { key: "ledger", to: "/admin/xp/ledger" },
     { key: "settings", to: "/admin/xp/settings" },
+    // «Батл областей» (docs/battle.md): seasons and their results.
+    { key: "seasons", to: "/admin/xp/seasons" },
   ] as const;
   return (
     <nav

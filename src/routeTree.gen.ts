@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BattleRouteImport } from './routes/battle'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
@@ -84,6 +85,7 @@ import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
+import { Route as EnBattleRouteImport } from './routes/en.battle'
 import { Route as EnDeleteAccountRouteImport } from './routes/en.delete-account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
@@ -101,6 +103,7 @@ import { Route as EnTutorialsRouteImport } from './routes/en.tutorials'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
 import { Route as KyAboutRouteImport } from './routes/ky.about'
 import { Route as KyAccountRouteImport } from './routes/ky.account'
+import { Route as KyBattleRouteImport } from './routes/ky.battle'
 import { Route as KyDeleteAccountRouteImport } from './routes/ky.delete-account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
@@ -138,6 +141,7 @@ import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tour
 import { Route as AdminXpIndexRouteImport } from './routes/admin.xp.index'
 import { Route as AdminXpClaimsRouteImport } from './routes/admin.xp.claims'
 import { Route as AdminXpLedgerRouteImport } from './routes/admin.xp.ledger'
+import { Route as AdminXpSeasonsRouteImport } from './routes/admin.xp.seasons'
 import { Route as AdminXpSettingsRouteImport } from './routes/admin.xp.settings'
 import { Route as ApiWeatherPlaceRouteImport } from './routes/api.weather.$place'
 import { Route as AuthTelegramCallbackRouteImport } from './routes/auth.telegram.callback'
@@ -246,6 +250,11 @@ const AccountRoute = AccountRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BattleRoute = BattleRouteImport.update({
+  id: '/battle',
+  path: '/battle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeleteAccountRoute = DeleteAccountRouteImport.update({
@@ -603,6 +612,11 @@ const EnAccountRoute = EnAccountRouteImport.update({
   path: '/en/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnBattleRoute = EnBattleRouteImport.update({
+  id: '/en/battle',
+  path: '/en/battle',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnDeleteAccountRoute = EnDeleteAccountRouteImport.update({
   id: '/en/delete-account',
   path: '/en/delete-account',
@@ -686,6 +700,11 @@ const KyAboutRoute = KyAboutRouteImport.update({
 const KyAccountRoute = KyAccountRouteImport.update({
   id: '/ky/account',
   path: '/ky/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyBattleRoute = KyBattleRouteImport.update({
+  id: '/ky/battle',
+  path: '/ky/battle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyDeleteAccountRoute = KyDeleteAccountRouteImport.update({
@@ -870,6 +889,11 @@ const AdminXpClaimsRoute = AdminXpClaimsRouteImport.update({
 const AdminXpLedgerRoute = AdminXpLedgerRouteImport.update({
   id: '/xp/ledger',
   path: '/xp/ledger',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminXpSeasonsRoute = AdminXpSeasonsRouteImport.update({
+  id: '/xp/seasons',
+  path: '/xp/seasons',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminXpSettingsRoute = AdminXpSettingsRouteImport.update({
@@ -1338,6 +1362,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
@@ -1405,6 +1430,7 @@ export interface FileRoutesByFullPath {
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
@@ -1421,6 +1447,7 @@ export interface FileRoutesByFullPath {
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
@@ -1458,6 +1485,7 @@ export interface FileRoutesByFullPath {
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
   '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/seasons': typeof AdminXpSeasonsRoute
   '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
@@ -1555,6 +1583,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
@@ -1621,6 +1650,7 @@ export interface FileRoutesByTo {
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
+  '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
@@ -1636,6 +1666,7 @@ export interface FileRoutesByTo {
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
+  '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
@@ -1673,6 +1704,7 @@ export interface FileRoutesByTo {
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
   '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/seasons': typeof AdminXpSeasonsRoute
   '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
@@ -1772,6 +1804,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
   '/for-organizers': typeof ForOrganizersRoute
@@ -1839,6 +1872,7 @@ export interface FileRoutesById {
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
@@ -1855,6 +1889,7 @@ export interface FileRoutesById {
   '/en/tutorials': typeof EnTutorialsRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
@@ -1893,6 +1928,7 @@ export interface FileRoutesById {
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
   '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/seasons': typeof AdminXpSeasonsRoute
   '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
@@ -1994,6 +2030,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/battle'
     | '/delete-account'
     | '/esim'
     | '/for-organizers'
@@ -2061,6 +2098,7 @@ export interface FileRouteTypes {
     | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
+    | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
@@ -2077,6 +2115,7 @@ export interface FileRouteTypes {
     | '/en/tutorials'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
@@ -2114,6 +2153,7 @@ export interface FileRouteTypes {
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
     | '/admin/xp/ledger'
+    | '/admin/xp/seasons'
     | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
@@ -2211,6 +2251,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/battle'
     | '/delete-account'
     | '/esim'
     | '/for-organizers'
@@ -2277,6 +2318,7 @@ export interface FileRouteTypes {
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
+    | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
@@ -2292,6 +2334,7 @@ export interface FileRouteTypes {
     | '/en/tickets'
     | '/en/tutorials'
     | '/ky/about'
+    | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
@@ -2329,6 +2372,7 @@ export interface FileRouteTypes {
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
     | '/admin/xp/ledger'
+    | '/admin/xp/seasons'
     | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
@@ -2427,6 +2471,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/battle'
     | '/delete-account'
     | '/esim'
     | '/for-organizers'
@@ -2494,6 +2539,7 @@ export interface FileRouteTypes {
     | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
+    | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
     | '/en/for-organizers'
@@ -2510,6 +2556,7 @@ export interface FileRouteTypes {
     | '/en/tutorials'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
     | '/ky/for-organizers'
@@ -2548,6 +2595,7 @@ export interface FileRouteTypes {
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
     | '/admin/xp/ledger'
+    | '/admin/xp/seasons'
     | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
@@ -2648,6 +2696,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  BattleRoute: typeof BattleRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   EsimRoute: typeof EsimRoute
   ForOrganizersRoute: typeof ForOrganizersRoute
@@ -2683,6 +2732,7 @@ export interface RootRouteChildren {
   DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
+  EnBattleRoute: typeof EnBattleRoute
   EnDeleteAccountRoute: typeof EnDeleteAccountRoute
   EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
@@ -2699,6 +2749,7 @@ export interface RootRouteChildren {
   EnTutorialsRoute: typeof EnTutorialsRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
+  KyBattleRoute: typeof KyBattleRoute
   KyDeleteAccountRoute: typeof KyDeleteAccountRoute
   KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
@@ -2798,6 +2849,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/battle': {
+      id: '/battle'
+      path: '/battle'
+      fullPath: '/battle'
+      preLoaderRoute: typeof BattleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/delete-account': {
@@ -3297,6 +3355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/battle': {
+      id: '/en/battle'
+      path: '/en/battle'
+      fullPath: '/en/battle'
+      preLoaderRoute: typeof EnBattleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/delete-account': {
       id: '/en/delete-account'
       path: '/en/delete-account'
@@ -3414,6 +3479,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/account'
       fullPath: '/ky/account'
       preLoaderRoute: typeof KyAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/battle': {
+      id: '/ky/battle'
+      path: '/ky/battle'
+      fullPath: '/ky/battle'
+      preLoaderRoute: typeof KyBattleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/delete-account': {
@@ -3673,6 +3745,13 @@ declare module '@tanstack/react-router' {
       path: '/xp/ledger'
       fullPath: '/admin/xp/ledger'
       preLoaderRoute: typeof AdminXpLedgerRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/xp/seasons': {
+      id: '/admin/xp/seasons'
+      path: '/xp/seasons'
+      fullPath: '/admin/xp/seasons'
+      preLoaderRoute: typeof AdminXpSeasonsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/xp/settings': {
@@ -4366,6 +4445,7 @@ interface AdminRouteChildren {
   AdminToursTourIdRoute: typeof AdminToursTourIdRoute
   AdminXpClaimsRoute: typeof AdminXpClaimsRoute
   AdminXpLedgerRoute: typeof AdminXpLedgerRoute
+  AdminXpSeasonsRoute: typeof AdminXpSeasonsRoute
   AdminXpSettingsRoute: typeof AdminXpSettingsRoute
   AdminContestsIndexRoute: typeof AdminContestsIndexRoute
   AdminModerationIndexRoute: typeof AdminModerationIndexRoute
@@ -4404,6 +4484,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminToursTourIdRoute: AdminToursTourIdRoute,
   AdminXpClaimsRoute: AdminXpClaimsRoute,
   AdminXpLedgerRoute: AdminXpLedgerRoute,
+  AdminXpSeasonsRoute: AdminXpSeasonsRoute,
   AdminXpSettingsRoute: AdminXpSettingsRoute,
   AdminContestsIndexRoute: AdminContestsIndexRoute,
   AdminModerationIndexRoute: AdminModerationIndexRoute,
@@ -4562,6 +4643,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  BattleRoute: BattleRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   EsimRoute: EsimRoute,
   ForOrganizersRoute: ForOrganizersRoute,
@@ -4597,6 +4679,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
+  EnBattleRoute: EnBattleRoute,
   EnDeleteAccountRoute: EnDeleteAccountRoute,
   EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
@@ -4613,6 +4696,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnTutorialsRoute: EnTutorialsRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
+  KyBattleRoute: KyBattleRoute,
   KyDeleteAccountRoute: KyDeleteAccountRoute,
   KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,

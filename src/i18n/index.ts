@@ -88,6 +88,8 @@ const TRANSLATED_PAGES = [
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
   /^\/(about|for-organizers|investors|terms|privacy|tutorials|quiz|delete-account)\/?$/,
+  // «Батл областей» (docs/battle.md).
+  /^\/battle\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
   // «Станьте партнёром» (docs/partners.md).
   /^\/partnership\/?$/,
@@ -317,6 +319,13 @@ export const UNITS = {
   person: { ru: ["человек", "человека", "человек"], en: ["person", "people"], ky: "адам" },
   /** «2 тура» in «Нурлан хочет на 2 тура». */
   tourAcc: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"], ky: "турга" },
+  /** «Батл областей» (docs/battle.md): «640 очков», «214 участников». */
+  point: { ru: ["очко", "очка", "очков"], en: ["point", "points"], ky: "упай" },
+  participant: {
+    ru: ["участник", "участника", "участников"],
+    en: ["participant", "participants"],
+    ky: "катышуучу",
+  },
 } as const satisfies Record<string, Unit>;
 
 /** 72 → «3 дня» / "3 days" / «3 күн», 9 → «9 часов» / "9 hours" / «9 саат». */
