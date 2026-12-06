@@ -79,6 +79,7 @@ import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as DevBattleMapRouteImport } from './routes/dev.battle-map'
+import { Route as DevOgRouteImport } from './routes/dev.og'
 import { Route as DevXpRouteImport } from './routes/dev.xp'
 import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
@@ -210,8 +211,11 @@ import { Route as KyShopSellerItemRouteImport } from './routes/ky.shop.$seller.$
 import { Route as KyShopSellersSlugRouteImport } from './routes/ky.shop.sellers.$slug'
 import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organizer._cabinet.tours.index'
 import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
+import { Route as UUsernameACodeRouteImport } from './routes/u.$username_.a.$code'
 import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.contests.$slug_.entries.$entryId'
+import { Route as EnUUsernameACodeRouteImport } from './routes/en.u.$username_.a.$code'
 import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
+import { Route as KyUUsernameACodeRouteImport } from './routes/ky.u.$username_.a.$code'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 import { Route as OrganizerCabinetToursTourIdStatsRouteImport } from './routes/organizer._cabinet.tours.$tourId.stats'
 import { Route as OrganizerCabinetToursTourIdDeparturesIndexRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures.index'
@@ -565,6 +569,11 @@ const ContestsSlugRoute = ContestsSlugRouteImport.update({
 const DevBattleMapRoute = DevBattleMapRouteImport.update({
   id: '/dev/battle-map',
   path: '/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevOgRoute = DevOgRouteImport.update({
+  id: '/dev/og',
+  path: '/dev/og',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevXpRoute = DevXpRouteImport.update({
@@ -1229,18 +1238,33 @@ const OrganizerCabinetToursNewRoute =
     path: '/tours/new',
     getParentRoute: () => OrganizerCabinetRoute,
   } as any)
+const UUsernameACodeRoute = UUsernameACodeRouteImport.update({
+  id: '/u/$username_/a/$code',
+  path: '/u/$username/a/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnContestsSlugEntriesEntryIdRoute =
   EnContestsSlugEntriesEntryIdRouteImport.update({
     id: '/en/contests/$slug_/entries/$entryId',
     path: '/en/contests/$slug/entries/$entryId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const EnUUsernameACodeRoute = EnUUsernameACodeRouteImport.update({
+  id: '/en/u/$username_/a/$code',
+  path: '/en/u/$username/a/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KyContestsSlugEntriesEntryIdRoute =
   KyContestsSlugEntriesEntryIdRouteImport.update({
     id: '/ky/contests/$slug_/entries/$entryId',
     path: '/ky/contests/$slug/entries/$entryId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const KyUUsernameACodeRoute = KyUUsernameACodeRouteImport.update({
+  id: '/ky/u/$username_/a/$code',
+  path: '/ky/u/$username/a/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizerCabinetToursTourIdEditRoute =
   OrganizerCabinetToursTourIdEditRouteImport.update({
     id: '/tours/$tourId/edit',
@@ -1334,6 +1358,7 @@ export interface FileRoutesByFullPath {
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
+  '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1465,10 +1490,13 @@ export interface FileRoutesByFullPath {
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -1540,6 +1568,7 @@ export interface FileRoutesByTo {
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
+  '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1668,10 +1697,13 @@ export interface FileRoutesByTo {
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId': typeof AdminContestsContestIdIndexRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -1746,6 +1778,7 @@ export interface FileRoutesById {
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
+  '/dev/og': typeof DevOgRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1878,10 +1911,13 @@ export interface FileRoutesById {
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
+  '/u/$username_/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
+  '/en/u/$username_/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
+  '/ky/u/$username_/a/$code': typeof KyUUsernameACodeRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/_cabinet/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/_cabinet/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -1957,6 +1993,7 @@ export interface FileRouteTypes {
     | '/auth/telegram'
     | '/contests/$slug'
     | '/dev/battle-map'
+    | '/dev/og'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2088,10 +2125,13 @@ export interface FileRouteTypes {
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
     | '/organizer/tours/new'
+    | '/u/$username/a/$code'
     | '/admin/contests/$contestId/'
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
+    | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
+    | '/ky/u/$username/a/$code'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2163,6 +2203,7 @@ export interface FileRouteTypes {
     | '/auth/telegram'
     | '/contests/$slug'
     | '/dev/battle-map'
+    | '/dev/og'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2291,10 +2332,13 @@ export interface FileRouteTypes {
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
     | '/organizer/tours/new'
+    | '/u/$username/a/$code'
     | '/admin/contests/$contestId'
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
+    | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
+    | '/ky/u/$username/a/$code'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2368,6 +2412,7 @@ export interface FileRouteTypes {
     | '/auth/telegram'
     | '/contests/$slug'
     | '/dev/battle-map'
+    | '/dev/og'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2500,10 +2545,13 @@ export interface FileRouteTypes {
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
     | '/organizer/_cabinet/tours/new'
+    | '/u/$username_/a/$code'
     | '/admin/contests/$contestId/'
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
+    | '/en/u/$username_/a/$code'
     | '/ky/contests/$slug_/entries/$entryId'
+    | '/ky/u/$username_/a/$code'
     | '/organizer/_cabinet/tours/$tourId/edit'
     | '/organizer/_cabinet/tours/$tourId/stats'
     | '/organizer/_cabinet/tours/$tourId/departures/$departureId'
@@ -2546,6 +2594,7 @@ export interface RootRouteChildren {
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
   DevBattleMapRoute: typeof DevBattleMapRoute
+  DevOgRoute: typeof DevOgRoute
   DevXpRoute: typeof DevXpRoute
   DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
@@ -2633,8 +2682,11 @@ export interface RootRouteChildren {
   KyContestsSlugSubmitRoute: typeof KyContestsSlugSubmitRoute
   KyShopSellerItemRoute: typeof KyShopSellerItemRoute
   KyShopSellersSlugRoute: typeof KyShopSellersSlugRoute
+  UUsernameACodeRoute: typeof UUsernameACodeRoute
   EnContestsSlugEntriesEntryIdRoute: typeof EnContestsSlugEntriesEntryIdRoute
+  EnUUsernameACodeRoute: typeof EnUUsernameACodeRoute
   KyContestsSlugEntriesEntryIdRoute: typeof KyContestsSlugEntriesEntryIdRoute
+  KyUUsernameACodeRoute: typeof KyUUsernameACodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -3127,6 +3179,13 @@ declare module '@tanstack/react-router' {
       path: '/dev/battle-map'
       fullPath: '/dev/battle-map'
       preLoaderRoute: typeof DevBattleMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/og': {
+      id: '/dev/og'
+      path: '/dev/og'
+      fullPath: '/dev/og'
+      preLoaderRoute: typeof DevOgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/xp': {
@@ -4046,6 +4105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizerCabinetToursNewRouteImport
       parentRoute: typeof OrganizerCabinetRoute
     }
+    '/u/$username_/a/$code': {
+      id: '/u/$username_/a/$code'
+      path: '/u/$username/a/$code'
+      fullPath: '/u/$username/a/$code'
+      preLoaderRoute: typeof UUsernameACodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/contests/$slug_/entries/$entryId': {
       id: '/en/contests/$slug_/entries/$entryId'
       path: '/en/contests/$slug/entries/$entryId'
@@ -4053,11 +4119,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnContestsSlugEntriesEntryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/u/$username_/a/$code': {
+      id: '/en/u/$username_/a/$code'
+      path: '/en/u/$username/a/$code'
+      fullPath: '/en/u/$username/a/$code'
+      preLoaderRoute: typeof EnUUsernameACodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ky/contests/$slug_/entries/$entryId': {
       id: '/ky/contests/$slug_/entries/$entryId'
       path: '/ky/contests/$slug/entries/$entryId'
       fullPath: '/ky/contests/$slug/entries/$entryId'
       preLoaderRoute: typeof KyContestsSlugEntriesEntryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/u/$username_/a/$code': {
+      id: '/ky/u/$username_/a/$code'
+      path: '/ky/u/$username/a/$code'
+      fullPath: '/ky/u/$username/a/$code'
+      preLoaderRoute: typeof KyUUsernameACodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizer/_cabinet/tours/$tourId/edit': {
@@ -4361,6 +4441,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,
   DevBattleMapRoute: DevBattleMapRoute,
+  DevOgRoute: DevOgRoute,
   DevXpRoute: DevXpRoute,
   DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
@@ -4448,8 +4529,11 @@ const rootRouteChildren: RootRouteChildren = {
   KyContestsSlugSubmitRoute: KyContestsSlugSubmitRoute,
   KyShopSellerItemRoute: KyShopSellerItemRoute,
   KyShopSellersSlugRoute: KyShopSellersSlugRoute,
+  UUsernameACodeRoute: UUsernameACodeRoute,
   EnContestsSlugEntriesEntryIdRoute: EnContestsSlugEntriesEntryIdRoute,
+  EnUUsernameACodeRoute: EnUUsernameACodeRoute,
   KyContestsSlugEntriesEntryIdRoute: KyContestsSlugEntriesEntryIdRoute,
+  KyUUsernameACodeRoute: KyUUsernameACodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

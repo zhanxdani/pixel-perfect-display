@@ -1,6 +1,9 @@
 // The texts of the browser notifications (docs/push.md): short, in the
 // language of the browser's subscription. The kyrgyz texts follow the Telegram
 // ones (telegram-notify/templates.ts) and want a native speaker's reading.
+// Experience events (kind «xp», docs/xp.md) take theirs from _shared/xp-texts.ts.
+
+import { xpEventText, xpLang, type XpEventData } from "../_shared/xp-texts.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -11,7 +14,8 @@ export type PushKind =
   | "chat_message"
   | "trip_reminder"
   | "seat_free"
-  | "test";
+  | "test"
+  | "xp";
 
 /** push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql write it. */
 export type PushData = {
@@ -26,7 +30,7 @@ export type PushData = {
   path?: string;
   /** Add the language prefix (/en, /ky): false for the organizer's cabinet (Russian only). */
   localized?: boolean;
-};
+} & XpEventData;
 
 export type PushJob = { id: string; kind: PushKind; data: PushData };
 
@@ -50,7 +54,10 @@ export function formatDay(value: string | null | undefined, lang: Lang): string 
   }
 }
 
-type Texts = Record<PushKind, (d: { tour: string; who: string; date: string }) => [string, string]>;
+type Texts = Record<
+  Exclude<PushKind, "xp">,
+  (d: { tour: string; who: string; date: string }) => [string, string]
+>;
 
 const T: Record<Lang, Texts> = {
   ru: {
@@ -151,6 +158,10 @@ export function pagePath(data: PushData, lang: Lang): string {
 
 export function renderPush(job: PushJob, lang: Lang): PushPayload {
   const d = job.data ?? {};
+  if (job.kind === "xp") {
+    const [title, body] = xpEventText(d, xpLang(lang));
+    return { title, body, path: pagePath(d, lang), tag: `xp:${job.id}` };
+  }
   const tour = (d.tour?.[lang] || d.tour?.ru || "Tourricon").trim();
   const who = (d.sender || d.organizer || FALLBACK_WHO[lang]).trim();
   const [title, body] = T[lang][job.kind]({ tour, who, date: formatDay(d.date, lang) });

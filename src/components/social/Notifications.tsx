@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, Trophy } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
@@ -25,6 +25,7 @@ import {
 } from "@/lib/social";
 import { cn } from "@/lib/utils";
 import { departureDate } from "@/lib/departures";
+import { xpBellHref, xpBellText } from "@/lib/xpSocial";
 
 const CreateTripSheet = lazy(() =>
   import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
@@ -59,8 +60,39 @@ function NotificationItem({
   onOpen: (n: SocialNotification) => void;
 }) {
   const lang = useLang();
-  const t = useT().social.notifications;
+  const dict = useT();
+  const t = dict.social.notifications;
   const [collecting, setCollecting] = useState(false);
+  if (n.kind === "xp") {
+    // An experience event (docs/xp.md): no person, its page may be /battle or
+    // /account/xp — a plain link.
+    return (
+      <li
+        className={cn("flex flex-col gap-2 px-4 py-3", !n.read_at && "bg-secondary/40")}
+        data-testid="notification"
+      >
+        <a
+          href={xpBellHref(n.data, lang)}
+          onClick={() => onOpen(n)}
+          className="flex items-start gap-3 hover:text-primary"
+          data-testid="notification-xp"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
+            <Trophy className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] leading-snug text-foreground">
+              {xpBellText(n.data, dict.xpSocial.bell, lang)}
+            </span>
+            <TimeAgo iso={n.created_at} />
+          </span>
+          {!n.read_at ? (
+            <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
+          ) : null}
+        </a>
+      </li>
+    );
+  }
   const name = <span className="font-semibold text-foreground">{firstName(n.actor)}</span>;
   const tour = <span className="font-semibold text-foreground">{n.tour?.title ?? ""}</span>;
   let template: string;

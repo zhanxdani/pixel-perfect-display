@@ -74,18 +74,20 @@ bun run lint
 
 Фоновые функции запускает pg_cron. Задание зовёт функцию базы, та при необходимости делает `POST` на функцию через pg_net с заголовком `x-cron-secret`. Адрес и секрет берутся из таблицы настроек.
 
-| Задание pg_cron           | Когда (UTC)     | Функция базы                     | Edge-функция      | Таблица настроек         |
-| ------------------------- | --------------- | -------------------------------- | ----------------- | ------------------------ |
-| `booking-emails-kick`     | каждую минуту   | `booking_emails_kick()`          | `booking-emails`  | `booking_email_settings` |
-| `telegram-notify-kick`    | каждую минуту   | `telegram_notify_kick()`         | `telegram-notify` | `telegram_settings`      |
-| `esim-worker-kick`        | каждую минуту   | `esim_worker_kick()`             | `esim-orders`     | `esim_settings`          |
-| `contest-emails`          | каждую минуту   | `contest_emails_kick()`          | `contest-emails`  | `contest_email_settings` |
-| `contests-advance-stages` | каждые 5 минут  | `contest_advance_stages()`       | —                 | —                        |
-| `telegram-trip-reminders` | 13:00 ежедневно | `telegram_trip_reminders_kick()` | `telegram-notify` | `telegram_settings`      |
-| `trash-daily`             | 04:20 ежедневно | `trash_daily()`                  | `telegram-notify` | `telegram_settings`      |
-| `push-notify-kick`        | каждую минуту   | `push_notify_kick()`             | `push-notify`     | `push_settings`          |
-| `push-trip-reminders`     | 13:00 ежедневно | `push_trip_reminders_enqueue()`  | `push-notify`     | `push_settings`          |
+| Задание pg_cron           | Когда (UTC)     | Функция базы                                                                 | Edge-функция                     | Таблица настроек                     |
+| ------------------------- | --------------- | ---------------------------------------------------------------------------- | -------------------------------- | ------------------------------------ |
+| `booking-emails-kick`     | каждую минуту   | `booking_emails_kick()`                                                      | `booking-emails`                 | `booking_email_settings`             |
+| `telegram-notify-kick`    | каждую минуту   | `telegram_notify_kick()`                                                     | `telegram-notify`                | `telegram_settings`                  |
+| `esim-worker-kick`        | каждую минуту   | `esim_worker_kick()`                                                         | `esim-orders`                    | `esim_settings`                      |
+| `contest-emails`          | каждую минуту   | `contest_emails_kick()`                                                      | `contest-emails`                 | `contest_email_settings`             |
+| `contests-advance-stages` | каждые 5 минут  | `contest_advance_stages()`                                                   | —                                | —                                    |
+| `telegram-trip-reminders` | 13:00 ежедневно | `telegram_trip_reminders_kick()`                                             | `telegram-notify`                | `telegram_settings`                  |
+| `trash-daily`             | 04:20 ежедневно | `trash_daily()`                                                              | `telegram-notify`                | `telegram_settings`                  |
+| `push-notify-kick`        | каждую минуту   | `push_notify_kick()`                                                         | `push-notify`                    | `push_settings`                      |
+| `push-trip-reminders`     | 13:00 ежедневно | `push_trip_reminders_enqueue()`                                              | `push-notify`                    | `push_settings`                      |
+| `xp-events-deliver`       | каждые 5 минут  | `xp_events_deliver()`, затем `push_notify_kick()` и `telegram_notify_kick()` | `push-notify`, `telegram-notify` | `push_settings`, `telegram_settings` |
 
+- `xp-events-deliver` — события опыта в колокольчик, Telegram и браузер, миграция `20261207160000_cc_xp_invites_notify.sql` (`docs/xp.md`, «Уведомления»).
 - `push-notify-kick` и `push-trip-reminders` — уведомления в браузере, миграция `20261202110000_cc_web_push.sql` (`docs/push.md`); устроены так же, как задания `*-kick` ниже.
 - Три задания `*-kick` (миграция `20261129180000_cc_worker_schedule.sql`) — страховка: письма о заявках, сообщения в Telegram и заказы eSIM сайт по-прежнему запускает сразу после действия (`kick*` в `src/lib/`), а задание подбирает то, что осталось, когда на сайте никого нет. Запрос уходит, только если в очереди есть работа (функция отвечает `'sent'`); пустая очередь — `'idle'`, нет адреса или pg_net — `'not_configured'`. Поэтому `last_run_at` в настройках меняется, только когда было что делать (и при запусках с сайта).
 - Задания создаются миграцией, если в базе есть `pg_cron` и `pg_net`; повторное применение пересоздаёт их. В тестовых базах расширений нет — миграция пишет notice и пропускает расписание.

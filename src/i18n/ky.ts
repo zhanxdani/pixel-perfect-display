@@ -823,14 +823,16 @@ export const ky: Dict = {
       searchPlaceholder: "@ник же аты",
       searchHint: "Жок дегенде 2 тамга жазыңыз",
       nothingFound: "Эч ким табылган жок",
-      myLink: "Профилиңиздин шилтемеси",
+      myLink: "Сиздин чакыруу шилтемеңиз",
       copyLink: "Шилтемени көчүрүү",
       linkCopied: "Шилтеме көчүрүлдү",
       qrLabel: "Профилиңиздин QR-коду",
       showQr: "QR-кодду көрсөтүү",
       hideQr: "QR-кодду жашыруу",
       inviteTitle: "Досторуңузду чакырыңыз",
-      inviteText: "Профилиңиздин шилтемесин жөнөтүңүз: досуңуз «Досторго кошуу» дегенди басат.",
+      inviteText:
+        "Чакыруу шилтемесин жөнөтүңүз: досуңуз ал аркылуу катталып, «Досторго кошуу» дегенди басат.",
+      inviteXp: "Чакырган досуңуз биринчи турга барганда, сизге +100 XP (айына 10 доско чейин).",
       blockedEmpty: "Сиз эч кимди бөгөттөгөн жоксуз",
       unblock: "Бөгөттөн чыгаруу",
       unblocked: "Бөгөттөн чыгарылды",
@@ -4059,6 +4061,44 @@ export const ky: Dict = {
     },
   },
   /** Leagues and achievement badges (docs/xp-components.md). Kyrgyz: to be proofread. */
+  /** Invitations, notifications and the achievement page of experience (docs/xp.md, task 11). */
+  xpSocial: {
+    notify: {
+      title: "Баттл жана тажрыйба",
+      text: "Жаңы жетишкендиктер жана лигалар, жөө жүрүш арыздары боюнча чечимдер жана Облустар баттлынын жаңылыктары — коңгуроого, Telegramга жана браузер билдирүүлөрүнө. Баттл тууралуу — күнүнө бир жолудан көп эмес.",
+      label: "Билдирүүлөрдү жөнөтүү",
+      on: "Баттл жана тажрыйба билдирүүлөрү күйгүзүлдү",
+      off: "Баттл жана тажрыйба билдирүүлөрү өчүрүлдү",
+    },
+    bell: {
+      achievement: "Жаңы жетишкендик «{name}»",
+      achievementBonus: "Жаңы жетишкендик «{name}» · +{xp} XP",
+      leagueUp: "Жаңы лига: {league}!",
+      leagueDown: "Сиздин лигаңыз эми — {league}",
+      claimApproved: "Жөө жүрүш арызыңыз жактырылды: +{xp} XP",
+      claimRejected: "Жөө жүрүш арызыңыз четке кагылды",
+      claimInfo: "Модератор жөө жүрүш арызыңызды тактап берүүнү суранат",
+      battlePlace: "«{region}» баттлда {place}-орунга көтөрүлдү",
+      battleEnding:
+        "Сезондун аягына чейин калган күндөр: {days}. «{region}» облусуна {points} упай жетишпейт",
+      battleOther: "Облустар баттлынын жаңылыктары",
+      seasonResult: "Сезондун жыйынтыгы: «{region}» — {place}-орун",
+    },
+    page: {
+      title: "«{name}» — Tourricon'догу @{nick} жетишкендиги",
+      unlocked: "Алынган күнү: {date}",
+      by: "@{nick} саякатчысынын жетишкендиги",
+      join: "Баттлга чыгуу",
+      profile: "@{nick} профили",
+      share: "Жетишкендик менен бөлүшүү",
+      cta: "Кыргызстан боюнча турларда тажрыйба топто, жетишкендиктерди жана арзандатууларды ач.",
+    },
+    /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */
+    og: {
+      default: "Tourricon'догу жетишкендик",
+      tagline: "Кыргызстан боюнча турлар · тажрыйба, лигалар жана Облустар баттлы",
+    },
+  },
   xp: {
     /** League names (spec section 6); a name the admin set in the catalog wins. */
     leagues: {

@@ -6,6 +6,7 @@
 // organizer's «new booking» (templates.ts).
 
 import { appButton, escapeHtml, type InlineKeyboard } from "../_shared/telegram-api.ts";
+import { xpEventPath, xpEventText, xpOpenLabel, type XpEventData } from "../_shared/xp-texts.ts";
 
 type Lang = "ru" | "en" | "ky";
 
@@ -14,7 +15,13 @@ export type SocialJob = {
   /** Set by telegram_social_claim: marked with telegram_social_mark. */
   social: true;
   kind:
-    "friend_request" | "trip_invite" | "trip_join_request" | "trip_member_joined" | "trip_status";
+    | "friend_request"
+    | "trip_invite"
+    | "trip_join_request"
+    | "trip_member_joined"
+    | "trip_status"
+    /** An experience event (docs/xp.md): data is _xp_event_data(). */
+    | "xp";
   dedupe_key: string;
   chat_id: number;
   lang: Lang;
@@ -26,7 +33,7 @@ export type SocialJob = {
     tour_title?: string | null;
     trip_code?: string | null;
     status?: string | null;
-  };
+  } & XpEventData;
 };
 
 /** A booking of a group trip (booking_emails_queue): first names, no contacts. */
@@ -141,6 +148,17 @@ export function renderSocialMessage(job: SocialJob): {
   const t = S[lang];
   const d = job.data ?? {};
   const e = (v: string | null | undefined) => escapeHtml(String(v ?? "—"));
+  if (job.kind === "xp") {
+    const [title, line] = xpEventText(d, lang);
+    return {
+      text: `🏆 <b>${escapeHtml(title)}</b>\n${escapeHtml(line)}`,
+      reply_markup: {
+        inline_keyboard: [
+          [appButton(xpOpenLabel(lang), `${base(job.site_url)}${xpEventPath(d, lang)}`)],
+        ],
+      },
+    };
+  }
   if (job.kind === "friend_request") {
     return {
       text: t.friend_request(e(d.actor_name)),

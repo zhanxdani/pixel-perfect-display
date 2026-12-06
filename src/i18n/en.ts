@@ -820,14 +820,16 @@ export const en: Dict = {
       searchPlaceholder: "@username or name",
       searchHint: "Type at least 2 letters",
       nothingFound: "Nobody found",
-      myLink: "Link to your profile",
+      myLink: "Your invitation link",
       copyLink: "Copy link",
       linkCopied: "Link copied",
       qrLabel: "QR code of your profile",
       showQr: "Show QR code",
       hideQr: "Hide QR code",
       inviteTitle: "Invite your friends",
-      inviteText: "Send the link to your profile: your friend taps «Add friend».",
+      inviteText: "Send your invitation link: your friend signs up with it and taps «Add friend».",
+      inviteXp:
+        "When an invited friend completes a first tour, you get +100 XP (up to 10 friends a month).",
       blockedEmpty: "You have not blocked anyone",
       unblock: "Unblock",
       unblocked: "Unblocked",
@@ -4022,6 +4024,43 @@ export const en: Dict = {
     },
   },
   /** Leagues and achievement badges (docs/xp-components.md). */
+  /** Invitations, notifications and the achievement page of experience (docs/xp.md, task 11). */
+  xpSocial: {
+    notify: {
+      title: "Battle and experience",
+      text: "New achievements and leagues, decisions on your hike claims and news of the Battle of Regions — in the bell, Telegram and browser notifications. About the battle — at most once a day.",
+      label: "Send notifications",
+      on: "Battle and experience notifications are on",
+      off: "Battle and experience notifications are off",
+    },
+    bell: {
+      achievement: "New achievement “{name}”",
+      achievementBonus: "New achievement “{name}” · +{xp} XP",
+      leagueUp: "New league: {league}!",
+      leagueDown: "Your league is now {league}",
+      claimApproved: "Your hike claim is approved: +{xp} XP",
+      claimRejected: "Your hike claim is declined",
+      claimInfo: "A moderator asks you to add details to your hike claim",
+      battlePlace: "{region} rose to place {place} in the battle",
+      battleEnding: "Days left in the season: {days}. {region} needs {points} more points",
+      battleOther: "News of the Battle of Regions",
+      seasonResult: "Season results: {region} — place {place}",
+    },
+    page: {
+      title: "“{name}” — an achievement of @{nick} on Tourricon",
+      unlocked: "Unlocked on {date}",
+      by: "An achievement of the traveller @{nick}",
+      join: "Join the battle",
+      profile: "@{nick}'s profile",
+      share: "Share the achievement",
+      cta: "Earn experience on tours around Kyrgyzstan, unlock achievements and discounts.",
+    },
+    /** The link previews drawn in advance (scripts/og-achievements.mjs): no nick on them. */
+    og: {
+      default: "An achievement on Tourricon",
+      tagline: "Tours in Kyrgyzstan · experience, leagues and the Battle of Regions",
+    },
+  },
   xp: {
     /** League names (spec section 6); a name the admin set in the catalog wins. */
     leagues: {

@@ -32,6 +32,7 @@ import {
   type SiteLang,
 } from "@/i18n";
 import { AuthProvider } from "@/lib/auth";
+import { InviteClaim } from "@/lib/invite";
 import { OAuthReturn } from "@/components/auth/OAuthReturn";
 import { TelegramMiniApp } from "@/components/telegram/TelegramMiniApp";
 import { Toaster } from "@/components/ui/sonner";
@@ -251,6 +252,8 @@ function RootComponent() {
         <UpdateToast />
         <Toaster position="top-center" />
         <OAuthReturn />
+        {/* The invitation link /u/<ник>?ref=1, sent once after the sign-up (docs/xp.md). */}
+        <InviteClaim />
         {/* Inside Telegram only (docs/telegram-mini-app.md). */}
         <TelegramMiniApp />
       </AuthProvider>

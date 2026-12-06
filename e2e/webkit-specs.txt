@@ -35,3 +35,6 @@ battle-map.spec.ts
 xp-share.spec.ts
 # League badges and avatar frames: seen in Telegram and on iPhones (docs/xp-components.md).
 xp-components.spec.ts
+
+# The achievement page /u/<ник>/a/<код>: links shared into Telegram, opened on iPhones (docs/xp.md).
+xp-achievement-page.spec.ts

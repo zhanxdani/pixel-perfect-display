@@ -54,6 +54,9 @@ insert into expected values
   -- опыт и лиги (docs/xp.md): опыт человека по видимости профиля, каталог
   ('get_traveller_xp(p_user uuid)'),
   ('get_xp_catalog()'),
+  -- страница достижения /u/<ник>/a/<код> (20261207160000_cc_xp_invites_notify.sql):
+  -- только раздел «Достижения», открытый всем
+  ('get_achievement_page(p_username text, p_code text, p_lang text)'),
   -- конкурсы
   ('contest_is_admin()'),
   ('contest_is_visible(_contest_id uuid)'),
