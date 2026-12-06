@@ -3279,11 +3279,13 @@ export type Database = {
           first_name: string | null
           id: string
           instagram_handle: string | null
+          invited_by: string | null
           is_admin: boolean
           is_moderator: boolean
           last_name: string | null
           name: string | null
           notify_email: boolean
+          notify_xp: boolean
           phone: string | null
           preferred_language: string
           profile_completed_at: string | null
@@ -3309,11 +3311,13 @@ export type Database = {
           first_name?: string | null
           id: string
           instagram_handle?: string | null
+          invited_by?: string | null
           is_admin?: boolean
           is_moderator?: boolean
           last_name?: string | null
           name?: string | null
           notify_email?: boolean
+          notify_xp?: boolean
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
@@ -3338,11 +3342,13 @@ export type Database = {
           first_name?: string | null
           id?: string
           instagram_handle?: string | null
+          invited_by?: string | null
           is_admin?: boolean
           is_moderator?: boolean
           last_name?: string | null
           name?: string | null
           notify_email?: boolean
+          notify_xp?: boolean
           phone?: string | null
           preferred_language?: string
           profile_completed_at?: string | null
@@ -3354,7 +3360,15 @@ export type Database = {
           updated_at?: string
           username?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_notifications: {
         Row: {
@@ -6831,17 +6845,25 @@ export type Database = {
         Row: {
           created_at: string
           delivered_at: string | null
+          delivery: string | null
+          delivery_attempts: number
+          delivery_error: string | null
           id: number
           kind: string
           payload: NonNullable<Json>
           quiet: boolean
           seen_at: string | null
           user_id: string
+          _xp_event_data: Json | null
+          _xp_event_send: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "_xp_event_data" | "_xp_event_send"
         Insert: {
           created_at?: string
           delivered_at?: string | null
+          delivery?: string | null
+          delivery_attempts?: number
+          delivery_error?: string | null
           id?: number
           kind: string
           payload?: NonNullable<Json>
@@ -6852,6 +6874,9 @@ export type Database = {
         Update: {
           created_at?: string
           delivered_at?: string | null
+          delivery?: string | null
+          delivery_attempts?: number
+          delivery_error?: string | null
           id?: number
           kind?: string
           payload?: NonNullable<Json>
@@ -7734,11 +7759,31 @@ export type Database = {
         }
         Returns: number
       }
+      _xp_battle_allowed: { Args: { _uid: string }; Returns: boolean }
       _xp_check_reason: {
         Args: { p_comment: string; p_reason_code: string }
         Returns: undefined
       }
       _xp_check_target: { Args: { p_user: string }; Returns: undefined }
+      _xp_event_data: {
+        Args: {
+          _e: Omit<
+            Database["public"]["Tables"]["xp_events"]["Row"],
+            Database["public"]["Tables"]["xp_events"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _xp_event_send: {
+        Args: {
+          _e: Omit<
+            Database["public"]["Tables"]["xp_events"]["Row"],
+            Database["public"]["Tables"]["xp_events"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _xp_invitees_travelled: { Args: { _inviter: string }; Returns: number }
       _xp_place_tags_for: {
         Args: { p_en: string; p_ky: string; p_ru: string }
         Returns: string[]
@@ -8363,6 +8408,10 @@ export type Database = {
       }
       admin_upsert_contest: { Args: { p_data: Json }; Returns: string }
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
+      admin_xp_events_health: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
       apply_category_order: {
         Args: Record<PropertyKey, never>
@@ -8810,6 +8859,10 @@ export type Database = {
         Returns: Json
       }
       friends_wanting: { Args: { p_tour_ids: string[] }; Returns: Json }
+      get_achievement_page: {
+        Args: { p_code: string; p_lang?: string; p_username: string }
+        Returns: Json
+      }
       get_active_contest_banner: { Args: { p_lang?: string }; Returns: Json }
       get_contest_entries: {
         Args: {
@@ -9424,6 +9477,7 @@ export type Database = {
         Returns: undefined
       }
       set_instagram_handle: { Args: { p_handle: string }; Returns: string }
+      set_invited_by: { Args: { p_nick: string }; Returns: boolean }
       set_item_visibility: {
         Args: { p_kind: string; p_ref_id: string; p_visibility: string }
         Returns: Json
@@ -9469,6 +9523,7 @@ export type Database = {
         Args: { p_seats: number; p_trip_id: string }
         Returns: undefined
       }
+      set_xp_notify: { Args: { p_on: boolean }; Returns: boolean }
       shop_account_notify: {
         Args: {
           _data: Json
@@ -10268,6 +10323,7 @@ export type Database = {
         }
         Returns: number
       }
+      xp_events_deliver: { Args: { p_limit?: number }; Returns: Json }
       xp_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       xp_league_for: { Args: { p_total: number }; Returns: string }
