@@ -35,6 +35,7 @@
 - Корзина ([trash.md](trash.md)): удалённые туры организатора уходят вместе с турами (триггер `tours_trash_gone`).
 - Подписки браузеров на уведомления и неотправленные уведомления ([push.md](push.md)): `push_subscriptions`, `push_notifications` — `on delete cascade`. На `/delete-account` — в строке про способы входа.
 - Опыт, лига, достижения и всё, что с ними связано ([xp.md](xp.md)): `traveller_xp`, `xp_ledger` (строки самого человека), `xp_user_achievements`, `xp_events`, `xp_claims` (и `xp_claim_photos` через них), `xp_restrictions` — `on delete cascade`. Там, где удалённый был автором действия персонала (`xp_ledger.actor_id`, `xp_claims.decided_by` и `claimed_by`, `xp_restrictions.by`), — `on delete set null`: строка остаётся без автора. Файлы фото заявок на походы — забота задачи заявок (бакет и строка в `_profiles_forget()`).
+- Участие в «Батле областей» ([battle.md](battle.md)): `battle_participants`, очки сезонов `battle_season_points`, строки журнала, которые пошли в очки (`battle_point_rows`), и достижения, выданные сезоном (`battle_season_awards`) — `on delete cascade`. Итоги сезонов по областям (`battle_season_results`) людей не называют и остаются.
 - Личные сообщения с друзьями ([friend-chat.md](friend-chat.md)): каждая переписка удаляется целиком, с сообщениями друга и отметками о прочтении (`friend_chats` — `on delete cascade`), и весточки в Telegram с текстом удалённого, ушедшие другу (триггер `friend_chats_forget`).
 
 ## Что остаётся и в каком виде

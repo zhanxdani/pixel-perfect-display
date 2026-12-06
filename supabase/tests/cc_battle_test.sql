@@ -116,6 +116,7 @@ select pg_temp.check(pg_temp.error_of($$select public.battle_join('mars', null, 
 select pg_temp.check(pg_temp.error_of($$select public.battle_join('naryn', repeat('ы', 61), false, true)$$) = 'battle_city_too_long',
   '1) a city longer than 60 characters is refused');
 select public.battle_join('naryn', '  Кочкор  ', false, true);
+select pg_temp.owner();
 select pg_temp.check(exists (select 1 from public.battle_participants
     where user_id = pg_temp.u(1) and battle_region = 'naryn' and city = 'Кочкор' and not show_city and show_in_ranking),
   '1) joined Naryn; the city is kept and not shown by default');
@@ -123,6 +124,7 @@ select pg_temp.check(pg_temp.has(1, 'battle_join') and pg_temp.has(1, 'pioneer')
   '1) joining unlocks «battle_join» and, among the first 100, «pioneer»');
 select pg_temp.check(pg_temp.pts(1, 'naryn') = 70,
   '1) the bonuses of joining (20 + 50) are the first season points');
+select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check(pg_temp.error_of($$select public.battle_join('naryn', null, false, true)$$) = 'battle_already_joined',
   '1) joining twice is refused');
 select pg_temp.anon();
@@ -407,6 +409,7 @@ select public.admin_battle_recalc_season((select id from season));
 select pg_temp.check(not pg_temp.has(160, 'season_champion') and not pg_temp.has(160, 'season_top10')
   and pg_temp.has(159, 'season_champion') and pg_temp.has(150, 'season_top10'),
   '10) the recount moves the achievements to who earned them');
+select pg_temp.owner();
 select pg_temp.check((select points from public.battle_season_results
     where season_id = (select id from season) and battle_region = 'batken') = 1725
   and pg_temp.audit('battle.season_recalc') = 1,
