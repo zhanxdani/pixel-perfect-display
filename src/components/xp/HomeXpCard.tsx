@@ -1,0 +1,144 @@
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, Swords } from "lucide-react";
+import { accountPath } from "@/components/account/paths";
+import { Bone } from "@/components/Skeletons";
+import { PersonAvatar } from "@/components/social/SocialBits";
+import { formatNumberIn, localePath, useLang, useT } from "@/i18n";
+import { useAuth } from "@/lib/auth";
+import { leagueDefs, useMyXp, useXpCatalog, useXpOn, type MyXp } from "@/lib/xp";
+import { cn } from "@/lib/utils";
+import { LeagueAvatarFrame } from "./LeagueAvatarFrame";
+import { LeagueBadge } from "./LeagueBadge";
+import { XpProgress } from "./XpProgress";
+import { put } from "./text";
+
+/**
+ * The slot's height, the same for the signed-in card, the guest's promo and
+ * the placeholder before either is known: the feed under it never moves
+ * (spec 9.1, «место зарезервировано»). The contents fit it; nothing grows it.
+ */
+const SLOT = "h-[176px] sm:h-[120px]";
+const BOX =
+  "flex h-full overflow-hidden rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:px-5";
+
+/**
+ * The card above the home feed (spec 9.1; task 9 of the XP plan), behind the
+ * flag «battle». Signed in: the avatar in the league's frame, «Золото · 1 420
+ * XP», the line to the next league and the battle — «Выйди на батл за свою
+ * область» until the battle (task 8) tells the region and the place. A guest:
+ * «Собирай опыт, открывай скидки» → /battle. The page is drawn on the server
+ * without knowing who is signed in, so the slot is kept at one height and
+ * filled once the browser knows.
+ */
+export function HomeXpCard() {
+  const on = useXpOn();
+  const { user, loading } = useAuth();
+  const my = useMyXp(on);
+  const catalog = useXpCatalog(on && !!user);
+  if (!on) return null;
+
+  let body;
+  if (loading || (user && (my.isPending || catalog.isPending))) body = <Placeholder />;
+  else if (!user) body = <Promo />;
+  // A database without the XP core (the read answers null): nothing to show, the slot stays quiet.
+  else if (!my.data) body = null;
+  else body = <Mine xp={my.data} leagues={leagueDefs(catalog.data)} />;
+
+  return (
+    <div className="container-page pt-4 md:pt-6">
+      <div className={SLOT} data-testid="home-xp-slot">
+        {body}
+      </div>
+    </div>
+  );
+}
+
+function Placeholder() {
+  return (
+    <div className={cn(BOX, "items-center gap-4")} aria-hidden>
+      <Bone className="size-12 shrink-0 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2">
+        <Bone className="h-4 w-40" />
+        <Bone className="h-2 w-full max-w-[360px]" />
+      </div>
+    </div>
+  );
+}
+
+function Promo() {
+  const lang = useLang();
+  const t = useT().xp.me;
+  return (
+    <section
+      className={cn(BOX, "flex-col justify-center gap-2 sm:flex-row sm:items-center sm:gap-5")}
+      data-testid="home-xp-promo"
+      aria-labelledby="home-xp-promo-title"
+    >
+      <div className="flex shrink-0 items-center gap-1" aria-hidden>
+        {(["bronze", "gold", "legend"] as const).map((l) => (
+          <LeagueBadge key={l} league={l} showName={false} size="md" />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1">
+        <h2 id="home-xp-promo-title" className="text-[17px] font-bold leading-snug text-foreground">
+          {t.promoTitle}
+        </h2>
+        <p className="mt-1 line-clamp-2 text-[14px] text-muted-foreground">{t.promoText}</p>
+      </div>
+      <a
+        href={localePath(lang, "/battle")}
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 sm:self-center"
+      >
+        {t.promoCta}
+        <ArrowRight className="h-4 w-4" />
+      </a>
+    </section>
+  );
+}
+
+function Mine({ xp, leagues }: { xp: MyXp; leagues: ReturnType<typeof leagueDefs> }) {
+  const lang = useLang();
+  const dict = useT();
+  const t = dict.xp.me;
+  const { profile } = useAuth();
+  const name = dict.xp.leagues[xp.league];
+  return (
+    <section
+      className={cn(BOX, "flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-6")}
+      data-testid="home-xp-card"
+      aria-label={t.card}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <LeagueAvatarFrame league={xp.league} size={48}>
+          <PersonAvatar person={profile} textClassName="text-[15px]" />
+        </LeagueAvatarFrame>
+        <div className="min-w-0 flex-1">
+          <Link
+            to={accountPath(lang, "xp")}
+            className="flex items-center gap-2 text-[16px] font-bold leading-snug text-foreground hover:text-primary"
+          >
+            <LeagueBadge league={xp.league} showName={false} size="sm" />
+            <span className="truncate">
+              {put(put(t.line, "league", name), "xp", formatNumberIn(lang, xp.total))}
+            </span>
+          </Link>
+          <XpProgress total={xp.total} leagues={leagues} className="mt-2 max-w-[360px]" />
+        </div>
+      </div>
+      {/* The region and the place come with the battle (task 8, get_battle). */}
+      <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center sm:gap-1.5">
+        <p className="line-clamp-2 text-[13px] text-muted-foreground sm:max-w-[220px] sm:text-right">
+          {t.battleCta}
+        </p>
+        <a
+          href={localePath(lang, "/battle")}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] bg-primary px-3.5 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+        >
+          <Swords className="h-4 w-4" aria-hidden />
+          {t.battle}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </a>
+      </div>
+    </section>
+  );
+}
