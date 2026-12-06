@@ -369,7 +369,7 @@ from (values
     array['id', 'user_id', 'kind', 'location_id', 'place_text', 'region_code', 'hike_date',
           'altitude', 'days', 'description', 'status', 'decided_at', 'reason_code', 'xp_awarded',
           'created_at',
-          -- 20261207110000_cc_xp_claims.sql: the moderator's question and the
+          -- 20261207121000_cc_xp_claims.sql: the moderator's question and the
           -- traveller's answer (not info_requested_by).
           'info_request', 'info_requested_at', 'info_text', 'info_added_at']),
   ('telegram_accounts', array['authenticated'], 'SELECT',

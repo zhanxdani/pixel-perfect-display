@@ -78,6 +78,7 @@ import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
+import { Route as DevBattleMapRouteImport } from './routes/dev.battle-map'
 import { Route as DevXpRouteImport } from './routes/dev.xp'
 import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
@@ -134,7 +135,10 @@ import { Route as AdminModerationIndexRouteImport } from './routes/admin.moderat
 import { Route as AdminModerationTourIdRouteImport } from './routes/admin.moderation.$tourId'
 import { Route as AdminToursIndexRouteImport } from './routes/admin.tours.index'
 import { Route as AdminToursTourIdRouteImport } from './routes/admin.tours.$tourId'
+import { Route as AdminXpIndexRouteImport } from './routes/admin.xp.index'
 import { Route as AdminXpClaimsRouteImport } from './routes/admin.xp.claims'
+import { Route as AdminXpLedgerRouteImport } from './routes/admin.xp.ledger'
+import { Route as AdminXpSettingsRouteImport } from './routes/admin.xp.settings'
 import { Route as ApiWeatherPlaceRouteImport } from './routes/api.weather.$place'
 import { Route as AuthTelegramCallbackRouteImport } from './routes/auth.telegram.callback'
 import { Route as ContestsSlugSubmitRouteImport } from './routes/contests.$slug_.submit'
@@ -153,6 +157,7 @@ import { Route as EnAccountSettingsRouteImport } from './routes/en.account.setti
 import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
+import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
 import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
@@ -178,6 +183,7 @@ import { Route as KyAccountSettingsRouteImport } from './routes/ky.account.setti
 import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
+import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
 import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
@@ -566,6 +572,11 @@ const ContestsSlugRoute = ContestsSlugRouteImport.update({
   path: '/contests/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevBattleMapRoute = DevBattleMapRouteImport.update({
+  id: '/dev/battle-map',
+  path: '/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevXpRoute = DevXpRouteImport.update({
   id: '/dev/xp',
   path: '/dev/xp',
@@ -845,9 +856,24 @@ const AdminToursTourIdRoute = AdminToursTourIdRouteImport.update({
   path: '/tours/$tourId',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminXpIndexRoute = AdminXpIndexRouteImport.update({
+  id: '/xp/',
+  path: '/xp/',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminXpClaimsRoute = AdminXpClaimsRouteImport.update({
   id: '/xp/claims',
   path: '/xp/claims',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminXpLedgerRoute = AdminXpLedgerRouteImport.update({
+  id: '/xp/ledger',
+  path: '/xp/ledger',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminXpSettingsRoute = AdminXpSettingsRouteImport.update({
+  id: '/xp/settings',
+  path: '/xp/settings',
   getParentRoute: () => AdminRoute,
 } as any)
 const ApiWeatherPlaceRoute = ApiWeatherPlaceRouteImport.update({
@@ -938,6 +964,11 @@ const EnContestsIndexRoute = EnContestsIndexRouteImport.update({
 const EnContestsSlugRoute = EnContestsSlugRouteImport.update({
   id: '/en/contests/$slug',
   path: '/en/contests/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
+  id: '/en/dev/battle-map',
+  path: '/en/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EnOrganizersSlugRoute = EnOrganizersSlugRouteImport.update({
@@ -1063,6 +1094,11 @@ const KyContestsIndexRoute = KyContestsIndexRouteImport.update({
 const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
   id: '/ky/contests/$slug',
   path: '/ky/contests/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
+  id: '/ky/dev/battle-map',
+  path: '/ky/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyOrganizersSlugRoute = KyOrganizersSlugRouteImport.update({
@@ -1357,6 +1393,7 @@ export interface FileRoutesByFullPath {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1413,6 +1450,8 @@ export interface FileRoutesByFullPath {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
@@ -1429,6 +1468,7 @@ export interface FileRoutesByFullPath {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1449,6 +1489,7 @@ export interface FileRoutesByFullPath {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1467,6 +1508,7 @@ export interface FileRoutesByFullPath {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
@@ -1567,6 +1609,7 @@ export interface FileRoutesByTo {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1621,6 +1664,8 @@ export interface FileRoutesByTo {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug/submit': typeof ContestsSlugSubmitRoute
@@ -1637,6 +1682,7 @@ export interface FileRoutesByTo {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1657,6 +1703,7 @@ export interface FileRoutesByTo {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1675,6 +1722,7 @@ export interface FileRoutesByTo {
   '/admin/contests': typeof AdminContestsIndexRoute
   '/admin/moderation': typeof AdminModerationIndexRoute
   '/admin/tours': typeof AdminToursIndexRoute
+  '/admin/xp': typeof AdminXpIndexRoute
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
   '/en/partners': typeof EnPartnersIndexRoute
@@ -1777,6 +1825,7 @@ export interface FileRoutesById {
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
   '/contests/$slug': typeof ContestsSlugRoute
+  '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
@@ -1834,6 +1883,8 @@ export interface FileRoutesById {
   '/admin/moderation/$tourId': typeof AdminModerationTourIdRoute
   '/admin/tours/$tourId': typeof AdminToursTourIdRoute
   '/admin/xp/claims': typeof AdminXpClaimsRoute
+  '/admin/xp/ledger': typeof AdminXpLedgerRoute
+  '/admin/xp/settings': typeof AdminXpSettingsRoute
   '/api/weather/$place': typeof ApiWeatherPlaceRoute
   '/auth/telegram/callback': typeof AuthTelegramCallbackRoute
   '/contests/$slug_/submit': typeof ContestsSlugSubmitRoute
@@ -1850,6 +1901,7 @@ export interface FileRoutesById {
   '/en/account/settings': typeof EnAccountSettingsRoute
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
+  '/en/dev/battle-map': typeof EnDevBattleMapRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1870,6 +1922,7 @@ export interface FileRoutesById {
   '/ky/account/settings': typeof KyAccountSettingsRoute
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
+  '/ky/dev/battle-map': typeof KyDevBattleMapRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1888,6 +1941,7 @@ export interface FileRoutesById {
   '/admin/contests/': typeof AdminContestsIndexRoute
   '/admin/moderation/': typeof AdminModerationIndexRoute
   '/admin/tours/': typeof AdminToursIndexRoute
+  '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
@@ -1992,6 +2046,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2048,6 +2103,8 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
@@ -2064,6 +2121,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2084,6 +2142,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2102,6 +2161,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
     | '/en/partners/'
@@ -2202,6 +2262,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2256,6 +2317,8 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug/submit'
@@ -2272,6 +2335,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2292,6 +2356,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2310,6 +2375,7 @@ export interface FileRouteTypes {
     | '/admin/contests'
     | '/admin/moderation'
     | '/admin/tours'
+    | '/admin/xp'
     | '/en/account'
     | '/en/contests'
     | '/en/partners'
@@ -2411,6 +2477,7 @@ export interface FileRouteTypes {
     | '/auth/google'
     | '/auth/telegram'
     | '/contests/$slug'
+    | '/dev/battle-map'
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
@@ -2468,6 +2535,8 @@ export interface FileRouteTypes {
     | '/admin/moderation/$tourId'
     | '/admin/tours/$tourId'
     | '/admin/xp/claims'
+    | '/admin/xp/ledger'
+    | '/admin/xp/settings'
     | '/api/weather/$place'
     | '/auth/telegram/callback'
     | '/contests/$slug_/submit'
@@ -2484,6 +2553,7 @@ export interface FileRouteTypes {
     | '/en/account/settings'
     | '/en/auth/telegram'
     | '/en/contests/$slug'
+    | '/en/dev/battle-map'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2504,6 +2574,7 @@ export interface FileRouteTypes {
     | '/ky/account/settings'
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
+    | '/ky/dev/battle-map'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2522,6 +2593,7 @@ export interface FileRouteTypes {
     | '/admin/contests/'
     | '/admin/moderation/'
     | '/admin/tours/'
+    | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
     | '/en/partners/'
@@ -2593,6 +2665,7 @@ export interface RootRouteChildren {
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
   ContestsSlugRoute: typeof ContestsSlugRoute
+  DevBattleMapRoute: typeof DevBattleMapRoute
   DevXpRoute: typeof DevXpRoute
   DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
@@ -2644,6 +2717,7 @@ export interface RootRouteChildren {
   ContestsSlugSubmitRoute: typeof ContestsSlugSubmitRoute
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
+  EnDevBattleMapRoute: typeof EnDevBattleMapRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
   EnShopSellRoute: typeof EnShopSellRoute
@@ -2653,6 +2727,7 @@ export interface RootRouteChildren {
   EnUnsubscribeContestsRoute: typeof EnUnsubscribeContestsRoute
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
+  KyDevBattleMapRoute: typeof KyDevBattleMapRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
   KyShopSellRoute: typeof KyShopSellRoute
@@ -3167,6 +3242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContestsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dev/battle-map': {
+      id: '/dev/battle-map'
+      path: '/dev/battle-map'
+      fullPath: '/dev/battle-map'
+      preLoaderRoute: typeof DevBattleMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/xp': {
       id: '/dev/xp'
       path: '/dev/xp'
@@ -3559,11 +3641,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminToursTourIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/xp/': {
+      id: '/admin/xp/'
+      path: '/xp'
+      fullPath: '/admin/xp/'
+      preLoaderRoute: typeof AdminXpIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/xp/claims': {
       id: '/admin/xp/claims'
       path: '/xp/claims'
       fullPath: '/admin/xp/claims'
       preLoaderRoute: typeof AdminXpClaimsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/xp/ledger': {
+      id: '/admin/xp/ledger'
+      path: '/xp/ledger'
+      fullPath: '/admin/xp/ledger'
+      preLoaderRoute: typeof AdminXpLedgerRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/xp/settings': {
+      id: '/admin/xp/settings'
+      path: '/xp/settings'
+      fullPath: '/admin/xp/settings'
+      preLoaderRoute: typeof AdminXpSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/api/weather/$place': {
@@ -3690,6 +3793,13 @@ declare module '@tanstack/react-router' {
       path: '/en/contests/$slug'
       fullPath: '/en/contests/$slug'
       preLoaderRoute: typeof EnContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/dev/battle-map': {
+      id: '/en/dev/battle-map'
+      path: '/en/dev/battle-map'
+      fullPath: '/en/dev/battle-map'
+      preLoaderRoute: typeof EnDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/en/organizers/$slug': {
@@ -3865,6 +3975,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/contests/$slug'
       fullPath: '/ky/contests/$slug'
       preLoaderRoute: typeof KyContestsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/dev/battle-map': {
+      id: '/ky/dev/battle-map'
+      path: '/ky/dev/battle-map'
+      fullPath: '/ky/dev/battle-map'
+      preLoaderRoute: typeof KyDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/organizers/$slug': {
@@ -4228,9 +4345,12 @@ interface AdminRouteChildren {
   AdminModerationTourIdRoute: typeof AdminModerationTourIdRoute
   AdminToursTourIdRoute: typeof AdminToursTourIdRoute
   AdminXpClaimsRoute: typeof AdminXpClaimsRoute
+  AdminXpLedgerRoute: typeof AdminXpLedgerRoute
+  AdminXpSettingsRoute: typeof AdminXpSettingsRoute
   AdminContestsIndexRoute: typeof AdminContestsIndexRoute
   AdminModerationIndexRoute: typeof AdminModerationIndexRoute
   AdminToursIndexRoute: typeof AdminToursIndexRoute
+  AdminXpIndexRoute: typeof AdminXpIndexRoute
   AdminContestsContestIdEditRoute: typeof AdminContestsContestIdEditRoute
   AdminToursTourIdEditRoute: typeof AdminToursTourIdEditRoute
   AdminContestsContestIdIndexRoute: typeof AdminContestsContestIdIndexRoute
@@ -4263,9 +4383,12 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminModerationTourIdRoute: AdminModerationTourIdRoute,
   AdminToursTourIdRoute: AdminToursTourIdRoute,
   AdminXpClaimsRoute: AdminXpClaimsRoute,
+  AdminXpLedgerRoute: AdminXpLedgerRoute,
+  AdminXpSettingsRoute: AdminXpSettingsRoute,
   AdminContestsIndexRoute: AdminContestsIndexRoute,
   AdminModerationIndexRoute: AdminModerationIndexRoute,
   AdminToursIndexRoute: AdminToursIndexRoute,
+  AdminXpIndexRoute: AdminXpIndexRoute,
   AdminContestsContestIdEditRoute: AdminContestsContestIdEditRoute,
   AdminToursTourIdEditRoute: AdminToursTourIdEditRoute,
   AdminContestsContestIdIndexRoute: AdminContestsContestIdIndexRoute,
@@ -4447,6 +4570,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
   ContestsSlugRoute: ContestsSlugRoute,
+  DevBattleMapRoute: DevBattleMapRoute,
   DevXpRoute: DevXpRoute,
   DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
@@ -4498,6 +4622,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsSlugSubmitRoute: ContestsSlugSubmitRoute,
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
+  EnDevBattleMapRoute: EnDevBattleMapRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
   EnShopSellRoute: EnShopSellRoute,
@@ -4507,6 +4632,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnUnsubscribeContestsRoute: EnUnsubscribeContestsRoute,
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
+  KyDevBattleMapRoute: KyDevBattleMapRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
   KyShopSellRoute: KyShopSellRoute,

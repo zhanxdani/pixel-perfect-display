@@ -541,7 +541,7 @@ export type DbErrorCode =
   | "push_unavailable"
   | "push_invalid_subscription"
   | "push_no_devices"
-  // 20261207110000_cc_xp_claims.sql (docs/xp-claims.md): what a traveller can meet.
+  // 20261207121000_cc_xp_claims.sql (docs/xp-claims.md): what a traveller can meet.
   | "xp_claims_off"
   | "xp_claims_banned"
   | "xp_claim_account_young"

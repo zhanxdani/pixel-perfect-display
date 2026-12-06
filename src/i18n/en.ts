@@ -3974,6 +3974,11 @@ export const en: Dict = {
       ios: "On iPhone, notifications arrive when Tourricon is on the Home Screen: “Share” → “Add to Home Screen”.",
     },
   },
+  battleMap: {
+    label: "Map of Kyrgyzstan's regions",
+    withLabel: "{name}, {label}",
+    attribution: "Map: © {osm} contributors, ODbL",
+  },
   xpShare: {
     share: "Share",
     shareFailed: "Could not share — download the picture or copy the link",

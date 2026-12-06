@@ -26,6 +26,8 @@ import {
   Trash2,
   Trophy,
   Users,
+  ScrollText,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -89,6 +91,8 @@ const icons: Record<AdminSection["key"], typeof Users> = {
   trash: Trash2,
   log: History,
   xpClaims: Mountain,
+  xp: Sparkles,
+  xpLedger: ScrollText,
 };
 
 /**
@@ -130,6 +134,12 @@ function AdminLayout() {
   const items = visibleSections(profile).filter(
     (s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0,
   );
+  // One item is lit: «Опыт» (/admin/xp) is not, on «Заявки на походы» (/admin/xp/claims).
+  const path = pathname.replace(/\/+$/, "");
+  const current = items
+    .filter((s) => path === s.to || (!s.exact && path.startsWith(`${s.to}/`)))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  const exactFor = (s: (typeof items)[number]) => s.exact || (!!current && current.to !== s.to);
   const contestsWaiting = useAdminContestsWaiting().data;
   const esimWaiting = useAdminEsimWaiting(admin).data;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data;
@@ -162,13 +172,14 @@ function AdminLayout() {
           >
             {title}
           </p>
-          {items.map(({ to, key, exact }) => {
+          {items.map((item) => {
+            const { to, key } = item;
             const Icon = icons[key];
             return (
               <Link
                 key={to}
                 to={to}
-                activeOptions={{ exact }}
+                activeOptions={{ exact: exactFor(item) }}
                 className="flex h-10 items-center gap-2.5 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -182,13 +193,14 @@ function AdminLayout() {
 
       <nav aria-label={t.label} className="border-b border-border bg-card lg:hidden">
         <ul className="flex gap-1 overflow-x-auto px-4 py-2">
-          {items.map(({ to, key, exact }) => {
+          {items.map((item) => {
+            const { to, key } = item;
             const Icon = icons[key];
             return (
               <li key={to} className="shrink-0">
                 <Link
                   to={to}
-                  activeOptions={{ exact }}
+                  activeOptions={{ exact: exactFor(item) }}
                   className="flex h-10 items-center gap-2 rounded-[10px] px-3 text-[14px] font-medium text-muted-foreground transition-colors duration-150 data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
                 >
                   <Icon className="h-4 w-4" />

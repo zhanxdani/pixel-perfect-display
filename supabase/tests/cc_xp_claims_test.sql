@@ -1,5 +1,5 @@
 -- Tests for hike claims and their moderation —
--- supabase/migrations/20261207110000_cc_xp_claims.sql (docs/xp-claims.md).
+-- supabase/migrations/20261207121000_cc_xp_claims.sql (docs/xp-claims.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_xp_claims_test.sql
 --
@@ -126,7 +126,7 @@ insert into public.xp_place_tags (location_id, tag) values ('7f0000c1-0000-4000-
 -- ====================================================================
 -- 0) The migration, the flag
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207110000_cc_xp_claims'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207121000_cc_xp_claims'),
   '0) the migration left its mark');
 
 select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Флаг', pg_temp.today() - 10) $$)
