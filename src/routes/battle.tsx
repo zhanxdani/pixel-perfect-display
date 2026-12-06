@@ -1,0 +1,17 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { BattlePage } from "@/components/battle/BattlePage";
+import { loadBattle, validateBattleSearch } from "@/lib/battle";
+import { battleHead } from "@/lib/pageSeo";
+
+// «Батл областей» (docs/battle.md).
+export const Route = createFileRoute("/battle")({
+  validateSearch: validateBattleSearch,
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadBattle(deps),
+  head: ({ loaderData }) => battleHead("ru", loaderData),
+  component: Battle,
+});
+
+function Battle() {
+  return <BattlePage lang="ru" search={Route.useSearch()} initial={Route.useLoaderData().battle} />;
+}

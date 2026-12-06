@@ -113,4 +113,4 @@ $$;
 revoke all on function public.organizer_booking_leagues(uuid[]) from public, anon;
 grant execute on function public.organizer_booking_leagues(uuid[]) to authenticated;
 
-insert into public.cc_migration_marks(name) values ('20261207140000_cc_xp_profile') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261207180000_cc_xp_profile') on conflict do nothing;

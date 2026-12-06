@@ -368,7 +368,10 @@ from (values
   ('xp_claims', array['authenticated'], 'SELECT',
     array['id', 'user_id', 'kind', 'location_id', 'place_text', 'region_code', 'hike_date',
           'altitude', 'days', 'description', 'status', 'decided_at', 'reason_code', 'xp_awarded',
-          'created_at']),
+          'created_at',
+          -- 20261207140000_cc_xp_claims.sql: the moderator's question and the
+          -- traveller's answer (not info_requested_by).
+          'info_request', 'info_requested_at', 'info_text', 'info_added_at']),
   ('telegram_accounts', array['authenticated'], 'SELECT',
     array['user_id', 'telegram_id', 'telegram_username', 'first_name', 'last_name', 'photo_url',
           'chat_id', 'bot_can_message', 'bot_blocked_at', 'notify_bookings', 'linked_at',
@@ -396,15 +399,24 @@ from (values
 --     20261206100000_cc_xp_core.sql: the ledger is never given to a traveller
 --     (staff_xp_ledger for the staff); the rest through get_my_xp,
 --     get_xp_catalog and the functions of the later tasks (docs/xp.md).
+--   organizer_league_discounts — 20261207150000_cc_xp_rewards.sql:
+--     organizer_save_league_discount and the others, get_tour_league_discount.
 --   xp_booking_completions, xp_auto_achievements —
 --     20261207130000_cc_xp_auto.sql: written by triggers and xp_backfill, the
 --     organizer reads his tours' marks through organizer_xp_marks.
+--   battle_participants, battle_seasons, battle_season_points,
+--     battle_point_rows, battle_season_results, battle_season_members,
+--     battle_season_awards —
+--     20261207160000_cc_battle.sql: get_battle for everyone, battle_join and
+--     the other functions of the battle, admin_battle_* (docs/battle.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
   ('push_settings'), ('push_subscriptions'), ('push_notifications'),
   ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions'),
-  ('xp_booking_completions'), ('xp_auto_achievements');
+  ('organizer_league_discounts'), ('xp_booking_completions'), ('xp_auto_achievements'),
+  ('battle_participants'), ('battle_seasons'), ('battle_season_points'), ('battle_point_rows'),
+  ('battle_season_results'), ('battle_season_members'), ('battle_season_awards');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

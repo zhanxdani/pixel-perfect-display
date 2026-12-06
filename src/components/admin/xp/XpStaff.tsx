@@ -21,6 +21,7 @@ import {
   canReverse,
   personLabel,
   signed,
+  whoLabel,
   sourceLabel,
   useStaffXpUser,
   useXpAdjust,
@@ -221,7 +222,7 @@ function XpUserBody({ data, withLedger }: { data: StaffXpUser; withLedger: boole
                       <div className="min-w-0 flex-1">
                         {row.actor_id ? (
                           <span className="block text-muted-foreground">
-                            {personLabel(row.actor_nick)}
+                            {whoLabel(row.actor_nick, row.actor_name)}
                           </span>
                         ) : null}
                         {row.reason_code || row.comment ? <RowReason row={row} /> : null}
@@ -529,7 +530,7 @@ export function XpReverseDialog({
             {shown
               ? fill(t.reverseDialog.text, {
                   amount: signed(shown.amount),
-                  name: personLabel(shown.nick, name || null),
+                  name: shown.name || personLabel(shown.nick, name || null),
                   source: sourceLabel(shown),
                 })
               : null}
@@ -662,11 +663,13 @@ function XpRestrictDialog({
 
 /* ---------------- Tabs of /admin/xp (the admin) ---------------- */
 
-export function XpTabs({ active }: { active: "summary" | "ledger" | "settings" }) {
+export function XpTabs({ active }: { active: "summary" | "ledger" | "settings" | "seasons" }) {
   const items = [
     { key: "summary", to: "/admin/xp" },
     { key: "ledger", to: "/admin/xp/ledger" },
     { key: "settings", to: "/admin/xp/settings" },
+    // «Батл областей» (docs/battle.md): seasons and their results.
+    { key: "seasons", to: "/admin/xp/seasons" },
   ] as const;
   return (
     <nav

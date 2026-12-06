@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { XpPage } from "@/components/account/pages/XpPage";
-import ky from "@/i18n/ky";
+import ru from "@/i18n/ru";
 import { noindex } from "@/lib/seo";
 
 // «Опыт и награды» (docs/xp.md): behind the flag «battle».
-export const Route = createFileRoute("/ky/account/xp")({
+export const Route = createFileRoute("/account/xp/")({
   head: () => ({
-    meta: [{ title: `${ky.xp.page.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${ru.xp.page.title} — Tourricon` }, noindex()],
   }),
   component: XpPage,
 });

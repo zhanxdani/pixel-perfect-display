@@ -6,6 +6,7 @@ import {
   Map,
   MessageSquareText,
   MessagesSquare,
+  Percent,
   UserRound,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -22,6 +23,7 @@ import { noindex } from "@/lib/seo";
 import { useChatUnread } from "@/lib/bookingChat";
 import { useSocialCounts } from "@/lib/social";
 import { useMessagesUnread } from "@/lib/teamChat";
+import { useFlag } from "@/lib/siteFlags";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
   head: () => ({ meta: [noindex()] }),
@@ -43,6 +45,8 @@ const items = [
   { to: "/organizer/messages", label: t.messages, icon: MessagesSquare, exact: false },
   { to: "/organizer/profile", label: t.profile, icon: UserRound, exact: false },
   { to: "/organizer/plan", label: t.plan, icon: BadgePercent, exact: false },
+  // Behind the flag league_discounts (docs/xp.md, «Награды»).
+  { to: "/organizer/discounts", label: ru.leagueDiscounts.nav, icon: Percent, exact: false },
 ] as const;
 
 function OrganizerCabinetLayout() {
@@ -54,6 +58,7 @@ function OrganizerCabinetLayout() {
   const messages = useMessagesUnread(!!useSocialCounts().data);
   const needsOnboarding = organizer.isSuccess && !organizer.data;
   const { profile, refreshProfile } = useAuth();
+  const discountsOn = useFlag("league_discounts");
 
   // Opened /organizer (e.g. from an email link) while in tourist mode — switch
   // automatically, once on entry. Not on later changes: switching to the
@@ -96,28 +101,30 @@ function OrganizerCabinetLayout() {
               {organizer.data.display_name}
             </p>
             <ul className="flex flex-col gap-1">
-              {items.map(({ to, label, icon: Icon, exact }) => (
-                <li key={to}>
-                  <Link
-                    to={to}
-                    activeOptions={{ exact }}
-                    className="flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
-                  >
-                    <Icon className="h-5 w-5 shrink-0" />
-                    {label}
-                    {to === "/organizer/bookings" && newCount > 0 ? (
-                      <CountBadge count={newCount} className="ml-auto" />
-                    ) : null}
-                    {to === "/organizer/messages" && messages > 0 ? (
-                      <CountBadge
-                        count={messages}
-                        label={ru.social.messages.unread.replace("{n}", String(messages))}
-                        className="ml-auto"
-                      />
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
+              {items
+                .filter(({ to }) => discountsOn || to !== "/organizer/discounts")
+                .map(({ to, label, icon: Icon, exact }) => (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      activeOptions={{ exact }}
+                      className="flex h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:font-semibold data-[status=active]:text-primary"
+                    >
+                      <Icon className="h-5 w-5 shrink-0" />
+                      {label}
+                      {to === "/organizer/bookings" && newCount > 0 ? (
+                        <CountBadge count={newCount} className="ml-auto" />
+                      ) : null}
+                      {to === "/organizer/messages" && messages > 0 ? (
+                        <CountBadge
+                          count={messages}
+                          label={ru.social.messages.unread.replace("{n}", String(messages))}
+                          className="ml-auto"
+                        />
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </nav>
         </aside>

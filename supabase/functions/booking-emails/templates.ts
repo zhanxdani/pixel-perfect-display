@@ -11,6 +11,7 @@
 // the tour «took place»; the organizer can dispute it until award_after.
 
 import { fixTourUrl, rejectionTitles } from "../_shared/tour-rejection.ts";
+import { leagueDiscountLines, type LeagueDiscountData } from "../_shared/league-discount.ts";
 
 export type Lang = "ru" | "en" | "ky";
 
@@ -66,6 +67,8 @@ export type BookingEmailJob = {
       without_account?: number;
       supplement?: boolean;
     } | null;
+    /** booking_new, booking_reminder: the booking's league discount (docs/xp.md, «Награды»). */
+    league_discount?: LeagueDiscountData;
   };
 };
 
@@ -501,6 +504,8 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
   ];
   let lead: string;
   let url: string;
+  // The league discount of the booking, under the lead (docs/xp.md, «Награды»).
+  let discount: string[] = [];
 
   switch (job.kind) {
     case "booking_new":
@@ -516,6 +521,7 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
       }
       // «Группа друзей»: one request for everyone, the members' first names.
       if (d.group) facts.push([t.group, groupLine(d.group, t.groupWithout)]);
+      discount = leagueDiscountLines(d.league_discount, lang);
       break;
     }
     case "booking_accepted": {
@@ -558,6 +564,13 @@ export function renderEmail(job: BookingEmailJob): RenderedEmail {
 
   return {
     subject,
-    ...layout(lang, subject, [lead, k.hint], facts, { label: k.button, url }, t.footer),
+    ...layout(
+      lang,
+      subject,
+      [lead, ...discount, k.hint],
+      facts,
+      { label: k.button, url },
+      t.footer,
+    ),
   };
 }

@@ -77,6 +77,7 @@ test("1) the moderator awards 200 from the card; 600 is refused with the limit i
   await expect(row).toContainText("Вручную");
   await expect(row).toContainText("Помощь сообществу");
   await expect(row).toContainText(COMMENT);
+  await expect(row).toContainText(MOD.name);
   await expect(xp.getByTestId("xp-limits")).toContainText("сегодня осталось 1800 из 2000");
 
   // 600 at once: the database refuses, the dialog says why, nothing changes.
@@ -99,6 +100,10 @@ test("1) the moderator awards 200 from the card; 600 is refused with the limit i
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("+200");
   await expect(rows.first()).toContainText(`@${AIDA.nick}`);
+  // Names, not only nicks: the moderator has none and is not «без ника».
+  await expect(rows.first()).toContainText(AIDA.name);
+  await expect(rows.first()).toContainText(MOD.name);
+  await expect(rows.first()).not.toContainText("без ника");
   await expect(rows.first()).toContainText(COMMENT);
   await expect(rows.nth(1)).toContainText("+50");
   await expect(rows.nth(1)).toContainText("Тур");

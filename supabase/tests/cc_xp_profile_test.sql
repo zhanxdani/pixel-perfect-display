@@ -1,4 +1,4 @@
--- Tests for the leagues of people in lists — supabase/migrations/20261207140000_cc_xp_profile.sql
+-- Tests for the leagues of people in lists — supabase/migrations/20261207180000_cc_xp_profile.sql
 -- (docs/xp.md, «Где видна лига»): get_xp_leagues, get_review_leagues,
 -- organizer_booking_leagues.
 --
@@ -96,7 +96,7 @@ insert into public.reviews (id, booking_id, tour_id, organizer_id, tourist_id, r
 -- ====================================================================
 -- 0) The migration
 -- ====================================================================
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207140000_cc_xp_profile'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207180000_cc_xp_profile'),
   '0) the migration left its mark');
 select pg_temp.check(not has_function_privilege('anon', 'public._xp_league_of(uuid)', 'execute')
   and not has_function_privilege('authenticated', 'public._xp_league_of(uuid)', 'execute')

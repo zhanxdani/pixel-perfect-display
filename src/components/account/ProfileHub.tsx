@@ -13,6 +13,7 @@ import {
   ExternalLink,
   MessageSquareText,
   MessagesSquare,
+  Mountain,
   Plus,
   Settings,
   Shield,
@@ -37,6 +38,7 @@ import { useMyOrganizer, useOrganizerStats } from "@/lib/organizer";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
+import { useFlag } from "@/lib/siteFlags";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -89,6 +91,8 @@ export function ProfileHub({ className }: { className?: string }) {
   const esimOpen = useEsimSalesOpen();
   // «Опыт и награды» (docs/xp.md): with the flag «battle».
   const xpOn = useXpOn();
+  // Hike claims for experience (docs/xp-claims.md).
+  const claimsOpen = useFlag("xp_claims");
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -230,6 +234,11 @@ export function ProfileHub({ className }: { className?: string }) {
           {xpOn ? (
             <Row to={accountPath(lang, "xp")} icon={Award}>
               {nav.xp}
+            </Row>
+          ) : null}
+          {claimsOpen ? (
+            <Row to={accountPath(lang, "xpClaims")} icon={Mountain}>
+              {nav.xpClaims}
             </Row>
           ) : null}
         </Group>
