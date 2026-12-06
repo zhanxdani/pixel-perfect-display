@@ -344,6 +344,21 @@ begin
                   'claim_place_per_year', 'battle_top_per_region') and r.amount < 1) then
     raise exception 'xp_value_invalid: Пределы не сходятся' using errcode = '22023', hint = 'xp_value_invalid';
   end if;
+  -- Высоты по порядку: у тура «высокая» выше «от высоты»; заявки 3000 < 4000 <
+  -- 5000, «озеро» — не выше первой; месяцы зимнего похода не повторяются.
+  if exists (select 1 from public.xp_rules r where r.code = 'tour_altitude'
+             and (r.params ->> 'high_altitude')::int <= (r.params ->> 'min_altitude')::int)
+     or (select (r.params ->> 'min_altitude')::int from public.xp_rules r where r.code = 'claim_3000')
+        >= (select (r.params ->> 'min_altitude')::int from public.xp_rules r where r.code = 'claim_4000')
+     or (select (r.params ->> 'min_altitude')::int from public.xp_rules r where r.code = 'claim_4000')
+        >= (select (r.params ->> 'min_altitude')::int from public.xp_rules r where r.code = 'claim_5000')
+     or (select (r.params ->> 'below_altitude')::int from public.xp_rules r where r.code = 'claim_base')
+        > (select (r.params ->> 'min_altitude')::int from public.xp_rules r where r.code = 'claim_3000')
+     or exists (select 1 from public.xp_rules r where r.code = 'claim_winter'
+                and (select count(distinct m.value) from jsonb_array_elements(r.params -> 'months') m)
+                    <> jsonb_array_length(r.params -> 'months')) then
+    raise exception 'xp_value_invalid: Высоты или месяцы не по порядку' using errcode = '22023', hint = 'xp_value_invalid';
+  end if;
 
   if jsonb_array_length(_new) > 0 then
     perform public.log_admin_action('xp.rules', 'xp_settings', null,
@@ -357,8 +372,12 @@ $$;
 -- меняется (их коды знает сайт). Пороги строго возрастают по порядку лиг, у
 -- bronze — 0. perks — только известные награды; не названные остаются.
 -- Смена порогов пересчитывает лигу каждого по текущему итогу тихо
--- (xp_recount_leagues), прошлые начисления не трогает.
-create or replace function public.admin_xp_save_leagues(p_leagues jsonb)
+-- (xp_recount_leagues), прошлые начисления не трогает. p_dry_run — ничего не
+-- записать, а ответить {preview: {changed, up, down, new_legends}}: у скольких
+-- людей сменится лига и сколько впервые попадут в «Легенду» (её достижение
+-- при возврате порогов не снимается) — админ подтверждает это до сохранения.
+drop function if exists public.admin_xp_save_leagues(jsonb);
+create or replace function public.admin_xp_save_leagues(p_leagues jsonb, p_dry_run boolean default false)
 returns jsonb
 language plpgsql
 security definer
@@ -444,6 +463,24 @@ begin
 
   select coalesce(bool_or((_cur -> e.key ->> 'threshold') <> (e.value ->> 'threshold')), false)
   into _thresholds_changed from jsonb_each(_was) e;
+
+  if p_dry_run then
+    return (
+      with n as (
+        select t.user_id, t.league_code as was,
+          (select e.key from jsonb_each(_cur) e
+           where (e.value ->> 'threshold')::int <= t.total
+           order by (e.value ->> 'threshold')::int desc limit 1) as now
+        from public.traveller_xp t)
+      select jsonb_build_object('preview', jsonb_build_object(
+        'changed', count(*) filter (where n.now <> n.was),
+        'up', count(*) filter (where (_cur -> n.now ->> 'sort')::int > (_cur -> n.was ->> 'sort')::int),
+        'down', count(*) filter (where (_cur -> n.now ->> 'sort')::int < (_cur -> n.was ->> 'sort')::int),
+        'new_legends', count(*) filter (where n.now = 'legend' and not exists (
+          select 1 from public.xp_user_achievements a
+          where a.user_id = n.user_id and a.code = 'legend'))))
+      from n);
+  end if;
 
   -- Порог уникален: сначала все пороги выше любых прежних (до 10 000 000),
   -- потом на место — так две лиги могут поменяться местами за одно сохранение.
@@ -563,7 +600,10 @@ begin
     if not found then
       raise exception 'xp_value_invalid: Такой области батла нет' using errcode = '22023', hint = 'xp_value_invalid';
     end if;
-    if not (_item ? 'region_id') or jsonb_typeof(_item -> 'region_id') = 'null' then
+    if not (_item ? 'region_id') then
+      -- Без ключа не «не менять», а ошибка: null явно отвязывает область.
+      raise exception 'xp_value_invalid: Укажите region_id (null — отвязать)' using errcode = '22023', hint = 'xp_value_invalid';
+    elsif jsonb_typeof(_item -> 'region_id') = 'null' then
       _region := null;
     else
       begin
@@ -645,9 +685,9 @@ begin
     'week', jsonb_build_object(
       'from', _week,
       'gained', (select coalesce(sum(l.amount), 0) from public.xp_ledger l
-                 where l.created_at >= _week and l.amount > 0 and l.reverses_id is null),
+                 where l.created_at >= _week and l.amount > 0 and l.reverses_id is null and l.reversed_by is null),
       'taken', (select coalesce(-sum(l.amount), 0) from public.xp_ledger l
-                where l.created_at >= _week and l.amount < 0 and l.reverses_id is null),
+                where l.created_at >= _week and l.amount < 0 and l.reverses_id is null and l.reversed_by is null),
       'reversed', (select count(*) from public.xp_ledger l where l.created_at >= _week and l.reverses_id is not null),
       'people', (select count(distinct l.user_id) from public.xp_ledger l where l.created_at >= _week),
       'by_source', coalesce((
@@ -655,7 +695,7 @@ begin
           order by s.amount desc, s.source)
         from (select l.source, count(*) as n, sum(l.amount) as amount
               from public.xp_ledger l
-              where l.created_at >= _week and l.reverses_id is null
+              where l.created_at >= _week and l.reverses_id is null and l.reversed_by is null
               group by l.source) s), '[]'::jsonb)),
     'queue', jsonb_build_object(
       'pending', (select count(*) from public.xp_claims c where c.status = 'pending'),
@@ -710,7 +750,7 @@ begin
     'public.staff_xp_user(uuid)',
     'public.admin_xp_settings()',
     'public.admin_xp_save_rules(jsonb)',
-    'public.admin_xp_save_leagues(jsonb)',
+    'public.admin_xp_save_leagues(jsonb, boolean)',
     'public.admin_xp_save_achievements(jsonb)',
     'public.admin_xp_save_battle_regions(jsonb)',
     'public.admin_xp_summary()'

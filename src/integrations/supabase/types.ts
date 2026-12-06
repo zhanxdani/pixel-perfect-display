@@ -8374,7 +8374,10 @@ export type Database = {
       admin_upsert_hero_media: { Args: { p_data: Json }; Returns: string }
       admin_xp_save_achievements: { Args: { p_items: Json }; Returns: Json }
       admin_xp_save_battle_regions: { Args: { p_items: Json }; Returns: Json }
-      admin_xp_save_leagues: { Args: { p_leagues: Json }; Returns: Json }
+      admin_xp_save_leagues: {
+        Args: { p_dry_run?: boolean; p_leagues: Json }
+        Returns: Json
+      }
       admin_xp_save_rules: { Args: { p_rules: Json }; Returns: Json }
       admin_xp_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_xp_summary: { Args: Record<PropertyKey, never>; Returns: Json }

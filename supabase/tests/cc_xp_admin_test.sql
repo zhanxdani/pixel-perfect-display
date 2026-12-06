@@ -64,7 +64,7 @@ create function pg_temp.threshold(_code text) returns integer language sql secur
   select threshold from public.xp_leagues where code = _code $$;
 create function pg_temp.gained() returns text language sql security definer as $$
   select sum(amount)::text from public.xp_ledger
-  where amount > 0 and reverses_id is null and created_at >= now() - interval '7 days' $$;
+  where amount > 0 and reverses_id is null and reversed_by is null and created_at >= now() - interval '7 days' $$;
 create function pg_temp.rule(_code text) returns public.xp_rules language sql security definer as $$
   select * from public.xp_rules where code = _code $$;
 
@@ -94,7 +94,7 @@ from unnest(array[
   'public.staff_xp_user(uuid)',
   'public.admin_xp_settings()',
   'public.admin_xp_save_rules(jsonb)',
-  'public.admin_xp_save_leagues(jsonb)',
+  'public.admin_xp_save_leagues(jsonb, boolean)',
   'public.admin_xp_save_achievements(jsonb)',
   'public.admin_xp_save_battle_regions(jsonb)',
   'public.admin_xp_summary()']) f;
@@ -191,6 +191,16 @@ select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('{"
     = 'invalid_data', '3) not a list → invalid_data');
 select pg_temp.check(pg_temp.threshold('gold') = 1000 and pg_temp.league(1) = 'silver', '3) a refused save changes nothing');
 
+-- A dry run first: what the save would do, and nothing written.
+select pg_temp.check(public.admin_xp_save_leagues('[{"code": "gold", "threshold": 900}]', true)
+    = '{"preview": {"changed": 1, "up": 1, "down": 0, "new_legends": 0}}'::jsonb,
+  '3) a dry run counts who changes league: one up');
+select pg_temp.check(public.admin_xp_save_leagues('[{"code": "silver", "threshold": 1000}, {"code": "gold", "threshold": 1300}]', true)
+    = '{"preview": {"changed": 2, "up": 0, "down": 2, "new_legends": 0}}'::jsonb,
+  '3) … and who goes down');
+select pg_temp.check(pg_temp.threshold('gold') = 1000 and pg_temp.league(1) = 'silver' and pg_temp.audit('xp.leagues') = 0,
+  '3) a dry run writes nothing');
+
 -- Gold from 1000 to 900: 950 becomes gold, quietly; 1200 stays gold, no event.
 select pg_temp.owner();
 update public.xp_events set seen_at = now();
@@ -251,7 +261,10 @@ select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{
     = 'xp_value_invalid', '3) an unknown perk → xp_value_invalid');
 
 -- The legend threshold lowered below a total: the person gets the league and,
--- quietly, its achievement.
+-- quietly, its achievement — which a dry run tells the admin first.
+select pg_temp.check((public.admin_xp_save_leagues('[{"code": "platinum", "threshold": 1050}, {"code": "diamond", "threshold": 1100},
+  {"code": "legend", "threshold": 1150}]', true) -> 'preview' ->> 'new_legends') = '1',
+  '3) a dry run counts who would get the legend achievement');
 select public.admin_xp_save_leagues('[{"code": "platinum", "threshold": 1050}, {"code": "diamond", "threshold": 1100},
   {"code": "legend", "threshold": 1150}]');
 select pg_temp.owner();
@@ -287,6 +300,14 @@ select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"c
     = 'xp_value_invalid', '4) the kind of a rule is not a setting');
 select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "tour_altitude", "params": {"new_key": 1}}]')$q$)
     = 'xp_value_invalid', '4) a param the rule does not have → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "tour_altitude", "params": {"high_altitude": 2500}}]')$q$)
+    = 'xp_value_invalid', '4) a tour''s «high» altitude below its «from» → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "claim_4000", "params": {"min_altitude": 5200}}]')$q$)
+    = 'xp_value_invalid', '4) claim altitudes out of order → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "claim_base", "params": {"below_altitude": 3500}}]')$q$)
+    = 'xp_value_invalid', '4) a lake above the first claim altitude → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "claim_winter", "params": {"months": [12, 12, 12]}}]')$q$)
+    = 'xp_value_invalid', '4) a winter month twice → xp_value_invalid');
 
 select public.admin_xp_save_rules($j$[
   {"code": "tour_completed", "amount": 120},
@@ -323,6 +344,9 @@ select pg_temp.check((public.staff_xp_user(pg_temp.u(6)) -> 'limits' ->> 'action
 select pg_temp.act_as(pg_temp.u(3));
 select public.admin_xp_save_rules('[{"code": "tour_completed", "amount": 120}]');
 select pg_temp.check(pg_temp.audit('xp.rules') = 1, '4) no change — no log row');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_rules('[{"code": "claim_3000", "params": {"min_altitude": 3200}}, {"code": "claim_base", "params": {"below_altitude": 3200}}]')$q$)
+    is null, '4) altitudes moved together in one save pass');
+select pg_temp.check((pg_temp.rule('claim_3000')).params ->> 'min_altitude' = '3200', '4) … and are saved');
 
 -- ====================================================================
 -- 5) Achievements: on/off, bonus, texts — not the condition
@@ -376,6 +400,8 @@ select pg_temp.check(pg_temp.error_of(format($q$select public.admin_xp_save_batt
     = 'xp_value_invalid', '6) an unknown region → xp_value_invalid');
 select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_battle_regions('[{"code": "atlantis", "region_id": null}]')$q$)
     = 'xp_value_invalid', '6) an unknown battle region → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_battle_regions('[{"code": "talas"}]')$q$)
+    = 'xp_value_invalid', '6) no region_id is an error, not «unlink» (null unlinks)');
 select public.admin_xp_save_battle_regions('[{"code": "talas", "region_id": "7f0000a0-0000-4000-8000-0000000000aa"}]');
 select pg_temp.check((select region_id from public.battle_regions where code = 'talas') = '7f0000a0-0000-4000-8000-0000000000aa'
     and pg_temp.audit('xp.battle_regions') = 1, '6) Talas points to the region; logged');
@@ -396,6 +422,9 @@ where status in ('approved', 'rejected');
 -- A row of last month does not count for the week.
 insert into public.xp_ledger (user_id, amount, source, source_ref, rule_code, created_at)
 values (pg_temp.u(6), 5, 'review', 'old', 'review', now() - interval '20 days');
+-- A row of this week, reversed: neither it nor its reversal counts as awarded.
+select public.xp_reverse(public.xp_award(pg_temp.u(6), 70, 'review', 'xpa-week', 'review', null, null, null, true),
+  null, null, null, true);
 select pg_temp.act_as(pg_temp.u(3));
 select pg_temp.check(s -> 'queue' ->> 'pending' = '1' and s -> 'queue' ->> 'info_requested' = '1'
     and (s -> 'queue' ->> 'oldest_at')::timestamptz < now() - interval '1 day',
