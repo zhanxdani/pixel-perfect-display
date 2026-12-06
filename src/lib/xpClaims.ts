@@ -1,6 +1,6 @@
 /*
  * Hike claims for experience (docs/xp-claims.md,
- * supabase/migrations/20261207121000_cc_xp_claims.sql): the traveller files a
+ * supabase/migrations/20261207140000_cc_xp_claims.sql): the traveller files a
  * claim with photos, a moderator approves, rejects or asks for more.
  *
  * The photos go to the private bucket xp-claim-photos, «<user id>/<uuid>.jpg».

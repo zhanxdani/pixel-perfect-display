@@ -4,7 +4,7 @@
 
 | Что      | Где                                                                                                                                                                  |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Миграция | `supabase/migrations/20261207121000_cc_xp_claims.sql`                                                                                                                |
+| Миграция | `supabase/migrations/20261207140000_cc_xp_claims.sql`                                                                                                                |
 | SQL-тест | `supabase/tests/cc_xp_claims_test.sql`                                                                                                                               |
 | E2E      | `e2e/xp-claims.spec.ts` (Chromium и WebKit, `e2e/webkit-specs.txt`)                                                                                                  |
 | Кабинет  | `/account/xp/claims` (мои заявки), `/account/xp/claim` (форма), то же на `/en/…` и `/ky/…`; `src/components/account/pages/MyXpClaimsPage.tsx`, `XpClaimFormPage.tsx` |

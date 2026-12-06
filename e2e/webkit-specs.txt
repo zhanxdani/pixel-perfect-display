@@ -8,6 +8,8 @@ telegram-miniapp.spec.ts
 kochkor-telegram.spec.ts
 # The organizer's booking chat the bot's «Открыть чат» opens: inserting a reply template.
 reply-templates.spec.ts
+# The organizer's requests the bot's «Оспорить» opens (docs/xp.md, «Отметка „Состоялся“»).
+xp-auto.spec.ts
 # The tour page the bot's links open: «Погода и сезон».
 tour-weather.spec.ts
 

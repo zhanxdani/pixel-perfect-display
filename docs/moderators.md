@@ -66,7 +66,7 @@
 - `is_moderator() → boolean` — активный аккаунт с `is_moderator` **или** `is_admin`.
 - `assert_moderator() → uuid` — uid вызывающего или `moderator_only: Только для модератора или администратора` (errcode `42501`, hint `forbidden`). Снаружи не вызывается.
 - `admin_set_moderator(user_id, value)` — только администратор (`assert_admin()`), как `admin_set_admin`: `admin_value_required`, `user_not_found`, без изменений — ничего не пишет; в журнал — `user.moderator` `{is_moderator: было} → {is_moderator: стало}`.
-- `moderator_queue_counts()` — `pending_tours`, `edited_tours`, `reports_new`, `contest_entries_pending`, `contest_comments_pending`, `contest_reports_new`, `xp_claims` (заявки на походы со статусом `pending`, [xp-claims.md](xp-claims.md); поле добавлено `20261207121000_cc_xp_claims.sql` через `drop function` + `create`). Те же определения, что в `admin_overview_stats()` и `admin_list_contests()`: цифры у модератора и администратора совпадают.
+- `moderator_queue_counts()` — `pending_tours`, `edited_tours`, `reports_new`, `contest_entries_pending`, `contest_comments_pending`, `contest_reports_new`, `xp_claims` (заявки на походы со статусом `pending`, [xp-claims.md](xp-claims.md); поле добавлено `20261207140000_cc_xp_claims.sql` через `drop function` + `create`). Те же определения, что в `admin_overview_stats()` и `admin_list_contests()`: цифры у модератора и администратора совпадают.
 
 **Пересозданные функции.** Каждая взята из своего последнего определения и изменена только в проверке прав (`assert_admin()` → `assert_moderator()`), права исполнения те же:
 
