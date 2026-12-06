@@ -5,6 +5,7 @@ import { Bone } from "@/components/Skeletons";
 import { PersonAvatar } from "@/components/social/SocialBits";
 import { formatNumberIn, localePath, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { regionName, useBattle, type Battle } from "@/lib/battle";
 import { leagueDefs, useMyXp, useXpCatalog, useXpOn, type MyXp } from "@/lib/xp";
 import { cn } from "@/lib/utils";
 import { LeagueAvatarFrame } from "./LeagueAvatarFrame";
@@ -25,8 +26,9 @@ const BOX =
 /**
  * The card above the home feed (spec 9.1; task 9 of the XP plan), behind the
  * flag «battle». Signed in: the avatar in the league's frame, «Золото · 1 420
- * XP», the line to the next league and the battle — «Выйди на батл за свою
- * область» until the battle (task 8) tells the region and the place. A guest:
+ * XP», the line to the next league and the battle — «Нарынская область · 7-й в
+ * области» when joined (get_battle, task 8), «Выйди на батл за свою область»
+ * otherwise. A guest:
  * «Собирай опыт, открывай скидки» → /battle. The page is drawn on the server
  * without knowing who is signed in, so the slot is kept at one height and
  * filled once the browser knows.
@@ -36,11 +38,14 @@ export function HomeXpCard() {
   const { user, loading } = useAuth();
   const my = useMyXp(on);
   const catalog = useXpCatalog(on && !!user);
+  // My region and place (task 8): the same read as /battle's, so one cache for both.
+  const battle = useBattle(user?.id ?? null, null, null, undefined, on && !!user);
   const lang = useLang();
   if (!on) return null;
 
   let body;
-  if (loading || (user && (my.isPending || catalog.isPending))) body = <Placeholder />;
+  if (loading || (user && (my.isPending || catalog.isPending || battle.isPending)))
+    body = <Placeholder />;
   else if (!user) body = <Promo />;
   // The experience could not be read: the invitation to the battle rather than an empty slot.
   else if (my.isError) body = <Promo />;
@@ -52,6 +57,7 @@ export function HomeXpCard() {
         xp={my.data}
         leagues={leagueDefs(catalog.data)}
         name={catalog.data?.leagues.find((l) => l.code === my.data?.league)?.names[lang]}
+        battle={battle.data}
       />
     );
 
@@ -126,17 +132,30 @@ function Mine({
   xp,
   leagues,
   name: catalogName,
+  battle,
 }: {
   xp: MyXp;
   leagues: ReturnType<typeof leagueDefs>;
   /** The league's name from the catalog (the admin may rename it). */
   name: string | undefined;
+  /** get_battle: joined — «Нарынская область · 7-й в области»; not — «Выйди на батл…». */
+  battle: Battle | undefined;
 }) {
   const lang = useLang();
   const dict = useT();
   const t = dict.xp.me;
   const { profile } = useAuth();
   const name = catalogName ?? dict.xp.leagues[xp.league];
+  const me = battle?.open ? battle.me : null;
+  const region =
+    me?.joined && battle?.open ? battle.regions.find((r) => r.code === me.region) : undefined;
+  const mine =
+    me?.joined && region
+      ? {
+          region: regionName(region, lang),
+          place: me.region_place ? put(t.regionPlace, "place", String(me.region_place)) : null,
+        }
+      : null;
   return (
     <section
       className={cn(BOX, "flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-6")}
@@ -160,10 +179,17 @@ function Mine({
           <XpProgress total={xp.total} leagues={leagues} className="mt-2 max-w-[360px]" />
         </div>
       </div>
-      {/* The region and the place come with the battle (task 8, get_battle). */}
+      {/* Spec 9.1: the region and my place in it, or the invitation to the battle. */}
       <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-center sm:gap-1.5">
         <p className="line-clamp-2 text-[13px] text-muted-foreground sm:max-w-[220px] sm:text-right">
-          {t.battleCta}
+          {mine ? (
+            <>
+              <span className="font-semibold text-foreground">{mine.region}</span>
+              {mine.place ? ` · ${mine.place}` : null}
+            </>
+          ) : (
+            t.battleCta
+          )}
         </p>
         <a
           href={localePath(lang, "/battle")}

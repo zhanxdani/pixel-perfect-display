@@ -8,6 +8,7 @@ import { PersonAvatar } from "@/components/social/SocialBits";
 import { AchievementBadge } from "@/components/xp/AchievementBadge";
 import { LeagueAvatarFrame } from "@/components/xp/LeagueAvatarFrame";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
+import { MyRewards } from "@/components/xp/MyRewards";
 import { XpProgress } from "@/components/xp/XpProgress";
 import { XpShareButton } from "@/components/xp/XpShare";
 import { put } from "@/components/xp/text";
@@ -64,7 +65,8 @@ export function XpPage() {
       ) : (
         <>
           <Summary xp={my.data} catalog={catalog.data} />
-          {/* «Мои награды» — the eSIM discount and the tours with a discount for my league: task 10 puts <MyRewards /> here. */}
+          {/* «Мои награды» (task 10): the eSIM discount and the tours with a discount for my league. */}
+          <MyRewards />
           <ClaimsLink />
           <Leagues xp={my.data} catalog={catalog.data} />
           <Achievements xp={my.data} catalog={catalog.data} />
