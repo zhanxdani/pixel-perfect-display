@@ -396,16 +396,20 @@ from (values
 --     20261206100000_cc_xp_core.sql: the ledger is never given to a traveller
 --     (staff_xp_ledger for the staff); the rest through get_my_xp,
 --     get_xp_catalog and the functions of the later tasks (docs/xp.md).
+--   xp_booking_completions, xp_auto_achievements —
+--     20261207130000_cc_xp_auto.sql: written by triggers and xp_backfill, the
+--     organizer reads his tours' marks through organizer_xp_marks.
 --   battle_participants, battle_seasons, battle_season_points,
 --     battle_point_rows, battle_season_results, battle_season_members,
 --     battle_season_awards —
---     20261207130000_cc_battle.sql: get_battle for everyone, battle_join and
+--     20261207140000_cc_battle.sql: get_battle for everyone, battle_join and
 --     the other functions of the battle, admin_battle_* (docs/battle.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
   ('push_settings'), ('push_subscriptions'), ('push_notifications'),
   ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions'),
+  ('xp_booking_completions'), ('xp_auto_achievements'),
   ('battle_participants'), ('battle_seasons'), ('battle_season_points'), ('battle_point_rows'),
   ('battle_season_results'), ('battle_season_members'), ('battle_season_awards');
 
