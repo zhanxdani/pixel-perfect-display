@@ -30,6 +30,8 @@
 -- 5) xp_user_achievements.ledger_id — a row number of the ledger — is not read
 --    by the traveller (the ledger is never given out, Global Constraints):
 --    the own rows are read without that column.
+-- 6) The place of a claim (a name or the traveller's own text) does not go
+--    out with claim_decided: «place» of the notifications is a number.
 --
 -- Replaces _xp_event_data (20261207190000) and get_my_xp (20261206100000)
 -- whole, with the same signatures; their grants stay.
@@ -47,7 +49,9 @@ as $$
   -- решил), в колокольчик, Telegram и браузер не попадёт.
   select coalesce((select jsonb_object_agg(k.key, k.value) from jsonb_each(_e.payload) k
                    where k.key in ('code', 'bonus', 'to', 'status', 'xp', 'region', 'place',
-                                   'days_left', 'points_needed')), '{}'::jsonb)
+                                   'days_left', 'points_needed')
+                     -- place заявки — название или текст туриста, а не место в батле.
+                     and not (_e.kind = 'claim_decided' and k.key = 'place')), '{}'::jsonb)
     -- Решение по заявке (задача 6 пишет decision) — status договорённости.
     || case when _e.kind = 'claim_decided' and _e.payload ? 'decision' then jsonb_build_object('status',
          case _e.payload ->> 'decision' when 'approve' then 'approved' when 'request_info' then 'info_requested'
@@ -126,6 +130,7 @@ begin
 end
 $$;
 
+drop trigger if exists xp_user_achievements_removed on public.xp_user_achievements;
 create trigger xp_user_achievements_removed
 after delete on public.xp_user_achievements
 for each row execute function public._xp_achievement_removed();
@@ -140,6 +145,10 @@ security definer
 set search_path = public
 as $$
 begin
+  -- Сначала итог человека, как в сверке (_xp_sync_user) и xp_award: одобрение
+  -- и уход тура из «Завершена» берут блокировки в одном порядке.
+  insert into public.traveller_xp (user_id) values (new.user_id) on conflict (user_id) do nothing;
+  perform 1 from public.traveller_xp t where t.user_id = new.user_id for update;
   delete from public.xp_auto_achievements a
   where a.user_id = new.user_id
     and a.code = any (public._xp_claim_achievements(null, new.kind, new.location_id, new.place_text,
@@ -149,6 +158,7 @@ begin
 end
 $$;
 
+drop trigger if exists xp_claims_takes_over on public.xp_claims;
 create trigger xp_claims_takes_over
 after update of status on public.xp_claims
 for each row when (new.status = 'approved' and old.status is distinct from 'approved')
@@ -156,6 +166,19 @@ execute function public._xp_claim_takes_over();
 
 revoke all on function public._xp_achievement_removed() from public, anon, authenticated;
 revoke all on function public._xp_claim_takes_over() from public, anon, authenticated;
+
+-- ---------- 3–4 for what is already there ----------
+-- Claims approved before this migration take over their achievements too, and
+-- the congratulations of achievements already taken away are put out.
+delete from public.xp_auto_achievements a
+using public.xp_claims c
+where c.user_id = a.user_id and c.status = 'approved'
+  and a.code = any (public._xp_claim_achievements(null, c.kind, c.location_id, c.place_text,
+    coalesce(c.altitude, (select l.altitude from public.locations l where l.id = c.location_id)), c.hike_date));
+update public.xp_events e set seen_at = coalesce(e.seen_at, now()), delivered_at = coalesce(e.delivered_at, now())
+where e.kind = 'achievement_unlocked' and (e.seen_at is null or e.delivered_at is null)
+  and not exists (select 1 from public.xp_user_achievements ua
+                  where ua.user_id = e.user_id and ua.code = e.payload ->> 'code');
 
 -- ---------- 5) The own achievements without ledger_id ----------
 revoke select on public.xp_user_achievements from authenticated;
