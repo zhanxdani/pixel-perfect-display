@@ -350,11 +350,16 @@ export function formatRatingIn(lang: SiteLang, rating: number): string {
   return rating.toLocaleString(LOCALES[lang], { minimumFractionDigits: 1 });
 }
 
-/** «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». */
+/**
+ * «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». The day in
+ * Bishkek: the server (UTC) and the browser draw the same one — otherwise a
+ * time after 19:00 UTC was a day apart and React redrew the page (#418).
+ */
 export function formatDateIn(lang: SiteLang, iso: string): string {
   return formatDate(lang, new Date(iso), {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Bishkek",
   }).replace(/\s?г\.$/, "");
 }
