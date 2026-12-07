@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AdminPageHeader, dialogButton, Tabs, Tag } from "@/components/admin/AdminUi";
-import { XpTabs } from "@/components/admin/xp/XpStaff";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -56,7 +55,7 @@ export const Route = createFileRoute("/admin/xp/settings")({
 });
 
 const input =
-  "h-9 rounded-[8px] border border-input bg-card px-2 text-[14px] tabular-nums text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-11 lg:h-9 rounded-[8px] border border-input bg-card px-2 text-[14px] tabular-nums text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
 function SettingsPage() {
   const q = useXpSettings();
@@ -70,7 +69,6 @@ function SettingsPage() {
   };
   return (
     <div>
-      <XpTabs active="settings" />
       <AdminPageHeader title={st.title} />
       <p className="-mt-3 mb-4 max-w-[760px] text-[14px] text-muted-foreground">{st.hint}</p>
       <Tabs
@@ -680,7 +678,7 @@ function AchievementsTab({
                 type="button"
                 aria-expanded={open === x.code}
                 onClick={() => setOpen((o) => (o === x.code ? null : x.code))}
-                className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-[13px] font-semibold text-primary hover:bg-secondary"
+                className="inline-flex h-11 lg:h-8 items-center gap-1 rounded-[8px] px-2 text-[13px] font-semibold text-primary hover:bg-secondary"
               >
                 {a.edit}
                 <ChevronDown

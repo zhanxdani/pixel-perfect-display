@@ -221,7 +221,7 @@ test("the admin's setup page: the steps, the live status, ticks kept in the brow
 }) => {
   await signIn(page, "admin@e2e.kg");
   await open(page, "/admin/whatsapp");
-  await expect(page.getByRole("heading", { level: 1, name: "Подключение WhatsApp" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "WhatsApp и Telegram" })).toBeVisible();
 
   const status = page.getByTestId("whatsapp-status");
   // The stand-in has the secrets of both ways in: the function answers and is set up.

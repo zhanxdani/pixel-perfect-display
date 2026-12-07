@@ -8,7 +8,7 @@
 | SQL-тест | `supabase/tests/cc_xp_claims_test.sql`                                                                                                                               |
 | E2E      | `e2e/xp-claims.spec.ts` (Chromium и WebKit, `e2e/webkit-specs.txt`)                                                                                                  |
 | Кабинет  | `/account/xp/claims` (мои заявки), `/account/xp/claim` (форма), то же на `/en/…` и `/ky/…`; `src/components/account/pages/MyXpClaimsPage.tsx`, `XpClaimFormPage.tsx` |
-| Админка  | `/admin/xp/claims`, `src/components/admin/xpClaims/XpClaimsAdmin.tsx`; карточка «Заявки на походы» в обзоре модератора, бейдж в навигации                            |
+| Админка  | `/admin/xp/claims`, `src/components/admin/xpClaims/XpClaimsAdmin.tsx`; строка «Заявки на походы» в «Ждут решения» на «Пульте», бейдж во вкладках                     |
 | Клиент   | `src/lib/xpClaims.ts` (хуки, подготовка фото), `src/lib/exif.ts` (EXIF), `src/components/xp/claims/`                                                                 |
 | Флаг     | `xp_claims` ([flags.md](flags.md)), сейчас выключен                                                                                                                  |
 

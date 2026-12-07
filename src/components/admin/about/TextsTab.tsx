@@ -205,7 +205,7 @@ export function TextsTab({
             type="button"
             disabled={values.length >= 6}
             onClick={() => set("values", [...values, EMPTY_VALUE])}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-50"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
             {t.valueAdd}

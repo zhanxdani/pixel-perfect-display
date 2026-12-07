@@ -23,7 +23,7 @@ test.describe("Home hero titles in the admin panel", () => {
          values ('kept', 1, true, '/demo/kyrgyzstan.jpg', 'Слайд')`);
     await signIn(page, "admin@e2e.kg");
     await open(page, "/admin/hero");
-    await expect(page.getByRole("heading", { level: 1, name: "Главная: заголовок" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Заголовок главной" })).toBeVisible();
     await expect(page.getByRole("link", { name: "«Главная страница»" })).toHaveAttribute(
       "href",
       "/admin/home",
@@ -55,7 +55,7 @@ test.describe("Home hero titles in the admin panel", () => {
   test("only admins can open the editor or save the hero", async ({ page }) => {
     await signIn(page, "aigul@e2e.kg");
     await open(page, "/admin/hero");
-    await expect(page.getByRole("heading", { name: "Главная: заголовок" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Заголовок главной" })).toHaveCount(0);
     const res = await rpcFromPage(page, "admin_save_home_hero", { p_data: { slides: [] } });
     expect(String(res.body?.["message"])).toMatch(/^admin_only:/);
   });

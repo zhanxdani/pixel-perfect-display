@@ -193,7 +193,7 @@ test.describe("desktop 1440", () => {
     await signIn(page, MOD.email);
     await open(page, "/admin/partner-requests");
     const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
-    const link = nav.getByRole("link", { name: /Партнёрство/ });
+    const link = nav.getByRole("link", { name: /Заявки партнёров/ });
     await expect(link).toContainText("1");
 
     const card = page.getByTestId("partner-request").filter({ hasText: COMPANY });

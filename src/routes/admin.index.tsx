@@ -1,17 +1,20 @@
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
-import { Flag, Inbox, Map, MessageSquareText, Mountain, Trophy, Users } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronRight,
+  Flag,
+  Inbox,
+  Map,
+  MessageSquareText,
+  Users,
+} from "lucide-react";
 import type { ReactNode } from "react";
-import { AdminPageHeader } from "@/components/admin/AdminUi";
-import { SiteSwitchesCard } from "@/components/admin/SiteSwitches";
-import { LegalNoticeCard } from "@/components/admin/LegalNoticeCard";
-import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
+import { Count, groupIcons, sectionIcons, useAdminNav } from "@/components/admin/AdminNav";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
+import { Skeleton } from "@/components/ui/skeleton";
 import ru from "@/i18n/ru";
-import { useAdminStats, useModeratorQueue, useUnansweredCount } from "@/lib/admin";
-import { useAuth } from "@/lib/auth";
-import { useFlag } from "@/lib/siteFlags";
-import { isAdminProfile } from "@/lib/staff";
+import { useAdminStats, useUnansweredCount } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { StatsSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -22,104 +25,198 @@ export const Route = createFileRoute("/admin/")({
 });
 
 const t = ru.admin.overview;
-
-function OverviewPage() {
-  const { profile } = useAuth();
-  return isAdminProfile(profile) ? <AdminOverview /> : <ModeratorOverview />;
-}
+const sh = ru.admin.shell;
 
 /**
- * The moderator's overview (docs/moderators.md): the queues only — no
- * bookings, no user totals, no Telegram setup; each card opens its screen.
+ * «Пульт» (docs/admin-redesign/README.md): what waits for a decision, the
+ * groups of the panel as tiles, and for the administrator the site's numbers.
+ * A moderator sees the queues of their level only (docs/moderators.md) — no
+ * bookings, no user totals.
  */
-function ModeratorOverview() {
-  const m = ru.admin.moderatorOverview;
-  const queue = useModeratorQueue();
-  const claimsOn = useFlag("xp_claims");
-  if (queue.isPending) return <StatsSkeleton />;
-  if (queue.isError || !queue.data) return <ErrorBlock onRetry={() => void queue.refetch()} />;
-  const q = queue.data;
-  const total =
-    q.pending_tours +
-    q.edited_tours +
-    q.reports_new +
-    q.contest_entries_pending +
-    q.contest_comments_pending +
-    q.contest_reports_new +
-    q.xp_claims;
+function OverviewPage() {
+  const nav = useAdminNav();
+  const today = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
+  const date = today.charAt(0).toUpperCase() + today.slice(1);
   return (
     <div>
-      <AdminPageHeader title={m.title} />
-      <p className="mb-4 text-[14px] text-muted-foreground">{total === 0 ? m.empty : m.hint}</p>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-testid="moderator-overview">
-        <Card title={ru.admin.nav.moderation} icon={Map}>
-          <div className="grid grid-cols-2 gap-1">
-            <Stat
-              label={m.pendingTours}
-              value={q.pending_tours}
-              tone={q.pending_tours > 0 ? "warning" : undefined}
-              link={{ to: "/admin/moderation", search: {} }}
-            />
-            <Stat
-              label={m.editedTours}
-              value={q.edited_tours}
-              link={{ to: "/admin/moderation", search: { edited: true } }}
-            />
-          </div>
-        </Card>
-        <Card title={ru.admin.nav.reviews} icon={Flag}>
-          <Stat
-            label={m.reportsNew}
-            value={q.reports_new}
-            tone={q.reports_new > 0 ? "destructive" : undefined}
-            link={{ to: "/admin/reviews", search: {} }}
-          />
-        </Card>
-        <Card title={ru.admin.nav.contests} icon={Trophy}>
-          <div className="grid grid-cols-3 gap-1">
-            <Stat
-              label={m.contestEntries}
-              value={q.contest_entries_pending}
-              tone={q.contest_entries_pending > 0 ? "warning" : undefined}
-              link={{ to: "/admin/contests", search: {} }}
-            />
-            <Stat
-              label={m.contestComments}
-              value={q.contest_comments_pending}
-              link={{ to: "/admin/contests", search: {} }}
-            />
-            <Stat
-              label={m.contestReports}
-              value={q.contest_reports_new}
-              tone={q.contest_reports_new > 0 ? "destructive" : undefined}
-              link={{ to: "/admin/contests", search: {} }}
-            />
-          </div>
-        </Card>
-        {/* Hike claims (docs/xp-claims.md): while the flag is on or claims still wait. */}
-        {claimsOn || q.xp_claims > 0 ? (
-          <Card title={ru.admin.nav.xpClaims} icon={Mountain}>
-            <Stat
-              label={m.xpClaims}
-              value={q.xp_claims}
-              tone={q.xp_claims > 0 ? "warning" : undefined}
-              link={{ to: "/admin/xp/claims", search: {} }}
-            />
-          </Card>
-        ) : null}
+      <div className="mb-5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+        <h1 className="text-[24px] font-extrabold leading-tight text-foreground md:text-[28px]">
+          {sh.home}
+        </h1>
+        <p className="text-[14px] text-muted-foreground">
+          {date}
+          {nav.ready && nav.total > 0 ? (
+            <>
+              {" · "}
+              {sh.waitingTotal.split("{n}")[0]}
+              <b className="font-bold tabular-nums text-foreground">{nav.total}</b>
+            </>
+          ) : null}
+        </p>
       </div>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <Waiting nav={nav} />
+        <Board nav={nav} />
+      </div>
+
+      {nav.admin ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-[18px] font-bold text-foreground">{sh.numbersTitle}</h2>
+          <AdminStats />
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function AdminOverview() {
+type Nav = ReturnType<typeof useAdminNav>;
+
+/** «Ждут решения»: every queue with something in it, the busiest first. */
+function Waiting({ nav }: { nav: Nav }) {
+  const list = [...nav.waiting].sort((a, b) => b.count - a.count);
   return (
-    <div>
-      <AdminPageHeader title={t.title} />
-      {/* The shop and «Дирижёр и оркестр»: one button each, at once — even when the numbers fail. */}
-      <SiteSwitchesCard />
-      <AdminStats />
-    </div>
+    <section
+      className="rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] lg:sticky lg:top-[76px] lg:order-2"
+      data-testid={nav.admin ? "admin-waiting" : "moderator-overview"}
+    >
+      <h2 className="flex items-center justify-between px-4 pb-1 pt-3.5 text-[15px] font-bold text-foreground">
+        {sh.waitingTitle}
+        {nav.total > 0 ? <Count value={nav.total} /> : null}
+      </h2>
+      {!nav.ready ? (
+        <div className="space-y-2 p-4 pt-2">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : nav.failed ? (
+        <div className="p-4 pt-2">
+          <ErrorBlock onRetry={nav.retry} />
+        </div>
+      ) : list.length === 0 ? (
+        <p className="flex items-center gap-2 px-4 pb-4 pt-2 text-[14px] text-muted-foreground">
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-success" strokeWidth={1.75} />
+          {sh.waitingEmpty}
+        </p>
+      ) : (
+        <ul className="px-2 pb-2">
+          {list.map((w) => {
+            const Icon = w.icon;
+            return (
+              <li key={w.key}>
+                <Link
+                  {...w.link}
+                  className="flex min-h-14 items-center gap-3 rounded-[12px] px-2 py-2 transition-colors duration-150 hover:bg-secondary"
+                >
+                  <span
+                    className={cn(
+                      "grid h-9 w-9 shrink-0 place-items-center rounded-[10px]",
+                      w.tone === "destructive"
+                        ? "bg-destructive/12 text-destructive"
+                        : "bg-warning/15 text-warning",
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold leading-snug text-foreground">
+                      {w.label}
+                    </span>
+                    <span className="block text-[12px] text-muted-foreground">{w.group}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[18px] font-bold tabular-nums",
+                      w.tone === "destructive" ? "text-destructive" : "text-warning",
+                    )}
+                  >
+                    {w.count}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The groups as tiles: on a computer each lists its sections; on a phone a
+ * tile is one line with «Открыть», only «Модерация» stays open.
+ */
+function Board({ nav }: { nav: Nav }) {
+  const tiles = nav.groups.filter((g) => g.id !== "today");
+  return (
+    <nav aria-label={ru.admin.nav.label} className="lg:order-1">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {tiles.map((g) => {
+          const Icon = groupIcons[g.id];
+          const open = g.id === "moderation";
+          const first = g.sections[0];
+          return (
+            <li
+              key={g.id}
+              className={cn(
+                "relative flex flex-col rounded-[16px] border bg-card p-4 shadow-[var(--shadow-card)]",
+                g.count > 0 ? "border-warning/40" : "border-border",
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-secondary text-primary">
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                </span>
+                <h2 className="flex-1 text-[16px] font-bold text-foreground">{g.title}</h2>
+                {g.count ? <Count value={g.count} /> : null}
+              </div>
+              <ul className={cn("mt-2.5 grid content-start gap-0.5", !open && "max-lg:hidden")}>
+                {g.sections.map((item) => {
+                  const SIcon = sectionIcons[item.key];
+                  const n = nav.counts[item.to];
+                  return (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        className={cn(
+                          "-mx-2 flex min-h-11 items-center gap-2.5 rounded-[10px] px-2 text-[14px] transition-colors duration-150 hover:bg-secondary lg:min-h-9",
+                          n ? "font-semibold text-foreground" : "text-muted-foreground",
+                        )}
+                      >
+                        <SIcon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                        <span className="flex-1">{ru.admin.nav[item.key]}</span>
+                        {n ? <Count value={n} /> : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!open && first ? (
+                <div className="mt-1.5 flex items-center gap-3 lg:hidden">
+                  <p className="line-clamp-2 min-w-0 flex-1 text-[13px] text-muted-foreground">
+                    {g.sections.map((x) => ru.admin.nav[x.key]).join(" · ")}
+                  </p>
+                  <Link
+                    to={first.to}
+                    aria-label={`${sh.open}: ${g.title}`}
+                    // The whole tile opens the group on a phone, not «Открыть» alone.
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] px-2 text-[14px] font-bold text-primary after:absolute after:inset-0 after:rounded-[16px] after:content-['']"
+                  >
+                    {sh.open}
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -224,10 +321,6 @@ function AdminStats() {
             <p className="text-[13px] text-muted-foreground">{t.reportsHint}</p>
           </div>
         </Card>
-
-        <TelegramSetupCard />
-        {/* The message about the new edition of the policy (docs/chat-safety.md). */}
-        <LegalNoticeCard />
       </div>
       {/* What travellers asked the ram for and did not find (docs/kochkor-helper.md). */}
       <div className="mt-4">

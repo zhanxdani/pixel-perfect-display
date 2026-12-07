@@ -259,7 +259,7 @@ export function SharePreviewEditor({ data }: { data: SharePreviewRow | null }) {
                   type="button"
                   onClick={() => void copy()}
                   aria-label={t.copy}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border bg-card hover:bg-background"
+                  className="inline-flex h-11 lg:h-8 w-11 lg:w-8 shrink-0 items-center justify-center rounded-[8px] border border-border bg-card hover:bg-background"
                 >
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 </button>

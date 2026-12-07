@@ -142,7 +142,7 @@ function ShopAdminPage() {
           href="/shop"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+          className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
         >
           <ExternalLink className="h-4 w-4" />
           {t.openSite}
@@ -230,7 +230,7 @@ function ShopAdminPage() {
 }
 
 const addButton =
-  "inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60";
+  "inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60";
 
 /* ---------------- Requests ---------------- */
 
@@ -534,7 +534,7 @@ function DeleteItemDialog({ item, onClose }: { item: AdminShopItem | null; onClo
             type="button"
             onClick={confirm}
             disabled={remove.isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
           >
             {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {i.deleteConfirm}
@@ -825,7 +825,7 @@ function DeleteShopDialog({
             type="button"
             onClick={confirm}
             disabled={remove.isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
           >
             {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {s.deleteConfirm}

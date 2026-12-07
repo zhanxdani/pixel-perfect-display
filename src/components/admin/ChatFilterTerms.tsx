@@ -27,7 +27,7 @@ const MODES: Record<ChatFilterMode, string> = {
 };
 
 const field =
-  "h-10 rounded-[10px] border border-input bg-card px-3 text-[15px] text-foreground focus-visible:border-primary focus-visible:outline-none";
+  "h-11 lg:h-10 rounded-[10px] border border-input bg-card px-3 text-[15px] text-foreground focus-visible:border-primary focus-visible:outline-none";
 
 const errorText = (e: unknown) => {
   switch (errorCode(e)) {
@@ -129,7 +129,7 @@ export function ChatFilterTerms() {
         <button
           type="submit"
           disabled={save.isPending || !term.trim()}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground disabled:opacity-60"
+          className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground disabled:opacity-60"
         >
           {save.isPending ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -208,7 +208,7 @@ function TermRow({ term: t }: { term: ChatFilterTerm }) {
         aria-label={`Удалить ${t.term}`}
         disabled={remove.isPending}
         onClick={() => remove.mutate(t.id)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-destructive"
+        className="inline-flex h-11 lg:h-9 w-11 lg:w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-destructive"
       >
         <Trash2 className="h-4 w-4" />
       </button>

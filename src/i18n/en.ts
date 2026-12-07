@@ -3445,7 +3445,7 @@ export const en: Dict = {
       text: "We are tidying up the shop window. Come back a little later, and meanwhile have a look at the tours.",
       tours: "Browse tours",
       staffNote:
-        "The section is hidden from visitors: only the team sees it. To open it — «Обзор» in the admin panel.",
+        "The section is hidden from visitors: only the team sees it. To open it — «Выключатели и функции» in the admin panel.",
     },
     subtitle: "Gear to rent and to buy from shops in Kyrgyzstan",
     subtitleNoRent: "Gear from shops in Kyrgyzstan",

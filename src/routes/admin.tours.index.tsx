@@ -155,7 +155,7 @@ function ToursPage() {
           <button
             type="button"
             onClick={() => void navigate({ search: {}, replace: true })}
-            className="h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
+            className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
             {ru.admin.table.reset}
           </button>
@@ -234,7 +234,7 @@ function ToursPage() {
 }
 
 const iconButton =
-  "inline-flex h-10 w-10 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] transition-colors duration-150 disabled:opacity-40";
+  "inline-flex h-11 w-11 items-center lg:h-8 lg:w-8 justify-center rounded-[8px] transition-colors duration-150 disabled:opacity-40";
 
 function TourRow({
   tour,
@@ -329,7 +329,7 @@ function TourRow({
               type="button"
               onClick={onShow}
               disabled={busy}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] px-2 lg:h-8 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+              className="inline-flex h-11 items-center gap-1.5 rounded-[8px] px-2 lg:h-8 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {t.show}

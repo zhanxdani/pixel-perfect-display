@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Вариант C — поиск и палитра · прототип админки Tourricon</title>
+    <link rel="stylesheet" href="../shared/base.css" />
+    <style>
+      /* ---------- Variant C: icon rail + command palette; pinned and recent sections ---------- */
+      .rail {
+        position: fixed;
+        z-index: 35;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 72px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 0;
+        background: var(--card);
+        border-right: 1px solid var(--border);
+      }
+      .rail .mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
+      .rail-btn {
+        position: relative;
+        width: 56px;
+        min-height: 52px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted-foreground);
+        font-size: 10px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 1.1;
+      }
+      .rail-btn:hover,
+      .rail-btn[aria-expanded="true"] {
+        background: var(--secondary);
+        color: var(--foreground);
+      }
+      .rail-btn[aria-current="true"] {
+        color: var(--primary);
+      }
+      .rail-btn[aria-current="true"]::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        top: 12px;
+        bottom: 12px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--primary);
+      }
+      .rail-btn .count {
+        position: absolute;
+        top: 0;
+        right: -4px;
+        box-shadow: 0 0 0 2px var(--card);
+      }
+      .flyout {
+        position: fixed;
+        z-index: 34;
+        top: 0;
+        bottom: 0;
+        left: 72px;
+        width: 280px;
+        padding: 16px 10px;
+        background: var(--card);
+        border-right: 1px solid var(--border);
+        box-shadow: var(--shadow-pop);
+      }
+      .flyout h2 {
+        margin: 4px 10px 10px;
+        font-size: 13px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted-foreground);
+      }
+      .flyout a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 42px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-weight: 650;
+        font-size: 14px;
+      }
+      .flyout a:hover,
+      .flyout a[aria-current="page"] {
+        background: var(--secondary);
+      }
+      .flyout .count {
+        margin-left: auto;
+      }
+      .flyout .pin {
+        margin-left: auto;
+        color: var(--muted-foreground);
+      }
+
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 24px;
+        margin-left: 72px;
+        background: color-mix(in oklch, var(--background) 90%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+      .omni {
+        flex: 1;
+        max-width: 640px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted-foreground);
+        font-size: 15px;
+        text-align: left;
+      }
+      .omni kbd {
+        margin-left: auto;
+        font: inherit;
+        font-size: 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 1px 6px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .main {
+        margin-left: 72px;
+        padding: 28px 32px 64px;
+      }
+      .main-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+
+      /* Start screen */
+      .home-grid {
+        display: grid;
+        gap: 20px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (min-width: 1200px) {
+        .home-grid {
+          grid-template-columns: minmax(0, 1fr) 380px;
+          align-items: start;
+        }
+      }
+      .pins {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      }
+      .pin-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        min-height: 108px;
+        transition: border-color 0.15s;
+      }
+      .pin-card:hover {
+        border-color: color-mix(in oklch, var(--primary) 40%, var(--border));
+      }
+      .pin-card .top-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pin-card b {
+        font-size: 15px;
+      }
+      .pin-card small {
+        color: var(--muted-foreground);
+        font-size: 12px;
+        margin-top: auto;
+      }
+      .waits a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 6px 16px;
+      }
+      .waits a + a {
+        border-top: 1px solid var(--border);
+      }
+      .waits a:hover {
+        background: var(--secondary);
+      }
+      .waits .count {
+        min-width: 28px;
+        height: 24px;
+        font-size: 13px;
+      }
+      .recent {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* Palette */
+      .pal-wrap {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding-top: 12vh;
+      }
+      .pal {
+        position: relative;
+        width: min(640px, calc(100% - 32px));
+        max-height: 70vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pal-in {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .pal-in input {
+        flex: 1;
+        height: 56px;
+        border: 0;
+        background: transparent;
+        font-size: 17px;
+        outline: none;
+      }
+      .pal-list {
+        overflow: auto;
+        padding: 6px;
+      }
+      .pal-list h3 {
+        margin: 10px 10px 4px;
+        font-size: 12px;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted-foreground);
+      }
+      .pal-list a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-weight: 600;
+      }
+      .pal-list a[aria-selected="true"],
+      .pal-list a:hover {
+        background: var(--secondary);
+      }
+      .pal-list .where {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--muted-foreground);
+        font-weight: 600;
+      }
+      .pal-foot {
+        display: flex;
+        gap: 14px;
+        padding: 8px 16px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+
+      .mhome {
+        display: none;
+      }
+      @media (max-width: 1023px) {
+        .mhome {
+          display: grid;
+          place-items: center;
+          flex: none;
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          background: var(--primary);
+          color: var(--primary-foreground);
+          font-weight: 800;
+        }
+        .rail,
+        .flyout-host {
+          display: none;
+        }
+        .top {
+          margin-left: 0;
+          height: 60px;
+          padding: 0 8px 0 12px;
+        }
+        .top .wide {
+          display: none;
+        }
+        .omni {
+          height: 44px;
+          font-size: 15px;
+        }
+        .omni kbd {
+          display: none;
+        }
+        .main {
+          margin-left: 0;
+          padding: 16px 16px 48px;
+        }
+        .pal-wrap {
+          padding-top: 0;
+        }
+        .pal {
+          width: 100%;
+          height: 100dvh;
+          max-height: none;
+          border-radius: 0;
+          border: 0;
+        }
+        .pal-foot {
+          display: none;
+        }
+        .crumbs {
+          display: none;
+        }
+        .page-head h1 {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="rail" id="rail" aria-label="Группы разделов"></nav>
+    <div class="flyout-host" id="flyout-host"></div>
+    <header class="top">
+      <a class="mhome" href="#/admin" aria-label="Главная админки">T</a>
+      <button class="omni" id="omni" type="button"></button>
+      <span class="spacer wide"></span>
+      <a class="btn btn-ghost compact wide" href="#" data-toast="Откроется сайт">На сайт</a>
+      <button class="btn btn-ghost btn-icon" aria-label="Уведомления" id="bell"></button>
+    </header>
+    <main class="main"><div class="main-inner" id="content"></div></main>
+
+    <script src="../shared/icons.js"></script>
+    <script src="../shared/data.js"></script>
+    <script src="../shared/proto.js"></script>
+    <script>
+      const {
+        icon,
+        esc,
+        groups,
+        countOf,
+        groupCount,
+        findItem,
+        href,
+        header,
+        todayItems,
+        state,
+        A,
+      } = P;
+      document.getElementById("omni").innerHTML =
+        `${icon("search")}<span>Найти раздел, тур или человека</span><kbd>Ctrl K</kbd>`;
+      document.getElementById("bell").innerHTML = icon("bell");
+
+      const DEFAULT_PINS =
+        state.role === "admin"
+          ? [
+              "/admin/moderation",
+              "/admin/users",
+              "/admin/bookings",
+              "/admin/health",
+              "/admin/xp",
+              "/admin/shop",
+            ]
+          : ["/admin/moderation", "/admin/reviews", "/admin/contests", "/admin/users"];
+      const pins =
+        JSON.parse(localStorage.getItem(`c-pins-${state.role}`) || "null") || DEFAULT_PINS;
+      const recent = JSON.parse(localStorage.getItem(`c-recent-${state.role}`) || "[]");
+      const all = () => groups().flatMap((g) => g.items.map((i) => ({ ...i, group: g })));
+      const byTo = (to) => all().find((i) => i.to === to);
+
+      function rail(path) {
+        const cur = findItem(path);
+        return `<a class="mark" href="${href("/admin")}" aria-label="Главная админки">T</a>
+          ${groups()
+            .map((g) => {
+              const n = g.id === "today" ? P.totalCount() : groupCount(g);
+              const label = {
+                today: "Сегодня",
+                moderation: "Модера&shy;ция",
+                catalog: "Туры",
+                demand: "Заявки",
+                people: "Люди",
+                shop: "Магазин",
+                content: "Контент",
+                system: "Система",
+              }[g.id];
+              return `<button class="rail-btn" type="button" data-group="${g.id}" aria-expanded="false" ${cur?.group === g || (g.id === "today" && path === "/admin") ? 'aria-current="true"' : ""}>${icon(g.icon, "lg")}<span>${label}</span>${n && g.id !== "today" ? `<span class="count">${n}</span>` : ""}</button>`;
+            })
+            .join("")}`;
+      }
+
+      function flyout(id) {
+        const host = document.getElementById("flyout-host");
+        const g = groups().find((x) => x.id === id);
+        document
+          .querySelectorAll(".rail-btn")
+          .forEach((b) => b.setAttribute("aria-expanded", String(b.dataset.group === id)));
+        if (!g || g.id === "today") {
+          host.innerHTML = "";
+          if (g) P.go("/admin");
+          return;
+        }
+        host.innerHTML = `<div class="flyout overlay"><h2>${esc(g.title)}</h2>${g.items
+          .map(
+            (i) =>
+              `<a href="${href(i.to)}" ${P.route() === i.to ? 'aria-current="page"' : ""}>${icon(i.icon, "sm")}${esc(i.title)}${countOf(i.count) ? `<span class="count">${countOf(i.count)}</span>` : pins.includes(i.to) ? `<span class="pin">${icon("pin", "sm")}</span>` : ""}</a>`,
+          )
+          .join("")}</div>`;
+      }
+
+      function home() {
+        const items = todayItems();
+        const rec = recent.map(byTo).filter(Boolean).slice(0, 6);
+        return `
+          ${header({ title: state.role === "admin" ? "Админка" : "Модерация", lead: "Воскресенье, 6 декабря. Ищите раздел, тур или человека в строке сверху — или нажмите Ctrl K." })}
+          <div class="home-grid">
+            <section>
+              <h2 class="section-title" style="margin-top:0">Закреплённые</h2>
+              <div class="pins">${pins
+                .map(byTo)
+                .filter(Boolean)
+                .map(
+                  (i) =>
+                    `<a class="card pin-card" href="${href(i.to)}"><span class="top-line"><span class="row-ico">${icon(i.icon)}</span>${countOf(i.count) ? `<span class="count" style="margin-left:auto">${countOf(i.count)}</span>` : ""}</span><b>${esc(i.title)}</b><small>${esc(i.group.title)}</small></a>`,
+                )
+                .join("")}
+                <button class="card pin-card" type="button" data-toast="Закрепить: звёздочка у раздела в палитре и в меню" style="border-style:dashed;align-items:center;justify-content:center;color:var(--muted-foreground)">${icon("plus")}Закрепить раздел</button>
+              </div>
+              <h2 class="section-title">Недавние</h2>
+              <div class="recent">${(rec.length
+                ? rec
+                : [
+                    byTo("/admin/xp/ledger"),
+                    byTo("/admin/featured"),
+                    byTo("/admin/references"),
+                  ].filter(Boolean)
+              )
+                .map(
+                  (i) =>
+                    `<a class="chip" href="${href(i.to)}">${icon(i.icon, "sm")}${esc(i.title)}</a>`,
+                )
+                .join("")}</div>
+            </section>
+            <section>
+              <h2 class="section-title" style="margin-top:0">Ждут решения</h2>
+              ${items.length ? `<div class="card waits">${items.map((t) => `<a href="${href(t.to)}"><span class="count ${t.tone === "destructive" ? "red" : t.tone === "muted" ? "quiet" : ""}">${countOf(t.count)}</span><span style="flex:1">${esc(t.title)}</span>${icon("chevron-right", "sm muted")}</a>`).join("")}</div>` : `<div class="card empty">${icon("circle-check")}<b>Очереди пусты</b></div>`}
+            </section>
+          </div>`;
+      }
+
+      /* The palette: sections by title and synonyms, actions, and «search in…». */
+      const SYN = {
+        "/admin/moderation": "модерация проверка публикация",
+        "/admin/users": "люди аккаунт блокировка модератор",
+        "/admin/bookings": "заявки бронь туристы",
+        "/admin/health": "ошибки очередь письма cron воркер",
+        "/admin/log": "журнал аудит история",
+        "/admin/references": "категории регионы локации координаты",
+        "/admin/featured": "топ выбор золото популярные",
+        "/admin/chat": "чаты жалобы фильтр слова",
+        "/admin/xp": "лиги опыт батл",
+        "/admin/shop": "снаряжение магазин продавцы товары",
+        "/admin#switches": "флаги выключатели функции выкатка",
+      };
+      function palette(q = "") {
+        const wrap = document.createElement("div");
+        wrap.className = "pal-wrap overlay";
+        wrap.innerHTML = `<div class="sheet-scrim" data-x></div><div class="card pal" role="dialog" aria-label="Поиск по админке">
+          <div class="pal-in">${icon("search")}<input id="pal-q" placeholder="Раздел, тур, человек или действие" value="${esc(q)}" autocomplete="off"><button class="btn btn-ghost btn-icon" data-x aria-label="Закрыть">${icon("x")}</button></div>
+          <div class="pal-list" id="pal-list"></div>
+          <div class="pal-foot"><span>↑↓ выбрать</span><span>Enter открыть</span><span>Esc закрыть</span></div></div>`;
+        document.body.append(wrap);
+        const list = wrap.querySelector("#pal-list");
+        const input = wrap.querySelector("#pal-q");
+        const draw = () => {
+          const s = input.value.trim().toLowerCase();
+          const sections = all().filter(
+            (i) =>
+              !s ||
+              (i.title + " " + i.group.title + " " + (SYN[i.to] || "")).toLowerCase().includes(s),
+          );
+          const actions = [
+            {
+              t: "Взять следующий тур на проверку",
+              to: "/admin/moderation",
+              ic: "clipboard-check",
+              l: "moderator",
+            },
+            { t: "Новый конкурс", to: "/admin/contests", ic: "plus", l: "admin" },
+            {
+              t: "Выключить раздел «Снаряжение»",
+              to: "/admin#switches",
+              ic: "toggle-right",
+              l: "admin",
+            },
+          ].filter(
+            (a) =>
+              (state.role === "admin" || a.l === "moderator") &&
+              (!s || a.t.toLowerCase().includes(s)),
+          );
+          const finds = s
+            ? [
+                ["Туры", "/admin/tours", "map"],
+                ["Пользователи", "/admin/users", "users"],
+                ...(state.role === "admin" ? [["Заявки на туры", "/admin/bookings", "inbox"]] : []),
+              ]
+            : [];
+          list.innerHTML = `
+            ${finds.length ? `<h3>Искать «${esc(input.value.trim())}»</h3>${finds.map(([t, to, ic]) => `<a href="${href(to + "?q=" + encodeURIComponent(input.value.trim()))}">${icon(ic, "sm")}в разделе «${t}»<span class="where">поиск раздела</span></a>`).join("")}` : ""}
+            ${
+              sections.length
+                ? `<h3>Разделы</h3>${sections
+                    .slice(0, s ? 8 : 40)
+                    .map(
+                      (i) =>
+                        `<a href="${href(i.to)}">${icon(i.icon, "sm")}${esc(i.title)}${countOf(i.count) ? `<span class="count">${countOf(i.count)}</span>` : ""}<span class="where">${esc(i.group.title)}</span></a>`,
+                    )
+                    .join("")}`
+                : ""
+            }
+            ${actions.length ? `<h3>Действия</h3>${actions.map((a) => `<a href="${href(a.to)}">${icon(a.ic, "sm")}${esc(a.t)}</a>`).join("")}` : ""}`;
+          list.querySelector("a")?.setAttribute("aria-selected", "true");
+        };
+        input.addEventListener("input", draw);
+        wrap.addEventListener("click", (e) => {
+          if (e.target.closest("[data-x], a")) wrap.remove();
+        });
+        draw();
+        input.focus();
+      }
+
+      function render(path) {
+        document.getElementById("rail").innerHTML = rail(path);
+        document.getElementById("flyout-host").innerHTML = "";
+        document.getElementById("content").innerHTML =
+          path === "/admin" ? home() : P.contentFor(path);
+        const cur = findItem(path);
+        if (cur && path !== "/admin" && !recent.includes(cur.item.to)) {
+          recent.unshift(cur.item.to);
+          localStorage.setItem(`c-recent-${state.role}`, JSON.stringify(recent.slice(0, 8)));
+        }
+        document.title = `${cur?.item.title || "Админка"} — вариант C`;
+      }
+
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest(".rail-btn");
+        if (b) return flyout(b.getAttribute("aria-expanded") === "true" ? null : b.dataset.group);
+        if (e.target.closest("#omni")) return palette();
+        if (!e.target.closest(".flyout")) document.getElementById("flyout-host").innerHTML = "";
+      });
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          palette();
+        }
+        if (e.key === "Escape")
+          document.querySelectorAll(".pal-wrap, .flyout").forEach((x) => x.remove());
+      });
+      window.PROTO_OPEN_NAV = () => (innerWidth < 1024 ? palette() : flyout("moderation"));
+      P.protoBar();
+      P.start(render);
+    </script>
+  </body>
+</html>

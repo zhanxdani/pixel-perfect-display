@@ -168,7 +168,7 @@ function BookingsPage() {
           <button
             type="button"
             onClick={() => void navigate({ search: {}, replace: true })}
-            className="h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
+            className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
             {ru.admin.table.reset}
           </button>

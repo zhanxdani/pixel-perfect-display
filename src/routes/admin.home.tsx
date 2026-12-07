@@ -157,7 +157,7 @@ function CurrentHero({ media, onEdit }: { media: AdminHeroMedia | null; onEdit: 
           <button
             type="button"
             onClick={onEdit}
-            className={cn(rowButton, "h-10 px-3 text-primary hover:bg-secondary lg:h-10")}
+            className={cn(rowButton, "h-11 px-3 text-primary hover:bg-secondary lg:h-10")}
           >
             <Pencil className="h-3.5 w-3.5" />
             {t.edit}

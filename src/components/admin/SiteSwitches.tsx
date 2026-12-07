@@ -153,7 +153,7 @@ function SwitchRow({
           )
         }
         className={cn(
-          "inline-flex h-10 shrink-0 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-50",
+          "inline-flex h-11 lg:h-10 shrink-0 items-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-50",
           on
             ? "border border-border bg-card text-destructive hover:bg-destructive/5"
             : "bg-primary text-primary-foreground hover:bg-primary/90",
@@ -247,7 +247,7 @@ function RolloutRow({ flag, saved }: { flag: FlagKey; saved: FlagRollout }) {
             value={audience}
             onChange={(e) => setAudience(e.target.value as FlagAudience)}
             aria-label={`${tr.audience}: ${name}`}
-            className="h-10 appearance-none rounded-[10px] border border-border bg-card pl-3 pr-9 text-[14px] text-foreground"
+            className="h-11 lg:h-10 appearance-none rounded-[10px] border border-border bg-card pl-3 pr-9 text-[14px] text-foreground"
           >
             {AUDIENCES.map((a) => (
               <option key={a} value={a}>
@@ -315,7 +315,7 @@ function RolloutRow({ flag, saved }: { flag: FlagKey; saved: FlagRollout }) {
               },
             )
           }
-          className="inline-flex h-10 shrink-0 items-center rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex h-11 lg:h-10 shrink-0 items-center rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-50"
         >
           {tr.save}
         </button>
