@@ -12,7 +12,15 @@ import { untypedSupabase } from "@/lib/tours";
  * src/routes/sitemap*.xml.ts.
  */
 
-export const SITEMAPS = ["pages", "tours", "organizers", "partners", "contests", "shop"] as const;
+export const SITEMAPS = [
+  "pages",
+  "tours",
+  "organizers",
+  "partners",
+  "contests",
+  "shop",
+  "nomad-homes",
+] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 /** Pages without a slug, in every language. */
@@ -96,7 +104,7 @@ const entityPages = (kind: PageKind, facts: PageFacts[]): Page[] =>
     lastmod: f.updatedAt,
   }));
 
-const KINDS: Record<Exclude<SitemapName, "pages" | "shop">, PageKind> = {
+const KINDS: Record<Exclude<SitemapName, "pages" | "shop" | "nomad-homes">, PageKind> = {
   tours: "tour",
   organizers: "organizer",
   partners: "partner",
@@ -132,6 +140,55 @@ async function shopPages(): Promise<Page[]> {
   ];
 }
 
+type HomesAnswer = {
+  open?: boolean;
+  total?: number;
+  items?: { slug: string; is_sample?: boolean }[];
+};
+
+/** One page of get_nomad_homes as a guest, in Russian (the slugs are the same in every language). */
+async function homesPage(offset: number, limit: number): Promise<HomesAnswer> {
+  const { data, error } = await untypedSupabase.rpc("get_nomad_homes", {
+    p_lang: "ru",
+    p_limit: limit,
+    p_offset: offset,
+  });
+  if (error) throw error;
+  return (data ?? {}) as HomesAnswer;
+}
+
+/** Is «Дом кочевника» open to every visitor (flag `nomad_homes`, docs/nomad-homes.md). */
+async function homesOpen(): Promise<boolean> {
+  return (await homesPage(0, 1)).open === true;
+}
+
+/**
+ * «Дом кочевника» (docs/nomad-homes.md, «Гостям»): the section and its published
+ * homes, in every language. Empty while the section is closed to guests; the
+ * demo homes are noindex (homesSeo.ts) and left out like the sample shops.
+ */
+async function homesPages(): Promise<Page[]> {
+  const PAGE = 60;
+  const first = await homesPage(0, PAGE);
+  if (first.open !== true) return [];
+  const items = [...(first.items ?? [])];
+  for (let offset = PAGE; offset < (first.total ?? 0) && offset < MAX_URLS; offset += PAGE) {
+    const next = await homesPage(offset, PAGE);
+    if (!next.items?.length) break;
+    items.push(...next.items);
+  }
+  const shown = INDEX_DEMO_CONTENT ? items : items.filter((h) => !h.is_sample);
+  return [
+    { path: "/nomad-homes", langs: SITE_LANGS, listed: SITE_LANGS, lastmod: null },
+    ...shown.map((h) => ({
+      path: `/nomad-homes/${h.slug}`,
+      langs: SITE_LANGS,
+      listed: SITE_LANGS,
+      lastmod: null,
+    })),
+  ];
+}
+
 /**
  * «Батл областей» (docs/battle.md): listed once the flag battle is open to
  * every visitor (audience «all»), in the languages it is open in.
@@ -159,6 +216,7 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
     ]);
   }
   if (name === "shop") return urlset(await shopPages());
+  if (name === "nomad-homes") return urlset(await homesPages());
   const kind = KINDS[name];
   return urlset(entityPages(kind, await listPageFacts(kind)));
 }
@@ -166,12 +224,16 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
 /** /sitemap.xml: the index of the sitemaps. */
 export async function buildSitemapIndex(): Promise<string> {
   const origin = siteOrigin();
-  const { shopOpen } = await fetchShopSwitches();
+  const [{ shopOpen }, homes] = await Promise.all([
+    fetchShopSwitches(),
+    homesOpen().catch(() => false),
+  ]);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    // The shop's file is in the index while the section is open to visitors.
-    ...SITEMAPS.filter((n) => n !== "shop" || shopOpen).map(
+    // The shop's and the homes' files are in the index while their sections are
+    // open to visitors.
+    ...SITEMAPS.filter((n) => (n !== "shop" || shopOpen) && (n !== "nomad-homes" || homes)).map(
       (n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`,
     ),
     "</sitemapindex>",

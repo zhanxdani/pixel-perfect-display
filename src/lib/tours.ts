@@ -186,8 +186,10 @@ export async function fetchCatalogCategories() {
     .from("categories")
     .select("id, slug, name_ru, name_en, names")
     .eq("is_active", true)
-    // «Снаряжение» is the shop's link, not a filter (src/lib/shopCategory.ts).
+    // «Снаряжение» and «Дом кочевника» are links to their sections, not filters
+    // (src/lib/shopCategory.ts, src/lib/homesCategory.ts).
     .neq("slug", SHOP_CATEGORY_SLUG)
+    .neq("slug", HOMES_CATEGORY_SLUG)
     .order("sort_order")
     .order("name_ru");
   if (error) throw error;

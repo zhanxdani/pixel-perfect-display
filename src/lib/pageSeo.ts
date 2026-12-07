@@ -85,6 +85,7 @@ export type StaticPage =
   | "shopNoRent"
   | "shopSell"
   | "shopSellNoRent"
+  | "nomadHomes"
   | "deleteAccount";
 
 /**

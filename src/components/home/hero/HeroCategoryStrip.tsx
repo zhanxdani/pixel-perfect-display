@@ -7,6 +7,8 @@ import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
 import { useFeatured } from "@/lib/featured";
+import { useHomesOn } from "@/lib/homes";
+import { isHomesCategory } from "@/lib/homesCategory";
 import { useShopOpen } from "@/lib/shop";
 import { isShopCategory } from "@/lib/shopCategory";
 import { useSiteFlags } from "@/lib/siteFlags";
@@ -47,9 +49,13 @@ export function HeroCategoryStrip({
   /** All visible tours (get_hero_data's tours_total); missing — no number under «Все». */
   toursTotal?: number | undefined;
 }) {
-  // «Снаряжение» is the shop's tile (src/lib/shopCategory.ts): gone while the shop is closed.
+  // «Снаряжение» is the shop's tile (src/lib/shopCategory.ts): gone while the shop is closed;
+  // «Дом кочевника» is the homes' one (docs/nomad-homes.md): gone while that section is.
   const shopOpen = useShopOpen();
-  const categories = shopOpen ? all : all.filter((c) => !isShopCategory(c));
+  const homesOn = useHomesOn();
+  const categories = all.filter(
+    (c) => (shopOpen || !isShopCategory(c)) && (homesOn || !isHomesCategory(c)),
+  );
   const lang = useLang();
   const t = useT().home;
   // What the visitor opened, read after hydration: the server and the first
@@ -293,21 +299,31 @@ function StoryItem({
     if (el?.complete && el.naturalWidth === 0) setFailed(true);
   }, []);
   const photo = c.photo_url && !failed ? c.photo_url : null;
-  // «Снаряжение» leads to the shop, not to the catalog (docs/shop.md).
+  // «Снаряжение» leads to the shop, «Дом кочевника» to the homes, not to the catalog
+  // (docs/shop.md, docs/nomad-homes.md).
   const shop = isShopCategory(c);
+  const homes = isHomesCategory(c);
   const tours = shop
     ? rentOn
       ? t.storyShop
       : t.storyShopNoRent
-    : c.tours_count > 0
-      ? count(lang, c.tours_count, UNITS.tour)
-      : t.storySoon;
+    : homes
+      ? t.storyHomes
+      : c.tours_count > 0
+        ? count(lang, c.tours_count, UNITS.tour)
+        : t.storySoon;
+  const href = shop
+    ? localePath(lang, "/shop")
+    : homes
+      ? localePath(lang, "/nomad-homes")
+      : categoryCatalogHref(lang, c);
 
   return (
     <li className={cn("shrink-0 snap-start", entering && "story-enter")}>
       <Link
-        to={(shop ? localePath(lang, "/shop") : categoryCatalogHref(lang, c)) as "/tours"}
+        to={href as "/tours"}
         data-shop={shop ? "" : undefined}
+        data-homes={homes ? "" : undefined}
         onClick={() => {
           onOpen();
           trackHeroCategoryClick(c.slug);

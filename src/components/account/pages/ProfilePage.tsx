@@ -533,7 +533,12 @@ function DangerSection() {
         dbErrorMessage(
           rpcError,
           lang,
-          { organizer_open_bookings: t.danger.openBookings, admin: t.danger.adminBlocked },
+          {
+            organizer_open_bookings: t.danger.openBookings,
+            admin: t.danger.adminBlocked,
+            host_open_home_requests: t.danger.homeHostRequests,
+            home_open_requests: t.danger.homeGuestRequests,
+          },
           dict.auth.errors.generic,
         ),
       );
