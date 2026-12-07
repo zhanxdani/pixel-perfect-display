@@ -3151,6 +3151,486 @@ export type Database = {
           },
         ]
       }
+      nomad_home_applications: {
+        Row: {
+          about: string
+          created_at: string
+          id: string
+          lang: string
+          organizer_id: string | null
+          photos: string[]
+          place: string
+          region_id: string | null
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          about: string
+          created_at?: string
+          id?: string
+          lang?: string
+          organizer_id?: string | null
+          photos: string[]
+          place: string
+          region_id?: string | null
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          about?: string
+          created_at?: string
+          id?: string
+          lang?: string
+          organizer_id?: string | null
+          photos?: string[]
+          place?: string
+          region_id?: string | null
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_home_applications_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_applications_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_applications_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_home_busy: {
+        Row: {
+          day: string
+          home_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          home_id: string
+        }
+        Update: {
+          day?: string
+          home_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_home_busy_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "nomad_homes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_home_requests: {
+        Row: {
+          cancelled_by: string | null
+          check_in: string
+          check_out: string
+          comment: string | null
+          created_at: string
+          guests: number
+          home_id: string
+          home_title: string
+          host_message: string | null
+          id: string
+          lang: string
+          name: string
+          nights: number
+          phone: string
+          price_night: number
+          status: string
+          status_at: string | null
+          total: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_by?: string | null
+          check_in: string
+          check_out: string
+          comment?: string | null
+          created_at?: string
+          guests: number
+          home_id: string
+          home_title: string
+          host_message?: string | null
+          id?: string
+          lang?: string
+          name: string
+          nights: number
+          phone: string
+          price_night: number
+          status?: string
+          status_at?: string | null
+          total: number
+          user_id?: string | null
+        }
+        Update: {
+          cancelled_by?: string | null
+          check_in?: string
+          check_out?: string
+          comment?: string | null
+          created_at?: string
+          guests?: number
+          home_id?: string
+          home_title?: string
+          host_message?: string | null
+          id?: string
+          lang?: string
+          name?: string
+          nights?: number
+          phone?: string
+          price_night?: number
+          status?: string
+          status_at?: string | null
+          total?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_home_requests_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "nomad_homes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_home_review_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          review_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id: string
+          status?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_home_review_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_review_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_review_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "nomad_home_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_home_reviews: {
+        Row: {
+          created_at: string
+          home_id: string
+          id: string
+          lang: string
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          request_id: string
+          status: string
+          text: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          home_id: string
+          id?: string
+          lang?: string
+          rating: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          home_id?: string
+          id?: string
+          lang?: string
+          rating?: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id?: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_home_reviews_home_id_fkey"
+            columns: ["home_id"]
+            isOneToOne: false
+            referencedRelation: "nomad_homes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "nomad_home_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_home_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nomad_homes: {
+        Row: {
+          address: string | null
+          amenities: string[]
+          check_in_time: string
+          check_out_time: string
+          created_at: string
+          description: string
+          description_en: string | null
+          description_ky: string | null
+          edited_after_review: boolean
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kids_ok: boolean
+          kind: string
+          location_id: string | null
+          max_guests: number
+          min_nights: number
+          organizer_id: string
+          pets_ok: boolean
+          photos: string[]
+          place: string | null
+          price_night: number
+          published_at: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          rooms: number
+          rules: string | null
+          season_months: number[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+          whatsapp: string | null
+          _home_visible: boolean | null
+        }
+        ComputedFields: "_home_visible"
+        Insert: {
+          address?: string | null
+          amenities?: string[]
+          check_in_time?: string
+          check_out_time?: string
+          created_at?: string
+          description?: string
+          description_en?: string | null
+          description_ky?: string | null
+          edited_after_review?: boolean
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kids_ok?: boolean
+          kind: string
+          location_id?: string | null
+          max_guests?: number
+          min_nights?: number
+          organizer_id: string
+          pets_ok?: boolean
+          photos?: string[]
+          place?: string | null
+          price_night: number
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rooms?: number
+          rules?: string | null
+          season_months?: number[]
+          slug: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[]
+          check_in_time?: string
+          check_out_time?: string
+          created_at?: string
+          description?: string
+          description_en?: string | null
+          description_ky?: string | null
+          edited_after_review?: boolean
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kids_ok?: boolean
+          kind?: string
+          location_id?: string | null
+          max_guests?: number
+          min_nights?: number
+          organizer_id?: string
+          pets_ok?: boolean
+          photos?: string[]
+          place?: string | null
+          price_night?: number
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rooms?: number
+          rules?: string | null
+          season_months?: number[]
+          slug?: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title?: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomad_homes_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_homes_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "organizer_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_homes_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nomad_homes_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ops_alert_state: {
         Row: {
           active: boolean
@@ -7951,6 +8431,116 @@ export type Database = {
         Args: { _acceptor: string; _requester: string }
         Returns: undefined
       }
+      _home_busy_days: { Args: { _home: string }; Returns: Json }
+      _home_card: {
+        Args: {
+          _lang: string
+          h: Omit<
+            Database["public"]["Tables"]["nomad_homes"]["Row"],
+            Database["public"]["Tables"]["nomad_homes"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _home_dates_free: {
+        Args: { _except?: string; _home: string; _in: string; _out: string }
+        Returns: boolean
+      }
+      _home_host_org: { Args: Record<PropertyKey, never>; Returns: string }
+      _home_media_check: {
+        Args: { _owners: string[]; _url: string }
+        Returns: undefined
+      }
+      _home_parse: {
+        Args: {
+          _old: Omit<
+            Database["public"]["Tables"]["nomad_homes"]["Row"],
+            Database["public"]["Tables"]["nomad_homes"]["ComputedFields"]
+          >
+          _owner: string
+          p: Json
+        }
+        Returns: {
+          address: string | null
+          amenities: string[]
+          check_in_time: string
+          check_out_time: string
+          created_at: string
+          description: string
+          description_en: string | null
+          description_ky: string | null
+          edited_after_review: boolean
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kids_ok: boolean
+          kind: string
+          location_id: string | null
+          max_guests: number
+          min_nights: number
+          organizer_id: string
+          pets_ok: boolean
+          photos: string[]
+          place: string | null
+          price_night: number
+          published_at: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          rooms: number
+          rules: string | null
+          season_months: number[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nomad_homes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _home_recalc: { Args: { _home: string }; Returns: undefined }
+      _home_region_name: {
+        Args: { _lang: string; _region: string }
+        Returns: string
+      }
+      _home_request_json: {
+        Args: {
+          _for: string
+          _lang: string
+          r: Omit<
+            Database["public"]["Tables"]["nomad_home_requests"]["Row"],
+            Database["public"]["Tables"]["nomad_home_requests"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _home_review_text: {
+        Args: { p_rating: number; p_text: string }
+        Returns: string
+      }
+      _home_visible: {
+        Args: {
+          h: Omit<
+            Database["public"]["Tables"]["nomad_homes"]["Row"],
+            Database["public"]["Tables"]["nomad_homes"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _homes_assert_on: { Args: Record<PropertyKey, never>; Returns: undefined }
+      _homes_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _item_visibility: {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
@@ -9352,6 +9942,7 @@ export type Database = {
         Args: { p_reason?: string; p_trip_id: string }
         Returns: undefined
       }
+      cancel_home_request: { Args: { p_id: string }; Returns: undefined }
       cancel_shop_request: { Args: { p_id: string }; Returns: undefined }
       category_photo: {
         Args: {
@@ -9809,6 +10400,22 @@ export type Database = {
         }
       }
       get_my_xp: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_nomad_home: {
+        Args: { p_lang?: string; p_slug: string }
+        Returns: Json
+      }
+      get_nomad_homes: {
+        Args: {
+          p_guests?: number
+          p_kind?: string
+          p_lang?: string
+          p_limit?: number
+          p_max_price?: number
+          p_offset?: number
+          p_region?: string
+        }
+        Returns: Json
+      }
       get_organizer_page: {
         Args: { p_lang?: string; p_reviews_limit?: number; p_slug: string }
         Returns: Json
@@ -9868,7 +10475,36 @@ export type Database = {
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       get_xp_leagues: { Args: { p_users: string[] }; Returns: Json }
+      home_media_path: { Args: { _url: string }; Returns: string }
+      home_media_upload_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      home_media_used: { Args: { _path: string }; Returns: boolean }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
+      host_answer_home_request: {
+        Args: { p_id: string; p_message?: string; p_status: string }
+        Returns: undefined
+      }
+      host_delete_home: { Args: { p_id: string }; Returns: undefined }
+      host_home: { Args: { p_id: string }; Returns: Json }
+      host_home_requests: { Args: { p_status?: string }; Returns: Json }
+      host_home_reviews: { Args: Record<PropertyKey, never>; Returns: Json }
+      host_homes: { Args: Record<PropertyKey, never>; Returns: Json }
+      host_reply_home_review: {
+        Args: { p_id: string; p_reply: string }
+        Returns: undefined
+      }
+      host_save_home: { Args: { p: Json; p_id: string }; Returns: Json }
+      host_set_home_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      host_set_home_busy: {
+        Args: { p_busy: boolean; p_days: string[]; p_id: string }
+        Returns: undefined
+      }
+      host_submit_home: { Args: { p_id: string }; Returns: undefined }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -9993,6 +10629,11 @@ export type Database = {
       my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
+      my_home_host_application: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      my_home_requests: { Args: { p_lang?: string }; Returns: Json }
       my_league_rewards: { Args: Record<PropertyKey, never>; Returns: Json }
       my_notifications: {
         Args: { p_before?: string; p_lang?: string }
@@ -10234,6 +10875,10 @@ export type Database = {
           p_target_type: string
         }
         Returns: string
+      }
+      report_home_review: {
+        Args: { p_comment?: string; p_id: string; p_reason: string }
+        Returns: undefined
       }
       report_profile: {
         Args: { p_comment?: string; p_reason: string; p_username: string }
@@ -10716,11 +11361,23 @@ export type Database = {
         Args: { p_id: string; p_reason: string }
         Returns: number
       }
+      staff_dismiss_home_review_report: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       staff_dismiss_shop_review_report: {
         Args: { p_id: string }
         Returns: undefined
       }
       staff_featured: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_home_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_home_host_applications: {
+        Args: { p_status?: string }
+        Returns: Json
+      }
+      staff_home_requests: { Args: { p_status?: string }; Returns: Json }
+      staff_home_review_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_homes: { Args: { p_status?: string }; Returns: Json }
       staff_merge_custom_activity: {
         Args: { p_activity_id: string; p_name: string }
         Returns: number
@@ -10752,6 +11409,19 @@ export type Database = {
       }
       staff_resolve_profile_report: {
         Args: { p_id: string }
+        Returns: undefined
+      }
+      staff_review_home: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_reason?: string
+          p_updated_at?: string
+        }
+        Returns: undefined
+      }
+      staff_review_home_host_application: {
+        Args: { p_approve: boolean; p_id: string; p_reason?: string }
         Returns: undefined
       }
       staff_review_shop_application: {
@@ -10787,6 +11457,10 @@ export type Database = {
       }
       staff_set_category_gold: {
         Args: { p_category_id: string; p_gold: boolean; p_until?: string }
+        Returns: undefined
+      }
+      staff_set_home_review_hidden: {
+        Args: { p_comment?: string; p_hidden: boolean; p_id: string }
         Returns: undefined
       }
       staff_set_partner_request: {
@@ -10932,6 +11606,29 @@ export type Database = {
           p_story?: string
           p_title?: string
           p_width: number
+        }
+        Returns: string
+      }
+      submit_home_host_application: { Args: { p: Json }; Returns: string }
+      submit_home_request: {
+        Args: {
+          p_check_in: string
+          p_check_out: string
+          p_comment?: string
+          p_guests: number
+          p_home: string
+          p_lang?: string
+          p_name: string
+          p_phone: string
+        }
+        Returns: string
+      }
+      submit_home_review: {
+        Args: {
+          p_lang?: string
+          p_rating: number
+          p_request: string
+          p_text?: string
         }
         Returns: string
       }
@@ -11217,6 +11914,10 @@ export type Database = {
           p_seats?: number
           p_trip_id: string
         }
+        Returns: undefined
+      }
+      update_home_review: {
+        Args: { p_id: string; p_rating: number; p_text?: string }
         Returns: undefined
       }
       update_review: {

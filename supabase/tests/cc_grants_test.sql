@@ -426,7 +426,9 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('organizer_league_discounts'), ('xp_booking_completions'), ('xp_auto_achievements'),
   ('battle_participants'), ('battle_seasons'), ('battle_season_points'), ('battle_point_rows'),
   ('battle_season_results'), ('battle_season_members'), ('battle_season_awards'),
-  ('battle_region_places'), ('battle_overtakes');
+  ('battle_region_places'), ('battle_overtakes'),
+  ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
+  ('nomad_home_reviews'), ('nomad_home_review_reports');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

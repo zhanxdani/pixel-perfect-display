@@ -15,6 +15,7 @@ import {
   type InlineKeyboard,
 } from "../_shared/telegram-api.ts";
 import { formatDate } from "./templates.ts";
+import { HOME_KINDS, isHomeKind, renderHomeMessage, type HomeJob } from "./homes.ts";
 
 type Lang = "ru" | "en" | "ky";
 
@@ -29,6 +30,8 @@ export const SHOP_KINDS = [
   "shop_item_purge_soon",
   "shop_deleted",
   "shop_purge_soon",
+  // «Дом кочевника» (docs/nomad-homes.md): the same queue, templates in homes.ts.
+  ...HOME_KINDS,
 ] as const;
 type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -289,6 +292,9 @@ export const isShopJob = (job: object): job is ShopJob =>
   "shop" in job && (job as { shop?: unknown }).shop === true;
 
 export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: InlineKeyboard } {
+  if (isHomeKind(job.kind)) {
+    return renderHomeMessage({ ...job, kind: job.kind, data: job.data as HomeJob["data"] });
+  }
   const lang: Lang = S[job.lang] ? job.lang : "ru";
   const t = S[lang];
   const d = job.data ?? {};
