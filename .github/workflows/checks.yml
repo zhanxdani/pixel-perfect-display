@@ -54,7 +54,7 @@ jobs:
             LABELS="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq 'map(.name) | join(",")' || echo "$LABELS")"
           fi
           node support/plan.mjs --event "$EVENT" --draft "${DRAFT:-false}" \
-            --head-ref "$HEAD_REF" --labels "$LABELS" --base HEAD^1 --budget 540 --max 6 \
+            --head-ref "$HEAD_REF" --labels "$LABELS" --base HEAD^1 --budget 600 --max 4 \
             --action "$ACTION" --before "$BEFORE" --head-sha "$HEAD_SHA" \
             --repo "$GITHUB_REPOSITORY" --after-update "$AFTER_UPDATE"
         working-directory: e2e

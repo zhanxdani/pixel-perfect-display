@@ -6,7 +6,7 @@
 // seconds) and the heaviest go first to the lightest part. A file that is not
 // in shard-times.json yet weighs the median.
 //
-//   node support/shards.mjs --matrix [--budget 540] [--max 6] < spec names
+//   node support/shards.mjs --matrix [--budget 600] [--max 4] < spec names
 //                                        the parts of these specs (none given:
 //                                        of the whole suite) as the matrix of a
 //                                        workflow: as many parts as keep each
@@ -143,7 +143,7 @@ function main(args) {
       process.exit(2);
     }
     const files = asked.length ? [...new Set(asked)].sort() : all;
-    console.log(JSON.stringify(matrix(files, times, opt("--budget", 540), opt("--max", 6))));
+    console.log(JSON.stringify(matrix(files, times, opt("--budget", 600), opt("--max", 4))));
     return;
   }
   const m = /^(\d+)\/(\d+)$/.exec(args[0] ?? "");

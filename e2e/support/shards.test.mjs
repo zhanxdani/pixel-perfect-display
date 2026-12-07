@@ -55,9 +55,9 @@ test("the matrix of a workflow names the files of each part", () => {
   assert.deepEqual(matrix([], t, 120, 6), []);
 });
 
-test("the whole suite fits the parts «Full run» may take", () => {
-  const m = matrix(specFiles(), times, 540, 6);
-  assert.ok(m.length >= 1 && m.length <= 6);
+test("the whole suite fits the parts «Checks» may take", () => {
+  const m = matrix(specFiles(), times, 600, 4);
+  assert.ok(m.length >= 1 && m.length <= 4);
   assert.equal(m.flatMap((p) => p.files.split(" ")).length, specFiles().length);
 });
 

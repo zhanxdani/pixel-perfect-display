@@ -17,7 +17,7 @@
 // what that job reads (impact.json, «database») or a path nothing places.
 //
 //   node support/plan.mjs --event pull_request --draft false --head-ref <branch>
-//                         --labels a,b --base HEAD^1 [--budget 540] [--max 6]
+//                         --labels a,b --base HEAD^1 [--budget 600] [--max 4]
 //                         [--action synchronize --before <sha> --head-sha <sha>
 //                          --repo <owner/name> --after-update carry|run]
 //
@@ -229,7 +229,7 @@ function main(args) {
   const all = specFiles();
   const times = JSON.parse(readFileSync(join(E2E, "shard-times.json"), "utf8"));
   const parts = p.run
-    ? matrix(p.specs ?? all, times, Number(opt("--budget", 540)), Number(opt("--max", 6)))
+    ? matrix(p.specs ?? all, times, Number(opt("--budget", 600)), Number(opt("--max", 4)))
     : [];
   const text = summary(p, all.length, parts.length);
   console.log(text);
