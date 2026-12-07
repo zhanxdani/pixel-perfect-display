@@ -106,10 +106,12 @@
 - [ ] After the merge: GitHub → Actions → Deploy, the run of the merge commit — the «Smoke test» step is green and its Summary lists the checks, `/api/health` with the commit's release; `curl -s https://tourricon.com/api/health` → `{"release":"<7 characters of the commit>",…,"db":"ok"}`.
 - [ ] Optional, once: check the rollback on purpose — not on the live site; locally, `node scripts/smoke.mjs` against a build with a broken page fails (docs/deploy.md). The «Roll back» step uses the same `CLOUDFLARE_API_TOKEN` as the deploy (Workers Scripts: Edit is enough); if the first real rollback fails for lack of rights, roll back by hand (docs/deploy.md) and widen the token.
 
-# Nightly WebKit (docs/deploy.md, «WebKit по ночам»)
+# Checks by cost and the full run (docs/testing.md)
 
-- [ ] After the merge: GitHub → Actions → «Nightly WebKit» → Run workflow on `main` once; both parts «WebKit (1/2)» and «WebKit (2/2)» should be green. The schedule (03:17 Bishkek) runs only from the default branch, so the first nightly run comes after the merge.
-- [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red nightly run reaches the owner.
+- [ ] After the merge: GitHub → Actions → «Full run: due?» starts «Full run» on `main` by itself (there has been none yet). It should be green: «Chromium (1/3 … 3/3)», «WebKit», «Report». A red one opens the issue «Контрольный прогон: красный» (docs/testing.md, «Красный контрольный прогон»).
+- [ ] GitHub → Settings → Notifications → Actions: keep email for failed workflows on, so a red full run reaches the owner; watching the repository's issues does the same for the issue it opens.
+- [ ] Optional: the repository variables `FULL_RUN_EVERY` (5) and `FULL_RUN_MAX_DAYS` (3) — how many merged pull requests and how many days a full run waits for (Settings → Secrets and variables → Actions → Variables).
+- [ ] Optional: a spending limit for Actions (Settings → Billing and licensing → Budgets and alerts), so that minutes over the plan stop the runs instead of being charged.
 
 # Alerts to the administrators in Telegram (docs/errors.md, «Оповещения админам»)
 
@@ -198,7 +200,7 @@
 # Browser notifications, part 2: service worker and interface (docs/push.md, «Интерфейс», «Включение»)
 
 - [ ] Part 1 is merged and its migration applied; `VITE_VAPID_PUBLIC_KEY` is in `.env` (the same public key as the function secret `VAPID_PUBLIC_KEY`). Without it the site says «Этот браузер не умеет показывать уведомления сайтов».
-- [ ] Before merging: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow): `push-subscribe.spec.ts` is in `e2e/webkit-specs.txt`.
+- [ ] Before merging: run «Full run» on the branch with `only: webkit` (GitHub → Actions → Full run → Run workflow): `push-subscribe.spec.ts` is in `e2e/webkit-specs.txt`.
 - [ ] After the deploy, switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Push-уведомления» → «Сотрудникам» and check on your own devices: Android Chrome, a computer, an iPhone with the site added to the home screen («Профиль» → «Настройки» → «Уведомления на этом устройстве» → on → «Проверить»; then a test booking and its acceptance). Then «Части посетителей» 10 % → «Всем».
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
