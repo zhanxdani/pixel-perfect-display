@@ -1,11 +1,12 @@
 # The checks of AGENTS.md («Check before merging») on every pull request, so
 # that they do not depend on who wrote it (docs/testing.md; health audit
 # HA-0003). What a push costs is in proportion to what it can break:
-#   - lint, the formatting, types, the build and the SQL tests — on every push,
-#     of a draft too;
-#   - the e2e specs — only when the pull request is ready for review, and only
-#     the ones its change calls for (e2e/support/impact.mjs). Every spec runs
-#     on main, for several merged pull requests at once: full-run.yml.
+#   - lint, the formatting, types and the build — on every push, of a draft
+#     too; the SQL tests — when the change touches what they read;
+#   - the e2e specs — only when the pull request is ready for review, only the
+#     ones its change calls for (e2e/support/impact.mjs), and not again after a
+#     push that only brought main into the branch. Every spec runs on main, for
+#     several merged pull requests at once: full-run.yml.
 name: Checks
 
 on:
@@ -24,6 +25,8 @@ permissions:
   contents: read
   # The labels of the pull request (full-e2e), as they are when the run starts.
   pull-requests: read
+  # The «E2E» check of the head before an update of the branch.
+  checks: read
 
 jobs:
   code:
@@ -33,24 +36,27 @@ jobs:
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       run: ${{ steps.plan.outputs.run }}
+      sql: ${{ steps.plan.outputs.sql }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       # The merge commit of the pull request and its parents: the first is the base.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      # First the tools that decide what runs, then their decision: the «e2e»
-      # job below reads it, and the summary of this job says why.
+      # First the tools that decide what runs, then their decision: the «sql»
+      # and «e2e» jobs below read it, and the summary of this job says why.
       - name: The tools of the checks themselves
         run: node --test e2e/support/*.test.mjs
       - id: plan
-        name: Which e2e specs this run needs
+        name: Which checks this run needs
         run: |
           if [ -n "$PR" ]; then
             LABELS="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq 'map(.name) | join(",")' || echo "$LABELS")"
           fi
           node support/plan.mjs --event "$EVENT" --draft "${DRAFT:-false}" \
-            --head-ref "$HEAD_REF" --labels "$LABELS" --base HEAD^1 --budget 540 --max 6
+            --head-ref "$HEAD_REF" --labels "$LABELS" --base HEAD^1 --budget 540 --max 6 \
+            --action "$ACTION" --before "$BEFORE" --head-sha "$HEAD_SHA" \
+            --repo "$GITHUB_REPOSITORY" --after-update "$AFTER_UPDATE"
         working-directory: e2e
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,6 +65,12 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           PR: ${{ github.event.pull_request.number }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          # A push to the pull request: its head before and after.
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # «run»: the specs again after every update of the branch (docs/testing.md).
+          AFTER_UPDATE: ${{ vars.E2E_AFTER_UPDATE }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
@@ -71,33 +83,20 @@ jobs:
             exit 1
           fi
       - run: bun install --frozen-lockfile
-      # The lint with the formatting, and the types, side by side: the runner has
-      # two cores, and the job is billed by the minute. ESLint reads the
-      # formatting of the code only; `format:check` reads every file Prettier
-      # knows: the documents, the workflows, JSON, CSS.
-      - name: Lint, the formatting, the types
-        run: |
-          (bun run lint && bun run format:check) > "$RUNNER_TEMP/lint.log" 2>&1 &
-          lint=$!
-          bunx tsc --noEmit -p tsconfig.json > "$RUNNER_TEMP/types.log" 2>&1 &
-          types=$!
-          red=""
-          wait "$lint" || red="$red the lint or the formatting;"
-          wait "$types" || red="$red the types;"
-          echo "::group::bun run lint && bun run format:check"
-          cat "$RUNNER_TEMP/lint.log"
-          echo "::endgroup::"
-          echo "::group::bunx tsc --noEmit -p tsconfig.json"
-          cat "$RUNNER_TEMP/types.log"
-          echo "::endgroup::"
-          if [ -n "$red" ]; then
-            echo "::error::Red:$red their output is in the groups above."
-            exit 1
-          fi
+      - run: bun run lint
+      # ESLint reads the formatting of the code only; this reads every file
+      # Prettier knows: the documents, the workflows, JSON, CSS.
+      - run: bun run format:check
+      - run: bunx tsc --noEmit -p tsconfig.json
       - run: bun run build
 
+  # Only when the change touches what this job reads — the migrations, the SQL
+  # tests, the generated types, the scripts (e2e/impact.json, «database») — or
+  # when the plan did not get to say. It waits for the plan, so for «code».
   sql:
     name: SQL tests
+    needs: code
+    if: ${{ !cancelled() && needs.code.outputs.sql != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -150,11 +149,15 @@ jobs:
   # same time (e2e/support/shards.mjs): a part is a machine with a database
   # server of its own. They start when the cheap checks above are green — a
   # change that does not pass the lint is not worth a browser — and not at all
-  # for a draft or for a change no spec can see. WebKit runs in full-run.yml.
+  # for a draft, for a change no spec can see, or after a push that only
+  # brought main into the branch. WebKit runs in full-run.yml.
   e2e:
     name: E2E (${{ matrix.part }}/${{ matrix.of }})
     needs: [code, sql]
-    if: needs.code.outputs.run == 'true'
+    # «sql» skipped by the plan is no reason to skip this one.
+    if: >-
+      ${{ !cancelled() && needs.code.result == 'success' && needs.code.outputs.run == 'true'
+      && (needs.sql.result == 'success' || (needs.sql.result == 'skipped' && needs.code.outputs.sql == 'false')) }}
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
     # Chromium only on the Ubuntu versions it knows, and ubuntu-latest moves to
     # a new one on a day of its own.
@@ -200,7 +203,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: |
-          echo "code: $CODE, sql: $SQL, the specs run: $RUN ($MODE), e2e: $E2E"
+          echo "code: $CODE; sql: $SQL (needed: $NEED_SQL); the specs run: $RUN ($MODE); e2e: $E2E"
+          if [ "$SQL" = "skipped" ] && [ "$NEED_SQL" = "false" ]; then SQL=success; fi
           if [ "$CODE" != "success" ] || [ "$SQL" != "success" ]; then
             echo "The cheap checks are red: the specs did not run."
             exit 1
@@ -210,6 +214,7 @@ jobs:
         env:
           CODE: ${{ needs.code.result }}
           SQL: ${{ needs.sql.result }}
+          NEED_SQL: ${{ needs.code.outputs.sql }}
           RUN: ${{ needs.code.outputs.run }}
           MODE: ${{ needs.code.outputs.mode }}
           E2E: ${{ needs.e2e.result }}

@@ -61,7 +61,7 @@ export function globToRegExp(glob) {
     .join("");
   return new RegExp(`^${body}$`);
 }
-const matcher = (globs) => {
+export const matcher = (globs) => {
   const res = (globs ?? []).map(globToRegExp);
   return (path) => res.some((re) => re.test(path));
 };
@@ -270,7 +270,8 @@ export function survey(root = ROOT) {
  * The specs a change runs.
  *   changes: [{ file, removed: [lines], added: [lines], before, after }] — the
  *   two texts only for a helper file of e2e/support
- * → { mode: "none" | "some" | "all", specs: [...], why: [{ file, verdict, notes, specs }] }
+ * → { mode: "none" | "some" | "all", specs: [...], why: [{ file, verdict, notes, specs }] };
+ *   `unknown: true` on a file no rule places
  */
 export function select(changes, world, rules) {
   const isNone = matcher(rules.none);
@@ -313,11 +314,11 @@ export function select(changes, world, rules) {
       notes.push(`${note}: ${specs.length}`);
       for (const s of specs) found.add(s);
     };
-    const done = (verdict, note) => {
+    const done = (verdict, note, unknown = false) => {
       if (note) notes.push(note);
       if (verdict === "all") all = true;
       for (const s of found) picked.add(s);
-      why.push({ file, verdict, notes, specs: [...found].sort() });
+      why.push({ file, verdict, notes, specs: [...found].sort(), ...(unknown && { unknown }) });
     };
     const listed = Object.entries(rules.specs ?? {}).filter(([g]) => globToRegExp(g).test(file));
 
@@ -390,7 +391,7 @@ export function select(changes, world, rules) {
       add("look for what it took away", byText(change));
       if (found.size) done("some");
       else done("all", "no spec is seen to use it");
-    } else done("all", "a path the selection does not know");
+    } else done("all", "a path the selection does not know", true);
   }
 
   if (all) return { mode: "all", specs: every, why };

@@ -61,6 +61,16 @@
     ".github/workflows/checks.yml",
     ".github/actions/**"
   ],
+  "database": [
+    "supabase/migrations/**",
+    "supabase/tests/**",
+    "drizzle/**",
+    "scripts/**",
+    "e2e/db/**",
+    "e2e/support/migrations.mjs",
+    "src/integrations/supabase/types.ts",
+    ".github/**"
+  ],
   "specs": {
     "public/sw.js": ["app-mode.spec.ts", "push-*.spec.ts", "stale-build.spec.ts"],
     "public/manifest.webmanifest": ["app-mode.spec.ts", "android-app.spec.ts"],
