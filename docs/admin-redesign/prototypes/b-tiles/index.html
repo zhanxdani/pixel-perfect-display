@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Вариант B — пульт из плиток · прототип админки Tourricon</title>
+    <link rel="stylesheet" href="../shared/base.css" />
+    <style>
+      /* ---------- Variant B: a board of group tiles; inside a group, its sections as tabs ---------- */
+      .bar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: color-mix(in oklch, var(--card) 92%, transparent);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--border);
+      }
+      .bar-row {
+        max-width: 1320px;
+        margin: 0 auto;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 24px;
+      }
+      .home {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        font-size: 17px;
+        min-height: 44px;
+        padding-right: 8px;
+      }
+      .home-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+      }
+      .sep {
+        color: var(--muted-foreground);
+      }
+      .switcher {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .tabs-row {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 24px;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tabs-row::-webkit-scrollbar {
+        display: none;
+      }
+      .tab {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: none;
+        height: 44px;
+        padding: 0 12px;
+        font-size: 14px;
+        font-weight: 650;
+        color: var(--muted-foreground);
+      }
+      .tab[aria-current="page"] {
+        color: var(--foreground);
+      }
+      .tab[aria-current="page"]::after {
+        content: "";
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 0;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--primary);
+      }
+      .main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 28px 24px 64px;
+      }
+      .crumbs {
+        display: none;
+      }
+
+      /* The board */
+      .board {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        min-height: 200px;
+        transition:
+          box-shadow 0.15s,
+          border-color 0.15s;
+      }
+      .tile:hover {
+        border-color: color-mix(in oklch, var(--primary) 40%, var(--border));
+        box-shadow: var(--shadow-pop);
+      }
+      .tile-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tile-head h2 {
+        font-size: 16px;
+        font-weight: 800;
+        flex: 1;
+      }
+      .tile-head .big {
+        font-size: 13px;
+        font-weight: 750;
+        color: var(--warning);
+      }
+      .tile .lines {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 2px;
+        flex: 1;
+        align-content: start;
+      }
+      .tile .lines a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 0 8px;
+        margin: 0 -8px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      .tile .lines a:hover {
+        background: var(--secondary);
+      }
+      .tile .lines .count {
+        margin-left: auto;
+      }
+      .tile .quiet-line {
+        color: var(--muted-foreground);
+      }
+      .tile.hot {
+        border-color: color-mix(in oklch, var(--warning) 45%, var(--border));
+      }
+      .tile-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      .tile-foot a {
+        font-weight: 700;
+        color: var(--primary);
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .hello {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        align-items: baseline;
+        margin-bottom: 20px;
+      }
+      .hello h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 800;
+      }
+      .hello p {
+        margin: 0;
+        color: var(--muted-foreground);
+      }
+      .strip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        margin-bottom: 20px;
+      }
+      .strip a {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: color-mix(in oklch, var(--warning) 12%, var(--card));
+        border: 1px solid color-mix(in oklch, var(--warning) 30%, var(--border));
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      /* Group switcher menu */
+      .menu {
+        position: fixed;
+        z-index: 50;
+        top: 56px;
+        left: 16px;
+        width: 320px;
+        max-height: calc(100vh - 80px);
+        overflow: auto;
+        padding: 6px;
+      }
+      .menu a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 0 10px;
+        border-radius: 10px;
+        font-weight: 650;
+      }
+      .menu a:hover,
+      .menu a[aria-current="page"] {
+        background: var(--secondary);
+      }
+      .menu .count {
+        margin-left: auto;
+      }
+
+      @media (max-width: 1023px) {
+        .bar-row {
+          height: 56px;
+          padding: 0 8px 0 12px;
+        }
+        .home-text,
+        .bar .wide {
+          display: none;
+        }
+        .tabs-row {
+          padding: 0 8px;
+        }
+        .main {
+          padding: 16px 16px 48px;
+        }
+        .board {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        .tile {
+          min-height: 0;
+          padding: 14px;
+        }
+        .tile .lines {
+          display: none;
+        }
+        .tile .lines.always {
+          display: grid;
+        }
+        .tile-foot {
+          border: 0;
+          margin-top: 4px;
+          padding-top: 0;
+        }
+        .hello h1 {
+          font-size: 22px;
+        }
+        .menu {
+          left: 8px;
+          right: 8px;
+          width: auto;
+        }
+        .crumbs {
+          display: none;
+        }
+        .page-head h1 {
+          font-size: 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="bar-row" id="bar"></div>
+      <nav class="tabs-row" id="tabs" aria-label="Разделы группы"></nav>
+    </header>
+    <main class="main" id="content"></main>
+
+    <script src="../shared/icons.js"></script>
+    <script src="../shared/data.js"></script>
+    <script src="../shared/proto.js"></script>
+    <script>
+      const { icon, esc, groups, countOf, groupCount, findItem, href, todayItems, state, A } = P;
+
+      function bar(path) {
+        const cur = findItem(path);
+        const g = path.startsWith("/group/")
+          ? groups().find((x) => `/group/${x.id}` === path)
+          : cur?.group;
+        const inGroup = g && g.id !== "today";
+        return `
+          <a class="home" href="${href("/admin")}" aria-label="Пульт">${inGroup ? `<span class="btn btn-ghost btn-icon" style="margin-left:-6px">${icon("layout-grid")}</span>` : `<span class="home-mark">T</span>`}<span class="home-text">${state.role === "admin" ? "Пульт" : "Модерация"}</span></a>
+          ${inGroup ? `<span class="sep wide">/</span><button class="switcher" id="switch" type="button" aria-haspopup="menu">${icon(g.icon, "sm")}${esc(g.title)}${groupCount(g) ? `<span class="count">${groupCount(g)}</span>` : ""}${icon("chevron-down", "sm")}</button>` : ""}
+          <span class="spacer"></span>
+          <a class="btn btn-ghost compact wide" href="#" data-toast="Откроется сайт">На сайт</a>
+          <button class="btn btn-ghost btn-icon" aria-label="Уведомления">${icon("bell")}</button>`;
+      }
+
+      function tabs(path) {
+        const cur = findItem(path);
+        if (!cur || cur.group.id === "today") return "";
+        return cur.group.items
+          .map(
+            (i) =>
+              `<a class="tab" href="${href(i.to)}" ${cur.item === i ? 'aria-current="page"' : ""}>${esc(i.title)}${countOf(i.count) ? `<span class="count">${countOf(i.count)}</span>` : ""}</a>`,
+          )
+          .join("");
+      }
+
+      function board() {
+        const urgent = todayItems().slice(0, 4);
+        const tiles = groups().filter((g) => g.id !== "today");
+        return `
+          <div class="hello"><h1>${state.role === "admin" ? "Пульт" : "Модерация"}</h1><p>Воскресенье, 6 декабря · ждут решения: <b class="num">${P.totalCount()}</b></p></div>
+          ${urgent.length ? `<div class="strip" aria-label="Срочное">${urgent.map((t) => `<a href="${href(t.to)}"><span class="count ${t.tone === "destructive" ? "red" : ""}">${countOf(t.count)}</span>${esc(t.title)}</a>`).join("")}</div>` : ""}
+          <div class="board">
+            ${tiles
+              .map((g) => {
+                const n = groupCount(g);
+                const lines = g.items.slice(0, 5);
+                return `<section class="card tile ${n ? "hot" : ""}">
+                  <div class="tile-head"><span class="row-ico">${icon(g.icon)}</span><h2>${esc(g.title)}</h2>${n ? `<span class="count">${n}</span>` : ""}</div>
+                  <ul class="lines ${g.id === "moderation" ? "always" : ""}">${lines
+                    .map(
+                      (i) =>
+                        `<li><a href="${href(i.to)}" class="${countOf(i.count) ? "" : "quiet-line"}">${icon(i.icon, "sm")}${esc(i.title)}${countOf(i.count) ? `<span class="count">${countOf(i.count)}</span>` : ""}</a></li>`,
+                    )
+                    .join("")}</ul>
+                  <div class="tile-foot"><span>${esc(g.hint || "")}</span><a href="${href(g.items[0].to)}">Открыть${icon("chevron-right", "sm")}</a></div>
+                </section>`;
+              })
+              .join("")}
+          </div>
+          ${state.role === "admin" ? `<h2 class="section-title">Неделя</h2><div class="stats">${A.stats.map((s) => `<div class="card stat"><div class="l">${s.label}</div><div class="v">${s.value}</div><div class="d">${s.delta}</div></div>`).join("")}</div>` : ""}`;
+      }
+
+      function menu(path) {
+        const cur = findItem(path);
+        const el = document.createElement("div");
+        el.className = "overlay";
+        el.innerHTML = `<div class="sheet-scrim" style="background:transparent" data-x></div><nav class="card menu" aria-label="Группы">
+          <a href="${href("/admin")}">${icon("layout-grid")}Пульт</a>
+          ${groups()
+            .filter((g) => g.id !== "today")
+            .map(
+              (g) =>
+                `<a href="${href(g.items[0].to)}" ${cur?.group === g ? 'aria-current="page"' : ""}>${icon(g.icon)}${esc(g.title)}${groupCount(g) ? `<span class="count">${groupCount(g)}</span>` : ""}</a>`,
+            )
+            .join("")}
+        </nav>`;
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-x], a")) el.remove();
+        });
+        document.body.append(el);
+      }
+
+      function render(path) {
+        // A group's address opens its first section: the tabs are the group's page.
+        if (path.startsWith("/group/")) {
+          const g = groups().find((x) => `/group/${x.id}` === path);
+          if (g) return P.go(g.items[0].to);
+        }
+        document.getElementById("bar").innerHTML = bar(path);
+        const t = tabs(path);
+        const tabsEl = document.getElementById("tabs");
+        tabsEl.innerHTML = t;
+        tabsEl.hidden = !t;
+        document.getElementById("content").innerHTML =
+          path === "/admin" ? board() : P.contentFor(path);
+        document.title = `${findItem(path)?.item.title || "Пульт"} — вариант B`;
+      }
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("#switch")) menu(P.route());
+      });
+      window.PROTO_OPEN_NAV = () => {
+        P.go("/admin/users");
+        setTimeout(() => menu("/admin/users"), 200);
+      };
+      P.protoBar();
+      P.start(render);
+    </script>
+  </body>
+</html>

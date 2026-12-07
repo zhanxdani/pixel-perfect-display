@@ -97,7 +97,7 @@ export function TopPickButton({
                 type="button"
                 onClick={() => submit(false)}
                 disabled={save.isPending}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border px-4 text-[14px] font-semibold text-destructive transition-colors duration-150 hover:bg-destructive/5 disabled:opacity-60"
+                className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] border border-border px-4 text-[14px] font-semibold text-destructive transition-colors duration-150 hover:bg-destructive/5 disabled:opacity-60"
               >
                 {t.tourRemove}
               </button>
@@ -106,7 +106,7 @@ export function TopPickButton({
               type="button"
               onClick={() => submit(true)}
               disabled={save.isPending}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#F97316] px-4 text-[14px] font-bold text-[#16191C] transition-colors duration-150 hover:bg-[#EA6A0A] disabled:opacity-60"
+              className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-[#F97316] px-4 text-[14px] font-bold text-[#16191C] transition-colors duration-150 hover:bg-[#EA6A0A] disabled:opacity-60"
             >
               {save.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

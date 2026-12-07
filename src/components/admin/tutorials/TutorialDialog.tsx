@@ -204,7 +204,7 @@ function TutorialForm({
     "border border-border bg-card text-foreground hover:bg-secondary",
   );
   const ghostButton =
-    "inline-flex h-10 items-center gap-1 rounded-[10px] px-3 text-[14px] font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60";
+    "inline-flex h-11 lg:h-10 items-center gap-1 rounded-[10px] px-3 text-[14px] font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60";
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">

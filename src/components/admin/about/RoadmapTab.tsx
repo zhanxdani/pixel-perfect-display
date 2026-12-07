@@ -52,7 +52,7 @@ export function RoadmapTab({
         <button
           type="button"
           onClick={() => setEditing("new")}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
           {t.add}
@@ -171,7 +171,7 @@ function DeleteDialog({ item, onClose }: { item: AboutRoadmapRow | null; onClose
                 onError: (e) => toast.error(errorMessage(e)),
               })
             }
-            className="inline-flex h-10 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
           >
             {t.deleteConfirm}
           </button>

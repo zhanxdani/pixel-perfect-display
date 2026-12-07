@@ -168,6 +168,18 @@ export function useAdminContestsWaiting() {
   });
 }
 
+/** Comments waiting for moderation across contests, for «Ждут решения» (the same list, read once). */
+export function useAdminContestCommentsWaiting() {
+  const { uid, key } = useAdminContestKey();
+  return useQuery({
+    queryKey: [...key, "list"],
+    enabled: !!uid,
+    retry: false,
+    queryFn: () => rpc<AdminContestListItem[]>("admin_list_contests"),
+    select: (rows) => rows.reduce((n, c) => n + (c.comments_pending ?? 0), 0),
+  });
+}
+
 export type AdminContest = ContestRow & { translations: ContestTranslationRow[] };
 
 export function useAdminContest(id: string | undefined) {

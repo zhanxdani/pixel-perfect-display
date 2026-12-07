@@ -68,6 +68,7 @@ import { Route as AdminReferencesRouteImport } from './routes/admin.references'
 import { Route as AdminReviewsRouteImport } from './routes/admin.reviews'
 import { Route as AdminShareRouteImport } from './routes/admin.share'
 import { Route as AdminShopRouteImport } from './routes/admin.shop'
+import { Route as AdminSwitchesRouteImport } from './routes/admin.switches'
 import { Route as AdminTrashRouteImport } from './routes/admin.trash'
 import { Route as AdminTutorialsRouteImport } from './routes/admin.tutorials'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
@@ -532,6 +533,11 @@ const AdminShareRoute = AdminShareRouteImport.update({
 const AdminShopRoute = AdminShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSwitchesRoute = AdminSwitchesRouteImport.update({
+  id: '/switches',
+  path: '/switches',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTrashRoute = AdminTrashRouteImport.update({
@@ -1457,6 +1463,7 @@ export interface FileRoutesByFullPath {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
+  '/admin/switches': typeof AdminSwitchesRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -1685,6 +1692,7 @@ export interface FileRoutesByTo {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
+  '/admin/switches': typeof AdminSwitchesRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -1913,6 +1921,7 @@ export interface FileRoutesById {
   '/admin/reviews': typeof AdminReviewsRoute
   '/admin/share': typeof AdminShareRoute
   '/admin/shop': typeof AdminShopRoute
+  '/admin/switches': typeof AdminSwitchesRoute
   '/admin/trash': typeof AdminTrashRoute
   '/admin/tutorials': typeof AdminTutorialsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -2146,6 +2155,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/share'
     | '/admin/shop'
+    | '/admin/switches'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
@@ -2374,6 +2384,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/share'
     | '/admin/shop'
+    | '/admin/switches'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
@@ -2601,6 +2612,7 @@ export interface FileRouteTypes {
     | '/admin/reviews'
     | '/admin/share'
     | '/admin/shop'
+    | '/admin/switches'
     | '/admin/trash'
     | '/admin/tutorials'
     | '/admin/users'
@@ -3322,6 +3334,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/admin/shop'
       preLoaderRoute: typeof AdminShopRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/switches': {
+      id: '/admin/switches'
+      path: '/switches'
+      fullPath: '/admin/switches'
+      preLoaderRoute: typeof AdminSwitchesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/trash': {
@@ -4573,6 +4592,7 @@ interface AdminRouteChildren {
   AdminReviewsRoute: typeof AdminReviewsRoute
   AdminShareRoute: typeof AdminShareRoute
   AdminShopRoute: typeof AdminShopRoute
+  AdminSwitchesRoute: typeof AdminSwitchesRoute
   AdminTrashRoute: typeof AdminTrashRoute
   AdminTutorialsRoute: typeof AdminTutorialsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -4612,6 +4632,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminReviewsRoute: AdminReviewsRoute,
   AdminShareRoute: AdminShareRoute,
   AdminShopRoute: AdminShopRoute,
+  AdminSwitchesRoute: AdminSwitchesRoute,
   AdminTrashRoute: AdminTrashRoute,
   AdminTutorialsRoute: AdminTutorialsRoute,
   AdminUsersRoute: AdminUsersRoute,

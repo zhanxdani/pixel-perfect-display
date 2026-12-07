@@ -73,7 +73,7 @@ function PartnersAdminPage() {
             href="/partners"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >
             <ExternalLink className="h-4 w-4" />
             {t.openSite}
@@ -81,7 +81,7 @@ function PartnersAdminPage() {
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
             {t.add}
@@ -220,7 +220,7 @@ function LinkIcons({ partner: p }: { partner: Partner }) {
           rel="noopener noreferrer"
           title={`${label}: ${href}`}
           aria-label={`${label}: ${href}`}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-primary"
+          className="inline-flex h-11 lg:h-8 w-11 lg:w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-primary"
         >
           <Icon className="h-4 w-4" />
         </a>
@@ -289,7 +289,7 @@ function DeleteDialog({ partner, onClose }: { partner: Partner | null; onClose: 
             type="button"
             onClick={confirm}
             disabled={remove.isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
           >
             {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {t.deleteConfirm}

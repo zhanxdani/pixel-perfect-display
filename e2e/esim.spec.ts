@@ -54,11 +54,14 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
     "Например: $10.00 у TransitPay → $12.00 на сайте",
   );
 
-  // The shop in this very tab (a link, no page load): Georgia's $1.95 + 20 %.
+  // The shop in this very tab (links, no page load): Georgia's $1.95 + 20 %.
+  // The panel has its own bar: «На сайт», then the site header's «Сервисы».
   const toShop = async () => {
     // The toasts of «Сохранить» open over the header's menu, and stay for as
     // long as the pointer is on them: wait until they are gone.
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+    await page.getByRole("link", { name: "На сайт", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
     await page.locator("header").getByRole("button", { name: "Сервисы" }).click();
     await page.getByRole("menuitem", { name: "Купить eSIM" }).click();
     await expect(page).toHaveURL(/\/esim$/);
@@ -66,7 +69,10 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
   await toShop();
   await expect(page.getByRole("link", { name: /Грузия/ })).toContainText("от $2.34");
   // A new markup, written «25,5 %», shows on /esim at once — not after the 5-minute cache.
+  // Back to the panel past the home page: /esim → / → /admin/esim.
   await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/admin\/esim$/);
   await page.getByLabel("Наценка, %").fill("25,5 %");
   await expect(page.getByTestId("esim-markup-example")).toHaveText(
     "Например: $10.00 у TransitPay → $12.55 на сайте",

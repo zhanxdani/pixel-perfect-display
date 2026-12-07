@@ -55,7 +55,6 @@ test.describe("services, phone", () => {
     await page.getByRole("button", { name: "Менюну ачуу" }).click();
     const menu = page.locator("header nav");
     await expect(menu.getByRole("link")).toHaveText([
-      "Турлар",
       "Сынактар",
       "Уюштуруучуларга",
       "Биз жөнүндө",

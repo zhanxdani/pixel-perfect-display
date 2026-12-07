@@ -17,7 +17,6 @@ import {
   RowReason,
   RowState,
   XpReverseDialog,
-  XpTabs,
   XpUserBlock,
 } from "@/components/admin/xp/XpStaff";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -99,7 +98,6 @@ function LedgerPage() {
 
   return (
     <div>
-      {admin ? <XpTabs active="ledger" /> : null}
       <AdminPageHeader title={t.ledgerTitle} />
       <p className="-mt-3 mb-4 text-[14px] text-muted-foreground">{t.ledgerHint}</p>
 
@@ -132,7 +130,7 @@ function LedgerPage() {
           <button
             type="button"
             onClick={() => void navigate({ search: {}, replace: true })}
-            className="h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
+            className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
             {t.filters.reset}
           </button>
@@ -242,7 +240,7 @@ function LedgerPage() {
                 type="button"
                 onClick={() => void ledger.fetchNextPage()}
                 disabled={ledger.isFetchingNextPage}
-                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold hover:bg-secondary disabled:opacity-60"
+                className="inline-flex h-11 lg:h-10 items-center gap-2 rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold hover:bg-secondary disabled:opacity-60"
               >
                 {ledger.isFetchingNextPage ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {t.more}
@@ -307,7 +305,7 @@ function PersonFilter({
           type="button"
           onClick={() => onChange(undefined)}
           aria-label={t.filters.clearPerson}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] hover:bg-card"
+          className="inline-flex h-11 lg:h-8 w-11 lg:w-8 items-center justify-center rounded-[8px] hover:bg-card"
         >
           <X className="h-4 w-4" />
         </button>

@@ -209,7 +209,7 @@ export function EntriesTab({ contest }: { contest: AdminContest }) {
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           aria-label={`${t.actions}: ${e.title || ct.untitled}`}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          className="inline-flex h-11 lg:h-9 w-11 lg:w-9 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-secondary hover:text-foreground"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>

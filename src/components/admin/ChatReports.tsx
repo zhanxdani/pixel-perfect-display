@@ -210,7 +210,7 @@ export function Decision({
           value={note}
           maxLength={1000}
           onChange={(e) => setNote(e.target.value)}
-          className="h-10 rounded-[10px] border border-input bg-card px-3 text-[15px] font-normal"
+          className="h-11 lg:h-10 rounded-[10px] border border-input bg-card px-3 text-[15px] font-normal"
         />
       </label>
       <div className="flex flex-wrap gap-2">
@@ -221,7 +221,7 @@ export function Decision({
             disabled={pending !== null}
             onClick={() => decide(a.action)}
             className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-[12px] border px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60",
+              "inline-flex h-11 lg:h-10 items-center gap-2 rounded-[12px] border px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60",
               a.danger
                 ? "border-destructive/40 text-destructive hover:bg-destructive/10"
                 : "border-border bg-card text-foreground hover:bg-secondary",

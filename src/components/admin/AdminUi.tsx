@@ -1,11 +1,11 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ImageOff, Search } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import ru from "@/i18n/ru";
 import type { AdminTourStatus, UserStatus } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 
 /* Dense building blocks for the admin panel: same tokens as the site,
-   smaller type and tighter spacing, tables instead of cards. */
+   smaller type and tighter spacing; tables on a computer, cards on a phone. */
 
 export function AdminPageHeader({
   title,
@@ -32,7 +32,7 @@ export function AdminPageHeader({
 }
 
 const fieldClass =
-  "h-10 w-full rounded-[10px] border border-input bg-card text-[14px] text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
+  "h-11 w-full rounded-[10px] border border-input lg:h-10 bg-card text-[14px] text-foreground transition-colors duration-150 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
 /** Search input that reports its value after the user stops typing. */
 export function SearchField({
@@ -117,11 +117,55 @@ export function FilterBar({ children }: { children: ReactNode }) {
 
 export const table = {
   wrap: "relative overflow-x-auto rounded-[12px] border border-border bg-card shadow-[var(--shadow-card)]",
-  table: "w-full border-collapse text-left text-[14px]",
+  // admin-table: on a phone each row becomes a card (styles.css, useTableCards).
+  table: "admin-table w-full border-collapse text-left text-[14px]",
   th: "whitespace-nowrap border-b border-border bg-muted/60 px-3 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground",
   td: "border-b border-border px-3 py-2.5 align-middle",
   row: "transition-colors duration-150 last:[&>td]:border-b-0 hover:bg-muted/40",
 };
+
+/**
+ * Tables as cards on a phone (styles.css, «.admin-cards»): each cell gets its
+ * column's header as data-label, so a card reads «Статус: Активен». Watches
+ * the panel's content and labels new rows as they arrive.
+ */
+export function useTableCards(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const label = () => {
+      for (const tbl of Array.from(root.querySelectorAll<HTMLTableElement>("table.admin-table"))) {
+        const head = tbl.tHead?.rows[0];
+        if (!head) continue;
+        const labels: string[] = [];
+        for (const th of Array.from(head.cells)) {
+          // A header that is only for screen readers (the actions' column) shows no label.
+          const hidden = Array.from(th.querySelectorAll(".sr-only")).reduce(
+            (n, el) => n + (el.textContent ?? "").length,
+            0,
+          );
+          const text = (th.textContent ?? "").trim();
+          const visible = text.length - hidden > 0 ? text : "";
+          for (let k = 0; k < th.colSpan; k++) labels.push(visible);
+        }
+        for (const body of Array.from(tbl.tBodies)) {
+          for (const row of Array.from(body.rows)) {
+            let col = 0;
+            for (const td of Array.from(row.cells)) {
+              const value = td.colSpan > 1 ? "" : (labels[col] ?? "");
+              if (td.getAttribute("data-label") !== value) td.setAttribute("data-label", value);
+              col += td.colSpan;
+            }
+          }
+        }
+      }
+    };
+    label();
+    const observer = new MutationObserver(label);
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [ref]);
+}
 
 export function TableMessage({ colSpan, children }: { colSpan: number; children: ReactNode }) {
   return (
@@ -163,7 +207,7 @@ export function Pager({
         onClick={() => onPage(page - 1)}
         disabled={page <= 1}
         aria-label={t.prev}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-border bg-card lg:h-10 lg:w-10 text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -172,7 +216,7 @@ export function Pager({
         onClick={() => onPage(page + 1)}
         disabled={to >= total}
         aria-label={t.next}
-        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-border bg-card text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-border bg-card lg:h-10 lg:w-10 text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-40"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
@@ -305,7 +349,7 @@ export function Tabs<V extends string>({
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] px-3 lg:h-8 text-[14px] font-medium transition-colors duration-150",
+              "inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3 lg:h-8 text-[14px] font-medium transition-colors duration-150",
               active
                 ? "bg-secondary font-semibold text-primary"
                 : "text-muted-foreground hover:text-foreground",
@@ -326,7 +370,7 @@ export const dialogField =
   "w-full rounded-[10px] border border-input bg-card px-3 py-2 text-[15px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20";
 
 export const dialogButton =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition-colors duration-150 disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] lg:h-10 font-semibold transition-colors duration-150 disabled:opacity-60";
 
 export const rowButton =
-  "inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 lg:h-8 text-[13px] font-semibold transition-colors duration-150 disabled:opacity-40";
+  "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 lg:h-8 lg:min-w-0 text-[13px] font-semibold transition-colors duration-150 disabled:opacity-40";

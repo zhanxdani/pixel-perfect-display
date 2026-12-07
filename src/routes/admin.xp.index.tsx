@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
-import { Amount, XpTabs } from "@/components/admin/xp/XpStaff";
+import { Amount } from "@/components/admin/xp/XpStaff";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
@@ -63,7 +63,6 @@ function SummaryPage() {
   const q = useXpSummary();
   return (
     <div>
-      <XpTabs active="summary" />
       <AdminPageHeader title={t.title} />
       {q.isPending ? (
         <TableSkeleton />

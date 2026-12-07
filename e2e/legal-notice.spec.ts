@@ -48,7 +48,7 @@ test.afterAll(() => {
 
 test("the administrator sends it once; each gets it in their language", async ({ page }) => {
   await signIn(page, "admin@e2e.kg");
-  await open(page, "/admin");
+  await open(page, "/admin/switches");
   const card = page.getByTestId("legal-notice");
   await expect(card).toContainText("Рассылка о новой Политике");
   const recipients = Number(
@@ -82,7 +82,7 @@ test("the administrator sends it once; each gets it in their language", async ({
   expect(enButton?.web_app?.url ?? enButton?.url).toMatch(/\/en\/privacy$/);
 
   // Everyone has it: no button, nothing waits.
-  await open(page, "/admin");
+  await open(page, "/admin/switches");
   await expect(card.getByTestId("legal-notice-stats")).toContainText(`поставлено: ${recipients}`);
   await expect(card.getByRole("button")).toHaveCount(0);
   await signOut(page);

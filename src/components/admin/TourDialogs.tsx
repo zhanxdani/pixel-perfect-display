@@ -248,7 +248,7 @@ export function DeleteTourDialog({
             type="button"
             onClick={confirm}
             disabled={remove.isPending}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
+            className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-destructive px-4 text-[14px] font-semibold text-destructive-foreground transition-colors duration-150 hover:bg-destructive/90 disabled:opacity-60"
           >
             {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {t.tours.deleteConfirm}
@@ -297,7 +297,7 @@ export function PublishClaimedTourDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+            className="inline-flex h-11 lg:h-10 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
           >
             {t.tour.publishClaimedConfirm}
           </button>

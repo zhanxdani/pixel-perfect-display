@@ -13,6 +13,8 @@ export const ru = {
     tours: "Туры",
     /** «Всё для туристов» (docs/shop.md). */
     gear: "Снаряжение",
+    /** «Батл областей» (docs/battle.md): the header's tab and the menu's card. */
+    battle: "Батл",
     contests: "Конкурсы",
     forOrganizers: "Организаторам",
     /** The phone menu (the burger): «О нас» under «Организаторам». */
@@ -3063,34 +3065,69 @@ export const ru = {
   admin: {
     nav: {
       label: "Разделы админ-панели",
-      overview: "Обзор",
-      moderation: "Модерация",
+      overview: "Пульт",
+      moderation: "Туры на проверке",
       users: "Пользователи",
       chat: "Переписка",
-      tours: "Туры",
-      bookings: "Заявки",
-      reviews: "Отзывы",
+      tours: "Все туры",
+      bookings: "Заявки на туры",
+      reviews: "Отзывы и жалобы",
       references: "Справочники",
       featured: "Выделение",
       world: "Направления",
-      hero: "Главная: заголовок",
+      hero: "Заголовок главной",
       share: "Превью ссылки",
       home: "Главная страница",
       contests: "Конкурсы",
       partners: "Партнёры",
-      partnerRequests: "Партнёрство",
-      shop: "Магазин",
+      partnerRequests: "Заявки партнёров",
+      shop: "Снаряжение",
       about: "О нас",
       tutorials: "Видеоуроки",
       esim: "eSIM",
-      whatsapp: "WhatsApp",
+      whatsapp: "WhatsApp и Telegram",
       funnel: "Воронка",
       health: "Здоровье системы",
-      log: "Журнал",
+      log: "Журнал действий",
       trash: "Корзина",
       xpClaims: "Заявки на походы",
-      xp: "Опыт",
+      xp: "Опыт: сводка",
       xpLedger: "Журнал опыта",
+      xpSeasons: "Сезоны батла",
+      xpSettings: "Настройки опыта",
+      switches: "Выключатели и функции",
+    },
+    /**
+     * The panel's own bar and groups (docs/admin-redesign/README.md): «Пульт»
+     * shows one tile per group, a group's sections are the tabs under the bar.
+     */
+    shell: {
+      home: "Пульт",
+      /** The button that opens «Пульт» from a section (the grid icon). */
+      allSections: "Все разделы",
+      groupMenu: "Группа разделов",
+      toSite: "На сайт",
+      themeDark: "Тёмная тема",
+      themeLight: "Светлая тема",
+      open: "Открыть",
+      waitingTitle: "Ждут решения",
+      waitingEmpty: "Очереди пусты — всё разобрано.",
+      waitingTotal: "ждут решения: {n}",
+      waitingContests: "Конкурсы: работы и жалобы",
+      waitingChat: "Чаты ждут ответа команды",
+      waitingUnanswered: "Заявки без ответа больше 48 ч",
+      waitingEsim: "eSIM ждут выдачи",
+      numbersTitle: "Цифры",
+      groups: {
+        today: "Пульт",
+        moderation: "Модерация",
+        catalog: "Туры и каталог",
+        demand: "Заявки и общение",
+        people: "Люди и опыт",
+        shop: "Магазин и партнёры",
+        content: "Контент сайта",
+        system: "Система",
+      },
     },
     /** /admin/xp/claims (docs/xp-claims.md): hike claims for experience. */
     xpClaims: {
@@ -3184,7 +3221,7 @@ export const ru = {
     },
     /** Experience for the staff (docs/xp.md, «Персонал»): /admin/xp, the ledger, the settings, the user card. */
     xp: {
-      title: "Опыт и лиги",
+      title: "Опыт: сводка",
       tabs: {
         summary: "Сводка",
         ledger: "Журнал",
@@ -3934,9 +3971,9 @@ export const ru = {
       migration:
         "Заявки партнёров ещё не подключены: примените миграцию 20261112120000_cc_partner_requests.sql и создайте приватный бакет partner-requests.",
     },
-    /** «Подключение WhatsApp» (docs/whatsapp.md): what to set up by hand, and the live status. */
+    /** «WhatsApp и Telegram» (docs/whatsapp.md): what to set up by hand, and the live status. */
     whatsapp: {
-      title: "Подключение WhatsApp",
+      title: "WhatsApp и Telegram",
       hint: "Вход через WhatsApp бесплатный: человек сам отправляет нам сообщение с одноразовым кодом, а сайт узнаёт его и входит. Мы ничего не отвечаем, поэтому Meta не берёт плату. Чтобы это заработало, нужно один раз подключить номер Tourricon к WhatsApp Business у Meta и добавить три секрета в Supabase. Платные коды по номеру — запасной способ, последний шаг, его можно не делать.",
       status: {
         title: "Состояние",
@@ -4406,7 +4443,7 @@ export const ru = {
       },
       tours: {
         title: "«Топ-выбор»",
-        text: "Оранжевая метка «Топ-выбор» на карточке тура; категории тура получают оранжевое кольцо и подпись «ТОП-ВЫБОР» в «сторис» (если категория не золотая). Закрепить тур — на его странице в разделе «Туры», кнопка «Топ-выбор».",
+        text: "Оранжевая метка «Топ-выбор» на карточке тура; категории тура получают оранжевое кольцо и подпись «ТОП-ВЫБОР» в «сторис» (если категория не золотая). Закрепить тур — на его странице в разделе «Все туры», кнопка «Топ-выбор».",
         empty: "Закреплённых туров нет.",
         tour: "Тур",
         organizer: "Организатор",
@@ -4899,7 +4936,7 @@ export const ru = {
       },
     },
     hero: {
-      title: "Главная: заголовок",
+      title: "Заголовок главной",
       openSite: "Открыть главную",
       moved: "Фон Hero и фото категорий меняются в разделе",
       movedLink: "«Главная страница»",
@@ -5080,6 +5117,7 @@ export const ru = {
             reply_templates: "Шаблоны быстрых ответов",
             review_diff: "Сравнение версий тура на модерации",
             battle: "Опыт, лиги и «Батл областей»",
+            battle_nav: "Кнопка «Батл» в шапке и меню (вместе с «Батлом»)",
             xp_claims: "Заявки на походы за опыт",
             league_discounts: "Скидки организаторов по лигам",
           },
@@ -5115,7 +5153,7 @@ export const ru = {
         failed: "Не удалось настроить бота. Проверьте, что функция telegram-webhook задеплоена.",
         hint: "Нажимайте после деплоя функции telegram-webhook и при смене токена или секрета вебхука. Повторное нажатие безопасно.",
       },
-      title: "Обзор",
+      title: "Пульт",
       users: "Пользователи",
       tourists: "Туристы",
       organizers: "Организаторы",
@@ -5139,10 +5177,10 @@ export const ru = {
       reviewsPublished: "Опубликованы",
       reviewsHidden: "Скрыты",
       reports: "Новые жалобы",
-      reportsHint: "Жалобы туристов на отзывы ждут решения в разделе «Отзывы».",
+      reportsHint: "Жалобы туристов на отзывы ждут решения в разделе «Отзывы и жалобы».",
     },
     moderation: {
-      title: "Модерация туров",
+      title: "Туры на проверке",
       all: "Все на модерации",
       edited: "Изменены после модерации",
       emptyTitle: "Очередь пуста",
@@ -5178,7 +5216,7 @@ export const ru = {
         "На тур есть открытые заявки: его нельзя удалить, пока организатор не ответит на новые и не завершит или не отменит подтверждённые. Тур можно скрыть.",
     },
     /** The panel's name in the sidebar: admins and moderators (docs/moderators.md). */
-    panel: { admin: "Админка", moderator: "Модерация" },
+    panel: { admin: "Пульт", moderator: "Модерация" },
     moderatorOnly: "Этот раздел доступен только администратору.",
     moderatorOverview: {
       title: "Очередь модерации",
@@ -5261,7 +5299,7 @@ export const ru = {
       cancel: "Отмена",
     },
     tours: {
-      title: "Туры",
+      title: "Все туры",
       search: "Тур или организатор",
       allStatuses: "Все статусы",
       allRegions: "Все регионы",
@@ -5451,7 +5489,7 @@ export const ru = {
         "Проверьте координаты: широта от −90 до 90, долгота от −180 до 180, высота от −500 до 9000 м.",
     },
     bookings: {
-      title: "Заявки",
+      title: "Заявки на туры",
       search: "Имя, телефон или email",
       allStatuses: "Все статусы",
       allTours: "Все туры",
@@ -5486,7 +5524,7 @@ export const ru = {
       waiting: "Ждёт ответа {hours} ч",
     },
     reviews: {
-      title: "Отзывы",
+      title: "Отзывы и жалобы",
       tabReports: "Жалобы",
       tabAll: "Все отзывы",
       reportStatuses: { new: "Новая", resolved: "Решена", dismissed: "Отклонена" },
@@ -6976,7 +7014,7 @@ export const ru = {
       tours: "Смотреть туры",
       /** Over the page for the staff while the section is hidden. */
       staffNote:
-        "Раздел скрыт от посетителей: его видит только команда. Открыть — «Обзор» в админке.",
+        "Раздел скрыт от посетителей: его видит только команда. Открыть — «Выключатели и функции» в админке.",
     },
     subtitle: "Снаряжение напрокат и в продажу от магазинов Кыргызстана",
     /** While rent is off on the whole site. */
@@ -7992,6 +8030,8 @@ export const ru = {
     /** After the season's name: «43 дня». */
     left: "осталось {days}",
     lastDay: "последний день",
+    /** The badge «+150 очков» on a tour card: what the number is (title). */
+    tourPoints: "Очки в батле областей за пройденный тур",
     finished: "Сезон закончился",
     upcoming: "Сезон «{season}» начнётся {date}",
     noSeason: "Первый сезон скоро. Выйдите на батл заранее — очки пойдут с его начала.",
@@ -8093,6 +8133,68 @@ export const ru = {
     past: {
       title: "Итоги сезона «{season}»",
       top10: "Топ-10 области: нажмите на область на карте.",
+    },
+    /** The battle «live» (docs/battle.md, «Лента и обгоны»): the tab, the home block, the page. */
+    live: {
+      /** The word on the tab's badge and the chips while a season is going on. */
+      badge: "LIVE",
+      /** The tab's badge for screen readers: «в батле 2 151 участник». */
+      inBattle: "в батле {count}",
+      lead: "Какая область Кыргызстана путешествует больше всех? Твои туры, отзывы и походы — очки твоей области.",
+      /** The home block without a season going on. */
+      between: "Сейчас сезон не идёт. Выйди на батл заранее — очки пойдут с начала сезона.",
+      open: "Открыть батл",
+      /** The phone menu's card: «Лидер — Чуй · осталось 12 дней». */
+      leader: "Лидер — {region}",
+      leads: "лидирует",
+      untilEnd: "До конца сезона",
+      days: "дней",
+      hours: "часов",
+      minutes: "минут",
+      seconds: "секунд",
+      now: "Сейчас в батле",
+      /** No awards in the season yet. */
+      quiet: "Пока тихо. Первое же начисление появится здесь.",
+      /** «Иссык-Куль обогнал Чуй» — with the regions' short names. */
+      overtook: "{a} обогнал {b}",
+      justNow: "только что",
+      minAgo: "{n} мин назад",
+      hourAgo: "{n} ч назад",
+      dayAgo: "{n} дн назад",
+      podium: "Топ-3 областей",
+      race: "Гонка областей",
+      raceLead:
+        "Очки области — сумма {top} лучших участников. Рядом — сколько людей играет и сколько в среднем приносит каждый.",
+      liveNow: "вживую",
+      pointsTotal: "очков за сезон",
+      /** The member's line: «Ты за Нарын · 4-е место». */
+      youFor: "Ты за {region}",
+      /** «до 3-го места 1 240 очков». */
+      toNext: "до {place}-го места {points}",
+      /** The leader: «отрыв от 2-го места 130 очков». */
+      ahead: "отрыв от {place}-го места {points}",
+      /** «мой вклад 640 очков · я 7-й в области». */
+      mine: "мой вклад {points}",
+      meTitle: "Твоя область ждёт",
+      howTo: "Как заработать очки",
+      howToLead:
+        "Очки области — это твой опыт (XP) за сезон. Всё, что подтверждено на сайте, идёт в зачёт.",
+      hover: "Наведите на область на карте",
+      tap: "Нажмите на область на карте",
+      legendPlaces: "от 1-го места к последнему",
+      legendHot: "приносят очки сейчас",
+    },
+    /** The regions' short names, for «X обогнал Y», the podium and phones. */
+    short: {
+      bishkek: "Бишкек",
+      osh_city: "Ош (город)",
+      chui: "Чуй",
+      issyk_kul: "Иссык-Куль",
+      naryn: "Нарын",
+      talas: "Талас",
+      jalal_abad: "Джалал-Абад",
+      osh: "Ош (область)",
+      batken: "Баткен",
     },
     closed: "Батл пока закрыт",
     failed: "Не получилось загрузить батл.",

@@ -187,7 +187,7 @@ export function FileSlot({
           type="button"
           onClick={() => ref.current?.click()}
           disabled={busy}
-          className="inline-flex h-10 items-center rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
+          className="inline-flex h-11 lg:h-10 items-center rounded-[10px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary disabled:opacity-60"
         >
           {busy ? t.uploading : url ? t.replace : t.upload}
         </button>
@@ -196,7 +196,7 @@ export function FileSlot({
             type="button"
             onClick={onRemove}
             disabled={busy}
-            className="inline-flex h-10 items-center gap-1 rounded-[10px] px-3 text-[14px] font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="inline-flex h-11 lg:h-10 items-center gap-1 rounded-[10px] px-3 text-[14px] font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             <X className="h-4 w-4" />
             {t.remove}

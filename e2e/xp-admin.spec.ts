@@ -116,7 +116,7 @@ test("1) the moderator awards 200 from the card; 600 is refused with the limit i
   // The moderator's nav has the ledger; the settings and the summary are the admin's.
   const nav = page.getByRole("navigation", { name: "Разделы админ-панели" }).first();
   await expect(nav.getByRole("link", { name: "Журнал опыта" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Опыт", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Опыт: сводка" })).toHaveCount(0);
   await open(page, "/admin/xp/settings");
   await expect(page).toHaveURL(/\/admin\/moderation$/);
   await signOut(page);

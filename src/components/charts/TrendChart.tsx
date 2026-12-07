@@ -106,29 +106,32 @@ export function TrendChart<K extends string>({
           ))}
         </LineChart>
       </ChartContainer>
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">—</th>
-            {shown.map((s) => (
-              <th key={s.key} scope="col">
-                {s.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((p) => (
-            <tr key={p.x}>
-              <th scope="row">{p.tip ?? p.x}</th>
+      {/* A table ignores the 1px width of sr-only: the wrapper keeps it off the page's width. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">—</th>
               {shown.map((s) => (
-                <td key={s.key}>{formatValue(p[s.key])}</td>
+                <th key={s.key} scope="col">
+                  {s.label}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((p) => (
+              <tr key={p.x}>
+                <th scope="row">{p.tip ?? p.x}</th>
+                {shown.map((s) => (
+                  <td key={s.key}>{formatValue(p[s.key])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
