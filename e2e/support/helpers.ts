@@ -51,8 +51,38 @@ export async function forgetLanguage(page: Page) {
   await page.context().clearCookies({ name: "tourricon_lang" });
 }
 
-/** Signs in on the Russian site (the remembered language is forgotten first). */
+/** Where the site keeps the session: supabase-js names the key after the first label of the host. */
+const SESSION_KEY = `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+
+/**
+ * Signed in as `email` (the remembered language is forgotten first), with no
+ * page of the site opened yet: `open` one next. The session comes from the
+ * stand-in the way the form gets it — the same address, the same password
+ * check — and is put where the site keeps it, so a spec does not load the form
+ * and the cabinet behind it before every scenario. A scenario about signing in
+ * itself, or one that goes on from where the form brings a person, signs in
+ * through the form: `signInByForm`.
+ */
 export async function signIn(page: Page, email: string, password = PASSWORD) {
+  await forgetLanguage(page);
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    throw new Error(
+      `${email} is not let in (${res.status} ${await res.text()}): a refusal is shown by the form — signInByForm`,
+    );
+  }
+  const session = await res.text();
+  // A file of the site's address with nothing of the site in it: its storage is the site's.
+  await page.goto("/robots.txt");
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, session]);
+}
+
+/** Signs in through the form of the Russian site: the page ends where the form brings this person. */
+export async function signInByForm(page: Page, email: string, password = PASSWORD) {
   await forgetLanguage(page);
   await open(page, "/login");
   // WebKit: a field filled before the page comes alive is emptied when it does —
