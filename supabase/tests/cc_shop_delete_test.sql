@@ -14,6 +14,8 @@ begin;
 -- What came after it and replaced staff_delete_shop and trash_restore (HA-0045).
 \ir ../migrations/20261201162000_cc_shop_restore_owner.sql
 \ir ../migrations/20261201162000_cc_shop_restore_owner.sql
+-- …and the one that widened the kinds of the shop's Telegram queue (docs/nomad-homes.md).
+\ir ../migrations/20261207223100_cc_nomad_homes_account.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin
