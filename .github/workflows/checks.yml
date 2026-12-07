@@ -83,32 +83,49 @@ jobs:
             exit 1
           fi
       - run: bun install --frozen-lockfile
-      # The rules of ESLint without its Prettier rule (eslint.config.js): the
-      # step below reads the formatting of the same files, and reading it twice
-      # was twenty seconds of every push. At home `bun run lint` says both.
-      - name: Lint
-        # A block: the colon inside would end a plain YAML value.
-        run: |
-          bun run lint --rule 'prettier/prettier: off'
-      # The formatting of every kind of file Prettier knows: the code, the
-      # documents, the workflows, JSON, CSS. A pull request is read by the files
-      # it changes — main is formatted: every pull request before this one was
-      # read the same way, on top of the main it went into. One that changes
-      # Prettier or what it takes its settings from, and a run by hand, is read
-      # whole.
-      - name: Formatting
+      # The lint and the formatting read the files the pull request changes:
+      # both judge a file by itself (no rule of eslint.config.js reads types or
+      # another file), and main is clean — every pull request before this one
+      # was read the same way, on top of the main it went into (the branch rule
+      # «up to date»). One that changes ESLint, Prettier or what they take their
+      # settings from, and a run by hand, is read whole.
+      - id: scope
+        name: What the lint and the formatting read
         run: |
           if [ -z "$BASE" ] || git diff --name-only "$BASE" HEAD |
-            grep -qE '(^|/)(package\.json|bun\.lock|\.prettierrc[^/]*|prettier\.config\.[^/]+|\.prettierignore|\.editorconfig|\.gitignore|\.gitattributes)$'; then
-            bun run format:check
+            grep -qE '(^|/)(package\.json|bun\.lock|eslint\.config\.[^/]+|\.prettierrc[^/]*|prettier\.config\.[^/]+|\.prettierignore|\.editorconfig|\.gitignore|\.gitattributes)$'; then
+            echo "whole=true" >> "$GITHUB_OUTPUT"
+            echo "every file"
           else
             git diff --name-only -z --diff-filter=ACMR "$BASE" HEAD > "$RUNNER_TEMP/changed"
             echo "$(tr -cd '\0' < "$RUNNER_TEMP/changed" | wc -c) changed files"
-            xargs -0 --no-run-if-empty bunx prettier --check --ignore-unknown < "$RUNNER_TEMP/changed"
           fi
         env:
           # The merge commit of a pull request: its first parent is the base.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      # The rules of ESLint without its Prettier rule: the next step reads the
+      # formatting of the same files, and reading it twice was twenty seconds of
+      # every push. At home `bun run lint` says both.
+      - name: Lint
+        run: |
+          if [ "$WHOLE" = true ]; then
+            bun run lint --rule 'prettier/prettier: off'
+          else
+            xargs -0 --no-run-if-empty bunx eslint --no-warn-ignored --rule 'prettier/prettier: off' < "$RUNNER_TEMP/changed"
+          fi
+        env:
+          WHOLE: ${{ steps.scope.outputs.whole }}
+      # Every kind of file Prettier knows: the code, the documents, the
+      # workflows, JSON, CSS.
+      - name: Formatting
+        run: |
+          if [ "$WHOLE" = true ]; then
+            bun run format:check
+          else
+            xargs -0 --no-run-if-empty bunx prettier --check --ignore-unknown < "$RUNNER_TEMP/changed"
+          fi
+        env:
+          WHOLE: ${{ steps.scope.outputs.whole }}
       - run: bunx tsc --noEmit -p tsconfig.json
       - run: bun run build
 
