@@ -89,6 +89,8 @@ test.afterAll(() => setModerator(false));
 const WORKER = "**/functions/v1/esim-orders";
 
 test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
+  // 32 pages, each to its network idle: past the default 90 s on CI.
+  test.setTimeout(300_000);
   await signIn(page, "admin@e2e.kg");
   for (const path of ADMIN_PAGES) {
     if (path === "/admin/esim") await page.route(WORKER, (route) => route.abort());
@@ -101,6 +103,7 @@ test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
 });
 
 test("2) every moderator's page fits a 390 px screen", async ({ page }) => {
+  test.setTimeout(180_000);
   await signIn(page, MOD);
   for (const path of MODERATOR_PAGES) {
     await open(page, path);
