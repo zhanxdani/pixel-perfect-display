@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { useAdminStats, useModeratorQueue, useUnansweredCount } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
-import { useAdminContestsWaiting } from "@/lib/contestsAdmin";
+import { useAdminContestCommentsWaiting, useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
 import { useStaffShopCounts } from "@/lib/shop";
@@ -140,6 +140,8 @@ export function useAdminNav() {
   const main = admin ? statsQuery : queueQuery;
   const claimsWaiting = queue?.xp_claims ?? 0;
   const contestsWaiting = useAdminContestsWaiting().data ?? 0;
+  // Comments waiting in contests: not in the menu's badge (as before), but «Ждут решения» has them.
+  const contestComments = useAdminContestCommentsWaiting().data ?? 0;
   const esimWaiting = useAdminEsimWaiting(admin).data ?? 0;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data ?? 0;
   const shop = useStaffShopCounts(true).data;
@@ -169,9 +171,8 @@ export function useAdminNav() {
     "/admin/partner-requests": partnerRequestsNew,
   };
 
-  const sections = visibleSections(profile).filter(
-    (s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0,
-  );
+  const allSections = visibleSections(profile);
+  const sections = allSections.filter((s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0);
   const groups: NavGroup[] = ADMIN_GROUPS.map((id) => {
     const list = sections.filter((s) => s.group === id);
     return {
@@ -218,6 +219,15 @@ export function useAdminNav() {
       group: g.moderation,
       count: contestsWaiting,
       icon: Trophy,
+      link: { to: "/admin/contests", search: {} },
+      tone: "warning",
+    },
+    {
+      key: "contestComments",
+      label: ru.admin.moderatorOverview.contestComments,
+      group: g.moderation,
+      count: contestComments,
+      icon: MessageCircle,
       link: { to: "/admin/contests", search: {} },
       tone: "warning",
     },
@@ -284,6 +294,7 @@ export function useAdminNav() {
     failed: main.isError,
     retry: () => void main.refetch(),
     sections,
+    allSections,
     groups,
     counts,
     waiting,

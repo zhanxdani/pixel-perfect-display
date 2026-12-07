@@ -16,6 +16,10 @@ const setModerator = (on: boolean) =>
     `update public.profiles set is_moderator = ${on} where id = (select id from auth.users where email = '${MOD}')`,
   );
 
+// «Поход в ущелье Ала-Арча», published in the seed: its card in the panel.
+// Not a tour waiting for review — opening one from the queue claims it.
+const TOUR_PAGE = "/admin/tours/e5000000-0000-0000-0000-000000000001";
+
 // Every section of the panel and the pages inside them a person opens most.
 const ADMIN_PAGES = [
   "/admin",
@@ -26,6 +30,7 @@ const ADMIN_PAGES = [
   "/admin/xp/claims",
   "/admin/trash",
   "/admin/tours",
+  TOUR_PAGE,
   "/admin/featured",
   "/admin/world",
   "/admin/references",
@@ -59,6 +64,7 @@ const MODERATOR_PAGES = [
   "/admin/contests",
   "/admin/trash",
   "/admin/tours",
+  TOUR_PAGE,
   "/admin/featured",
   "/admin/world",
   "/admin/chat",
@@ -68,7 +74,13 @@ const MODERATOR_PAGES = [
   "/admin/partner-requests",
 ];
 
-/** The page is as wide as the screen: nothing sticks out to the right. */
+/**
+ * The page is as wide as the screen: nothing sticks out sideways. The site's
+ * wrapper clips what overflows (overflow-x-clip), so the document never grows
+ * wider and its scrollWidth would not tell: each element of the page is
+ * measured instead. Something wider than the screen is fine only inside its
+ * own scrolling or clipping box (a strip of tabs, a wide table's scroller).
+ */
 async function expectNoSideScroll(page: Page, path: string) {
   // Wait for the page itself, not the bar: its heading is there.
   await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeVisible();
@@ -76,6 +88,33 @@ async function expectNoSideScroll(page: Page, path: string) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(over, `${path} scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
+  const sticking = await page.evaluate(() => {
+    const main = document.getElementById("main")!;
+    const width = document.documentElement.clientWidth;
+    const contained = (el: Element) => {
+      for (let a: Element | null = el; a && a !== main; a = a.parentElement) {
+        const css = getComputedStyle(a);
+        if (["auto", "scroll", "hidden", "clip"].includes(css.overflowX)) return a !== el;
+        if (css.clipPath !== "none" || css.position === "fixed") return true;
+      }
+      return false;
+    };
+    const out: string[] = [];
+    for (const el of Array.from(main.querySelectorAll("*"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) continue;
+      if (r.right <= width + 1 && r.left >= -1) continue;
+      if (contained(el)) continue;
+      const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}`;
+      out.push(
+        `${name} «${(el.textContent ?? "").trim().slice(0, 30)}» ${Math.round(r.left)}…${Math.round(r.right)}`,
+      );
+      if (out.length >= 5) break;
+    }
+    return out;
+  });
+  // Soft: one run lists every page that does not fit, not only the first.
+  expect.soft(sticking, `${path}: sticks out of the screen`).toEqual([]);
 }
 
 test.beforeAll(() => setModerator(true));
@@ -89,7 +128,7 @@ test.afterAll(() => setModerator(false));
 const WORKER = "**/functions/v1/esim-orders";
 
 test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
-  // 32 pages, each to its network idle: past the default 90 s on CI.
+  // 33 pages, each to its network idle: past the default 90 s on CI.
   test.setTimeout(300_000);
   await signIn(page, "admin@e2e.kg");
   for (const path of ADMIN_PAGES) {

@@ -203,8 +203,12 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isHome = isHomePath(pathname);
-  // The admin panel has its own bar and no footer (src/routes/admin.tsx).
-  const isAdmin = /^\/admin(\/|$)/.test(pathname);
+  // The admin panel has its own bar and no footer (src/routes/admin.tsx). By
+  // the page on screen, as the panel reads it: no frame of one with the other's bar.
+  const shownPath = useRouterState({
+    select: (s) => (s.resolvedLocation ?? s.location).pathname,
+  });
+  const isAdmin = /^\/admin(\/|$)/.test(shownPath);
   const t = useT();
   // Analytics: each navigation is a new page view (src/lib/analytics.ts).
   useEffect(() => startPageView(pathname), [pathname]);

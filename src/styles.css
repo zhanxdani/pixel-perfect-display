@@ -293,6 +293,36 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* Headers that sort (the funnel, a contest's entries) stay as a row of
+     buttons over the cards: sorting is not lost on a phone. */
+  .admin-cards .admin-table thead:has(button) {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .admin-cards .admin-table thead:has(button) tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    padding: 8px 12px;
+  }
+  .admin-cards .admin-table thead:has(button) th {
+    display: none;
+  }
+  .admin-cards .admin-table thead:has(button) th:has(button) {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .admin-cards .admin-table thead:has(button) th button {
+    min-height: 44px;
+  }
   .admin-cards .admin-table tbody {
     display: block;
   }
@@ -332,7 +362,8 @@
   .admin-cards .admin-table tbody td[colspan] {
     grid-column: 1 / -1;
   }
-  .admin-cards .admin-table tbody td:first-child::before,
+  /* The first cell is the card's title; its column's name stays over it, so a
+     card that opens with a number, a time or a photo says what it is. */
   .admin-cards .admin-table tbody td[data-label=""]::before,
   .admin-cards .admin-table tbody td:not([data-label])::before {
     content: none;

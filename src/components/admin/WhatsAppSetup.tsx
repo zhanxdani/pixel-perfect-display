@@ -255,13 +255,14 @@ function CopyChip({ value }: { value: string }) {
       onClick={() => void copy()}
       title={copied ? t.copied : t.copy}
       aria-label={`${t.copy}: ${value}`}
-      className="inline-flex h-11 lg:h-9 items-center gap-1.5 rounded-[10px] border border-border bg-secondary px-3 font-mono text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70"
+      // A long address or a migration's name wraps on a phone instead of sticking out.
+      className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-[10px] border border-border bg-secondary px-3 py-1.5 text-left font-mono text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-secondary/70 lg:min-h-9"
     >
-      {value}
+      <span className="min-w-0 break-all">{value}</span>
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-success" />
+        <Check className="h-3.5 w-3.5 shrink-0 text-success" />
       ) : (
-        <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+        <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       )}
     </button>
   );

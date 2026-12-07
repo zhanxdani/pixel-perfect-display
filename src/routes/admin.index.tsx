@@ -164,7 +164,7 @@ function Board({ nav }: { nav: Nav }) {
             <li
               key={g.id}
               className={cn(
-                "flex flex-col rounded-[16px] border bg-card p-4 shadow-[var(--shadow-card)]",
+                "relative flex flex-col rounded-[16px] border bg-card p-4 shadow-[var(--shadow-card)]",
                 g.count > 0 ? "border-warning/40" : "border-border",
               )}
             >
@@ -204,7 +204,8 @@ function Board({ nav }: { nav: Nav }) {
                   <Link
                     to={first.to}
                     aria-label={`${sh.open}: ${g.title}`}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] px-2 text-[14px] font-bold text-primary"
+                    // The whole tile opens the group on a phone, not «Открыть» alone.
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] px-2 text-[14px] font-bold text-primary after:absolute after:inset-0 after:rounded-[16px] after:content-['']"
                   >
                     {sh.open}
                     <ChevronRight className="h-4 w-4" />

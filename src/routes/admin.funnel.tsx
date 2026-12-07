@@ -84,14 +84,14 @@ function FunnelPage() {
       <p className="mb-5 max-w-3xl text-[14px] text-muted-foreground">{t.hint}</p>
 
       <div className="mb-2 flex flex-wrap items-start gap-x-4">
-        <div aria-label={t.period} role="group">
+        <div aria-label={t.period} role="group" className="min-w-0 max-w-full">
           <Tabs
             value={String(weeks)}
             onChange={(v) => setWeeks(Number(v) as FunnelWeeks)}
             items={FUNNEL_WEEKS.map((w) => ({ value: String(w), label: fill(t.weeks, { n: w }) }))}
           />
         </div>
-        <div aria-label={t.group} role="group">
+        <div aria-label={t.group} role="group" className="min-w-0 max-w-full">
           <Tabs
             value={group}
             onChange={setGroup}

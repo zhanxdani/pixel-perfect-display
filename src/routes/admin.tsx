@@ -68,7 +68,9 @@ function AdminLayout() {
   }, [admin, pathname]);
 
   // One tab is lit: «Опыт: сводка» (/admin/xp) is not, on «Журнал опыта» (/admin/xp/ledger).
-  const current = currentSection(nav.sections, pathname);
+  // The group from every section of the level: «Заявки на походы» opened by its
+  // address while hidden from the tabs (docs/xp-claims.md) still shows its group.
+  const current = currentSection(nav.allSections, pathname);
   const group = nav.groups.find((g) => g.id === current?.group && g.id !== "today");
   const title = admin ? ru.admin.panel.admin : ru.admin.panel.moderator;
   // The current tab in view: «Настройки опыта» is past the edge of a phone.
@@ -87,6 +89,7 @@ function AdminLayout() {
           {group ? (
             <Link
               to="/admin"
+              activeOptions={{ exact: true }}
               aria-label={s.allSections}
               title={s.allSections}
               className="inline-flex h-11 shrink-0 items-center gap-2 rounded-[12px] px-2.5 text-foreground transition-colors duration-150 hover:bg-secondary"
@@ -102,6 +105,7 @@ function AdminLayout() {
           ) : (
             <Link
               to="/admin"
+              activeOptions={{ exact: true }}
               className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-[12px] px-1.5 text-foreground"
             >
               <span
@@ -169,7 +173,8 @@ function AdminLayout() {
                   <li key={item.to} className="shrink-0">
                     <Link
                       to={item.to}
-                      aria-current={on ? "page" : undefined}
+                      // Only the lit tab is current: «Опыт: сводка» is not, on its sub-pages.
+                      activeOptions={{ exact: item.exact || !on }}
                       className={cn(
                         "relative flex h-11 items-center gap-2 px-3 text-[14px] font-semibold transition-colors duration-150",
                         on
@@ -223,7 +228,7 @@ function GroupSwitcher({ groups, current }: { groups: NavGroup[]; current: NavGr
           const on = g.id === current.id;
           return (
             <DropdownMenuItem key={g.id} asChild className="min-h-11 gap-2.5 rounded-[10px] px-2.5">
-              <Link to={to} aria-current={on ? "page" : undefined}>
+              <Link to={to} activeOptions={{ exact: true }} aria-current={on ? "page" : undefined}>
                 <GIcon className="h-[18px] w-[18px] text-muted-foreground" strokeWidth={1.75} />
                 <span className="flex-1 text-[15px] font-semibold">{g.title}</span>
                 {g.count ? <Count value={g.count} /> : null}
