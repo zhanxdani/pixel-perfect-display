@@ -17,7 +17,8 @@ const PLACE_TONE = [
  * leader's points. The bar is one element scaled by scaleX from the left, the
  * points roll, and when places change the rows glide to the new ones (FLIP) —
  * nothing is laid out again per frame. A row is a button: it chooses the
- * region, as on the map.
+ * region, as on the map; its highlight under the mouse comes at once — a row
+ * is as wide as the card, too large a surface for a colour transition.
  */
 export function BattleRace({
   lang,
@@ -50,7 +51,7 @@ export function BattleRace({
               aria-pressed={active === r.code}
               data-region-row={r.code}
               className={cn(
-                "press grid w-full grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[14px] px-2 py-2 text-left transition-colors duration-150 hover:bg-secondary sm:grid-cols-[30px_minmax(0,220px)_minmax(0,1fr)_96px] sm:gap-x-3.5",
+                "press grid w-full grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[14px] px-2 py-2 text-left transition-transform hover:bg-secondary sm:grid-cols-[30px_minmax(0,220px)_minmax(0,1fr)_96px] sm:gap-x-3.5",
                 active === r.code && "bg-secondary",
                 mine === r.code &&
                   "bg-[color-mix(in_oklch,var(--battle-gold)_16%,var(--card))] shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--battle-gold)_70%,var(--foreground))]",

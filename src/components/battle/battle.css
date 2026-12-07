@@ -318,6 +318,19 @@
     transform: translateX(520%) skewX(-18deg);
   }
 }
+/*
+ * The place of the hero's call on /battle: every text the call can carry
+ * stands unseen in one grid cell, so the place is as wide as the longest and
+ * the call fills it — whoever turns out to be looking, nothing moves.
+ */
+.battle-cta-slot {
+  display: inline-grid;
+  min-width: 0;
+}
+.battle-cta-slot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
 /* A quiet button on the arena. */
 .battle-ghost {
   display: inline-flex;
@@ -576,11 +589,21 @@
     transform: translate(-50%, -190%);
   }
 }
-/* The region's shape lights up once (an SVG path over its fill; opacity only). */
+/*
+ * The region's shape lights up once: its own small SVG over the map — a layer
+ * of its own while it lives (about 3 s), so its fading is the compositor's
+ * work and the map under it is not painted again.
+ */
 .battle-map-flash {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   fill: #fff;
   opacity: 0;
   pointer-events: none;
+  will-change: opacity;
   animation: battle-flash 1.1s var(--ease-out) 1 both;
 }
 @keyframes battle-flash {
@@ -604,8 +627,17 @@
   background: oklch(1 0 0 / 0.06);
   box-shadow: inset 0 0 0 1px var(--arena-line);
 }
+/*
+ * «backwards», not «both»: data-new stays on the item until the next news, and
+ * an entrance that has ended must let go of transform — the item is moved by
+ * FLIP (an inline transform) when the next one comes.
+ */
 .battle-feed-item[data-new] {
-  animation: battle-feed-in 550ms var(--ease-out) both;
+  animation: battle-feed-in 550ms var(--ease-out) backwards;
+}
+/* The place of «Сейчас в батле» on /battle while the feed is being read. */
+.battle-feed-ghost {
+  opacity: 0.45;
 }
 @keyframes battle-feed-in {
   0% {
@@ -712,7 +744,18 @@
     opacity 200ms,
     visibility 0s 260ms;
 }
+/* Hidden: its sheen stands still. */
+.battle-sticky[data-hidden] *,
+.battle-sticky[data-hidden] *::after {
+  animation-play-state: paused !important;
+}
 
+/*
+ * Reduced motion: no keyframe animation is left on any element of the battle
+ * — the header's tab, the menu's card, the home block, /battle. What only
+ * moves is taken out of the page, and its animation is switched off as well:
+ * WebKit keeps the animation of a pseudo-element with display: none «running».
+ */
 @media (prefers-reduced-motion: reduce) {
   .battle-dot::after,
   .battle-cta::after,
@@ -721,12 +764,32 @@
   .battle-plus,
   .battle-map-flash,
   .battle-toast-zone {
-    display: none;
+    display: none !important;
   }
-  .battle-badge[data-swap] > span,
+  .battle-dot,
+  .battle-dot::before,
+  .battle-dot::after,
+  .battle-cta,
+  .battle-cta::before,
+  .battle-cta::after,
+  .battle-badge,
+  .battle-badge > span,
+  .battle-badge *,
+  .battle-pulse,
+  .battle-pulse *,
   .battle-pulse-dot,
+  .battle-pulse-ring,
+  .battle-pulse-burst,
+  .battle-plus,
+  .battle-map-flash,
+  .battle-map-flash *,
+  .battle-toast-zone,
+  .battle-toast-zone *,
+  .battle-toast,
+  .battle-feed-item,
   .battle-feed-item[data-new],
   .battle-podium-crown,
+  .battle-icon,
   .battle-icon * {
     animation: none !important;
   }

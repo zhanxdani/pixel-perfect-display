@@ -141,38 +141,51 @@ export type BattleNews = {
 
 const NO_NEWS: BattleNews = { tick: 0, events: [], overtake: null };
 
+type Seen = { season: string; events: Set<string>; overtakes: Set<number> };
+type NewsState = { feed: BattleFeed | undefined; seen: Seen | null; news: BattleNews };
+
+function readNews(prev: NewsState, feed: BattleFeed | undefined): NewsState {
+  const f = liveFeed(feed);
+  if (!f) {
+    return { feed, seen: null, news: { tick: prev.news.tick, events: [], overtake: null } };
+  }
+  const seen: Seen = {
+    season: f.season.id,
+    events: new Set(f.events.map((e) => e.id)),
+    overtakes: new Set(f.overtakes.map((o) => o.id)),
+  };
+  const was = prev.seen;
+  if (!was || was.season !== f.season.id) {
+    return { feed, seen, news: { tick: prev.news.tick, events: [], overtake: null } };
+  }
+  const events = f.events.filter((e) => !was.events.has(e.id));
+  const overtake = f.overtakes.find((o) => !was.overtakes.has(o.id)) ?? null;
+  // What was seen once stays seen, even if an answer in between did not have it.
+  for (const id of was.events) seen.events.add(id);
+  for (const id of was.overtakes) seen.overtakes.add(id);
+  const news =
+    events.length > 0 || overtake ? { tick: prev.news.tick + 1, events, overtake } : prev.news;
+  return { feed, seen, news };
+}
+
 /**
  * What an answer brought that the one before it did not have (by id). The
  * first answer is drawn as it is — no news, no «salute»; a new season starts
- * over.
+ * over. The news is worked out in the render that draws the answer (state
+ * derived from the feed, not an effect): a new item is known as new in the
+ * commit that puts it into the page, so it never stands a frame without its
+ * entrance. It stays «new» until an answer brings the next news.
  */
 export function useBattleNews(feed: BattleFeed | undefined): BattleNews {
-  const seen = useRef<{ season: string; events: Set<string>; overtakes: Set<number> } | null>(null);
-  const [news, setNews] = useState<BattleNews>(NO_NEWS);
-  useEffect(() => {
-    const f = liveFeed(feed);
-    if (!f) {
-      seen.current = null;
-      return;
-    }
-    const prev = seen.current;
-    if (prev && prev.season === f.season.id) {
-      const events = f.events.filter((e) => !prev.events.has(e.id));
-      const overtake = f.overtakes.find((o) => !prev.overtakes.has(o.id)) ?? null;
-      if (events.length > 0 || overtake) {
-        setNews((n) => ({ tick: n.tick + 1, events, overtake }));
-      }
-      for (const e of f.events) prev.events.add(e.id);
-      for (const o of f.overtakes) prev.overtakes.add(o.id);
-    } else {
-      seen.current = {
-        season: f.season.id,
-        events: new Set(f.events.map((e) => e.id)),
-        overtakes: new Set(f.overtakes.map((o) => o.id)),
-      };
-    }
-  }, [feed]);
-  return news;
+  const [state, setState] = useState<NewsState>(() =>
+    readNews({ feed: undefined, seen: null, news: NO_NEWS }, feed),
+  );
+  let now = state;
+  if (now.feed !== feed) {
+    now = readNews(state, feed);
+    setState(now);
+  }
+  return now.news;
 }
 
 /** How fresh a region's last award is: rings while it is recent, a calm dot later. */

@@ -30,6 +30,33 @@ type Item =
   | { kind: "overtake"; key: string; at: string; overtake: BattleOvertake };
 
 /**
+ * What the list shows, newest first. People come first: among `limit` items
+ * there is one overtake at most — the newest — while there are awards to fill
+ * the rest; only a feed short of awards shows more, and never two overtakes of
+ * one moment (one jump of a region is one piece of news).
+ */
+function feedItems(feed: BattleFeedOpen, limit: number, withOvertakes: boolean): Item[] {
+  const byTime = (a: Item, b: Item) => Date.parse(b.at) - Date.parse(a.at);
+  const events: Item[] = feed.events.map((e) => ({
+    kind: "event",
+    key: `e${e.id}`,
+    at: e.at,
+    event: e,
+  }));
+  if (!withOvertakes) return events.sort(byTime).slice(0, limit);
+  const moments = new Set<string>();
+  const overtakes: Item[] = [];
+  for (const o of [...feed.overtakes].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))) {
+    if (moments.has(o.at)) continue;
+    moments.add(o.at);
+    overtakes.push({ kind: "overtake", key: `o${o.id}`, at: o.at, overtake: o });
+  }
+  const shown = Math.max(Math.min(1, limit), limit - events.length);
+  const newest = overtakes.slice(0, shown);
+  return [...events, ...newest].sort(byTime).slice(0, limit);
+}
+
+/**
  * «Сейчас в батле»: the last awards of the visible participants and the last
  * overtakes, newest first — only what get_battle_feed gives (a nick, a league,
  * a town the person shows, a region, points, a moment). An item a poll brought
@@ -54,19 +81,7 @@ export function BattleFeedList({
   const lang = useLang();
   const t = useT().battle;
   const ref = useRef<HTMLUListElement>(null);
-  const items: Item[] = [
-    ...feed.events.map((e) => ({ kind: "event" as const, key: `e${e.id}`, at: e.at, event: e })),
-    ...(overtakes
-      ? feed.overtakes.map((o) => ({
-          kind: "overtake" as const,
-          key: `o${o.id}`,
-          at: o.at,
-          overtake: o,
-        }))
-      : []),
-  ]
-    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .slice(0, limit);
+  const items = feedItems(feed, limit, overtakes);
   useFlip(ref, items.map((i) => i.key).join(","), 550);
 
   const fresh = new Set([

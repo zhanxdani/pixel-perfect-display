@@ -50,7 +50,8 @@ export type KyrgyzstanMapProps = {
   onHover?: ((code: BattleRegionCode | null) => void) | undefined;
   /**
    * Regions to light up once: «key» makes it one-shot (a new key — a new
-   * flash). Opacity only; the shapes themselves are not redrawn.
+   * flash). Each is its own SVG over the map (.battle-map-flash) and only its
+   * opacity moves; the map itself is not painted again.
    */
   flashes?: { key: string; code: BattleRegionCode }[] | undefined;
   /**
@@ -281,19 +282,16 @@ export function KyrgyzstanMap({
               );
             })}
           </g>
-          {flashes?.map((f) => {
-            const r = BATTLE_MAP.regions.find((x) => x.code === f.code);
-            return r ? (
-              <path
-                key={f.key}
-                d={r.d}
-                fillRule="evenodd"
-                className="battle-map-flash"
-                aria-hidden
-              />
-            ) : null;
-          })}
         </svg>
+        {/* Over the drawing, not in it: a flash fades without the map being painted again. */}
+        {flashes?.map((f) => {
+          const r = BATTLE_MAP.regions.find((x) => x.code === f.code);
+          return r ? (
+            <svg key={f.key} viewBox={BATTLE_MAP.viewBox} className="battle-map-flash" aria-hidden>
+              <path d={r.d} fillRule="evenodd" />
+            </svg>
+          ) : null;
+        })}
         {overlay ? (
           <div className="battle-map-over" aria-hidden>
             {overlay}

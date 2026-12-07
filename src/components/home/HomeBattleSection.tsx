@@ -211,7 +211,8 @@ function Cta({ joined }: { joined: boolean }) {
 
 /**
  * A region's standing among the regions: its place and the gap — to the region
- * above, or, for the leader, to the second. Without points — no place.
+ * above, or, for the leader, to the second. Without points — no place and no
+ * gap: «Ты за Нарын» and the person's own points, if any.
  */
 function standing(
   regions: BattleFeedRegion[],
@@ -222,22 +223,22 @@ function standing(
   gap: { place: number; points: number; ahead: boolean } | null;
 } {
   const r = regions.find((x) => x.code === code);
-  if (!r) return { code, place: null, gap: null };
+  // No points — no place and no gap: «до 3-го места 0 очков» says nothing.
+  if (!r || r.points <= 0) return { code, place: null, gap: null };
   const above = regions.filter((x) => x.place < r.place).at(-1);
   const below = regions.find((x) => x.place > r.place);
   if (above) {
+    // Level on points with the region above (the tie is broken by the server): no gap to name.
+    const points = above.points - r.points;
     return {
       code,
-      place: r.points > 0 ? r.place : null,
-      gap: { place: above.place, points: Math.max(0, above.points - r.points), ahead: false },
+      place: r.place,
+      gap: points > 0 ? { place: above.place, points, ahead: false } : null,
     };
   }
   return {
     code,
-    place: r.points > 0 ? r.place : null,
-    gap:
-      below && r.points > 0
-        ? { place: below.place, points: r.points - below.points, ahead: true }
-        : null,
+    place: r.place,
+    gap: below ? { place: below.place, points: r.points - below.points, ahead: true } : null,
   };
 }

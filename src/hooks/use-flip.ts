@@ -5,12 +5,35 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 type Spot = { left: number; top: number };
 
 /**
+ * Where the items stand in `root`, by layout (offsetLeft / offsetTop), not by
+ * what is painted: an item's own transform — a FLIP in flight, a CSS entrance
+ * (battle-feed-in) — does not move its spot. Items that are not laid out
+ * (display: none) have none.
+ */
+function measure(root: HTMLElement): Map<string, Spot> {
+  const next = new Map<string, Spot>();
+  for (const el of root.querySelectorAll<HTMLElement>("[data-flip]")) {
+    const parent = el.offsetParent;
+    if (!parent) continue;
+    const inRoot = parent === root;
+    const beside = !inRoot && parent === root.offsetParent;
+    next.set(el.dataset["flip"]!, {
+      left: el.offsetLeft - (beside ? root.offsetLeft : 0),
+      top: el.offsetTop - (beside ? root.offsetTop : 0),
+    });
+  }
+  return next;
+}
+
+/**
  * Items that change places glide to the new one (FLIP): measure where each
  * [data-flip] child of `container` stands after the change, put it back where
  * it stood with a transform, then let the transform go under a transition.
  * Only transform moves — no layout work per frame. `order` is the items' keys
  * in their order («chui,naryn,…»): the hook runs when it changes. The first
- * render and prefers-reduced-motion move nothing.
+ * render and prefers-reduced-motion move nothing. An item must not hold a
+ * transform from a finished CSS animation (fill-mode forwards / both): it
+ * would stand over the inline transform of the move.
  */
 export function useFlip(container: RefObject<HTMLElement | null>, order: string, ms = 900) {
   const spots = useRef(new Map<string, Spot>());
@@ -19,21 +42,12 @@ export function useFlip(container: RefObject<HTMLElement | null>, order: string,
     const root = container.current;
     if (!root) return;
     const items = [...root.querySelectorAll<HTMLElement>("[data-flip]")];
-    const measure = () => {
-      const base = root.getBoundingClientRect();
-      const next = new Map<string, Spot>();
-      for (const el of items) {
-        const r = el.getBoundingClientRect();
-        next.set(el.dataset["flip"]!, { left: r.left - base.left, top: r.top - base.top });
-      }
-      return next;
-    };
     for (const el of items) {
       el.style.transition = "none";
       el.style.transform = "";
     }
     const prev = spots.current;
-    const next = measure();
+    const next = measure(root);
     spots.current = next;
     if (prev.size === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -75,15 +89,7 @@ export function useFlip(container: RefObject<HTMLElement | null>, order: string,
     const root = container.current;
     if (!root || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
-      const base = root.getBoundingClientRect();
-      const next = new Map<string, Spot>();
-      for (const el of root.querySelectorAll<HTMLElement>("[data-flip]")) {
-        // An item in flight is measured at its place, not on the way.
-        if (el.style.transform) return;
-        const r = el.getBoundingClientRect();
-        next.set(el.dataset["flip"]!, { left: r.left - base.left, top: r.top - base.top });
-      }
-      spots.current = next;
+      spots.current = measure(root);
     });
     ro.observe(root);
     return () => ro.disconnect();

@@ -1,4 +1,19 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefCallback } from "react";
+
+/**
+ * Is the tab visible (document.visibilityState). true on the server and in
+ * the first render.
+ */
+export function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const onVisibility = () => setVisible(document.visibilityState === "visible");
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  return visible;
+}
 
 /**
  * Is a block «live»: on screen (IntersectionObserver) in a visible tab
@@ -6,37 +21,30 @@ import { useEffect, useRef, useState, type RefObject } from "react";
  * data-live="off" — CSS stops its animations with animation-play-state
  * (src/components/battle/battle.css) — and its owner stops polling and
  * ticking. true on the server and in the first render: nothing is held back
- * before the browser has measured.
+ * before the browser has measured. A page with several moving parts gives
+ * each its own useLive (/battle: the hero, the map, the feed, the race), so a
+ * part scrolled away stands still while another is watched.
  */
 export function useLive<T extends HTMLElement = HTMLElement>(): {
-  ref: RefObject<T | null>;
+  /** Goes to the block's `ref`; a block that is mounted later is watched from then on. */
+  ref: RefCallback<T>;
   live: boolean;
 } {
-  const ref = useRef<T | null>(null);
+  const [el, setEl] = useState<T | null>(null);
   const [onScreen, setOnScreen] = useState(true);
-  const [pageVisible, setPageVisible] = useState(true);
+  const pageVisible = usePageVisible();
 
   useEffect(() => {
-    const el = ref.current;
-    const onVisibility = () => setPageVisible(document.visibilityState === "visible");
-    onVisibility();
-    document.addEventListener("visibilitychange", onVisibility);
-    let io: IntersectionObserver | undefined;
-    if (el && typeof IntersectionObserver !== "undefined") {
-      io = new IntersectionObserver(([e]) => setOnScreen(!!e?.isIntersecting));
-      io.observe(el);
-    }
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      io?.disconnect();
-    };
-  }, []);
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(!!e?.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [el]);
 
   const live = onScreen && pageVisible;
   useEffect(() => {
-    const el = ref.current;
     if (el) el.dataset["live"] = live ? "on" : "off";
-  }, [live]);
+  }, [el, live]);
 
-  return { ref, live };
+  return { ref: setEl, live };
 }

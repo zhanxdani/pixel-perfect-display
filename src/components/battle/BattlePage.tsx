@@ -25,7 +25,7 @@ import {
   useT,
   type SiteLang,
 } from "@/i18n";
-import { useLive } from "@/hooks/use-live";
+import { useLive, usePageVisible } from "@/hooks/use-live";
 import { useAuth } from "@/lib/auth";
 import {
   battleDate,
@@ -48,6 +48,10 @@ import { drawBattleImage, xpImageFile } from "@/lib/xpImage";
 /** Where the page goes: a season, a region (undefined drops it). */
 type Nav = { season?: string | undefined; region?: BattleRegion | undefined };
 
+/** «Сейчас в батле» on /battle: the list and its place-holder share the grid. */
+const FEED_GRID = "grid gap-2 sm:grid-cols-2 lg:grid-cols-4";
+const FEED_ITEM = "max-sm:[&:nth-child(n+4)]:hidden";
+
 const card = "rounded-[16px] border border-border bg-card p-4 shadow-[var(--shadow-card)] sm:p-5";
 
 /**
@@ -57,8 +61,8 @@ const card = "rounded-[16px] border border-border bg-card p-4 shadow-[var(--shad
  * my region, «Лучшие» (everyone or a region), «Как заработать очки», joining,
  * sharing and past seasons. One read of get_battle per view; a guest starts
  * from the server's read. The season going on is live: get_battle_feed is
- * asked every 45 s while the tab is visible (src/lib/battleFeed.ts); a past
- * season has no live parts.
+ * asked every 45 s while a live part of the page is on screen in a visible tab
+ * (src/lib/battleFeed.ts); a past season has no live parts.
  */
 export function BattlePage({
   lang,
@@ -107,7 +111,7 @@ export function BattlePage({
             </button>
           </div>
         ) : (
-          <div className="h-[480px] animate-pulse rounded-[16px] bg-muted" />
+          <div className="h-[480px] animate-pulse rounded-[16px] bg-muted motion-reduce:animate-none" />
         )}
       </div>
     );
@@ -167,8 +171,18 @@ function BattleView({
   const me = meKnown ? b.me : null;
   const joined = me?.joined ? me : null;
 
-  // The season going on is live; a past one (and an upcoming one) is not.
-  const { ref, live } = useLive<HTMLDivElement>();
+  // The season going on is live; a past one (and an upcoming one) is not. Every
+  // moving part is live by itself — the hero's head, the map with the feed, the
+  // race, the call in «my region» — so what is scrolled away stands still. The
+  // feed is asked while one of the parts it moves is on screen in a visible
+  // tab: at the bottom of the page («Лучшие», «Как заработать») and in a hidden
+  // tab nothing is asked; on the way back — one read at once if the answer is old.
+  const pageVisible = usePageVisible();
+  const head = useLive<HTMLDivElement>();
+  const arena = useLive<HTMLDivElement>();
+  const race = useLive<HTMLElement>();
+  const mine = useLive<HTMLElement>();
+  const live = head.live || arena.live || race.live;
   const feedQuery = useBattleFeed({ live: live && active, enabled: active });
   const liveNow = liveFeed(feedQuery.data);
   const feed = active && liveNow && liveNow.season.id === s.id ? liveNow : null;
@@ -257,10 +271,14 @@ function BattleView({
     );
 
   return (
-    <div ref={ref} data-testid="battle-page">
+    <div data-testid="battle-page" data-live={pageVisible ? "on" : "off"}>
       <section className="battle-arena" aria-label={t.title}>
         <div className="container-page pb-6 pt-6 md:pb-10 md:pt-10">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
+          <div
+            ref={head.ref}
+            className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10"
+            data-testid="battle-hero"
+          >
             <header className="flex min-w-0 flex-col gap-2.5">
               <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1.5">
                 {active ? (
@@ -297,11 +315,33 @@ function BattleView({
                 </label>
               )}
               {!finished && (
-                <div
-                  className="mt-1.5 flex min-h-12 flex-wrap gap-2.5"
-                  data-testid="battle-hero-actions"
-                >
-                  {wantsCall ? call("battle-hero-cta", "battle-cta max-sm:w-full") : null}
+                <div className="mt-1.5 flex flex-wrap gap-2.5" data-testid="battle-hero-actions">
+                  {/*
+                    The call's place is kept while it is not known who looks (the
+                    session is being read): as wide as the longest of its texts,
+                    a row of its own on a phone — the call comes into it and
+                    nothing moves. Only a participant has no call: the place goes.
+                  */}
+                  {!meKnown || wantsCall ? (
+                    <span
+                      className={cn(
+                        "battle-cta-slot max-sm:w-full",
+                        !wantsCall && "rounded-[12px] bg-white/[0.08]",
+                      )}
+                    >
+                      {[t.join.guest, t.join.cta, t.join.rejoin].map((label) => (
+                        <span
+                          key={label}
+                          aria-hidden
+                          className="invisible flex h-12 items-center gap-2 whitespace-nowrap px-[22px] text-[15px] font-bold"
+                        >
+                          <i className="block h-5 w-5 flex-none" />
+                          {label}
+                        </span>
+                      ))}
+                      {wantsCall ? call("battle-hero-cta", "battle-cta w-full") : null}
+                    </span>
+                  ) : null}
                   <a href="#battle-earn" className="battle-ghost max-sm:w-full">
                     {t.live.howTo}
                   </a>
@@ -316,7 +356,7 @@ function BattleView({
                     <Clock3 aria-hidden className="h-3.5 w-3.5" />
                     {t.live.untilEnd}
                   </p>
-                  <BattleCountdown endsAt={s.ends_at} live={live} fill />
+                  <BattleCountdown endsAt={s.ends_at} live={head.live} fill />
                 </div>
               ) : null}
               <dl
@@ -343,83 +383,104 @@ function BattleView({
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
-            <div className="battle-pane min-w-0 p-2.5 sm:p-4">
-              <BattleArenaMap
-                regions={regions}
-                hot={feed?.hot}
-                news={news}
-                live={!!feed}
-                selected={region ?? undefined}
-                highlight={joined?.region}
-                onSelect={pick}
-                onHover={setHovered}
-              />
-              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-arena-muted">
-                <span className="inline-flex items-center gap-2">
-                  <i
-                    aria-hidden
-                    className="block h-2 w-14 rounded-full bg-[linear-gradient(90deg,var(--battle-map-hi),var(--battle-map-lo))]"
-                  />
-                  {t.live.legendPlaces}
-                </span>
-                {feed ? (
+          <div ref={arena.ref} data-testid="battle-arena-live">
+            <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-5">
+              <div className="battle-pane min-w-0 p-2.5 sm:p-4">
+                <BattleArenaMap
+                  regions={regions}
+                  hot={feed?.hot}
+                  news={news}
+                  live={!!feed}
+                  selected={region ?? undefined}
+                  highlight={joined?.region}
+                  onSelect={pick}
+                  onHover={setHovered}
+                />
+                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-arena-muted">
                   <span className="inline-flex items-center gap-2">
-                    <i aria-hidden className="block h-2 w-2 rounded-full bg-battle-gold" />
-                    {t.live.legendHot}
+                    <i
+                      aria-hidden
+                      className="block h-2 w-14 rounded-full bg-[linear-gradient(90deg,var(--battle-map-hi),var(--battle-map-lo))]"
+                    />
+                    {t.live.legendPlaces}
                   </span>
+                  {active ? (
+                    <span className="inline-flex items-center gap-2">
+                      <i aria-hidden className="block h-2 w-2 rounded-full bg-battle-gold" />
+                      {t.live.legendHot}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-2">
+                <p className="hidden items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:flex">
+                  <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
+                  {t.live.hover}
+                </p>
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:hidden">
+                  <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
+                  {t.live.tap}
+                </p>
+                {shown ? (
+                  <RegionPanel
+                    lang={lang}
+                    r={shown}
+                    regions={regions}
+                    // Phones: the card comes with a tap, not before it.
+                    className={shown === selected ? undefined : "hidden lg:block"}
+                    onClose={shown === selected ? () => go({ region: undefined }) : undefined}
+                    action={
+                      !finished && canJoin ? (
+                        <button
+                          type="button"
+                          className="battle-ghost h-11 w-full whitespace-normal text-[14px] leading-tight"
+                          onClick={() => openJoin(shown.code)}
+                        >
+                          {put(t.join.ctaFor, "region", regionNameFor(shown, lang))}
+                        </button>
+                      ) : null
+                    }
+                  />
                 ) : null}
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-2">
-              <p className="hidden items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:flex">
-                <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
-                {t.live.hover}
-              </p>
-              <p className="flex items-center gap-1.5 text-[12px] font-semibold text-arena-muted lg:hidden">
-                <MousePointerClick aria-hidden className="h-3.5 w-3.5" />
-                {t.live.tap}
-              </p>
-              {shown ? (
-                <RegionPanel
-                  lang={lang}
-                  r={shown}
-                  regions={regions}
-                  // Phones: the card comes with a tap, not before it.
-                  className={shown === selected ? undefined : "hidden lg:block"}
-                  onClose={shown === selected ? () => go({ region: undefined }) : undefined}
-                  action={
-                    !finished && canJoin ? (
-                      <button
-                        type="button"
-                        className="battle-ghost h-11 w-full whitespace-normal text-[14px] leading-tight"
-                        onClick={() => openJoin(shown.code)}
-                      >
-                        {put(t.join.ctaFor, "region", regionNameFor(shown, lang))}
-                      </button>
-                    ) : null
-                  }
-                />
-              ) : null}
-            </div>
+            {/*
+            «Сейчас в батле» belongs to the season going on, and that is known
+            from get_battle — with the page. Its place is kept from the first
+            paint: the feed comes later (it is not read on the server) and
+            stands in it, the race under the arena does not move. The box is as
+            high as a full list: three rows on a phone, two by two, four in a row.
+          */}
+            {active ? (
+              <div className="mt-6">
+                <h2 className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-arena-aqua">
+                  <i className="battle-dot" aria-hidden />
+                  {t.live.now}
+                </h2>
+                <div className="mt-3 min-h-[178px] sm:min-h-[116px] lg:min-h-[54px]">
+                  {feed ? (
+                    <BattleFeedList
+                      feed={feed}
+                      news={news}
+                      limit={4}
+                      className={FEED_GRID}
+                      itemClassName={FEED_ITEM}
+                    />
+                  ) : feedQuery.isPending ? (
+                    <ul className={cn("battle-feed-ghost", FEED_GRID)} aria-hidden>
+                      {[0, 1, 2, 3].map((i) => (
+                        <li key={i} className={cn("battle-feed-item", FEED_ITEM)} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[14px] text-arena-muted">{t.live.quiet}</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </div>
-
-          {feed ? (
-            <div className="mt-6">
-              <h2 className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-arena-aqua">
-                <i className="battle-dot" aria-hidden />
-                {t.live.now}
-              </h2>
-              <BattleFeedList
-                feed={feed}
-                news={news}
-                limit={4}
-                className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
-                itemClassName="max-sm:[&:nth-child(n+4)]:hidden"
-              />
-            </div>
-          ) : null}
         </div>
       </section>
 
@@ -442,6 +503,7 @@ function BattleView({
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <section
+              ref={race.ref}
               className={card}
               aria-labelledby="battle-regions-title"
               data-testid="battle-race"
@@ -475,6 +537,7 @@ function BattleView({
             <div className="flex min-w-0 flex-col gap-6">
               {!finished && (
                 <section
+                  ref={mine.ref}
                   className={cn(
                     joined || !meKnown || (me && !me.joined && me.banned_until)
                       ? card
@@ -483,7 +546,7 @@ function BattleView({
                   data-testid="battle-me"
                 >
                   {!meKnown ? (
-                    <div className="h-16 animate-pulse rounded-[12px] bg-muted" />
+                    <div className="h-16 animate-pulse rounded-[12px] bg-muted motion-reduce:animate-none" />
                   ) : joined && myRegion ? (
                     <BattleMe lang={lang} me={joined} region={myRegion} regions={regions} />
                   ) : me && !me.joined && me.banned_until ? (
