@@ -1,0 +1,126 @@
+# One e2e run of a job (docs/testing.md; e2e/README.md, «В Checks»): the
+# packages, the browser and e2e/run.sh with the given specs, the way a developer
+# runs them — a database from the migrations, the local Supabase stand-in, the
+# built site. Used by «Checks» (the specs a pull request needs) and by «Full
+# run» (every spec, and the WebKit list). The job itself declares the postgres
+# service and checks the repository out.
+name: E2E run
+description: e2e/run.sh with the given specs in one browser
+inputs:
+  specs:
+    description: The spec files, separated by spaces
+    required: true
+  browser:
+    description: chromium or webkit
+    default: chromium
+  artifact:
+    description: The name of the artifact with what a failure leaves
+    required: true
+  stop-after:
+    description: The run stops after this many failed spec files (the rest are not run)
+    default: "3"
+outputs:
+  failed:
+    description: The spec files that failed, separated by spaces
+    value: ${{ steps.result.outputs.failed }}
+  flaky:
+    description: The spec files that passed at the second try
+    value: ${{ steps.result.outputs.flaky }}
+  done:
+    description: «yes» when the run got to its end (red or green)
+    value: ${{ steps.result.outputs.done }}
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: "1.4.4"
+    # 22, not 20: the Supabase stand-in imports the Edge Functions as they
+    # are, in TypeScript (e2e/README.md, «Что нужно»).
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - run: bun install --frozen-lockfile
+      shell: bash
+    - run: npm ci
+      shell: bash
+      working-directory: e2e
+    # The browser is kept between runs, under the Playwright version of
+    # e2e/package-lock.json; the system libraries it needs are installed
+    # every time (they are not in the cache).
+    - id: pw-version
+      run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+      shell: bash
+      working-directory: e2e
+    - id: pw-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ inputs.browser }}-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
+    - if: steps.pw-cache.outputs.cache-hit != 'true'
+      run: npx playwright install --with-deps "$BROWSER"
+      shell: bash
+      working-directory: e2e
+      env:
+        BROWSER: ${{ inputs.browser }}
+    - if: steps.pw-cache.outputs.cache-hit == 'true'
+      run: npx playwright install-deps "$BROWSER"
+      shell: bash
+      working-directory: e2e
+      env:
+        BROWSER: ${{ inputs.browser }}
+    # No PostgREST on the runner: run.sh serves its API with
+    # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»). A test
+    # that fails gets a second try (playwright.config.ts).
+    - name: The specs
+      run: |
+        mkdir -p "$E2E_LOGS"
+        # shellcheck disable=SC2086 — the names of the specs, one word each
+        ./run.sh --project="$BROWSER" $SPECS
+      shell: bash
+      working-directory: e2e
+      env:
+        BROWSER: ${{ inputs.browser }}
+        SPECS: ${{ inputs.specs }}
+        # A change that breaks everything is known after a few files: the rest
+        # would only cost the minutes (run.sh, E2E_STOP_AFTER).
+        E2E_STOP_AFTER: ${{ inputs.stop-after }}
+        E2E_PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+        E2E_LOGS: ${{ runner.temp }}/e2e-logs
+    # run.sh leaves the names of the failed and the flaky files; without them
+    # the run did not get to its end (the stand did not start, the time ran out).
+    - id: result
+      name: What failed, what passed at the second try
+      if: always()
+      run: |
+        if [ ! -f "$E2E_LOGS/failed.txt" ]; then
+          echo "**The run did not get to its end** — the reason is in the log of «The specs»." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        failed="$(tr '\n' ' ' < "$E2E_LOGS/failed.txt" | sed 's/ *$//')"
+        flaky="$(tr '\n' ' ' < "$E2E_LOGS/flaky.txt" | sed 's/ *$//')"
+        {
+          echo "done=yes"
+          echo "failed=$failed"
+          echo "flaky=$flaky"
+        } >> "$GITHUB_OUTPUT"
+        {
+          if [ -n "$failed" ]; then echo "**Failed ($BROWSER):** $failed"; fi
+          if [ -n "$flaky" ]; then echo "**Passed at the second try — flaky ($BROWSER):** $flaky"; fi
+          if [ -z "$failed$flaky" ]; then echo "Every spec of this part passed at once ($BROWSER)."; fi
+        } >> "$GITHUB_STEP_SUMMARY"
+      shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+        E2E_LOGS: ${{ runner.temp }}/e2e-logs
+    # What a failed test left: the screenshot of each failure, the trace of
+    # its second try, and the logs of the site and the stand-ins.
+    - if: always() && (steps.result.outputs.done != 'yes' || steps.result.outputs.failed != '' || steps.result.outputs.flaky != '')
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact }}
+        path: |
+          e2e/test-results
+          ${{ runner.temp }}/e2e-logs
+        retention-days: 7
+        if-no-files-found: ignore

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// What a run of «Checks» does with the e2e specs (docs/testing.md, «Что
-// запускается до слияния»):
+// What a run of «Checks» does with the e2e specs (docs/testing.md, «Какие
+// спеки запускаются»):
 //
 //   every spec  a run by hand; a pull request from a batch/ branch; one that
 //               carries the label full-e2e; a change impact.mjs cannot place;

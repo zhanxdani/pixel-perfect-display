@@ -1,0 +1,159 @@
+# Every e2e spec in Chromium and the specs of e2e/webkit-specs.txt in WebKit —
+# the engine of Telegram's Mini App and of every iPhone browser — on main, for
+# several merged pull requests at once (docs/testing.md, «Контрольный прогон»).
+# A pull request runs only the specs its change calls for (checks.yml); here
+# the rest of the suite sees what was merged. Started by «Full run: due?»
+# (full-run-due.yml) and by hand: on main, or on a branch before a risky merge.
+name: Full run
+# «Full run: due?» counts the runs of this name on main (e2e/support/full-run.mjs).
+run-name: ${{ inputs.only == 'webkit' && 'WebKit only' || 'Full run' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "all — every spec in Chromium and the WebKit list; webkit — the WebKit list alone: a change of what runs in Telegram or on an iPhone, on its branch before the merge"
+        type: choice
+        options: [all, webkit]
+        default: all
+
+concurrency:
+  group: full-run-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The whole suite, cut by e2e/support/shards.mjs into parts of about the same
+  # time: a part is a machine with a database server of its own.
+  chromium:
+    name: Chromium (${{ matrix.part }}/3)
+    if: inputs.only != 'webkit'
+    # Not ubuntu-latest: the Playwright of e2e/package.json installs its
+    # browsers only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      # One red part does not hide what the others would have said.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    # Each part writes the outputs of its own number: together they are the
+    # whole run (the «report» job reads them).
+    outputs:
+      done_1: ${{ steps.part.outputs.done_1 }}
+      failed_1: ${{ steps.part.outputs.failed_1 }}
+      flaky_1: ${{ steps.part.outputs.flaky_1 }}
+      done_2: ${{ steps.part.outputs.done_2 }}
+      failed_2: ${{ steps.part.outputs.failed_2 }}
+      flaky_2: ${{ steps.part.outputs.flaky_2 }}
+      done_3: ${{ steps.part.outputs.done_3 }}
+      failed_3: ${{ steps.part.outputs.failed_3 }}
+      flaky_3: ${{ steps.part.outputs.flaky_3 }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # A throwaway database inside this job: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - id: specs
+        run: echo "files=$(node e2e/support/shards.mjs "$PART/3" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+        env:
+          PART: ${{ matrix.part }}
+      - id: e2e
+        uses: ./.github/actions/e2e
+        with:
+          specs: ${{ steps.specs.outputs.files }}
+          artifact: full-run-chromium-${{ matrix.part }}
+          # A breakage this wide is not about the specs: the rest would say the same.
+          stop-after: 10
+      - id: part
+        if: always()
+        run: |
+          {
+            echo "done_$PART=$DONE"
+            echo "failed_$PART=$FAILED"
+            echo "flaky_$PART=$FLAKY"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          PART: ${{ matrix.part }}
+          DONE: ${{ steps.e2e.outputs.done }}
+          FAILED: ${{ steps.e2e.outputs.failed }}
+          FLAKY: ${{ steps.e2e.outputs.flaky }}
+
+  # The same stand with WebKit instead of Chromium, for the specs of what runs
+  # inside Telegram or on an iPhone (e2e/README.md, «WebKit»).
+  webkit:
+    name: WebKit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      done_1: ${{ steps.e2e.outputs.done }}
+      failed_1: ${{ steps.e2e.outputs.failed }}
+      flaky_1: ${{ steps.e2e.outputs.flaky }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # A throwaway database inside this job: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - id: specs
+        run: echo "files=$(grep -v '^#' e2e/webkit-specs.txt | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+      - id: e2e
+        uses: ./.github/actions/e2e
+        with:
+          browser: webkit
+          specs: ${{ steps.specs.outputs.files }}
+          artifact: full-run-webkit
+          stop-after: 10
+
+  # What the run leaves on main (e2e/support/full-run.mjs): a red one opens the
+  # issue «Контрольный прогон: красный» with the failed specs and the pull
+  # requests merged since the last green run, a green one closes it; the specs
+  # that passed at the second try go to the issue «Нестабильные тесты». A run
+  # on a branch is its starter's to read: the same report goes to the summary
+  # of the run and no issue is touched. A run of WebKit alone has no report.
+  report:
+    name: Report
+    needs: [chromium, webkit]
+    if: ${{ !cancelled() && inputs.only != 'webkit' }}
+    # A minute of a script: the one-core runner at a third of the price.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: e2e/support
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full-run.yml/runs?branch=main&per_page=30" > "$RUNNER_TEMP/runs.json"
+          node e2e/support/full-run.mjs report --runs "$RUNNER_TEMP/runs.json" $DRY
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ github.ref != 'refs/heads/main' && '--dry-run' || '' }}
+          CHROMIUM: ${{ needs.chromium.result }}
+          CHROMIUM_OUT: ${{ toJSON(needs.chromium.outputs) }}
+          WEBKIT: ${{ needs.webkit.result }}
+          WEBKIT_OUT: ${{ toJSON(needs.webkit.outputs) }}

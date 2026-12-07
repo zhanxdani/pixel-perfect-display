@@ -1,0 +1,58 @@
+# Starts «Full run» (full-run.yml) when it is due (docs/testing.md,
+# «Контрольный прогон»): after every FULL_RUN_EVERY pull requests merged into
+# main (5 unless the repository variable says otherwise), FULL_RUN_MAX_DAYS
+# days (3) after a merge at the latest, and after a merge that follows a red
+# run — the fix, perhaps. The rule itself is e2e/support/full-run.mjs.
+name: "Full run: due?"
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 03:47 in Bishkek (UTC+6): after the day's merges, off the round hour.
+    - cron: "47 21 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: full-run-due
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Reads the runs of full-run.yml and starts one.
+  actions: write
+
+jobs:
+  due:
+    name: Is a full run due?
+    # A minute of a script: the one-core runner at a third of the price.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      # The commits of main without their files: the merges are what is counted.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: tree:0
+          sparse-checkout: e2e/support
+      - id: due
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full-run.yml/runs?branch=main&per_page=30" > "$RUNNER_TEMP/runs.json"
+          node e2e/support/full-run.mjs due --runs "$RUNNER_TEMP/runs.json" --every "$EVERY" --max-days "$MAX_DAYS"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERY: ${{ vars.FULL_RUN_EVERY }}
+          MAX_DAYS: ${{ vars.FULL_RUN_MAX_DAYS }}
+      # Then until the run shows in the list: the «due?» of the next merge,
+      # which waits for this one (the concurrency group), must find it there.
+      - if: steps.due.outputs.due == 'true'
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/full-run.yml/dispatches" -f ref=main
+          for _ in $(seq 1 20); do
+            sleep 3
+            n="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full-run.yml/runs?branch=main&per_page=5" --jq '[.workflow_runs[] | select(.status != "completed")] | length')"
+            if [ "$n" != "0" ]; then break; fi
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
