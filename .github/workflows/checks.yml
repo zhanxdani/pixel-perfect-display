@@ -138,7 +138,8 @@ jobs:
     needs: [code, sql]
     if: needs.code.outputs.run == 'true'
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
-    # Chromium only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
+    # Chromium only on the Ubuntu versions it knows, and ubuntu-latest moves to
+    # a new one on a day of its own.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:

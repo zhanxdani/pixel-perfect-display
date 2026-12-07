@@ -31,7 +31,8 @@ jobs:
     name: Chromium (${{ matrix.part }}/3)
     if: inputs.only != 'webkit'
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
-    # browsers only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
+    # browsers only on the Ubuntu versions it knows, and ubuntu-latest moves to
+    # a new one on a day of its own.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
