@@ -21,6 +21,7 @@ import {
   Smartphone,
   Star,
   Store,
+  Tent,
   Ticket,
   Trophy,
   UsersRound,
@@ -40,6 +41,7 @@ import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
 import { useFlag } from "@/lib/siteFlags";
+import { useHomeHostState, useHomesOn } from "@/lib/homes";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -95,6 +97,10 @@ export function ProfileHub({ className }: { className?: string }) {
   // Hike claims for experience (docs/xp-claims.md).
   const claimsOpen = useFlag("xp_claims");
   const battleNav = useBattleNav();
+  // «Дом кочевника» (docs/nomad-homes.md): «+ Добавить дом кочевника» under «Добавить тур» —
+  // the application first, the form once it is approved; «Мои дома кочевника» for a host.
+  const homesOn = useHomesOn();
+  const isHost = !!useHomeHostState(homesOn && isOrganizer).data?.is_host;
 
   const switchHere = (to: ActiveMode) => {
     if (to === mode || pending) return;
@@ -255,6 +261,16 @@ export function ProfileHub({ className }: { className?: string }) {
           <Row to="/organizer/tours/new" icon={Plus}>
             {t.addTour}
           </Row>
+          {homesOn ? (
+            <Row to={isHost ? "/organizer/homes/new" : "/organizer/homes/apply"} icon={Plus}>
+              {t.addHome}
+            </Row>
+          ) : null}
+          {homesOn && isHost ? (
+            <Row to="/organizer/homes" icon={Tent}>
+              {t.myHomes}
+            </Row>
+          ) : null}
           <Row to="/organizer/profile" icon={Building2}>
             {t.organizerProfile}
           </Row>

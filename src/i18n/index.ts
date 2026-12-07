@@ -98,6 +98,9 @@ const TRANSLATED_PAGES = [
   /^\/shop\/?$/,
   /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
+  // «Дом кочевника» (docs/nomad-homes.md): the list and a home.
+  /^\/nomad-homes\/?$/,
+  /^\/nomad-homes\/[^/]+\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
   // Hike claims for experience (docs/xp-claims.md).
   /^\/account\/xp\/claims?\/?$/,
@@ -308,6 +311,9 @@ export const UNITS = {
   },
   region: { ru: ["регион", "региона", "регионов"], en: ["region", "regions"], ky: "аймак" },
   night: { ru: ["ночь", "ночи", "ночей"], en: ["night", "nights"], ky: "түн" },
+  /** «Дом кочевника» (docs/nomad-homes.md): «2 гостя»; after «до»: «до 1 гостя», «до 4 гостей». */
+  guest: { ru: ["гость", "гостя", "гостей"], en: ["guest", "guests"], ky: "конок" },
+  guestUpTo: { ru: ["гостя", "гостей", "гостей"], en: ["guest", "guests"], ky: "конокко" },
   seat: { ru: ["место", "места", "мест"], en: ["seat", "seats"], ky: "орун" },
   /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
   promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },
@@ -344,11 +350,16 @@ export function formatRatingIn(lang: SiteLang, rating: number): string {
   return rating.toLocaleString(LOCALES[lang], { minimumFractionDigits: 1 });
 }
 
-/** «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». */
+/**
+ * «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». The day in
+ * Bishkek: the server (UTC) and the browser draw the same one — otherwise a
+ * time after 19:00 UTC was a day apart and React redrew the page (#418).
+ */
 export function formatDateIn(lang: SiteLang, iso: string): string {
   return formatDate(lang, new Date(iso), {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Bishkek",
   }).replace(/\s?г\.$/, "");
 }

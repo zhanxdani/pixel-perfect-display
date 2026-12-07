@@ -459,7 +459,8 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   homes_report_not_found: "The report was not found or is already handled.",
   host_open_home_requests:
     "First close the requests for your homes: answer the new ones; cancel accepted ones or wait for the guests to leave.",
-  home_open_requests: "First cancel your requests for nomad homes: they are in “My requests”.",
+  home_open_requests:
+    "First cancel your requests for nomad homes: they are in “My trips” → “Homes”.",
 };
 
 /**
@@ -719,7 +720,7 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   homes_report_comment_too_long: "Комментарий өтө узун.",
   homes_report_duplicate: "Бул пикирге даттандыңыз.",
   home_open_requests:
-    "Адегенде көчмөн үйлөрүнө өтүнмөлөрдү жокко чыгарыңыз: алар «Менин өтүнмөлөрүмдө».",
+    "Адегенде көчмөн үйлөрүнө өтүнмөлөрдү жокко чыгарыңыз: алар «Менин сапарларым» → «Үйлөр» бөлүмүндө.",
 };
 
 const BY_CODE: Record<Exclude<SiteLang, "ru">, Partial<Record<DbErrorCode, string>>> = {

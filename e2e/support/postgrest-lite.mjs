@@ -44,6 +44,15 @@ const sql = postgres(DB_URI, {
     // Like PostgREST's JSON: dates as «2026-03-01», not Date objects shifted
     // into UTC; bigint and numeric as numbers.
     date: { to: 1082, from: [1082], serialize: (x) => x, parse: (x) => x },
+    // A timestamptz argument as sent, like PostgREST: through a Date it would
+    // lose the microseconds, and a value read back from the database (the
+    // staff_review_home's p_updated_at, docs/nomad-homes.md) would no longer match.
+    timestamptz: {
+      to: 1184,
+      from: [1184],
+      serialize: (x) => (x instanceof Date ? x.toISOString() : String(x)),
+      parse: (x) => new Date(x),
+    },
     bigint: { to: 20, from: [20], serialize: (x) => String(x), parse: (x) => Number(x) },
     numeric: { to: 1700, from: [1700], serialize: (x) => String(x), parse: (x) => Number(x) },
   },

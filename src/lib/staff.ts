@@ -65,6 +65,7 @@ export type AdminSection = {
     | "partners"
     | "partnerRequests"
     | "shop"
+    | "homes"
     | "about"
     | "tutorials"
     | "esim"
@@ -140,6 +141,10 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   // «Всё для туристов» (docs/shop.md): requests, sellers' applications, the
   // moderation of things, shops. Administrators and moderators alike.
   { to: "/admin/shop", key: "shop", access: "moderator", exact: false, group: "shop" },
+  // «Дом кочевника» (docs/nomad-homes.md, «Модерация»): hosts' applications, homes,
+  // guests' requests, reports. Shown while the flag nomad_homes is not off or
+  // something waits (src/components/admin/AdminNav.tsx).
+  { to: "/admin/homes", key: "homes", access: "moderator", exact: false, group: "shop" },
   { to: "/admin/esim", key: "esim", access: "admin", exact: false, group: "shop" },
   // Requests from /partnership (docs/partners.md, «Стать партнёром»): moderators too.
   {

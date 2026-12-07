@@ -30,6 +30,7 @@ import {
   Smartphone,
   Sparkles,
   Swords,
+  Tent,
   ToggleRight,
   Trash2,
   Trophy,
@@ -41,8 +42,9 @@ import { useAuth } from "@/lib/auth";
 import { useAdminContestCommentsWaiting, useAdminContestsWaiting } from "@/lib/contestsAdmin";
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
+import { homeCountsTotal, useStaffHomeCounts } from "@/lib/homesStaff";
 import { useStaffShopCounts } from "@/lib/shop";
-import { useFlag } from "@/lib/siteFlags";
+import { useFlag, useFlagRollouts } from "@/lib/siteFlags";
 import { useStaffTeamUnread } from "@/lib/teamChat";
 import {
   ADMIN_GROUPS,
@@ -82,6 +84,7 @@ export const sectionIcons: Record<AdminSection["key"], LucideIcon> = {
   partners: Handshake,
   partnerRequests: MailOpen,
   shop: Backpack,
+  homes: Tent,
   about: Info,
   tutorials: Clapperboard,
   esim: Smartphone,
@@ -145,6 +148,10 @@ export function useAdminNav() {
   const esimWaiting = useAdminEsimWaiting(admin).data ?? 0;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data ?? 0;
   const shop = useStaffShopCounts(true).data;
+  // «Дом кочевника» (docs/nomad-homes.md): the section shows while the flag is not
+  // off (the team checks it, or guests see it) or something still waits.
+  const homesAudience = useFlagRollouts().nomad_homes?.audience ?? "off";
+  const homesWaiting = homeCountsTotal(useStaffHomeCounts(true).data);
   // Chats with the team waiting for an answer (docs/team-chat.md).
   const teamWaiting = useStaffTeamUnread().data ?? 0;
   // The admin's list «Без ответа» (docs/booking-emails.md, «Напоминания»); null before the migration.
@@ -167,12 +174,18 @@ export function useAdminNav() {
     "/admin/chat": teamWaiting,
     // Travellers' requests, sellers' applications, things for moderation and reports on reviews.
     "/admin/shop": shopWaiting,
+    // Hosts' applications, homes to check and reports on reviews.
+    "/admin/homes": homesWaiting,
     "/admin/esim": esimWaiting,
     "/admin/partner-requests": partnerRequestsNew,
   };
 
   const allSections = visibleSections(profile);
-  const sections = allSections.filter((s) => s.key !== "xpClaims" || claimsOn || claimsWaiting > 0);
+  const sections = allSections.filter(
+    (s) =>
+      (s.key !== "xpClaims" || claimsOn || claimsWaiting > 0) &&
+      (s.key !== "homes" || homesAudience !== "off" || homesWaiting > 0),
+  );
   const groups: NavGroup[] = ADMIN_GROUPS.map((id) => {
     const list = sections.filter((s) => s.group === id);
     return {
@@ -265,6 +278,15 @@ export function useAdminNav() {
       count: shopWaiting,
       icon: Backpack,
       link: { to: "/admin/shop", search: {} },
+      tone: "warning",
+    },
+    {
+      key: "homes",
+      label: ru.admin.nav.homes,
+      group: g.shop,
+      count: homesWaiting,
+      icon: Tent,
+      link: { to: "/admin/homes", search: {} },
       tone: "warning",
     },
     {
