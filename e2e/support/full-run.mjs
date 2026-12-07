@@ -165,7 +165,11 @@ const output = (text) => {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${text}\n`);
 };
 
-/** First-parent commits of main after `sha`: each is one merged pull request. */
+/**
+ * First-parent commits of main after `sha`: each is one merged pull request —
+ * a merge commit or a squash. A pull request merged by rebase brings each of
+ * its commits as one of these, so its full run only comes sooner.
+ */
 function mergesSince(sha) {
   try {
     return git("rev-list", "--first-parent", "--reverse", "--format=%ct", `${sha}..HEAD`)
