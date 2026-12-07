@@ -83,13 +83,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * Signs in and waits for the cabinet the login leads to: in WebKit that
- * redirect can come late and cut the next navigation short.
+ * Signs in and opens the cabinet the login form leads to: the visit begins
+ * there, and a congratulation that waits comes up.
  */
 async function enter(page: Page, email: string) {
   await signIn(page, email);
-  await page.waitForURL(/\/(account|organizer)(\/[^?]*)?(\?.*)?$/);
-  await page.waitForLoadState("networkidle");
+  await open(page, email === ORGANIZER ? "/organizer" : "/account");
 }
 
 /** Signs in as another person (the one signed in is signed out first). */
