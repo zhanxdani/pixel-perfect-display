@@ -5,6 +5,7 @@
 @import "./components/marquee/marquee.css";
 @import "./components/motion/motion.css";
 @import "./components/ornament/ornament.css";
+@import "./components/battle/battle.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -117,6 +118,20 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
+  /* «Батл областей»: the arena, the spark and the gold (below, docs/battle.md). */
+  --color-arena: var(--arena);
+  --color-arena-2: var(--arena-2);
+  --color-arena-3: var(--arena-3);
+  --color-arena-line: var(--arena-line);
+  --color-arena-text: var(--arena-text);
+  --color-arena-muted: var(--arena-muted);
+  --color-arena-aqua: var(--arena-aqua);
+  --color-spark: var(--spark);
+  --color-spark-foreground: var(--spark-foreground);
+  --color-spark-soft: var(--spark-soft);
+  --color-spark-ink: var(--spark-ink);
+  --color-battle-gold: var(--battle-gold);
+  --color-battle-gold-foreground: var(--battle-gold-foreground);
 
   --shadow-card: 0 1px 2px oklch(0.2 0.01 250 / 0.04), 0 1px 3px oklch(0.2 0.01 250 / 0.04);
   --shadow-card-hover: 0 4px 12px oklch(0.2 0.01 250 / 0.08), 0 2px 4px oklch(0.2 0.01 250 / 0.05);
@@ -161,6 +176,30 @@
   --warning: oklch(0.514 0.106 75);
   /* #2A64A0 */
   --info: oklch(0.495 0.114 252);
+
+  /* «Батл областей» (docs/battle.md): the battle is a dark «arena» of the
+     brand's teal inside the light site — the header's tab, the home block, the
+     hero of /battle. One warm colour, the «spark», is rivalry (LIVE, «обогнал»,
+     the main button); gold is «now» and the leader. The same in both themes:
+     the arena is dark by itself. Text: --arena-text on --arena 15:1,
+     --arena-muted 9:1, --spark-foreground on --spark 8:1, --battle-gold on
+     --arena 10:1, --spark-ink on white 4.9:1. */
+  --arena: oklch(0.215 0.034 214);
+  --arena-2: oklch(0.265 0.042 212);
+  --arena-3: oklch(0.32 0.05 210);
+  --arena-line: oklch(1 0 0 / 0.1);
+  --arena-text: oklch(0.97 0.006 200);
+  --arena-muted: oklch(0.79 0.025 205);
+  --arena-aqua: oklch(0.82 0.11 190);
+  --spark: oklch(0.72 0.185 47);
+  --spark-foreground: oklch(0.19 0.03 40);
+  --spark-soft: oklch(0.88 0.1 60);
+  --spark-ink: oklch(0.53 0.17 42);
+  --battle-gold: oklch(0.83 0.14 85);
+  --battle-gold-foreground: oklch(0.22 0.04 70);
+  /* The map on the arena: the leader's fill and the last place's. */
+  --battle-map-hi: oklch(0.84 0.1 190);
+  --battle-map-lo: oklch(0.36 0.055 208);
 
   /* Leagues of the traveller XP (docs/xp-components.md): the badge's background
      and the avatar frame's ring; -fg is the text on it — AA (≥ 4.5:1); -edge is the

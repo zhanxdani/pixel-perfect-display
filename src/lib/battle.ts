@@ -234,8 +234,13 @@ export function battleDate(lang: SiteLang, iso: string): string {
   }).replace(/\s?г\.$/, "");
 }
 
+/**
+ * Whole days to the season's end, as the countdown counts them (BattleCountdown:
+ * «12 дней 06 часов» is 12): the line «осталось 12 дней» and the clock next to
+ * it never differ. Less than a day — 0: «последний день».
+ */
 export function daysLeft(endsAt: string, now = Date.now()): number {
-  return Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 86_400_000));
+  return Math.max(0, Math.floor((Date.parse(endsAt) - now) / 86_400_000));
 }
 
 /** The leading region of a season with points, or null. */

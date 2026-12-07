@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ImageOff, Star } from "lucide-react";
 import { ApproxPrice } from "@/components/ApproxPrice";
+import { BattleTourPoints } from "@/components/battle/BattleTourPoints";
 import { formatNumberIn, formatRatingIn, localePath, routeTo, useLang, useT } from "@/i18n";
 import { nameInitials } from "@/lib/utils";
 import { trackLiveFeedClick } from "@/lib/analytics";
@@ -153,6 +154,7 @@ export function FeedTourCard({ tour, hidden }: { tour: TourCardData; hidden: boo
             <ImageOff className="h-6 w-6" />
           </span>
         )}
+        <BattleTourPoints tour={tour} />
       </span>
       <span className="flex flex-col gap-2 p-4">
         <span className="line-clamp-2 min-h-[44px] text-[16px] font-bold leading-snug text-foreground group-hover:text-primary">

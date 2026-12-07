@@ -435,6 +435,56 @@ export type Database = {
         }
         Relationships: []
       }
+      battle_overtakes: {
+        Row: {
+          battle_region: string
+          created_at: string
+          id: number
+          passed_region: string
+          place: number
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          created_at?: string
+          id?: number
+          passed_region: string
+          place: number
+          season_id: string
+        }
+        Update: {
+          battle_region?: string
+          created_at?: string
+          id?: number
+          passed_region?: string
+          place?: number
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_overtakes_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_overtakes_passed_region_fkey"
+            columns: ["passed_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_overtakes_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       battle_participants: {
         Row: {
           battle_region: string
@@ -540,6 +590,43 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      battle_region_places: {
+        Row: {
+          battle_region: string
+          place: number
+          points: number
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          battle_region: string
+          place: number
+          points: number
+          season_id: string
+        }
+        Update: {
+          battle_region?: string
+          place?: number
+          points?: number
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "battle_region_places_battle_region_fkey"
+            columns: ["battle_region"]
+            isOneToOne: false
+            referencedRelation: "battle_regions"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "battle_region_places_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "battle_seasons"
             referencedColumns: ["id"]
           },
         ]
@@ -9183,6 +9270,7 @@ export type Database = {
         Returns: undefined
       }
       battle_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      battle_track_places: { Args: Record<PropertyKey, never>; Returns: number }
       battle_update_visibility: {
         Args: { p_show_city: boolean; p_show_in_ranking: boolean }
         Returns: undefined
@@ -9632,6 +9720,7 @@ export type Database = {
         Args: { p_region?: string; p_season_id?: string }
         Returns: Json
       }
+      get_battle_feed: { Args: Record<PropertyKey, never>; Returns: Json }
       get_contest_entries: {
         Args: {
           p_contest_id: string

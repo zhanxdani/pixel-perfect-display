@@ -18,6 +18,7 @@ import {
 import { useEffect, useState } from "react";
 import { isTabRoot } from "@/components/app-shell/tabs";
 import { useGoBack } from "@/components/app-shell/useGoBack";
+import { BattleMenuCard, BattleNavTab, useBattleNav } from "@/components/battle/BattleNav";
 import { Logo } from "@/components/Logo";
 import { HeaderBanners } from "@/components/HeaderBanners";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -44,13 +45,18 @@ import { useSwitchMode } from "@/lib/mode";
 import { useMiniApp } from "@/lib/tma";
 import { cn, nameInitials } from "@/lib/utils";
 
-// Every link in the page's language.
-const navLinks = (t: Dict, lang: SiteLang, shopOpen: boolean) =>
+// Every link in the page's language. The catalog has no link of its own: the
+// tours are on the home page the logo opens, and in the footer.
+const navLinks = (t: Dict, lang: SiteLang, shopOpen: boolean, battleNav: boolean) =>
   [
-    { to: routeTo(lang, "/tours"), label: t.nav.tours },
     // «Всё для туристов» (docs/shop.md): set apart by its fill, the backpack and «Новое»;
     // gone while an administrator keeps the section hidden («Скрыть раздел»).
     ...(shopOpen ? [{ to: routeTo(lang, "/shop"), label: t.nav.gear, gear: true } as const] : []),
+    // «Батл областей» (docs/battle.md): the arena's dark pill, with the flags
+    // «battle» and «battle_nav» both on; on phones — a card in the menu.
+    ...(battleNav
+      ? [{ to: routeTo(lang, "/battle"), label: t.nav.battle, battle: true } as const]
+      : []),
     // «Сервисы» opens eSIM Travel (docs/extra.md); on phones it is in the menu.
     { to: routeTo(lang, "/esim"), label: t.nav.services, services: true },
     { to: routeTo(lang, "/contests"), label: t.nav.contests, contests: true },
@@ -166,7 +172,8 @@ export function SiteHeader() {
   const lang = useLang();
   const t = useT();
   const shopOpen = useShopOpen();
-  const links = navLinks(t, lang, shopOpen);
+  const battleNav = useBattleNav();
+  const links = navLinks(t, lang, shopOpen, battleNav);
   // A dot by «Contests» while one is open for entries or votes.
   const contestLive = !!useContestBanner(lang).data;
   const [scrolled, setScrolled] = useState(false);
@@ -257,6 +264,8 @@ export function SiteHeader() {
             {links.map((link) =>
               "services" in link ? (
                 <ServicesMenu key={link.label} transparent={transparent} />
+              ) : "battle" in link ? (
+                <BattleNavTab key={link.label} overPhoto={transparent} />
               ) : "gear" in link ? (
                 <Link
                   key={link.label}
@@ -360,8 +369,10 @@ export function SiteHeader() {
       {open ? (
         <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-card md:hidden">
           <nav className="container-page flex flex-col py-4">
+            {/* «Батл областей»: its own card, first in the menu. */}
+            {battleNav ? <BattleMenuCard className="mb-2" /> : null}
             {links
-              .filter((link) => !("services" in link) && !("gear" in link))
+              .filter((link) => !("services" in link) && !("gear" in link) && !("battle" in link))
               .map((link) => (
                 <Link
                   key={link.label}

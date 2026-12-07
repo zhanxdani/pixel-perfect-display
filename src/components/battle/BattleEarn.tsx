@@ -17,12 +17,12 @@ function ruleText(text: string, rule: XpRule): string {
 }
 
 /**
- * «Как заработать опыт» (spec 8.4): the current rules of get_xp_catalog,
+ * «Как заработать очки» (spec 8.4): the current rules of get_xp_catalog,
  * read only when opened — the page itself stays one read.
  */
 export function BattleEarn() {
   const lang = useLang();
-  const t = useT().battle.earn;
+  const t = useT().battle;
   const [open, setOpen] = useState(false);
   const id = useId();
   const q = useQuery({
@@ -32,49 +32,60 @@ export function BattleEarn() {
     staleTime: 300_000,
   });
 
-  const texts = t.rules as Record<string, string | undefined>;
+  const texts = t.earn.rules as Record<string, string | undefined>;
   const earn = (q.data?.rules ?? []).filter((r) => r.kind === "earn" && texts[r.code]);
   const claims = (q.data?.rules ?? []).filter((r) => r.kind === "claim");
   const amounts = claims.map((r) => r.amount);
+  const item =
+    "flex items-start justify-between gap-3 rounded-[14px] border border-border bg-card p-4 shadow-[var(--shadow-card)]";
+  const amount = "shrink-0 text-[17px] font-extrabold tabular-nums text-primary";
 
   return (
-    <>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((v) => !v)}
-        className={cn(secondaryBtn, "group")}
-        data-testid="battle-earn"
-      >
-        {t.title}
-        <ChevronDown
-          aria-hidden
-          className="h-4 w-4 transition-transform group-aria-expanded:rotate-180"
-        />
-      </button>
+    <section id="battle-earn" className="scroll-mt-24" aria-labelledby="battle-earn-title">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 id="battle-earn-title" className="text-[22px] font-bold text-foreground">
+            {t.live.howTo}
+          </h2>
+          <p className="mt-1 max-w-[560px] text-[14px] text-muted-foreground">{t.live.howToLead}</p>
+        </div>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((v) => !v)}
+          className={cn(secondaryBtn, "group shrink-0 self-start sm:self-auto")}
+          data-testid="battle-earn"
+        >
+          {t.earn.title}
+          <ChevronDown
+            aria-hidden
+            className="h-4 w-4 transition-transform group-aria-expanded:rotate-180"
+          />
+        </button>
+      </div>
       {open && (
-        <div id={id} className="basis-full pt-2">
+        <div id={id} className="pt-4">
           {q.isPending ? (
-            <p className="text-[14px] text-muted-foreground">{t.loading}</p>
+            <p className="text-[14px] text-muted-foreground">{t.earn.loading}</p>
           ) : q.isError || !q.data ? (
-            <p className="text-[14px] text-muted-foreground">{t.failed}</p>
+            <p className="text-[14px] text-muted-foreground">{t.earn.failed}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border" data-testid="battle-earn-list">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="battle-earn-list">
               {earn.map((r) => (
-                <li key={r.code} className="flex items-baseline justify-between gap-3 py-2">
-                  <span className="text-[15px] text-foreground">{ruleText(texts[r.code]!, r)}</span>
-                  <span className="shrink-0 text-[15px] font-bold tabular-nums text-primary">
-                    +{formatNumberIn(lang, r.amount)}
+                <li key={r.code} className={item}>
+                  <span className="text-[15px] leading-snug text-foreground">
+                    {ruleText(texts[r.code]!, r)}
                   </span>
+                  <span className={amount}>+{formatNumberIn(lang, r.amount)}</span>
                 </li>
               ))}
               {amounts.length > 0 && (
-                <li className="flex items-baseline justify-between gap-3 py-2">
-                  <span className="text-[15px] text-foreground">{t.claims}</span>
-                  <span className="shrink-0 text-[15px] font-bold tabular-nums text-primary">
+                <li className={item}>
+                  <span className="text-[15px] leading-snug text-foreground">{t.earn.claims}</span>
+                  <span className={amount}>
                     {put(
-                      put(t.claimsRange, "min", formatNumberIn(lang, Math.min(...amounts))),
+                      put(t.earn.claimsRange, "min", formatNumberIn(lang, Math.min(...amounts))),
                       "max",
                       formatNumberIn(lang, Math.max(...amounts)),
                     )}
@@ -85,6 +96,6 @@ export function BattleEarn() {
           )}
         </div>
       )}
-    </>
+    </section>
   );
 }

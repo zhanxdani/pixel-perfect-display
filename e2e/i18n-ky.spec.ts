@@ -76,9 +76,11 @@ test.describe("Kyrgyz site", () => {
       page.getByRole("button", { name: /^Бардык багыттарды көрсөтүү \(\d+\)$/ }),
     ).toBeVisible();
 
-    await expect(header(page).getByRole("link", { name: "Турлар", exact: true })).toHaveAttribute(
+    // «Турлар» is not in the header: the tours are on the screen (docs/battle.md, «Шапка»).
+    await expect(header(page).getByRole("link", { name: "Турлар", exact: true })).toHaveCount(0);
+    await expect(header(page).getByRole("link", { name: "Сынактар", exact: true })).toHaveAttribute(
       "href",
-      "/ky/tours",
+      "/ky/contests",
     );
     await expect(
       page.locator("footer").getByRole("link", { name: "Бардык турлар" }),

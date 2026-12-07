@@ -798,9 +798,11 @@ export function KochkorHelper() {
   const stepAside = !open && avoided && isPhone();
 
   const last = msgs.at(-1);
+  // --kochkor-lift: a page with a bar of its own pinned to the bottom of a phone
+  // lifts the helper over it (/battle: battle.css, html.has-battle-call).
   const bottom = hasBottomBar(pathname)
     ? "calc(max(var(--tabbar-offset), calc(12px + var(--safe-bottom))) + 76px)"
-    : "max(var(--tabbar-offset), calc(16px + var(--safe-bottom)))";
+    : "calc(max(var(--tabbar-offset), calc(16px + var(--safe-bottom))) + var(--kochkor-lift, 0px))";
 
   return (
     <>

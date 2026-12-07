@@ -57,9 +57,11 @@ test.describe("English site", () => {
 
     // Header and footer in English, catalog links stay English.
     const header = page.locator("header");
-    await expect(header.getByRole("link", { name: "Tours", exact: true })).toHaveAttribute(
+    // «Tours» is not in the header: the tours are on the screen (docs/battle.md, «Шапка»).
+    await expect(header.getByRole("link", { name: "Tours", exact: true })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "Contests", exact: true })).toHaveAttribute(
       "href",
-      "/en/tours",
+      "/en/contests",
     );
     await expect(page.locator("footer").getByRole("link", { name: "All tours" })).toHaveAttribute(
       "href",

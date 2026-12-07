@@ -42,6 +42,8 @@ xp-components.spec.ts
 xp-achievement-page.spec.ts
 # «Батл областей» itself (docs/battle.md): the page, joining, sharing — opened from Telegram and on iPhones.
 battle.spec.ts
+# The battle in the header, the phone menu and the home block; the live feed (docs/battle.md).
+battle-live.spec.ts
 # League rewards: the tour page and the eSIM checkout the bot opens in Telegram (docs/xp.md, «Награды»).
 xp-rewards.spec.ts
 # Hike claims (docs/xp-claims.md): picking, reading and resizing a photo on an iPhone.
