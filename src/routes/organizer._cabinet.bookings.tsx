@@ -8,7 +8,7 @@ import {
   MessageCircle,
   Users,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { BookingStatusBadge } from "@/components/booking/BookingStatusBadge";
 import { BookingChatSheet } from "@/components/booking/BookingChat";
 import { OrganizerBookingSheet } from "@/components/booking/OrganizerBookingSheet";
@@ -33,14 +33,21 @@ import { useFlag } from "@/lib/siteFlags";
 import type { LeagueCode } from "@/lib/leagues";
 import { useOrganizerBookingLeagues } from "@/lib/xp";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
+import { CabinetHomesTabs } from "@/components/homes/host/CabinetHomesTabs";
+import { HostHomeRequests } from "@/components/homes/host/HostHomeRequests";
+import { useHostNewHomeRequests, useIsHomeHost } from "@/lib/homes";
 
 const t = ru.cabinet.organizer.bookings;
 
 export const Route = createFileRoute("/organizer/_cabinet/bookings")({
   // ?id= opens a booking; ?chat= its chat (docs/booking-chat.md): the Telegram button comes here.
-  validateSearch: (search: Record<string, unknown>): { id?: string; chat?: string } => ({
+  // ?tab=homes: the requests on the nomad homes (docs/nomad-homes.md).
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { id?: string; chat?: string; tab?: "homes" } => ({
     ...(typeof search["id"] === "string" ? { id: search["id"] } : {}),
     ...(typeof search["chat"] === "string" ? { chat: search["chat"] } : {}),
+    ...(search["tab"] === "homes" ? { tab: "homes" as const } : {}),
   }),
   head: () => ({
     meta: [{ title: `${t.title} — Tourricon` }, noindex()],
@@ -51,6 +58,33 @@ export const Route = createFileRoute("/organizer/_cabinet/bookings")({
 const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
 
 function OrganizerBookingsPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // «Дом кочевника» (docs/nomad-homes.md): an approved host sees the tabs «Туры / Дома».
+  const isHost = useIsHomeHost();
+  const newHomeRequests = useHostNewHomeRequests(isHost);
+  const tabs = isHost ? (
+    <CabinetHomesTabs
+      active={search.tab === "homes" ? "homes" : "tours"}
+      onSelect={(tab) => void navigate({ search: tab === "homes" ? { tab } : {}, replace: true })}
+      labels={{ tours: ru.hostHomes.requests.tabTours, homes: ru.hostHomes.requests.tabHomes }}
+      label={ru.hostHomes.requests.tabsLabel}
+      homesBadge={newHomeRequests}
+    />
+  ) : null;
+  if (isHost && search.tab === "homes") {
+    return (
+      <div className="flex flex-col gap-6">
+        <h1 className="h2-display text-foreground">{t.title}</h1>
+        {tabs}
+        <HostHomeRequests />
+      </div>
+    );
+  }
+  return <TourBookings tabs={tabs} />;
+}
+
+function TourBookings({ tabs }: { tabs: ReactNode }) {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const organizer = useMyOrganizer();
@@ -104,6 +138,7 @@ function OrganizerBookingsPage() {
           </Link>
         ) : null}
       </div>
+      {tabs}
 
       {bookings.isPending ? (
         <ListSkeleton />

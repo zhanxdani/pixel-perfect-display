@@ -515,12 +515,11 @@ function handleStorage(req, res, url, raw) {
   if (m && (req.method === "POST" || req.method === "PUT")) {
     const name = decodeURIComponent(m[2]);
     const owner = verifyJwt(bearer(req))?.sub ?? null;
-    storedFiles.set(`${m[1]}/${name}`, uploadedFile(req.headers["content-type"], raw));
-    // Like Storage: the content type and size are recorded in metadata.
-    const metadata = JSON.stringify({
-      mimetype: req.headers["content-type"] ?? "application/octet-stream",
-      size: raw.length,
-    });
+    const file = uploadedFile(req.headers["content-type"], raw);
+    storedFiles.set(`${m[1]}/${name}`, file);
+    // Like Storage: the file's content type and size are recorded in metadata
+    // (of a multipart upload — supabase-js sends a Blob so — the file part's).
+    const metadata = JSON.stringify({ mimetype: file.type, size: file.body.length });
     sql(
       `insert into storage.objects (bucket_id, name, owner, metadata) values (${lit(m[1])}, ${lit(name)}, ${lit(owner)}, ${lit(metadata)}::jsonb)`,
     );

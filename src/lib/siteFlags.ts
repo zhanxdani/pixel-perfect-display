@@ -51,6 +51,8 @@ export const ROLLOUT_FLAGS = [
   "battle_nav",
   "xp_claims",
   "league_discounts",
+  // «Дом кочевника» (docs/nomad-homes.md): the hosts' cabinet, the section, the requests.
+  "nomad_homes",
 ] as const;
 export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
 export type FlagAudience = "all" | "staff" | "percent" | "off";

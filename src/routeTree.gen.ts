@@ -228,6 +228,9 @@ import { Route as KyAccountXpClaimsRouteImport } from './routes/ky.account.xp.cl
 import { Route as KyContestsSlugSubmitRouteImport } from './routes/ky.contests.$slug_.submit'
 import { Route as KyShopSellerItemRouteImport } from './routes/ky.shop.$seller.$item'
 import { Route as KyShopSellersSlugRouteImport } from './routes/ky.shop.sellers.$slug'
+import { Route as OrganizerCabinetHomesIndexRouteImport } from './routes/organizer._cabinet.homes.index'
+import { Route as OrganizerCabinetHomesApplyRouteImport } from './routes/organizer._cabinet.homes.apply'
+import { Route as OrganizerCabinetHomesNewRouteImport } from './routes/organizer._cabinet.homes.new'
 import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organizer._cabinet.tours.index'
 import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
 import { Route as UUsernameACodeRouteImport } from './routes/u.$username_.a.$code'
@@ -235,6 +238,8 @@ import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.co
 import { Route as EnUUsernameACodeRouteImport } from './routes/en.u.$username_.a.$code'
 import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
 import { Route as KyUUsernameACodeRouteImport } from './routes/ky.u.$username_.a.$code'
+import { Route as OrganizerCabinetHomesHomeIdCalendarRouteImport } from './routes/organizer._cabinet.homes.$homeId.calendar'
+import { Route as OrganizerCabinetHomesHomeIdEditRouteImport } from './routes/organizer._cabinet.homes.$homeId.edit'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 import { Route as OrganizerCabinetToursTourIdStatsRouteImport } from './routes/organizer._cabinet.tours.$tourId.stats'
 import { Route as OrganizerCabinetToursTourIdDeparturesIndexRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures.index'
@@ -1341,6 +1346,24 @@ const KyShopSellersSlugRoute = KyShopSellersSlugRouteImport.update({
   path: '/ky/shop/sellers/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerCabinetHomesIndexRoute =
+  OrganizerCabinetHomesIndexRouteImport.update({
+    id: '/homes/',
+    path: '/homes/',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
+const OrganizerCabinetHomesApplyRoute =
+  OrganizerCabinetHomesApplyRouteImport.update({
+    id: '/homes/apply',
+    path: '/homes/apply',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
+const OrganizerCabinetHomesNewRoute =
+  OrganizerCabinetHomesNewRouteImport.update({
+    id: '/homes/new',
+    path: '/homes/new',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetToursIndexRoute =
   OrganizerCabinetToursIndexRouteImport.update({
     id: '/tours/',
@@ -1380,6 +1403,18 @@ const KyUUsernameACodeRoute = KyUUsernameACodeRouteImport.update({
   path: '/ky/u/$username/a/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizerCabinetHomesHomeIdCalendarRoute =
+  OrganizerCabinetHomesHomeIdCalendarRouteImport.update({
+    id: '/homes/$homeId/calendar',
+    path: '/homes/$homeId/calendar',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
+const OrganizerCabinetHomesHomeIdEditRoute =
+  OrganizerCabinetHomesHomeIdEditRouteImport.update({
+    id: '/homes/$homeId/edit',
+    path: '/homes/$homeId/edit',
+    getParentRoute: () => OrganizerCabinetRoute,
+  } as any)
 const OrganizerCabinetToursTourIdEditRoute =
   OrganizerCabinetToursTourIdEditRouteImport.update({
     id: '/tours/$tourId/edit',
@@ -1621,16 +1656,21 @@ export interface FileRoutesByFullPath {
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
+  '/organizer/homes/apply': typeof OrganizerCabinetHomesApplyRoute
+  '/organizer/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp/': typeof EnAccountXpIndexRoute
   '/ky/account/xp/': typeof KyAccountXpIndexRoute
+  '/organizer/homes/': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
+  '/organizer/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
+  '/organizer/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -1847,16 +1887,21 @@ export interface FileRoutesByTo {
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
+  '/organizer/homes/apply': typeof OrganizerCabinetHomesApplyRoute
+  '/organizer/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp': typeof EnAccountXpIndexRoute
   '/ky/account/xp': typeof KyAccountXpIndexRoute
+  '/organizer/homes': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
+  '/organizer/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
+  '/organizer/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -2080,16 +2125,21 @@ export interface FileRoutesById {
   '/ky/contests/$slug_/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
+  '/organizer/_cabinet/homes/apply': typeof OrganizerCabinetHomesApplyRoute
+  '/organizer/_cabinet/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username_/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp/': typeof EnAccountXpIndexRoute
   '/ky/account/xp/': typeof KyAccountXpIndexRoute
+  '/organizer/_cabinet/homes/': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username_/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username_/a/$code': typeof KyUUsernameACodeRoute
+  '/organizer/_cabinet/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
+  '/organizer/_cabinet/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/_cabinet/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/_cabinet/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -2313,16 +2363,21 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
+    | '/organizer/homes/apply'
+    | '/organizer/homes/new'
     | '/organizer/tours/new'
     | '/u/$username/a/$code'
     | '/admin/contests/$contestId/'
     | '/en/account/xp/'
     | '/ky/account/xp/'
+    | '/organizer/homes/'
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
     | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
     | '/ky/u/$username/a/$code'
+    | '/organizer/homes/$homeId/calendar'
+    | '/organizer/homes/$homeId/edit'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2539,16 +2594,21 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
+    | '/organizer/homes/apply'
+    | '/organizer/homes/new'
     | '/organizer/tours/new'
     | '/u/$username/a/$code'
     | '/admin/contests/$contestId'
     | '/en/account/xp'
     | '/ky/account/xp'
+    | '/organizer/homes'
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
     | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
     | '/ky/u/$username/a/$code'
+    | '/organizer/homes/$homeId/calendar'
+    | '/organizer/homes/$homeId/edit'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2771,16 +2831,21 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug_/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
+    | '/organizer/_cabinet/homes/apply'
+    | '/organizer/_cabinet/homes/new'
     | '/organizer/_cabinet/tours/new'
     | '/u/$username_/a/$code'
     | '/admin/contests/$contestId/'
     | '/en/account/xp/'
     | '/ky/account/xp/'
+    | '/organizer/_cabinet/homes/'
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
     | '/en/u/$username_/a/$code'
     | '/ky/contests/$slug_/entries/$entryId'
     | '/ky/u/$username_/a/$code'
+    | '/organizer/_cabinet/homes/$homeId/calendar'
+    | '/organizer/_cabinet/homes/$homeId/edit'
     | '/organizer/_cabinet/tours/$tourId/edit'
     | '/organizer/_cabinet/tours/$tourId/stats'
     | '/organizer/_cabinet/tours/$tourId/departures/$departureId'
@@ -4456,6 +4521,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KyShopSellersSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organizer/_cabinet/homes/': {
+      id: '/organizer/_cabinet/homes/'
+      path: '/homes'
+      fullPath: '/organizer/homes/'
+      preLoaderRoute: typeof OrganizerCabinetHomesIndexRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/homes/apply': {
+      id: '/organizer/_cabinet/homes/apply'
+      path: '/homes/apply'
+      fullPath: '/organizer/homes/apply'
+      preLoaderRoute: typeof OrganizerCabinetHomesApplyRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/homes/new': {
+      id: '/organizer/_cabinet/homes/new'
+      path: '/homes/new'
+      fullPath: '/organizer/homes/new'
+      preLoaderRoute: typeof OrganizerCabinetHomesNewRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
     '/organizer/_cabinet/tours/': {
       id: '/organizer/_cabinet/tours/'
       path: '/tours'
@@ -4504,6 +4590,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/ky/u/$username/a/$code'
       preLoaderRoute: typeof KyUUsernameACodeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/organizer/_cabinet/homes/$homeId/calendar': {
+      id: '/organizer/_cabinet/homes/$homeId/calendar'
+      path: '/homes/$homeId/calendar'
+      fullPath: '/organizer/homes/$homeId/calendar'
+      preLoaderRoute: typeof OrganizerCabinetHomesHomeIdCalendarRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
+    }
+    '/organizer/_cabinet/homes/$homeId/edit': {
+      id: '/organizer/_cabinet/homes/$homeId/edit'
+      path: '/homes/$homeId/edit'
+      fullPath: '/organizer/homes/$homeId/edit'
+      preLoaderRoute: typeof OrganizerCabinetHomesHomeIdEditRouteImport
+      parentRoute: typeof OrganizerCabinetRoute
     }
     '/organizer/_cabinet/tours/$tourId/edit': {
       id: '/organizer/_cabinet/tours/$tourId/edit'
@@ -4666,8 +4766,13 @@ interface OrganizerCabinetRouteChildren {
   OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
   OrganizerCabinetTemplatesRoute: typeof OrganizerCabinetTemplatesRoute
   OrganizerCabinetIndexRoute: typeof OrganizerCabinetIndexRoute
+  OrganizerCabinetHomesApplyRoute: typeof OrganizerCabinetHomesApplyRoute
+  OrganizerCabinetHomesNewRoute: typeof OrganizerCabinetHomesNewRoute
   OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
+  OrganizerCabinetHomesIndexRoute: typeof OrganizerCabinetHomesIndexRoute
   OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
+  OrganizerCabinetHomesHomeIdCalendarRoute: typeof OrganizerCabinetHomesHomeIdCalendarRoute
+  OrganizerCabinetHomesHomeIdEditRoute: typeof OrganizerCabinetHomesHomeIdEditRoute
   OrganizerCabinetToursTourIdEditRoute: typeof OrganizerCabinetToursTourIdEditRoute
   OrganizerCabinetToursTourIdStatsRoute: typeof OrganizerCabinetToursTourIdStatsRoute
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute: typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -4683,8 +4788,14 @@ const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,
   OrganizerCabinetTemplatesRoute: OrganizerCabinetTemplatesRoute,
   OrganizerCabinetIndexRoute: OrganizerCabinetIndexRoute,
+  OrganizerCabinetHomesApplyRoute: OrganizerCabinetHomesApplyRoute,
+  OrganizerCabinetHomesNewRoute: OrganizerCabinetHomesNewRoute,
   OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
+  OrganizerCabinetHomesIndexRoute: OrganizerCabinetHomesIndexRoute,
   OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,
+  OrganizerCabinetHomesHomeIdCalendarRoute:
+    OrganizerCabinetHomesHomeIdCalendarRoute,
+  OrganizerCabinetHomesHomeIdEditRoute: OrganizerCabinetHomesHomeIdEditRoute,
   OrganizerCabinetToursTourIdEditRoute: OrganizerCabinetToursTourIdEditRoute,
   OrganizerCabinetToursTourIdStatsRoute: OrganizerCabinetToursTourIdStatsRoute,
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute:
