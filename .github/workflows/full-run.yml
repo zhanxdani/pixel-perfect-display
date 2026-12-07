@@ -16,6 +16,11 @@ on:
         type: choice
         options: [all, webkit]
         default: all
+  # TEMPORARY, taken out before the merge: a workflow that is not on main yet
+  # cannot be started by hand, and this one must be seen to work first. The
+  # label try-full-run on the pull request starts it once, as a run on a branch.
+  pull_request:
+    types: [labeled]
 
 concurrency:
   group: full-run-${{ github.ref }}
@@ -29,7 +34,7 @@ jobs:
   # time: a part is a machine with a database server of its own.
   chromium:
     name: Chromium (${{ matrix.part }}/3)
-    if: inputs.only != 'webkit'
+    if: inputs.only != 'webkit' && (github.event_name != 'pull_request' || github.event.label.name == 'try-full-run')
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
     # browsers only on the Ubuntu versions it knows, and ubuntu-latest moves to
     # a new one on a day of its own.
@@ -96,6 +101,7 @@ jobs:
   # inside Telegram or on an iPhone (e2e/README.md, «WebKit»).
   webkit:
     name: WebKit
+    if: github.event_name != 'pull_request' || github.event.label.name == 'try-full-run'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
@@ -136,7 +142,7 @@ jobs:
   report:
     name: Report
     needs: [chromium, webkit]
-    if: ${{ !cancelled() && inputs.only != 'webkit' }}
+    if: ${{ !cancelled() && inputs.only != 'webkit' && (github.event_name != 'pull_request' || github.event.label.name == 'try-full-run') }}
     # A minute of a script: the one-core runner at a third of the price.
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -158,3 +164,37 @@ jobs:
           CHROMIUM_OUT: ${{ toJSON(needs.chromium.outputs) }}
           WEBKIT: ${{ needs.webkit.result }}
           WEBKIT_OUT: ${{ toJSON(needs.webkit.outputs) }}
+
+  # TEMPORARY, with the trigger above: the steps of «Full run: due?»
+  # (full-run-due.yml) on its one-core runner, short of starting a run.
+  due-try:
+    name: "TEMPORARY: is a full run due?"
+    if: github.event_name == 'pull_request' && github.event.label.name == 'try-full-run'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - run: |
+          nproc
+          node --version
+          git --version
+          gh --version
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: tree:0
+          sparse-checkout: e2e/support
+      - id: due
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/full-run.yml/runs?branch=main&per_page=30" > "$RUNNER_TEMP/runs.json"
+          node e2e/support/full-run.mjs due --runs "$RUNNER_TEMP/runs.json" --every "$EVERY" --max-days "$MAX_DAYS"
+          git rev-list --first-parent --count HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVERY: ${{ vars.FULL_RUN_EVERY }}
+          MAX_DAYS: ${{ vars.FULL_RUN_MAX_DAYS }}
+      - run: echo "due=$DUE"
+        env:
+          DUE: ${{ steps.due.outputs.due }}
