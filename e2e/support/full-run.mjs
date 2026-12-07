@@ -3,7 +3,7 @@
 // and the WebKit list, on main, for several merged pull requests at once —
 // .github/workflows/full-run.yml. Here is what the workflows ask of it:
 //
-//   node support/full-run.mjs due --runs <runs.json> [--every 5] [--max-days 3]
+//   node support/full-run.mjs due --runs <runs.json> [--every 10] [--max-days 3]
 //       Whether one is due now («Full run: due?», full-run-due.yml):
 //       - nothing merged since the last green one, or one is on its way — no;
 //       - `every` pull requests merged since — yes;
@@ -196,7 +196,7 @@ function dueNow(args) {
     sinceLast: sinceLast?.length ?? 1,
     oldestHours: sinceGreen?.length ? (Date.now() / 1000 - sinceGreen[0]) / 3600 : 0,
     // An empty variable of the repository is the default, not zero.
-    every: Number(opt("--every") || 5),
+    every: Number(opt("--every") || 10),
     maxDays: Number(opt("--max-days") || 3),
   });
   output(`due=${answer.due}`);

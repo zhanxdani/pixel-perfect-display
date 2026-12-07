@@ -1,6 +1,6 @@
 # Starts «Full run» (full-run.yml) when it is due (docs/testing.md,
 # «Контрольный прогон»): after every FULL_RUN_EVERY pull requests merged into
-# main (5 unless the repository variable says otherwise), FULL_RUN_MAX_DAYS
+# main (10 unless the repository variable says otherwise), FULL_RUN_MAX_DAYS
 # days (3) after a merge at the latest, and after a merge that follows a red
 # run — the fix, perhaps. The rule itself is e2e/support/full-run.mjs.
 name: "Full run: due?"
