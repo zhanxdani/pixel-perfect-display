@@ -16,6 +16,7 @@ import {
   battleDate,
   daysLeft,
   regionName,
+  regionNameFor,
   seasonName,
   shortPoints,
   useBattle,
@@ -166,7 +167,7 @@ function BattleView({
   const pageUrl = `https://tourricon.com${localePath(lang, "/battle")}`;
   const myRegion = joined ? b.regions.find((r) => r.code === joined.region) : undefined;
   const shareText = myRegion
-    ? put(t.shareText, "region", regionName(myRegion, lang))
+    ? put(t.shareText, "region", regionNameFor(myRegion, lang))
     : put(t.shareTextGuest, "season", s ? seasonName(s, lang) : t.title);
   const canPicture = !!(joined && myRegion && s && joined.region_place && nick);
   const files = canPicture
@@ -263,7 +264,7 @@ function BattleView({
                         onClick={() => (canJoin ? openJoin(r.code) : go({ region: r.code }))}
                         className="press inline-flex min-h-9 items-center rounded-full border border-dashed border-primary/50 px-3 text-[13px] font-semibold text-primary hover:bg-secondary"
                       >
-                        {put(t.beFirst, "region", regionName(r, lang))}
+                        {put(t.beFirst, "region", regionNameFor(r, lang))}
                       </button>
                     </li>
                   ))}
@@ -306,7 +307,7 @@ function BattleView({
                   className={primaryBtn}
                   onClick={() => openJoin(selected.code)}
                 >
-                  {put(t.join.ctaFor, "region", regionName(selected, lang))}
+                  {put(t.join.ctaFor, "region", regionNameFor(selected, lang))}
                 </button>
               ) : null
             }
@@ -468,7 +469,7 @@ function RegionRow({
           </span>
           <span className="block text-[13px] text-muted-foreground">
             {r.few
-              ? put(t.beFirst, "region", regionName(r, lang))
+              ? put(t.beFirst, "region", regionNameFor(r, lang))
               : `${count(lang, r.participants, UNITS.participant)} · ${put(
                   t.avg,
                   "points",
@@ -517,7 +518,7 @@ function RegionPanel({
       </p>
       {r.few && (
         <p className="mt-1 text-[14px] font-semibold text-primary">
-          {put(t.beFirst, "region", regionName(r, lang))}
+          {put(t.beFirst, "region", regionNameFor(r, lang))}
         </p>
       )}
       {action && <div className="mt-3">{action}</div>}

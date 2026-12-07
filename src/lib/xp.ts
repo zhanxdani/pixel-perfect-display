@@ -81,6 +81,17 @@ export type XpEvent = {
   created_at: string;
 };
 
+/**
+ * The events the congratulation (LeagueUpDialog) is about. The others in
+ * unseen_events — decisions on claims, a season's result — are shown on their
+ * own pages and never marked seen: no reason to load the dialog.
+ */
+export const CONGRATS_KINDS: ReadonlySet<XpEventKind> = new Set([
+  "league_up",
+  "league_down",
+  "achievement_unlocked",
+]);
+
 /** get_my_xp(): the signed-in traveller's own experience. */
 export type MyXp = {
   total: number;

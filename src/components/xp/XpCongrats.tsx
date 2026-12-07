@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { useMyXp, useXpOn } from "@/lib/xp";
+import { CONGRATS_KINDS, useMyXp, useXpOn } from "@/lib/xp";
 
 // The dialog with its badges and icons is not in every page's bundle: loaded
 // only when there is something to congratulate on (docs/seo.md, «Скорость»).
@@ -68,7 +68,12 @@ export function XpCongrats() {
   }, [loading, uid, my.data, entry]);
 
   const ids = entry && entry.uid === uid ? entry.ids : null;
-  if (!on || !ids || !my.data?.unseen_events.some((e) => ids.has(e.id))) return null;
+  if (
+    !on ||
+    !ids ||
+    !my.data?.unseen_events.some((e) => ids.has(e.id) && CONGRATS_KINDS.has(e.kind))
+  )
+    return null;
   return (
     <Suspense fallback={null}>
       <LeagueUpDialog entryIds={ids} />

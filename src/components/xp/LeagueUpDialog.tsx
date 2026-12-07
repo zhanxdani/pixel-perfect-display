@@ -15,6 +15,7 @@ import { track } from "@/lib/analytics";
 import { isLeagueCode, type AchievementRarity } from "@/lib/leagues";
 import {
   achievementShareText,
+  CONGRATS_KINDS,
   useMarkXpEventsSeen,
   useMyXp,
   useXpCatalog,
@@ -27,8 +28,6 @@ import { put } from "./text";
 import { XpShareSheet, type XpShareSubject } from "./XpShare";
 
 /** The events a traveller is congratulated on; league_down is only marked seen. */
-const KINDS = new Set(["league_up", "league_down", "achievement_unlocked"]);
-
 /**
  * The congratulation on a new league or achievement (spec 6, «поздравление при
  * следующем входе»; task 9), once: from get_my_xp's unseen_events, marked
@@ -59,7 +58,7 @@ export function LeagueUpDialog({
   const events = useMemo(
     () =>
       (my.data?.unseen_events ?? [])
-        .filter((e) => entryIds.has(e.id) && KINDS.has(e.kind) && !closed.includes(e.id))
+        .filter((e) => entryIds.has(e.id) && CONGRATS_KINDS.has(e.kind) && !closed.includes(e.id))
         .sort((a, b) => a.id - b.id),
     [my.data?.unseen_events, closed, entryIds],
   );

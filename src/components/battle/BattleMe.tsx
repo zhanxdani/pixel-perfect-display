@@ -17,6 +17,7 @@ import { count, UNITS, useT, type SiteLang } from "@/i18n";
 import {
   battleError,
   regionName,
+  regionNameFor,
   useBattleVisibility,
   useChangeBattleRegion,
   useLeaveBattle,
@@ -155,7 +156,7 @@ export function BattleMe({
                         onSuccess: () => {
                           setTarget("");
                           toast.success(
-                            put(t.me.changed, "region", to ? regionName(to, lang) : target),
+                            put(t.me.changed, "region", to ? regionNameFor(to, lang) : target),
                           );
                         },
                         onError: fail,
@@ -166,7 +167,7 @@ export function BattleMe({
                       ? put(
                           t.me.changeTo,
                           "region",
-                          regionName(regions.find((r) => r.code === target) ?? region, lang),
+                          regionNameFor(regions.find((r) => r.code === target) ?? region, lang),
                         )
                       : t.me.changeRegion}
                   </button>
