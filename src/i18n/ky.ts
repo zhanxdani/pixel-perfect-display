@@ -4247,6 +4247,8 @@ export const ky: Dict = {
     season: "«{season}» мезгили",
     left: "{days} калды",
     lastDay: "акыркы күн",
+    /** The badge «+150 очков» on a tour card: what the number is (title). */
+    tourPoints: "Өтүлгөн тур үчүн облустар баттлындагы упайлар",
     finished: "Мезгил бүттү",
     upcoming: "«{season}» мезгили {date} башталат",
     noSeason:

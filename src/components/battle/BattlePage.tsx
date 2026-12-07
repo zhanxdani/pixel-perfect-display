@@ -320,28 +320,39 @@ function BattleView({
                     The call's place is kept while it is not known who looks (the
                     session is being read): as wide as the longest of its texts,
                     a row of its own on a phone — the call comes into it and
-                    nothing moves. Only a participant has no call: the place goes.
+                    nothing moves. Who has no call (a participant, a closed
+                    access) gets «Поделиться» in the same place.
                   */}
-                  {!meKnown || wantsCall ? (
-                    <span
-                      className={cn(
-                        "battle-cta-slot max-sm:w-full",
-                        !wantsCall && "rounded-[12px] bg-white/[0.08]",
-                      )}
-                    >
-                      {[t.join.guest, t.join.cta, t.join.rejoin].map((label) => (
-                        <span
-                          key={label}
-                          aria-hidden
-                          className="invisible flex h-12 items-center gap-2 whitespace-nowrap px-[22px] text-[15px] font-bold"
-                        >
-                          <i className="block h-5 w-5 flex-none" />
-                          {label}
-                        </span>
-                      ))}
-                      {wantsCall ? call("battle-hero-cta", "battle-cta w-full") : null}
-                    </span>
-                  ) : null}
+                  <span
+                    className={cn(
+                      "battle-cta-slot max-sm:w-full",
+                      !meKnown && "rounded-[12px] bg-white/[0.08]",
+                    )}
+                  >
+                    {[t.join.guest, t.join.cta, t.join.rejoin].map((label) => (
+                      <span
+                        key={label}
+                        aria-hidden
+                        className="invisible flex h-12 items-center gap-2 whitespace-nowrap px-[22px] text-[15px] font-bold"
+                      >
+                        <i className="block h-5 w-5 flex-none" />
+                        {label}
+                      </span>
+                    ))}
+                    {wantsCall ? (
+                      call("battle-hero-cta", "battle-cta w-full")
+                    ) : meKnown ? (
+                      <button
+                        type="button"
+                        className="battle-ghost w-full"
+                        onClick={() => setShare(true)}
+                        data-testid="battle-hero-share"
+                      >
+                        <Share2 aria-hidden className="h-4 w-4" />
+                        {t.share}
+                      </button>
+                    ) : null}
+                  </span>
                   <a href="#battle-earn" className="battle-ghost max-sm:w-full">
                     {t.live.howTo}
                   </a>
@@ -621,8 +632,17 @@ function BattleView({
       </div>
 
       {wantsCall ? (
-        <StickyCall people={people}>
-          {call("battle-sticky-cta", "battle-cta w-full shadow-[0_10px_30px_oklch(0_0_0/0.3)]")}
+        <StickyCall people={people} compact={!signedIn}>
+          {signedIn
+            ? call("battle-sticky-cta", "battle-cta w-full shadow-[0_10px_30px_oklch(0_0_0/0.3)]")
+            : call(
+                "battle-sticky-cta",
+                "battle-cta shadow-[0_10px_30px_oklch(0_0_0/0.3)]",
+                <>
+                  <BattleIcon plain />
+                  {t.join.cta}
+                </>,
+              )}
         </StickyCall>
       ) : null}
 
@@ -694,11 +714,28 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
 /**
  * Phones: «Выйти на батл» pinned to the bottom once the hero's own button has
  * scrolled away — above the tab bar and the home indicator
- * (--tabbar-offset, --safe-bottom: docs/app-shell.md). Not where the guests'
- * sign-in bar stands (html.has-authbar): that bar is the way in there.
+ * (--tabbar-offset, --safe-bottom: docs/app-shell.md). Signed in — across the
+ * screen, and the helper (KochkorHelper) stands higher on this page so the two
+ * never meet (html.has-battle-call → --kochkor-lift). A guest — `compact`: a
+ * short button in the left corner, on one line with the helper in the right
+ * one, above the card «Войти / Регистрация» (which sets --tabbar-offset).
  */
-function StickyCall({ people, children }: { people: number; children: ReactNode }) {
+function StickyCall({
+  people,
+  compact,
+  children,
+}: {
+  people: number;
+  compact: boolean;
+  children: ReactNode;
+}) {
   const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (compact) return;
+    const root = document.documentElement;
+    root.classList.add("has-battle-call");
+    return () => root.classList.remove("has-battle-call");
+  }, [compact]);
   useEffect(() => {
     const hero = document.querySelector('[data-testid="battle-hero-actions"]');
     if (!hero || typeof IntersectionObserver === "undefined") return;
@@ -709,6 +746,7 @@ function StickyCall({ people, children }: { people: number; children: ReactNode 
   return (
     <div
       className="battle-sticky md:hidden"
+      data-compact={compact ? "" : undefined}
       data-hidden={away ? undefined : ""}
       data-people={people}
     >
@@ -739,7 +777,7 @@ function SeasonLine({ lang, b }: { lang: SiteLang; b: BattleOpen }) {
   } else {
     const days = daysLeft(s.ends_at);
     text = `${put(t.season, "season", seasonName(s, lang))} · ${
-      days <= 1 ? t.lastDay : put(t.left, "days", count(lang, days, UNITS.day))
+      days < 1 ? t.lastDay : put(t.left, "days", count(lang, days, UNITS.day))
     }`;
   }
   return (

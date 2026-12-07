@@ -32,7 +32,7 @@ export function useBattleNav(): boolean {
 /** «осталось 12 дней» / «последний день». */
 function leftText(t: Dict["battle"], lang: SiteLang, endsAt: string): string {
   const days = daysLeft(endsAt);
-  return days <= 1 ? t.lastDay : put(t.left, "days", count(lang, days, UNITS.day));
+  return days < 1 ? t.lastDay : put(t.left, "days", count(lang, days, UNITS.day));
 }
 
 /**

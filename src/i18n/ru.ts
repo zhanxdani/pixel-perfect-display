@@ -7995,6 +7995,8 @@ export const ru = {
     /** After the season's name: «43 дня». */
     left: "осталось {days}",
     lastDay: "последний день",
+    /** The badge «+150 очков» on a tour card: what the number is (title). */
+    tourPoints: "Очки в батле областей за пройденный тур",
     finished: "Сезон закончился",
     upcoming: "Сезон «{season}» начнётся {date}",
     noSeason: "Первый сезон скоро. Выйдите на батл заранее — очки пойдут с его начала.",

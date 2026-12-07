@@ -615,6 +615,58 @@
   }
 }
 
+/*
+ * ---- «+150 очков» on a tour's photo (BattleTourPoints) ----
+ * Over the photo, in its lower left corner: the card keeps its size whether
+ * the badge is there or not. No blur under it — a card in a carousel moves.
+ */
+.battle-tour-points {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  max-width: calc(100% - 24px);
+  padding: 0 10px 0 8px;
+  border-radius: 999px;
+  background: oklch(0.215 0.034 214 / 0.9);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.battle-tour-points > i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--spark);
+}
+/* Several photos: the dots of the gallery keep the bottom line. */
+.battle-tour-points[data-raised] {
+  bottom: 30px;
+}
+/* The catalog's small cards on a phone (a row, a tile): a smaller badge. */
+@media (width < 640px) {
+  .battle-tour-points[data-small] {
+    left: 6px;
+    bottom: 6px;
+    height: 22px;
+    max-width: calc(100% - 12px);
+    padding: 0 7px 0 6px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .battle-tour-points[data-small][data-raised] {
+    bottom: 22px;
+  }
+}
+
 /* ---- The feed: a new event slides in ---- */
 .battle-feed-item {
   display: grid;
@@ -734,6 +786,22 @@
 }
 .battle-sticky > * {
   pointer-events: auto;
+}
+/* A guest: a short button in the left corner; the helper keeps the right one. */
+.battle-sticky[data-compact] {
+  right: auto;
+  max-width: calc(100% - 96px);
+}
+.battle-sticky[data-compact] .battle-cta {
+  height: 44px;
+  padding: 0 16px 0 14px;
+  font-size: 14px;
+}
+/* Signed in: the call goes across the screen, the helper stands over it. */
+@media (width < 768px) {
+  html.has-battle-call {
+    --kochkor-lift: 60px;
+  }
 }
 .battle-sticky[data-hidden] {
   transform: translateY(24px);

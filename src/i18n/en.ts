@@ -4210,6 +4210,8 @@ export const en: Dict = {
     season: "Season “{season}”",
     left: "{days} left",
     lastDay: "last day",
+    /** The badge «+150 очков» on a tour card: what the number is (title). */
+    tourPoints: "Battle of Regions points for a completed tour",
     finished: "The season is over",
     upcoming: "Season “{season}” starts on {date}",
     noSeason: "The first season is coming soon. Join the battle now — points count from its start.",

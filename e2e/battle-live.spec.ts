@@ -6,6 +6,7 @@ import {
   open,
   rpcAs,
   signIn,
+  signOut,
   sql,
 } from "./support/helpers";
 
@@ -15,7 +16,9 @@ import {
 // phone's menu; the block right under the home hero — podium, countdown,
 // feed, «Выйти на батл», a participant's «Ты за …»; the feed never shows a
 // hidden participant; a poll every 45 s brings an overtake, and nothing is
-// asked in a hidden tab; /battle — the race and the feed; reduced motion.
+// asked in a hidden tab; /battle — the race and the feed; reduced motion; the
+// pinned call of a guest and of a signed-in traveller next to the helper;
+// «Поделиться» for a participant; «+N очков» on the tour cards.
 
 test.describe.configure({ mode: "serial" });
 
@@ -340,17 +343,114 @@ test("5. /battle: the race, the feed, the sticky call on a phone; reduced motion
   expect(await running(page, "battle-page")).toEqual([]);
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
-  // A phone, signed in and not in the battle: the call follows the scroll, above the tab bar.
+  // The season's line and the countdown count the days alike.
+  const line = await page.getByTestId("battle-season").textContent();
+  const days = await page
+    .getByTestId("battle-countdown")
+    .first()
+    .locator(".battle-cd-num .sr-only")
+    .first()
+    .textContent();
+  expect(Number(/осталось (\d+) дн/.exec(line ?? "")?.[1])).toBe(Number(days));
+
+  // A phone, a guest: a short call in the left corner once the hero's button is away —
+  // beside the helper, above «Войти / Регистрация».
   await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, mail(NEWCOMER));
   await open(page, "/battle");
   await expect(page.getByTestId("battle-hero-cta")).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 1400));
   const sticky = page.getByTestId("battle-sticky-cta");
+  const helper = page.getByTestId("kochkor-button");
   await expect(sticky).toBeVisible();
+  await expect(sticky).toContainText("Выйти на батл");
+  await expect(sticky).toHaveAttribute("href", /\/login\?redirect=/);
+  await expect(helper).toBeVisible();
+  await expect(page.getByTestId("auth-bar")).toBeVisible();
+  await page.waitForTimeout(400);
+  const guest = (await sticky.boundingBox())!;
+  const ram = (await helper.boundingBox())!;
+  const bar = (await page.getByTestId("auth-bar").boundingBox())!;
+  expect(guest.x).toBeGreaterThanOrEqual(0);
+  expect(guest.x + guest.width).toBeLessThan(390 / 2 + 20);
+  expect(guest.x + guest.width).toBeLessThanOrEqual(ram.x);
+  expect(guest.y + guest.height).toBeLessThanOrEqual(bar.y);
+  expect(ram.y + ram.height).toBeLessThanOrEqual(bar.y);
+  expect(await hasNoSideScroll(page)).toBe(true);
+
+  // Signed in and not in the battle: the call across the screen above the tab bar,
+  // the helper over it.
+  await signIn(page, mail(NEWCOMER));
+  await open(page, "/battle");
+  await expect(page.getByTestId("battle-hero-cta")).toBeVisible();
+  await expect(page.getByTestId("battle-hero-share")).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo(0, 1400));
+  await expect(sticky).toBeVisible();
+  await expect(helper).toBeVisible();
+  await page.waitForTimeout(400);
   const box = (await sticky.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  expect(box.width).toBeGreaterThan(300);
   expect(box.y + box.height).toBeLessThanOrEqual(844);
+  const over = (await helper.boundingBox())!;
+  expect(over.y + over.height).toBeLessThanOrEqual(box.y);
   expect(await hasNoSideScroll(page)).toBe(true);
+
+  // A participant: «Поделиться» in the call's place, nothing pinned.
+  await signOut(page);
+  // The award of test 4 moved him up a league: that congratulation is not this test's.
+  markXpSeen(mail("dastan"));
+  await signIn(page, mail("dastan"));
+  await open(page, "/battle");
+  const share = page.getByTestId("battle-hero-share");
+  await expect(share).toBeVisible();
+  await expect(share).toContainText("Поделиться");
+  await expect(page.getByTestId("battle-hero-cta")).toHaveCount(0);
+  await expect(sticky).toHaveCount(0);
+  await share.click();
+  await expect(page.getByRole("heading", { name: "Поделиться батлом" })).toBeVisible();
+});
+
+test("6. tour cards: «+N очков» from the rules of experience, the cards keep their size", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const amount = (code: string) =>
+    Number(sql(`select amount from public.xp_rules where code = '${code}' and enabled`));
+  const base = amount("tour_completed");
+  const multiday = amount("tour_multiday");
+  expect(base).toBeGreaterThan(0);
+  await open(page, "/tours");
+  const cards = page.locator("a[href^='/tours/']").filter({ has: page.locator("h3") });
+  await expect(cards.first().getByTestId("tour-battle-points")).toBeVisible();
+  const n = await cards.count();
+  expect(n).toBeGreaterThan(0);
+  const heights: number[] = [];
+  let long = 0;
+  for (let i = 0; i < n; i++) {
+    const card = cards.nth(i);
+    const slug = (await card.getAttribute("href"))!.split("/").pop()!;
+    const hours = sql(
+      `select coalesce(duration_hours::text, '') from public.tours where slug = '${slug}'`,
+    );
+    // «tour_multiday»: longer than a day (min_days 2) — and only when the card knows the duration.
+    const points = base + (hours !== "" && Number(hours) > 24 ? multiday : 0);
+    if (points > base) long += 1;
+    const badge = card.getByTestId("tour-battle-points");
+    await expect(badge).toHaveText(new RegExp(`^\\+${points} очк`));
+    // Over the photo: inside the card, taking no room of its own.
+    expect(await badge.evaluate((el) => getComputedStyle(el).position)).toBe("absolute");
+    heights.push((await card.boundingBox())!.height);
+  }
+  expect(long, "the seed has a tour longer than a day").toBeGreaterThan(0);
+
+  // The flag off: no badge, the same cards.
+  flags("off", "off");
+  await open(page, "/tours");
+  await expect(cards.first()).toBeVisible();
+  await expect(page.getByTestId("tour-battle-points")).toHaveCount(0);
+  for (let i = 0; i < n; i++) {
+    expect((await cards.nth(i).boundingBox())!.height).toBeCloseTo(heights[i]!, 0);
+  }
+  flags("all", "all");
 });
