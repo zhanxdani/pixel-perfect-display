@@ -62,6 +62,8 @@ insert into expected values
   ('get_review_leagues(p_reviews uuid[])'),
   -- «Батл областей» (docs/battle.md): карта, рейтинг областей и людей, без скрытых
   ('get_battle(p_season_id uuid, p_region text)'),
+  -- лента батла: события видимых участников, обгоны и места областей (docs/battle.md, «Лента и обгоны»)
+  ('get_battle_feed()'),
   -- скидка лиги на странице тура (docs/xp.md, «Награды»)
   ('get_tour_league_discount(p_tour uuid)'),
   -- конкурсы

@@ -415,6 +415,9 @@ from (values
 --     battle_season_awards —
 --     20261207160000_cc_battle.sql: get_battle for everyone, battle_join and
 --     the other functions of the battle, admin_battle_* (docs/battle.md).
+--   battle_region_places, battle_overtakes —
+--     20261207210000_cc_battle_feed.sql: written by the trigger on season
+--     points, read by get_battle_feed (docs/battle.md, «Лента и обгоны»).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
@@ -422,7 +425,8 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('xp_ledger'), ('xp_rules'), ('xp_place_tags'), ('xp_events'), ('xp_restrictions'),
   ('organizer_league_discounts'), ('xp_booking_completions'), ('xp_auto_achievements'),
   ('battle_participants'), ('battle_seasons'), ('battle_season_points'), ('battle_point_rows'),
-  ('battle_season_results'), ('battle_season_members'), ('battle_season_awards');
+  ('battle_season_results'), ('battle_season_members'), ('battle_season_awards'),
+  ('battle_region_places'), ('battle_overtakes');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Clock, Flame, MapPin, Plane, Sparkles, Star, ThumbsUp, Users } from "lucide-react";
+import { BattleTourPoints } from "@/components/battle/BattleTourPoints";
 import { CardFriendsLine } from "@/components/social/SocialBits";
 import { CardPhotos } from "@/components/tours/CardPhotos";
 import { formatDurationIn, formatNumberIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
@@ -91,6 +92,7 @@ export function TourCatalogCard({
           inCarousel={inCarousel}
           priority={imagePriority}
         />
+        <BattleTourPoints tour={tour} raised={tour.photos.length > 1} small={small} />
         <div
           className={cn(
             "pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5",

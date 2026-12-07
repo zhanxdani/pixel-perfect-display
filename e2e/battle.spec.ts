@@ -144,7 +144,8 @@ for (const [label, size] of [
     await open(page, "/battle");
     await expect(page.getByRole("heading", { level: 1, name: "Батл областей" })).toBeVisible();
     await expect(page.getByTestId("battle-season")).toHaveText(
-      /^Сезон «Зима 2027» · осталось (43|44) дн(я|ей)$/,
+      // Whole days, as the countdown counts them: the season ends at midnight 43 days ahead.
+      /^Сезон «Зима 2027» · осталось (42|43) дн(я|ей)$/,
     );
     await expect(page.getByTestId("kyrgyzstan-map")).toBeVisible();
 
@@ -209,7 +210,7 @@ test("en: the page in English, the past season with its winner", async ({ page }
   await open(page, "/en/battle");
   await expect(page.getByRole("heading", { level: 1, name: "Battle of Regions" })).toBeVisible();
   await expect(page.getByTestId("battle-season")).toHaveText(
-    /^Season “Winter 2027” · (43|44) days left$/,
+    /^Season “Winter 2027” · (42|43) days left$/,
   );
   await expect(page.getByTestId("battle-regions")).toContainText("Issyk-Kul Region");
   await expect(page.getByTestId("battle-regions")).toContainText("Be the first for Bishkek");

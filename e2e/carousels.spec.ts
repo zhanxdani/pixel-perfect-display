@@ -207,7 +207,9 @@ test.describe("carousels data layer", () => {
     expect((await track()).length).toBe(first.length + 1);
 
     // Another page (client-side navigation): a new page view.
-    await page.getByRole("link", { name: "Туры" }).first().click();
+    // «Туры» left the header (docs/battle.md, «Шапка»): the catalog is in the footer.
+    // Clicked without scrolling down to it: scrolling would show sections that send their own events.
+    await page.locator("footer").getByRole("link", { name: "Все туры" }).dispatchEvent("click");
     await expect(page).toHaveURL(/\/tours$/);
     expect((await track()).length).toBe(first.length + 1 + first.length);
   });

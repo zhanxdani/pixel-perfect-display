@@ -3,6 +3,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { ContestHomeBanner } from "@/components/contests/ContestHomeBanner";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HeroCategoryStrip } from "@/components/home/hero/HeroCategoryStrip";
+import { HomeBattleSection } from "@/components/home/HomeBattleSection";
 import { DestinationsBlock, HomeFeedSkeleton, ToursBlock } from "@/components/home/HomeBlocks";
 import { HomeGearSection } from "@/components/home/HomeGearSection";
 import { LiveFeedSection } from "@/components/home/LiveFeedSection";
@@ -24,7 +25,7 @@ const NO_HERO_DATA: HeroData = { media: null, categories: [] };
 
 /**
  * The home page (/, /en, /ky): hero (on phones with its categories under it),
- * the partners' row, then the feed in the page's language in three blocks
+ * the battle's block (flag «battle»), the partners' row, then the feed in the page's language in three blocks
  * (docs/carousels.md, «Главная»).
  */
 export function HomePage({ data }: { data?: HomeLoaderData }) {
@@ -37,7 +38,9 @@ export function HomePage({ data }: { data?: HomeLoaderData }) {
     <>
       <HomeHero {...(titles ? { hero: titles } : {})} data={heroData} />
       <HeroCategoryStrip categories={heroData.categories} toursTotal={heroData.tours_total} />
-      {/* Right under the hero: the banners load with the page. */}
+      {/* «Батл областей» right under the first screen, its boxes kept (docs/battle.md; flag «battle»). */}
+      <HomeBattleSection />
+      {/* Under the hero: the banners load with the page. */}
       <PartnersRow initial={data?.partners} eager />
       {/* «Мой опыт» above the feed, its height kept (docs/xp.md; flag «battle»). */}
       <HomeXpCard />
