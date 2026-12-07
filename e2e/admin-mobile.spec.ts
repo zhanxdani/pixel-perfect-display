@@ -81,12 +81,21 @@ async function expectNoSideScroll(page: Page, path: string) {
 test.beforeAll(() => setModerator(true));
 test.afterAll(() => setModerator(false));
 
+// /admin/esim starts the eSIM worker when it opens, and the worker loads the
+// TransitPay stand-in's catalogue (Georgia among it) into the database: the
+// specs after this one (world-tours: «no eSIM for Georgia») would see it.
+// This spec looks at the layout only, so the worker is not started — on that
+// page alone: a route left on stalls «Снаряжение»'s network idle.
+const WORKER = "**/functions/v1/esim-orders";
+
 test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
   await signIn(page, "admin@e2e.kg");
   for (const path of ADMIN_PAGES) {
+    if (path === "/admin/esim") await page.route(WORKER, (route) => route.abort());
     await open(page, path);
     await expect(page, path).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}$`));
     await expectNoSideScroll(page, path);
+    if (path === "/admin/esim") await page.unroute(WORKER);
   }
   await signOut(page);
 });
