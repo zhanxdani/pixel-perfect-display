@@ -71,11 +71,29 @@ jobs:
             exit 1
           fi
       - run: bun install --frozen-lockfile
-      - run: bun run lint
-      # ESLint reads the formatting of the code only; this reads every file
-      # Prettier knows: the documents, the workflows, JSON, CSS.
-      - run: bun run format:check
-      - run: bunx tsc --noEmit -p tsconfig.json
+      # The lint with the formatting, and the types, side by side: the runner has
+      # two cores, and the job is billed by the minute. ESLint reads the
+      # formatting of the code only; `format:check` reads every file Prettier
+      # knows: the documents, the workflows, JSON, CSS.
+      - name: Lint, the formatting, the types
+        run: |
+          (bun run lint && bun run format:check) > "$RUNNER_TEMP/lint.log" 2>&1 &
+          lint=$!
+          bunx tsc --noEmit -p tsconfig.json > "$RUNNER_TEMP/types.log" 2>&1 &
+          types=$!
+          red=""
+          wait "$lint" || red="$red the lint or the formatting;"
+          wait "$types" || red="$red the types;"
+          echo "::group::bun run lint && bun run format:check"
+          cat "$RUNNER_TEMP/lint.log"
+          echo "::endgroup::"
+          echo "::group::bunx tsc --noEmit -p tsconfig.json"
+          cat "$RUNNER_TEMP/types.log"
+          echo "::endgroup::"
+          if [ -n "$red" ]; then
+            echo "::error::Red:$red their output is in the groups above."
+            exit 1
+          fi
       - run: bun run build
 
   sql:
