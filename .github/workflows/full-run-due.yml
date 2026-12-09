@@ -26,7 +26,7 @@ jobs:
   due:
     name: Is a full run due?
     # A minute of a script: the one-core runner at a third of the price.
-    runs-on: ubuntu-slim
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-slim' }}
     timeout-minutes: 5
     steps:
       # The commits of main without their files: the merges are what is counted.

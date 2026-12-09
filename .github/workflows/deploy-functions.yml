@@ -30,7 +30,9 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # The project's own runner when the repository variable CI_RUNNER names its
+    # label (docs/testing.md, «Свой раннер»).
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     env:
       # The project of tourricon.com (also supabase/config.toml); not a secret.
@@ -89,6 +91,9 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           LIST: ${{ steps.pick.outputs.list }}
+          # The CLI bundles a function with Docker, and the project's own
+          # runner has none: there Supabase bundles it on its side.
+          BUNDLE: ${{ runner.environment == 'self-hosted' && '--use-api' || '' }}
         run: |
           set -euo pipefail
           supabase --version
@@ -98,6 +103,6 @@ jobs:
             # verify_jwt and the rest come from supabase/config.toml. --yes: the
             # CLI asks to confirm a deploy and, with no terminal to ask in,
             # changes nothing; --remote replaces the deprecated --project-ref.
-            supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes
+            supabase functions deploy "$fn" --remote="$PROJECT_REF" --yes ${BUNDLE:+"$BUNDLE"}
             echo "- \`$fn\`" >> "$GITHUB_STEP_SUMMARY"
           done

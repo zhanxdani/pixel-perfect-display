@@ -3,7 +3,9 @@
 # runs them — a database from the migrations, the local Supabase stand-in, the
 # built site. Used by «Checks» (the specs a pull request needs) and by «Full
 # run» (every spec, and the WebKit list). The job itself declares the postgres
-# service and checks the repository out.
+# service and checks the repository out; on the project's own runner, where a
+# job has no service container, the first step here starts its database
+# (docs/testing.md, «Свой раннер»).
 name: E2E run
 description: e2e/run.sh with the given specs in one browser
 inputs:
@@ -32,6 +34,10 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: PostgreSQL of the project's own runner
+      if: runner.environment == 'self-hosted'
+      run: .github/runner/postgres.sh
+      shell: bash
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version: "1.4.4"
@@ -47,12 +53,15 @@ runs:
       working-directory: e2e
     # The browser is kept between runs, under the Playwright version of
     # e2e/package-lock.json; the system libraries it needs are installed
-    # every time (they are not in the cache).
+    # every time (they are not in the cache). The project's own runner keeps
+    # the browsers itself (.github/runner/compose.yml): no cache there, and
+    # the install below finds them in place.
     - id: pw-version
       run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
       shell: bash
       working-directory: e2e
     - id: pw-cache
+      if: runner.environment != 'self-hosted'
       uses: actions/cache@v4
       with:
         path: ~/.cache/ms-playwright

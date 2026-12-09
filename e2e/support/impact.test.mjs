@@ -290,6 +290,22 @@ test("impact.json names specs that exist", () => {
       );
 });
 
+test("the stand outside e2e/ runs every spec; the rest of the runner's set runs none", () => {
+  const rules = rulesOf();
+  const site = survey();
+  const mode = (file) => select([change(file)], site, rules).mode;
+  for (const file of [
+    ".github/workflows/checks.yml",
+    ".github/actions/e2e/action.yml",
+    // The database of a job on the project's own runner (docs/testing.md, «Свой раннер»).
+    ".github/runner/postgres.sh",
+  ])
+    assert.equal(mode(file), "all", file);
+  // In the image: it changes nothing until the owner builds the image again.
+  for (const file of [".github/runner/Dockerfile", ".github/runner/job-started.sh"])
+    assert.equal(mode(file), "none", file);
+});
+
 test("every spec of the suite is of a part of the site", () => {
   for (const [name, spec] of survey().specs)
     assert.ok(spec.parts.size > 0, `${name}: its name says nothing the selection can use`);

@@ -1,0 +1,77 @@
+# The project's own runners (README.md here): up to four on one machine. Each
+# is a container with a 127.0.0.1 of its own, so every job has its PostgreSQL
+# on port 5432 and the ports of its e2e stand to itself.
+# `docker compose up -d` starts the first; COMPOSE_PROFILES in .env adds more.
+name: tourricon-runner
+
+x-runner: &runner
+  build: .
+  image: tourricon-runner
+  restart: unless-stopped
+  # A real init as the first process: it passes the stop signal on to the
+  # runner and collects what the jobs leave behind.
+  init: true
+  # Chromium and PostgreSQL keep their shared memory in /dev/shm, and Docker
+  # gives it 64 MB.
+  shm_size: 2gb
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-environment: &environment
+  REPO_URL: ${REPO_URL:-https://github.com/zhanxdani/pixel-perfect-display}
+  # The label the workflows ask for: the repository variable CI_RUNNER.
+  RUNNER_LABELS: ${RUNNER_LABELS:-tourricon}
+  RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+
+services:
+  runner-1:
+    <<: *runner
+    environment:
+      <<: *environment
+      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-1
+    volumes:
+      - state-1:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-2:
+    <<: *runner
+    profiles: [x2, x3, x4]
+    environment:
+      <<: *environment
+      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-2
+    volumes:
+      - state-2:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-3:
+    <<: *runner
+    profiles: [x3, x4]
+    environment:
+      <<: *environment
+      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-3
+    volumes:
+      - state-3:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-4:
+    <<: *runner
+    profiles: [x4]
+    environment:
+      <<: *environment
+      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-4
+    volumes:
+      - state-4:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+volumes:
+  # The registration of each runner: with it a new container is the same runner.
+  state-1:
+  state-2:
+  state-3:
+  state-4:
+  # The browsers of Playwright, downloaded once for all of them.
+  browsers:

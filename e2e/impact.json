@@ -59,7 +59,8 @@
     "e2e/db/**",
     "supabase/config.toml",
     ".github/workflows/checks.yml",
-    ".github/actions/**"
+    ".github/actions/**",
+    ".github/runner/postgres.sh"
   ],
   "database": [
     "supabase/migrations/**",

@@ -251,7 +251,8 @@ E2E_PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres ./run.sh
 
 - у черновика pull request — никакие; у готового — те, что видят его изменение (`support/impact.mjs`, правила в `impact.json`); все — у правок стенда, по метке `full-e2e`, у ветки `batch/…` и при запуске «Checks» вручную;
 - после push, который только обновил ветку до `main` (Update branch), — никакие: они прошли на прежней голове (`docs/testing.md`, «Обновление ветки»);
-- весь набор идёт на `main` в контрольном прогоне «Full run» (`.github/workflows/full-run.yml`), там же WebKit.
+- весь набор идёт на `main` в контрольном прогоне «Full run» (`.github/workflows/full-run.yml`), там же WebKit;
+- на своём раннере владельца (`docs/testing.md`, «Свой раннер») стенд тот же, только базу задаче поднимает не сервис-контейнер, а `.github/runner/postgres.sh`.
 
 Что запустится для ветки и почему:
 

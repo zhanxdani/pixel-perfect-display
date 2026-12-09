@@ -31,7 +31,9 @@ permissions:
 jobs:
   code:
     name: Lint, types, build
-    runs-on: ubuntu-latest
+    # The project's own runner when the repository variable CI_RUNNER names its
+    # label, a runner of GitHub otherwise (docs/testing.md, «Свой раннер»).
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
@@ -136,11 +138,13 @@ jobs:
     name: SQL tests
     needs: code
     if: ${{ !cancelled() && needs.code.outputs.sql != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        # A job on the project's own runner has no service containers — an
+        # empty image starts none: .github/runner/postgres.sh is its database.
+        image: ${{ !vars.CI_RUNNER && 'postgres:16' || '' }}
         env:
           # A throwaway database inside this job: no password at all.
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -153,6 +157,9 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: PostgreSQL of the project's own runner
+        if: runner.environment == 'self-hosted'
+        run: .github/runner/postgres.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -199,8 +206,10 @@ jobs:
       && (needs.sql.result == 'success' || (needs.sql.result == 'skipped' && needs.code.outputs.sql == 'false')) }}
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
     # Chromium only on the Ubuntu versions it knows, and ubuntu-latest moves to
-    # a new one on a day of its own.
-    runs-on: ubuntu-24.04
+    # a new one on a day of its own. The specs have a variable of their own,
+    # CI_RUNNER_E2E: they are most of the minutes, and can be the only thing the
+    # project's own runner does (docs/testing.md, «Свой раннер»).
+    runs-on: ${{ vars.CI_RUNNER_E2E || vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     strategy:
       # One red part does not hide what the others would have said.
@@ -209,7 +218,9 @@ jobs:
         include: ${{ fromJSON(needs.code.outputs.matrix) }}
     services:
       postgres:
-        image: postgres:16
+        # None on the project's own runner: .github/actions/e2e starts the
+        # database of the job there.
+        image: ${{ !(vars.CI_RUNNER_E2E || vars.CI_RUNNER) && 'postgres:16' || '' }}
         env:
           # A throwaway database inside this job: no password at all.
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -238,7 +249,7 @@ jobs:
     needs: [code, sql, e2e]
     if: always() && !github.event.pull_request.draft
     # A few seconds of a script: the one-core runner at a third of the price.
-    runs-on: ubuntu-slim
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-slim' }}
     timeout-minutes: 5
     steps:
       - run: |
