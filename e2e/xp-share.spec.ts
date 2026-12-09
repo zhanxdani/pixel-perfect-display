@@ -104,7 +104,7 @@ async function drawAll(page: Page) {
   );
   return page.evaluate(async (jobs) => {
     /* eslint-disable @typescript-eslint/no-explicit-any */
-    const m: any = await import("/src/lib/xpImage.ts" as string);
+    const m: any = await (window as any).tourriconModules["lib/xpImage"]();
     const out = [];
     for (const j of jobs) {
       const blob: Blob = await m[j.fn](j.o);
@@ -126,7 +126,7 @@ async function drawAll(page: Page) {
 test("every picture in every format is a PNG of its size", async ({ page }) => {
   await open(page, "/");
   const sizes = await page.evaluate(async () => {
-    const m: any = await import("/src/lib/xpImage.ts" as string);
+    const m: any = await (window as any).tourriconModules["lib/xpImage"]();
     return m.XP_IMAGE_SIZES;
   });
   expect(sizes).toEqual({
@@ -167,7 +167,7 @@ type Checked = {
 async function check(page: Page, kind: Kind, format: string, long: boolean): Promise<Checked> {
   return page.evaluate(
     async ({ kind, fn, o }) => {
-      const m: any = await import("/src/lib/xpImage.ts" as string);
+      const m: any = await (window as any).tourriconModules["lib/xpImage"]();
       const layout = await m.layoutXpImage(kind, o);
       const ctx = document.createElement("canvas").getContext("2d")!;
       const items = layout.items.map((it: any) => {
@@ -304,7 +304,7 @@ test("«…» only when the text is too long even at the smallest size", async (
   const huge = Array.from({ length: 40 }, () => KY_LONG).join(" ");
   const result = await page.evaluate(
     async ({ fits, huge, formats }) => {
-      const m: any = await import("/src/lib/xpImage.ts" as string);
+      const m: any = await (window as any).tourriconModules["lib/xpImage"]();
       const out = [];
       for (const format of formats)
         for (const name of [fits, huge]) {

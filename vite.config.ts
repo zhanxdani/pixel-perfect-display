@@ -12,14 +12,23 @@ export default defineConfig(({ command, mode }) => {
   // VITE_* from .env and the environment go into the server bundle too: the
   // Supabase client reads import.meta.env on both sides.
   const viteEnv = loadEnv(mode, process.cwd(), "VITE_");
+  // The build the e2e specs run on (e2e/run.sh; e2e/README.md, «Собранный
+  // сайт»): the build of production with import.meta.env.DEV left on — the
+  // /dev/… showcase pages, window.tourriconModules and the analytics events the
+  // specs read hang on it — written to a directory of that run (E2E_BUILD_DIR),
+  // not to .output.
+  const e2eBuild = command === "build" && process.env["E2E_BUILD"] === "1";
 
   return {
-    define: Object.fromEntries(
-      Object.entries(viteEnv).map(([key, value]) => [
-        `import.meta.env.${key}`,
-        JSON.stringify(value),
-      ]),
-    ),
+    define: {
+      ...Object.fromEntries(
+        Object.entries(viteEnv).map(([key, value]) => [
+          `import.meta.env.${key}`,
+          JSON.stringify(value),
+        ]),
+      ),
+      ...(e2eBuild ? { "import.meta.env.DEV": "true", "import.meta.env.PROD": "false" } : {}),
+    },
     css: { transformer: "lightningcss" },
     resolve: {
       alias: { "@": `${process.cwd()}/src` },
@@ -66,6 +75,9 @@ export default defineConfig(({ command, mode }) => {
               preset: "cloudflare-module",
               compatibilityDate: "2026-11-01",
               cloudflare: { nodeCompat: true, deployConfig: true },
+              ...(e2eBuild && process.env["E2E_BUILD_DIR"]
+                ? { output: { dir: process.env["E2E_BUILD_DIR"] } }
+                : {}),
             }),
           ]
         : []),

@@ -30,6 +30,11 @@ if (!DB_URI || !JWT_SECRET) {
   console.error("PGRST_DB_URI and PGRST_JWT_SECRET are required");
   process.exit(1);
 }
+/** A moment as PostgreSQL's to_json writes it, from its text form («2026-03-01 10:00:00.123456+00»). */
+function jsonMoment(text) {
+  return text.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00");
+}
+const moment = (x) => (x instanceof Date ? x.toISOString() : x);
 const sql = postgres(DB_URI, {
   max: 6,
   onnotice: () => {},
@@ -44,6 +49,11 @@ const sql = postgres(DB_URI, {
     // Like PostgREST's JSON: dates as «2026-03-01», not Date objects shifted
     // into UTC; bigint and numeric as numbers.
     date: { to: 1082, from: [1082], serialize: (x) => x, parse: (x) => x },
+    // Moments too, to the microsecond: «2026-03-01T10:00:00.123456+00:00». A
+    // Date would cut them to milliseconds, and a page that sends one back
+    // («changed after …») would be told about the same row again.
+    timestamptz: { to: 1184, from: [1184], serialize: moment, parse: jsonMoment },
+    timestamp: { to: 1114, from: [1114], serialize: moment, parse: jsonMoment },
     bigint: { to: 20, from: [20], serialize: (x) => String(x), parse: (x) => Number(x) },
     numeric: { to: 1700, from: [1700], serialize: (x) => String(x), parse: (x) => Number(x) },
   },

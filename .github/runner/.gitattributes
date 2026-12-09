@@ -1,0 +1,3 @@
+# The set is copied to the owner's computers, Windows among them, and its
+# scripts run inside a Linux container: the line ends stay those of Linux.
+* text=auto eol=lf

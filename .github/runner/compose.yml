@@ -1,0 +1,83 @@
+# The project's own runners (README.md here): up to four on one computer, on
+# as many computers as the owner has. Each is a container with a network of
+# its own: every job has its PostgreSQL on 127.0.0.1:5432 and the ports of its
+# e2e stand to itself, and sees no interface of the computer come or go —
+# Chromium drops the requests of a page that is loading when one does, so not
+# `network_mode: host`.
+# `docker compose up -d` starts the first; COMPOSE_PROFILES in .env adds more.
+name: tourricon-runner
+
+x-runner: &runner
+  build: .
+  image: tourricon-runner
+  restart: unless-stopped
+  # A real init as the first process: it passes the stop signal on to the
+  # runner and collects what the jobs leave behind.
+  init: true
+  # Chromium and PostgreSQL keep their shared memory in /dev/shm, and Docker
+  # gives it 64 MB.
+  shm_size: 2gb
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-environment: &environment
+  REPO_URL: ${REPO_URL:-https://github.com/zhanxdani/pixel-perfect-display}
+  # The label the workflows ask for: the repository variable CI_RUNNER.
+  RUNNER_LABELS: ${RUNNER_LABELS:-tourricon}
+  RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+  # This computer in the names of its runners, «tourricon-<computer>-1»
+  # (entrypoint.sh): two computers never share a name.
+  RUNNER_MACHINE: ${RUNNER_MACHINE:-}
+
+services:
+  runner-1:
+    <<: *runner
+    environment:
+      <<: *environment
+      RUNNER_NUMBER: "1"
+    volumes:
+      - state-1:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-2:
+    <<: *runner
+    profiles: [x2, x3, x4]
+    environment:
+      <<: *environment
+      RUNNER_NUMBER: "2"
+    volumes:
+      - state-2:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-3:
+    <<: *runner
+    profiles: [x3, x4]
+    environment:
+      <<: *environment
+      RUNNER_NUMBER: "3"
+    volumes:
+      - state-3:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+  runner-4:
+    <<: *runner
+    profiles: [x4]
+    environment:
+      <<: *environment
+      RUNNER_NUMBER: "4"
+    volumes:
+      - state-4:/home/runner/state
+      - browsers:/home/runner/.cache/ms-playwright
+
+volumes:
+  # The registration of each runner: with it a new container is the same runner.
+  state-1:
+  state-2:
+  state-3:
+  state-4:
+  # The browsers of Playwright, downloaded once for all of them.
+  browsers:

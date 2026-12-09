@@ -49,6 +49,14 @@ import { loadRootSiteFlags, visitorBucket } from "@/lib/siteFlags";
 import { currentPathname, notFoundHead } from "@/lib/seo";
 import { startDemoOverlay } from "@/demo";
 
+// What the e2e specs call inside the page (src/lib/devModules.ts): set in
+// development and in the build the specs run on, never in a production build.
+if (import.meta.env.DEV && typeof window !== "undefined") {
+  void import("@/lib/devModules").then((m) => {
+    (window as unknown as { tourriconModules?: unknown }).tourriconModules = m.DEV_MODULES;
+  });
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // An address without a language for a person who reads Kyrgyz or English:
   // the same page in that language (docs/i18n.md, «Запомненный язык»). On

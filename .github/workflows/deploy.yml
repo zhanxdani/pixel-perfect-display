@@ -20,7 +20,10 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    # The project's own runner when the repository variable CI_RUNNER names its
+    # label (docs/testing.md, «Свой раннер»): the site then goes out when that
+    # machine is on.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

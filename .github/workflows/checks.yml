@@ -1,12 +1,20 @@
 # The checks of AGENTS.md («Check before merging») on every pull request, so
-# that they do not depend on who wrote it (docs/deploy.md, «Проверки перед
-# слиянием»; health audit HA-0003): lint, the formatting, types, the build, and the SQL tests
-# on a database built from the migrations, and the e2e specs in a browser
-# (e2e/README.md, «В Checks»).
+# that they do not depend on who wrote it (docs/testing.md; health audit
+# HA-0003). What a push costs is in proportion to what it can break:
+#   - lint, the formatting, types and the build — on every push, of a draft
+#     too; the SQL tests — when the change touches what they read;
+#   - the e2e specs — only when the pull request is ready for review, only the
+#     ones its change calls for (e2e/support/impact.mjs), and not again after a
+#     push that only brought main into the branch. Every spec runs on main, for
+#     several merged pull requests at once: full-run.yml.
 name: Checks
 
 on:
   pull_request:
+    # ready_for_review: the specs a draft did not run. Not «labeled»: a run
+    # reads the labels itself, and a new label must not cancel a run under way.
+    types: [opened, synchronize, reopened, ready_for_review]
+  # By hand, on a branch: everything, with every spec.
   workflow_dispatch:
 
 concurrency:
@@ -15,14 +23,56 @@ concurrency:
 
 permissions:
   contents: read
+  # The labels of the pull request (full-e2e), as they are when the run starts.
+  pull-requests: read
+  # The «E2E» check of the head before an update of the branch.
+  checks: read
 
 jobs:
   code:
     name: Lint, types, build
-    runs-on: ubuntu-latest
+    # The project's own runner when the repository variable CI_RUNNER names its
+    # label, a runner of GitHub otherwise (docs/testing.md, «Свой раннер»).
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      run: ${{ steps.plan.outputs.run }}
+      sql: ${{ steps.plan.outputs.sql }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      # The merge commit of the pull request and its parents: the first is the base.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # First the tools that decide what runs, then their decision: the «sql»
+      # and «e2e» jobs below read it, and the summary of this job says why.
+      - name: The tools of the checks themselves
+        run: node --test e2e/support/*.test.mjs
+      - id: plan
+        name: Which checks this run needs
+        run: |
+          if [ -n "$PR" ]; then
+            LABELS="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq 'map(.name) | join(",")' || echo "$LABELS")"
+          fi
+          node support/plan.mjs --event "$EVENT" --draft "${DRAFT:-false}" \
+            --head-ref "$HEAD_REF" --labels "$LABELS" --base HEAD^1 --budget 600 --max 4 \
+            --action "$ACTION" --before "$BEFORE" --head-sha "$HEAD_SHA" \
+            --repo "$GITHUB_REPOSITORY" --after-update "$AFTER_UPDATE"
+        working-directory: e2e
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          # A push to the pull request: its head before and after.
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # «run»: the specs again after every update of the branch (docs/testing.md).
+          AFTER_UPDATE: ${{ vars.E2E_AFTER_UPDATE }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
@@ -35,20 +85,66 @@ jobs:
             exit 1
           fi
       - run: bun install --frozen-lockfile
-      - run: bun run lint
-      # ESLint reads the formatting of the code only; this reads every file
-      # Prettier knows: the documents, the workflows, JSON, CSS.
-      - run: bun run format:check
+      # The lint and the formatting read the files the pull request changes:
+      # both judge a file by itself (no rule of eslint.config.js reads types or
+      # another file), and main is clean — every pull request before this one
+      # was read the same way, on top of the main it went into (the branch rule
+      # «up to date»). One that changes ESLint, Prettier or what they take their
+      # settings from, and a run by hand, is read whole.
+      - id: scope
+        name: What the lint and the formatting read
+        run: |
+          if [ -z "$BASE" ] || git diff --name-only "$BASE" HEAD |
+            grep -qE '(^|/)(package\.json|bun\.lock|eslint\.config\.[^/]+|\.prettierrc[^/]*|prettier\.config\.[^/]+|\.prettierignore|\.editorconfig|\.gitignore|\.gitattributes)$'; then
+            echo "whole=true" >> "$GITHUB_OUTPUT"
+            echo "every file"
+          else
+            git diff --name-only -z --diff-filter=ACMR "$BASE" HEAD > "$RUNNER_TEMP/changed"
+            echo "$(tr -cd '\0' < "$RUNNER_TEMP/changed" | wc -c) changed files"
+          fi
+        env:
+          # The merge commit of a pull request: its first parent is the base.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      # The rules of ESLint without its Prettier rule: the next step reads the
+      # formatting of the same files, and reading it twice was twenty seconds of
+      # every push. At home `bun run lint` says both.
+      - name: Lint
+        run: |
+          if [ "$WHOLE" = true ]; then
+            bun run lint --rule 'prettier/prettier: off'
+          else
+            xargs -0 --no-run-if-empty bunx eslint --no-warn-ignored --rule 'prettier/prettier: off' < "$RUNNER_TEMP/changed"
+          fi
+        env:
+          WHOLE: ${{ steps.scope.outputs.whole }}
+      # Every kind of file Prettier knows: the code, the documents, the
+      # workflows, JSON, CSS.
+      - name: Formatting
+        run: |
+          if [ "$WHOLE" = true ]; then
+            bun run format:check
+          else
+            xargs -0 --no-run-if-empty bunx prettier --check --ignore-unknown < "$RUNNER_TEMP/changed"
+          fi
+        env:
+          WHOLE: ${{ steps.scope.outputs.whole }}
       - run: bunx tsc --noEmit -p tsconfig.json
       - run: bun run build
 
+  # Only when the change touches what this job reads — the migrations, the SQL
+  # tests, the generated types, the scripts (e2e/impact.json, «database») — or
+  # when the plan did not get to say. It waits for the plan, so for «code».
   sql:
     name: SQL tests
-    runs-on: ubuntu-latest
+    needs: code
+    if: ${{ !cancelled() && needs.code.outputs.sql != 'false' }}
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16
+        # A job on the project's own runner has no service containers — an
+        # empty image starts none: .github/runner/postgres.sh is its database.
+        image: ${{ !vars.CI_RUNNER && 'postgres:16' || '' }}
         env:
           # A throwaway database inside this job: no password at all.
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -61,6 +157,9 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: PostgreSQL of the project's own runner
+        if: runner.environment == 'self-hosted'
+        run: .github/runner/postgres.sh
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -92,59 +191,36 @@ jobs:
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
 
-  # Whether the pull request changes anything besides documentation: a
-  # change of docs/ and *.md files only skips the e2e parts (the lint, the
-  # formatting, the build and the SQL tests still run). A manual run is
-  # always «code».
-  changes:
-    name: What changed
-    runs-on: ubuntu-latest
-    outputs:
-      code: ${{ steps.files.outputs.code }}
-    steps:
-      # The merge commit of the pull request: its first parent is the base.
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - id: files
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
-          cat "$RUNNER_TEMP/changed.txt"
-          if grep -v -E '^docs/|\.md$' "$RUNNER_TEMP/changed.txt" > /dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Documentation only: the e2e parts are skipped."
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
-        env:
-          EVENT: ${{ github.event_name }}
-
-  # Every spec of e2e/, in Chromium, the way e2e/run.sh runs them on a
-  # developer's machine: its own database from the migrations, the local
-  # Supabase stand-in, the site under vite dev. The specs share one database
-  # and run one after another, so the suite is cut into eight parts of about
-  # the same time (e2e/support/shards.mjs, by e2e/shard-times.json) and each
-  # part gets a database of its own. WebKit runs at night: nightly-webkit.yml.
+  # The specs the «code» job chose, in Chromium, cut into parts of about the
+  # same time (e2e/support/shards.mjs): a part is a machine with a database
+  # server of its own. They start when the cheap checks above are green — a
+  # change that does not pass the lint is not worth a browser — and not at all
+  # for a draft, for a change no spec can see, or after a push that only
+  # brought main into the branch. WebKit runs in full-run.yml.
   e2e:
-    name: E2E (${{ matrix.part }}/8)
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    name: E2E (${{ matrix.part }}/${{ matrix.of }})
+    needs: [code, sql]
+    # «sql» skipped by the plan is no reason to skip this one.
+    if: >-
+      ${{ !cancelled() && needs.code.result == 'success' && needs.code.outputs.run == 'true'
+      && (needs.sql.result == 'success' || (needs.sql.result == 'skipped' && needs.code.outputs.sql == 'false')) }}
     # Not ubuntu-latest: the Playwright of e2e/package.json installs its
-    # Chromium only on the Ubuntu versions it knows, and 1.57 knows up to 24.04.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Chromium only on the Ubuntu versions it knows, and ubuntu-latest moves to
+    # a new one on a day of its own. The specs have a variable of their own,
+    # CI_RUNNER_E2E: they are most of the minutes, and can be the only thing the
+    # project's own runner does (docs/testing.md, «Свой раннер»).
+    runs-on: ${{ vars.CI_RUNNER_E2E || vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 30
     strategy:
       # One red part does not hide what the others would have said.
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        include: ${{ fromJSON(needs.code.outputs.matrix) }}
     services:
       postgres:
-        image: postgres:16
+        # None on the project's own runner: .github/actions/e2e starts the
+        # database of the job there.
+        image: ${{ !(vars.CI_RUNNER_E2E || vars.CI_RUNNER) && 'postgres:16' || '' }}
         env:
           # A throwaway database inside this job: no password at all.
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -157,71 +233,38 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/e2e
         with:
-          bun-version: "1.4.4"
-      # 22, not 20: the Supabase stand-in imports the Edge Functions as they
-      # are, in TypeScript (e2e/README.md, «Что нужно»).
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: bun install --frozen-lockfile
-      - run: npm ci
-        working-directory: e2e
-      # The browser is kept between runs, under the Playwright version of
-      # e2e/package-lock.json; the system libraries it needs are installed
-      # every time (they are not in the cache).
-      - id: pw-version
-        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
-        working-directory: e2e
-      - id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.pw-version.outputs.version }}
-      - if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-        working-directory: e2e
-      - if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-        working-directory: e2e
-      # No PostgREST on the runner: run.sh serves its API with
-      # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»).
-      - run: |
-          mkdir -p "$E2E_LOGS"
-          node --test support/shards.test.mjs
-          mapfile -t SPECS < <(node support/shards.mjs ${{ matrix.part }}/8)
-          ./run.sh "${SPECS[@]}"
-        working-directory: e2e
-        env:
-          E2E_PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
-          E2E_LOGS: ${{ runner.temp }}/e2e-logs
-      # What a failed spec left: the trace and the screenshot of each failure,
-      # and the logs of the site and the stand-ins.
-      - if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-${{ matrix.part }}
-          path: |
-            e2e/test-results
-            ${{ runner.temp }}/e2e-logs
-          retention-days: 7
+          specs: ${{ matrix.files }}
+          artifact: e2e-${{ matrix.part }}
 
-  # One check for every e2e part, to name in the rules of main (docs/deploy.md,
-  # «Проверки перед слиянием»): green when all eight passed, or when the
-  # pull request changes documentation only and they were skipped.
+  # One check for the e2e specs, to name in the rules of main (docs/deploy.md,
+  # «Проверки перед слиянием»): green when every part passed, or when no spec
+  # can see the change. A draft has no check of this name at all — its job is
+  # named otherwise and does not run — so a pull request just marked ready
+  # cannot be merged on a green «E2E» that ran nothing.
   e2e-done:
-    name: E2E
-    needs: [changes, e2e]
-    if: always()
-    runs-on: ubuntu-latest
+    # In quotes: the colon inside would end a plain YAML value.
+    name: "${{ github.event.pull_request.draft && 'E2E (draft: not run)' || 'E2E' }}"
+    needs: [code, sql, e2e]
+    if: always() && !github.event.pull_request.draft
+    # A few seconds of a script: the one-core runner at a third of the price.
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-slim' }}
+    timeout-minutes: 5
     steps:
       - run: |
-          echo "changes: $CHANGES, code: $CODE, e2e: $E2E"
-          if [ "$CHANGES" != "success" ]; then exit 1; fi
-          if [ "$CODE" = "true" ] && [ "$E2E" != "success" ]; then exit 1; fi
-          if [ "$CODE" != "true" ] && [ "$E2E" != "skipped" ]; then exit 1; fi
+          echo "code: $CODE; sql: $SQL (needed: $NEED_SQL); the specs run: $RUN ($MODE); e2e: $E2E"
+          if [ "$SQL" = "skipped" ] && [ "$NEED_SQL" = "false" ]; then SQL=success; fi
+          if [ "$CODE" != "success" ] || [ "$SQL" != "success" ]; then
+            echo "The cheap checks are red: the specs did not run."
+            exit 1
+          fi
+          if [ "$RUN" = "true" ] && [ "$E2E" != "success" ]; then exit 1; fi
+          if [ "$RUN" != "true" ] && [ "$E2E" != "skipped" ]; then exit 1; fi
         env:
-          CHANGES: ${{ needs.changes.result }}
-          CODE: ${{ needs.changes.outputs.code }}
+          CODE: ${{ needs.code.result }}
+          SQL: ${{ needs.sql.result }}
+          NEED_SQL: ${{ needs.code.outputs.sql }}
+          RUN: ${{ needs.code.outputs.run }}
+          MODE: ${{ needs.code.outputs.mode }}
           E2E: ${{ needs.e2e.result }}
