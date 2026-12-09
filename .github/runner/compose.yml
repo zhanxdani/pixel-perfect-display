@@ -1,6 +1,9 @@
-# The project's own runners (README.md here): up to four on one machine. Each
-# is a container with a 127.0.0.1 of its own, so every job has its PostgreSQL
-# on port 5432 and the ports of its e2e stand to itself.
+# The project's own runners (README.md here): up to four on one computer, on
+# as many computers as the owner has. Each is a container with a network of
+# its own: every job has its PostgreSQL on 127.0.0.1:5432 and the ports of its
+# e2e stand to itself, and sees no interface of the computer come or go —
+# Chromium drops the requests of a page that is loading when one does, so not
+# `network_mode: host`.
 # `docker compose up -d` starts the first; COMPOSE_PROFILES in .env adds more.
 name: tourricon-runner
 
@@ -26,13 +29,16 @@ x-environment: &environment
   # The label the workflows ask for: the repository variable CI_RUNNER.
   RUNNER_LABELS: ${RUNNER_LABELS:-tourricon}
   RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+  # This computer in the names of its runners, «tourricon-<computer>-1»
+  # (entrypoint.sh): two computers never share a name.
+  RUNNER_MACHINE: ${RUNNER_MACHINE:-}
 
 services:
   runner-1:
     <<: *runner
     environment:
       <<: *environment
-      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-1
+      RUNNER_NUMBER: "1"
     volumes:
       - state-1:/home/runner/state
       - browsers:/home/runner/.cache/ms-playwright
@@ -42,7 +48,7 @@ services:
     profiles: [x2, x3, x4]
     environment:
       <<: *environment
-      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-2
+      RUNNER_NUMBER: "2"
     volumes:
       - state-2:/home/runner/state
       - browsers:/home/runner/.cache/ms-playwright
@@ -52,7 +58,7 @@ services:
     profiles: [x3, x4]
     environment:
       <<: *environment
-      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-3
+      RUNNER_NUMBER: "3"
     volumes:
       - state-3:/home/runner/state
       - browsers:/home/runner/.cache/ms-playwright
@@ -62,7 +68,7 @@ services:
     profiles: [x4]
     environment:
       <<: *environment
-      RUNNER_NAME: ${RUNNER_PREFIX:-tourricon}-4
+      RUNNER_NUMBER: "4"
     volumes:
       - state-4:/home/runner/state
       - browsers:/home/runner/.cache/ms-playwright
