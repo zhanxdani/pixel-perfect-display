@@ -83,6 +83,9 @@ insert into expected values
   ('search_shop_items(p_lang text, p_category text, p_mode text, p_city text, p_query text, p_limit integer, p_offset integer, p_seller text)'),
   ('shop_sitemap()'),
   ('track_shop(p_item_id uuid, p_kind text)'),
+  -- «Дом кочевника» (docs/nomad-homes.md)
+  ('get_nomad_home(p_slug text, p_lang text)'),
+  ('get_nomad_homes(p_lang text, p_region uuid, p_guests integer, p_max_price integer, p_kind text, p_limit integer, p_offset integer)'),
   -- eSIM
   ('esim_destinations()'),
   ('esim_packages_for(p_code text)'),

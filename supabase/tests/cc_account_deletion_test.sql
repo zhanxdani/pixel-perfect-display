@@ -12,6 +12,8 @@ begin;
 
 \ir ../migrations/20261126180000_cc_account_deletion.sql
 \ir ../migrations/20261126180000_cc_account_deletion.sql
+-- The function's newest version (docs/nomad-homes.md): it knows the nomad homes too.
+\ir ../migrations/20261207223100_cc_nomad_homes_account.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
@@ -315,7 +317,11 @@ declare
     'xp_auto_achievements', 'xp_booking_completions',
     -- 20261207160000_cc_battle.sql (docs/battle.md): with the account.
     'battle_participants', 'battle_point_rows', 'battle_season_awards', 'battle_season_members',
-    'battle_season_points'];
+    'battle_season_points',
+    -- 20261207223000_cc_nomad_homes.sql (docs/nomad-homes.md): a host's homes go with the
+    -- organizer; a guest's requests and reviews stay without the person.
+    'nomad_home_applications', 'nomad_home_requests', 'nomad_home_review_reports', 'nomad_home_reviews',
+    'nomad_homes'];
   _new text;
   _gone text;
 begin
