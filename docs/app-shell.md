@@ -21,6 +21,7 @@
 | Полоса заявки на туре   | `BookingBar` в `src/components/booking/BookingCard.tsx`                                      |
 | E2E                     | `e2e/app-shell.spec.ts`, `e2e/app-mode.spec.ts` (iPhone 15 и Pixel 7)                        |
 | Внутри Telegram         | `docs/telegram-mini-app.md`: «Назад» от Telegram, `--safe-bottom`, без карточки установки    |
+| В приложении iOS        | `docs/ios-app.md`: установленный режим по user agent, без карточки установки и Web Push      |
 
 ## Где видна
 
@@ -189,7 +190,7 @@ function FullScreenThing() {
 
 Все иконки отрисованы из того же значка, что `favicon.svg`.
 
-**Панель в приложении.** В установленном режиме (`display-mode: standalone` или `navigator.standalone` на iOS) панель на 8px от края, а не на 12px: `--tabbar-gap: 8px`, и `--tabbar-offset` уменьшается вместе с ней. Класс `is-standalone` на `<html>` ставит `src/lib/pwa.ts`: на iOS `display-mode` сообщается не всегда.
+**Панель в приложении.** В установленном режиме (`display-mode: standalone`, `navigator.standalone` на iOS или приложение iOS, `docs/ios-app.md`) панель на 8px от края, а не на 12px: `--tabbar-gap: 8px`, и `--tabbar-offset` уменьшается вместе с ней. Класс `is-standalone` на `<html>` ставит `src/lib/pwa.ts`: на iOS `display-mode` сообщается не всегда.
 
 **Сервис-воркер** `public/sw.js`, без библиотек. `vite-plugin-pwa` не подошёл: страницы рендерит сервер, общего `index.html` нет.
 

@@ -1,0 +1,6 @@
+/* The app's own few words; everything else is the site's (docs/ios-app.md). */
+"offline.title" = "Нет соединения";
+"offline.text" = "Проверьте интернет и попробуйте ещё раз.";
+"offline.retry" = "Повторить";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Отмена";

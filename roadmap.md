@@ -202,3 +202,12 @@
 - [ ] After the deploy, switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Push-уведомления» → «Сотрудникам» and check on your own devices: Android Chrome, a computer, an iPhone with the site added to the home screen («Профиль» → «Настройки» → «Уведомления на этом устройстве» → on → «Проверить»; then a test booking and its acceptance). Then «Части посетителей» 10 % → «Всем».
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
+
+# iOS app, stage 1: the shell (docs/ios-app.md)
+
+- [ ] Build and run on the Mac (docs/ios-app.md, «Сборка на Mac»): the Swift code was written without Xcode and has never been compiled. Check in the simulator: the launch screen, the page under the status bar and above the home indicator, the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.
+- [ ] Owner: write the Team ID into `public/.well-known/apple-app-site-association` (the word `TEAMID`, twice) and into `ios/Config/Local.xcconfig` on the Mac (not in the repository). Until the file with the real Team ID is on tourricon.com, sign-in with Google and links into the app do not work in the app.
+- [ ] After that deploy: `https://app-site-association.cdn-apple.com/a/v1/tourricon.com` shows the file (Apple keeps its copy for up to a day), then on an iPhone: «Войти через Google» in the app, and a `https://tourricon.com/tours` link from Notes opens the app.
+- [ ] Before merging: run «Nightly WebKit» on the branch (`ios-app.spec.ts` is in `e2e/webkit-specs.txt`) once GitHub Actions run again.
+- [ ] After «Проверки по стоимости» (pull request 278) is merged: add the rule for `ios/**` to `e2e/impact.json` and its test to `e2e/support/impact.test.mjs` — neither file is in `main` yet.
+- [ ] Next stages, in this order (docs/ios-app.md, «Следующие этапы»): «Вход через Apple»; notifications through APNs (a new migration); the App Store listing; the owner's decision about eSIM in the iOS app.
