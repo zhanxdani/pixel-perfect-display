@@ -344,11 +344,17 @@ export function formatRatingIn(lang: SiteLang, rating: number): string {
   return rating.toLocaleString(LOCALES[lang], { minimumFractionDigits: 1 });
 }
 
-/** «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». */
+/**
+ * «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь»: the day of a
+ * moment (or of a yyyy-MM-dd date) as it is in Bishkek — the same on the
+ * server (UTC) and in every browser, so a page drawn on the server hydrates
+ * with the same text (React #418 otherwise, from 18:00 to 24:00 UTC).
+ */
 export function formatDateIn(lang: SiteLang, iso: string): string {
   return formatDate(lang, new Date(iso), {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Bishkek",
   }).replace(/\s?г\.$/, "");
 }

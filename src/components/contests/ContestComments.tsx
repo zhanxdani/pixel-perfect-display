@@ -51,7 +51,12 @@ function timeAgo(lang: SiteLang, iso: string) {
   if (a < 3600) return ago(Math.round(s / 60), "minute");
   if (a < 86400) return ago(Math.round(s / 3600), "hour");
   if (a < 30 * 86400) return ago(Math.round(s / 86400), "day");
-  return formatDate(lang, new Date(iso), { day: "numeric", month: "long", year: "numeric" });
+  return formatDate(lang, new Date(iso), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Bishkek",
+  });
 }
 
 /** Comments of an entry: the list, the form, own edits and reports. */
