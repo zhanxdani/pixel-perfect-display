@@ -107,7 +107,7 @@ open -e Local.xcconfig     # замените XXXXXXXXXX на свой Team ID �
 ```sh
 cd ios
 xcodebuild -project Tourricon.xcodeproj -scheme Tourricon \
-  -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build build
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build build
 ```
 
 ```sh
@@ -122,7 +122,7 @@ xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Tourricon
 xcrun simctl launch booted com.tourricon.app
 ```
 
-Список симуляторов этого Mac — `xcrun simctl list devices available`; подставьте имя из него вместо `iPhone 16`.
+Список симуляторов этого Mac — `xcrun simctl list devices available`; подставьте имя из него вместо `iPhone 17`.
 
 **В симуляторе, из Xcode:** откройте `ios/Tourricon.xcodeproj` → вверху, рядом с «Tourricon», выберите симулятор iPhone → кнопка ▶ (или ⌘R).
 
@@ -198,14 +198,19 @@ xcodebuild -project Tourricon.xcodeproj -scheme Tourricon -configuration Release
 - `apple-app-site-association` отдаётся с кодом 200 и типом `application/json` (собранный сайт под `wrangler dev`), в нём верный формат записи;
 - файл проекта Xcode, `Info.plist` и схема читаются без ошибок (разбор библиотекой `xcodeproj`).
 
-**Не проверено** — нужен Mac с Xcode:
+**Проверено на Mac** (Xcode 26.6, симулятор iPhone 17, iOS 26.5, отладочная сборка):
 
-- что проект собирается, и приложение запускается в симуляторе и на iPhone (код на Swift ещё ни разу не компилировался);
-- экран загрузки, отступы сверху и снизу, клавиатура, жест «назад»;
-- внешние ссылки в Safari, вход через Telegram и WhatsApp внутри приложения;
-- вход через Google в настоящем системном окне: в частности, что окно возвращает адрес вместе с ответом Google после `#`;
-- universal links (нужны Team ID на сайте и оплаченный аккаунт);
-- загрузка фото и съёмка камерой из форм сайта;
+- проект собирается одной командой `xcodebuild`, без ошибок и предупреждений;
+- приложение запускается и открывает tourricon.com: страница под строкой состояния на фоне `#FAFAF7`, баннер входа гостя стоит над полосой «Домой», видео на главной играет;
+- страница `/login` с кнопками Telegram, WhatsApp и Google;
+- без доступа к сайту — экран «Нет соединения» с кнопкой «Повторить».
+
+**Не проверено:**
+
+- приложение на настоящем iPhone и загрузка в TestFlight (нужны Team ID и оплаченный аккаунт);
+- нажатия в симуляторе: внешние ссылки в Safari, вход через Telegram и WhatsApp, клавиатура, жест «назад», загрузка фото и съёмка камерой;
+- вход через Google в настоящем системном окне: в частности, что окно возвращает адрес вместе с ответом Google после `#`. Нужны Team ID на сайте и этот PR на tourricon.com;
+- universal links (то же условие);
 - сторона сайта в WebKit: в контейнере, где писался код, WebKit не установлен, а «Nightly WebKit» в GitHub Actions остановлен. Спек добавлен в `e2e/webkit-specs.txt`.
 
 **Известные ограничения первого этапа:**

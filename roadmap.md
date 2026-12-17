@@ -205,7 +205,7 @@
 
 # iOS app, stage 1: the shell (docs/ios-app.md)
 
-- [ ] Build and run on the Mac (docs/ios-app.md, «Сборка на Mac»): the Swift code was written without Xcode and has never been compiled. Check in the simulator: the launch screen, the page under the status bar and above the home indicator, the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.
+- [ ] The app builds and runs in the simulator (Xcode 26.6, iPhone 17): the home page, `/login`, «Нет соединения». Still to check by hand, in the simulator or on an iPhone (docs/ios-app.md, «Сборка на Mac»): the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.
 - [ ] Owner: write the Team ID into `public/.well-known/apple-app-site-association` (the word `TEAMID`, twice) and into `ios/Config/Local.xcconfig` on the Mac (not in the repository). Until the file with the real Team ID is on tourricon.com, sign-in with Google and links into the app do not work in the app.
 - [ ] After that deploy: `https://app-site-association.cdn-apple.com/a/v1/tourricon.com` shows the file (Apple keeps its copy for up to a day), then on an iPhone: «Войти через Google» in the app, and a `https://tourricon.com/tours` link from Notes opens the app.
 - [ ] Before merging: run «Nightly WebKit» on the branch (`ios-app.spec.ts` is in `e2e/webkit-specs.txt`) once GitHub Actions run again.
