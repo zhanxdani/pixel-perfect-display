@@ -203,6 +203,16 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 1: the native Tours section (docs/ios-native-plan.md, «Раздел «Туры»»)
+
+- [ ] Build in Xcode on the owner's Mac and run the unit tests (`ios/TourriconTests/ToursTests.swift`). In a cloud session only the rules without a screen were compiled and run (29 tests, Linux toolchain, stubs for the backend); no screen has been compiled or seen yet.
+- [ ] In the simulator, by hand: the catalogue as a guest (search, chips, filters, paging, pull to refresh), a tour's page, «Сохранить» and the saved tour in airplane mode, a booking request against the local backend (never production), «Мои заявки» with cancel.
+- [ ] On an iPhone: the same, plus a `https://tourricon.com/tours/<slug>` link opening the native page.
+- [ ] Owner's decision: should «Сохранить» also set 👍 (the site collects 👍 in «Хочу поехать»)? Now it only keeps the tour on the phone.
+- [ ] Have a native speaker proofread the app's own Kyrgyz texts: the `app.…` keys in `ios/Tourricon/ky.lproj/Tours.strings`.
+- [ ] A small separate pull request to `App/Routes.swift` and «Профиль»: a route for the «Мои заявки» list (now it opens from the ticket icon in the catalogue; «Профиль» still opens the site's page).
+- [ ] Not in the app yet: weather on the tour page (needs the site-flags logic in `Core/`), the filters of trips abroad, the order «Сначала популярные», analytics events (the skeleton has no hook), the booking chat as a native screen.
+
 # iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
