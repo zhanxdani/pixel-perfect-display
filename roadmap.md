@@ -215,7 +215,7 @@
 
 # iOS app, step 5: the organizer's cabinet (docs/ios-organizer.md)
 
-- [ ] Part 1 (overview, bookings, my tours, departures, participants) is written and not compiled: build it in Xcode and run `TourriconTests/Organizer` on the Mac (docs/ios-organizer.md, «Как проверить на Mac»), then walk the five checks there against the test backend. Nothing was seen in the simulator or on an iPhone.
+- [ ] Part 1 (overview, bookings, my tours, departures, participants) builds and its unit tests pass on the Mac (Xcode 26.6, iPhone 17 simulator: 57 tests in 5 suites). No screen was opened in the simulator or on an iPhone: sign in as an organizer of the test backend and walk the five checks of docs/ios-organizer.md, «Как проверить на Mac».
 - [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Organizer.strings`.
 - [ ] Core: a route for a booking's chat in `App/Routes.swift` (a separate small pull request); until then «Написать» opens `/organizer/bookings?chat=<id>` as a page of the site.
 - [ ] Owner's decision: «Написать всем» to the participants of a departure — the server has no such function (a new migration).
