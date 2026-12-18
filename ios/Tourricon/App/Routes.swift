@@ -219,6 +219,14 @@ final class Navigator {
     /// returns to its start (WebScreen listens).
     private(set) var reselected: [AppTab: Int] = [:]
 
+    /// The number on a tab's icon (unread messages on «Чаты»); the section sets it.
+    private(set) var badges: [AppTab: Int] = [:]
+
+    func setBadge(_ count: Int, for tab: AppTab) {
+        let count = max(0, count)
+        if (badges[tab] ?? 0) != count { badges[tab] = count }
+    }
+
     @ObservationIgnored private var lastOpened: (url: URL, at: Date)?
 
     func path(of tab: AppTab) -> [Route] { paths[tab] ?? [] }

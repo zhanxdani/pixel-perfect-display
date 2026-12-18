@@ -15,6 +15,7 @@ struct RootView: View {
                         .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
                 }
                 .tabItem { Label(LocalizedStringKey(tab.titleKey), systemImage: tab.symbol) }
+                .badge(navigator.badges[tab] ?? 0)
                 .tag(tab)
             }
         }

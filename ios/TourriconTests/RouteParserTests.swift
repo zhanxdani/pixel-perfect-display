@@ -130,4 +130,12 @@ import Testing
         #expect(navigator.path(of: .tours).isEmpty)
         #expect(navigator.reselectCount(.tours) == 1)
     }
+
+    @Test func aTabCarriesItsBadge() {
+        let navigator = Navigator()
+        navigator.setBadge(3, for: .chats)
+        #expect(navigator.badges[.chats] == 3)
+        navigator.setBadge(-1, for: .chats)
+        #expect(navigator.badges[.chats] == 0)
+    }
 }
