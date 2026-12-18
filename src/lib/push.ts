@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { isIosApp } from "@/lib/iosApp";
 import { isStandalone } from "@/lib/pwa";
 import { rpc } from "@/lib/rpc";
 import { isMiniApp } from "@/lib/tma";
@@ -22,9 +23,11 @@ const VAPID_PUBLIC_KEY = (import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | u
  * - `denied` — the person refused notifications to the site in the browser;
  * - `ios-install` — iPhone / iPad: only a site added to the home screen gets them;
  * - `telegram` — inside the Telegram Mini App: the bot writes there;
+ * - `ios-app` — inside the iOS app: its web view has no Push API, the app's own
+ *   notifications are a later stage (docs/ios-app.md);
  * - `unsupported` — no Push API, no service worker, or no key.
  */
-export type PushSupport = "ok" | "denied" | "ios-install" | "telegram" | "unsupported";
+export type PushSupport = "ok" | "denied" | "ios-install" | "telegram" | "ios-app" | "unsupported";
 
 const isIos = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -33,6 +36,7 @@ const isIos = () =>
 export function pushSupport(): PushSupport {
   if (typeof window === "undefined") return "unsupported";
   if (isMiniApp()) return "telegram";
+  if (isIosApp()) return "ios-app";
   // Safari on iOS has the Push API only in a site opened from the home screen.
   if (isIos() && !isStandalone()) return "ios-install";
   if (

@@ -74,7 +74,11 @@ test("a forbidden word: not sent, the text stays, the third attempt pauses sendi
 
   for (const text of ["Нужен героин", "к.о.к.а.и.н есть?"]) {
     await input.fill(text);
+    // The form ignores Enter while the message before is still being sent:
+    // each attempt waits for its answer.
+    const answered = page.waitForResponse((r) => r.url().includes("/rpc/send_friend_message"));
     await input.press("Enter");
+    await answered;
   }
   await expect(page.getByTestId("chat-restricted")).toContainText(
     "Отправка сообщений приостановлена до решения модератора",

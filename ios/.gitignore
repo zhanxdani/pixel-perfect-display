@@ -1,0 +1,20 @@
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.dSYM
+.swiftpm/
+
+# The developer team and anything else of one machine (docs/ios-app.md, «Подпись»)
+Config/Local.xcconfig
+
+# Builds, keys and profiles: never in the repository
+*.ipa
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+ExportOptions.plist

@@ -1,0 +1,21 @@
+/* The sign-in sheet (Core/Backend/SignInGate.swift). «auth.reason.…»: why the app asks a guest to sign in. */
+"auth.title" = "Sign in";
+"auth.subtitle" = "Sign in to book tours, write to organizers and take part in contests.";
+"auth.email" = "Email";
+"auth.password" = "Password";
+"auth.submit" = "Sign in";
+"auth.forgot" = "Forgot your password?";
+"auth.or" = "or";
+"auth.google" = "Sign in with Google";
+"auth.telegram" = "Sign in with Telegram";
+"auth.whatsapp" = "Sign in with WhatsApp";
+"auth.register" = "Create an account";
+"auth.error.credentials" = "Wrong email or password";
+"auth.error.unconfirmed" = "Confirm your email: we have sent you a letter with a link.";
+"auth.error.offline" = "No connection. Check the internet and try again.";
+"auth.error.google" = "Could not sign in with Google. Try again.";
+"auth.error.generic" = "Could not sign in. Try again.";
+"auth.reason.booking" = "Sign in to send a booking request.";
+"auth.reason.chat" = "Sign in to write a message.";
+"auth.reason.vote" = "Sign in to vote.";
+"auth.reason.hike" = "Sign in to mark a hike.";

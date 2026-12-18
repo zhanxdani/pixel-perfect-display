@@ -1,0 +1,21 @@
+/* The sign-in sheet (Core/Backend/SignInGate.swift). «auth.reason.…»: why the app asks a guest to sign in. */
+"auth.title" = "Кирүү";
+"auth.subtitle" = "Турга өтүнмө калтыруу, уюштуруучуларга жазуу жана сынактарга катышуу үчүн кириңиз.";
+"auth.email" = "Email";
+"auth.password" = "Сырсөз";
+"auth.submit" = "Кирүү";
+"auth.forgot" = "Сырсөздү унуттуңузбу?";
+"auth.or" = "же";
+"auth.google" = "Google аркылуу кирүү";
+"auth.telegram" = "Telegram аркылуу кирүү";
+"auth.whatsapp" = "WhatsApp аркылуу кирүү";
+"auth.register" = "Аккаунт түзүү";
+"auth.error.credentials" = "Email же сырсөз туура эмес";
+"auth.error.unconfirmed" = "Email дарегиңизди ырастаңыз: шилтемеси бар кат жөнөттүк.";
+"auth.error.offline" = "Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.";
+"auth.error.google" = "Google аркылуу кирүү ишке ашкан жок. Кайра аракет кылыңыз.";
+"auth.error.generic" = "Кирүү ишке ашкан жок. Кайра аракет кылыңыз.";
+"auth.reason.booking" = "Турга өтүнмө калтыруу үчүн кириңиз.";
+"auth.reason.chat" = "Билдирүү жазуу үчүн кириңиз.";
+"auth.reason.vote" = "Добуш берүү үчүн кириңиз.";
+"auth.reason.hike" = "Жортуулду белгилөө үчүн кириңиз.";

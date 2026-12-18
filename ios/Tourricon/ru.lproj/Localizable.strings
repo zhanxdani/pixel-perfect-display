@@ -1,0 +1,14 @@
+/* The app's shared words: the tab bar, «Нет соединения», dialogs. A section keeps its words in its own table (docs/ios-native-plan.md). */
+"offline.title" = "Нет соединения";
+"offline.text" = "Проверьте интернет и попробуйте ещё раз.";
+"offline.retry" = "Повторить";
+"dialog.ok" = "OK";
+"dialog.cancel" = "Отмена";
+
+/* The tab bar and the shared states (Core/Design/States.swift). */
+"tab.tours" = "Туры";
+"tab.battle" = "Батл";
+"tab.hike" = "В походе";
+"tab.chats" = "Чаты";
+"tab.profile" = "Профиль";
+"state.retry" = "Повторить";

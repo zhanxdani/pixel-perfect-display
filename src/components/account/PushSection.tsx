@@ -40,7 +40,7 @@ export function IosInstallSteps() {
 /**
  * «Уведомления на этом устройстве» on the profile page (docs/push.md): the
  * switch for this browser, the account's categories, «Проверить». Behind the
- * flag web_push; not inside Telegram (the bot writes there).
+ * flag web_push; not inside Telegram (the bot writes there) or the iOS app.
  */
 export function PushSection() {
   const dict = useT();
@@ -48,13 +48,15 @@ export function PushSection() {
   const lang = useLang();
   const on = useFlag("web_push");
   const support = usePushSupport();
-  const status = usePushStatus(on && support !== null && support !== "telegram");
+  const status = usePushStatus(
+    on && support !== null && support !== "telegram" && support !== "ios-app",
+  );
   const setDevice = useSetPushOnThisDevice(lang);
   const setPrefs = useSetPushPrefs();
   const sendTest = useSendTestPush();
   const [error, setError] = useState<string | null>(null);
 
-  if (!on || support === null || support === "telegram") return null;
+  if (!on || support === null || support === "telegram" || support === "ios-app") return null;
   const s = status.data;
   if (s && !s.available) return null;
 

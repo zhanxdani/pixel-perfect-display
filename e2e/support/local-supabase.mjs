@@ -119,7 +119,10 @@ function userJson(u) {
     updated_at: u.created_at,
   };
 }
-function session(u) {
+// Like Supabase Auth, a sign-in starts a session with an id of its own, which
+// the access token names (session_id) and a renewal keeps: the iOS app tells
+// its session from the page's by it (src/lib/iosAppSession.ts).
+function session(u, sessionId = randomUUID()) {
   const now = Math.floor(Date.now() / 1000);
   const expiresIn = 3600;
   const accessToken = signJwt({
@@ -127,6 +130,7 @@ function session(u) {
     email: u.email,
     role: "authenticated",
     aud: "authenticated",
+    session_id: sessionId,
     iat: now,
     exp: now + expiresIn,
   });
@@ -135,7 +139,7 @@ function session(u) {
     token_type: "bearer",
     expires_in: expiresIn,
     expires_at: now + expiresIn,
-    refresh_token: `rt-${u.id}-${randomUUID()}`,
+    refresh_token: `rt-${u.id}-${sessionId}`,
     user: userJson(u),
   };
 }
@@ -224,14 +228,15 @@ async function handleAuth(req, res, url, raw) {
       return send(req, res, 200, session(googleUser(claims.email, claims.name)));
     }
     if (grant === "refresh_token") {
-      const id = String(body.refresh_token ?? "").slice(3, 39);
+      const token = String(body.refresh_token ?? "");
+      const id = token.slice(3, 39);
       const u = findUser(`id::text = ${lit(id)}`);
       if (!u)
         return send(req, res, 400, {
           code: "refresh_token_not_found",
           msg: "Invalid Refresh Token",
         });
-      return send(req, res, 200, session(u));
+      return send(req, res, 200, session(u, token.slice(40) || undefined));
     }
   }
 

@@ -203,6 +203,25 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
+- [ ] In the simulator, by hand: the other four tabs; «Профиль» as a guest and signed in; an iOS 17 or 18 simulator (the look without Liquid Glass).
+- [x] The site's side: `bun run build`, `bun run lint`, `bun run format:check` pass; `e2e/ios-app.spec.ts` (9 tests) and the neighbouring specs (`app-shell`, `app-mode`, `auth-bar`, `profile-hub`, `telegram-miniapp`, 48 tests) pass in Chromium.
+- [ ] Before merging into `main`: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow) — the WebKit run is the only site check still missing.
+- [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
+- [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
+- [ ] Then the sections 1–5 of the plan can start in parallel («Как добавить экран» in docs/ios-native-plan.md).
+
+# iOS app, stage 1: the shell (docs/ios-app.md)
+
+- [ ] The app builds and runs in the simulator (Xcode 26.6, iPhone 17): the home page, `/login`, «Нет соединения». Still to check by hand, in the simulator or on an iPhone (docs/ios-app.md, «Сборка на Mac»): the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.
+- [ ] Owner: write the Team ID into `public/.well-known/apple-app-site-association` (the word `TEAMID`, twice) and into `ios/Config/Local.xcconfig` on the Mac (not in the repository). Until the file with the real Team ID is on tourricon.com, sign-in with Google and links into the app do not work in the app.
+- [ ] After that deploy: `https://app-site-association.cdn-apple.com/a/v1/tourricon.com` shows the file (Apple keeps its copy for up to a day), then on an iPhone: «Войти через Google» in the app, and a `https://tourricon.com/tours` link from Notes opens the app.
+- [ ] Before merging: run «Nightly WebKit» on the branch (`ios-app.spec.ts` is in `e2e/webkit-specs.txt`) once GitHub Actions run again.
+- [ ] After «Проверки по стоимости» (pull request 278) is merged: add the rule for `ios/**` to `e2e/impact.json` and its test to `e2e/support/impact.test.mjs` — neither file is in `main` yet.
+- [ ] Next stages, in this order (docs/ios-app.md, «Следующие этапы»): «Вход через Apple»; notifications through APNs (a new migration); the App Store listing; the owner's decision about eSIM in the iOS app.
+
 # Sign in with Apple, server side (docs/apple-sign-in.md; iOS plan, work «С3»)
 
 Owner's decision (2026-12-18): the button is in the iOS app only; the site gets none for now.
