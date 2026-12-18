@@ -27,6 +27,16 @@ final class SessionStore {
     /// one of them is told so instead of bringing it back.
     @ObservationIgnored private var signedOutSessions = RecentIDs(key: "tourricon.signedOutSessions")
 
+    /// Work to finish while the session still answers, before this phone
+    /// forgets it: a section's goodbye to the server (the push token of the
+    /// device). Together it gets a moment, not more: signing out does not wait
+    /// for the network.
+    @ObservationIgnored private var beforeSignOut: [@MainActor () async -> Void] = []
+
+    func onSignOut(_ work: @escaping @MainActor () async -> Void) {
+        beforeSignOut.append(work)
+    }
+
     /// Starts following the session. Called once, when the app starts.
     func start() {
         guard !listening else { return }
@@ -84,6 +94,15 @@ final class SessionStore {
     func signOut() async {
         if let token = session?.accessToken, let id = AccessToken.sessionID(token) {
             signedOutSessions.insert(id)
+        }
+        if session != nil, !beforeSignOut.isEmpty {
+            let work = beforeSignOut
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { for step in work { await step() } }
+                group.addTask { try? await Task.sleep(for: .milliseconds(1500)) }
+                await group.next()
+                group.cancelAll()
+            }
         }
         do {
             try await client.auth.signOut(scope: .local)

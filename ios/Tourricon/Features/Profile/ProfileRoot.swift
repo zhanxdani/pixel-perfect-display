@@ -97,6 +97,10 @@ struct ProfileRoot: View {
             }
         }
         RowGroup {
+            ListRow("profile.row.notifications", symbol: "bell", table: Self.table) {
+                navigator.open(.notificationSettings)
+            }
+            Divider()
             ListRow("profile.row.settings", symbol: "gearshape", table: Self.table) {
                 navigator.open(.web(path: "/account/settings"))
             }
