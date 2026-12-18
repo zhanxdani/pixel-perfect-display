@@ -207,7 +207,7 @@
 
 Owner's decision (2026-12-18): the button is in the iOS app only; the site gets none for now.
 
-- [ ] Apply `supabase/migrations/20261217120000_cc_apple_sign_in.sql` verbatim before merging (it ends with its mark `20261217120000_cc_apple_sign_in`; Deploy waits for it). It adds `set_my_name_once()`, the tables `apple_settings`, `apple_tokens`, `apple_token_revocations` (service role only), the trigger `apple_tokens_forget` and the pg_cron job `apple-revoke-kick` (every 5 minutes).
+- [ ] Apply `supabase/migrations/20261218120000_cc_apple_sign_in.sql` verbatim before merging (it ends with its mark `20261218120000_cc_apple_sign_in`; Deploy waits for it). It adds `set_my_name_once()`, the tables `apple_settings`, `apple_tokens`, `apple_token_revocations` (service role only), the trigger `apple_tokens_forget` and the pg_cron job `apple-revoke-kick` (every 5 minutes).
 - [ ] Before merging: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow): `apple.spec.ts` is in `e2e/webkit-specs.txt` and has run in Chromium only.
 - [ ] Apple, docs/apple-sign-in.md, steps 1–2: tick «Sign in with Apple» for the App ID `com.tourricon.app`; create a key with «Sign in with Apple» and keep the `.p8` file, its Key ID and the Team ID out of the repository and the chat.
 - [ ] Supabase, step 4: Authentication → Sign In / Providers → Apple → enable, «Client IDs» `com.tourricon.app`, the secret key empty; Edge Functions → Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`. Set the secrets before the app is released: an account that signed in earlier has no token to revoke until its next sign-in.
@@ -218,3 +218,15 @@ Owner's decision (2026-12-18): the button is in the iOS app only; the site gets 
 - [ ] Owner's decision before the App Store submission: the line about Apple in the privacy policy (a draft is in docs/apple-sign-in.md, step 7).
 - [ ] Have a native speaker proofread the Kyrgyz texts: `emailRelayHint` and the line about sign-in methods in `deleteAccount.deleted` (`src/i18n/ky.ts`).
 - [ ] Later, if wanted: the button on the site (docs/apple-sign-in.md, «Если позже понадобится кнопка на сайте») — a Services ID, a secret renewed every six months, a site switch.
+
+# Hike guide articles for the iOS app (docs/hike-guides.md; docs/ios-native-plan.md, work «С1»)
+
+- [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `20261217120000_cc_hike_guides.sql` after it (and its mark in the last line, and the name in `supabase/tests/cc_hike_guides_test.sql`, `cc_grants_test.sql`, docs/hike-guides.md), copy any new key into its `site_flags_key_check` list, and generate the types again with `scripts/gen-types.sh`.
+- [ ] Apply `supabase/migrations/20261217120000_cc_hike_guides.sql` verbatim before merging (it ends with its mark `20261217120000_cc_hike_guides`; Deploy waits for it). It adds the table `hike_guides` with four hidden drafts, `get_hike_guides` for everyone, the `admin_…hike_guide…` functions, the flag `hike_guides` (off), and one more branch in `site_media_in_use`.
+- [ ] Merge to `main` (autodeploy). Nothing changes for visitors: the drafts are hidden and `/guides` is closed by its flag.
+- [ ] Write the articles in `/admin` → «Контент сайта» → «Статьи „В походе“»: replace the four drafts (their titles start with «ЧЕРНОВИК:») and add the rest — clothing, gear, what to do when lost, altitude sickness, first aid, tips.
+- [ ] Have a mountain guide, a rescuer or a doctor check every «Безопасность» and «Здоровье» article; put their name into «Кто проверил текст» — without it such an article cannot be published.
+- [ ] Translate the articles into English and Kyrgyz (the language switch above the blocks → «Скопировать блоки с русского»), or leave them Russian: the app and the site then show the Russian text.
+- [ ] Publish the checked articles (the switch «Опубликована»). From then on the app can download them.
+- [ ] Optional, the site page: `/admin` → «Система» → «Выключатели и функции» → «Страница „В походе“ на сайте (/guides)» → «Сотрудникам», look at `/guides`, then «Всем».
+- [ ] Have a native speaker proofread the Kyrgyz texts: `guides` and `seo.pages.guides` in `src/i18n/ky.ts`.

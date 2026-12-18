@@ -1175,6 +1175,11 @@ export const en: Dict = {
         description:
           "Which region of Kyrgyzstan travels the most? Earn experience for tours, reviews and hikes and bring points to your region this season.",
       },
+      guides: {
+        title: "On the trail: what to wear, what to take, what to do — Tourricon",
+        description:
+          "Short articles for those heading into the mountains of Kyrgyzstan: clothing, gear, safety, health and tips.",
+      },
       tutorials: {
         title: "How to use Tourricon: video guides",
         description:
@@ -3352,6 +3357,21 @@ export const en: Dict = {
       },
     },
   },
+  guides: {
+    title: "On the trail",
+    lead: "Short articles for those heading into the mountains: what to wear, what to take and what to do when something goes wrong.",
+    categories: {
+      clothing: "Clothing",
+      gear: "Gear",
+      safety: "Safety",
+      health: "Health",
+      tips: "Tips",
+    },
+    empty: "The articles will appear here soon.",
+    warning: "Important",
+    reviewedBy: "Checked by: {name}",
+    original: "This article is shown in Russian: there is no translation yet.",
+  },
   tutorials: {
     title: "How to use Tourricon",
     lead: "Short videos on how everything works: from signing up to sending a request and publishing your own tour.",
@@ -3391,6 +3411,7 @@ export const en: Dict = {
       contests: "Contests",
       how: "How it works",
       tutorials: "Video guides",
+      guides: "On the trail",
       publish: "List a tour",
       pricing: "Terms for operators",
       aboutUs: "About us",

@@ -1,4 +1,4 @@
--- Tests for «Вход через Apple» — supabase/migrations/20261217120000_cc_apple_sign_in.sql
+-- Tests for «Вход через Apple» — supabase/migrations/20261218120000_cc_apple_sign_in.sql
 -- (docs/apple-sign-in.md).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_apple_sign_in_test.sql
@@ -9,7 +9,7 @@
 begin;
 
 -- Running the migration again changes nothing.
-\ir ../migrations/20261217120000_cc_apple_sign_in.sql
+\ir ../migrations/20261218120000_cc_apple_sign_in.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin

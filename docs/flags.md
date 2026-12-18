@@ -31,6 +31,7 @@
 | `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
 | `battle_nav`          | Кнопка «Батл» в шапке и меню: видна, когда включены и она, и `battle` (docs/battle.md)  |
 | `nomad_homes`         | Раздел «Дом кочевника»: заявки хозяев, дома, заявки гостей (docs/nomad-homes.md)        |
+| `hike_guides`         | Страница «В походе» на сайте, `/guides` (docs/hike-guides.md)                           |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 
@@ -87,7 +88,7 @@
        'weather_widget', 'web_push', 'organizer_analytics', 'participants_list',
        'reply_templates', 'review_diff',
        'battle', 'xp_claims', 'league_discounts',
-       'battle_nav', 'nomad_homes',
+       'battle_nav', 'nomad_homes', 'hike_guides',
        'my_feature'));
    insert into public.site_flags (key, is_on, audience) values ('my_feature', false, 'off')
    on conflict (key) do nothing;

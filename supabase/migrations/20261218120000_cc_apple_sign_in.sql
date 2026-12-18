@@ -228,4 +228,4 @@ begin
 end
 $$;
 
-insert into public.cc_migration_marks(name) values ('20261217120000_cc_apple_sign_in') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261218120000_cc_apple_sign_in') on conflict do nothing;

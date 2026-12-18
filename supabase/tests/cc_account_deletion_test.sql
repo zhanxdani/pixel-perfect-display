@@ -322,7 +322,7 @@ declare
     -- organizer; a guest's requests and reviews stay without the person.
     'nomad_home_applications', 'nomad_home_requests', 'nomad_home_review_reports', 'nomad_home_reviews',
     'nomad_homes',
-    -- 20261217120000_cc_apple_sign_in.sql (docs/apple-sign-in.md): with the account; the
+    -- 20261218120000_cc_apple_sign_in.sql (docs/apple-sign-in.md): with the account; the
     -- token then waits in apple_token_revocations, without the person, to be revoked at Apple.
     'apple_tokens'];
   _new text;

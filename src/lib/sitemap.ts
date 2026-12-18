@@ -2,6 +2,7 @@ import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
 import { INDEX_DEMO_CONTENT, siteOrigin } from "@/lib/seo";
 import { fetchShopSwitches, isSampleShop } from "@/lib/shop";
+import type { FlagKey, SiteFlagsAnswer } from "@/lib/siteFlags";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -133,16 +134,26 @@ async function shopPages(): Promise<Page[]> {
 }
 
 /**
- * «Батл областей» (docs/battle.md): listed once the flag battle is open to
- * every visitor (audience «all»), in the languages it is open in.
+ * Pages behind a rollout flag — «Батл областей» (docs/battle.md) and «В
+ * походе» (docs/hike-guides.md): listed once the flag is open to every
+ * visitor (audience «all»), in the languages it is open in.
  */
-async function battlePages(): Promise<Page[]> {
+const FLAG_PAGES = [
+  { key: "battle", path: "/battle" },
+  { key: "hike_guides", path: "/guides" },
+] as const satisfies readonly { key: FlagKey; path: string }[];
+
+async function flagPages(): Promise<Page[]> {
   const { data } = await untypedSupabase.rpc("get_site_flags");
-  const flag = (data as { battle?: { audience?: string; langs?: SiteLang[] | null } } | null)
-    ?.battle;
-  if (flag?.audience !== "all") return [];
-  const langs = flag.langs?.length ? SITE_LANGS.filter((l) => flag.langs!.includes(l)) : SITE_LANGS;
-  return [{ path: "/battle", langs, listed: langs, lastmod: null }];
+  const flags = (data as SiteFlagsAnswer | null) ?? {};
+  return FLAG_PAGES.flatMap(({ key, path }) => {
+    const flag = flags[key];
+    if (flag?.audience !== "all") return [];
+    const langs = flag.langs?.length
+      ? SITE_LANGS.filter((l) => flag.langs!.includes(l))
+      : SITE_LANGS;
+    return [{ path, langs, listed: langs, lastmod: null }];
+  });
 }
 
 /** The XML of one sitemap. */
@@ -155,7 +166,7 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
         listed: SITE_LANGS,
         lastmod: null,
       })),
-      ...(await battlePages()),
+      ...(await flagPages()),
     ]);
   }
   if (name === "shop") return urlset(await shopPages());

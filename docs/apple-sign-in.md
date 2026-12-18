@@ -4,7 +4,7 @@
 
 | Что      | Где                                                                                                        |
 | -------- | ---------------------------------------------------------------------------------------------------------- |
-| Миграция | `supabase/migrations/20261217120000_cc_apple_sign_in.sql`                                                  |
+| Миграция | `supabase/migrations/20261218120000_cc_apple_sign_in.sql`                                                  |
 | Функция  | `supabase/functions/apple-auth/` — обмен кода на токен и отзыв токена у Apple                              |
 | Таблицы  | `apple_tokens`, `apple_token_revocations`, `apple_settings` — только service role                          |
 | Сайт     | `isRelayEmail()`, `contactEmail()` в `src/lib/auth.tsx`; формы заявки, поездки вместе, «Станьте партнёром» |
@@ -113,7 +113,7 @@ from public.apple_token_revocations order by id;
 ### 3. Supabase: применить миграцию
 
 1. https://supabase.com/dashboard → проект Tourricon → слева «SQL Editor» → «New query».
-2. Откройте в GitHub файл `supabase/migrations/20261217120000_cc_apple_sign_in.sql` из pull request → кнопка «Raw» → выделите всё, скопируйте, вставьте в редактор целиком.
+2. Откройте в GitHub файл `supabase/migrations/20261218120000_cc_apple_sign_in.sql` из pull request → кнопка «Raw» → выделите всё, скопируйте, вставьте в редактор целиком.
 3. «Run». Должно быть «Success».
 4. Проверка: `select jobname, schedule from cron.job where jobname = 'apple-revoke-kick';` — одна строка, `*/5 * * * *`.
 
