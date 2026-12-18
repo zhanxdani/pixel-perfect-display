@@ -10,6 +10,7 @@
 "profile.row.reviews" = "Менин пикирлерим";
 "profile.row.friends" = "Достор";
 "profile.row.organizer" = "Уюштуруучунун кабинети";
+"profile.row.notifications" = "Билдирүүлөр";
 "profile.row.settings" = "Жөндөөлөр";
 "profile.signOut" = "Чыгуу";
 "profile.signOut.question" = "Бул iPhone'до аккаунттан чыгасызбы?";

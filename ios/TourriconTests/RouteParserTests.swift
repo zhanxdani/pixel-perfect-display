@@ -33,6 +33,9 @@ import Testing
         #expect(parse("/contests/best-photo") == .route(.contest(slug: "best-photo")))
         #expect(parse("/account/bookings?id=42") == .route(.booking(id: "42")))
         #expect(parse("/account/messages?with=abc") == .route(.chat(id: "abc")))
+        #expect(parse("/account/bookings?chat=42") == .route(.bookingChat(id: "42", organizer: false)))
+        #expect(parse("/organizer/bookings?chat=42") == .route(.bookingChat(id: "42", organizer: true)))
+        #expect(parse("/en/account/notifications") == .route(.notifications))
         #expect(parse("/organizer") == .route(.organizer(.dashboard)))
         #expect(parse("/organizer/tours") == .route(.organizer(.tours)))
         #expect(parse("/organizer/bookings") == .route(.organizer(.bookings)))
@@ -72,13 +75,21 @@ import Testing
         #expect(Route.contest(slug: "x").tab == .battle)
         #expect(Route.chat(id: "x").tab == .chats)
         #expect(Route.booking(id: "x").tab == .profile)
+        #expect(Route.bookingChat(id: "x", organizer: true).tab == .chats)
+        #expect(Route.notifications.tab == .chats)
+        // Opened from the profile, so it stays there.
+        #expect(Route.notificationSettings.tab == .profile)
         #expect(Route.web(path: "/account/xp").tab == .battle)
         #expect(Route.web(path: "/account/notifications").tab == .chats)
         #expect(Route.web(path: "/account/reviews").tab == .profile)
         #expect(Route.web(path: "/about").tab == .tours)
 
         // Every route reads back from its own page.
-        for route in [Route.tour(slug: "t"), .booking(id: "1"), .chat(id: "2"), .contest(slug: "c"), .organizer(.reviews)] {
+        let routes: [Route] = [
+            .tour(slug: "t"), .booking(id: "1"), .chat(id: "2"), .contest(slug: "c"), .organizer(.reviews),
+            .bookingChat(id: "3", organizer: false), .bookingChat(id: "3", organizer: true), .notifications,
+        ]
+        for route in routes {
             #expect(parse(route.webPath) == .route(route))
         }
     }
@@ -118,5 +129,13 @@ import Testing
         navigator.select(.tours)
         #expect(navigator.path(of: .tours).isEmpty)
         #expect(navigator.reselectCount(.tours) == 1)
+    }
+
+    @Test func aTabCarriesItsBadge() {
+        let navigator = Navigator()
+        navigator.setBadge(3, for: .chats)
+        #expect(navigator.badges[.chats] == 3)
+        navigator.setBadge(-1, for: .chats)
+        #expect(navigator.badges[.chats] == 0)
     }
 }

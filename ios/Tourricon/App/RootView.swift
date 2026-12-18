@@ -15,6 +15,7 @@ struct RootView: View {
                         .navigationDestination(for: Route.self) { RouteDestination(route: $0) }
                 }
                 .tabItem { Label(LocalizedStringKey(tab.titleKey), systemImage: tab.symbol) }
+                .badge(navigator.badges[tab] ?? 0)
                 .tag(tab)
             }
         }
@@ -50,6 +51,9 @@ struct RouteDestination: View {
         case .tour(let slug): TourDestination(slug: slug)
         case .booking(let id): BookingDestination(id: id)
         case .chat(let id): ChatDestination(id: id)
+        case .bookingChat(let id, let organizer): BookingChatDestination(id: id, organizer: organizer)
+        case .notifications: NotificationsDestination()
+        case .notificationSettings: NotificationSettingsDestination()
         case .contest(let slug): ContestDestination(slug: slug)
         case .organizer(let part): OrganizerRoot(part: part)
         case .web(let path): WebScreen(path: path)

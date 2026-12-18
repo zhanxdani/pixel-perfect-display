@@ -10,6 +10,7 @@
 "profile.row.reviews" = "Мои отзывы";
 "profile.row.friends" = "Друзья";
 "profile.row.organizer" = "Кабинет организатора";
+"profile.row.notifications" = "Уведомления";
 "profile.row.settings" = "Настройки";
 "profile.signOut" = "Выйти";
 "profile.signOut.question" = "Выйти из аккаунта на этом iPhone?";
