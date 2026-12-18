@@ -113,7 +113,7 @@ function readNode(der: Uint8Array, at: number): Node {
 
 function children(der: Uint8Array, parent: Node): Node[] {
   const out: Node[] = [];
-  for (let at = parent.body; at < parent.end; ) {
+  for (let at = parent.body; at < parent.end;) {
     const node = readNode(der, at);
     out.push(node);
     at = node.end;
@@ -205,11 +205,7 @@ export type PassSigner = {
 };
 
 export type SignerProblem =
-  | "not_configured"
-  | "bad_certificate"
-  | "bad_key"
-  | "key_mismatch"
-  | "expired";
+  "not_configured" | "bad_certificate" | "bad_key" | "key_mismatch" | "expired";
 
 const RSA = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
 
@@ -404,7 +400,7 @@ export function zip(files: Record<string, Uint8Array>, at: Date): Bytes {
 export function unzip(archive: Uint8Array): Record<string, Bytes> {
   const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
   const out: Record<string, Bytes> = {};
-  for (let at = 0; view.getUint32(at, true) === 0x04034b50; ) {
+  for (let at = 0; view.getUint32(at, true) === 0x04034b50;) {
     const size = view.getUint32(at + 18, true);
     const nameLength = view.getUint16(at + 26, true);
     const extra = view.getUint16(at + 28, true);
