@@ -401,6 +401,9 @@ from (values
 --   push_settings, push_subscriptions, push_notifications —
 --     20261202110000_cc_web_push.sql: save_push_subscription, my_push_status
 --     and the others for the site, push-notify (the service role) for the rest.
+--   push_devices — 20261218130000_cc_push_devices.sql: the device tokens of
+--     the iOS app; register_push_device, unregister_push_device and
+--     my_app_push_status for the app, push-notify (the service role) reads them.
 --   xp_ledger, xp_rules, xp_place_tags, xp_events, xp_restrictions —
 --     20261206100000_cc_xp_core.sql: the ledger is never given to a traveller
 --     (staff_xp_ledger for the staff); the rest through get_my_xp,
@@ -436,7 +439,7 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
   ('nomad_home_reviews'), ('nomad_home_review_reports'),
   ('apple_settings'), ('apple_tokens'), ('apple_token_revocations'),
-  ('hike_guides');
+  ('push_devices'), ('hike_guides');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
