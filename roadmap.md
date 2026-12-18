@@ -219,7 +219,10 @@
 - [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Organizer.strings`.
 - [ ] Core: a route for a booking's chat in `App/Routes.swift` (a separate small pull request); until then «Написать» opens `/organizer/bookings?chat=<id>` as a page of the site.
 - [ ] Owner's decision: «Написать всем» to the participants of a departure — the server has no such function (a new migration).
-- [ ] Part 2: the tour editor (six steps, three modes, autosave, photos through the outbox, templates and «Копия», the pre-moderation checklist) with unit tests for step validation and the autosave state machine.
+- [ ] Part 2 (the tour editor: six steps, the wizard and the tabs, autosave, photos through the outbox, templates and «Копия», the pre-moderation checklist) is written with unit tests for step validation and the autosave state machine; not built or run yet. Build and test on the Mac, then walk checks 6–9 of docs/ios-organizer.md against the test backend.
+- [ ] Tour editor, left on the site: a trip abroad («Вокруг света», `WorldFields.tsx`), a moderator's edit, the tour's translations, the ram's tips, the preview card. A camera button needs `NSCameraUsageDescription` in the app's settings (outside the section's folder: a separate small pull request).
+- [ ] Core: register the outbox handler `organizer.tour.photo` at app start (now it is registered when the cabinet opens, so a photo that waited through a restart goes only after the organizer opens the cabinet).
+- [ ] `ios/Tourricon/Features/Organizer/TourTemplatesData.swift` is generated from `src/lib/tourTemplates.ts`: bring it up to date when the site's templates change.
 - [ ] Part 3: reviews with replies, reply templates, the organizer's profile and translations, tour statistics.
 
 # iOS app, stage 1: the shell (docs/ios-app.md)
