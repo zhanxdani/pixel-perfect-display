@@ -245,9 +245,9 @@ import Testing
     }
 
     @Test func aChatPushNamesItsConversation() {
-        let payload = JSONValue.parse(Data(#"{"route":{"name":"chat","booking_id":"B1","role":"tourist"}}"#.utf8))
+        let payload = ChatJSON.parse(Data(#"{"route":{"name":"chat","booking_id":"B1","role":"tourist"}}"#.utf8))
         #expect(PushRoutes.chat(payload) == .booking("b1"))
-        #expect(PushRoutes.chat(JSONValue.parse(Data(#"{"route":{"name":"booking","booking_id":"b1"}}"#.utf8))) == nil)
+        #expect(PushRoutes.chat(ChatJSON.parse(Data(#"{"route":{"name":"booking","booking_id":"b1"}}"#.utf8))) == nil)
     }
 
     private func item(
@@ -259,7 +259,7 @@ import Testing
     ) -> FeedItem {
         FeedItem(
             id: UUID().uuidString, kind: kind, created_at: "2026-12-18T10:00:00+00:00", read_at: nil,
-            actor: actor, tour: tour, trip: trip.map { FeedItem.Trip(code: $0) }, data: JSONValue.parse(Data(data.utf8))
+            actor: actor, tour: tour, trip: trip.map { FeedItem.Trip(code: $0) }, data: ChatJSON.parse(Data(data.utf8))
         )
     }
 

@@ -43,9 +43,9 @@ enum Feed {
     static let statuses: Set<String> = ["accepted", "rejected", "completed", "cancelled", "approved", "dropped"]
 
     /// An experience event (xpBellText in src/lib/xpSocial.ts).
-    static func xpText(_ data: JSONValue, language: String, strings: (String) -> String) -> String {
-        func pick(_ value: JSONValue) -> String { value[language].string ?? value["ru"].string ?? "" }
-        func number(_ value: JSONValue) -> String { String(value.int ?? 0) }
+    static func xpText(_ data: ChatJSON, language: String, strings: (String) -> String) -> String {
+        func pick(_ value: ChatJSON) -> String { value[language].string ?? value["ru"].string ?? "" }
+        func number(_ value: ChatJSON) -> String { String(value.int ?? 0) }
         switch data["event"].string {
         case "achievement_unlocked":
             let name = pick(data["achievement"]).isEmpty ? (data["code"].string ?? "") : pick(data["achievement"])

@@ -304,7 +304,7 @@ struct FeedItem: Decodable, Hashable, Identifiable, Sendable {
     var actor: ChatPerson?
     var tour: Tour?
     var trip: Trip?
-    var data: JSONValue?
+    var data: ChatJSON?
 }
 
 struct FeedPage: Decodable, Sendable {
@@ -420,13 +420,13 @@ struct MyTripReminders: RpcFunction {
 
 /// Loose JSON: the `data` of a notification and the payload of a push differ
 /// by kind, and a field of an unexpected type must not hide the whole feed.
-enum JSONValue: Decodable, Hashable, Sendable {
+enum ChatJSON: Decodable, Hashable, Sendable {
     case null
     case bool(Bool)
     case number(Double)
     case string(String)
-    case array([JSONValue])
-    case object([String: JSONValue])
+    case array([ChatJSON])
+    case object([String: ChatJSON])
 
     init(from decoder: Decoder) throws {
         let box = try decoder.singleValueContainer()
@@ -438,18 +438,18 @@ enum JSONValue: Decodable, Hashable, Sendable {
             self = .number(value)
         } else if let value = try? box.decode(String.self) {
             self = .string(value)
-        } else if let value = try? box.decode([JSONValue].self) {
+        } else if let value = try? box.decode([ChatJSON].self) {
             self = .array(value)
         } else {
-            self = .object((try? box.decode([String: JSONValue].self)) ?? [:])
+            self = .object((try? box.decode([String: ChatJSON].self)) ?? [:])
         }
     }
 
-    static func parse(_ data: Data) -> JSONValue {
-        (try? JSONDecoder().decode(JSONValue.self, from: data)) ?? .null
+    static func parse(_ data: Data) -> ChatJSON {
+        (try? JSONDecoder().decode(ChatJSON.self, from: data)) ?? .null
     }
 
-    subscript(key: String) -> JSONValue {
+    subscript(key: String) -> ChatJSON {
         if case .object(let fields) = self { return fields[key] ?? .null }
         return .null
     }

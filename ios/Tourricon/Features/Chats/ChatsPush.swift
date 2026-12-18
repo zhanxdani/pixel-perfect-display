@@ -172,7 +172,7 @@ final class ChatsPush {
     /// While the app is open: the screens ask the server at once, and the
     /// conversation that is already on screen gets no banner over itself.
     private func arrived(_ payload: PushBridge.Payload) -> UNNotificationPresentationOptions {
-        let json = JSONValue.parse(payload)
+        let json = ChatJSON.parse(payload)
         let chat = PushRoutes.chat(json)
         NotificationCenter.default.post(name: .chatsChanged, object: chat)
         ChatsCounters.shared.refreshSoon()

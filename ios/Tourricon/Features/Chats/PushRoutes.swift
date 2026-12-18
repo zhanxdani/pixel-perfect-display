@@ -6,10 +6,10 @@ import Foundation
 /// app does not know opens `path` too: new names will be added.
 enum PushRoutes {
     static func target(payload: Data) -> RouteTarget {
-        target(JSONValue.parse(payload))
+        target(ChatJSON.parse(payload))
     }
 
-    static func target(_ payload: JSONValue) -> RouteTarget {
+    static func target(_ payload: ChatJSON) -> RouteTarget {
         let route = payload["route"]
         let booking = route["booking_id"].string
         switch route["name"].string {
@@ -42,14 +42,14 @@ enum PushRoutes {
     }
 
     /// The site's page of the payload, when it is one: a path on the site, not an address elsewhere.
-    private static func page(_ payload: JSONValue) -> RouteTarget? {
+    private static func page(_ payload: ChatJSON) -> RouteTarget? {
         guard let path = payload["path"].string, path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
         return RouteParser.parse(path: path)
     }
 
     /// The conversation a notification is about, to refresh it and to keep a
     /// banner off the screen that already shows it.
-    static func chat(_ payload: JSONValue) -> ChatKey? {
+    static func chat(_ payload: ChatJSON) -> ChatKey? {
         guard payload["route"]["name"].string == "chat",
               let booking = payload["route"]["booking_id"].string else { return nil }
         return .booking(booking)
