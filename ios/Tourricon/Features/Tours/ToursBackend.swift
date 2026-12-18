@@ -115,7 +115,7 @@ struct TourWorld: Decodable, Hashable, Sendable {
 /// One tour card, as get_tour_cards() and search_tours() return it
 /// (TourCardRow in src/types/carousels.ts): the card plus what the catalogue
 /// searches and filters by.
-struct TourCard: Decodable, Identifiable, Hashable, Sendable {
+struct CatalogTour: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let slug: String
     let title: String
@@ -223,7 +223,7 @@ struct TourCard: Decodable, Identifiable, Hashable, Sendable {
 /// All public tours with texts and place names in a language (fetchCatalogTours).
 struct GetTourCards: RpcFunction {
     static let name = "get_tour_cards"
-    typealias Answer = [TourCard]
+    typealias Answer = [CatalogTour]
     var p_lang: String?
 }
 
@@ -681,7 +681,7 @@ struct SetPreferredLanguage: RpcFunction {
 }
 
 /// The only way a booking's status changes.
-struct ChangeBookingStatus: RpcFunction {
+struct ToursChangeBookingStatus: RpcFunction {
     static let name = "change_booking_status"
     typealias Answer = NoAnswer
     var booking_id: String

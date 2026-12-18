@@ -140,13 +140,13 @@ struct TourRatingLabel: View {
 /// A tour in the catalogue: the cover, the title, where and how long, the
 /// price and «Сохранить».
 struct TourCardView: View {
-    let tour: TourCard
+    let tour: CatalogTour
     let open: () -> Void
 
     private var rates: ToursRates { ToursRates.shared }
 
     /// «Иссык-Куль · 3 дня · Групповой».
-    static func facts(of tour: TourCard) -> String {
+    static func facts(of tour: CatalogTour) -> String {
         var parts: [String] = []
         if let region = tour.region_name, !region.isEmpty { parts.append(region) }
         if let hours = tour.duration_hours, hours > 0 { parts.append(ToursFormat.duration(hours: hours)) }
@@ -218,17 +218,17 @@ struct TourCardView: View {
 
 /// Sample data for previews.
 enum ToursSamples {
-    static let cards: [TourCard] = [
-        TourCard(
+    static let cards: [CatalogTour] = [
+        CatalogTour(
             id: "1", slug: "ala-archa", title: "Ала-Арча: ледник Ак-Сай", region_name: "Чуйская область",
             duration_hours: 9, price_kgs: 2500, average_rating: 4.8, total_reviews: 12, is_promoted: true,
             published_at: "2026-10-02", region_ids: ["chuy"], category_ids: ["hike"]
         ),
-        TourCard(
+        CatalogTour(
             id: "2", slug: "son-kul", title: "Конный поход на Сон-Куль", region_name: "Нарынская область",
             duration_hours: 72, price_kgs: 18500, published_at: "2026-10-01", region_ids: ["naryn"], category_ids: ["horse"]
         ),
-        TourCard(
+        CatalogTour(
             id: "3", slug: "issyk-kul", title: "Южный берег Иссык-Куля", region_name: "Иссык-Кульская область",
             duration_hours: 48, format: "individual", price_kgs: 0, average_rating: 4.5, total_reviews: 3,
             published_at: "2026-09-20", region_ids: ["issyk"], category_ids: ["hike"]

@@ -21,7 +21,7 @@ final class CatalogModel {
 
     let language: String
     private(set) var phase: Phase = .loading
-    private(set) var tours: [TourCard] = []
+    private(set) var tours: [CatalogTour] = []
     private(set) var categories: [CatalogRef] = []
     private(set) var regions: [CatalogRef] = []
     private(set) var search = CatalogSearch()
@@ -32,12 +32,12 @@ final class CatalogModel {
     private(set) var shown = CatalogModel.pageSize
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
-    @ObservationIgnored private let fetchCards: (String) async throws -> [TourCard]
+    @ObservationIgnored private let fetchCards: (String) async throws -> [CatalogTour]
     @ObservationIgnored private let fetchRank: (String, String) async throws -> [String]
 
     init(
         language: String = ToursFormat.language,
-        fetchCards: @escaping (String) async throws -> [TourCard] = { try await rpc(GetTourCards(p_lang: $0)) },
+        fetchCards: @escaping (String) async throws -> [CatalogTour] = { try await rpc(GetTourCards(p_lang: $0)) },
         fetchRank: @escaping (String, String) async throws -> [String] = { query, language in
             try await rpc(SearchTours(p_query: query, p_lang: language)).map(\.id)
         }
@@ -48,7 +48,7 @@ final class CatalogModel {
     }
 
     /// For previews and tests: a loaded catalogue.
-    convenience init(language: String = "ru", tours: [TourCard], categories: [CatalogRef] = [], regions: [CatalogRef] = []) {
+    convenience init(language: String = "ru", tours: [CatalogTour], categories: [CatalogRef] = [], regions: [CatalogRef] = []) {
         self.init(language: language, fetchCards: { _ in tours }, fetchRank: { _, _ in [] })
         self.tours = Catalog.newestFirst(tours)
         self.categories = categories
@@ -120,7 +120,7 @@ final class CatalogModel {
 
     /// The tours the filters choose from: all of them, or the ones the
     /// database found for the text.
-    private var pool: [TourCard] {
+    private var pool: [CatalogTour] {
         guard usesServerSearch, !search.query.isEmpty else { return tours }
         guard let rank, rankedQuery == search.query else { return [] }
         return tours.filter { rank[$0.id] != nil }
@@ -131,11 +131,11 @@ final class CatalogModel {
     private var applied: CatalogSearch { usesServerSearch ? search.without(.q) : search }
 
     /// Every tour that matches, in the chosen order.
-    var found: [TourCard] {
+    var found: [CatalogTour] {
         Catalog.visible(pool, search: applied, rank: usesServerSearch && !search.query.isEmpty ? rank : nil)
     }
 
-    var visible: [TourCard] { Array(found.prefix(shown)) }
+    var visible: [CatalogTour] { Array(found.prefix(shown)) }
     var hasMore: Bool { found.count > shown }
     var facets: CatalogFacets { CatalogFacets(tours: pool, search: applied) }
 

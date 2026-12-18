@@ -127,7 +127,7 @@ struct CatalogSearch: Equatable {
 
     /// Whether a tour passes the filters: all of them, or all but `except`
     /// (tourMatches on the site).
-    func matches(_ tour: TourCard, except: CatalogFilter? = nil) -> Bool {
+    func matches(_ tour: CatalogTour, except: CatalogFilter? = nil) -> Bool {
         func on(_ filter: CatalogFilter) -> Bool { filter != except }
 
         if on(.region), !regions.isEmpty, !tour.region_ids.contains(where: { regions.contains($0) }) { return false }
@@ -150,7 +150,7 @@ struct CatalogSearch: Equatable {
     /// The text search of the Russian catalogue: the title, the short
     /// description, the places and, for a trip abroad, its countries, cities
     /// and activities.
-    static func text(of tour: TourCard, contains query: String) -> Bool {
+    static func text(of tour: CatalogTour, contains query: String) -> Bool {
         let needle = fold(query)
         func has(_ value: String?) -> Bool { value.map { fold($0).contains(needle) } ?? false }
         if has(tour.title) || has(tour.short_description) || tour.location_names.contains(where: has) { return true }
@@ -176,7 +176,7 @@ struct CatalogFacets: Equatable {
 
     init() {}
 
-    init(tours: [TourCard], search: CatalogSearch) {
+    init(tours: [CatalogTour], search: CatalogSearch) {
         for tour in tours {
             for id in tour.category_ids { allByCategory[id, default: 0] += 1 }
             if search.matches(tour, except: .category) {
@@ -194,7 +194,7 @@ enum Catalog {
     /// The tours matching the search, in its order (filterCatalogTours).
     /// `tours` come newest first; `rank` — the order of a server search
     /// (search_tours), best first, used unless another order is chosen.
-    static func visible(_ tours: [TourCard], search: CatalogSearch, rank: [String: Int]? = nil) -> [TourCard] {
+    static func visible(_ tours: [CatalogTour], search: CatalogSearch, rank: [String: Int]? = nil) -> [CatalogTour] {
         let found = tours.filter { search.matches($0) }
         switch search.sort {
         case .priceAsc:
@@ -215,7 +215,7 @@ enum Catalog {
 
     /// Newest first, as the site asks get_tour_cards for them; tours without a
     /// date of publication go last.
-    static func newestFirst(_ tours: [TourCard]) -> [TourCard] {
+    static func newestFirst(_ tours: [CatalogTour]) -> [CatalogTour] {
         tours.stableSorted {
             switch ($0.published_at, $1.published_at) {
             case let (a?, b?): a > b
@@ -226,7 +226,7 @@ enum Catalog {
     }
 
     /// The cheapest and the dearest tour: the hint inside the price fields.
-    static func priceRange(_ tours: [TourCard]) -> (min: Double, max: Double)? {
+    static func priceRange(_ tours: [CatalogTour]) -> (min: Double, max: Double)? {
         guard let min = tours.map(\.price_kgs).min(), let max = tours.map(\.price_kgs).max() else { return nil }
         return (min, max)
     }

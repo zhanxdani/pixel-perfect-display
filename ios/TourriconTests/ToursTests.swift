@@ -7,16 +7,16 @@ import Testing
 /// form's checks, the words after numbers, the price estimate.
 @Suite struct ToursCatalogTests {
     private let tours = [
-        TourCard(
+        CatalogTour(
             id: "a", title: "Ёлки Ала-Арчи", region_name: "Чуй", duration_hours: 9, price_kgs: 2500,
             average_rating: 4.8, total_reviews: 12, published_at: "2026-10-03", region_ids: ["chuy"],
             location_names: ["Ала-Арча"], category_ids: ["hike"]
         ),
-        TourCard(
+        CatalogTour(
             id: "b", title: "Сон-Куль верхом", duration_hours: 72, format: "individual", price_kgs: 18500,
             published_at: "2026-10-02", region_ids: ["naryn"], category_ids: ["horse"]
         ),
-        TourCard(
+        CatalogTour(
             id: "c", title: "Каракол", duration_hours: 48, price_kgs: 2500, average_rating: 4.2, total_reviews: 3,
             published_at: "2026-10-01", region_ids: ["issyk", "chuy"], category_ids: ["hike"]
         ),
@@ -108,12 +108,12 @@ import Testing
     }
 
     @Test func newestFirstPutsUndatedLast() {
-        let mixed = [TourCard(id: "x", title: "x"), TourCard(id: "y", title: "y", published_at: "2026-01-01")]
+        let mixed = [CatalogTour(id: "x", title: "x"), CatalogTour(id: "y", title: "y", published_at: "2026-01-01")]
         #expect(Catalog.newestFirst(mixed).map(\.id) == ["y", "x"])
     }
 
     @MainActor @Test func modelPagesAndSearches() {
-        let many = (0..<30).map { TourCard(id: "t\($0)", title: $0 == 7 ? "Особый" : "Тур", published_at: "2026-01-\(10 + $0)") }
+        let many = (0..<30).map { CatalogTour(id: "t\($0)", title: $0 == 7 ? "Особый" : "Тур", published_at: "2026-01-\(10 + $0)") }
         let model = CatalogModel(tours: many)
         #expect(model.visible.count == CatalogModel.pageSize)
         #expect(model.hasMore)
@@ -353,7 +353,7 @@ import Testing
 
     @Test func tourAnswersAreReadLeniently() throws {
         let json = #"{"id":"1","slug":"s","title":"T","price_kgs":"2500.00","duration_hours":9,"photos":null,"total_reviews":"3"}"#
-        let card = try JSONDecoder().decode(TourCard.self, from: Data(json.utf8))
+        let card = try JSONDecoder().decode(CatalogTour.self, from: Data(json.utf8))
         #expect(card.price_kgs == 2500 && card.total_reviews == 3 && card.photos.isEmpty && card.format == "group")
         let dates = try JSONDecoder().decode(TourDepartures.self, from: Data(#"{"departures":[{"id":"d","starts_on":"2027-07-12","seats_left":2,"status":"open"}]}"#.utf8))
         #expect(dates.allow_custom_date && dates.departures.first?.isOpen == true)

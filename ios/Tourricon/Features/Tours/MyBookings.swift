@@ -57,7 +57,7 @@ final class MyBookingsModel {
         busy.insert(booking.id)
         defer { busy.remove(booking.id) }
         do {
-            _ = try await rpc(ChangeBookingStatus(booking_id: booking.id, new_status: status, reason: reason))
+            _ = try await rpc(ToursChangeBookingStatus(booking_id: booking.id, new_status: status, reason: reason))
             await load(userID: userID, force: true)
             return nil
         } catch {
