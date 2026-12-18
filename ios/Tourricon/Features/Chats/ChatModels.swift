@@ -196,9 +196,9 @@ final class ChatCache {
         context = ModelContext(container)
     }
 
-    func read<Value: Decodable>(_ type: Value.Type = Value.self, _ what: String, owner: String) -> Value? {
+    func read<Value: Decodable>(_ what: String, owner: String) -> Value? {
         guard let row = row(what, owner: owner) else { return nil }
-        return try? JSONDecoder().decode(type, from: row.json)
+        return try? JSONDecoder().decode(Value.self, from: row.json)
     }
 
     func write<Value: Encodable>(_ value: Value, _ what: String, owner: String) {

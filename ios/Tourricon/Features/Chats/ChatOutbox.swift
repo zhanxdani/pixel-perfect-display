@@ -27,7 +27,7 @@ enum ChatOutbox {
     /// One kind for all conversations: the outbox keeps the order of a kind.
     static let kind = "chat.message"
     /// The longest message the database takes (CHAT_MAX on the site).
-    static let maxLength = 2000
+    nonisolated static let maxLength = 2000
 
     /// What to do with an operation the server did not take.
     enum Verdict: Equatable {

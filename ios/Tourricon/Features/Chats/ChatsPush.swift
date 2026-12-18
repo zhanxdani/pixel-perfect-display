@@ -239,7 +239,7 @@ final class ChatsPush {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { requests in
             let ours = requests.map(\.identifier).filter { $0.hasPrefix(TripReminders.prefix) }
-            center.removePendingNotificationRequests(withIdentifiers: ours)
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ours)
         }
     }
 }
