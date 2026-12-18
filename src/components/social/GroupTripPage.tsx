@@ -41,7 +41,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { count, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
-import { isServiceEmail, useAuth } from "@/lib/auth";
+import { contactEmail, useAuth } from "@/lib/auth";
 import { formatBookingDate, type BookingStatus } from "@/lib/booking";
 import { getImageUrl } from "@/lib/images";
 import {
@@ -783,7 +783,7 @@ function SendBookingSheet({
   const action = useTripAction();
   const [name, setName] = useState(profile?.name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
-  const [email, setEmail] = useState(user?.email && !isServiceEmail(user.email) ? user.email : "");
+  const [email, setEmail] = useState(contactEmail(user?.email));
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const onSubmit = (e: FormEvent) => {

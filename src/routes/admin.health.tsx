@@ -14,10 +14,12 @@ import {
   cronLevel,
   errorsLevel,
   QUEUE_KICKS,
+  pushDevicesLevel,
   queueLevel,
   releaseLevel,
   useAdminHealth,
   useServerHealth,
+  usePushDevicesHealth,
   useXpEventsHealth,
   workerLevel,
   xpEventsLevel,
@@ -314,6 +316,7 @@ function Queues({ data, onKicked }: { data: AdminHealth; onKicked: () => void })
             />
           ))}
           <XpEventsCard now={data.generated_at} />
+          <PushDevicesCard now={data.generated_at} />
         </div>
       )}
     </section>
@@ -444,6 +447,60 @@ function XpEventsCard({ now }: { now: string }) {
       {h.last_error ? (
         <div className="rounded-[8px] bg-muted/60 px-2.5 py-1.5 text-[12px] text-muted-foreground">
           <span className="font-semibold text-foreground">{t.queues.lastError}</span>
+          {h.last_error_at ? ` · ${ago(h.last_error_at, now)}` : null}
+          <p className="mt-0.5 line-clamp-3 break-words font-mono" data-testid="last-error">
+            {h.last_error}
+          </p>
+        </div>
+      ) : null}
+      <div className="mt-auto pt-1">
+        <Line>{x.hint}</Line>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * The iOS app's notifications (docs/push.md, «Приложение iOS»): an optional
+ * channel of push-notify. Grey «не настроено» while the APNs secrets are not
+ * set; hidden before the migration (admin_push_devices_health() is missing).
+ */
+function PushDevicesCard({ now }: { now: string }) {
+  const q = usePushDevicesHealth();
+  const h = q.data;
+  if (!h) return null;
+  const x = t.queues.apns;
+  const { level, reasons } = pushDevicesLevel(h);
+  return (
+    <Card title={x.title} level={level} testId="health-push-devices">
+      {reasons.length ? (
+        <ul className="flex flex-col gap-0.5 text-[13px] font-medium text-foreground">
+          {reasons.map((r) => (
+            <li key={r} data-testid="reason">
+              {x.reasons[r]}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <dl className="grid grid-cols-3 gap-2 py-1 text-center">
+        <Stat label={x.devices} value={h.devices} testId="devices" />
+        <Stat label={x.pending} value={h.pending} testId="pending" />
+        <Stat label={x.failed} value={h.failed_24h} testId="failed" />
+      </dl>
+      <Line>
+        {fill(x.accounts, { n: num.format(h.accounts) })} · {x.sent}: {num.format(h.sent_24h)}
+      </Line>
+      {h.devices_sandbox ? (
+        <Line>{fill(x.sandbox, { n: num.format(h.devices_sandbox) })}</Line>
+      ) : null}
+      {h.configured ? (
+        <Line>
+          {x.lastOk}: {h.last_ok_at ? ago(h.last_ok_at, now) : x.never}
+        </Line>
+      ) : null}
+      {h.last_error ? (
+        <div className="rounded-[8px] bg-muted/60 px-2.5 py-1.5 text-[12px] text-muted-foreground">
+          <span className="font-semibold text-foreground">{x.lastError}</span>
           {h.last_error_at ? ` · ${ago(h.last_error_at, now)}` : null}
           <p className="mt-0.5 line-clamp-3 break-words font-mono" data-testid="last-error">
             {h.last_error}

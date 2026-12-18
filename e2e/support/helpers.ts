@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
@@ -371,6 +372,9 @@ export async function runPush(): Promise<{
   failed: number;
   browsers: number;
   removed: number;
+  /** The iOS app's devices Apple answered about, and what the run says of APNs. */
+  devices: number;
+  apns: string;
 }> {
   const secret = sql("select cron_secret from public.push_settings");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/push-notify`, {
@@ -440,4 +444,104 @@ export function markXpSeen(email: string) {
   sql(`update public.xp_events e set seen_at = now()
        from auth.users u
        where u.email = '${email}' and e.user_id = u.id and e.seen_at is null`);
+}
+
+/* ---------------- «Вход через Apple» (docs/apple-sign-in.md) ---------------- */
+
+/** The iOS app's bundle id: the audience of Apple's identity token. */
+export const APPLE_BUNDLE_ID = "com.tourricon.app";
+
+export type AppleSession = {
+  access_token: string;
+  refresh_token: string;
+  user: { id: string; email: string };
+};
+
+/**
+ * What the iOS app does after Apple's sheet: hands Apple's identity token and
+ * the nonce to Supabase Auth (signInWithIdToken). The token is the stand-in's:
+ * unsigned, with the claims Apple puts in — never a name. `aud` and `nonce`
+ * can be spoiled to see the sign-in refused.
+ */
+export async function appleSession(account: {
+  sub: string;
+  email: string;
+  aud?: string;
+  tokenNonce?: string;
+}): Promise<{ status: number; session: AppleSession | null }> {
+  const nonce = randomUUID();
+  const claims = {
+    iss: "https://appleid.apple.com",
+    aud: account.aud ?? APPLE_BUNDLE_ID,
+    sub: account.sub,
+    email: account.email,
+    email_verified: true,
+    is_private_email: /@privaterelay\.appleid\.com$/.test(account.email),
+    nonce: account.tokenNonce ?? createHash("sha256").update(nonce).digest("hex"),
+  };
+  const token = ["e30", Buffer.from(JSON.stringify(claims)).toString("base64url"), "e2e"].join(".");
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=id_token`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ provider: "apple", id_token: token, nonce }),
+  });
+  return { status: res.status, session: res.ok ? ((await res.json()) as AppleSession) : null };
+}
+
+/**
+ * The page with that session, as a page of the site opened inside the app has
+ * it: the site itself has no «Войти через Apple» button.
+ */
+export async function useSession(page: Page, session: AppleSession, path = "/account") {
+  await open(page, "/login");
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    // supabase-js: «sb-<the first label of the project's host>-auth-token».
+    key: `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`,
+    value: JSON.stringify(session),
+  });
+  await open(page, path);
+}
+
+/** Calls a database function with a session's token, outside the browser. */
+export async function rpcWith(token: string, fn: string, args: Record<string, unknown>) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify(args),
+  });
+  return { status: res.status, body: (await res.json().catch(() => null)) as unknown };
+}
+
+/** The app hands apple-auth the authorization code Apple gave it with the identity token. */
+export async function appleStore(token: string | null, code: string) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/apple-auth/store`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ code }),
+  });
+  return { status: res.status, body: (await res.json().catch(() => null)) as { error?: string } };
+}
+
+/** Runs apple-auth's revocation once, as the cron does (its secret from the database). */
+export async function runAppleRevoke(): Promise<{ revoked: number; failed: number }> {
+  const secret = sql("select cron_secret from public.apple_settings");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/apple-auth/revoke`, {
+    method: "POST",
+    headers: { "x-cron-secret": secret, "content-type": "application/json" },
+    body: "{}",
+  });
+  expect(res.status).toBe(200);
+  return (await res.json()) as { revoked: number; failed: number };
+}
+
+/** The stand-in for Apple's token endpoints: what it issued and revoked; `fail` — it answers 500. */
+export async function appleEndpoints(set?: { fail?: boolean; reset?: boolean }) {
+  const res = await fetch(`${SUPABASE_URL}/e2e/apple`, {
+    method: set ? "POST" : "GET",
+    ...(set ? { body: JSON.stringify(set) } : {}),
+  });
+  return (await res.json()) as { issued: string[]; revoked: string[]; fail: boolean };
 }

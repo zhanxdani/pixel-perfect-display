@@ -29,7 +29,7 @@ import {
 } from "@/components/partners/BecomePartnerCard";
 import { Checkbox } from "@/components/ui/checkbox";
 import { routeTo, useLang, useT, type SiteLang } from "@/i18n";
-import { isServiceEmail, useAuth } from "@/lib/auth";
+import { contactEmail, useAuth } from "@/lib/auth";
 import {
   fileSizeText,
   PARTNER_FILE_ACCEPT,
@@ -232,7 +232,7 @@ function RequestForm({ onSent }: { onSent: (email: string) => void }) {
     setForm((f) => ({
       ...f,
       contact_name: f.contact_name || profile?.name || "",
-      email: f.email || (user.email && !isServiceEmail(user.email) ? user.email : ""),
+      email: f.email || contactEmail(user.email),
     }));
   }, [user, profile?.name]);
 

@@ -302,7 +302,7 @@ declare
     'contest_votes', 'contests', 'departure_waitlist', 'esim_orders', 'friend_chat_reads', 'friend_chats',
     'friend_messages', 'friendships', 'group_trip_members', 'group_trips', 'home_hero_settings',
     'organizer_profiles', 'partner_requests', 'profile_item_visibility', 'profile_privacy',
-    'push_notifications', 'push_subscriptions',
+    'push_notifications', 'push_subscriptions', 'push_devices',
     'profile_reports', 'profiles', 'review_reports', 'reviews', 'shop_items', 'shop_requests',
     'shop_review_reports', 'shop_reviews', 'shop_seller_applications', 'shop_sellers', 'site_flags',
     'site_hero_media', 'social_events', 'social_notifications', 'social_rate_log', 'team_chats',
@@ -321,7 +321,10 @@ declare
     -- 20261207223000_cc_nomad_homes.sql (docs/nomad-homes.md): a host's homes go with the
     -- organizer; a guest's requests and reviews stay without the person.
     'nomad_home_applications', 'nomad_home_requests', 'nomad_home_review_reports', 'nomad_home_reviews',
-    'nomad_homes'];
+    'nomad_homes',
+    -- 20261218120000_cc_apple_sign_in.sql (docs/apple-sign-in.md): with the account; the
+    -- token then waits in apple_token_revocations, without the person, to be revoked at Apple.
+    'apple_tokens'];
   _new text;
   _gone text;
 begin
