@@ -17,7 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { useIsMobile } from "@/hooks/use-mobile";
 import { count as countIn, formatNumberIn, UNITS, useLang, useT } from "@/i18n";
 import { DATE_LOCALES, LONG_DATE_FORMAT } from "@/i18n/dateLocale";
-import { isProfileComplete, isServiceEmail, useAuth } from "@/lib/auth";
+import { contactEmail, isProfileComplete, useAuth } from "@/lib/auth";
 import {
   DEFAULT_MAX_PARTICIPANTS,
   bookingErrorMessage,
@@ -115,7 +115,8 @@ export function BookingSheet({
     setName((v) => v || profile?.name || "");
     setPhone((v) => v || profile?.phone || "");
     // Not the service address of a Telegram account: the booking's emails would go there.
-    setEmail((v) => v || (isServiceEmail(user?.email) ? "" : (user?.email ?? "")));
+    // Not Apple's relay address either: the organizer's own letter to it would bounce.
+    setEmail((v) => v || contactEmail(user?.email));
   }, [open, sent, profile?.name, profile?.phone, user?.email]);
 
   const total = count * tour.price_kgs;
