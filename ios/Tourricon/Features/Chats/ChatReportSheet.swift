@@ -5,7 +5,7 @@ import SwiftUI
 /// a report on a friend's messages the person may block them. The same
 /// function and the same words as the site's dialog
 /// (src/components/chat/ChatReportDialog.tsx).
-struct ReportSheet: View {
+struct ChatReportSheet: View {
     let chat: ChatKey
     /// The other side's name: «Можно также заблокировать {name}».
     let name: String
@@ -147,5 +147,5 @@ struct ReportSheet: View {
 }
 
 #Preview {
-    ReportSheet(chat: .friend("aizhan"), name: "Айжан", blockID: "1", reportsFrom: nil, onBlocked: {})
+    ChatReportSheet(chat: .friend("aizhan"), name: "Айжан", blockID: "1", reportsFrom: nil, onBlocked: {})
 }
