@@ -127,7 +127,11 @@ final class SessionStore {
         guard let webAccessToken, let webRefreshToken, let webID else {
             return webAccessToken == nil ? .same : .signedOut
         }
-        if signedOutSessions.contains(webID) { return .signedOut }
+        // A session this phone signed out of, or one the app used to hold (the
+        // page has only the placeholder of its refresh token): it is over.
+        if signedOutSessions.contains(webID) || webRefreshToken == WebSessionBridge.refreshPlaceholder {
+            return .signedOut
+        }
         do {
             _ = try await client.auth.setSession(accessToken: webAccessToken, refreshToken: webRefreshToken)
             return .adopted
@@ -154,8 +158,11 @@ final class SessionStore {
 
     /// The site's own «Выйти» was pressed on a page inside the app. The page
     /// has told the server already.
-    func webSignedOut() async {
-        guard client.auth.currentSession != nil else { return }
+    func webSignedOut(sessionID: String?) async {
+        // Only the session the page had: a late message about an old one must
+        // not end a sign-in made since.
+        guard let own = client.auth.currentSession, let sessionID,
+              AccessToken.sessionID(own.accessToken) == sessionID else { return }
         await signOut()
     }
 

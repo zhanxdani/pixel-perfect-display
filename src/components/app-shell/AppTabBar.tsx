@@ -25,6 +25,7 @@ import { shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { useOrganizerNewBookingsCount, useTripsUpdatesCount } from "@/lib/booking";
 import { useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
+import { hasNativeTabs } from "@/lib/iosApp";
 import { miniAppHaptic } from "@/lib/tma";
 import { useChatUnread } from "@/lib/bookingChat";
 import { useFriendUnread } from "@/lib/friendChat";
@@ -59,7 +60,8 @@ function vibrate() {
 export function AppTabBar() {
   const { user } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const enabled = !!user && pageHasTabBar(stripLang(pathname));
+  // Inside the iOS app the tab bar is the app's own (docs/ios-app.md).
+  const enabled = !!user && pageHasTabBar(stripLang(pathname)) && !hasNativeTabs();
 
   // Page content ends above the bar: --tabbar-offset (styles.css).
   useEffect(() => {

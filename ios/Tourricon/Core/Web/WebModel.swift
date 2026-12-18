@@ -253,7 +253,7 @@ extension WebModel {
             }
         case "signedOut":
             Task {
-                await SessionStore.shared.webSignedOut()
+                await SessionStore.shared.webSignedOut(sessionID: body["session_id"] as? String)
                 reply(true, nil)
             }
         default:
