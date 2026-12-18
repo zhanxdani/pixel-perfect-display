@@ -127,8 +127,22 @@ end
 $$;
 revoke all on function public.hike_guide_text(jsonb, text, integer) from public, anon, authenticated;
 
+-- The moment of a change, to the millisecond: «version» goes to the app and
+-- comes back as p_since, and a client that keeps it as a date (Swift's Date,
+-- JavaScript's) has no microseconds — with them the newest article would look
+-- changed on every request.
+create or replace function public.hike_guide_now()
+returns timestamptz
+language sql
+volatile
+set search_path = public
+as $$
+  select date_trunc('milliseconds', clock_timestamp())
+$$;
+revoke all on function public.hike_guide_now() from public, anon, authenticated;
+
 -- ---------- the table ----------
-create table public.hike_guides (
+create table if not exists public.hike_guides (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique constraint hike_guides_slug_check check (slug ~ '^[a-z0-9][a-z0-9-]{0,59}$'),
   category text not null constraint hike_guides_category_check
@@ -152,14 +166,14 @@ create table public.hike_guides (
   reviewed_by text constraint hike_guides_reviewed_by_check check (char_length(reviewed_by) <= 120),
   created_at timestamptz not null default now(),
   -- The version of the article: the app asks for what changed after the one it has.
-  updated_at timestamptz not null default now(),
+  updated_at timestamptz not null default public.hike_guide_now(),
   constraint hike_guides_published_check check (
     not is_published
     or (jsonb_array_length(body_ru) > 0 and (category not in ('safety', 'health') or reviewed_by is not null))
   )
 );
-create index hike_guides_order_idx on public.hike_guides (category, sort_order, created_at);
-create index hike_guides_updated_idx on public.hike_guides (updated_at);
+create index if not exists hike_guides_order_idx on public.hike_guides (category, sort_order, created_at);
+create index if not exists hike_guides_updated_idx on public.hike_guides (updated_at);
 
 alter table public.hike_guides enable row level security;
 revoke all on public.hike_guides from anon, authenticated;
@@ -385,7 +399,7 @@ begin
       public.hike_guide_text(p_data, 'summary_ru', 300), public.hike_guide_text(p_data, 'summary_en', 300),
       public.hike_guide_text(p_data, 'summary_ky', 300),
       _body_ru, public.hike_guide_body(p_data, 'body_en'), public.hike_guide_body(p_data, 'body_ky'),
-      _reviewed, clock_timestamp(), clock_timestamp())
+      _reviewed, public.hike_guide_now(), public.hike_guide_now())
     returning * into _new;
     perform public.log_admin_action('hike_guide.create', 'hike_guide', _new.id, null, to_jsonb(_new));
   else
@@ -409,7 +423,7 @@ begin
     returning * into _new;
     -- A save that changed nothing is not a new version for the app.
     if to_jsonb(_old) is distinct from to_jsonb(_new) then
-      update public.hike_guides set updated_at = clock_timestamp() where id = p_id returning * into _new;
+      update public.hike_guides set updated_at = public.hike_guide_now() where id = p_id returning * into _new;
       perform public.log_admin_action('hike_guide.update', 'hike_guide', _new.id, to_jsonb(_old), to_jsonb(_new));
     end if;
   end if;
@@ -439,7 +453,7 @@ begin
   if _on then
     perform public.hike_guide_assert_publishable(_old.category, _old.body_ru, _old.reviewed_by);
   end if;
-  update public.hike_guides set is_published = _on, updated_at = clock_timestamp() where id = p_id;
+  update public.hike_guides set is_published = _on, updated_at = public.hike_guide_now() where id = p_id;
   perform public.log_admin_action(case when _on then 'hike_guide.publish' else 'hike_guide.hide' end,
     'hike_guide', p_id, jsonb_build_object('is_published', _old.is_published, 'title_ru', _old.title_ru),
     jsonb_build_object('is_published', _on, 'title_ru', _old.title_ru));
@@ -494,7 +508,7 @@ begin
   end if;
   select string_agg(g.title_ru, ', ' order by g.sort_order, g.created_at, g.id) into _before
   from public.hike_guides g where g.category = p_category;
-  update public.hike_guides g set sort_order = o.n, updated_at = clock_timestamp()
+  update public.hike_guides g set sort_order = o.n, updated_at = public.hike_guide_now()
   from unnest(p_ids) with ordinality as o(id, n)
   where g.id = o.id and g.sort_order is distinct from o.n::integer;
   select string_agg(g.title_ru, ', ' order by g.sort_order, g.created_at, g.id) into _after

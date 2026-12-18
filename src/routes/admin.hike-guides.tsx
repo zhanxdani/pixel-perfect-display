@@ -158,11 +158,11 @@ function HikeGuidesAdminPage() {
                       <thead>
                         <tr>
                           <th className={cn(table.th, "w-24")}>{t.columns.order}</th>
-                          <th className={table.th}>{t.columns.article}</th>
-                          <th className={cn(table.th, "hidden md:table-cell")}>
+                          <th className={cn(table.th, "w-[45%]")}>{t.columns.article}</th>
+                          <th className={cn(table.th, "hidden w-56 md:table-cell")}>
                             {t.columns.status}
                           </th>
-                          <th className={table.th}>{t.columns.shown}</th>
+                          <th className={cn(table.th, "w-40")}>{t.columns.shown}</th>
                           <th className={table.th}>
                             <span className="sr-only">{t.columns.actions}</span>
                           </th>

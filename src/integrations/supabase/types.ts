@@ -10590,6 +10590,7 @@ export type Database = {
         Returns: undefined
       }
       hike_guide_body: { Args: { _data: Json; _key: string }; Returns: Json }
+      hike_guide_now: { Args: Record<PropertyKey, never>; Returns: string }
       hike_guide_text: {
         Args: { _data: Json; _key: string; _max: number }
         Returns: string

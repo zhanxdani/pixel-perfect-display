@@ -91,6 +91,9 @@ $$;
 create function pg_temp.cat(_category text) returns text language sql security definer as $$
   select coalesce(string_agg(g.slug, ',' order by g.sort_order), '') from public.hike_guides g where g.category = _category
 $$;
+create function pg_temp.all_guides() returns setof public.hike_guides language sql security definer as $$
+  select g.* from public.hike_guides g
+$$;
 create function pg_temp.logged(_action text) returns bigint language sql security definer as $$
   select count(*) from public.admin_audit_log where action = _action
 $$;
@@ -302,6 +305,11 @@ select pg_temp.act_as_anon();
 select pg_temp.check((select jsonb_array_length(public.get_hike_guides('ru', (a ->> 'version')::timestamptz) -> 'guides') = 3
     and jsonb_array_length(public.get_hike_guides('ru', (a ->> 'version')::timestamptz) -> 'ids') = 3 from answer),
   '6) published again and a new one: both come');
+
+-- The version has no microseconds: a client that keeps it as a date sends back the same moment.
+select pg_temp.check((select bool_and(g.updated_at = date_trunc('milliseconds', g.updated_at)) from pg_temp.all_guides() g)
+  and (select (a ->> 'version')::timestamptz = date_trunc('milliseconds', (a ->> 'version')::timestamptz) from answer),
+  '6) versions are whole milliseconds');
 
 -- ---------- 7. the order inside a category ----------
 select pg_temp.act_as('ad000000-0000-0000-0000-0000000000a1');
