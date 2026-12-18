@@ -113,7 +113,7 @@
 
 # Alerts to the administrators in Telegram (docs/errors.md, «Оповещения админам»)
 
-- [x] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
+- [x] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (\*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
 - [ ] `telegram-notify` deploys itself on merge and renders `ops_alert`; until then the alerts wait in the queue (an older function does not claim the kind).
 - [ ] Each administrator: link Telegram and connect the bot (profile → «Telegram»); «Сбои сайта в Telegram» is on by default.
 - [ ] Check once: `select public.ops_check();` answers `{"items": [], "sent": 0}` on a healthy site. Optional end-to-end: `insert into public.esim_emails (dedupe_key, kind, to_email, created_at) values ('ops-check-test', 'admin_errors', 'nobody@tourricon.com', now() - interval '20 minutes');` then within 5 minutes Telegram brings «Очередь «Письма eSIM» стоит» — delete that row at once (`delete from public.esim_emails where dedupe_key = 'ops-check-test';`, before the eSIM worker sends it), and within 5 more minutes «✅ Tourricon: восстановлено». `select * from ops_alert_state;` shows the rule.
@@ -224,6 +224,20 @@
 - [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
 - [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
 - [ ] Then the sections 1–5 of the plan can start in parallel («Как добавить экран» in docs/ios-native-plan.md).
+
+# iOS app, step 5: the organizer's cabinet (docs/ios-organizer.md)
+
+- [ ] Part 1 (overview, bookings, my tours, departures, participants) builds and its unit tests pass on the Mac (Xcode 26.6, iPhone 17 simulator: 57 tests in 5 suites). No screen was opened in the simulator or on an iPhone: sign in as an organizer of the test backend and walk the five checks of docs/ios-organizer.md, «Как проверить на Mac».
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Organizer.strings`.
+- [ ] Core: a route for a booking's chat in `App/Routes.swift` (a separate small pull request); until then «Написать» opens `/organizer/bookings?chat=<id>` as a page of the site.
+- [ ] Owner's decision: «Написать всем» to the participants of a departure — the server has no such function (a new migration).
+- [ ] Part 2 (the tour editor: six steps, the wizard and the tabs, autosave, photos through the outbox, templates and «Копия», the pre-moderation checklist) is written with unit tests for step validation and the autosave state machine; it builds on the Mac and the tests pass (114 tests in 7 suites). Not opened in the simulator or on an iPhone yet: walk checks 6–9 of docs/ios-organizer.md against the test backend. Four Swift 6 warnings (a main-actor singleton as a default argument) are to be removed before the project moves to the Swift 6 language mode.
+- [ ] Tour editor, left on the site: a trip abroad («Вокруг света», `WorldFields.tsx`), a moderator's edit, the tour's translations, the ram's tips, the preview card. A camera button needs `NSCameraUsageDescription` in the app's settings (outside the section's folder: a separate small pull request).
+- [ ] Core: register the outbox handler `organizer.tour.photo` at app start (now it is registered when the cabinet opens, so a photo that waited through a restart goes only after the organizer opens the cabinet).
+- [ ] `ios/Tourricon/Features/Organizer/TourTemplatesData.swift` is generated from `src/lib/tourTemplates.ts`: bring it up to date when the site's templates change.
+- [ ] Part 3 (reviews with replies, reply templates, the organizer's profile with its translations and logo, tour statistics with charts) is written with unit tests for its rules; it builds on the Mac and the tests pass (146 tests in 8 suites). Not opened in the simulator or on an iPhone yet: walk checks 10–13 of docs/ios-organizer.md against the test backend. Its English and Kyrgyz texts for the reviews, templates and statistics pages are new translations (the site has these pages in Russian only): have them proofread.
+- [ ] Part 3, left on the site: the Telegram and WhatsApp notification blocks of the profile page, inserting a template into a booking's chat, the organizer's messages. The logo is not cropped by hand as on the site.
+- [ ] Owner's decision: a database function for saving the organizer's profile — the site and the app update the `organizer_profiles` row under the row rules, there is no function to call.
 
 # iOS app, stage 1: the shell (docs/ios-app.md)
 
