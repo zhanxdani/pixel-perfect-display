@@ -418,6 +418,9 @@ from (values
 --   battle_region_places, battle_overtakes —
 --     20261207210000_cc_battle_feed.sql: written by the trigger on season
 --     points, read by get_battle_feed (docs/battle.md, «Лента и обгоны»).
+--   apple_settings, apple_tokens, apple_token_revocations —
+--     20261217120000_cc_apple_sign_in.sql: apple-auth (the service role) only
+--     (docs/apple-sign-in.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
@@ -428,7 +431,8 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('battle_season_results'), ('battle_season_members'), ('battle_season_awards'),
   ('battle_region_places'), ('battle_overtakes'),
   ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
-  ('nomad_home_reviews'), ('nomad_home_review_reports');
+  ('nomad_home_reviews'), ('nomad_home_review_reports'),
+  ('apple_settings'), ('apple_tokens'), ('apple_token_revocations');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

@@ -435,6 +435,87 @@ export type Database = {
         }
         Relationships: []
       }
+      apple_settings: {
+        Row: {
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          last_run_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      apple_token_revocations: {
+        Row: {
+          attempts: number
+          client_id: string
+          id: number
+          last_error: string | null
+          next_attempt_at: string
+          queued_at: string
+          refresh_token: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          client_id: string
+          id?: never
+          last_error?: string | null
+          next_attempt_at?: string
+          queued_at?: string
+          refresh_token: string
+        }
+        Update: {
+          attempts?: number
+          client_id?: string
+          id?: never
+          last_error?: string | null
+          next_attempt_at?: string
+          queued_at?: string
+          refresh_token?: string
+        }
+        Relationships: []
+      }
+      apple_tokens: {
+        Row: {
+          client_id: string
+          created_at: string
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       battle_overtakes: {
         Row: {
           battle_region: string
@@ -9830,6 +9911,27 @@ export type Database = {
       admin_xp_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_xp_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
+      apple_revocations_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          client_id: string
+          id: number
+          refresh_token: string
+        }[]
+      }
+      apple_revocations_mark: {
+        Args: { p_error?: string; p_id: number; p_ok: boolean }
+        Returns: undefined
+      }
+      apple_revoke_kick: { Args: Record<PropertyKey, never>; Returns: string }
+      apple_token_save: {
+        Args: {
+          p_client_id: string
+          p_refresh_token: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       apply_category_order: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -11046,6 +11148,10 @@ export type Database = {
       set_item_visibility: {
         Args: { p_kind: string; p_ref_id: string; p_visibility: string }
         Returns: Json
+      }
+      set_my_name_once: {
+        Args: { p_first_name: string; p_last_name?: string }
+        Returns: undefined
       }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_push_prefs: {
