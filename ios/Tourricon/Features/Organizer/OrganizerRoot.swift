@@ -4,9 +4,9 @@ import SwiftUI
 /// The organizer's cabinet (docs/ios-native-plan.md, step 5). It is opened
 /// from «Профиль» through a route; there is no organizer tab.
 ///
-/// The app's own screens: the overview, the bookings, «Мои туры», and from a
-/// tour its departures and their participants. Reviews, messages, the
-/// organizer's profile and the tour editor are still the site's pages.
+/// The app's own screens: the overview, the bookings, «Мои туры», from a tour
+/// its departures and their participants, and the tour's form. Reviews,
+/// messages and the organizer's profile are still the site's pages.
 struct OrganizerRoot: View {
     let part: OrganizerRoute
 
@@ -19,8 +19,7 @@ struct OrganizerRoot: View {
         case .tours:
             OrganizerGate { organizer in OrganizerToursScreen(organizer: organizer) }
         case .tour(let id):
-            // The site has no page at /organizer/tours/<id>: the tour's form.
-            WebScreen(path: OrganizerPaths.edit(tourID: id))
+            OrganizerGate { organizer in TourEditorScreen(organizer: organizer, tourID: id) }
         case .reviews, .messages, .profile:
             WebScreen(path: part.path)
         }
@@ -37,6 +36,17 @@ enum OrganizerPaths {
     static func stats(tourID: String) -> String { "/organizer/tours/\(tourID)/stats" }
     /// The chat of a booking on the organizer's side (docs/booking-chat.md).
     static func chat(bookingID: String) -> String { "/organizer/bookings?chat=\(bookingID)" }
+}
+
+/// What the tour's form is opened for.
+enum EditorTarget: Hashable {
+    case new
+    case tour(String)
+
+    var tourID: String? {
+        if case .tour(let id) = self { return id }
+        return nil
+    }
 }
 
 // MARK: - Who is here
@@ -137,7 +147,11 @@ struct OrganizerGate<Content: View>: View {
             }
         }
         .background(Theme.background)
-        .task(id: userID) { await cabinet.load(userID: userID) }
+        .task(id: userID) {
+            // Photos that waited for a network through a restart go from here on.
+            TourPhotoShelf.shared.register()
+            await cabinet.load(userID: userID)
+        }
     }
 }
 

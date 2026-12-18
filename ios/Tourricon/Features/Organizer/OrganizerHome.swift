@@ -79,6 +79,7 @@ struct OrganizerHomeScreen: View {
     @State private var model: OrganizerHomeModel
     @State private var participants: ParticipantsSource?
     @State private var departuresOf: OrganizerHomeModel.Nearest?
+    @State private var creatingTour = false
 
     private var participantsOn: Bool { OrganizerCabinet.shared.isOn("participants_list") }
 
@@ -101,6 +102,9 @@ struct OrganizerHomeScreen: View {
         .navigationTitle(Text("home.title", tableName: OrgText.table))
         .task { await model.load() }
         .refreshable { await model.load() }
+        .navigationDestination(isPresented: $creatingTour) {
+            TourEditorScreen(organizer: organizer, tourID: nil)
+        }
         .navigationDestination(item: $participants) { source in
             ParticipantsScreen(organizer: organizer, source: source)
         }
@@ -128,7 +132,7 @@ struct OrganizerHomeScreen: View {
                 if let nearest = model.nearest { nearestCard(nearest) }
 
                 VStack(spacing: Theme.Space.m) {
-                    Button { navigator.open(.web(path: OrganizerPaths.newTour)) } label: {
+                    Button { creatingTour = true } label: {
                         Label { Text("tours.create", tableName: OrgText.table) } icon: { Image(systemName: "plus") }
                     }
                     .capsuleButton(.primary)

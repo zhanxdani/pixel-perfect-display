@@ -1,0 +1,170 @@
+import Foundation
+import Observation
+import Supabase
+import UIKit
+
+/// The photos of tours that are on their way to the site.
+///
+/// A photo picked in the editor is made small, put here and handed to the
+/// app's outbox (Core/Offline): with a network it is sent at once, without
+/// one it waits on the phone and goes when the connection is back, also after
+/// the app was closed. A photo that arrived stays here until the tour's
+/// editor takes its address into the form.
+@MainActor
+@Observable
+final class TourPhotoShelf {
+    static let shared = TourPhotoShelf(
+        directory: OfflineStore.directory.appendingPathComponent("OrganizerPhotos", isDirectory: true)
+    )
+    static let outboxKind = "organizer.tour.photo"
+    /// The key of a tour that is not in the database yet.
+    static let newTourKey = "new"
+
+    struct Item: Codable, Equatable, Identifiable, Sendable {
+        let id: UUID
+        /// Whose photo it is: another person on the same phone does not see it.
+        let owner: String
+        /// The tour's id, or `newTourKey`.
+        var tour: String
+        /// Where it goes in the bucket.
+        let path: String
+        /// The outbox's operation, to take it back.
+        var operation: UUID?
+        /// Set when it arrived.
+        var url: String?
+        /// The site refused it for good.
+        var failed = false
+    }
+
+    /// What the outbox keeps with the file.
+    private struct Job: Codable {
+        let item: UUID
+        let path: String
+    }
+
+    private(set) var items: [Item] = []
+    @ObservationIgnored private let directory: URL
+    @ObservationIgnored private let outbox: Outbox?
+    @ObservationIgnored private var registered = false
+
+    /// `outbox: nil` — for previews and tests: nothing is sent.
+    init(directory: URL, outbox: Outbox? = .shared) {
+        self.directory = directory
+        self.outbox = outbox
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        if let data = try? Data(contentsOf: listURL), let saved = try? JSONDecoder().decode([Item].self, from: data) {
+            items = saved
+        }
+    }
+
+    private var listURL: URL { directory.appendingPathComponent("shelf.json") }
+    private func fileURL(_ id: UUID) -> URL { directory.appendingPathComponent("\(id.uuidString).jpg") }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(items) else { return }
+        try? data.write(to: listURL, options: .atomic)
+    }
+
+    /// Tells the outbox how a photo is sent. Called when the cabinet opens:
+    /// photos that waited through a restart go from then on.
+    func register() {
+        guard !registered, let outbox else { return }
+        registered = true
+        outbox.register(Self.outboxKind) { operation in
+            try await TourPhotoShelf.shared.send(operation)
+        }
+    }
+
+    // MARK: - For the editor
+
+    func waiting(owner: String, tour: String) -> [Item] {
+        items.filter { $0.owner == owner && $0.tour == tour && $0.url == nil }
+    }
+
+    /// The picture of a photo that is not on the site yet.
+    func picture(_ item: Item) -> UIImage? {
+        UIImage(contentsOfFile: fileURL(item.id).path)
+    }
+
+    /// Takes a prepared photo: keeps it and queues the upload.
+    func add(jpeg: Data, owner: String, tour: String) throws {
+        register()
+        let id = UUID()
+        let path = TourPhotoRules.path(userID: owner)
+        try jpeg.write(to: fileURL(id), options: .atomic)
+        var item = Item(id: id, owner: owner, tour: tour, path: path)
+        item.operation = try outbox?.enqueue(
+            Self.outboxKind,
+            payload: Job(item: id, path: path),
+            files: [OutboxFile(name: "photo.jpg", data: jpeg)]
+        )
+        items.append(item)
+        save()
+    }
+
+    /// The addresses of the photos that arrived for a tour, oldest first;
+    /// they leave the shelf.
+    func takeArrived(owner: String, tour: String) -> [String] {
+        let arrived = items.filter { $0.owner == owner && $0.tour == tour && $0.url != nil }
+        guard !arrived.isEmpty else { return [] }
+        let ids = Set(arrived.map(\.id))
+        items.removeAll { ids.contains($0.id) }
+        for id in ids { try? FileManager.default.removeItem(at: fileURL(id)) }
+        save()
+        return arrived.compactMap(\.url)
+    }
+
+    /// A new tour got its id: its photos follow it.
+    func rename(owner: String, from old: String, to new: String) {
+        guard items.contains(where: { $0.owner == owner && $0.tour == old }) else { return }
+        for index in items.indices where items[index].owner == owner && items[index].tour == old {
+            items[index].tour = new
+        }
+        save()
+    }
+
+    /// The person took a photo back, or has seen that it was refused.
+    func remove(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id }) else { return }
+        if let operation = item.operation { outbox?.remove(operation) }
+        items.removeAll { $0.id == id }
+        try? FileManager.default.removeItem(at: fileURL(id))
+        save()
+    }
+
+    func removeAll(owner: String, tour: String) {
+        for item in items where item.owner == owner && item.tour == tour { remove(item.id) }
+    }
+
+    // MARK: - Sending
+
+    /// The outbox's handler. Safe to run twice: the path is made once, and a
+    /// file already there counts as sent.
+    private func send(_ operation: OutboxOperation) async throws {
+        let job = try operation.decode(Job.self)
+        // Taken back while it waited.
+        guard items.contains(where: { $0.id == job.item }) else { return }
+        guard let file = operation.files.first, let jpeg = try? Data(contentsOf: file) else {
+            mark(job.item) { $0.failed = true }
+            throw OutboxError.rejected("no file")
+        }
+        do {
+            let url = try await TourPhotoFile.upload(jpeg, path: job.path)
+            mark(job.item) {
+                $0.url = url
+                $0.operation = nil
+            }
+        } catch let error as StorageError {
+            // The site answered and said no (too large, not allowed): asking again changes nothing.
+            mark(job.item) { $0.failed = true }
+            throw OutboxError.rejected(error.message)
+        }
+        // Anything else — no network, a timeout — is thrown on: the outbox tries again.
+    }
+
+    private func mark(_ id: UUID, _ change: (inout Item) -> Void) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[index])
+        save()
+    }
+}

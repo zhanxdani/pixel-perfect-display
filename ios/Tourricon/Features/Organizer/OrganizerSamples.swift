@@ -204,4 +204,70 @@ enum OrganizerSamples {
         present: 2,
         no_show: 0
     )
+
+    // MARK: - The tour's form
+
+    static let kinds: [TourKind] = [
+        TourKind(id: "k1", slug: "horse-tours", name: RefName(name_ru: "Конные туры", name_en: "Horse tours")),
+        TourKind(id: "k2", slug: "hiking", name: RefName(name_ru: "Походы", name_en: "Hiking")),
+        TourKind(id: "k3", slug: "jeep-tours", name: RefName(name_ru: "Джип-туры", name_en: "Jeep tours")),
+        TourKind(id: "k4", slug: TourKind.worldSlug, name: RefName(name_ru: "Вокруг света", name_en: "Around the world")),
+    ]
+
+    static let regions: [TourRegion] = [
+        TourRegion(id: "r1", name: RefName(name_ru: "Иссык-Кульская область", name_en: "Issyk-Kul region")),
+        TourRegion(id: "r2", name: RefName(name_ru: "Нарынская область", name_en: "Naryn region")),
+    ]
+
+    static let places: [TourPlace] = [
+        TourPlace(id: "p1", region_id: "r1", name: RefName(name_ru: "Каракол", name_en: "Karakol")),
+        TourPlace(id: "p2", region_id: "r1", name: RefName(name_ru: "Джети-Огуз", name_en: "Jeti-Oguz")),
+        TourPlace(id: "p3", region_id: "r2", name: RefName(name_ru: "Сон-Куль", name_en: "Son-Kul")),
+    ]
+
+    /// A form filled in the way a careful organizer fills it.
+    static var draft: TourDraft {
+        var d = TourDraft()
+        d.title = "Конный тур на Сон-Куль"
+        d.short_description = "Три дня верхом к высокогорному озеру, ночёвки в юртах."
+        d.description = "Едем из Кочкора через перевал к озеру Сон-Куль."
+        d.duration_hours = "72"
+        d.max_participants = "8"
+        d.price_kgs = "18000"
+        d.difficulty = .medium
+        d.included = "Лошадь и снаряжение\nГид-проводник"
+        d.days = [
+            TourDay(title: "Дорога и знакомство с лошадьми", description: ""),
+            TourDay(title: "Переход через перевал", description: ""),
+        ]
+        d.photos = ["https://example.com/1.jpg", "https://example.com/2.jpg"]
+        d.category_ids = ["k1"]
+        d.location_ids = ["p3"]
+        return d
+    }
+
+    /// A new tour on its first step.
+    static var editorStart: EditorSample {
+        EditorSample(kinds: kinds, places: places, regions: regions, myTours: tours)
+    }
+
+    /// A saved tour open at a step.
+    static func editor(status: TourStatus, step: EditorStep) -> EditorSample {
+        EditorSample(
+            tour: EditableTour(
+                id: "t9",
+                slug: "son-kul-horse",
+                status: status,
+                rejection_reason: status == .rejected ? "Добавьте фото юрт и напишите, где ночуем." : nil,
+                rejection_codes: status == .rejected ? ["photos", "description"] : [],
+                admin_hidden_reason: nil,
+                whatsapp: "996555123456",
+                draft: draft
+            ),
+            step: step,
+            kinds: kinds,
+            places: places,
+            regions: regions
+        )
+    }
 }

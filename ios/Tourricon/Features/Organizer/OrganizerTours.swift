@@ -103,6 +103,7 @@ struct OrganizerToursScreen: View {
     @State private var deleting: OrganizerTour?
     @State private var needsTelegram = false
     @State private var departuresOf: OrganizerTour?
+    @State private var editing: EditorTarget?
 
     private var statsOn: Bool { OrganizerCabinet.shared.isOn("organizer_analytics") }
 
@@ -126,7 +127,7 @@ struct OrganizerToursScreen: View {
         .navigationTitle(Text("tours.title", tableName: OrgText.table))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { navigator.open(.web(path: OrganizerPaths.newTour)) } label: {
+                Button { editing = .new } label: {
                     Label { Text("tours.create", tableName: OrgText.table) } icon: { Image(systemName: "plus") }
                 }
             }
@@ -135,6 +136,15 @@ struct OrganizerToursScreen: View {
         .refreshable { await model.load() }
         .navigationDestination(item: $departuresOf) { tour in
             OrganizerDeparturesScreen(organizer: organizer, tourID: tour.id, tourTitle: tour.title)
+        }
+        .navigationDestination(item: $editing) { target in
+            TourEditorScreen(organizer: organizer, tourID: target.tourID) {
+                notice = .done(OrgText.s("editor.submitted"))
+            }
+        }
+        // Back from the form: the tour may have a new title, cover or status.
+        .onChange(of: editing) { _, now in
+            if now == nil { Task { await model.load() } }
         }
         .alert(
             Text("tours.delete.title", tableName: OrgText.table),
@@ -176,7 +186,7 @@ struct OrganizerToursScreen: View {
                         symbol: "map",
                         table: OrgText.table,
                         actionTitle: "tours.create",
-                        action: { navigator.open(.web(path: OrganizerPaths.newTour)) }
+                        action: { editing = .new }
                     )
                     .frame(minHeight: 360)
                 } else {
@@ -203,7 +213,7 @@ struct OrganizerToursScreen: View {
         case .stats:
             navigator.open(.web(path: OrganizerPaths.stats(tourID: tour.id)))
         case .edit:
-            navigator.open(.web(path: OrganizerPaths.edit(tourID: tour.id)))
+            editing = .tour(tour.id)
         case .page:
             navigator.open(.tour(slug: tour.slug))
         case .delete:
@@ -225,7 +235,7 @@ struct OrganizerToursScreen: View {
                 switch await model.duplicate(tour) {
                 case .success(let id):
                     notice = .done(OrgText.s("tours.copied"))
-                    if !id.isEmpty { navigator.open(.web(path: OrganizerPaths.edit(tourID: id))) }
+                    if !id.isEmpty { editing = .tour(id) }
                 case .failure(let problem):
                     notice = problem
                 }
