@@ -51,6 +51,8 @@ export const ROLLOUT_FLAGS = [
   "battle_nav",
   "xp_claims",
   "league_discounts",
+  // The site page of the hike guide articles, /guides (docs/hike-guides.md).
+  "hike_guides",
 ] as const;
 export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
 export type FlagAudience = "all" | "staff" | "percent" | "off";

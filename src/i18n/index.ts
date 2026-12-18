@@ -87,7 +87,7 @@ const TRANSLATED_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
-  /^\/(about|for-organizers|investors|terms|privacy|tutorials|quiz|delete-account)\/?$/,
+  /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|delete-account)\/?$/,
   // «Батл областей» (docs/battle.md).
   /^\/battle\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
