@@ -97,7 +97,7 @@ final class OrganizerCabinet {
             // The switches never stop the cabinet: without them the parts
             // behind a switch stay closed.
             async let staff = OrganizerReads.isStaff(userID: userID)
-            let flags = try? await rpc(GetSiteFlags())
+            let flags = try? await rpc(OrganizerSiteFlags())
             self.flags = flags ?? [:]
             self.isStaff = await staff
             loadedFor = userID

@@ -476,7 +476,7 @@ enum SiteFlagValue: Decodable, Sendable, Equatable {
     }
 }
 
-struct GetSiteFlags: RpcFunction {
+struct OrganizerSiteFlags: RpcFunction {
     static let name = "get_site_flags"
     typealias Answer = [String: SiteFlagValue]
 }
