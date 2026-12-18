@@ -191,7 +191,10 @@ test.describe("Hike claims", () => {
     await page.getByLabel("Что вы прошли").selectOption("peak");
     await page.getByLabel("Место", { exact: true }).fill("Пик Тест-4100");
     await page.getByLabel("Область").selectOption("naryn");
-    const date = sql(`select ((now() at time zone 'Asia/Bishkek')::date - 10)::text`);
+    // Last July, not «ten days ago»: a December–February date adds the winter bonus to the 150.
+    const date = sql(
+      `select make_date(extract(year from now() at time zone 'Asia/Bishkek')::int - 1, 7, 15)::text`,
+    );
     await page.getByLabel("Дата похода").fill(date);
     await page.getByLabel(/Высота/).fill("4100");
     await page.getByLabel("Как прошёл поход").fill("Вышли в 4 утра, на вершине были к полудню.");
