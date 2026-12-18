@@ -6,7 +6,7 @@ PRODUCT_BUNDLE_IDENTIFIER = com.tourricon.app
 
 // The version people see, and the build number: raise the build number by one
 // before every upload to App Store Connect (docs/ios-app.md, «Версия»).
-MARKETING_VERSION = 1.0.0
+MARKETING_VERSION = 1.1.0
 CURRENT_PROJECT_VERSION = 1
 
 // iOS 17.4: the system sign-in window can return to an https address of the
@@ -24,6 +24,15 @@ GENERATE_INFOPLIST_FILE = YES
 CODE_SIGN_ENTITLEMENTS = Config/Tourricon.entitlements
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
+// The backend: the same Supabase project and publishable key as the site's
+// build (.env, docs/deploy.md «Переменные»). Both are public: every page of
+// the site carries them. No secret key ever goes here. The host is written
+// without «https://»: two slashes start a comment in this file.
+SUPABASE_HOST = uetrlqujkjnmpfklrlwm.supabase.co
+SUPABASE_PUBLISHABLE_KEY = sb_publishable_3G0juVFAYAGfmYn5CZBSLg__2ZMEVDr
+// The site's Google OAuth client id (VITE_GOOGLE_CLIENT_ID), public as well.
+GOOGLE_CLIENT_ID = 79695469871-eoq9d3tndlik86q5k8r357dtlscj13ao.apps.googleusercontent.com
 
 // Signing: Xcode makes the certificates and profiles itself. The team is one
 // line in Config/Local.xcconfig, which is not in the repository.

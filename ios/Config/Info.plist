@@ -32,6 +32,12 @@
 	<string>Tourricon uses the camera when you take a photo or a video to upload: a profile photo, tour photos, a contest entry.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Tourricon uses the microphone when you record a video to upload.</string>
+	<key>TourriconSupabaseHost</key>
+	<string>$(SUPABASE_HOST)</string>
+	<key>TourriconSupabaseKey</key>
+	<string>$(SUPABASE_PUBLISHABLE_KEY)</string>
+	<key>TourriconGoogleClientID</key>
+	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

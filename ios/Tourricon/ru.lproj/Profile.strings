@@ -1,0 +1,15 @@
+/* The «Профиль» tab (Features/Profile). */
+"profile.title" = "Профиль";
+"profile.guest.title" = "Войдите в Tourricon";
+"profile.guest.text" = "Заявки на туры, переписка с организаторами, очки XP и конкурсы — в одном аккаунте.";
+"profile.guest.signIn" = "Войти";
+"profile.noName" = "Путешественник";
+"profile.section.travel" = "Путешествия";
+"profile.section.business" = "Мой бизнес";
+"profile.row.bookings" = "Заявки и поездки";
+"profile.row.reviews" = "Мои отзывы";
+"profile.row.friends" = "Друзья";
+"profile.row.organizer" = "Кабинет организатора";
+"profile.row.settings" = "Настройки";
+"profile.signOut" = "Выйти";
+"profile.signOut.question" = "Выйти из аккаунта на этом iPhone?";
