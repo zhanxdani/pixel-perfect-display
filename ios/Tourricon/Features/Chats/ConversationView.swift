@@ -60,7 +60,7 @@ struct ConversationView: View {
         .onAppear { push.opened(key) }
         .onDisappear { push.closed(key) }
         .sheet(isPresented: $reporting) {
-            ReportSheet(
+            ChatReportSheet(
                 chat: key,
                 name: model.thread?.title ?? ChatsText.string("chat.title.booking"),
                 blockID: key.kind == .friend ? model.thread?.otherID : nil,
