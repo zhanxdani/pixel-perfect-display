@@ -2991,6 +2991,70 @@ export type Database = {
           },
         ]
       }
+      hike_guides: {
+        Row: {
+          body_en: NonNullable<Json>
+          body_ky: NonNullable<Json>
+          body_ru: NonNullable<Json>
+          category: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          reviewed_by: string | null
+          slug: string
+          sort_order: number
+          summary_en: string | null
+          summary_ky: string | null
+          summary_ru: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_en?: NonNullable<Json>
+          body_ky?: NonNullable<Json>
+          body_ru?: NonNullable<Json>
+          category: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          reviewed_by?: string | null
+          slug: string
+          sort_order?: number
+          summary_en?: string | null
+          summary_ky?: string | null
+          summary_ru?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+        }
+        Update: {
+          body_en?: NonNullable<Json>
+          body_ky?: NonNullable<Json>
+          body_ru?: NonNullable<Json>
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          reviewed_by?: string | null
+          slug?: string
+          sort_order?: number
+          summary_en?: string | null
+          summary_ky?: string | null
+          summary_ru?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       home_hero_settings: {
         Row: {
           autoplay_seconds: number
@@ -9442,6 +9506,7 @@ export type Database = {
         Returns: undefined
       }
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
+      admin_delete_hike_guide: { Args: { p_id: string }; Returns: string[] }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_shop_item: { Args: { p_id: string }; Returns: string[] }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
@@ -9507,6 +9572,35 @@ export type Database = {
         }[]
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_hike_guides: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body_en: NonNullable<Json>
+          body_ky: NonNullable<Json>
+          body_ru: NonNullable<Json>
+          category: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          reviewed_by: string | null
+          slug: string
+          sort_order: number
+          summary_en: string | null
+          summary_ky: string | null
+          summary_ru: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "hike_guides"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       admin_i18n_reference_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9717,6 +9811,10 @@ export type Database = {
         }[]
       }
       admin_preview_results: { Args: { p_contest_id: string }; Returns: Json }
+      admin_publish_hike_guide: {
+        Args: { p_id: string; p_on: boolean }
+        Returns: boolean
+      }
       admin_publish_results: { Args: { p_contest_id: string }; Returns: Json }
       admin_publish_tour: { Args: { _tour_id: string }; Returns: undefined }
       admin_push_devices_health: {
@@ -9737,6 +9835,10 @@ export type Database = {
       }
       admin_reorder_about_members: {
         Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      admin_reorder_hike_guides: {
+        Args: { p_category: string; p_ids: string[] }
         Returns: undefined
       }
       admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
@@ -9772,6 +9874,10 @@ export type Database = {
           _name_ru: string
           _sort_order: number
         }
+        Returns: string
+      }
+      admin_save_hike_guide: {
+        Args: { p_data: Json; p_id: string }
         Returns: string
       }
       admin_save_home_hero: { Args: { p_data: Json }; Returns: undefined }
@@ -10435,6 +10541,10 @@ export type Database = {
         Returns: Json
       }
       get_hero_data: { Args: { p_lang?: string }; Returns: Json }
+      get_hike_guides: {
+        Args: { p_lang?: string; p_since?: string }
+        Returns: Json
+      }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
       get_home_page: { Args: { p_lang?: string }; Returns: Json }
       get_live_feed: {
@@ -10560,6 +10670,16 @@ export type Database = {
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       get_xp_leagues: { Args: { p_users: string[] }; Returns: Json }
+      hike_guide_assert_publishable: {
+        Args: { _body_ru: Json; _category: string; _reviewed_by: string }
+        Returns: undefined
+      }
+      hike_guide_body: { Args: { _data: Json; _key: string }; Returns: Json }
+      hike_guide_now: { Args: Record<PropertyKey, never>; Returns: string }
+      hike_guide_text: {
+        Args: { _data: Json; _key: string; _max: number }
+        Returns: string
+      }
       home_media_path: { Args: { _url: string }; Returns: string }
       home_media_upload_allowed: {
         Args: Record<PropertyKey, never>

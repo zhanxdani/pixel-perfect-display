@@ -203,10 +203,23 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# Hike guide articles for the iOS app (docs/hike-guides.md; docs/ios-native-plan.md, work «С1»)
+
+- [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `20261217120000_cc_hike_guides.sql` after it (and its mark in the last line, and the name in `supabase/tests/cc_hike_guides_test.sql`, `cc_grants_test.sql`, docs/hike-guides.md), copy any new key into its `site_flags_key_check` list, and generate the types again with `scripts/gen-types.sh`.
+- [ ] Apply `supabase/migrations/20261217120000_cc_hike_guides.sql` verbatim before merging (it ends with its mark `20261217120000_cc_hike_guides`; Deploy waits for it). It adds the table `hike_guides` with four hidden drafts, `get_hike_guides` for everyone, the `admin_…hike_guide…` functions, the flag `hike_guides` (off), and one more branch in `site_media_in_use`.
+- [ ] Merge to `main` (autodeploy). Nothing changes for visitors: the drafts are hidden and `/guides` is closed by its flag.
+- [ ] Write the articles in `/admin` → «Контент сайта» → «Статьи „В походе“»: replace the four drafts (their titles start with «ЧЕРНОВИК:») and add the rest — clothing, gear, what to do when lost, altitude sickness, first aid, tips.
+- [ ] Have a mountain guide, a rescuer or a doctor check every «Безопасность» and «Здоровье» article; put their name into «Кто проверил текст» — without it such an article cannot be published.
+- [ ] Translate the articles into English and Kyrgyz (the language switch above the blocks → «Скопировать блоки с русского»), or leave them Russian: the app and the site then show the Russian text.
+- [ ] Publish the checked articles (the switch «Опубликована»). From then on the app can download them.
+- [ ] Optional, the site page: `/admin` → «Система» → «Выключатели и функции» → «Страница „В походе“ на сайте (/guides)» → «Сотрудникам», look at `/guides`, then «Всем».
+- [ ] Have a native speaker proofread the Kyrgyz texts: `guides` and `seo.pages.guides` in `src/i18n/ky.ts`.
+
 # iOS app: notifications through APNs, server side (docs/push.md, «Приложение iOS (APNs)»; docs/ios-native-plan.md, work «С2»)
 
-- [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `supabase/migrations/20261207223200_cc_push_devices.sql` after the last merged one (the file, its last line with the mark, the name in `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_grants_test.sql`, docs/push.md, docs/health.md, `src/lib/health.ts`, `supabase/functions/push-notify/`) and generate the types again (`scripts/gen-types.sh`).
-- [ ] Apply `supabase/migrations/20261207223200_cc_push_devices.sql` before the merge (docs/deploy.md, «Сверка миграций»). It replaces six functions of the browser notifications (`_push_enqueue`, `send_test_push`, `push_notifications_claim`, `_bookings_push`, `_booking_messages_push`, `_social_notifications_push`); for the browsers they do what they did.
+- [x] Renamed after `20261217120000_cc_hike_guides.sql`, merged first: the file is now `supabase/migrations/20261217130000_cc_push_devices.sql`; types generated again.
+- [ ] The owner applied the file on 2026-12-18 under its first name, so production has the mark `20261207223200_cc_push_devices`, not the new one. Add the new mark: apply the renamed file once more (running it again changes nothing), or run `insert into public.cc_migration_marks(name) values ('20261217130000_cc_push_devices') on conflict do nothing;`. Without it Deploy reports the migration as not applied (docs/deploy.md, «Сверка миграций»).
+- [x] The file replaces six functions of the browser notifications (`_push_enqueue`, `send_test_push`, `push_notifications_claim`, `_bookings_push`, `_booking_messages_push`, `_social_notifications_push`); for the browsers they do what they did.
 - [ ] After the merge «Deploy functions» deploys `push-notify`. Check: `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <select cron_secret from push_settings>"` → `{"sent":0,…,"apns":"not configured"}` before the secrets, `"apns":"ok"` after.
 - [ ] Owner: create the APNs key in the Apple Developer account (docs/push.md, «Ключ APNs»): developer.apple.com/account → Certificates, IDs & Profiles → Keys → «+» → tick «Apple Push Notifications service (APNs)» → Configure: Sandbox & Production, Team Scoped → Register → Download the `.p8` (once) and copy the Key ID.
 - [ ] Owner: Supabase → Edge Functions → Secrets: `APNS_KEY_P8` (the whole text of the `.p8` file), `APNS_KEY_ID`, `APNS_TEAM_ID`. Never in the repository or a chat. No redeploy needed after setting them.

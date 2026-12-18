@@ -86,6 +86,8 @@ insert into expected values
   -- «Дом кочевника» (docs/nomad-homes.md)
   ('get_nomad_home(p_slug text, p_lang text)'),
   ('get_nomad_homes(p_lang text, p_region uuid, p_guests integer, p_max_price integer, p_kind text, p_limit integer, p_offset integer)'),
+  -- статьи «В походе» (docs/hike-guides.md)
+  ('get_hike_guides(p_lang text, p_since timestamp with time zone)'),
   -- eSIM
   ('esim_destinations()'),
   ('esim_packages_for(p_code text)'),

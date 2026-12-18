@@ -118,8 +118,13 @@ union all
 select '6e000000-0000-4000-8000-000000000002'::uuid, id from public.categories where slug in ('type-nomad-home', 'horseback-tours');
 alter table public.tour_categories enable trigger tour_categories_not_home;
 
+-- The migration declares the list of flag keys as it was then. A later one
+-- (20261217120000_cc_hike_guides.sql) added a key, so its row steps aside while this
+-- one runs again, and the later migration then puts the list and the row back.
+delete from public.site_flags where key = 'hike_guides';
 \ir ../migrations/20261207223000_cc_nomad_homes.sql
 \ir ../migrations/20261207223000_cc_nomad_homes.sql
+\ir ../migrations/20261217120000_cc_hike_guides.sql
 
 select pg_temp.check(
   (select array_agg(c.slug) = array['excursions'] from public.tour_categories tc

@@ -20,7 +20,7 @@ export type PushKind =
 
 /**
  * push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql
- * and 20261207223200_cc_push_devices.sql write it.
+ * and 20261217130000_cc_push_devices.sql write it.
  */
 export type PushData = {
   /** The tour's title in each language. */

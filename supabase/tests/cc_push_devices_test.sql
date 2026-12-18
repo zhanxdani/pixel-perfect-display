@@ -1,5 +1,5 @@
 -- Tests for the notifications of the iOS app —
--- supabase/migrations/20261207223200_cc_push_devices.sql (docs/push.md,
+-- supabase/migrations/20261217130000_cc_push_devices.sql (docs/push.md,
 -- «Приложение iOS»; docs/ios-native-plan.md, work «С2»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_push_devices_test.sql
@@ -81,7 +81,7 @@ select pg_temp.check((select audience = 'off' from public.site_flags where key =
   '0) the flag web_push is off: the app does not depend on it');
 select pg_temp.check((select apns_configured is null from public.push_settings where id),
   '0) nothing is known about the APNs key before the first run');
-select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261207223200_cc_push_devices'),
+select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261217130000_cc_push_devices'),
   '0) the migration''s mark');
 
 -- ====================================================================

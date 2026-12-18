@@ -14,7 +14,7 @@
 // five failures in a row — removed too.
 //
 // The iOS app. A row queued for «ios» also goes to every device of the account
-// (push_devices, 20261207223200_cc_push_devices.sql) through Apple
+// (push_devices, 20261217130000_cc_push_devices.sql) through Apple
 // (_shared/apns.ts): the same text, a route for the app, a thread per chat.
 // Apple's answer decides about the device (push_device_report): 410 or a token
 // it does not know — removed. Without the APNs secrets the devices are passed
@@ -92,7 +92,7 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
 
 type Subscription = { id: string; endpoint: string; p256dh: string; auth: string; lang: string };
 type Device = { id: string; token: string; environment: string; lang: string };
-/** devices — since 20261207223200_cc_push_devices.sql; none on a database without it. */
+/** devices — since 20261217130000_cc_push_devices.sql; none on a database without it. */
 type ClaimedJob = PushJob & { subscriptions: Subscription[]; devices?: Device[] };
 
 /** How long a push service keeps a notification for a browser that is offline. */
@@ -186,7 +186,7 @@ async function reportApns(ok: boolean, error: string | null) {
   try {
     await rpc("push_apns_report", { p_configured: !!APNS, p_ok: ok, p_error: error });
   } catch {
-    // Before 20261207223200_cc_push_devices.sql: nothing to tell.
+    // Before 20261217130000_cc_push_devices.sql: nothing to tell.
   }
 }
 

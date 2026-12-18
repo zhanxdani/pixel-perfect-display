@@ -380,7 +380,7 @@ export function xpEventsLevel(h: XpEventsHealth): {
 
 /* ---------------- the iOS app's notifications (docs/push.md, «Приложение iOS») ---------------- */
 
-/** admin_push_devices_health() (20261207223200_cc_push_devices.sql). */
+/** admin_push_devices_health() (20261217130000_cc_push_devices.sql). */
 export type PushDevicesHealth = {
   /** What the last run of push-notify said about the APNs key; null — no run yet. */
   configured: boolean | null;
