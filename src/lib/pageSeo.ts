@@ -79,6 +79,7 @@ export type StaticPage =
   | "partnership"
   | "contests"
   | "tutorials"
+  | "guides"
   | "quiz"
   | "battle"
   | "shop"
