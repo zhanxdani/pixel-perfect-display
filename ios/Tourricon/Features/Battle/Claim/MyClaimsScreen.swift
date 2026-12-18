@@ -156,7 +156,7 @@ private struct ClaimCard: View {
                     Button(action: send) {
                         if busy { ProgressView() } else { Text(BT.s("claims.answer.send")) }
                     }
-                    .capsuleButton(.primary)
+                    .capsuleButton(.primary).tint(BattleTheme.button)
                     .disabled(busy || answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }

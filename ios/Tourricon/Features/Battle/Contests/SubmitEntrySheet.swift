@@ -129,7 +129,7 @@ struct SubmitEntrySheet: View {
             Button(action: submit) {
                 if busy { ProgressView() } else { Text(BT.s("submit.send")) }
             }
-            .capsuleButton(.primary)
+            .capsuleButton(.primary).tint(BattleTheme.button)
             .disabled(busy)
         }
         .padding(Theme.Space.l)

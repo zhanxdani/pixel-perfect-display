@@ -107,10 +107,10 @@ struct ContestScreen: View {
                         Button(BT.s("contest.submit.cta")) {
                             gate.require(nil) { submitting = true }
                         }
-                        .capsuleButton(.primary)
+                        .capsuleButton(.primary).tint(BattleTheme.button)
                     } else if me.submit_reason == "contest_instagram_required" {
                         Text(BT.s("contest.reason.contest_instagram_required")).font(.callout)
-                        Button(BT.s("instagram.cta")) { instagram = true }.capsuleButton(.primary)
+                        Button(BT.s("instagram.cta")) { instagram = true }.capsuleButton(.primary).tint(BattleTheme.button)
                     } else if let reason = me.submit_reason {
                         Text(BT.has("contest.reason.\(reason)") ? BT.s("contest.reason.\(reason)") : reason).font(.callout)
                     }
@@ -268,7 +268,7 @@ struct InstagramSheet: View {
                     Button(action: save) {
                         if busy { ProgressView() } else { Text(BT.s("instagram.save")) }
                     }
-                    .capsuleButton(.primary)
+                    .capsuleButton(.primary).tint(BattleTheme.button)
                     .disabled(busy || handle.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(Theme.Space.l)

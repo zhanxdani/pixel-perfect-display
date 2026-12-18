@@ -206,9 +206,11 @@
 # iOS app, step 4: the native «Батл» tab (docs/ios-battle.md)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator without warnings in our code; the unit tests pass there (48 tests, 29 of them new: the claim form and the offline claim queue).
-- [ ] In the simulator: the battle home (signed in and as a guest), XP, joining, contests (list, page, gallery, entry, like, comment, report, submit from the gallery), «Мои отметки»; a claim with the simulator's sample photo in airplane mode and its delivery after reconnecting — against the local backend the skeleton documents, never production.
+- [x] In the simulator as a guest (read-only against production, with the owner's consent): the battle home, the contest list and a contest page open and show live data; the dark title and the pale primary button seen there are fixed.
+- [ ] In the simulator, signed in: the battle home, XP, joining, contests (gallery scroll, entry, like, comment, report, submit from the gallery), «Мои отметки»; a claim with the simulator's sample photo in airplane mode and its delivery after reconnecting — against the local backend the skeleton documents, never production.
 - [ ] On a real iPhone: the camera, GPS with accuracy and altitude, the denied-permission paths, Dynamic Type and VoiceOver.
 - [ ] Separate small pull request: `NSLocationWhenInUseUsageDescription` in `ios/Config/Info.plist` and the three `InfoPlist.strings`. Until then a hike is checked in without coordinates.
+- [ ] Separate small pull request to `App/`: the status bar stays dark over the tab's dark screens (the app's colour scheme is set there).
 - [ ] Separate small pull request to `App/`: register the claim queue at app start (`ClaimQueue.register(in:)`), so saved claims are sent after a relaunch without opening the tab.
 - [ ] Proposal, separate migrations: fields for the capture accuracy and a «captured in app» mark on a claim photo (now packed into `exif.camera`); a function with one's own XP ledger.
 - [ ] Have a native speaker proofread the Kyrgyz texts written for the app in `ky.lproj/Battle.strings`.

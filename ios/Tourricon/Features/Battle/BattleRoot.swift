@@ -100,6 +100,8 @@ struct BattleHomeView: View {
         }
         .refreshable { await onReload() }
         .navigationTitle(BT.s("home.title"))
+        // A large title stays dark over the dark page; the inline one follows the bar.
+        .navigationBarTitleDisplayMode(.inline)
         .battleScreen()
     }
 
@@ -137,7 +139,7 @@ struct BattleHomeView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
                     Text(BT.s("home.guest.title")).font(.headline)
                     Text(BT.s("home.guest.text")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
-                    Button(BT.s("home.guest.cta"), action: onJoin).capsuleButton(.primary)
+                    Button(BT.s("home.guest.cta"), action: onJoin).capsuleButton(.primary).tint(BattleTheme.button)
                 }
             }
         } else {
@@ -178,7 +180,7 @@ struct BattleHomeView: View {
                         } else {
                             Text(BT.s("home.join.title")).font(.headline)
                             Text(BT.s("home.join.text")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
-                            Button(BT.s("home.join.cta"), action: onJoin).capsuleButton(.primary)
+                            Button(BT.s("home.join.cta"), action: onJoin).capsuleButton(.primary).tint(BattleTheme.button)
                         }
                     }
                 }

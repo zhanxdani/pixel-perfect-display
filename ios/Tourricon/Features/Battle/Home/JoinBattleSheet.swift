@@ -48,7 +48,7 @@ struct JoinBattleSheet: View {
                         Button(action: join) {
                             if busy { ProgressView() } else { Text(BT.s("join.cta")) }
                         }
-                        .capsuleButton(.primary)
+                        .capsuleButton(.primary).tint(BattleTheme.button)
                         .disabled(busy || region.isEmpty || !accept)
                     }
                 }

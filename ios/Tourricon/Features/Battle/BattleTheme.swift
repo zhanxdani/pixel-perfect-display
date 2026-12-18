@@ -6,6 +6,8 @@ enum BattleTheme {
     static let background = Color(red: 0.043, green: 0.071, blue: 0.086)   // #0B1216
     static let accent = Color(red: 0.122, green: 0.639, blue: 0.663)       // #1FA3A9
     static let accentSoft = Color(red: 0.498, green: 0.839, blue: 0.851)   // #7FD6D9
+    /// The filled button: dark enough for its white label (5.3:1), unlike the page's tint.
+    static let button = Color(red: 0.071, green: 0.471, blue: 0.490)       // #12787D
     static let gold = Color(red: 0.910, green: 0.773, blue: 0.416)         // #E8C56A
     static let card = Color.white.opacity(0.08)
     static let stroke = Color.white.opacity(0.14)
@@ -23,6 +25,8 @@ extension View {
             .tint(BattleTheme.accentSoft)
             .toolbarColorScheme(.dark, for: .navigationBar, .tabBar)
             .toolbarBackground(BattleTheme.background, for: .navigationBar)
+            // The bar takes the dark scheme (a white title) only over a visible background.
+            .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 

@@ -44,7 +44,7 @@ struct ClaimFormScreen: View {
                 Button(action: submit) {
                     if busy { ProgressView() } else { Text(BT.s("claim.send")) }
                 }
-                .capsuleButton(.primary)
+                .capsuleButton(.primary).tint(BattleTheme.button)
                 .disabled(busy || !form.truth)
             }
             .padding(Theme.Space.l)

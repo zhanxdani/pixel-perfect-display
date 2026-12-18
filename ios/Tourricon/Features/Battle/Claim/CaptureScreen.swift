@@ -203,7 +203,7 @@ struct CaptureScreen: View {
             Image(systemName: "camera.fill").font(.system(size: 40)).accessibilityHidden(true)
             Text(BT.s("capture.camera.denied.title")).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
             Text(BT.s("capture.camera.denied.text")).font(.body).foregroundStyle(BattleTheme.secondaryText).multilineTextAlignment(.center)
-            Button(BT.s("action.openSettings"), action: openSettings).capsuleButton(.primary)
+            Button(BT.s("action.openSettings"), action: openSettings).capsuleButton(.primary).tint(BattleTheme.button)
             Button(BT.s("action.cancel"), action: onCancel).capsuleButton(.secondary)
         }
         .padding(Theme.Space.xl)
@@ -217,7 +217,7 @@ struct CaptureScreen: View {
             // The simulator has no camera: a drawn picture lets the rest of
             // the flow be checked there. A real build never gets here.
             Button(BT.s("capture.simulator")) { deliver(Self.samplePhoto()) }
-                .capsuleButton(.primary)
+                .capsuleButton(.primary).tint(BattleTheme.button)
             stampCard
             #endif
             Button(BT.s("action.cancel"), action: onCancel).capsuleButton(.secondary)

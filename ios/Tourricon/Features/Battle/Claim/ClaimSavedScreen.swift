@@ -35,7 +35,7 @@ struct ClaimSavedScreen: View {
                 }
                 VStack(spacing: Theme.Space.m) {
                     Button(BT.s("saved.another"), action: onAnother).capsuleButton(.secondary)
-                    Button(BT.s("action.done"), action: onDone).capsuleButton(.primary)
+                    Button(BT.s("action.done"), action: onDone).capsuleButton(.primary).tint(BattleTheme.button)
                 }
                 .padding(.top, Theme.Space.s)
             }

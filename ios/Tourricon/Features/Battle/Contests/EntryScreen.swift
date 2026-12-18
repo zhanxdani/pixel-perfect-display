@@ -344,7 +344,7 @@ private struct EditCommentSheet: View {
                     } label: {
                         if busy { ProgressView() } else { Text(BT.s("comments.save")) }
                     }
-                    .capsuleButton(.primary)
+                    .capsuleButton(.primary).tint(BattleTheme.button)
                     .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 .padding(Theme.Space.l)
@@ -403,7 +403,7 @@ private struct ReportSheet: View {
                     } label: {
                         if busy { ProgressView() } else { Text(BT.s("report.send")) }
                     }
-                    .capsuleButton(.primary)
+                    .capsuleButton(.primary).tint(BattleTheme.button)
                     .disabled(busy)
                 }
                 .padding(Theme.Space.l)
