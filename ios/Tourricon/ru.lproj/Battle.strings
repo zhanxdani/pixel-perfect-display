@@ -1,0 +1,416 @@
+/* The «Батл» tab (Features/Battle): the battle, experience, hike claims, contests.
+   Most texts are the site's (src/i18n), under the app's keys; «error.<code>» is the text of a database error. */
+
+/* action */
+"action.cancel" = "Отмена";
+"action.done" = "Готово";
+"action.openSettings" = "Открыть настройки";
+"action.retry" = "Повторить";
+
+/* capture */
+"capture.accuracy" = "±%@ м";
+"capture.altitude.none" = "Высота неизвестна";
+"capture.camera.denied.text" = "Отметка похода — это снимок, сделанный сейчас. Разрешите камеру: «Настройки» → Tourricon → «Камера».";
+"capture.camera.denied.title" = "Нет доступа к камере";
+"capture.camera.none" = "На этом устройстве нет камеры";
+"capture.failed" = "Снимок не получился. Попробуйте ещё раз.";
+"capture.hint" = "Снимите вид с точки, куда вы дошли";
+"capture.location.denied" = "Доступ к геопозиции выключен. Отметку можно сделать и без места, но с ним модератору проще её подтвердить.";
+"capture.location.none" = "Место пока не определено";
+"capture.location.searching" = "Ищем место…";
+"capture.location.unavailable" = "Эта версия приложения пока не умеет определять место. Отметка уйдёт без координат.";
+"capture.note" = "К фото приложим место, высоту и время. Фото из галереи не подойдёт — только снимок сейчас.";
+"capture.offline" = "Нет сети — сохраним в телефоне";
+"capture.preview" = "Камера";
+"capture.shoot" = "Сделать снимок";
+"capture.simulator" = "Пробный снимок (только в симуляторе)";
+"capture.title" = "Отметить поход";
+
+/* claim */
+"claim.altitude" = "Высота, м";
+"claim.altitude.hint" = "Самая высокая точка маршрута: от неё зависит опыт.";
+"claim.date" = "Дата похода";
+"claim.date.hint" = "Не в будущем и не раньше чем два года назад.";
+"claim.date.winter" = "Зимний поход — с декабря по февраль.";
+"claim.days" = "Сколько дней";
+"claim.description" = "Как прошёл поход";
+"claim.description.hint" = "Маршрут, с кем шли, что было трудно. До 1000 знаков.";
+"claim.form.title" = "Заявка на поход";
+"claim.kind" = "Что вы прошли";
+"claim.kind.lake" = "Горное озеро";
+"claim.kind.multiday" = "Многодневный поход";
+"claim.kind.pass" = "Перевал";
+"claim.kind.peak" = "Вершина";
+"claim.kind.tent" = "Ночёвка в палатке";
+"claim.kind.winter" = "Зимний поход";
+"claim.metres" = "%@ м";
+"claim.photo" = "Фото похода";
+"claim.place" = "Место";
+"claim.place.hint" = "Выберите из подсказок или напишите название, например «Пик Ленина».";
+"claim.problem.altitude" = "Высота — от 0 до 8000 м.";
+"claim.problem.date" = "Укажите дату похода.";
+"claim.problem.dateRange" = "Дата похода — не в будущем и не раньше чем два года назад.";
+"claim.problem.days" = "Дней — от 1 до 60.";
+"claim.problem.notWinter" = "Зимний поход — с декабря по февраль.";
+"claim.problem.place" = "Напишите, где вы были.";
+"claim.problem.placeTooLong" = "Название места — до 200 знаков.";
+"claim.problem.region" = "Выберите область.";
+"claim.problem.textTooLong" = "Рассказ — до 1000 знаков.";
+"claim.problem.truth" = "Подтвердите, что это правда.";
+"claim.reason.duplicate" = "Такая заявка уже была";
+"claim.reason.insufficient" = "Не хватает подтверждений";
+"claim.reason.not_own" = "Похоже, это не ваш поход";
+"claim.reason.other" = "Заявка не прошла проверку";
+"claim.reason.photo_mismatch" = "Фото не подтверждают поход";
+"claim.reason.place_mismatch" = "Место на фото не совпадает с заявкой";
+"claim.reason.rules_violation" = "Заявка нарушает правила";
+"claim.region" = "Область";
+"claim.region.pick" = "Выберите область";
+"claim.retake" = "Переснять";
+"claim.rules" = "На проверке — не больше 3 заявок, за неделю — не больше 5. Одно место засчитывается раз в год.";
+"claim.saveFailed" = "Не получилось сохранить отметку в телефоне. Проверьте свободное место.";
+"claim.send" = "Отправить заявку";
+"claim.status.approved" = "Одобрена";
+"claim.status.info_requested" = "Нужно уточнение";
+"claim.status.pending" = "На проверке";
+"claim.status.rejected" = "Отклонена";
+"claim.truth" = "Это правда: маршрут пройден мной, фото сделано в этом походе";
+"claim.warning" = "Фальшивая заявка снимает опыт и может закрыть доступ к батлу. Подавайте только походы, которые прошли сами.";
+"claim.xpPreview" = "За такой поход — %@ XP после проверки";
+
+/* claims */
+"claims.answer" = "Ваш ответ";
+"claims.answer.hint" = "Только текст. Добавить фото к ответу можно на сайте.";
+"claims.answer.send" = "Отправить ответ";
+"claims.answer.sent" = "Вы ответили";
+"claims.awarded" = "+%@ XP";
+"claims.delete" = "Удалить отметку";
+"claims.delete.ask" = "Удалить отметку из телефона? Она не будет отправлена.";
+"claims.dismiss" = "Понятно, убрать";
+"claims.empty.text" = "Сходили в горы? Нажмите «Отметить поход» — модератор проверит и начислит опыт.";
+"claims.empty.title" = "Заявок пока нет";
+"claims.failed" = "Отметки не загрузились";
+"claims.inPhone" = "В телефоне";
+"claims.question" = "Модератор просит уточнить";
+"claims.reason" = "Причина: %@";
+"claims.sendNow" = "Отправить сейчас";
+"claims.sent" = "Отправленные";
+"claims.title" = "Мои отметки";
+"claims.unknown" = "Отметка";
+
+/* comments */
+"comments.actions" = "Действия с комментарием";
+"comments.add" = "Ваш комментарий";
+"comments.anonymous" = "Участник";
+"comments.delete" = "Удалить";
+"comments.edit" = "Изменить";
+"comments.edited" = "изменён";
+"comments.empty" = "Комментариев пока нет — будьте первым.";
+"comments.hint" = "До 1000 знаков. Правила те же, что на сайте.";
+"comments.more" = "Показать ещё";
+"comments.pending" = "На модерации";
+"comments.placeholder" = "Что вы думаете о снимке?";
+"comments.save" = "Сохранить";
+"comments.send" = "Отправить";
+"comments.title" = "Комментарии";
+
+/* contest */
+"contest.entriesCount" = "Работ: %@";
+"contest.failed" = "Конкурс не загрузился";
+"contest.gallery" = "Работы участников";
+"contest.gallery.empty" = "Работ пока нет.";
+"contest.gallery.failed" = "Работы не загрузились. Потяните вниз, чтобы обновить.";
+"contest.likesLeft" = "Осталось голосов: %@";
+"contest.line.acceptingUntil" = "Приём работ до %@";
+"contest.line.finished" = "Итоги подведены %@";
+"contest.line.opens" = "Приём работ с %@";
+"contest.line.resultsBy" = "Итоги до %@";
+"contest.line.votingUntil" = "Голосование до %@";
+"contest.notFound" = "Такого конкурса нет";
+"contest.prizes" = "Призы";
+"contest.reason.account_blocked" = "Аккаунт заблокирован.";
+"contest.reason.auth_required" = "Войдите, чтобы участвовать.";
+"contest.reason.contest_banned" = "Вам закрыто участие в конкурсах.";
+"contest.reason.contest_entry_limit" = "Вы уже отправили максимум работ на этот конкурс.";
+"contest.reason.contest_instagram_required" = "Укажите свой Instagram, чтобы участвовать.";
+"contest.reason.contest_not_accepting" = "Приём работ сейчас закрыт.";
+"contest.reason.email_not_confirmed" = "Подтвердите email, чтобы участвовать.";
+"contest.rules" = "Правила конкурса";
+"contest.sort" = "Порядок";
+"contest.sort.new" = "Новые";
+"contest.sort.popular" = "Популярные";
+"contest.sort.random" = "Случайно";
+"contest.status.accepting" = "Приём работ";
+"contest.status.announced" = "Скоро";
+"contest.status.cancelled" = "Отменён";
+"contest.status.draft" = "Черновик";
+"contest.status.finished" = "Итоги";
+"contest.status.judging" = "Подводим итоги";
+"contest.status.voting" = "Голосование";
+"contest.submit.cta" = "Подать фото";
+"contest.submit.text" = "Снимите кадр сейчас или выберите фото из галереи.";
+"contest.submit.title" = "Участвовать в конкурсе";
+"contest.winners" = "Победители";
+
+/* contests */
+"contests.empty.active" = "Сейчас конкурсов нет";
+"contests.empty.finished" = "Завершённых конкурсов пока нет";
+"contests.empty.upcoming" = "Новых конкурсов пока не объявили";
+"contests.failed" = "Конкурсы не загрузились";
+"contests.filter" = "Конкурсы";
+"contests.filter.active" = "Идут сейчас";
+"contests.filter.finished" = "Завершённые";
+"contests.filter.upcoming" = "Скоро";
+"contests.one" = "Фотоконкурс";
+"contests.title" = "Фотоконкурсы";
+
+/* entries */
+"entries.empty.text" = "Подайте фото на конкурс — оно появится здесь.";
+"entries.empty.title" = "Работ пока нет";
+"entries.failed" = "Работы не загрузились";
+"entries.mine" = "Мои работы";
+"entries.withdraw" = "Отозвать работу";
+"entries.withdraw.ask" = "Отозвать работу?";
+"entries.withdraw.text" = "Работа пропадёт из галереи конкурса, а её голоса не будут учитываться. Это нельзя отменить.";
+
+/* entry */
+"entry.audienceAward" = "Приз зрительских симпатий";
+"entry.failed" = "Работа не загрузилась";
+"entry.like" = "Голосовать";
+"entry.likes" = "Голосов: %@";
+"entry.next" = "Следующая";
+"entry.notFound" = "Такой работы нет";
+"entry.open" = "Открыть работу";
+"entry.own" = "Это ваша работа: за свою голосовать нельзя.";
+"entry.place" = "%@-е место";
+"entry.prev" = "Предыдущая";
+"entry.reason" = "Причина: %@";
+"entry.status.approved" = "Опубликована";
+"entry.status.disqualified" = "Дисквалифицирована";
+"entry.status.pending" = "На модерации";
+"entry.status.rejected" = "Отклонена";
+"entry.status.withdrawn" = "Отозвана";
+"entry.unlike" = "Убрать голос";
+"entry.untitled" = "Без названия";
+
+/* error */
+"error.app_other_account" = "Отметку сделали в другом аккаунте. Войдите в него, чтобы отправить её, или удалите отметку.";
+"error.app_photo_upload" = "Фото не удалось загрузить после нескольких попыток. Сделайте отметку заново.";
+"error.app_send_failed" = "Отметку не удалось отправить после нескольких попыток. Сделайте её заново.";
+"error.generic" = "Не получилось. Попробуйте ещё раз.";
+"error.offline" = "Нет сети. Проверьте интернет и попробуйте ещё раз.";
+"error.signedOut" = "Войдите в аккаунт, чтобы отправить отметку.";
+"error.xp_claim_account_unverified" = "Подтвердите почту или подключите Telegram — тогда можно подать заявку.";
+"error.xp_claim_account_young" = "Заявку можно подать через 7 дней после регистрации.";
+"error.xp_claim_date_invalid" = "Дата похода — не в будущем и не раньше чем два года назад.";
+"error.xp_claim_info_not_requested" = "Модератор уже получил ответ.";
+"error.xp_claim_not_winter" = "Зимний поход — с декабря по февраль.";
+"error.xp_claim_place_repeat" = "Это место уже засчитано в этом году.";
+"error.xp_claims_banned" = "Подача заявок для вас закрыта.";
+"error.xp_claims_off" = "Заявки на походы пока закрыты.";
+"error.xp_claims_pending_limit" = "У вас уже 3 заявки на проверке. Дождитесь решения по ним.";
+"error.xp_claims_week_limit" = "За неделю можно подать не больше 5 заявок.";
+"error.xp_photo_duplicate" = "Это фото уже было в заявке. Добавьте другое.";
+"error.xp_photo_invalid" = "Фото не загрузилось. Добавьте его ещё раз.";
+"error.xp_photos_count" = "Нужно от 1 до 5 фото.";
+
+/* home */
+"home.banned" = "Участие в батле для вас закрыто до %@.";
+"home.checkin.text" = "Фото, место и время. Без сети сохранится и уйдёт на проверку позже.";
+"home.checkin.title" = "Отметить поход";
+"home.claims.refused" = "не принято: %@";
+"home.claims.waiting" = "ждёт сети: %@";
+"home.closed.next" = "Следующий сезон «%1$@» начнётся %2$@.";
+"home.closed.text" = "Опыт за туры и походы начисляется как обычно. Следующий сезон объявим здесь.";
+"home.closed.title" = "Сейчас сезон не идёт";
+"home.contest.kicker" = "Фотоконкурс · %@";
+"home.daysLeft" = "до конца %@ дн.";
+"home.failed" = "Батл не загрузился";
+"home.guest.cta" = "Войти и выйти на батл";
+"home.guest.text" = "Войдите, выберите свою область и приносите ей очки за туры, отзывы и походы.";
+"home.guest.title" = "Батл областей";
+"home.hidden" = "Скрытый участник";
+"home.join.cta" = "Выйти на батл";
+"home.join.text" = "Выберите область и приносите ей очки за туры, отзывы и походы.";
+"home.join.title" = "Выйдите на батл за свою область";
+"home.lastDay" = "последний день";
+"home.live" = "Сейчас в батле";
+"home.mine" = "моя";
+"home.my" = "Мои очки";
+"home.my.hint" = "Откроет опыт и награды";
+"home.my.none" = "Опыт пока не загрузился.";
+"home.place" = "%1$@-е место · %2$@";
+"home.race" = "Гонка областей";
+"home.race.row" = "%1$@-е место, %2$@, %3$@ очков";
+"home.seasonPoints" = "За сезон: %@ очков";
+"home.site" = "Карта батла и настройки на сайте";
+"home.title" = "Батл";
+"home.top" = "Лучшие участники";
+"home.you" = "Вы";
+
+/* instagram */
+"instagram.cta" = "Указать Instagram";
+"instagram.hint" = "Нужен для участия в конкурсах";
+"instagram.invalid" = "Проверьте ник: латинские буквы, цифры, точка и подчёркивание";
+"instagram.label" = "Ваш Instagram";
+"instagram.save" = "Сохранить";
+"instagram.text" = "Чтобы участвовать, укажите свой Instagram.";
+"instagram.title" = "Ваш Instagram";
+
+/* join */
+"join.accept" = "Я принимаю правила батла";
+"join.city" = "Город или село";
+"join.cta" = "Выйти на батл";
+"join.nick.cta" = "Выбрать ник";
+"join.nick.text" = "В рейтинге участников видно по нику. Выберите его в профиле и возвращайтесь.";
+"join.nick.title" = "Сначала нужен ник";
+"join.region" = "Ваша область";
+"join.region.hint" = "Область можно сменить раз в сезон — на сайте.";
+"join.rules" = "Очки — это опыт, который вы собираете за сезон после выхода на батл. Накрутка, фальшивые заявки и чужие фото снимают опыт и закрывают доступ к батлу. Область можно сменить раз в сезон.";
+"join.showCity" = "Показывать мой город другим";
+"join.showInRanking" = "Показывать меня в рейтинге";
+"join.text" = "Очки — это опыт, который вы собираете за сезон после выхода на батл.";
+"join.title" = "Выход на батл";
+
+/* league */
+"league.bronze" = "Бронза";
+"league.diamond" = "Алмаз";
+"league.gold" = "Золото";
+"league.legend" = "Легенда Тянь-Шаня";
+"league.platinum" = "Платина";
+"league.silver" = "Серебро";
+
+/* live */
+"live.dayAgo" = "%@ дн назад";
+"live.event" = "%1$@ (%2$@): +%3$@";
+"live.hourAgo" = "%@ ч назад";
+"live.justNow" = "только что";
+"live.minAgo" = "%@ мин назад";
+"live.overtake" = "%1$@ обошла %2$@ и вышла на %3$@-е место";
+
+/* photo */
+"photo.label" = "Фото";
+
+/* region */
+"region.batken" = "Баткенская область";
+"region.bishkek" = "Бишкек";
+"region.chui" = "Чуйская область";
+"region.issyk_kul" = "Иссык-Кульская область";
+"region.jalal_abad" = "Джалал-Абадская область";
+"region.naryn" = "Нарынская область";
+"region.osh" = "Ошская область";
+"region.osh_city" = "Ош (город)";
+"region.short.batken" = "Баткен";
+"region.short.bishkek" = "Бишкек";
+"region.short.chui" = "Чуй";
+"region.short.issyk_kul" = "Иссык-Куль";
+"region.short.jalal_abad" = "Джалал-Абад";
+"region.short.naryn" = "Нарын";
+"region.short.osh" = "Ошская обл.";
+"region.short.osh_city" = "Ош";
+"region.short.talas" = "Талас";
+"region.talas" = "Таласская область";
+
+/* report */
+"report.comment" = "Комментарий";
+"report.reason" = "Причина";
+"report.reason.fake_votes" = "Накрутка голосов";
+"report.reason.offensive" = "Оскорбления";
+"report.reason.other" = "Другое";
+"report.reason.spam" = "Спам или реклама";
+"report.reason.stolen_photo" = "Чужое фото";
+"report.send" = "Отправить жалобу";
+"report.sent" = "Спасибо, мы проверим";
+"report.title" = "Пожаловаться";
+
+/* saved */
+"saved.another" = "Ещё одна отметка";
+"saved.attached" = "Что приложено к фото";
+"saved.estimate" = "После проверки модератором начислим около %@ XP. Это оценка: решает модератор.";
+"saved.estimate.short" = "Оценка: около %@ XP после проверки";
+"saved.refused.title" = "Сервер не принял отметку";
+"saved.sending.text" = "Отметка уходит на проверку. Если не получится — попробуем ещё раз сами.";
+"saved.sending.title" = "Отправляем";
+"saved.sent.text" = "Обычно проверка занимает до двух дней. Решение появится в «Моих отметках».";
+"saved.sent.title" = "На проверке у модератора";
+"saved.title" = "Отметка сохранена";
+"saved.title.refused" = "Отметка не принята";
+"saved.title.sent" = "Отметка отправлена";
+"saved.waits.text" = "Отметка лежит в телефоне и сама уйдёт на проверку, когда появится связь.";
+"saved.waits.title" = "Ждёт сети";
+
+/* stamp */
+"stamp.accuracy" = "Точность";
+"stamp.altitude" = "Высота";
+"stamp.altitude.none" = "неизвестна";
+"stamp.place" = "Место";
+"stamp.place.none" = "не определено";
+"stamp.time" = "Время";
+
+/* state */
+"state.loading" = "Загрузка";
+
+/* submit */
+"submit.acceptLicense" = "Это моё фото, и я разрешаю Tourricon показывать его в конкурсе";
+"submit.acceptRules" = "Я принимаю правила конкурса";
+"submit.adult" = "Мне исполнилось 18 лет";
+"submit.camera" = "Камера";
+"submit.consent.required" = "Отметьте согласия, чтобы участвовать.";
+"submit.done.moderation" = "Она появится в галерее после проверки модератором.";
+"submit.done.text" = "Она уже в галерее конкурса.";
+"submit.done.title" = "Работа отправлена";
+"submit.gallery" = "Галерея";
+"submit.photo" = "Выбранное фото";
+"submit.photo.hint" = "Не меньше %@ px по ширине, до 15 МБ.";
+"submit.photo.required" = "Добавьте фото.";
+"submit.photo.small" = "Фото слишком маленькое: %1$@ px по ширине, а нужно не меньше %2$@ px.";
+"submit.photo.unreadable" = "Не получилось открыть фото. Выберите другое.";
+"submit.place" = "Место съёмки";
+"submit.place.none" = "Не указывать";
+"submit.post" = "Ссылка на пост в Instagram";
+"submit.post.invalid" = "Ссылка должна вести на пост или Reels: instagram.com/p/… или instagram.com/reel/…";
+"submit.post.optional" = "Необязательно: ссылка на пост или Reels с этим фото";
+"submit.post.required" = "Обязательно для этого конкурса: ссылка на пост или Reels с этим фото";
+"submit.send" = "Отправить работу";
+"submit.story" = "История снимка";
+"submit.title" = "Название";
+"submit.title.required" = "Укажите название";
+"submit.upload.failed" = "Фото не загрузилось. Попробуйте ещё раз.";
+
+/* xp */
+"xp.achievements" = "Достижения";
+"xp.achievements.count" = "%1$@ из %2$@";
+"xp.amount" = "%@ XP";
+"xp.earn" = "Как заработать опыт";
+"xp.earn.auto" = "За подтверждённое на сайте";
+"xp.earn.claims" = "За походы — по заявке, её проверяет модератор";
+"xp.failed" = "Опыт не загрузился";
+"xp.from" = "от %@ XP";
+"xp.here" = "ты здесь";
+"xp.leagues" = "Лиги и награды";
+"xp.plus" = "+%@ XP";
+"xp.progress" = "Прогресс до следующей лиги";
+"xp.rule.claim_3000" = "Поход на {min_altitude}+ м";
+"xp.rule.claim_4000" = "Поход на {min_altitude}+ м";
+"xp.rule.claim_5000" = "Поход на {min_altitude}+ м";
+"xp.rule.claim_base" = "Озеро или маршрут ниже {below_altitude} м";
+"xp.rule.claim_multiday" = "Маршрут от {min_days} дней — сверху";
+"xp.rule.claim_winter" = "Зимний поход (декабрь–февраль) — сверху";
+"xp.rule.contest_entry" = "Работа в фотоконкурсе (до {max_per_contest} за конкурс)";
+"xp.rule.contest_winner" = "Призовое место в фотоконкурсе: {places} XP";
+"xp.rule.friend_trip" = "Приглашённый друг прошёл первый тур (до {max_per_month} в месяц)";
+"xp.rule.group_trip" = "Собрал поездку вместе, и она состоялась";
+"xp.rule.new_region" = "Первый тур в новой области";
+"xp.rule.review" = "Отзыв о пройденном туре от {min_length} символов";
+"xp.rule.tour_altitude" = "Тур выше {min_altitude} м — сверху (выше {high_altitude} м — {high_amount} XP)";
+"xp.rule.tour_completed" = "Пройденный тур";
+"xp.rule.tour_multiday" = "Тур от {min_days} дней — сверху";
+"xp.share" = "Поделиться";
+"xp.share.achievement" = "У меня новое достижение в Tourricon: %@!";
+"xp.share.league" = "Я теперь %@ в Tourricon!";
+"xp.title" = "Опыт и награды";
+"xp.toNext" = "До лиги «%1$@» — %2$@ XP";
+"xp.topLeague" = "%@ — высшая лига";
+"xp.topLeague.short" = "Высшая лига";
+"xp.total" = "Всего опыта";
+"xp.unlockedOn" = "Получено %@";
