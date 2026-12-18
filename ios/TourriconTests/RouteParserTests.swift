@@ -67,6 +67,8 @@ import Testing
     @Test func aRouteKnowsItsPageAndItsTab() {
         #expect(Route.tour(slug: "horse-trek").webPath == "/tours/horse-trek")
         #expect(Route.booking(id: "42").webPath == "/account/bookings?id=42")
+        // The ticket has no page of its own on the site: the booking's.
+        #expect(Route.ticket(bookingID: "42").webPath == "/account/bookings?id=42")
         #expect(Route.chat(id: "abc").webPath == "/account/messages?with=abc")
         #expect(Route.organizer(.bookings).webPath == "/organizer/bookings")
         #expect(Route.tour(slug: "a b/c").webPath == "/tours/a%20b%2Fc")
@@ -75,6 +77,7 @@ import Testing
         #expect(Route.contest(slug: "x").tab == .battle)
         #expect(Route.chat(id: "x").tab == .chats)
         #expect(Route.booking(id: "x").tab == .profile)
+        #expect(Route.ticket(bookingID: "x").tab == .profile)
         #expect(Route.bookingChat(id: "x", organizer: true).tab == .chats)
         #expect(Route.notifications.tab == .chats)
         // Opened from the profile, so it stays there.

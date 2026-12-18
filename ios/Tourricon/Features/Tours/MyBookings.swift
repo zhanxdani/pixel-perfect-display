@@ -282,6 +282,9 @@ struct BookingDetailScreen: View {
                     Text(verbatim: ToursText.string("booking.successText")).font(.footnote).foregroundStyle(.secondary)
                 }
                 if let contacts = model.contacts[booking.id] { contactsCard(contacts) }
+                // «Билет в Wallet» and the tour-day Live Activity: the Wallet
+                // section's card, which hides itself when it has nothing to offer.
+                WalletBookingCard(bookingID: booking.id, status: booking.status)
 
                 Button {
                     navigator.open(.web(path: "/account/bookings?chat=\(booking.id)"))
