@@ -187,7 +187,7 @@ struct MyBookingChats: RpcFunction {
     var p_lang: String
 }
 
-struct MyChatUnread: RpcFunction {
+struct ChatsBookingUnread: RpcFunction {
     static let name = "my_chat_unread"
     typealias Answer = BookingUnread?
 }

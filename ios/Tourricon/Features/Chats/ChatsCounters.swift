@@ -56,7 +56,7 @@ final class ChatsCounters {
         // A sign-in made on another screen: the device is registered under the new account.
         if !ChatsPush.shared.isRegistered { await ChatsPush.shared.sync() }
         // Each count fails softly: a database without one of the chats has no such function.
-        async let booking = try? await rpc(MyChatUnread())
+        async let booking = try? await rpc(ChatsBookingUnread())
         async let friends = try? await rpc(MyFriendUnread())
         async let team = try? await rpc(MyTeamUnread())
         async let social = try? await rpc(SocialBadgeCounts())
