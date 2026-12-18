@@ -438,7 +438,11 @@ enum OrganizerProfileStore {
     /// after a save. A failure is not shown: an old file harms nothing.
     static func removeOldLogos(userID: String, keep: String?) async {
         guard let files = try? await Backend.client.storage.from(logoBucket).list(path: userID) else { return }
-        let paths = files.map { "\(userID)/\($0.name)" }.filter { $0 != keep }
+        var paths: [String] = []
+        for file in files {
+            let path = "\(userID)/\(file.name)"
+            if path != keep { paths.append(path) }
+        }
         guard !paths.isEmpty else { return }
         _ = try? await Backend.client.storage.from(logoBucket).remove(paths: paths)
     }

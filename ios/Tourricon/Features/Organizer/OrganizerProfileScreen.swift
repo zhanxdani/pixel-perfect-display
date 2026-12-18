@@ -326,16 +326,14 @@ struct OrganizerProfileScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
                 .accessibilityHidden(true)
 
+                let hasLogo = model.draft.logoURL != nil
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     PhotosPicker(selection: $pickedLogo, matching: .images) {
-                        Text(
-                            model.draft.logoURL == nil ? "profile.form.logoUpload" : "profile.form.logoChange",
-                            tableName: OrgText.table
-                        )
+                        Text(hasLogo ? "profile.form.logoChange" : "profile.form.logoUpload", tableName: OrgText.table)
                     }
                     .capsuleButton(.secondary)
                     .disabled(model.isSendingLogo)
-                    if model.draft.logoURL != nil {
+                    if hasLogo {
                         Button(role: .destructive) {
                             model.removeLogo()
                         } label: {
