@@ -86,6 +86,18 @@ ios/Tourricon/
 8. **Внешний вид — из `Core/Design`:** `GlassCard { … }`, `.glass(in:tint:interactive:)`, `GlassGroup`, кнопки `.capsuleButton(.primary)` / `.secondary` / `.destructive`, `SectionHeader`, `RowGroup` с `ListRow`, `StatusPill`, `SegmentedControl`, состояния `EmptyState`, `LoadingState`, `ErrorState`; отступы и цвета — `Theme`. Цвет акцента — `AccentColor` (бирюзовый сайта), шрифт системный.
 9. **Тексты** — своя таблица: `{ru,en,ky}.lproj/<Имя>.strings`, в коде `Text("profile.bookings", tableName: "Profile")`.
 10. **Проверка** — сборка и тесты в Xcode на Mac владельца (`docs/ios-app.md`, «Сборка на Mac»); что не проверено, так и называется в pull request.
+11. **Сохранённые туры** — только чтение, через `SavedTours` (`Features/Tours/SavedTours.swift`); хранилище раздела «Туры» другие разделы не открывают:
+
+    ```swift
+    let tours = SavedTours.all()                      // [SavedTourSnapshot], последний сохранённый — первым
+    let tour = SavedTours.tour(slug: "ala-archa")     // один тур или nil
+    SavedTours.isSaved(tourID: id)                    // сохранён ли
+    tour?.content                                     // SavedTourContent: тексты, программа по дням, «что взять», выезды, организатор
+    tour?.photos                                      // до четырёх фото — файлы на телефоне, обложка первой
+    NotificationCenter.default.publisher(for: SavedTours.didChange)   // сохранили или убрали тур
+    ```
+
+    Всё это работает без сети и вызывается с главного потока. Открыть сохранённый тур — обычным маршрутом `navigator.open(.tour(slug:))`: страница тура сама покажет сохранённую копию, если сеть недоступна. Сохраняет и убирает туры только раздел «Туры» (кнопка-закладка на карточке и на странице тура); аккаунт для этого не нужен, копия живёт на этом iPhone.
 
 ## Правила, чтобы параллельные работы не мешали друг другу
 
@@ -97,6 +109,25 @@ ios/Tourricon/
 6. **Миграции базы сливаются по одной.** У каждой серверной работы свой файл миграции, но `src/integrations/supabase/types.ts` общий: вторая работа перед слиянием подтягивает `main`, переименовывает миграцию после последней слитой и заново создаёт типы (`scripts/gen-types.sh`).
 7. **Сборка — только на Mac владельца в Xcode.** Сторонних сервисов сборки и задач macOS в GitHub Actions нет. Что не проверено в симуляторе или на iPhone, в описании pull request называется «не проверено».
 8. **Сертификаты, ключи APNs, Team ID** вводит владелец; в репозиторий и чат они не попадают. В production ничего не запускается.
+
+## Раздел «Туры» (шаг 1): что сделано родным
+
+Код — `ios/Tourricon/Features/Tours/`, тексты — `{ru,en,ky}.lproj/Tours.strings` (слова взяты из словарей сайта `src/i18n`, свои у приложения — ключи `app.…`), тесты — `ios/TourriconTests/ToursTests.swift`.
+
+- **Каталог** (`ToursRoot`): поиск, типы туров, «Фильтры» (регионы, длительность, цена, формат, рейтинг, отзывы, порядок), карточки, обновление жестом вниз, подгрузка по 12. Данные — `get_tour_cards`; текст на русском ищется на телефоне, на английском и кыргызском — функцией `search_tours`, как на сайте.
+- **Страница тура** (`TourDestination` → `TourPageScreen`): `get_tour_page`, `get_tour_departures`, `tour_reviews`, `tour_like_state` / `set_tour_like`, `set_departure_waitlist`, `track_tour`. Ссылка `https://tourricon.com/tours/<slug>` открывает её.
+- **Заявка** (`BookingSheet`, правила — `BookingForm`): те же проверки, тексты ошибок и функции, что на сайте — `book_departure`, `create_booking`, `set_preferred_language`.
+- **Мои заявки** (`MyBookingsScreen`, `BookingDestination` → `BookingDetailScreen`): список, контакты организатора (`my_booking_organizer_contacts`), отмена и «Тур состоялся» (`change_booking_status`). Чат по заявке пока открывает страницу сайта.
+- **«Сохранить»** (`SavedToursStore`, чтение — пункт 11 выше).
+
+Чего в приложении пока нет и почему:
+
+- «+N XP» на карточке: у карточек сайта такого числа нет.
+- Погода на странице тура: на сайте она за выключателем `weather_widget` и читается через общую логику выключателей — нужна сначала общая деталь в `Core/`.
+- Фильтры поездок за рубеж (континент, страна, город, занятие, перелёт, питание) и порядок «Сначала популярные».
+- Сложность на карточке: в ответе `get_tour_cards` её нет, на карточке — регион, длительность и формат; сложность — на странице тура.
+- Событий аналитики нет: каркас не даёт для них общей точки.
+- У списка «Мои заявки» нет своего маршрута: «Заявки и поездки» в «Профиле» пока открывает страницу сайта, а родной список открывается значком билета в каталоге. Маршрут — отдельный небольшой pull request в `App/Routes.swift` и «Профиль».
 
 ## Шаги
 

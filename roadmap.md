@@ -203,6 +203,16 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 1: the native Tours section (docs/ios-native-plan.md, «Раздел «Туры»»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator and the unit tests pass there (50 tests in 7 suites, four of them the Tours suites of `ios/TourriconTests/ToursTests.swift`). The catalogue was seen in the simulator as a guest on a separate Supabase test project (`tourricon-ios-test`), the first screen only.
+- [ ] In the simulator, by hand: the catalogue as a guest (search, chips, filters, paging, pull to refresh), a tour's page, «Сохранить» and the saved tour in airplane mode, a booking request against the local backend (never production), «Мои заявки» with cancel.
+- [ ] On an iPhone: the same, plus a `https://tourricon.com/tours/<slug>` link opening the native page.
+- [x] Owner's decision: «Сохранить» and 👍 stay separate — saving only keeps the tour on the phone and needs no sign-in; 👍 is its own button on the tour page.
+- [ ] Have a native speaker proofread the app's own Kyrgyz texts: the `app.…` keys in `ios/Tourricon/ky.lproj/Tours.strings`.
+- [ ] A small separate pull request to `App/Routes.swift` and «Профиль»: a route for the «Мои заявки» list (now it opens from the ticket icon in the catalogue; «Профиль» still opens the site's page).
+- [ ] Not in the app yet: weather on the tour page (needs the site-flags logic in `Core/`), the filters of trips abroad, the order «Сначала популярные», analytics events (the skeleton has no hook), the booking chat as a native screen.
+
 # iOS app, step 3: chats and notifications (docs/ios-app.md «Раздел „Чаты“»)
 
 Three stacked pull requests: the server part (migration `20261218140000_cc_app_chats`), the shared pieces in `App/` and `Core/`, the section in `Features/Chats`.
