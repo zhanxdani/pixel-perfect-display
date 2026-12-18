@@ -427,6 +427,9 @@ from (values
 --   hike_guides — 20261217120000_cc_hike_guides.sql: get_hike_guides for
 --     everyone (published articles only), admin_hike_guides and the other
 --     admin_ functions for the panel (docs/hike-guides.md).
+--   chat_sends — 20261218140000_cc_app_chats.sql: which of the iOS app's
+--     message ids were already answered; send_booking_message_once and the
+--     other two «once» functions only (docs/booking-chat.md, «Приложение iOS»).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
@@ -439,7 +442,7 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
   ('nomad_home_reviews'), ('nomad_home_review_reports'),
   ('apple_settings'), ('apple_tokens'), ('apple_token_revocations'),
-  ('push_devices'), ('hike_guides');
+  ('push_devices'), ('hike_guides'), ('chat_sends');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as

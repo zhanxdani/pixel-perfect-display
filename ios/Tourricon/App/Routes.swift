@@ -57,6 +57,13 @@ enum Route: Hashable {
     case tour(slug: String)
     case booking(id: String)
     case chat(id: String)
+    /// The chat of a booking (docs/booking-chat.md); `organizer`: the side of
+    /// the tour's organizer, whose bookings live in the cabinet.
+    case bookingChat(id: String, organizer: Bool)
+    /// The feed of notifications (the site's bell).
+    case notifications
+    /// Which notifications come to this iPhone (docs/push.md, «Приложение iOS»).
+    case notificationSettings
     case contest(slug: String)
     case organizer(OrganizerRoute)
     /// A page of the site that has no screen of its own yet: path, query and
@@ -70,6 +77,11 @@ enum Route: Hashable {
         case .tour(let slug): "/tours/\(Route.escaped(slug))"
         case .booking(let id): "/account/bookings?id=\(Route.escaped(id))"
         case .chat(let id): "/account/messages?with=\(Route.escaped(id))"
+        case .bookingChat(let id, let organizer):
+            "\(organizer ? "/organizer" : "/account")/bookings?chat=\(Route.escaped(id))"
+        case .notifications: "/account/notifications"
+        // The site keeps them among the settings; no address reads back to this route.
+        case .notificationSettings: "/account/settings"
         case .contest(let slug): "/contests/\(Route.escaped(slug))"
         case .organizer(let part): part.path
         case .web(let path): path
@@ -81,8 +93,8 @@ enum Route: Hashable {
         switch self {
         case .tour: return .tours
         case .contest: return .battle
-        case .chat: return .chats
-        case .booking, .organizer: return .profile
+        case .chat, .bookingChat, .notifications: return .chats
+        case .booking, .organizer, .notificationSettings: return .profile
         case .web(let path):
             let page = String(path.prefix { $0 != "?" && $0 != "#" })
             func under(_ prefixes: String...) -> Bool {
@@ -143,7 +155,10 @@ enum RouteParser {
         case (2, "contests", let slug?):
             return .route(.contest(slug: slug))
         case (2, "account", "bookings"):
+            if let id = value("chat") { return .route(.bookingChat(id: id, organizer: false)) }
             if let id = value("id") { return .route(.booking(id: id)) }
+        case (2, "account", "notifications"):
+            if query.isEmpty, parts.fragment == nil { return .route(.notifications) }
         case (2, "account", "messages"):
             if let id = value("with") { return .route(.chat(id: id)) }
         case (1, "organizer", _):
@@ -151,6 +166,7 @@ enum RouteParser {
         case (2, "organizer", "tours"):
             return .route(.organizer(.tours))
         case (2, "organizer", "bookings"):
+            if let id = value("chat") { return .route(.bookingChat(id: id, organizer: true)) }
             return .route(.organizer(.bookings))
         case (2, "organizer", "reviews"):
             return .route(.organizer(.reviews))
@@ -202,6 +218,14 @@ final class Navigator {
     /// Grows when the person taps the tab they are on: a tab's own page
     /// returns to its start (WebScreen listens).
     private(set) var reselected: [AppTab: Int] = [:]
+
+    /// The number on a tab's icon (unread messages on «Чаты»); the section sets it.
+    private(set) var badges: [AppTab: Int] = [:]
+
+    func setBadge(_ count: Int, for tab: AppTab) {
+        let count = max(0, count)
+        if (badges[tab] ?? 0) != count { badges[tab] = count }
+    }
 
     @ObservationIgnored private var lastOpened: (url: URL, at: Date)?
 

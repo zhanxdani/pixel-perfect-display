@@ -5,6 +5,7 @@ import SwiftUI
 /// inside the app (WebScreen), with the same account signed in.
 @main
 struct TourriconApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var navigator = Navigator()
 
     var body: some Scene {
@@ -22,6 +23,9 @@ struct TourriconApp: App {
                     SessionStore.shared.start()
                     Reachability.shared.start()
                     Outbox.shared.start(following: Reachability.shared)
+                    // Notifications belong to the «Чаты» section; its tab may
+                    // never be opened, so the app starts them.
+                    ChatsLaunch.start(navigator: navigator)
                 }
                 // A https://tourricon.com/… link from a letter or a messenger
                 // (universal link) opens on its own screen.

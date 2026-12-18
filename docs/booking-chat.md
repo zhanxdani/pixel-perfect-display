@@ -62,6 +62,23 @@
 
 Сайт: `src/lib/replyTemplates.ts` (список, правка, подстановки), `src/components/booking/ReplyTemplates.tsx` (кнопка в чате; поле ввода даёт ей `composerTools` из `ChatThread`), `src/routes/organizer._cabinet.templates.tsx`. E2E: `e2e/reply-templates.spec.ts`.
 
+## Приложение iOS
+
+Вкладка «Чаты» приложения ([ios-native-plan.md](ios-native-plan.md), работа 3) пользуется теми же функциями, что сайт, и тремя добавленными для неё. Миграция `supabase/migrations/20261218140000_cc_app_chats.sql`, тест `supabase/tests/cc_app_chats_test.sql`. Существующие функции миграция не меняет.
+
+| Функция                                                     | Что                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `my_booking_chats(p_lang)`                                  | Чаты заявок аккаунта списком, свежие сверху, не больше 100: `[{booking_id, role, open, blocked, status, date, tour: {slug, title}, other: {name, avatar}, last: {body, mine}, last_at, unread}]`                                            |
+| `send_booking_message_once(p_booking, p_body, p_client_id)` | То же, что `send_booking_message`, с номером сообщения, который придумывает приложение                                                                                                                                                      |
+| `send_friend_message_once(p_username, p_body, p_client_id)` | То же для сообщений друзьям ([friend-chat.md](friend-chat.md))                                                                                                                                                                              |
+| `send_team_message_once(p_body, p_client_id)`               | То же для переписки с командой ([team-chat.md](team-chat.md))                                                                                                                                                                               |
+| `my_trip_reminders(p_lang)`                                 | Подтверждённые поездки аккаунта с сегодняшнего дня (по Бишкеку), ближайшие сверху, не больше 20: `[{booking_id, date, tour: {slug, title}, start_point, organizer}]` — для напоминаний, которые приложение ставит само ([push.md](push.md)) |
+
+- **Список.** Сайт открывает чат из заявки и списком чаты заявок не показывает, поэтому функции не было. Чат с сообщениями виден обеим сторонам. Турист видит ещё и свои открытые заявки, по которым пока никто не писал, — чтобы написать первым; организатору такие не показываются (их может быть много). Название тура туристу — на его языке, организатору — как он его написал. Сумма `unread` совпадает с `my_chat_unread`.
+- **Отправка один раз.** Приложение пишет и без сети: сообщение ждёт в очереди телефона и уходит, когда появится связь. Если ответ сервера потерялся по дороге, приложение отправляет запрос снова с тем же `p_client_id` — и получает прежний ответ с пометкой `"repeat": true`, а второго сообщения не появляется. Правила чата остаются в прежних функциях: новые только вызывают их. Отказ с ошибкой (`chat_closed`, `chat_rate_limited` и другие) номера не занимает; отказ фильтра `{blocked}` запоминается, и повтор не считается второй попыткой ([chat-safety.md](chat-safety.md), шаг 3). Без `p_client_id` — обычная отправка.
+- **Что хранится:** таблица `chat_sends` — аккаунт, номер от приложения, вид чата, номер сообщения в базе или причина отказа фильтра. **Текста сообщения в ней нет.** Строки старше 30 дней удаляются при следующей отправке этого аккаунта; при удалении аккаунта — сразу ([account-deletion.md](account-deletion.md)). Таблица закрыта от API.
+- **Сайт** эти функции не вызывает и работает как раньше.
+
 ## Telegram
 
 Получателю приходит «💬 Новое сообщение по заявке»: от кого, тур, первые 300 знаков текста и кнопка «Открыть чат» (Mini App). Текст с признаком риска не пересылается ([chat-safety.md](chat-safety.md)). Язык — из профиля получателя (ru, en или ky); название тура — переведённое, если перевод есть. Условие то же, что у уведомлений о заявках: бот подключён и `notify_bookings` включено.
@@ -82,7 +99,7 @@
 | Кто в чате | `_booking_chat_role` (турист заявки или владелец профиля организатора тура), `_booking_chat_open` (правило «когда можно писать»)                                                                                                                                                         |
 | Сайт       | `src/lib/bookingChat.ts`, `src/components/booking/BookingChat.tsx` (`BookingChatSheet`, `ChatButton`; сообщения и поле ввода — общий `src/components/chat/ChatThread.tsx`), `BookingsPage.tsx`, `TouristBookingCard.tsx`, `organizer._cabinet.bookings.tsx`, `OrganizerBookingSheet.tsx` |
 | Счётчики   | `AccountLayout.tsx`, `organizer._cabinet.tsx`, `AppTabBar.tsx`                                                                                                                                                                                                                           |
-| Тесты      | `supabase/tests/cc_booking_chat_test.sql`, `e2e/booking-chat.spec.ts`                                                                                                                                                                                                                    |
+| Тесты      | `supabase/tests/cc_booking_chat_test.sql`, `supabase/tests/cc_app_chats_test.sql`, `e2e/booking-chat.spec.ts`                                                                                                                                                                            |
 
 Таблицы закрыты от API целиком: всё идёт через функции, которые проверяют, кто в чате.
 

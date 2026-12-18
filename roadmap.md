@@ -213,6 +213,18 @@
 - [ ] A small separate pull request to `App/Routes.swift` and «Профиль»: a route for the «Мои заявки» list (now it opens from the ticket icon in the catalogue; «Профиль» still opens the site's page).
 - [ ] Not in the app yet: weather on the tour page (needs the site-flags logic in `Core/`), the filters of trips abroad, the order «Сначала популярные», analytics events (the skeleton has no hook), the booking chat as a native screen.
 
+# iOS app, step 3: chats and notifications (docs/ios-app.md «Раздел „Чаты“»)
+
+Three stacked pull requests: the server part (migration `20261218140000_cc_app_chats`), the shared pieces in `App/` and `Core/`, the section in `Features/Chats`.
+
+- [x] The server part: SQL tests, generated types, lint, format and build pass.
+- [ ] Apply the migration to production before the server pull request is merged.
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (46 tests in 7 suites). Nine Swift 6 warnings remain in the section: a `.shared` default argument of a main-actor function.
+- [ ] In the simulator against a local or test backend: two accounts chat; a message written offline arrives once after the network returns; a refused message can be retried or deleted; the feed opens the right screens; the settings switches survive a restart; Dynamic Type and VoiceOver.
+- [ ] Owner: the APNs key and Team ID (docs/push.md), then on a real iPhone: the permission card after the first message, a notification arrives, a tap opens its chat, the badge, the trip reminders.
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Chats.strings`.
+- [ ] Later: photos in friend chats; «Собрать поездку» from a friend chat; a reminder two hours before the meeting (the database keeps no meeting time).
+
 # iOS app, step 4: the native «Батл» tab (docs/ios-battle.md)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator without warnings in our code; the unit tests pass there (48 tests, 29 of them new: the claim form and the offline claim queue).
