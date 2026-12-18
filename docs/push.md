@@ -122,7 +122,7 @@
 
 | Что              | Где                                                                                                 |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
-| Миграция         | `supabase/migrations/20261217130000_cc_push_devices.sql`                                            |
+| Миграция         | `supabase/migrations/20261218130000_cc_push_devices.sql`                                            |
 | Отправка в Apple | `supabase/functions/_shared/apns.ts` (ключ, запрос, разбор ответа), вызывает `push-notify/index.ts` |
 | SQL-тест         | `supabase/tests/cc_push_devices_test.sql`                                                           |
 | Тест запроса     | `e2e/support/apns.test.mjs` — с ключом, созданным в тесте; в Apple ничего не уходит                 |

@@ -45,3 +45,9 @@ verify_jwt = false
 # session (push_notifications_ping) or by pg_cron with x-cron-secret.
 [functions.push-notify]
 verify_jwt = false
+
+# «Вход через Apple» (docs/apple-sign-in.md). /store: the iOS app with the
+# user's session, which the function checks itself. /revoke: pg_cron (pg_net)
+# with the x-cron-secret header — no user JWT.
+[functions.apple-auth]
+verify_jwt = false

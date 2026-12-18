@@ -203,6 +203,22 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# Sign in with Apple, server side (docs/apple-sign-in.md; iOS plan, work «С3»)
+
+Owner's decision (2026-12-18): the button is in the iOS app only; the site gets none for now.
+
+- [ ] Apply `supabase/migrations/20261218120000_cc_apple_sign_in.sql` verbatim before merging (it ends with its mark `20261218120000_cc_apple_sign_in`; Deploy waits for it). It adds `set_my_name_once()`, the tables `apple_settings`, `apple_tokens`, `apple_token_revocations` (service role only), the trigger `apple_tokens_forget` and the pg_cron job `apple-revoke-kick` (every 5 minutes).
+- [ ] Before merging: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow): `apple.spec.ts` is in `e2e/webkit-specs.txt` and has run in Chromium only.
+- [ ] Apple, docs/apple-sign-in.md, steps 1–2: tick «Sign in with Apple» for the App ID `com.tourricon.app`; create a key with «Sign in with Apple» and keep the `.p8` file, its Key ID and the Team ID out of the repository and the chat.
+- [ ] Supabase, step 4: Authentication → Sign In / Providers → Apple → enable, «Client IDs» `com.tourricon.app`, the secret key empty; Edge Functions → Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`. Set the secrets before the app is released: an account that signed in earlier has no token to revoke until its next sign-in.
+- [ ] After the merge «Deploy functions» deploys `apple-auth`. Check: `POST …/functions/v1/apple-auth/revoke` with `x-cron-secret` from `apple_settings` → `{"revoked":0,"failed":0,"skipped":null}`.
+- [ ] Apple, step 5: register the sender of Tourricon's emails (the domain and the address of `EMAIL_FROM`, and Supabase Auth's sender if it differs) in «Sign in with Apple for Email Communication» — without it nothing reaches a hidden address.
+- [ ] The iOS skeleton (`ios/Tourricon/Core/Backend`) adds the button and follows docs/apple-sign-in.md, «Как работает вход в приложении»: `signInWithIdToken`, `set_my_name_once`, `apple-auth/store`.
+- [ ] Not verified without the owner's Apple account — check on an iPhone, step 6: a real sign-in, the token in `apple_tokens`, the revocation after deleting the account, a booking email through a hidden address.
+- [ ] Owner's decision before the App Store submission: the line about Apple in the privacy policy (a draft is in docs/apple-sign-in.md, step 7).
+- [ ] Have a native speaker proofread the Kyrgyz texts: `emailRelayHint` and the line about sign-in methods in `deleteAccount.deleted` (`src/i18n/ky.ts`).
+- [ ] Later, if wanted: the button on the site (docs/apple-sign-in.md, «Если позже понадобится кнопка на сайте») — a Services ID, a secret renewed every six months, a site switch.
+
 # Hike guide articles for the iOS app (docs/hike-guides.md; docs/ios-native-plan.md, work «С1»)
 
 - [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `20261217120000_cc_hike_guides.sql` after it (and its mark in the last line, and the name in `supabase/tests/cc_hike_guides_test.sql`, `cc_grants_test.sql`, docs/hike-guides.md), copy any new key into its `site_flags_key_check` list, and generate the types again with `scripts/gen-types.sh`.
@@ -217,8 +233,8 @@
 
 # iOS app: notifications through APNs, server side (docs/push.md, «Приложение iOS (APNs)»; docs/ios-native-plan.md, work «С2»)
 
-- [x] Renamed after `20261217120000_cc_hike_guides.sql`, merged first: the file is now `supabase/migrations/20261217130000_cc_push_devices.sql`; types generated again.
-- [ ] The owner applied the file on 2026-12-18 under its first name, so production has the mark `20261207223200_cc_push_devices`, not the new one. Add the new mark: apply the renamed file once more (running it again changes nothing), or run `insert into public.cc_migration_marks(name) values ('20261217130000_cc_push_devices') on conflict do nothing;`. Without it Deploy reports the migration as not applied (docs/deploy.md, «Сверка миграций»).
+- [x] Renamed twice after migrations merged first (`20261217120000_cc_hike_guides.sql`, then `20261218120000_cc_apple_sign_in.sql`): the file is now `supabase/migrations/20261218130000_cc_push_devices.sql`; types generated again.
+- [ ] The owner applied the file on 2026-12-18 under its first name, so production has the mark `20261207223200_cc_push_devices`, not the new one. Add the new mark: apply the renamed file once more (running it again changes nothing), or run `insert into public.cc_migration_marks(name) values ('20261218130000_cc_push_devices') on conflict do nothing;`. Without it Deploy reports the migration as not applied (docs/deploy.md, «Сверка миграций»).
 - [x] The file replaces six functions of the browser notifications (`_push_enqueue`, `send_test_push`, `push_notifications_claim`, `_bookings_push`, `_booking_messages_push`, `_social_notifications_push`); for the browsers they do what they did.
 - [ ] After the merge «Deploy functions» deploys `push-notify`. Check: `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <select cron_secret from push_settings>"` → `{"sent":0,…,"apns":"not configured"}` before the secrets, `"apns":"ok"` after.
 - [ ] Owner: create the APNs key in the Apple Developer account (docs/push.md, «Ключ APNs»): developer.apple.com/account → Certificates, IDs & Profiles → Keys → «+» → tick «Apple Push Notifications service (APNs)» → Configure: Sandbox & Production, Team Scoped → Register → Download the `.p8` (once) and copy the Key ID.

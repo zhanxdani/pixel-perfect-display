@@ -589,4 +589,4 @@ revoke all on function public.push_apns_report(boolean, boolean, text) from publ
 grant execute on function public.push_device_report(uuid, integer, text) to service_role;
 grant execute on function public.push_apns_report(boolean, boolean, text) to service_role;
 
-insert into public.cc_migration_marks(name) values ('20261217130000_cc_push_devices') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261218130000_cc_push_devices') on conflict do nothing;
