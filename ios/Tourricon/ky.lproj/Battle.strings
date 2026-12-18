@@ -1,0 +1,455 @@
+/* The «Батл» tab (Features/Battle): the battle, experience, hike claims, contests.
+   Most texts are the site's (src/i18n), under the app's keys; «error.<code>» is the text of a database error. */
+
+/* action */
+"action.cancel" = "Жокко чыгаруу";
+"action.done" = "Даяр";
+"action.openSettings" = "Жөндөөлөрдү ачуу";
+"action.retry" = "Кайталоо";
+
+/* capture */
+"capture.accuracy" = "±%@ м";
+"capture.altitude.none" = "Бийиктик белгисиз";
+"capture.camera.denied.text" = "Жортуул белгиси — азыр тартылган сүрөт. Камерага уруксат бериңиз: «Жөндөөлөр» → Tourricon → «Камера».";
+"capture.camera.denied.title" = "Камерага уруксат жок";
+"capture.camera.none" = "Бул түзмөктө камера жок";
+"capture.failed" = "Сүрөт чыккан жок. Кайра аракет кылыңыз.";
+"capture.hint" = "Жеткен жериңизден көрүнүштү тартыңыз";
+"capture.location.denied" = "Геопозицияга уруксат өчүрүлгөн. Белгини жерсиз да жасоого болот, бирок жер менен модераторго ырастоо оңой.";
+"capture.location.none" = "Жер азырынча аныктала элек";
+"capture.location.searching" = "Жер изделүүдө…";
+"capture.location.unavailable" = "Колдонмонун бул версиясы азырынча жерди аныктай албайт. Белги координатасыз жөнөтүлөт.";
+"capture.note" = "Сүрөткө жер, бийиктик жана убакыт тиркелет. Галереядагы сүрөт жарабайт — азыр тартылганы гана.";
+"capture.offline" = "Тармак жок — телефондо сактайбыз";
+"capture.preview" = "Камера";
+"capture.shoot" = "Сүрөткө тартуу";
+"capture.simulator" = "Сынамык сүрөт (симулятордо гана)";
+"capture.title" = "Жортуулду белгилөө";
+
+/* claim */
+"claim.altitude" = "Бийиктиги, м";
+"claim.altitude.hint" = "Каттамдын эң бийик чекити: тажрыйба ошого жараша.";
+"claim.date" = "Жүрүштүн күнү";
+"claim.date.hint" = "Келечекте эмес жана эки жылдан эрте эмес.";
+"claim.date.winter" = "Кышкы жүрүш — декабрдан февралга чейин.";
+"claim.days" = "Канча күн";
+"claim.description" = "Жүрүш кандай өттү";
+"claim.description.hint" = "Каттам, ким менен бардыңыз, эмне кыйын болду. 1000 белгиге чейин.";
+"claim.form.title" = "Жөө жүрүшкө өтүнмө";
+"claim.kind" = "Эмнеден өттүңүз";
+"claim.kind.lake" = "Тоо көлү";
+"claim.kind.multiday" = "Көп күндүк жүрүш";
+"claim.kind.pass" = "Ашуу";
+"claim.kind.peak" = "Чоку";
+"claim.kind.tent" = "Чатырда түнөө";
+"claim.kind.winter" = "Кышкы жүрүш";
+"claim.metres" = "%@ м";
+"claim.photo" = "Жортуулдун сүрөтү";
+"claim.place" = "Жер";
+"claim.place.hint" = "Сунуштардан тандаңыз же атын жазыңыз, мисалы «Ленин чокусу».";
+"claim.problem.altitude" = "Бийиктик — 0дөн 8000 мге чейин.";
+"claim.problem.date" = "Жортуулдун күнүн көрсөтүңүз.";
+"claim.problem.dateRange" = "Жортуулдун күнү келечекте же эки жылдан мурун болбошу керек.";
+"claim.problem.days" = "Күндөр — 1ден 60ка чейин.";
+"claim.problem.notWinter" = "Кышкы жортуул — декабрдан февралга чейин.";
+"claim.problem.place" = "Кайда болгонуңузду жазыңыз.";
+"claim.problem.placeTooLong" = "Жердин аталышы — 200 белгиге чейин.";
+"claim.problem.region" = "Облусту тандаңыз.";
+"claim.problem.textTooLong" = "Баян — 1000 белгиге чейин.";
+"claim.problem.truth" = "Бул чындык экенин ырастаңыз.";
+"claim.reason.duplicate" = "Мындай өтүнмө мурда берилген";
+"claim.reason.insufficient" = "Ырастоо жетишсиз";
+"claim.reason.not_own" = "Бул сиздин жүрүшүңүзгө окшобойт";
+"claim.reason.other" = "Өтүнмө текшерүүдөн өткөн жок";
+"claim.reason.photo_mismatch" = "Сүрөттөр жүрүштү ырастабайт";
+"claim.reason.place_mismatch" = "Сүрөттөгү жер өтүнмөгө дал келбейт";
+"claim.reason.rules_violation" = "Өтүнмө эрежелерди бузат";
+"claim.region" = "Облус";
+"claim.region.pick" = "Облусту тандаңыз";
+"claim.retake" = "Кайра тартуу";
+"claim.rules" = "Текшерүүдө 3төн ашык эмес, жумасына 5тен ашык эмес өтүнмө. Бир жер жылына бир жолу эсептелет.";
+"claim.saveFailed" = "Белгини телефонго сактоо болбой калды. Бош орунду текшериңиз.";
+"claim.send" = "Өтүнмөнү жөнөтүү";
+"claim.status.approved" = "Жактырылды";
+"claim.status.info_requested" = "Тактоо керек";
+"claim.status.pending" = "Текшерилүүдө";
+"claim.status.rejected" = "Четке кагылды";
+"claim.truth" = "Бул чындык: маршрутту өзүм бастым, сүрөт ушул жортуулда тартылган";
+"claim.warning" = "Жалган өтүнмө тажрыйбаны азайтат жана батлга кирүүнү жабышы мүмкүн. Өзүңүз өткөн жүрүштөрдү гана бериңиз.";
+"claim.xpPreview" = "Мындай жүрүш үчүн текшерүүдөн кийин %@ XP";
+
+/* claims */
+"claims.answer" = "Сиздин жообуңуз";
+"claims.answer.hint" = "Текст гана. Жоопко сүрөттү сайттан кошууга болот.";
+"claims.answer.send" = "Жоопту жөнөтүү";
+"claims.answer.sent" = "Сиздин жообуңуз";
+"claims.awarded" = "+%@ XP";
+"claims.delete" = "Белгини өчүрүү";
+"claims.delete.ask" = "Белгини телефондон өчүрөсүзбү? Ал жөнөтүлбөйт.";
+"claims.dismiss" = "Түшүнүктүү, алып салуу";
+"claims.empty.text" = "Тоого бардыңызбы? «Жортуулду белгилөө» баскычын басыңыз — модератор текшерип, тажрыйба кошот.";
+"claims.empty.title" = "Азырынча өтүнмө жок";
+"claims.failed" = "Белгилер жүктөлгөн жок";
+"claims.inPhone" = "Телефондо";
+"claims.question" = "Модератор тактоону сурайт";
+"claims.reason" = "Себеби: %@";
+"claims.sendNow" = "Азыр жөнөтүү";
+"claims.sent" = "Жөнөтүлгөндөр";
+"claims.title" = "Менин белгилерим";
+"claims.unknown" = "Белги";
+
+/* comments */
+"comments.actions" = "Комментарий менен аракеттер";
+"comments.add" = "Сиздин комментарий";
+"comments.anonymous" = "Катышуучу";
+"comments.delete" = "Өчүрүү";
+"comments.edit" = "Түзөтүү";
+"comments.edited" = "түзөтүлгөн";
+"comments.empty" = "Азырынча комментарий жок — биринчи болуңуз.";
+"comments.hint" = "1000 белгиге чейин. Эрежелер сайттагыдай.";
+"comments.more" = "Дагы көрсөтүү";
+"comments.pending" = "Текшерүүдө";
+"comments.placeholder" = "Бул сүрөт тууралуу эмне ойлойсуз?";
+"comments.save" = "Сактоо";
+"comments.send" = "Жөнөтүү";
+"comments.title" = "Комментарийлер";
+
+/* contest */
+"contest.entriesCount" = "Иштер: %@";
+"contest.failed" = "Конкурс жүктөлгөн жок";
+"contest.gallery" = "Катышуучулардын иштери";
+"contest.gallery.empty" = "Иштер азырынча жок.";
+"contest.gallery.failed" = "Иштер жүктөлгөн жок. Жаңыртуу үчүн ылдый тартыңыз.";
+"contest.likesLeft" = "Калган добуштар: %@";
+"contest.line.acceptingUntil" = "Иштер %@ чейин кабыл алынат";
+"contest.line.finished" = "Жыйынтыктар %@ чыгарылды";
+"contest.line.opens" = "Иштерди кабыл алуу %@ башталат";
+"contest.line.resultsBy" = "Жыйынтыктар %@ чейин";
+"contest.line.votingUntil" = "Добуш берүү %@ чейин";
+"contest.notFound" = "Мындай конкурс жок";
+"contest.prizes" = "Байгелер";
+"contest.reason.account_blocked" = "Аккаунтуңуз бөгөттөлгөн.";
+"contest.reason.auth_required" = "Катышуу үчүн кириңиз.";
+"contest.reason.contest_banned" = "Сынактарга катыша албайсыз.";
+"contest.reason.contest_entry_limit" = "Уруксат берилген иштердин баарын жөнөткөнсүз.";
+"contest.reason.contest_instagram_required" = "Катышуу үчүн Instagram аккаунтуңузду кошуңуз.";
+"contest.reason.contest_not_accepting" = "Азыр иштер кабыл алынбайт.";
+"contest.reason.email_not_confirmed" = "Катышуу үчүн email дарегиңизди ырастаңыз.";
+"contest.rules" = "Конкурстун эрежелери";
+"contest.sort" = "Иреттөө";
+"contest.sort.new" = "Жаңылары";
+"contest.sort.popular" = "Популярдуу";
+"contest.sort.random" = "Кокустан";
+"contest.status.accepting" = "Иштер кабыл алынууда";
+"contest.status.announced" = "Жакында";
+"contest.status.cancelled" = "Жокко чыгарылды";
+"contest.status.draft" = "Каралама";
+"contest.status.finished" = "Жыйынтыктар";
+"contest.status.judging" = "Калыстар баалоодо";
+"contest.status.voting" = "Добуш берүү";
+"contest.submit.cta" = "Сүрөт жөнөтүү";
+"contest.submit.text" = "Азыр сүрөт тартыңыз же галереядан тандаңыз.";
+"contest.submit.title" = "Конкурска катышуу";
+"contest.winners" = "Жеңүүчүлөр";
+
+/* contests */
+"contests.empty.active" = "Азыр конкурстар жок";
+"contests.empty.finished" = "Аяктаган конкурстар азырынча жок";
+"contests.empty.upcoming" = "Жаңы конкурстар азырынча жарыялана элек";
+"contests.failed" = "Конкурстар жүктөлгөн жок";
+"contests.filter" = "Сынактар";
+"contests.filter.active" = "Азыр жүрүп жатат";
+"contests.filter.finished" = "Аяктаган";
+"contests.filter.upcoming" = "Жакында";
+"contests.one" = "Фотоконкурс";
+"contests.title" = "Фотоконкурстар";
+
+/* entries */
+"entries.empty.text" = "Конкурска сүрөт жөнөтүңүз — ал ушул жерде көрүнөт.";
+"entries.empty.title" = "Иштер азырынча жок";
+"entries.failed" = "Иштер жүктөлгөн жок";
+"entries.mine" = "Менин иштерим";
+"entries.withdraw" = "Ишти кайра алуу";
+"entries.withdraw.ask" = "Ишти кайра аласызбы?";
+"entries.withdraw.text" = "Иш сынактын галереясынан алынат жана ага берилген добуштар эсептелбейт. Бул аракетти кайтарууга болбойт.";
+
+/* entry */
+"entry.audienceAward" = "Көрүүчүлөрдүн сыйлыгы";
+"entry.failed" = "Иш жүктөлгөн жок";
+"entry.like" = "Добуш берүү";
+"entry.likes" = "Добуштар: %@";
+"entry.next" = "Кийинки";
+"entry.notFound" = "Мындай иш жок";
+"entry.open" = "Ишти ачуу";
+"entry.own" = "Бул сиздин ишиңиз: өз ишиңизге добуш берүүгө болбойт.";
+"entry.place" = "%@-орун";
+"entry.prev" = "Мурунку";
+"entry.reason" = "Себеби: %@";
+"entry.status.approved" = "Жарыяланды";
+"entry.status.disqualified" = "Четтетилди";
+"entry.status.pending" = "Текшерүүдө";
+"entry.status.rejected" = "Четке кагылды";
+"entry.status.withdrawn" = "Кайра алынды";
+"entry.unlike" = "Добушту алып салуу";
+"entry.untitled" = "Аталышы жок";
+
+/* error */
+"error.account_blocked" = "Аккаунтуңуз бөгөттөлгөн.";
+"error.app_other_account" = "Бул белги башка аккаунтта жасалган. Жөнөтүү үчүн ошол аккаунтка кириңиз же белгини өчүрүңүз.";
+"error.app_photo_upload" = "Сүрөт бир нече аракеттен кийин да жүктөлгөн жок. Белгини кайра жасаңыз.";
+"error.app_send_failed" = "Белги бир нече аракеттен кийин да жөнөтүлгөн жок. Аны кайра жасаңыз.";
+"error.auth_required" = "Сайтка кириңиз.";
+"error.battle_already_joined" = "Сиз баттлдасыз.";
+"error.battle_banned" = "Баттлга катыша албайсыз.";
+"error.battle_city_too_long" = "Шаар же айыл — 60 белгиге чейин.";
+"error.battle_closed" = "Баттл азырынча жабык.";
+"error.battle_nick_required" = "Адегенде профилиңизде ник тандаңыз.";
+"error.battle_not_joined" = "Сиз баттлда эмессиз.";
+"error.battle_region_change_limit" = "Облусту бир мезгилде бир жолу гана алмаштырса болот.";
+"error.battle_region_invalid" = "Белгисиз облус.";
+"error.contest_account_too_new" = "Аккаунтуңуз бул сынакта добуш берүү үчүн өтө жаңы.";
+"error.contest_adult_required" = "18 жашка толгонуңузду ырастаңыз.";
+"error.contest_banned" = "Сынактарга катыша албайсыз.";
+"error.contest_comment_edit_too_late" = "Комментарийди 15 мүнөттүн ичинде гана түзөтүүгө болот.";
+"error.contest_comment_not_found" = "Комментарий табылган жок.";
+"error.contest_comments_disabled" = "Бул жерде комментарийлер жабык.";
+"error.contest_consent_required" = "Сынактын эрежелерин жана сүрөттүн лицензиясын кабыл алыңыз.";
+"error.contest_entry_limit" = "Бул сынакка уруксат берилген иштердин баарын жөнөткөнсүз.";
+"error.contest_entry_not_editable" = "Бул ишти азыр өзгөртүүгө болбойт.";
+"error.contest_entry_not_found" = "Сынактык иш табылган жок.";
+"error.contest_instagram_required" = "Профилиңизге Instagram аккаунтуңузду кошуңуз.";
+"error.contest_invalid_text" = "Тексттин узундугун текшериңиз.";
+"error.contest_like_limit" = "Бул сынактагы бардык добуштарыңызды колдондуңуз.";
+"error.contest_location_invalid" = "Жер табылган жок.";
+"error.contest_not_accepting" = "Азыр иштер кабыл алынбайт.";
+"error.contest_not_found" = "Сынак табылган жок.";
+"error.contest_own_entry" = "Өз ишиңизге добуш бере албайсыз.";
+"error.contest_photo_invalid" = "Сүрөт табылган жок. Аны кайра жүктөңүз.";
+"error.contest_photo_too_small" = "Сүрөт бул сынак үчүн өтө кичине.";
+"error.contest_post_invalid" = "Шилтеме Instagram'дагы постко же Reels'ке алып барышы керек.";
+"error.contest_post_required" = "Instagram'дагы постуңуздун шилтемесин кошуңуз.";
+"error.contest_rate_limited" = "Өтө тез. Бир аздан кийин кайра аракет кылыңыз.";
+"error.contest_report_duplicate" = "Буга даттануу жөнөткөнсүз.";
+"error.contest_report_invalid" = "Даттануунун себебин тандаңыз.";
+"error.contest_report_not_found" = "Даттануу табылган жок.";
+"error.contest_voting_closed" = "Азыр добуш берүү жабык.";
+"error.email_not_confirmed" = "Адегенде электрондук почтаңызды ырастаңыз.";
+"error.generic" = "Болбой калды. Кайра аракет кылыңыз.";
+"error.instagram_invalid" = "Instagram аккаунтунун атын текшериңиз.";
+"error.instagram_taken" = "Бул Instagram аккаунту башка колдонуучуга байланган.";
+"error.offline" = "Тармак жок. Интернетти текшерип, кайра аракет кылыңыз.";
+"error.signedOut" = "Белгини жөнөтүү үчүн аккаунтка кириңиз.";
+"error.xp_claim_account_unverified" = "Өтүнмө берүү үчүн почтаңызды ырастаңыз же Telegram туташтырыңыз.";
+"error.xp_claim_account_young" = "Өтүнмөнү катталгандан 7 күн өткөндөн кийин берсеңиз болот.";
+"error.xp_claim_date_invalid" = "Жүрүштүн күнү келечекте эмес жана эки жылдан эрте эмес.";
+"error.xp_claim_info_not_requested" = "Модератор жообуңузду алып калган.";
+"error.xp_claim_not_winter" = "Кышкы жүрүш — декабрдан февралга чейин.";
+"error.xp_claim_place_repeat" = "Бул жер быйыл эсептелип калган.";
+"error.xp_claims_banned" = "Сиз үчүн өтүнмө берүү жабык.";
+"error.xp_claims_off" = "Жөө жүрүштөргө өтүнмөлөр азырынча жабык.";
+"error.xp_claims_pending_limit" = "Текшерүүдө 3 өтүнмөңүз бар. Алар боюнча чечимди күтүңүз.";
+"error.xp_claims_week_limit" = "Жумасына 5тен ашык өтүнмө берүүгө болбойт.";
+"error.xp_photo_duplicate" = "Бул сүрөт мурда өтүнмөдө болгон. Башкасын кошуңуз.";
+"error.xp_photo_invalid" = "Сүрөт жүктөлгөн жок. Кайра кошуңуз.";
+"error.xp_photos_count" = "1ден 5ке чейин сүрөт кошуңуз.";
+
+/* home */
+"home.banned" = "Сиз үчүн баттлга катышуу %@ чейин жабык.";
+"home.checkin.text" = "Сүрөт, жер жана убакыт. Тармак жок болсо сакталып, текшерүүгө кийин жөнөтүлөт.";
+"home.checkin.title" = "Жортуулду белгилөө";
+"home.claims.refused" = "кабыл алынган жок: %@";
+"home.claims.waiting" = "тармакты күтүүдө: %@";
+"home.closed.next" = "Кийинки «%1$@» сезону %2$@ башталат.";
+"home.closed.text" = "Турлар жана жортуулдар үчүн тажрыйба адаттагыдай эсептелет. Кийинки сезонду ушул жерден жарыялайбыз.";
+"home.closed.title" = "Азыр сезон жүрбөй жатат";
+"home.contest.kicker" = "Фотоконкурс · %@";
+"home.daysLeft" = "аягына %@ күн калды";
+"home.failed" = "Баттл жүктөлгөн жок";
+"home.guest.cta" = "Кирип, баттлга чыгуу";
+"home.guest.text" = "Кириңиз, облусуңузду тандаңыз жана турлар, пикирлер, жөө саякаттар үчүн ага упай алып келиңиз.";
+"home.guest.title" = "Облустардын баттлы";
+"home.hidden" = "Жашыруун катышуучу";
+"home.join.cta" = "Баттлга чыгуу";
+"home.join.text" = "Облусту тандап, турлар, пикирлер жана жортуулдар үчүн ага упай алып келиңиз.";
+"home.join.title" = "Өз облусуңуз үчүн баттлга чыгыңыз";
+"home.lastDay" = "акыркы күн";
+"home.live" = "Азыр баттлда";
+"home.mine" = "меники";
+"home.my" = "Менин упайларым";
+"home.my.hint" = "Тажрыйба менен сыйлыктарды ачат";
+"home.my.none" = "Тажрыйба азырынча жүктөлгөн жок.";
+"home.place" = "%1$@-орун · %2$@";
+"home.race" = "Облустардын жарышы";
+"home.race.row" = "%1$@-орун, %2$@, %3$@ упай";
+"home.seasonPoints" = "Сезондо: %@ упай";
+"home.site" = "Баттлдын картасы жана жөндөөлөр сайтта";
+"home.title" = "Баттл";
+"home.top" = "Мыкты катышуучулар";
+"home.you" = "Сиз";
+
+/* instagram */
+"instagram.cta" = "Instagram'ды көрсөтүү";
+"instagram.hint" = "Сынактарга катышуу үчүн керек";
+"instagram.invalid" = "Аккаунттун атын текшериңиз: латын тамгалары, сандар, чекит жана астыңкы сызык";
+"instagram.label" = "Сиздин Instagram";
+"instagram.save" = "Сактоо";
+"instagram.text" = "Катышуу үчүн Instagram аккаунтуңузду кошуңуз.";
+"instagram.title" = "Сиздин Instagram";
+
+/* join */
+"join.accept" = "Баттлдын эрежелерин кабыл алам";
+"join.city" = "Шаар же айыл";
+"join.cta" = "Баттлга чыгуу";
+"join.nick.cta" = "Ник тандоо";
+"join.nick.text" = "Рейтингде катышуучулар ник менен көрүнөт. Профилиңизде ник тандап, кайра келиңиз.";
+"join.nick.title" = "Адегенде ник керек";
+"join.region" = "Сиздин облусуңуз";
+"join.region.hint" = "Облусту сезонуна бир жолу сайттан алмаштырууга болот.";
+"join.rules" = "Упайлар — баттлга чыккандан кийин мезгил ичинде топтогон тажрыйбаңыз. Алдамчылык, жалган өтүнмөлөр жана башкалардын сүрөттөрү тажрыйбаны азайтып, баттлга кирүүнү жабат. Облусту мезгилде бир жолу алмаштырса болот.";
+"join.showCity" = "Шаарымды башкаларга көрсөтүү";
+"join.showInRanking" = "Мени рейтингде көрсөтүү";
+"join.text" = "Упайлар — баттлга чыккандан кийин сезон ичинде топтогон тажрыйбаңыз.";
+"join.title" = "Баттлга чыгуу";
+
+/* league */
+"league.bronze" = "Коло";
+"league.diamond" = "Алмаз";
+"league.gold" = "Алтын";
+"league.legend" = "Теңир-Тоо легендасы";
+"league.platinum" = "Платина";
+"league.silver" = "Күмүш";
+
+/* live */
+"live.dayAgo" = "%@ күн мурун";
+"live.event" = "%1$@ (%2$@): +%3$@";
+"live.hourAgo" = "%@ саат мурун";
+"live.justNow" = "азыр эле";
+"live.minAgo" = "%@ мүн мурун";
+"live.overtake" = "%1$@ %2$@ облусун озуп, %3$@-орунга чыкты";
+
+/* photo */
+"photo.label" = "Сүрөт";
+
+/* region */
+"region.batken" = "Баткен облусу";
+"region.bishkek" = "Бишкек";
+"region.chui" = "Чүй облусу";
+"region.issyk_kul" = "Ысык-Көл облусу";
+"region.jalal_abad" = "Жалал-Абад облусу";
+"region.naryn" = "Нарын облусу";
+"region.osh" = "Ош облусу";
+"region.osh_city" = "Ош (шаар)";
+"region.short.batken" = "Баткен";
+"region.short.bishkek" = "Бишкек";
+"region.short.chui" = "Чүй";
+"region.short.issyk_kul" = "Ысык-Көл";
+"region.short.jalal_abad" = "Жалал-Абад";
+"region.short.naryn" = "Нарын";
+"region.short.osh" = "Ош обл.";
+"region.short.osh_city" = "Ош";
+"region.short.talas" = "Талас";
+"region.talas" = "Талас облусу";
+
+/* report */
+"report.comment" = "Комментарий";
+"report.reason" = "Себеп";
+"report.reason.fake_votes" = "Жасалма добуштар";
+"report.reason.offensive" = "Кордоо";
+"report.reason.other" = "Башка";
+"report.reason.spam" = "Спам же жарнама";
+"report.reason.stolen_photo" = "Башка бирөөнүн сүрөтү";
+"report.send" = "Даттануу жөнөтүү";
+"report.sent" = "Рахмат, текшеребиз";
+"report.title" = "Даттануу";
+
+/* saved */
+"saved.another" = "Дагы бир белги";
+"saved.attached" = "Сүрөткө эмне тиркелди";
+"saved.estimate" = "Модератор текшергенден кийин болжол менен %@ XP кошулат. Бул болжол: модератор чечет.";
+"saved.estimate.short" = "Болжол: текшерүүдөн кийин %@ XP чамасында";
+"saved.refused.title" = "Сервер белгини кабыл алган жок";
+"saved.sending.text" = "Белги текшерүүгө жөнөтүлүүдө. Болбой калса, өзүбүз кайра аракет кылабыз.";
+"saved.sending.title" = "Жөнөтүлүүдө";
+"saved.sent.text" = "Текшерүү адатта эки күнгө чейин созулат. Чечим «Менин белгилеримде» көрүнөт.";
+"saved.sent.title" = "Модератордун текшерүүсүндө";
+"saved.title" = "Белги сакталды";
+"saved.title.refused" = "Белги кабыл алынган жок";
+"saved.title.sent" = "Белги жөнөтүлдү";
+"saved.waits.text" = "Белги телефондо турат жана байланыш пайда болгондо текшерүүгө өзү жөнөтүлөт.";
+"saved.waits.title" = "Тармакты күтүүдө";
+
+/* stamp */
+"stamp.accuracy" = "Тактык";
+"stamp.altitude" = "Бийиктик";
+"stamp.altitude.none" = "белгисиз";
+"stamp.place" = "Жер";
+"stamp.place.none" = "аныкталган жок";
+"stamp.time" = "Убакыт";
+
+/* state */
+"state.loading" = "Жүктөлүүдө";
+
+/* submit */
+"submit.acceptLicense" = "Бул менин сүрөтүм, Tourricon'го аны конкурста көрсөтүүгө уруксат берем";
+"submit.acceptRules" = "Конкурстун эрежелерин кабыл алам";
+"submit.adult" = "Мен 18 жашка толгомун";
+"submit.camera" = "Камера";
+"submit.consent.required" = "Катышуу үчүн макулдуктарды белгилеңиз.";
+"submit.done.moderation" = "Модератор текшергенден кийин галереяда пайда болот.";
+"submit.done.text" = "Ал конкурстун галереясында турат.";
+"submit.done.title" = "Иш жөнөтүлдү";
+"submit.gallery" = "Галерея";
+"submit.photo" = "Тандалган сүрөт";
+"submit.photo.hint" = "Туурасы кеминде %@ px, 15 МБ чейин.";
+"submit.photo.required" = "Сүрөт кошуңуз.";
+"submit.photo.small" = "Сүрөт өтө кичине: туурасы %1$@ px, кеминде %2$@ px керек.";
+"submit.photo.unreadable" = "Сүрөт ачылган жок. Башкасын тандаңыз.";
+"submit.place" = "Тартылган жери";
+"submit.place.none" = "Көрсөтүлгөн эмес";
+"submit.post" = "Instagram'дагы посттун шилтемеси";
+"submit.post.invalid" = "Шилтеме пост же Reels'ке алып барышы керек: instagram.com/p/… же instagram.com/reel/…";
+"submit.post.optional" = "Милдеттүү эмес: ушул сүрөт жарыяланган пост же Reels'тин шилтемеси";
+"submit.post.required" = "Бул сынакка милдеттүү: ушул сүрөт жарыяланган пост же Reels'тин шилтемеси";
+"submit.send" = "Ишти жөнөтүү";
+"submit.story" = "Тарыхы";
+"submit.title" = "Аталышы";
+"submit.title.required" = "Аталышын кошуңуз";
+"submit.upload.failed" = "Сүрөт жүктөлгөн жок. Кайра аракет кылыңыз.";
+
+/* xp */
+"xp.achievements" = "Жетишкендиктер";
+"xp.achievements.count" = "%2$@ ичинен %1$@";
+"xp.amount" = "%@ XP";
+"xp.earn" = "Тажрыйбаны кантип топтоо керек";
+"xp.earn.auto" = "Сайтта тастыкталган үчүн";
+"xp.earn.claims" = "Жүрүштөр үчүн — арыз боюнча, аны модератор текшерет";
+"xp.failed" = "Тажрыйба жүктөлгөн жок";
+"xp.from" = "%@ XP баштап";
+"xp.here" = "сен бул жердесиң";
+"xp.leagues" = "Лигалар жана сыйлыктар";
+"xp.plus" = "+%@ XP";
+"xp.progress" = "Кийинки лигага чейинки жол";
+"xp.rule.claim_3000" = "{min_altitude}+ м бийиктикке жүрүш";
+"xp.rule.claim_4000" = "{min_altitude}+ м бийиктикке жүрүш";
+"xp.rule.claim_5000" = "{min_altitude}+ м бийиктикке жүрүш";
+"xp.rule.claim_base" = "{below_altitude} м төмөн көл же маршрут";
+"xp.rule.claim_multiday" = "{min_days} күндөн ашык маршрут — кошумча";
+"xp.rule.claim_winter" = "Кышкы жүрүш (декабрь–февраль) — кошумча";
+"xp.rule.contest_entry" = "Фото сынактагы иш (сынакка {max_per_contest} чейин)";
+"xp.rule.contest_winner" = "Фото сынакта байгелүү орун: {places} XP";
+"xp.rule.friend_trip" = "Чакырган досуң биринчи турун өттү (айына {max_per_month} чейин)";
+"xp.rule.group_trip" = "Чогуу сапар уюштурдуң жана ал өттү";
+"xp.rule.new_region" = "Жаңы облустагы биринчи тур";
+"xp.rule.review" = "Өтүлгөн тур тууралуу {min_length} белгиден ашык пикир";
+"xp.rule.tour_altitude" = "{min_altitude} м жогору тур — кошумча ({high_altitude} м жогору — {high_amount} XP)";
+"xp.rule.tour_completed" = "Өтүлгөн тур";
+"xp.rule.tour_multiday" = "{min_days} күндөн ашык тур — кошумча";
+"xp.share" = "Бөлүшүү";
+"xp.share.achievement" = "Tourricon'до жаңы жетишкендигим бар: %@!";
+"xp.share.league" = "Мен эми Tourricon'до %@!";
+"xp.title" = "Тажрыйба жана сыйлыктар";
+"xp.toNext" = "«%1$@» лигасына чейин — %2$@ XP";
+"xp.topLeague" = "%@ — эң жогорку лига";
+"xp.topLeague.short" = "Эң жогорку лига";
+"xp.total" = "Жалпы тажрыйба";
+"xp.unlockedOn" = "Алынды: %@";

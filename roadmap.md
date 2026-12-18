@@ -203,6 +203,18 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 4: the native «Батл» tab (docs/ios-battle.md)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator without warnings in our code; the unit tests pass there (48 tests, 29 of them new: the claim form and the offline claim queue).
+- [x] In the simulator as a guest (read-only against production, with the owner's consent): the battle home, the contest list and a contest page open and show live data; the dark title and the pale primary button seen there are fixed.
+- [ ] In the simulator, signed in: the battle home, XP, joining, contests (gallery scroll, entry, like, comment, report, submit from the gallery), «Мои отметки»; a claim with the simulator's sample photo in airplane mode and its delivery after reconnecting — against the local backend the skeleton documents, never production.
+- [ ] On a real iPhone: the camera, GPS with accuracy and altitude, the denied-permission paths, Dynamic Type and VoiceOver.
+- [ ] Separate small pull request: `NSLocationWhenInUseUsageDescription` in `ios/Config/Info.plist` and the three `InfoPlist.strings`. Until then a hike is checked in without coordinates.
+- [ ] Separate small pull request to `App/`: the status bar stays dark over the tab's dark screens (the app's colour scheme is set there).
+- [ ] Separate small pull request to `App/`: register the claim queue at app start (`ClaimQueue.register(in:)`), so saved claims are sent after a relaunch without opening the tab.
+- [ ] Proposal, separate migrations: fields for the capture accuracy and a «captured in app» mark on a claim photo (now packed into `exif.camera`); a function with one's own XP ledger.
+- [ ] Have a native speaker proofread the Kyrgyz texts written for the app in `ky.lproj/Battle.strings`.
+
 # iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
