@@ -1621,6 +1621,42 @@ export type Database = {
           },
         ]
       }
+      chat_sends: {
+        Row: {
+          blocked: string | null
+          client_id: string
+          created_at: string
+          kind: string
+          message_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: string | null
+          client_id: string
+          created_at?: string
+          kind: string
+          message_id?: string | null
+          user_id: string
+        }
+        Update: {
+          blocked?: string | null
+          client_id?: string
+          created_at?: string
+          kind?: string
+          message_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_sends_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_signals: {
         Row: {
           categories: string[]
@@ -8568,6 +8604,14 @@ export type Database = {
         Args: { _body: string; _chat: string; _uid: string }
         Returns: string
       }
+      _chat_send_claim: {
+        Args: { _body: string; _client: string; _kind: string; _uid: string }
+        Returns: Json
+      }
+      _chat_send_done: {
+        Args: { _answer: Json; _client: string; _uid: string }
+        Returns: Json
+      }
       _chat_signal: {
         Args: {
           _category: string
@@ -10914,6 +10958,7 @@ export type Database = {
       }
       my_app_push_status: { Args: { p_token?: string }; Returns: Json }
       my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_booking_chats: { Args: { p_lang?: string }; Returns: Json }
       my_booking_organizer_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10989,6 +11034,7 @@ export type Database = {
         }[]
       }
       my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_trip_reminders: { Args: { p_lang?: string }; Returns: Json }
       my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
       my_xp_claims: {
@@ -11332,12 +11378,24 @@ export type Database = {
         Args: { p_body: string; p_booking: string }
         Returns: Json
       }
+      send_booking_message_once: {
+        Args: { p_body: string; p_booking: string; p_client_id: string }
+        Returns: Json
+      }
       send_friend_message: {
         Args: { p_body: string; p_username: string }
         Returns: Json
       }
+      send_friend_message_once: {
+        Args: { p_body: string; p_client_id: string; p_username: string }
+        Returns: Json
+      }
       send_friend_request: { Args: { target: string }; Returns: Json }
       send_team_message: { Args: { p_body: string }; Returns: Json }
+      send_team_message_once: {
+        Args: { p_body: string; p_client_id: string }
+        Returns: Json
+      }
       send_test_push: { Args: Record<PropertyKey, never>; Returns: boolean }
       send_trip_booking: {
         Args: {
