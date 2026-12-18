@@ -209,7 +209,7 @@ Three stacked pull requests: the server part (migration `20261218140000_cc_app_c
 
 - [x] The server part: SQL tests, generated types, lint, format and build pass.
 - [ ] Apply the migration to production before the server pull request is merged.
-- [ ] Nothing in Swift was compiled: build in Xcode on the Mac and run the tests (`ChatsTests.swift`, `RouteParserTests.swift`).
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (46 tests in 7 suites). Nine Swift 6 warnings remain in the section: a `.shared` default argument of a main-actor function.
 - [ ] In the simulator against a local or test backend: two accounts chat; a message written offline arrives once after the network returns; a refused message can be retried or deleted; the feed opens the right screens; the settings switches survive a restart; Dynamic Type and VoiceOver.
 - [ ] Owner: the APNs key and Team ID (docs/push.md), then on a real iPhone: the permission card after the first message, a notification arrives, a tap opens its chat, the badge, the trip reminders.
 - [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Chats.strings`.
