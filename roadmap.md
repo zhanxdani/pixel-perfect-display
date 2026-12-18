@@ -207,7 +207,8 @@
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
 - [ ] In the simulator, by hand: the other four tabs; «Профиль» as a guest and signed in; an iOS 17 or 18 simulator (the look without Liquid Glass).
-- [ ] Run what was written but not run: `bun run build`, `bun run lint`, `bun run format:check`, `e2e/ios-app.spec.ts` in Chromium, and «Nightly WebKit» on the branch.
+- [x] The site's side: `bun run build`, `bun run lint`, `bun run format:check` pass; `e2e/ios-app.spec.ts` (9 tests) and the neighbouring specs (`app-shell`, `app-mode`, `auth-bar`, `profile-hub`, `telegram-miniapp`, 48 tests) pass in Chromium.
+- [ ] Before merging into `main`: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow) — the WebKit run is the only site check still missing.
 - [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
 - [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
 - [ ] Then the sections 1–5 of the plan can start in parallel («Как добавить экран» in docs/ios-native-plan.md).
