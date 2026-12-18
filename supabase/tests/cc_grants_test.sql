@@ -418,6 +418,9 @@ from (values
 --   battle_region_places, battle_overtakes —
 --     20261207210000_cc_battle_feed.sql: written by the trigger on season
 --     points, read by get_battle_feed (docs/battle.md, «Лента и обгоны»).
+--   hike_guides — 20261217120000_cc_hike_guides.sql: get_hike_guides for
+--     everyone (published articles only), admin_hike_guides and the other
+--     admin_ functions for the panel (docs/hike-guides.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
@@ -428,7 +431,8 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('battle_season_results'), ('battle_season_members'), ('battle_season_awards'),
   ('battle_region_places'), ('battle_overtakes'),
   ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
-  ('nomad_home_reviews'), ('nomad_home_review_reports');
+  ('nomad_home_reviews'), ('nomad_home_review_reports'),
+  ('hike_guides');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
