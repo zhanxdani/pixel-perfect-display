@@ -377,3 +377,63 @@ export function xpEventsLevel(h: XpEventsHealth): {
   if (h.failed_24h > 0) reasons.push("xpFailedDay");
   return { level: reasons.length ? "warn" : "ok", reasons };
 }
+
+/* ---------------- the iOS app's notifications (docs/push.md, «Приложение iOS») ---------------- */
+
+/** admin_push_devices_health() (20261207223200_cc_push_devices.sql). */
+export type PushDevicesHealth = {
+  /** What the last run of push-notify said about the APNs key; null — no run yet. */
+  configured: boolean | null;
+  checked_at: string | null;
+  last_ok_at: string | null;
+  last_error: string | null;
+  last_error_at: string | null;
+  devices: number;
+  devices_sandbox: number;
+  accounts: number;
+  pending: number;
+  sent_24h: number;
+  failed_24h: number;
+};
+
+/** Asked beside admin_health(): null before the migration, so that the card stays away. */
+export function usePushDevicesHealth() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  return useQuery({
+    queryKey: ["admin", uid, "health", "push-devices"] as const,
+    enabled: !!uid,
+    queryFn: async (): Promise<PushDevicesHealth | null> => {
+      try {
+        return await rpc<PushDevicesHealth>("admin_push_devices_health");
+      } catch (e) {
+        if (isMissingFunction(e)) return null;
+        throw e;
+      }
+    },
+    refetchInterval: HEALTH_LIMITS.refreshMs,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
+}
+
+export type PushDevicesReason = "apnsNotConfigured" | "apnsNoRun" | "apnsRefused" | "apnsFailedDay";
+
+/**
+ * Grey: the key is not set (an optional channel, not a failure) or no run has
+ * looked yet. Red: Apple refused our key, team or topic and nothing has gone
+ * through since. Yellow: notifications for the app failed today.
+ */
+export function pushDevicesLevel(h: PushDevicesHealth): {
+  level: HealthLevel;
+  reasons: PushDevicesReason[];
+} {
+  if (h.configured === null) return { level: "none", reasons: ["apnsNoRun"] };
+  if (!h.configured) return { level: "none", reasons: ["apnsNotConfigured"] };
+  if (h.last_error_at && (!h.last_ok_at || h.last_error_at > h.last_ok_at)) {
+    return { level: "alert", reasons: ["apnsRefused"] };
+  }
+  if (h.failed_24h > 0) return { level: "warn", reasons: ["apnsFailedDay"] };
+  return { level: "ok", reasons: [] };
+}

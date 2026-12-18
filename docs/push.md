@@ -1,8 +1,8 @@
-# Уведомления в браузере (Web Push)
+# Уведомления в браузере (Web Push) и в приложении iOS (APNs)
 
 Уведомления на телефоне и компьютере для тех, кто не подключил Telegram (задача G2, `docs/improvement-plan.md`). Приходят, даже когда сайт закрыт: браузер держит подписку, сервер шлёт сообщение через push-сервис браузера (Google, Mozilla, Apple, Microsoft).
 
-Всё за флагом `web_push` (`docs/flags.md`). Пока он выключен, подписаться нельзя и в очередь ничего не ставится.
+Всё, что про браузеры, — за флагом `web_push` (`docs/flags.md`). Пока он выключен, подписаться нельзя и в очередь для браузеров ничего не ставится. Приложение iOS получает те же события через Apple — раздел «Приложение iOS (APNs)».
 
 | Что           | Где                                                                                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,6 +18,7 @@
 
 | Событие                                 | `kind`              | Категория | Откуда                                                         | Страница                                                    |
 | --------------------------------------- | ------------------- | --------- | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| Новая заявка — организатору             | `booking_new`       | заявки    | триггер `bookings_push_new` на новую заявку                    | `/organizer/bookings`                                       |
 | Заявка подтверждена                     | `booking_accepted`  | заявки    | триггер `bookings_push` на смену статуса                       | `/account/bookings`                                         |
 | Заявка отклонена                        | `booking_rejected`  | заявки    | то же                                                          | `/account/bookings`                                         |
 | Поездку отменил организатор или команда | `booking_cancelled` | заявки    | то же; отмену самим туристом не шлём                           | `/account/bookings`                                         |
@@ -41,6 +42,8 @@
 3. категория включена: `profiles.push_bookings`, `push_chat`, `push_trips` (по умолчанию все три включены); у категории `xp` своей колонки нет — её переключатель «Батл и опыт» (`profiles.notify_xp`) проверяет `xp_events_deliver()` до постановки (`docs/xp.md`, «Уведомления»);
 4. у аккаунта есть хотя бы один браузер с подпиской.
 
+Это правила канала «браузер». У приложения iOS свой канал со своими правилами (раздел «Приложение iOS (APNs)»): флаг `web_push` на него не действует. Куда пойдёт строка очереди, решается при постановке и записано в `push_notifications.targets` (`web`, `ios` или оба).
+
 Одинаковое событие не встанет дважды: у строки очереди уникальный `dedupe_key`.
 
 ## База
@@ -52,7 +55,7 @@
 - `delete_push_subscription(p_endpoint)` — убрать подписку этого браузера (выключение и выход из аккаунта). Чужую не трогает.
 - `my_push_status(p_endpoint)` — `{available, bookings, chat, trips, devices, this_device}` для настроек.
 - `set_push_prefs(p_bookings, p_chat, p_trips)` — категории; `null` оставляет как было.
-- `send_test_push()` — проверочное уведомление на все браузеры аккаунта, не чаще раза в минуту; без браузеров — `push_no_devices`.
+- `send_test_push()` — проверочное уведомление на все браузеры и телефоны аккаунта, не чаще раза в минуту; без браузеров и телефонов — `push_no_devices`.
 
 **`push_notifications`** — очередь, как у остальных воркеров: `kind`, `data`, `dedupe_key`, `status` (`pending` → `sending` → `sent` / `failed`), `attempts`, `last_error`, `locked_at`, `sent_at`. В `data` — то, что нужно тексту: название тура на трёх языках, имя, дата, путь страницы без языка и `localized` (кабинет организатора только на русском, к его путям язык не добавляется). Строки старше 30 дней (`sent` и `failed`) удаляет ежедневный запуск напоминаний.
 
@@ -62,7 +65,7 @@
 
 ## Отправка: `push-notify`
 
-1. Забирает пачку (`push_notifications_claim`) вместе с браузерами получателя.
+1. Забирает пачку (`push_notifications_claim`) вместе с браузерами получателя (и его телефонами — «Приложение iOS (APNs)»).
 2. Каждому браузеру — запрос по протоколу Web Push (RFC 8030): текст на языке подписки, шифрование `aes128gcm` (RFC 8291), подпись VAPID (RFC 8292). Тело всегда 4096 байт: по длине нельзя угадать текст.
 3. Ответ push-сервиса — в `push_subscription_report`:
    - 2xx — доставлено, `failures = 0`, `last_ok_at`;
@@ -111,7 +114,178 @@
 
 **Менять ключи нельзя без причины.** Подписки браузеров привязаны к публичному ключу: после смены push-сервисы отвечают отказом, и каждая подписка удаляется после пяти неудач. Людям придётся включить уведомления заново.
 
-Без ключей функция отвечает `{"skipped": "no VAPID keys"}` и ничего не отправляет; очередь ждёт.
+Без ключей VAPID и без ключа APNs функция отвечает `{"skipped": "no VAPID keys"}` и ничего не отправляет; очередь ждёт.
+
+## Приложение iOS (APNs)
+
+Родное приложение iOS (`docs/ios-native-plan.md`, работа «С2») получает те же события через Apple Push Notification service: в окне приложения (WKWebView) Web Push нет. Очередь, события и тексты общие с браузерами; приложение — второй получатель той же строки очереди.
+
+| Что              | Где                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Миграция         | `supabase/migrations/20261207223200_cc_push_devices.sql`                                            |
+| Отправка в Apple | `supabase/functions/_shared/apns.ts` (ключ, запрос, разбор ответа), вызывает `push-notify/index.ts` |
+| SQL-тест         | `supabase/tests/cc_push_devices_test.sql`                                                           |
+| Тест запроса     | `e2e/support/apns.test.mjs` — с ключом, созданным в тесте; в Apple ничего не уходит                 |
+| e2e              | `e2e/push-notify.spec.ts` (тест 6: без ключа телефон пропускается), `e2e/admin-health.spec.ts`      |
+| Пульт            | `/admin/health`, карточка «Уведомления iPhone (APNs)» (`docs/health.md`)                            |
+
+**Не проверено:** настоящая доставка на iPhone. Здесь нет ни ключа Apple, ни устройства. Проверены сборка запроса, подпись, разбор ответов Apple и работа базы; первый запрос в Apple произойдёт, когда владелец задаст секреты и приложение зарегистрирует устройство.
+
+### Что включено сразу
+
+Решение владельца:
+
+| Вид в приложении | Ключ        | По умолчанию | Какие события                                                                             | Где хранится                  |
+| ---------------- | ----------- | ------------ | ----------------------------------------------------------------------------------------- | ----------------------------- |
+| Заявки           | `bookings`  | включено     | `booking_new` (организатору), `booking_accepted`, `booking_rejected`, `booking_cancelled` | `profiles.push_bookings`      |
+| Чат              | `chat`      | включено     | `chat_message`                                                                            | `profiles.push_chat`          |
+| Поездки          | `trips`     | включено     | `seat_free`; напоминания о туре приложение ставит само (ниже)                             | `profiles.push_trips`         |
+| Опыт (XP)        | `xp`        | выключено    | `xp`, кроме событий батла                                                                 | `profiles.app_push_xp`        |
+| Батл             | `battle`    | выключено    | `xp` с событием `battle_…` или `season_result`                                            | `profiles.app_push_battle`    |
+| Конкурсы         | `contests`  | выключено    | **событий на сервере пока нет**                                                           | `profiles.app_push_contests`  |
+| Новые туры       | `new_tours` | выключено    | **событий на сервере пока нет**                                                           | `profiles.app_push_new_tours` |
+
+- **Заявки, чат и поездки — те же переключатели, что у браузеров** (`set_push_prefs`): один аккаунт — один ответ на всех устройствах. Выключил «Чат» в приложении — выключил и в браузере.
+- **Опыт и батл в приложении выключены, пока человек не включит**, хотя в браузере и Telegram они включены. Кроме своего переключателя им нужен общий «Батл и опыт» (`profiles.notify_xp`, `set_xp_notify`): он проверяется до любого канала. Его состояние приходит в `xp_master`.
+- **Конкурсы и новые туры:** переключатель хранится, но событий, которые сервер ставил бы в очередь, ещё нет. Поле `sending` в ответе `my_app_push_status` перечисляет виды, по которым сервер сегодня что-то шлёт; экран настроек показывает только их.
+- **Флаг `web_push` на приложение не действует.** Воротами служит само приложение: без зарегистрированного устройства в очередь для `ios` ничего не встаёт.
+- **«Завтра поездка» (`trip_reminder`) в приложение не идёт.** Приложение само ставит напоминания на телефоне за день и за два часа до встречи.
+
+### Время встречи для напоминаний
+
+Серверного расписания «за два часа» нет и не строилось. Приложение берёт дату из заявки (`bookings.desired_date`, у выезда — `tour_departures.starts_on`) и место сбора из тура (`tours.start_point`).
+
+**Времени встречи в базе нет** — только дата. Напоминание «за день» можно поставить по дате; для «за два часа» нужно поле времени у тура или выезда и строка для него в мастере тура. Это отдельная работа и решение владельца; до неё приложение может ставить второе напоминание на утро дня поездки.
+
+### Договор с приложением
+
+Все функции — для вошедшего человека (`authenticated`), вызываются через `rpc`, как остальные функции сайта.
+
+**`register_push_device(p_token, p_environment, p_app_version, p_lang, p_platform)`** — приложение вызывает при каждом запуске после входа и когда iOS выдал новый токен.
+
+- `p_token` — токен устройства APNs в hex (64 знака; регистр и пробелы по краям не важны);
+- `p_environment` — `sandbox` для сборки из Xcode, `production` для TestFlight и App Store (по умолчанию `production`). От него зависит, на какой сервер Apple уйдёт запрос; неверное значение Apple отвергает как `BadDeviceToken`, и устройство удаляется;
+- `p_app_version` — версия приложения, до 32 знаков; `p_lang` — `ru`, `en` или `ky` (язык текстов на этом телефоне); `p_platform` — только `ios`.
+- Тот же токен под другим аккаунтом переходит к нему: телефон уведомляет того, кто в нём сейчас. Не больше 10 устройств на аккаунт, лишнее — то, что дольше всех не запускалось.
+- Ошибки: `push_invalid_device` (токен, окружение или платформа), `auth_required`.
+
+**`unregister_push_device(p_token)`** — при выходе из аккаунта и когда человек выключил уведомления в приложении. Чужой токен не трогает.
+
+**`my_app_push_status(p_token)`** — для экрана настроек. Ответ (его же возвращают три остальные функции):
+
+```json
+{
+  "prefs": {
+    "bookings": true,
+    "chat": true,
+    "trips": true,
+    "xp": false,
+    "battle": false,
+    "contests": false,
+    "new_tours": false
+  },
+  "xp_master": true,
+  "sending": ["bookings", "chat", "trips", "xp", "battle"],
+  "devices": 1,
+  "this_device": true
+}
+```
+
+**`set_app_push_prefs(p_bookings, p_chat, p_trips, p_xp, p_battle, p_contests, p_new_tours)`** — переключатели; `null` (или пропущенный аргумент) оставляет как было.
+
+**`send_test_push()`** — «Проверить»: уведомление на все телефоны и браузеры аккаунта, не чаще раза в минуту.
+
+**Сайт внутри приложения** раздел «Уведомления на этом устройстве» не показывает (значение `"ios-app"` у `pushSupport()`, `docs/ios-app.md`): у приложения свой экран настроек на этих функциях.
+
+### Что приходит на телефон
+
+Запрос в Apple: `POST https://api.push.apple.com/3/device/<токен>` (для `sandbox` — `api.sandbox.push.apple.com`), HTTP/2, заголовки `apns-topic: com.tourricon.app`, `apns-push-type: alert`, `apns-priority: 10` для заявок и чата и `5` для остального, `apns-expiration` — то же время жизни, что у браузеров. У чата ещё `apns-collapse-id: chat:<id заявки>`: новое сообщение заменяет прошлое, как `tag` в браузере.
+
+Тело:
+
+```json
+{
+  "aps": {
+    "alert": { "title": "Новое сообщение по заявке", "body": "Айжан · «Озеро Ала-Куль»" },
+    "sound": "default",
+    "thread-id": "chat:7e100000-0000-4000-8000-000000000001"
+  },
+  "id": "<id строки очереди>",
+  "kind": "chat_message",
+  "route": {
+    "name": "chat",
+    "booking_id": "7e100000-0000-4000-8000-000000000001",
+    "role": "tourist"
+  },
+  "path": "/account/bookings?chat=7e100000-0000-4000-8000-000000000001"
+}
+```
+
+- Тексты — те же, что в браузере (`push-notify/templates.ts`, опыт — `_shared/xp-texts.ts`), на языке устройства. Текста сообщения чата в уведомлении нет.
+- **`route`** — экран приложения (`App/Routes.swift`):
+
+  | `kind`                                                      | `route`                                                                                       |
+  | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+  | `booking_new`                                               | `{"name": "organizer_booking", "booking_id"}`                                                 |
+  | `booking_accepted`, `booking_rejected`, `booking_cancelled` | `{"name": "booking", "booking_id"}`                                                           |
+  | `chat_message`                                              | `{"name": "chat", "booking_id", "role"}` — `role`: чья это сторона, `tourist` или `organizer` |
+  | `seat_free`                                                 | `{"name": "tour", "slug", "departure_id"?}`                                                   |
+  | `xp`                                                        | `{"name": "xp"}` или `{"name": "battle"}`                                                     |
+  | `test`                                                      | `{"name": "settings"}`                                                                        |
+  | остальное, и строки без нужных данных                       | `{"name": "web"}`                                                                             |
+
+- **`path`** — страница сайта на языке устройства, всегда есть. Для `{"name": "web"}` и для экрана, которого в приложении ещё нет, приложение открывает её в `WebScreen`. Неизвестное имя маршрута приложение обрабатывает так же: новые имена будут добавляться.
+- **`thread-id`** — группа в центре уведомлений: `chat:<id заявки>`, `booking:<id заявки>`, `tour:<slug>`, `xp`, `battle`, `settings`.
+- **Счётчика на значке (`badge`) сервер не шлёт.** Непрочитанное считается в трёх чатах и колокольчике разными функциями; приложение ставит значок само по своим данным (`setBadgeCount`).
+
+### Ответ Apple
+
+`push_device_report` по каждому устройству:
+
+- 200 — доставлено Apple, `failures = 0`, `last_ok_at`;
+- **410** (`Unregistered`: приложение удалено или токен заменён) и **400 `BadDeviceToken` / `DeviceTokenNotForTopic`** — устройство удаляется; приложение зарегистрируется заново при следующем запуске;
+- 429, 5xx, нет ответа — `failures + 1`, устройство остаётся, уведомление уйдёт со следующей попытки. По числу неудач устройство не удаляется: сбой Apple — не вина телефона;
+- **403 и отказы про ключ, команду или bundle id** (`InvalidProviderToken`, `ExpiredProviderToken`, `TopicDisallowed`, `BadTopic` и подобные) — виноват не телефон. Запуск больше не обращается к Apple, устройства не трогает, пишет отказ в `push_settings.apns_last_error` (`push_apns_report`), и карточка пульта краснеет.
+
+Уведомление `sent`, если дошло хотя бы до одного браузера или телефона.
+
+### Ключ APNs
+
+Три секрета функций (Supabase → Edge Functions → Secrets). **В репозиторий и в чат они не попадают.**
+
+| Секрет         | Что это                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `APNS_KEY_P8`  | весь текст файла `AuthKey_XXXXXXXXXX.p8`, вместе со строками `-----BEGIN PRIVATE KEY-----` и `-----END PRIVATE KEY-----` |
+| `APNS_KEY_ID`  | Key ID ключа, 10 знаков                                                                                                  |
+| `APNS_TEAM_ID` | Team ID, 10 знаков                                                                                                       |
+| `APNS_TOPIC`   | по желанию: bundle id, по умолчанию `com.tourricon.app`                                                                  |
+
+**Создать ключ (один раз):**
+
+1. https://developer.apple.com/account → «Certificates, IDs & Profiles» → слева «Keys» → синий «+».
+2. «Key Name» — например, `Tourricon APNs`. Поставьте галочку «Apple Push Notifications service (APNs)» → «Configure»: «Environment» — «Sandbox & Production», «Key Restriction» — «Team Scoped (All Topics)» → «Save».
+3. «Continue» → «Register» → «Download». Файл `AuthKey_XXXXXXXXXX.p8` скачивается **один раз**: сохраните его в надёжном месте (менеджер паролей). На этой же странице — «Key ID».
+4. Team ID: https://developer.apple.com/account → «Membership details» → «Team ID».
+5. У приложения должна быть включена возможность уведомлений: «Identifiers» → `com.tourricon.app` → галочка «Push Notifications» (Xcode ставит её сам, когда в проект добавлена «Push Notifications»).
+
+**Задать секреты:**
+
+1. https://supabase.com/dashboard/project/uetrlqujkjnmpfklrlwm/functions/secrets (Supabase → проект → Edge Functions → Secrets).
+2. «Add new secret»: имя `APNS_KEY_P8`. Откройте файл `.p8` в текстовом редакторе (Mac: правой кнопкой → «Открыть в программе» → TextEdit; Windows: правой кнопкой → «Открыть с помощью» → «Блокнот»), выделите всё, скопируйте и вставьте в «Value».
+3. Так же `APNS_KEY_ID` и `APNS_TEAM_ID` → «Save».
+4. Функцию заново выкладывать не нужно: секреты она читает при следующем запуске.
+
+**Без секретов** функция телефоны тихо пропускает: строки очереди только для приложения сразу получают `failed` с причиной `apns not configured` (не копятся и не повторяются), браузеры получают своё как раньше, в ответе функции — `"apns": "not configured"`, на пульте — серая карточка «Не настроено».
+
+**Сменить ключ** можно в любой момент: создайте новый, замените три секрета, старый отзовите в Apple Developer («Keys» → ключ → «Revoke»). Устройства к ключу не привязаны, людям ничего делать не нужно.
+
+### Как проверить
+
+- **Устройства:** `select user_id, environment, app_version, lang, failures, last_seen_at, last_ok_at from public.push_devices order by last_seen_at desc limit 20;`
+- **Очередь для приложения:** `select kind, targets, status, attempts, last_error, created_at from public.push_notifications where 'ios' = any (targets) order by created_at desc limit 20;`
+- **Ключ глазами функции:** `select apns_configured, apns_checked_at, apns_last_ok_at, apns_last_error, apns_last_error_at from public.push_settings;` — или карточка на `/admin/health`.
+- **Тесты:** `PG_ADMIN_URL=… scripts/sql-tests.sh supabase/tests/cc_push_devices_test.sql`; `node --test e2e/support/apns.test.mjs` (Node 22); `cd e2e && ./run.sh push-notify.spec.ts admin-health.spec.ts`.
+- **На своём iPhone** (когда в приложении появится регистрация устройства, работа 3 плана): войти, разрешить уведомления, «Проверить» в настройках приложения — придёт «Уведомления включены». Затем тестовая заявка и её подтверждение.
 
 ## Интерфейс
 
@@ -158,7 +332,7 @@
 - **Очередь:** `select kind, status, attempts, last_error, created_at from public.push_notifications order by created_at desc limit 20;`
 - **Подписки:** `select user_id, split_part(endpoint, '/', 3) as service, lang, failures, last_ok_at from public.push_subscriptions order by created_at desc limit 20;`
 - **Расписание:** `select jobname, schedule, active from cron.job where jobname like 'push-%';` и `select public.push_notify_kick();` (`docs/deploy.md`, «Расписание»).
-- **Запуск вручную:** `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <push_settings.cron_secret>"` — ответ `{"sent", "failed", "browsers", "removed"}`.
+- **Запуск вручную:** `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <push_settings.cron_secret>"` — ответ `{"sent", "failed", "browsers", "devices", "removed", "apns"}`.
 - **Тесты:** `PG_ADMIN_URL=… scripts/sql-tests.sh supabase/tests/cc_web_push_test.sql`; `cd e2e && ./run.sh push-notify.spec.ts push-subscribe.spec.ts` — функция шлёт в заглушку push-сервиса, та расшифровывает сообщение и проверяет подпись; интерфейс подписывает браузер, сервис-воркер показывает уведомление и открывает его страницу (`e2e/README.md`). Подсказка для iPhone идёт и в WebKit («Nightly WebKit», `e2e/webkit-specs.txt`).
 - **На своём телефоне:** включить флаг `web_push` «Сотрудникам», войти сотрудником, «Профиль» → «Настройки» → «Уведомления на этом устройстве» → включить → «Проверить». На iPhone — сначала добавить сайт на экран «Домой» и открыть его оттуда.
 

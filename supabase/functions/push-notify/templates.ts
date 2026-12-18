@@ -8,6 +8,7 @@ import { xpEventText, xpLang, type XpEventData } from "../_shared/xp-texts.ts";
 export type Lang = "ru" | "en" | "ky";
 
 export type PushKind =
+  | "booking_new"
   | "booking_accepted"
   | "booking_rejected"
   | "booking_cancelled"
@@ -17,7 +18,10 @@ export type PushKind =
   | "test"
   | "xp";
 
-/** push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql write it. */
+/**
+ * push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql
+ * and 20261207223200_cc_push_devices.sql write it.
+ */
 export type PushData = {
   /** The tour's title in each language. */
   tour?: Partial<Record<Lang, string | null>> | null;
@@ -26,6 +30,10 @@ export type PushData = {
   /** yyyy-mm-dd */
   date?: string | null;
   booking_id?: string;
+  /** For the app's route (_shared/apns.ts): the side a chat message is for, the tour, the departure. */
+  to_role?: string | null;
+  slug?: string | null;
+  departure_id?: string | null;
   /** The page, without the language prefix. */
   path?: string;
   /** Add the language prefix (/en, /ky): false for the organizer's cabinet (Russian only). */
@@ -61,6 +69,10 @@ type Texts = Record<
 
 const T: Record<Lang, Texts> = {
   ru: {
+    booking_new: ({ tour, who, date }) => [
+      "Новая заявка",
+      `${who} · «${tour}»${date ? `, ${date}` : ""}. Ответьте, пока турист ждёт.`,
+    ],
     booking_accepted: ({ tour, who, date }) => [
       "Заявка подтверждена",
       `${who} подтвердил вашу заявку на «${tour}»${date ? `, ${date}` : ""}.`,
@@ -88,6 +100,10 @@ const T: Record<Lang, Texts> = {
     ],
   },
   en: {
+    booking_new: ({ tour, who, date }) => [
+      "A new booking request",
+      `${who} · “${tour}”${date ? `, ${date}` : ""}. Answer while the traveller is waiting.`,
+    ],
     booking_accepted: ({ tour, who, date }) => [
       "Request accepted",
       `${who} accepted your request for “${tour}”${date ? `, ${date}` : ""}.`,
@@ -115,6 +131,10 @@ const T: Record<Lang, Texts> = {
     ],
   },
   ky: {
+    booking_new: ({ tour, who, date }) => [
+      "Жаңы өтүнмө",
+      `${who} · «${tour}»${date ? ` (${date})` : ""}. Турист күтүп жатканда жооп бериңиз.`,
+    ],
     booking_accepted: ({ tour, who, date }) => [
       "Өтүнмө ырасталды",
       `${who} «${tour}» турга өтүнмөңүздү ырастады${date ? ` (${date})` : ""}.`,
@@ -146,6 +166,13 @@ const FALLBACK_WHO: Record<Lang, string> = {
   ky: "Уюштуруучу",
 };
 
+/** Who sent a new booking, when the booking has no name. */
+const FALLBACK_TRAVELLER: Record<Lang, string> = {
+  ru: "Турист",
+  en: "A traveller",
+  ky: "Турист",
+};
+
 export const asLang = (value: unknown): Lang => (value === "en" || value === "ky" ? value : "ru");
 
 /** The page in the browser's language: /account/bookings → /en/account/bookings. */
@@ -163,7 +190,11 @@ export function renderPush(job: PushJob, lang: Lang): PushPayload {
     return { title, body, path: pagePath(d, lang), tag: `xp:${job.id}` };
   }
   const tour = (d.tour?.[lang] || d.tour?.ru || "Tourricon").trim();
-  const who = (d.sender || d.organizer || FALLBACK_WHO[lang]).trim();
+  const who = (
+    d.sender ||
+    d.organizer ||
+    (job.kind === "booking_new" ? FALLBACK_TRAVELLER[lang] : FALLBACK_WHO[lang])
+  ).trim();
   const [title, body] = T[lang][job.kind]({ tour, who, date: formatDay(d.date, lang) });
   // One notification per chat in the tray: a new one replaces the last.
   const tag =

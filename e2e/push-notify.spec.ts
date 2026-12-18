@@ -16,6 +16,9 @@ import {
  * service stand-in (support/push-service-mock.mjs) — the request is encrypted
  * (aes128gcm) and signed (VAPID), the payload carries the text and the page
  * only; the push service's 410 removes the subscription, a failure is counted.
+ * The iOS app's devices (APNs): the stand has no APNs key, so they are passed
+ * by quietly and the run says «not configured»; the request to Apple itself is
+ * tested in support/apns.test.mjs.
  */
 
 const stamp = Date.now();
@@ -178,4 +181,39 @@ test("5) only a signed-in page or the scheduler starts it", async () => {
     body: "{}",
   });
   expect(wrong.status).toBe(401);
+});
+
+test("6) the iOS app without the APNs key: the device is passed by, the browser still gets its own", async () => {
+  sql(`delete from public.push_subscriptions where user_id = '${uid}'`);
+  const token = stamp.toString(16).padStart(64, "a");
+  sql(`insert into public.push_devices (user_id, token, environment, lang)
+       values ('${uid}', '${token}', 'sandbox', 'en')`);
+  const forPhone =
+    sql(`insert into public.push_notifications (user_id, kind, dedupe_key, data, targets)
+       values ('${uid}', 'booking_accepted', 'e2e:ios:' || gen_random_uuid(),
+         '{"tour": {"ru": "Ала-Куль"}, "booking_id": "b1", "path": "/account/bookings"}'::jsonb, '{ios}')
+       returning id`);
+
+  const report = await runPush();
+  expect(report).toMatchObject({ sent: 0, failed: 1, browsers: 0, devices: 0, removed: 0 });
+  expect(report).toMatchObject({ apns: "not configured" });
+  // Not tried again, and the phone is not blamed.
+  expect(status(forPhone)).toBe("failed|apns not configured");
+  expect(sql(`select failures::text from public.push_devices where token = '${token}'`)).toBe("0");
+  expect(sql(`select apns_configured::text from public.push_settings where id`)).toBe("false");
+
+  // A row for both channels reaches the browser.
+  const browser = await mockPushBrowser();
+  subscribe(browser);
+  const forBoth =
+    sql(`insert into public.push_notifications (user_id, kind, dedupe_key, data, targets)
+       values ('${uid}', 'booking_new', 'e2e:both:' || gen_random_uuid(),
+         '{"tour": {"ru": "Ала-Куль"}, "sender": "Айжан", "booking_id": "b1", "path": "/organizer/bookings", "localized": false}'::jsonb,
+         '{web,ios}')
+       returning id`);
+  expect(await runPush()).toMatchObject({ sent: 1, failed: 0, browsers: 1, devices: 0 });
+  expect(status(forBoth)).toBe("sent|");
+  const [got] = await pushReceived(browser);
+  expect(got!.payload).toMatchObject({ title: "Новая заявка", path: "/organizer/bookings" });
+  sql(`delete from public.push_devices where token = '${token}'`);
 });

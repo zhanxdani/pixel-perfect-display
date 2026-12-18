@@ -202,3 +202,18 @@
 - [ ] After the deploy, switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Push-уведомления» → «Сотрудникам» and check on your own devices: Android Chrome, a computer, an iPhone with the site added to the home screen («Профиль» → «Настройки» → «Уведомления на этом устройстве» → on → «Проверить»; then a test booking and its acceptance). Then «Части посетителей» 10 % → «Всем».
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
+
+# iOS app: notifications through APNs, server side (docs/push.md, «Приложение iOS (APNs)»; docs/ios-native-plan.md, work «С2»)
+
+- [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `supabase/migrations/20261207223200_cc_push_devices.sql` after the last merged one (the file, its last line with the mark, the name in `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_grants_test.sql`, docs/push.md, docs/health.md, `src/lib/health.ts`, `supabase/functions/push-notify/`) and generate the types again (`scripts/gen-types.sh`).
+- [ ] Apply `supabase/migrations/20261207223200_cc_push_devices.sql` before the merge (docs/deploy.md, «Сверка миграций»). It replaces six functions of the browser notifications (`_push_enqueue`, `send_test_push`, `push_notifications_claim`, `_bookings_push`, `_booking_messages_push`, `_social_notifications_push`); for the browsers they do what they did.
+- [ ] After the merge «Deploy functions» deploys `push-notify`. Check: `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <select cron_secret from push_settings>"` → `{"sent":0,…,"apns":"not configured"}` before the secrets, `"apns":"ok"` after.
+- [ ] Owner: create the APNs key in the Apple Developer account (docs/push.md, «Ключ APNs»): developer.apple.com/account → Certificates, IDs & Profiles → Keys → «+» → tick «Apple Push Notifications service (APNs)» → Configure: Sandbox & Production, Team Scoped → Register → Download the `.p8` (once) and copy the Key ID.
+- [ ] Owner: Supabase → Edge Functions → Secrets: `APNS_KEY_P8` (the whole text of the `.p8` file), `APNS_KEY_ID`, `APNS_TEAM_ID`. Never in the repository or a chat. No redeploy needed after setting them.
+- [ ] `/admin/health` → card «Уведомления iPhone (APNs)»: grey «Не настроено» until the secrets are set and the function has run once with them.
+- [ ] Not verified: real delivery to an iPhone. Check when the app registers its device (work 3 of the plan): sign in, allow notifications, «Проверить» in the app's settings; then a test booking and its acceptance, a chat message.
+- [ ] New for organizers in the browser too: «Новая заявка» (`booking_new`) now goes to an organizer's subscribed browsers, under the category «Заявки».
+- [ ] Owner's decision: the database has the date of a trip but no meeting time. The reminder «two hours before» needs a time field for a tour or a departure and its line in the tour wizard (docs/push.md, «Время встречи для напоминаний»).
+- [ ] Owner's decision: contests and new tours have a switch (off by default) but no server event yet — say which events should notify (a contest opens, voting starts, results; a new tour of which organizers or regions).
+- [ ] Owner's decision: add a line about the app's notifications to the privacy policy (what is kept: the device's APNs token, the app's version and language; removed with the account, on sign-out, or when Apple reports the app deleted).
+- [ ] Have a native speaker proofread the Kyrgyz text of «Новая заявка»: `booking_new` in `ky` of `supabase/functions/push-notify/templates.ts`.
