@@ -1,20 +1,28 @@
 import SwiftUI
 import WebKit
 
-/// The web view and everything the app decides for it: which addresses stay in
-/// the app, what the site may ask the app for, what to show without a network.
+/// One web view with a page of the site and everything the app decides for
+/// it: which addresses stay in the app, what the site may ask the app for,
+/// what to show without a network. Every WebScreen has its own; they share
+/// the site's storage and cookies (the default data store), so a person is
+/// signed in on all of them at once.
 @MainActor
 final class WebModel: NSObject, ObservableObject {
     enum Phase { case loading, ready, offline }
 
     @Published private(set) var phase: Phase = .loading
     let webView: WKWebView
+    /// The page this web view starts on, and returns to.
+    let start: URL
+    /// Set by the screen that shows the web view: closes it when the site's
+    /// «Назад» has nowhere to go in the page's own history. False: not closed.
+    var onBack: (() -> Bool)?
 
     private let google = GoogleSignIn()
     private var failedURL: URL?
-    private var lastOpened: (url: URL, at: Date)?
 
-    override init() {
+    init(start: URL = AppConfig.startURL) {
+        self.start = start
         let config = WKWebViewConfiguration()
         config.applicationNameForUserAgent = AppConfig.userAgentName
         // Like Safari: video plays in the page, and without sound it may start itself.
@@ -23,7 +31,12 @@ final class WebModel: NSObject, ObservableObject {
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
 
-        webView.configuration.userContentController.add(self, name: AppConfig.messageHandler)
+        // Through a weak link: the web view keeps its message handler alive,
+        // and would keep this model, and itself, for ever.
+        webView.configuration.userContentController.addScriptMessageHandler(
+            WeakMessageHandler(self), contentWorld: .page, name: AppConfig.messageHandler
+        )
+        WebSessionBridge.register(self)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -38,21 +51,27 @@ final class WebModel: NSObject, ObservableObject {
         webView.isInspectable = true
         #endif
 
-        webView.load(URLRequest(url: AppConfig.startURL))
+        webView.load(URLRequest(url: start))
     }
 
-    /// A link to the site that the system handed to the app.
-    func open(_ url: URL) {
-        guard AppConfig.isSite(url) else { return }
-        // SwiftUI may deliver one link twice (onOpenURL and the user activity).
-        if let last = lastOpened, last.url == url, Date().timeIntervalSince(last.at) < 2 { return }
-        lastOpened = (url, Date())
-        webView.load(URLRequest(url: url))
+    /// Back to the page the web view started on (a tap on the current tab).
+    func returnToStart() {
+        if webView.url == start, phase == .ready {
+            webView.scrollView.setContentOffset(.zero, animated: true)
+        } else {
+            phase = phase == .offline ? .loading : phase
+            webView.load(URLRequest(url: start))
+        }
+    }
+
+    /// The app tells the page something happened (src/lib/iosApp.ts listens).
+    func dispatch(event name: String) {
+        webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('\(name)'))", completionHandler: nil)
     }
 
     func retry() {
         phase = .loading
-        webView.load(URLRequest(url: failedURL ?? webView.url ?? AppConfig.startURL))
+        webView.load(URLRequest(url: failedURL ?? webView.url ?? start))
     }
 
     /// Outside the app: another site in Safari (or that site's own app), a
@@ -168,15 +187,37 @@ extension WebModel: WKUIDelegate {
 
 // MARK: - What the site asks the app for
 
-extension WebModel: WKScriptMessageHandler {
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+/// The web view holds its message handler strongly; this holds the model weakly.
+@MainActor
+private final class WeakMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
+    private weak var model: WebModel?
+
+    init(_ model: WebModel) { self.model = model }
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage,
+        replyHandler: @escaping (Any?, String?) -> Void
+    ) {
+        guard let model else { return replyHandler(nil, "closed") }
+        model.receive(message, reply: replyHandler)
+    }
+}
+
+extension WebModel {
+    /// A message from a page: window.webkit.messageHandlers.tourricon.postMessage({type: …}).
+    /// The page gets the reply as the promise postMessage returns.
+    fileprivate func receive(_ message: WKScriptMessage, reply: @escaping (Any?, String?) -> Void) {
         // Only the site's own pages, not a frame of another site inside one.
         guard message.name == AppConfig.messageHandler, message.frameInfo.isMainFrame,
               let page = message.frameInfo.request.url, AppConfig.isSite(page),
-              let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+              let body = message.body as? [String: Any], let type = body["type"] as? String else {
+            return reply(nil, "refused")
+        }
 
         switch type {
         case "googleSignIn":
+            reply(nil, nil)
             guard let raw = body["url"] as? String, let url = URL(string: raw), GoogleSignIn.accepts(url) else {
                 return answerGoogle("failed")
             }
@@ -190,8 +231,33 @@ extension WebModel: WKScriptMessageHandler {
                 case .failed: self.answerGoogle("failed")
                 }
             }
+        // The site's «Назад» with no page of its own to go back to: the
+        // screen closes, when it is one opened on top of a tab.
+        case "back":
+            reply(onBack?() ?? false, nil)
+        // Who is signed in: WebSessionBridge (docs/ios-app.md, «Одна сессия»).
+        case "sessionSync":
+            Task {
+                reply(await WebSessionBridge.sync(
+                    accessToken: body["access_token"] as? String,
+                    refreshToken: body["refresh_token"] as? String
+                ), nil)
+            }
+        case "sessionRefresh":
+            Task {
+                do {
+                    reply(try await WebSessionBridge.refresh(), nil)
+                } catch {
+                    reply(nil, "offline")
+                }
+            }
+        case "signedOut":
+            Task {
+                await SessionStore.shared.webSignedOut(sessionID: body["session_id"] as? String)
+                reply(true, nil)
+            }
         default:
-            break
+            reply(nil, "unknown")
         }
     }
 

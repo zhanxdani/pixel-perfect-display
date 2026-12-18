@@ -203,6 +203,15 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
+- [ ] In the simulator, by hand: the other four tabs; «Профиль» as a guest and signed in; an iOS 17 or 18 simulator (the look without Liquid Glass).
+- [ ] Run what was written but not run: `bun run build`, `bun run lint`, `bun run format:check`, `e2e/ios-app.spec.ts` in Chromium, and «Nightly WebKit» on the branch.
+- [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
+- [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
+- [ ] Then the sections 1–5 of the plan can start in parallel («Как добавить экран» in docs/ios-native-plan.md).
+
 # iOS app, stage 1: the shell (docs/ios-app.md)
 
 - [ ] The app builds and runs in the simulator (Xcode 26.6, iPhone 17): the home page, `/login`, «Нет соединения». Still to check by hand, in the simulator or on an iPhone (docs/ios-app.md, «Сборка на Mac»): the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.

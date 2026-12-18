@@ -1,6 +1,14 @@
-/* The app's own few words; everything else is the site's (docs/ios-app.md). */
+/* The app's shared words: the tab bar, «Нет соединения», dialogs. A section keeps its words in its own table (docs/ios-native-plan.md). */
 "offline.title" = "Байланыш жок";
 "offline.text" = "Интернетти текшерип, кайра аракет кылыңыз.";
 "offline.retry" = "Кайталоо";
 "dialog.ok" = "OK";
 "dialog.cancel" = "Жокко чыгаруу";
+
+/* The tab bar and the shared states (Core/Design/States.swift). */
+"tab.tours" = "Турлар";
+"tab.battle" = "Батл";
+"tab.hike" = "Жортуулда";
+"tab.chats" = "Чаттар";
+"tab.profile" = "Профиль";
+"state.retry" = "Кайталоо";

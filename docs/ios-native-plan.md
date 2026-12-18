@@ -49,6 +49,44 @@ ios/Tourricon/
     Tours/  Hike/  Chats/  Battle/  Profile/  Organizer/  Wallet/
 ```
 
+## Как добавить экран
+
+Каркас (шаг 0) готов; раздел добавляет экраны так. Все имена — настоящие, из `ios/Tourricon/Core` и `App`.
+
+1. **Файлы — в своём каталоге** `Features/<Имя>/`. Xcode подхватывает их сам. Корень вкладки — `Features/<Имя>/<Имя>Root.swift` (`ToursRoot`, `BattleRoot`, `HikeRoot`, `ChatsRoot`, `ProfileRoot`): замените в нём `WebScreen(path:)` своим экраном.
+2. **Экран, на который переходят из других разделов,** — это вид в `Features/<Имя>/<Имя>Destinations.swift` (`TourDestination`, `BookingDestination`, `ChatDestination`, `ContestDestination`, `OrganizerRoot(part:)`). Сейчас там `WebScreen`; замените тело вида. `App/RootView.swift` (`RouteDestination`) менять не нужно.
+3. **Переход** — через навигатор: `@Environment(Navigator.self) var navigator`, затем `navigator.open(.tour(slug: "ala-archa"))`, `navigator.open(.chat(id: id))`, `navigator.open(.web(path: "/account/reviews"))`, `navigator.show(.battle)`. Маршруты — `enum Route` в `App/Routes.swift`; адрес сайта превращает в маршрут `RouteParser.parse(path:)`. Новый маршрут — отдельный небольшой pull request в `App/Routes.swift` вместе с тестом в `ios/TourriconTests/RouteParserTests.swift`.
+4. **Экрана ещё нет — покажите страницу сайта:** `WebScreen(path: "/account/friends")`. Сессия у неё та же, что у приложения (`docs/ios-app.md`, «Одна сессия»).
+5. **Данные — функции базы** через `rpc` из `Core/Backend/Backend.swift`, как `src/lib/rpc.ts` на сайте:
+
+   ```swift
+   struct CurrentOrganizerID: RpcFunction {
+       typealias Answer = String?
+       static let name = "current_organizer_id"
+   }
+   let id = try await rpc(CurrentOrganizerID())
+   ```
+
+   Поля структуры — аргументы функции (имена как в базе). Функция без ответа — `typealias Answer = NoAnswer`. `RpcFailure.isOffline(error)` и `RpcFailure.isMissingFunction(error)` различают «нет сети» и «функции ещё нет на сервере». Клиент для остального (чтение таблицы, хранилище файлов) — `Backend.client`.
+
+6. **Кто вошёл:** `SessionStore.shared` (`isSignedIn`, `user`, `session`; в виде — `@Environment(SessionStore.self)`). Действие, которому нужен аккаунт: `SignInGate.shared.require { отправить() }` — гостю покажет лист входа и выполнит действие после входа.
+7. **Без сети.** Свои модели SwiftData раздел хранит в своём хранилище: `OfflineStore.container("hike", for: [HikeArticle.self])`. Сеть — `Reachability.shared.isOnline`. Отложенная отправка — одна очередь `Outbox.shared`:
+
+   ```swift
+   Outbox.shared.register("xp_claim") { operation in
+       let claim = try operation.decode(XpClaim.self)   // operation.files — приложенные файлы
+       try await rpc(SubmitXpClaim(claim))               // OutboxError.rejected("…") — сервер отказал, не повторять
+   }
+   try Outbox.shared.enqueue("xp_claim", payload: claim, files: [OutboxFile(name: "photo.jpg", data: jpeg)])
+   Outbox.shared.pendingCount("xp_claim")                // для значка «ждёт отправки»
+   ```
+
+   `register` вызывают при запуске раздела, до первой отправки; очередь переживает перезапуск и повторяет с растущей паузой (от 5 секунд до 15 минут).
+
+8. **Внешний вид — из `Core/Design`:** `GlassCard { … }`, `.glass(in:tint:interactive:)`, `GlassGroup`, кнопки `.capsuleButton(.primary)` / `.secondary` / `.destructive`, `SectionHeader`, `RowGroup` с `ListRow`, `StatusPill`, `SegmentedControl`, состояния `EmptyState`, `LoadingState`, `ErrorState`; отступы и цвета — `Theme`. Цвет акцента — `AccentColor` (бирюзовый сайта), шрифт системный.
+9. **Тексты** — своя таблица: `{ru,en,ky}.lproj/<Имя>.strings`, в коде `Text("profile.bookings", tableName: "Profile")`.
+10. **Проверка** — сборка и тесты в Xcode на Mac владельца (`docs/ios-app.md`, «Сборка на Mac»); что не проверено, так и называется в pull request.
+
 ## Правила, чтобы параллельные работы не мешали друг другу
 
 1. **Одна работа — один каталог `Features/<Имя>/`.** В чужой каталог не заходят. Проект Xcode подхватывает новые файлы сам (`PBXFileSystemSynchronizedRootGroup`), поэтому `project.pbxproj` не правится.
