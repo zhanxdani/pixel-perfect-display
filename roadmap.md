@@ -205,9 +205,8 @@
 
 # iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
 
-- [ ] Build in Xcode on the owner's Mac (iPhone simulator). The Swift code of the skeleton has never been compiled: the first build fixes what the compiler finds, then commits `Package.resolved`.
-- [ ] Run the unit tests in Xcode (Product → Test): the outbox queue and the route parser (`ios/TourriconTests`).
-- [ ] In the simulator: five tabs with the glass tab bar; each tab shows its page of the site; «Профиль» as a guest and signed in.
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
+- [ ] In the simulator, by hand: the other four tabs; «Профиль» as a guest and signed in; an iOS 17 or 18 simulator (the look without Liquid Glass).
 - [ ] Run what was written but not run: `bun run build`, `bun run lint`, `bun run format:check`, `e2e/ios-app.spec.ts` in Chromium, and «Nightly WebKit» on the branch.
 - [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
 - [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
