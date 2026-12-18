@@ -4304,6 +4304,28 @@ export const ru = {
             xpFailedDay: "Были отказы за 24 часа",
           },
         },
+        apns: {
+          title: "Уведомления iPhone (APNs)",
+          hint: "Приложение iOS: те же события, что в браузере, через Apple (docs/push.md, «Приложение iOS»).",
+          devices: "Устройств",
+          pending: "Ждут",
+          sent: "Ушло за 24 ч",
+          failed: "Отказы за 24 ч",
+          accounts: "Аккаунтов с приложением: {n}",
+          sandbox: "Из них отладочных сборок (sandbox): {n}",
+          lastOk: "Apple принял уведомление",
+          lastError: "Последний отказ Apple",
+          never: "ещё ни разу",
+          reasons: {
+            apnsNotConfigured:
+              "Не настроено: в секретах функций нет APNS_KEY_P8, APNS_KEY_ID или APNS_TEAM_ID. Уведомления в приложение не уходят",
+            apnsNoRun:
+              "Функция push-notify ещё не запускалась после миграции — состояние ключа неизвестно",
+            apnsRefused:
+              "Apple не принимает ключ, команду или bundle id — проверьте секреты APNS_*",
+            apnsFailedDay: "Были отказы за 24 часа",
+          },
+        },
       },
       reasons: {
         alertFired: "Сработало оповещение в Telegram",
