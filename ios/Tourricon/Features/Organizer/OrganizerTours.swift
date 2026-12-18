@@ -104,6 +104,7 @@ struct OrganizerToursScreen: View {
     @State private var needsTelegram = false
     @State private var departuresOf: OrganizerTour?
     @State private var editing: EditorTarget?
+    @State private var statsOf: String?
 
     private var statsOn: Bool { OrganizerCabinet.shared.isOn("organizer_analytics") }
 
@@ -136,6 +137,9 @@ struct OrganizerToursScreen: View {
         .refreshable { await model.load() }
         .navigationDestination(item: $departuresOf) { tour in
             OrganizerDeparturesScreen(organizer: organizer, tourID: tour.id, tourTitle: tour.title)
+        }
+        .navigationDestination(item: $statsOf) { tourID in
+            OrganizerTourStatsScreen(organizer: organizer, tourID: tourID)
         }
         .navigationDestination(item: $editing) { target in
             TourEditorScreen(organizer: organizer, tourID: target.tourID) {
@@ -211,7 +215,7 @@ struct OrganizerToursScreen: View {
         case .departures:
             departuresOf = tour
         case .stats:
-            navigator.open(.web(path: OrganizerPaths.stats(tourID: tour.id)))
+            statsOf = tour.id
         case .edit:
             editing = .tour(tour.id)
         case .page:

@@ -270,4 +270,51 @@ enum OrganizerSamples {
             regions: regions
         )
     }
+
+    // MARK: - Reviews, statistics, the profile
+
+    static let reviews: [OrganizerReview] = [
+        OrganizerReview(
+            id: "r1", rating: 5, text: "Отличный тур! Гид Айбек всё показал, накормил и довёз до дома. Поедем ещё.",
+            organizer_reply: nil, created_at: "2026-12-10T09:30:00+00:00",
+            tour_id: "t1", tour_title: "Ала-Арча: поход к водопаду Ак-Сай", author_name: "Мария"
+        ),
+        OrganizerReview(
+            id: "r2", rating: 4, text: "Красиво, но выехали на сорок минут позже.",
+            organizer_reply: "Спасибо за отзыв! Задержались из-за дороги, в следующий раз предупредим заранее.",
+            created_at: "2026-11-28T14:00:00+00:00",
+            tour_id: "t2", tour_title: "Иссык-Куль за два дня", author_name: nil
+        ),
+    ]
+
+    static let statsRow = TourStatsRow(
+        tour_id: "t1", slug: "ala-archa-ak-sai", title: "Ала-Арча: поход к водопаду Ак-Сай",
+        status: "published", has_cover: true,
+        views: 412, clicks: 96, whatsapp: 18, likes: 7, likes_total: 31,
+        bookings: 9, accepted: 6, answered: 8,
+        conversion: 2.2, response_minutes: 95, peer_conversion: 3.1
+    )
+
+    static let statsDaily: [TourStatsDay] = (1...14).map { day in
+        TourStatsDay(
+            day: String(format: "2026-12-%02d", day),
+            views: 18 + (day * 7) % 23, clicks: 3 + (day * 5) % 9, whatsapp: day % 3,
+            bookings: day % 4 == 0 ? 2 : (day % 3 == 0 ? 1 : 0), accepted: day % 4 == 0 ? 1 : 0
+        )
+    }
+
+    static let profileDetails = OrganizerProfileDetails(
+        id: "org-1", slug: "altyn-too", display_name: "Алтын Тоо", type: "company",
+        description: "Водим в горы с 2015 года: однодневные походы и туры на Иссык-Куль. Говорим по-русски и по-английски.",
+        region_id: "r1", city: "Бишкек",
+        phone: "+996 555 123 456", whatsapp: "+996 555 123 456", telegram: "@altyn_too", whatsapp_public: true,
+        instagram: "altyn.too", website: "https://altyn-too.kg"
+    )
+
+    static let profileTranslations: [OrganizerTranslation] = [
+        OrganizerTranslation(
+            lang: "en", description: "We have been guiding in the mountains since 2015.", isAuto: true
+        ),
+        OrganizerTranslation(lang: "ky", description: "", isAuto: false),
+    ]
 }

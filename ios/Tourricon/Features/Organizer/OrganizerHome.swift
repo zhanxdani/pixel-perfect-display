@@ -80,6 +80,7 @@ struct OrganizerHomeScreen: View {
     @State private var participants: ParticipantsSource?
     @State private var departuresOf: OrganizerHomeModel.Nearest?
     @State private var creatingTour = false
+    @State private var showingTemplates = false
 
     private var participantsOn: Bool { OrganizerCabinet.shared.isOn("participants_list") }
 
@@ -102,6 +103,9 @@ struct OrganizerHomeScreen: View {
         .navigationTitle(Text("home.title", tableName: OrgText.table))
         .task { await model.load() }
         .refreshable { await model.load() }
+        .navigationDestination(isPresented: $showingTemplates) {
+            OrganizerReplyTemplatesScreen(organizer: organizer)
+        }
         .navigationDestination(isPresented: $creatingTour) {
             TourEditorScreen(organizer: organizer, tourID: nil)
         }
@@ -155,6 +159,12 @@ struct OrganizerHomeScreen: View {
                         navigator.open(.organizer(.reviews))
                     }
                     Divider()
+                    if OrganizerCabinet.shared.isOn("reply_templates") {
+                        ListRow("home.row.templates", symbol: "text.badge.checkmark", table: OrgText.table) {
+                            showingTemplates = true
+                        }
+                        Divider()
+                    }
                     ListRow("home.row.profile", symbol: "person.text.rectangle", table: OrgText.table) {
                         navigator.open(.organizer(.profile))
                     }

@@ -109,7 +109,17 @@ enum OrgText {
     /// Which function failed: the database answers with a code in `hint`, and
     /// each family of functions has its own texts for the codes, as on the site.
     enum ErrorContext: String {
-        case booking, departure, participants, tour
+        case booking, departure, participants, tour, review, templates, profile
+    }
+
+    /// As `error`, but a refusal the database wrote for the person is shown
+    /// in its own words when the app has no text for it (errorText on the site).
+    static func errorOrMessage(_ error: Error, _ context: ErrorContext) -> String {
+        let text = self.error(error, context)
+        guard text == s("error.generic"), !RpcFailure.isOffline(error),
+              let failure = error as? PostgrestError, failure.code == "P0001",
+              !failure.message.trimmed.isEmpty else { return text }
+        return failure.message
     }
 
     /// The text of a failure for a person: no network, the database's own

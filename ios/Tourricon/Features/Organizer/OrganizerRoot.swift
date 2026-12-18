@@ -5,8 +5,9 @@ import SwiftUI
 /// from «Профиль» through a route; there is no organizer tab.
 ///
 /// The app's own screens: the overview, the bookings, «Мои туры», from a tour
-/// its departures and their participants, and the tour's form. Reviews,
-/// messages and the organizer's profile are still the site's pages.
+/// its departures, their participants and its statistics, the tour's form,
+/// the reviews, the reply templates and the organizer's profile. Messages are
+/// still the site's page.
 struct OrganizerRoot: View {
     let part: OrganizerRoute
 
@@ -20,7 +21,16 @@ struct OrganizerRoot: View {
             OrganizerGate { organizer in OrganizerToursScreen(organizer: organizer) }
         case .tour(let id):
             OrganizerGate { organizer in TourEditorScreen(organizer: organizer, tourID: id) }
-        case .reviews, .messages, .profile:
+        case .reviews:
+            OrganizerGate { organizer in OrganizerReviewsScreen(organizer: organizer) }
+        case .profile:
+            OrganizerGate { organizer in
+                OrganizerProfileScreen(
+                    organizer: organizer,
+                    userID: SessionStore.shared.user?.id.uuidString.lowercased() ?? ""
+                )
+            }
+        case .messages:
             WebScreen(path: part.path)
         }
     }
@@ -30,10 +40,8 @@ struct OrganizerRoot: View {
 enum OrganizerPaths {
     static let newTour = "/organizer/tours/new"
     static let onboarding = "/organizer/onboarding"
-    static let templates = "/organizer/templates"
 
     static func edit(tourID: String) -> String { "/organizer/tours/\(tourID)/edit" }
-    static func stats(tourID: String) -> String { "/organizer/tours/\(tourID)/stats" }
     /// The chat of a booking on the organizer's side (docs/booking-chat.md).
     static func chat(bookingID: String) -> String { "/organizer/bookings?chat=\(bookingID)" }
 }

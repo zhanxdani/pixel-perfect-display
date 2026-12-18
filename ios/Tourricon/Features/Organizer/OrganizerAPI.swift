@@ -244,6 +244,8 @@ struct TelegramStatus: Decodable, Sendable, Equatable {
     let linked: Bool
     let bot_can_message: Bool
     let bot_blocked: Bool
+    /// The linked account's name without «@»; nil when it has none.
+    var telegram_username: String?
 
     var connected: Bool { linked && bot_can_message && !bot_blocked }
 }

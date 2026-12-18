@@ -223,7 +223,9 @@
 - [ ] Tour editor, left on the site: a trip abroad («Вокруг света», `WorldFields.tsx`), a moderator's edit, the tour's translations, the ram's tips, the preview card. A camera button needs `NSCameraUsageDescription` in the app's settings (outside the section's folder: a separate small pull request).
 - [ ] Core: register the outbox handler `organizer.tour.photo` at app start (now it is registered when the cabinet opens, so a photo that waited through a restart goes only after the organizer opens the cabinet).
 - [ ] `ios/Tourricon/Features/Organizer/TourTemplatesData.swift` is generated from `src/lib/tourTemplates.ts`: bring it up to date when the site's templates change.
-- [ ] Part 3: reviews with replies, reply templates, the organizer's profile and translations, tour statistics.
+- [ ] Part 3 (reviews with replies, reply templates, the organizer's profile with its translations and logo, tour statistics with charts) is written with unit tests for its rules; not built or run yet. Build and test on the Mac, then walk checks 10–13 of docs/ios-organizer.md against the test backend.
+- [ ] Part 3, left on the site: the Telegram and WhatsApp notification blocks of the profile page, inserting a template into a booking's chat, the organizer's messages. The logo is not cropped by hand as on the site.
+- [ ] Owner's decision: a database function for saving the organizer's profile — the site and the app update the `organizer_profiles` row under the row rules, there is no function to call.
 
 # iOS app, stage 1: the shell (docs/ios-app.md)
 
