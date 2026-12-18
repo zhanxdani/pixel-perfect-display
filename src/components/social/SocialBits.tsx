@@ -261,9 +261,11 @@ export function timeAgo(iso: string, lang: SiteLang, now = Date.now()): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return t.yesterday;
   if (days < 7) return t.days.replace("{n}", String(days));
-  return new Intl.DateTimeFormat(LOCALES[lang], { day: "numeric", month: "short" }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat(LOCALES[lang], {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Bishkek",
+  }).format(new Date(iso));
 }
 
 /** The time of an event, updated with the language. */
