@@ -186,8 +186,9 @@ struct PhotosStepView: View {
 
     var body: some View {
         EditorSection(title: "editor.section.photos") {
-            if model.photoRoom > 0 {
-                PhotosPicker(selection: $picked, maxSelectionCount: model.photoRoom, matching: .images) {
+            let room = model.photoRoom
+            if room > 0 {
+                PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) {
                     VStack(spacing: Theme.Space.xs) {
                         if reading {
                             ProgressView()
@@ -195,7 +196,7 @@ struct PhotosStepView: View {
                             Image(systemName: "photo.on.rectangle.angled").font(.title2).accessibilityHidden(true)
                         }
                         Text("editor.photos.pick", tableName: OrgText.table).font(.headline)
-                        Text(verbatim: OrgText.f("editor.photos.pick.room", String(model.photoRoom))).font(.footnote)
+                        Text(verbatim: OrgText.f("editor.photos.pick.room", String(room))).font(.footnote)
                     }
                     .foregroundStyle(Color.accentColor)
                     .frame(maxWidth: .infinity, minHeight: 92)
