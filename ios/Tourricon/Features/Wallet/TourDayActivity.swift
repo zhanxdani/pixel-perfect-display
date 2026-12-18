@@ -13,8 +13,8 @@ import Observation
 /// built here — they belong to the notifications work («С2»).
 @MainActor
 @Observable
-final class TourDay {
-    static let shared = TourDay()
+final class TourDayActivity {
+    static let shared = TourDayActivity()
 
     private static let enabledKey = "wallet.liveActivity.enabled"
 

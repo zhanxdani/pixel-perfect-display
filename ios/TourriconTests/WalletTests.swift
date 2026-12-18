@@ -114,34 +114,34 @@ import Testing
     @MainActor
     @Test func theActivityOfATicket() throws {
         let ticket = try tickets()[0]
-        let attributes = TourDay.attributes(of: ticket)
+        let attributes = TourDayActivity.attributes(of: ticket)
         #expect(attributes.bookingID == ticket.booking_id)
         #expect(attributes.title == "Озеро Ала-Куль")
         #expect(attributes.place == "Бишкек, площадь Ала-Тоо")
         #expect(attributes.meetingAt == ticket.meeting.starts_at)
         #expect(attributes.endsAt == ticket.ends_at)
         #expect(attributes.link?.absoluteString == "https://tourricon.com/account/bookings?id=\(ticket.booking_id)")
-        #expect(TourDay.same(attributes, TourDay.attributes(of: ticket)))
+        #expect(TourDayActivity.same(attributes, TourDayActivity.attributes(of: ticket)))
         var moved = ticket
         moved.meeting.starts_at = ticket.meeting.starts_at?.addingTimeInterval(1800)
-        #expect(!TourDay.same(attributes, TourDay.attributes(of: moved)))
+        #expect(!TourDayActivity.same(attributes, TourDayActivity.attributes(of: moved)))
 
         // Before the meeting the content goes stale at the meeting time, and
         // a stale countdown is drawn as «Тур идёт».
-        let before = TourDay.content(of: ticket, at: at("2027-07-12T00:00:00Z"))
+        let before = TourDayActivity.content(of: ticket, at: at("2027-07-12T00:00:00Z"))
         #expect(before.state.phase == .waiting)
         #expect(before.staleDate == ticket.meeting.starts_at)
         #expect(attributes.phase(before.state, isStale: false) == .waiting)
         #expect(attributes.phase(before.state, isStale: true) == .onTour)
-        let after = TourDay.content(of: ticket, at: at("2027-07-12T02:00:00Z"))
+        let after = TourDayActivity.content(of: ticket, at: at("2027-07-12T02:00:00Z"))
         #expect(after.state.phase == .onTour)
         #expect(after.staleDate == nil)
 
         // A tour without an hour never turns into «Тур идёт» by itself.
         let bare = try tickets()[1]
-        let today = TourDay.content(of: bare, at: at("2027-07-12T02:00:00Z"))
+        let today = TourDayActivity.content(of: bare, at: at("2027-07-12T02:00:00Z"))
         #expect(today.state.phase == .today)
-        #expect(TourDay.attributes(of: bare).phase(today.state, isStale: true) == .today)
+        #expect(TourDayActivity.attributes(of: bare).phase(today.state, isStale: true) == .today)
     }
 
     @MainActor

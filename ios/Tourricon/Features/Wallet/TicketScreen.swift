@@ -11,7 +11,7 @@ struct TicketScreen: View {
     @Environment(SignInGate.self) private var gate
     @State private var tickets = WalletTickets.shared
     @State private var passes = WalletPasses.shared
-    @State private var day = TourDay.shared
+    @State private var day = TourDayActivity.shared
     @State private var loaded = false
     @State private var working = false
     @State private var adding: PassToAdd?

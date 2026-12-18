@@ -15,7 +15,7 @@ struct WalletBookingCard: View {
 
     @Environment(Navigator.self) private var navigator
     @State private var passes = WalletPasses.shared
-    @State private var day = TourDay.shared
+    @State private var day = TourDayActivity.shared
 
     var body: some View {
         if status == "accepted", passes.canOffer || day.isAllowedBySystem {
@@ -62,7 +62,7 @@ struct WalletBookingCard: View {
 /// «Показывать тур на экране блокировки»: the person's switch for the
 /// tour-day Live Activity.
 struct LiveActivityToggle: View {
-    @State private var day = TourDay.shared
+    @State private var day = TourDayActivity.shared
 
     var body: some View {
         Toggle(isOn: Binding(get: { day.isEnabled }, set: { day.setEnabled($0) })) {

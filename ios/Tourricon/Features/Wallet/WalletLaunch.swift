@@ -29,7 +29,7 @@ enum WalletLaunch {
         // The simulator, without an account or a booking: one sample tour that
         // gathers in 25 minutes (docs/ios-wallet.md, «Проверка в симуляторе»).
         if ProcessInfo.processInfo.environment["TOURRICON_WALLET_SAMPLE"] == "1" {
-            await TourDay.shared.sync(with: [debugSample])
+            await TourDayActivity.shared.sync(with: [debugSample])
             return
         }
         #endif
@@ -39,12 +39,12 @@ enum WalletLaunch {
         }
         guard SessionStore.shared.isSignedIn else {
             WalletTickets.shared.open(userID: nil)
-            await TourDay.shared.endAll()
+            await TourDayActivity.shared.endAll()
             return
         }
         await WalletTickets.shared.refresh()
         let tickets = WalletTickets.shared.tickets
-        await TourDay.shared.sync(with: tickets)
+        await TourDayActivity.shared.sync(with: tickets)
         if WalletTickets.shared.isFresh {
             await WalletPasses.shared.reconcile(with: tickets, complete: tickets.count < 20)
         }
