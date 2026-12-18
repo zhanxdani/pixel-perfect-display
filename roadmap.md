@@ -205,8 +205,7 @@
 
 # iOS app, step 4: the native «Батл» tab (docs/ios-battle.md)
 
-- [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator (`build-for-testing`: the app and the tests).
-- [ ] Run the unit tests in Xcode (`TourriconTests/Battle`): the first run failed to install into the simulator before any test ran and was not repeated; on Linux the claim form and claim queue logic pass (28 tests, with an in-memory twin of the outbox). Look through the compiler warnings in the new code.
+- [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator without warnings in our code; the unit tests pass there (48 tests, 29 of them new: the claim form and the offline claim queue).
 - [ ] In the simulator: the battle home (signed in and as a guest), XP, joining, contests (list, page, gallery, entry, like, comment, report, submit from the gallery), «Мои отметки»; a claim with the simulator's sample photo in airplane mode and its delivery after reconnecting — against the local backend the skeleton documents, never production.
 - [ ] On a real iPhone: the camera, GPS with accuracy and altitude, the denied-permission paths, Dynamic Type and VoiceOver.
 - [ ] Separate small pull request: `NSLocationWhenInUseUsageDescription` in `ios/Config/Info.plist` and the three `InfoPlist.strings`. Until then a hike is checked in without coordinates.
