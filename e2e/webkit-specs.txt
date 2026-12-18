@@ -1,6 +1,8 @@
 # The specs of what runs inside Telegram or on an iPhone — both are WebKit.
-# .github/workflows/nightly-webkit.yml runs them every night with
-# `./run.sh --project=webkit`; the same set by hand: README.md, «WebKit».
+# The full run (.github/workflows/full-run.yml; docs/testing.md, «Контрольный
+# прогон») runs them with `./run.sh --project=webkit`, on main and — by hand,
+# `only: webkit` — on a branch before the merge; the same set on a developer's
+# machine: README.md, «WebKit».
 # One file name per line; a line starting with # is a comment.
 
 # Inside Telegram: the Mini App and the links the bot opens in it.

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, SUPABASE_URL, open, signInByForm, sql } from "./support/helpers";
 
 // The site as the Telegram Mini App (docs/telegram-mini-app.md). Telegram
 // opens the page with its signed launch data in the fragment; the tests sign
@@ -199,7 +199,7 @@ test("signing in with email inside the app links this Telegram to that account",
   const sheet = page.getByTestId("tma-welcome");
   await sheet.getByRole("link", { name: "У меня уже есть аккаунт" }).click();
   await expect(page).toHaveURL(/\/login/);
-  await signIn(page, EMAIL_USER.email);
+  await signInByForm(page, EMAIL_USER.email);
   await expect(tabBar(page)).toBeVisible();
   await expect
     .poll(() =>

@@ -5,6 +5,7 @@ import {
   completeProfileSql,
   open,
   signIn,
+  signInByForm,
   signOut,
   sql,
   SUPABASE_URL,
@@ -375,8 +376,12 @@ PHONES.forEach((phone, i) => {
         expect(u.pathname, url).not.toMatch(/^\/(auth|rest|storage|functions)\//);
       }
       expect(cached.some((u) => u.endsWith("/offline.html"))).toBe(true);
-      // No page HTML either: pages carry personal data.
-      expect(cached.some((u) => /\/(tours|account)/.test(new URL(u).pathname))).toBe(false);
+      // No page HTML either: pages carry personal data. (The built files are
+      // named after their pages: /assets/tours-….js.)
+      const pages = cached
+        .map((u) => new URL(u).pathname)
+        .filter((path) => !path.startsWith("/assets/") && /\/(tours|account)/.test(path));
+      expect(pages).toEqual([]);
     });
 
     test("offline: the «Нет соединения» screen with a retry button", async ({
@@ -535,7 +540,7 @@ PHONES.forEach((phone, i) => {
         // A visit is a browser session: new pages in one context share localStorage, not sessionStorage.
         const context = await browser.newContext({ ...device, baseURL: APP_URL });
         const page = await context.newPage();
-        await signIn(page, TRAVELLER.email);
+        await signInByForm(page, TRAVELLER.email);
         const card = page.getByRole("region", { name: /Установите Tourricon/ });
         await expect(tabBar(page)).toBeVisible();
         await expect(card).toHaveCount(0); // 1st visit

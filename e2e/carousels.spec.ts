@@ -151,8 +151,8 @@ test.describe("carousels data layer", () => {
     await open(page, "/");
     const result = await page.evaluate(async () => {
       /* eslint-disable @typescript-eslint/no-explicit-any */
-      const images: any = await import("/src/lib/images.ts" as string);
-      const catalog: any = await import("/src/lib/catalog.ts" as string);
+      const images: any = await (window as any).tourriconModules["lib/images"]();
+      const catalog: any = await (window as any).tourriconModules["lib/catalog"]();
       return {
         unsplash: images.getImageUrl("https://images.unsplash.com/photo-1?ixid=a", { width: 800 }),
         local: images.getImageUrl("/demo/kyrgyzstan.jpg", { width: 400 }),
@@ -181,7 +181,7 @@ test.describe("carousels data layer", () => {
         const w = window as any;
         w.__events ??= [];
         w.posthog = { capture: (event: string, props: unknown) => w.__events.push([event, props]) };
-        const a: any = await import("/src/lib/analytics.ts" as string);
+        const a: any = await (window as any).tourriconModules["lib/analytics"]();
         a.trackCarouselView("new", 6);
         a.trackCarouselView("new", 6);
         a.trackCarouselScroll("new");

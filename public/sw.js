@@ -18,8 +18,9 @@
  */
 
 // Raised with every change of this file's behaviour: browsers compare the
-// file byte for byte, and the shell cache gets a new name. 2 — notifications.
-const REVISION = 2;
+// file byte for byte, and the shell cache gets a new name. 2 — notifications;
+// 3 — the offline screen is kept without the redirect it came through.
+const REVISION = 3;
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const SHELL_CACHE = `tourricon-shell-${VERSION}-r${REVISION}`;
 const ASSETS_CACHE = "tourricon-assets";
@@ -42,10 +43,33 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) =>
+        Promise.all(
+          SHELL.map(async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error(`${url}: ${response.status}`);
+            await cache.put(url, await withoutRedirect(response));
+          }),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
+
+/**
+ * Cloudflare answers /offline.html with a redirect to /offline, and a browser
+ * refuses a response that came through a redirect as the answer to a page
+ * request («Нет соединения» would be the browser's own error page): the copy
+ * carries the same body and headers and no redirect.
+ */
+async function withoutRedirect(response) {
+  if (!response.redirected) return response;
+  return new Response(await response.blob(), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(

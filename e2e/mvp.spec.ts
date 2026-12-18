@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { completeProfile, open, signIn, signOut, sql } from "./support/helpers";
+import { completeProfile, open, signInByForm, signOut, sql } from "./support/helpers";
 
 // The main MVP path: a guest finds a tour, a traveller books it, the organizer
 // accepts, the traveller gets the organizer's contacts, and the admin publishes
@@ -25,7 +25,7 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
   });
 
   await test.step("the traveller signs in and sends a booking", async () => {
-    await signIn(page, "aigul@e2e.kg");
+    await signInByForm(page, "aigul@e2e.kg");
     await open(page, tourUrl);
     await page.getByRole("button", { name: "Оставить заявку" }).first().click();
     const dialog = page.getByRole("dialog");
@@ -54,7 +54,7 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
   });
 
   await test.step("the organizer sees the new booking and accepts it", async () => {
-    await signIn(page, "altyn@e2e.kg");
+    await signInByForm(page, "altyn@e2e.kg");
     await expect(page).toHaveURL(/\/organizer$/);
     await page
       .getByRole("link", { name: /^Заявки/ })
@@ -78,7 +78,7 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
   });
 
   await test.step("the traveller sees the accepted booking with the organizer's contacts", async () => {
-    await signIn(page, "aigul@e2e.kg");
+    await signInByForm(page, "aigul@e2e.kg");
     await open(page, "/account/bookings");
     await expect(page.getByText("Подтверждена").first()).toBeVisible();
     await expect(page.getByText("+996 555 100 200").first()).toBeVisible();
@@ -86,7 +86,7 @@ test("catalog → booking → organizer accepts → contacts → moderation", as
   });
 
   await test.step("the admin publishes a tour from the moderation queue", async () => {
-    await signIn(page, "admin@e2e.kg");
+    await signInByForm(page, "admin@e2e.kg");
     await open(page, "/admin/moderation");
     await page.getByText("Скитур в Караколе").first().click();
     await expect(page).toHaveURL(/\/admin\/moderation\/e5000000-0000-0000-0000-000000000002/);
