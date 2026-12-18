@@ -9,6 +9,10 @@
 //   /e2e/google/auth, /auth/v1/token?grant_type=id_token → «Sign in with Google»
 //                   on the site's own address: Google's endpoint and what Supabase
 //                   Auth does with the ID token (src/lib/oauth.ts)
+//   /auth/v1/token?grant_type=id_token with provider «apple» → «Вход через Apple»
+//                   as the iOS app does it (docs/apple-sign-in.md);
+//   /e2e/apple/auth/token, /e2e/apple/auth/revoke → Apple's own endpoints for
+//                   the function apple-auth; /e2e/apple → what they received
 //   /realtime/v1/websocket → Realtime: postgres_changes for the living home page
 //                   (docs/living-home.md); see «Realtime» below for what it covers
 //   /auth/v1/admin/users, generate_link, /auth/v1/verify → what telegram-auth
@@ -20,7 +24,13 @@
 //                   push service stand-in (support/push-service-mock.mjs)
 // No dependencies: plain Node (>= 20) and the psql command line tool.
 import { createServer } from "node:http";
-import { createHash, createHmac, generateKeyPairSync, randomUUID } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  generateKeyPairSync,
+  randomUUID,
+  verify as verifySignature,
+} from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
 import { register } from "node:module";
 
@@ -93,7 +103,18 @@ function userJson(u) {
     last_sign_in_at: u.last_sign_in_at,
     app_metadata: { provider: "email", providers: ["email"] },
     user_metadata: u.raw_user_meta_data ?? {},
-    identities: [{ id: u.id, provider: "email" }],
+    identities: [
+      { id: u.id, provider: "email" },
+      ...(appleSubjects.has(u.id)
+        ? [
+            {
+              id: appleSubjects.get(u.id),
+              provider: "apple",
+              identity_data: { sub: appleSubjects.get(u.id) },
+            },
+          ]
+        : []),
+    ],
     created_at: u.created_at,
     updated_at: u.created_at,
   };
@@ -188,6 +209,19 @@ async function handleAuth(req, res, url, raw) {
       const hashed = createHash("sha256")
         .update(String(body.nonce ?? ""))
         .digest("hex");
+      if (body.provider === "apple") {
+        // «Вход через Apple» from the iOS app (docs/apple-sign-in.md): the token must be
+        // issued to the app's bundle id — the provider's «Client IDs» in Supabase.
+        if (
+          !claims?.sub ||
+          !claims.email ||
+          claims.nonce !== hashed ||
+          claims.aud !== APPLE_BUNDLE_ID
+        ) {
+          return send(req, res, 400, { code: "bad_id_token", msg: "Bad ID token" });
+        }
+        return send(req, res, 200, session(appleUser(claims.sub, claims.email)));
+      }
       if (body.provider !== "google" || !claims?.email || claims.nonce !== hashed) {
         return send(req, res, 400, { code: "bad_id_token", msg: "Bad ID token" });
       }
@@ -324,6 +358,118 @@ function googleUser(address, name) {
   }
   sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
   return u;
+}
+
+/*
+ * «Вход через Apple» (docs/apple-sign-in.md). Supabase Auth with an identity
+ * token of Apple: the account is found by Apple's «sub», then by the email
+ * (Apple's addresses are verified, so an existing account with the same one is
+ * the same person), or made new — with the email confirmed and WITHOUT a name:
+ * Apple never puts the name into the token.
+ */
+const APPLE_BUNDLE_ID = "com.tourricon.app";
+/** user id → Apple's «sub»: the stand-in for auth.identities. */
+const appleSubjects = new Map();
+function appleUser(sub, address) {
+  const email = String(address).toLowerCase();
+  const known = [...appleSubjects].find(([, s]) => s === sub)?.[0];
+  let u = known ? findUser(`id = ${lit(known)}`) : null;
+  if (!u) u = findUser(`email = ${lit(email)}`);
+  if (!u) {
+    const meta = { provider: "apple", sub, email, email_verified: true };
+    sql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+         values (${lit(randomUUID())}, ${lit(email)}, ${lit(JSON.stringify(meta))}::jsonb, now())`);
+    u = findUser(`email = ${lit(email)}`);
+  }
+  appleSubjects.set(u.id, sub);
+  sql(`update auth.users set last_sign_in_at = now() where id = ${lit(u.id)}`);
+  return u;
+}
+
+/*
+ * Apple's token and revoke endpoints, as the function apple-auth calls them.
+ * The client secret must be signed with the team's key (the pair made below)
+ * for the team, the key id and the bundle id the function was given. A code
+ * «e2e-code.<sub>» is exchanged once for a refresh token; a revoked token is
+ * remembered. /e2e/apple shows what happened and can make the next calls fail.
+ */
+const appleKeys = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+const APPLE_E2E = { teamId: "E2ETEAM123", keyId: "E2EKEY4567" };
+const appleState = { issued: [], revoked: [], usedCodes: [], fail: false };
+function appleClientOk(form) {
+  try {
+    const [head, claims, signature] = String(form.get("client_secret") ?? "").split(".");
+    const h = JSON.parse(Buffer.from(head, "base64url").toString());
+    const c = JSON.parse(Buffer.from(claims, "base64url").toString());
+    const now = Date.now() / 1000;
+    return (
+      h.alg === "ES256" &&
+      h.kid === APPLE_E2E.keyId &&
+      c.iss === APPLE_E2E.teamId &&
+      c.aud === "https://appleid.apple.com" &&
+      c.sub === APPLE_BUNDLE_ID &&
+      form.get("client_id") === APPLE_BUNDLE_ID &&
+      c.exp > now &&
+      c.exp - c.iat <= 15777000 &&
+      verifySignature(
+        "sha256",
+        Buffer.from(`${head}.${claims}`),
+        { key: appleKeys.publicKey, dsaEncoding: "ieee-p1363" },
+        Buffer.from(signature, "base64url"),
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+function handleApple(req, res, url, raw) {
+  if (url.pathname === "/e2e/apple") {
+    if (req.method === "POST") {
+      const body = raw.length ? JSON.parse(raw.toString()) : {};
+      appleState.fail = !!body.fail;
+      if (body.reset) {
+        appleState.issued = [];
+        appleState.revoked = [];
+      }
+    }
+    return send(req, res, 200, appleState);
+  }
+  const form = new URLSearchParams(raw.toString());
+  if (!appleClientOk(form)) return send(req, res, 400, { error: "invalid_client" });
+  if (appleState.fail) return send(req, res, 500, { error: "server_error" });
+  if (url.pathname === "/e2e/apple/auth/token") {
+    const code = String(form.get("code") ?? "");
+    const sub = code.startsWith("e2e-code.") ? code.slice("e2e-code.".length) : "";
+    if (
+      form.get("grant_type") !== "authorization_code" ||
+      !sub ||
+      appleState.usedCodes.includes(code)
+    ) {
+      return send(req, res, 400, { error: "invalid_grant" });
+    }
+    appleState.usedCodes.push(code);
+    const refreshToken = `e2e-refresh.${randomUUID()}`;
+    appleState.issued.push(refreshToken);
+    const idToken = ["e30", Buffer.from(JSON.stringify({ sub })).toString("base64url"), "e2e"].join(
+      ".",
+    );
+    return send(req, res, 200, {
+      access_token: `e2e-access.${randomUUID()}`,
+      token_type: "Bearer",
+      expires_in: 3600,
+      refresh_token: refreshToken,
+      id_token: idToken,
+    });
+  }
+  if (url.pathname === "/e2e/apple/auth/revoke") {
+    if (form.get("token_type_hint") !== "refresh_token") {
+      return send(req, res, 400, { error: "invalid_request" });
+    }
+    appleState.revoked.push(String(form.get("token") ?? ""));
+    res.writeHead(200, cors(req));
+    return res.end();
+  }
+  return send(req, res, 404, { message: "not found" });
 }
 
 // Google's authorization endpoint for the site's own return (response_type=id_token).
@@ -739,6 +885,7 @@ const FUNCTIONS = [
   "telegram-notify",
   "whatsapp-auth",
   "push-notify",
+  "apple-auth",
 ];
 /**
  * The VAPID keys of push-notify (docs/push.md, «Ключи»): run.sh makes a pair
@@ -817,6 +964,12 @@ async function loadFunctions() {
     VAPID_PRIVATE_KEY: E2E_VAPID.privateKey,
     VAPID_SUBJECT: "mailto:support@tourricon.com",
     PUSH_NOTIFY_TIME_BUDGET_MS: "2500",
+    // «Вход через Apple» (docs/apple-sign-in.md): the team's key is the pair made above,
+    // Apple's endpoints are this stand-in's.
+    APPLE_TEAM_ID: APPLE_E2E.teamId,
+    APPLE_KEY_ID: APPLE_E2E.keyId,
+    APPLE_PRIVATE_KEY: appleKeys.privateKey.export({ type: "pkcs8", format: "pem" }),
+    APPLE_API_URL: `http://127.0.0.1:${PORT}/e2e/apple`,
   };
   let current = null;
   globalThis.Deno = {
@@ -871,6 +1024,9 @@ createServer(async (req, res) => {
     }
     if (url.pathname === "/e2e/google/auth" && req.method === "GET") {
       return handleGoogleAuth(req, res, url);
+    }
+    if (url.pathname === "/e2e/apple" || url.pathname.startsWith("/e2e/apple/")) {
+      return handleApple(req, res, url, raw);
     }
     if (url.pathname === "/e2e/anon-key") return send(req, res, 200, { key: ANON_JWT });
     return send(req, res, 404, { message: "not found" });
