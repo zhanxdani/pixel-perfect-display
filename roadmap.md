@@ -203,6 +203,18 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 3: chats and notifications (docs/ios-app.md «Раздел „Чаты“»)
+
+Three stacked pull requests: the server part (migration `20261218140000_cc_app_chats`), the shared pieces in `App/` and `Core/`, the section in `Features/Chats`.
+
+- [x] The server part: SQL tests, generated types, lint, format and build pass.
+- [ ] Apply the migration to production before the server pull request is merged.
+- [ ] Nothing in Swift was compiled: build in Xcode on the Mac and run the tests (`ChatsTests.swift`, `RouteParserTests.swift`).
+- [ ] In the simulator against a local or test backend: two accounts chat; a message written offline arrives once after the network returns; a refused message can be retried or deleted; the feed opens the right screens; the settings switches survive a restart; Dynamic Type and VoiceOver.
+- [ ] Owner: the APNs key and Team ID (docs/push.md), then on a real iPhone: the permission card after the first message, a notification arrives, a tap opens its chat, the badge, the trip reminders.
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Chats.strings`.
+- [ ] Later: photos in friend chats; «Собрать поездку» from a friend chat; a reminder two hours before the meeting (the database keeps no meeting time).
+
 # iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
