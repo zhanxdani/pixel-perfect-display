@@ -147,7 +147,13 @@ test("the booking keeps the discount: cabinet, email and Telegram say it", async
   await runMailer();
   const email = (
     (await mock("/__mock/state")).emails as { to: string; text: string; subject: string }[]
-  ).find((e) => e.to === ORGANIZER.email && e.subject.includes("Новая заявка"));
+  )
+    // This booking's letter: other specs book with the same organizer, and the
+    // mailer sends theirs in the same run.
+    .find(
+      (e) =>
+        e.to === ORGANIZER.email && e.subject.includes("Новая заявка") && e.text.includes("Жибек"),
+    );
   expect(email?.text).toMatch(line);
 
   await runNotify();
