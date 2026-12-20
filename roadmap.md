@@ -203,6 +203,18 @@
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
 
+# iOS app, step 2: the native «В походе» tab (docs/ios-native-plan.md, «Раздел „В походе“»)
+
+- [ ] Build in Xcode and run the unit tests of `ios/TourriconTests/Hike/` (the section was written in a cloud session without a Swift compiler).
+- [ ] In the simulator: one launch online, then airplane mode — the tab, an article, the saved tours and the nearest trip open; a meeting time entered for a confirmed booking leaves a pending `hike:<booking>:2h` reminder.
+- [ ] On an iPhone: the reminder rings without a network; VoiceOver and the largest text size on the tab and in an article; the call button of the emergency block (the simulator cannot call).
+- [ ] Owner: confirm the rescue number and the words of the emergency block (`emergency.…` in `ios/Tourricon/{ru,en,ky}.lproj/Hike.strings`, now `112`).
+- [ ] Owner: publish the first articles in `/admin/hike-guides`; until then the tab says «Статьи скоро появятся».
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Hike.strings`.
+- [ ] Separate small pull request to `App/` and `ios/Config/Info.plist`: background refresh, and wiping the tab's personal data at sign-out even when the tab was not opened in that launch.
+- [ ] Separate server work, the owner's decision: a meeting time on a tour or a departure, so that the time comes from the organizer and not from the traveller's own note.
+- [ ] «Билет в Wallet» on the trip card once the Wallet section (step 6) adds its route.
+
 # iOS app, step 1: the native Tours section (docs/ios-native-plan.md, «Раздел «Туры»»)
 
 - [x] Builds in Xcode 26.6 for the iPhone 17 simulator and the unit tests pass there (50 tests in 7 suites, four of them the Tours suites of `ios/TourriconTests/ToursTests.swift`). The catalogue was seen in the simulator as a guest on a separate Supabase test project (`tourricon-ios-test`), the first screen only.
