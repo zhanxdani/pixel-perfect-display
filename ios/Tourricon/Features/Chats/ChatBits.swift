@@ -24,7 +24,7 @@ struct ChatAvatar: View {
                     .font(.system(size: size * 0.4))
                     .foregroundStyle(Color.accentColor)
             }
-            if !isTeam, let url, let address = URL(string: url) {
+            if !isTeam, let address = AppConfig.mediaURL(url) {
                 AsyncImage(url: address) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {

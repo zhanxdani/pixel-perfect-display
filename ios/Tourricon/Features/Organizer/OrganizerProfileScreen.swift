@@ -311,7 +311,7 @@ struct OrganizerProfileScreen: View {
                 Group {
                     if model.isSendingLogo {
                         ProgressView()
-                    } else if let address = model.draft.logoURL, let url = URL(string: address) {
+                    } else if let url = AppConfig.mediaURL(model.draft.logoURL) {
                         AsyncImage(url: url) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {

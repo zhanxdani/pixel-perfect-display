@@ -150,7 +150,7 @@ struct HikeEmergencyCard: View {
 enum HikeCategory {
     /// The section's name; a section this version does not know is «Другое».
     static func title(_ category: String) -> LocalizedStringKey {
-        HikeGuidesRules.categories.contains(category) ? LocalizedStringKey("category.\(category)") : "category.other"
+        HikeGuidesRules.categories.contains(category) ? LocalizedStringKey("category." + category) : "category.other"
     }
 
     static func symbol(_ category: String) -> String {
