@@ -38,6 +38,8 @@
 	<string>$(SUPABASE_PUBLISHABLE_KEY)</string>
 	<key>TourriconGoogleClientID</key>
 	<string>$(GOOGLE_CLIENT_ID)</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

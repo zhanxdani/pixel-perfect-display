@@ -430,6 +430,10 @@ from (values
 --   chat_sends — 20261218140000_cc_app_chats.sql: which of the iOS app's
 --     message ids were already answered; send_booking_message_once and the
 --     other two «once» functions only (docs/booking-chat.md, «Приложение iOS»).
+--   tour_meeting — 20261218150000_cc_wallet_tickets.sql: the hour and the
+--     coordinates of a tour's meeting point; set_tour_meeting and
+--     get_tour_meeting for the organizer, my_tour_tickets for the traveller
+--     (docs/ios-wallet.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),
@@ -442,7 +446,7 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
   ('nomad_home_reviews'), ('nomad_home_review_reports'),
   ('apple_settings'), ('apple_tokens'), ('apple_token_revocations'),
-  ('push_devices'), ('hike_guides'), ('chat_sends');
+  ('push_devices'), ('hike_guides'), ('chat_sends'), ('tour_meeting');
 
 -- What the roles have: the whole table, or the columns where they lack it.
 create temp table grants_actual as
