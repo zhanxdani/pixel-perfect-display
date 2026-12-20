@@ -319,7 +319,8 @@ Owner's decision (2026-12-18): the button is in the iOS app only; the site gets 
 - [x] Migration `20261218150000_cc_wallet_tickets`: `tour_meeting` (meeting hour, time zone, coordinates), `get_tour_meeting`, `set_tour_meeting`, `my_tour_tickets`; SQL tests pass on a clean database.
 - [x] Edge function `wallet-pass`: signs an event-ticket `.pkpass` for the signed-in owner of an accepted booking, answers `not_configured` without the secrets; node test with a throwaway certificate (`e2e/support/wallet-pass.test.mjs`), no call to Apple.
 - [x] App code: `Features/Wallet` (ticket screen, add to Wallet, «Уже в Wallet», re-issue when the booking changed, Live Activity and its switch), route `.ticket(bookingID:)`, extension target `TourriconWidgets`.
-- [ ] Not verified: the app and the extension have not been compiled in Xcode yet (the owner's Mac refused the session — at capacity). Build, run `WalletTests`, start the sample Live Activity in the simulator (docs/ios-wallet.md, «Проверка в симуляторе»).
+- [x] Built in Xcode 26.6 for the iPhone 17 simulator with the extension embedded; 240 unit tests pass; the sample Live Activity was started in the simulator and seen in the Dynamic Island (compact).
+- [ ] Not verified: the Live Activity on the lock screen and its expanded view (docs/ios-wallet.md, «Проверка в симуляторе»).
 - [ ] Owner: apply the migration in Supabase → SQL Editor before merging.
 - [ ] Owner: create the Pass Type ID `pass.com.tourricon.booking` and its certificate, set the secrets `WALLET_PASS_CERT` and `WALLET_PASS_KEY` (docs/ios-wallet.md, steps 2–5). Never in the repository or a chat.
 - [ ] Check `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/wallet-pass/status` → `{"configured":true,…}`.

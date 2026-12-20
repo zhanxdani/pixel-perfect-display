@@ -136,7 +136,7 @@ ios/Tourricon/
 - **Карточка билета** у заявки: `WalletBookingCard(bookingID: booking.id, status: booking.status)` — сама прячется, если заявка не подтверждена. Стоит на экране заявки в «Моих заявках»; в «В походе» её добавит шаг 2.
 - **Экран билета:** `navigator.open(.ticket(bookingID: id))`.
 
-Живую активность и чтение билетов запускает `Wallet.start()` из `App/TourriconApp.swift`; расширение для экрана блокировки — цель `TourriconWidgets`. Код приложения и расширения в Xcode ещё не собирался — «не проверено».
+Живую активность и чтение билетов запускает `Wallet.start()` из `App/TourriconApp.swift`; расширение для экрана блокировки — цель `TourriconWidgets`.
 
 ## Шаги
 
