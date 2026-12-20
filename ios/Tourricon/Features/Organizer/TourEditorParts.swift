@@ -110,7 +110,7 @@ struct EditorChip: View {
             }
             .padding(.horizontal, Theme.Space.m)
             .frame(minHeight: 44)
-            .foregroundStyle(selected ? Color.white : Color.primary)
+            .foregroundStyle(selected ? Theme.onAccent : Color.primary)
             .background(selected ? Color.accentColor : Color.primary.opacity(0.07), in: Capsule())
             .contentShape(Capsule())
         }
@@ -351,7 +351,7 @@ struct SeasonPicker: View {
                         Text(verbatim: names.indices.contains(month - 1) ? names[month - 1] : String(month))
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44)
-                            .foregroundStyle(on ? Color.white : Color.primary)
+                            .foregroundStyle(on ? Theme.onAccent : Color.primary)
                             .background(
                                 on ? Color.accentColor : Color.primary.opacity(0.07),
                                 in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)

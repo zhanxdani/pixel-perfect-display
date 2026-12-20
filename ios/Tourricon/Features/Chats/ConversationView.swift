@@ -222,7 +222,7 @@ struct ConversationView: View {
             Button { model.send(in: outbox) } label: {
                 Image(systemName: "arrow.up")
                     .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(model.canSend ? Theme.onAccent : Color.white)
                     .frame(width: 44, height: 44)
                     .background(model.canSend ? Color.accentColor : Color.secondary.opacity(0.4), in: Circle())
             }
@@ -290,7 +290,7 @@ private struct MessageBubble: View {
             }
             .padding(.horizontal, Theme.Space.m)
             .padding(.vertical, Theme.Space.s)
-            .foregroundStyle(message.mine ? Color.white : Color.primary)
+            .foregroundStyle(message.mine ? Theme.onAccent : Color.primary)
             .background(
                 message.mine ? Color.accentColor : Color(.secondarySystemBackground),
                 in: RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -337,9 +337,9 @@ private struct PendingBubble: View {
                 .font(.body)
                 .padding(.horizontal, Theme.Space.m)
                 .padding(.vertical, Theme.Space.s)
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .background(
-                    Color.accentColor.opacity(message.refusal == nil ? 0.55 : 0.35),
+                    Color.accentColor.opacity(message.refusal == nil ? 0.35 : 0.2),
                     in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                 )
                 .frame(maxWidth: 300, alignment: .trailing)

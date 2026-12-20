@@ -493,7 +493,7 @@ struct DepartureRow: View {
             }
         }
         .padding(Theme.Space.m)
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
     }
 }
 
@@ -549,7 +549,7 @@ struct TourReviewsBlock: View {
                 }
                 .padding(Theme.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             }
             if reviews.count > Self.firstShown, !all {
                 Button { withAnimation { all = true } } label: {

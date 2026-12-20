@@ -195,11 +195,11 @@ struct TicketCard: View {
                 fact("wallet.field.reference", ticket.reference, trailing: true)
             }
             if let name = ticket.organizer.name, !name.isEmpty {
-                Divider().overlay(.white.opacity(0.3))
+                Divider().overlay(Theme.onAccent.opacity(0.3))
                 fact("wallet.field.guide", [name, ticket.organizer.phone].compactMap { $0 }.joined(separator: " · "))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onAccent)
         .padding(Theme.Space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.accentColor, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))

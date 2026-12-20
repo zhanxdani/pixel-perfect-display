@@ -275,7 +275,7 @@ struct TourEditorScreen: View {
 
     private func busyLabel(_ title: String, _ busy: Bool) -> some View {
         HStack(spacing: Theme.Space.s) {
-            if busy { ProgressView().tint(.white) }
+            if busy { ProgressView().tint(Theme.onAccent) }
             Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
@@ -321,7 +321,7 @@ struct EditorStepBar: View {
                 Circle().fill(done ? Color.accentColor : Color.primary.opacity(0.06))
                 Circle().strokeBorder(current || done ? Color.accentColor : Color.primary.opacity(0.14), lineWidth: 2)
                 if done {
-                    Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(.white)
+                    Image(systemName: "checkmark").font(.footnote.weight(.heavy)).foregroundStyle(Theme.onAccent)
                 } else {
                     Text(verbatim: String(index + 1))
                         .font(.footnote.weight(.heavy))

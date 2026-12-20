@@ -14,3 +14,7 @@
 "profile.row.settings" = "Настройки";
 "profile.signOut" = "Выйти";
 "profile.signOut.question" = "Выйти из аккаунта на этом iPhone?";
+"profile.appearance" = "Оформление";
+"profile.appearance.system" = "Как в iPhone";
+"profile.appearance.light" = "Светлое";
+"profile.appearance.dark" = "Тёмное";

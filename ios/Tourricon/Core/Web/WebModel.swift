@@ -42,7 +42,11 @@ final class WebModel: NSObject, ObservableObject {
         webView.allowsBackForwardNavigationGestures = true
         // The site lays itself out by env(safe-area-inset-*): no insets from the app.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        let background = UIColor(named: "LaunchBackground") ?? .white
+        // The site has one light look (docs/app-shell.md): its pages stay light
+        // in the app's dark theme too. Above the page, under the status bar,
+        // WebScreen shows the app's own background, so the bar stays readable.
+        webView.overrideUserInterfaceStyle = .light
+        let background = UIColor(named: "SiteBackground") ?? .white
         webView.isOpaque = false
         webView.backgroundColor = background
         webView.scrollView.backgroundColor = background

@@ -54,12 +54,12 @@ struct ToursChip: View {
                 if let count {
                     Text(verbatim: ToursFormat.number(count))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(isOn ? Color.white.opacity(0.85) : Color.secondary)
+                        .foregroundStyle(isOn ? Theme.onAccent.opacity(0.85) : Color.secondary)
                 }
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .foregroundStyle(isOn ? Color.white : Color.primary)
+            .foregroundStyle(isOn ? Theme.onAccent : Color.primary)
             .background(isOn ? Color.accentColor : Color(.secondarySystemFill), in: Capsule())
             .contentShape(Capsule())
         }
@@ -209,7 +209,7 @@ struct TourCardView: View {
             }
             .padding(Theme.Space.l)
         }
-        .background(Color(.systemBackground))
+        .background(Theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .shadow(color: .black.opacity(0.07), radius: 12, y: 4)
         .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
