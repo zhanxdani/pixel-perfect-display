@@ -108,7 +108,7 @@ struct ContestEntry: Decodable, Equatable, Identifiable, Sendable {
     /// The site's contestPhotoUrl: the address the server gave, or the public
     /// address of the file in the bucket.
     var photoURL: URL? {
-        if let photo_url, let url = URL(string: photo_url) { return url }
+        if let url = AppConfig.mediaURL(photo_url) { return url }
         guard let photo_path else { return nil }
         return try? Backend.client.storage.from(ContestPhoto.bucket).getPublicURL(path: photo_path)
     }

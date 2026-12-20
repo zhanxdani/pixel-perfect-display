@@ -287,7 +287,7 @@ struct BookingDetailScreen: View {
                 WalletBookingCard(bookingID: booking.id, status: booking.status)
 
                 Button {
-                    navigator.open(.web(path: "/account/bookings?chat=\(booking.id)"))
+                    navigator.open(.bookingChat(id: booking.id, organizer: false))
                 } label: {
                     Label { Text(verbatim: ToursText.string("booking.chat.openTourist")) } icon: { Image(systemName: "bubble.left") }
                 }

@@ -297,7 +297,7 @@ struct TourCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06))
             Image(systemName: "photo").foregroundStyle(.tertiary)
-            if let raw = tour.cover_url, let url = URL(string: raw) {
+            if let url = AppConfig.mediaURL(tour.cover_url) {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {

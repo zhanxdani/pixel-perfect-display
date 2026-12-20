@@ -95,7 +95,7 @@ struct StartStepView: View {
             HStack(spacing: Theme.Space.m) {
                 ZStack {
                     Color.primary.opacity(0.06)
-                    if let raw = tour.cover_url, let url = URL(string: raw) {
+                    if let url = AppConfig.mediaURL(tour.cover_url) {
                         AsyncImage(url: url) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {
@@ -252,7 +252,7 @@ struct PhotosStepView: View {
     private func savedTile(_ index: Int, _ raw: String) -> some View {
         let count = model.draft.photos.count
         return tile {
-            if let url = URL(string: raw) {
+            if let url = AppConfig.mediaURL(raw) {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {

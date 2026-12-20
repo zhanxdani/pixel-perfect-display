@@ -56,6 +56,14 @@ enum AppConfig {
         return host == siteHost || host == "www.\(siteHost)"
     }
 
+    /// The address of a photo kept in the database: a full address as it is,
+    /// a path of the site («/demo/…», «/images/…») with the site's host.
+    static func mediaURL(_ address: String?) -> URL? {
+        guard let address = address?.trimmingCharacters(in: .whitespacesAndNewlines), !address.isEmpty else { return nil }
+        if address.hasPrefix("/") { return URL(string: address, relativeTo: startURL)?.absoluteURL }
+        return URL(string: address)
+    }
+
     // MARK: - The site's pages inside the app
 
     /// The language of the app's own screens, and of the site's pages it opens:

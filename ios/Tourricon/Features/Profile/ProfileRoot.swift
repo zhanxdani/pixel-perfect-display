@@ -140,7 +140,7 @@ struct ProfileRoot: View {
         ZStack {
             Circle().fill(Color.accentColor.opacity(0.15))
             Image(systemName: "person.fill").font(.title2).foregroundStyle(Color.accentColor)
-            if let raw = model.profile?.avatar_url, let url = URL(string: raw) {
+            if let url = AppConfig.mediaURL(model.profile?.avatar_url) {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
