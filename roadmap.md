@@ -205,7 +205,7 @@
 
 # iOS app, step 2: the native «В походе» tab (docs/ios-native-plan.md, «Раздел „В походе“»)
 
-- [ ] Build in Xcode and run the unit tests of `ios/TourriconTests/Hike/` (the section was written in a cloud session without a Swift compiler).
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator and the unit tests pass there (265 tests in 21 suites, three of them the suites of `ios/TourriconTests/Hike/`). A build pointed at the Supabase test project (`tourricon-ios-test`, two sample articles) starts in the simulator; the tab itself was not looked at.
 - [ ] In the simulator: one launch online, then airplane mode — the tab, an article, the saved tours and the nearest trip open; a meeting time entered for a confirmed booking leaves a pending `hike:<booking>:2h` reminder.
 - [ ] On an iPhone: the reminder rings without a network; VoiceOver and the largest text size on the tab and in an article; the call button of the emergency block (the simulator cannot call).
 - [ ] Owner: confirm the rescue number and the words of the emergency block (`emergency.…` in `ios/Tourricon/{ru,en,ky}.lproj/Hike.strings`, now `112`).
