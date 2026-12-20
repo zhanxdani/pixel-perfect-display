@@ -22,4 +22,10 @@ import UIKit
         #expect(AppAppearance.light.interfaceStyle == .light)
         #expect(AppAppearance.dark.interfaceStyle == .dark)
     }
+
+    /// A UIUserInterfaceStyle key in Info.plist pins the whole app to one theme,
+    /// under any window override: "As on iPhone" would then never turn dark.
+    @Test func infoPlistDoesNotPinTheTheme() {
+        #expect(Bundle.main.object(forInfoDictionaryKey: "UIUserInterfaceStyle") == nil)
+    }
 }
