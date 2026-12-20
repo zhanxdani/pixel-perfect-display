@@ -56,6 +56,9 @@ enum OrganizerRoute: Hashable {
 enum Route: Hashable {
     case tour(slug: String)
     case booking(id: String)
+    /// The ticket of a confirmed booking: Apple Wallet and the tour-day Live
+    /// Activity (docs/ios-wallet.md).
+    case ticket(bookingID: String)
     case chat(id: String)
     /// The chat of a booking (docs/booking-chat.md); `organizer`: the side of
     /// the tour's organizer, whose bookings live in the cabinet.
@@ -76,6 +79,8 @@ enum Route: Hashable {
         switch self {
         case .tour(let slug): "/tours/\(Route.escaped(slug))"
         case .booking(let id): "/account/bookings?id=\(Route.escaped(id))"
+        // The site has no ticket page: the booking's own. No address reads back to this route.
+        case .ticket(let id): "/account/bookings?id=\(Route.escaped(id))"
         case .chat(let id): "/account/messages?with=\(Route.escaped(id))"
         case .bookingChat(let id, let organizer):
             "\(organizer ? "/organizer" : "/account")/bookings?chat=\(Route.escaped(id))"
@@ -94,7 +99,7 @@ enum Route: Hashable {
         case .tour: return .tours
         case .contest: return .battle
         case .chat, .bookingChat, .notifications: return .chats
-        case .booking, .organizer, .notificationSettings: return .profile
+        case .booking, .ticket, .organizer, .notificationSettings: return .profile
         case .web(let path):
             let page = String(path.prefix { $0 != "?" && $0 != "#" })
             func under(_ prefixes: String...) -> Bool {

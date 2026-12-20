@@ -43,8 +43,13 @@ struct HikeTripCard: View {
                         Label { Text("trip.writeGuide", tableName: HikeText.table) } icon: { Image(systemName: "bubble.left") }
                     }
                     .capsuleButton(.primary)
-                    // «Билет в Wallet» comes with the Wallet section (step 6 of the
-                    // plan): there is no route for it yet, so there is no button.
+                    // The ticket is the Wallet section's screen (docs/ios-wallet.md).
+                    Button {
+                        navigator.open(.ticket(bookingID: trip.bookingID))
+                    } label: {
+                        Label { Text("trip.ticket", tableName: HikeText.table) } icon: { Image(systemName: "wallet.pass") }
+                    }
+                    .capsuleButton(.secondary)
                     Button {
                         navigator.open(.booking(id: trip.bookingID))
                     } label: {

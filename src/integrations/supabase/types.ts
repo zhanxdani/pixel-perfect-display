@@ -6818,6 +6818,42 @@ export type Database = {
           },
         ]
       }
+      tour_meeting: {
+        Row: {
+          lat: number | null
+          lng: number | null
+          meeting_time: string | null
+          time_zone: string
+          tour_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          lat?: number | null
+          lng?: number | null
+          meeting_time?: string | null
+          time_zone?: string
+          tour_id: string
+          updated_at?: string
+        }
+        Update: {
+          lat?: number | null
+          lng?: number | null
+          meeting_time?: string | null
+          time_zone?: string
+          tour_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_meeting_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: true
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_moderation_edits: {
         Row: {
           created_at: string
@@ -9076,6 +9112,8 @@ export type Database = {
         Args: { _data: Json; _id: string; _keep_price?: boolean }
         Returns: undefined
       }
+      _tour_meeting_assert: { Args: { p_tour_id: string }; Returns: undefined }
+      _tour_meeting_json: { Args: { p_tour_id: string }; Returns: Json }
       _tour_popularity: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10794,6 +10832,7 @@ export type Database = {
       }
       get_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
       get_tour_league_discount: { Args: { p_tour: string }; Returns: Json }
+      get_tour_meeting: { Args: { p_tour_id: string }; Returns: Json }
       get_tour_page: {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
@@ -11024,6 +11063,10 @@ export type Database = {
           views: number
           whatsapp: number
         }[]
+      }
+      my_tour_tickets: {
+        Args: { p_booking_id?: string; p_lang?: string }
+        Returns: Json
       }
       my_tour_whatsapp_stats: {
         Args: Record<PropertyKey, never>
@@ -11474,6 +11517,16 @@ export type Database = {
       }
       set_tour_like: {
         Args: { p_on?: boolean; p_tour_id: string }
+        Returns: Json
+      }
+      set_tour_meeting: {
+        Args: {
+          p_lat?: number
+          p_lng?: number
+          p_time?: string
+          p_time_zone?: string
+          p_tour_id: string
+        }
         Returns: Json
       }
       set_tour_season: {

@@ -26,6 +26,9 @@ struct TourriconApp: App {
                     // Notifications belong to the «Чаты» section; its tab may
                     // never be opened, so the app starts them.
                     ChatsLaunch.start(navigator: navigator)
+                    // The tour-day Live Activity starts from the ticket kept
+                    // on the phone, whichever screen is open (docs/ios-wallet.md).
+                    Wallet.start()
                 }
                 // A https://tourricon.com/… link from a letter or a messenger
                 // (universal link) opens on its own screen.

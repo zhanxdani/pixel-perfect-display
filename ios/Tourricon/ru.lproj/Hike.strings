@@ -72,5 +72,6 @@
 "trip.reminder.off" = "Уведомления выключены, напоминание не придёт.";
 "trip.reminder.on" = "Напомним за два часа до встречи, даже без сети.";
 "trip.reminder.settings" = "Настроить уведомления";
+"trip.ticket" = "Билет в Wallet";
 "trip.untitled" = "Тур";
 "trip.writeGuide" = "Написать гиду";

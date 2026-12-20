@@ -50,6 +50,7 @@ struct RouteDestination: View {
         switch route {
         case .tour(let slug): TourDestination(slug: slug)
         case .booking(let id): BookingDestination(id: id)
+        case .ticket(let bookingID): TicketDestination(bookingID: bookingID)
         case .chat(let id): ChatDestination(id: id)
         case .bookingChat(let id, let organizer): BookingChatDestination(id: id, organizer: organizer)
         case .notifications: NotificationsDestination()

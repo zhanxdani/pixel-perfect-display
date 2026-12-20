@@ -72,5 +72,6 @@
 "trip.reminder.off" = "Notifications are off, so the reminder will not come.";
 "trip.reminder.on" = "We will remind you two hours before the meeting, even offline.";
 "trip.reminder.settings" = "Notification settings";
+"trip.ticket" = "Ticket in Wallet";
 "trip.untitled" = "Tour";
 "trip.writeGuide" = "Message the guide";
