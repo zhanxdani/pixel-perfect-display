@@ -114,3 +114,32 @@ private struct ConfettiPiece {
     var spin: Double { (unit(5) - 0.5) * 12 }
     var width: Double { 6 + unit(6) * 6 }
 }
+
+extension View {
+    /// Tells when at least `share` of the view is inside the scroll view around
+    /// it: endless drawing stops while nobody sees it, and a stamp waits for
+    /// its page.
+    func onScreen(share: Double = 0.01, _ action: @escaping (Bool) -> Void) -> some View {
+        onGeometryChange(for: Bool.self) { proxy in
+            guard let window = proxy.bounds(of: .scrollView) else { return true }
+            let seen = window.intersection(CGRect(origin: .zero, size: proxy.size))
+            return !seen.isNull && seen.height >= proxy.size.height * share
+        } action: { action($0) }
+    }
+}
+
+/// Numbers that look scattered but are the same every time for the same seed
+/// (mulberry32): a drawing made with them does not flicker between frames.
+struct SeededRandom {
+    private var state: UInt32
+
+    init(_ seed: Int) { state = UInt32(truncatingIfNeeded: seed) }
+
+    /// 0..<1.
+    mutating func next() -> Double {
+        state = state &+ 0x6D2B_79F5
+        var t = (state ^ (state >> 15)) &* (state | 1)
+        t = (t &+ ((t ^ (t >> 7)) &* (t | 61))) ^ t
+        return Double(t ^ (t >> 14)) / 4_294_967_296
+    }
+}

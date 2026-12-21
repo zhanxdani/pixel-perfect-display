@@ -387,7 +387,6 @@
 "xp.failed" = "Опыт не загрузился";
 "xp.from" = "от %@ XP";
 "xp.here" = "ты здесь";
-"xp.leagues" = "Лиги и награды";
 "xp.plus" = "+%@ XP";
 "xp.progress" = "Прогресс до следующей лиги";
 "xp.rule.claim_3000" = "Поход на {min_altitude}+ м";
@@ -415,3 +414,4 @@
 "xp.total" = "Всего опыта";
 "xp.unlockedOn" = "Получено %@";
 "xp.leagueUp.title" = "Новая лига!";
+"xp.locked" = "Ещё не получено";

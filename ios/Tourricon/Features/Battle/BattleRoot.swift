@@ -16,7 +16,7 @@ struct BattleRoot: View {
     @State private var joining = false
     /// A new league since the last look on this phone (XpMotion.swift).
     @State private var leagueUps = 0
-    @State private var newLeague: String?
+    @State private var newLeague: (code: String, name: String)?
 
     var body: some View {
         BattleHomeView(
@@ -33,7 +33,7 @@ struct BattleRoot: View {
         .overlay { Confetti(trigger: leagueUps, colors: [BattleTheme.gold, BattleTheme.accent, BattleTheme.accentSoft, .white]) }
         .overlay(alignment: .top) {
             if let newLeague {
-                LeagueUpBanner(league: newLeague)
+                LeagueUpBanner(code: newLeague.code, league: newLeague.name)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .onTapGesture { withAnimation(Motion.spring) { self.newLeague = nil } }
             }
@@ -67,7 +67,7 @@ struct BattleRoot: View {
         guard let account = session.user?.id.uuidString, let xp = model.xp, let catalog = model.catalog else { return }
         guard LeagueUp.check(account: account, current: xp.league, leagues: catalog.leagues) else { return }
         leagueUps += 1
-        withAnimation(Motion.spring) { newLeague = catalog.leagueName(xp.league) }
+        withAnimation(Motion.spring) { newLeague = (xp.league, catalog.leagueName(xp.league)) }
         Task {
             try? await Task.sleep(for: .seconds(4))
             withAnimation(.easeOut) { newLeague = nil }

@@ -57,16 +57,14 @@ enum LeagueUp {
     }
 }
 
-/// The banner over the confetti: the new league's name, for a few seconds.
+/// The banner over the confetti: the new league's medal and name, for a few seconds.
 struct LeagueUpBanner: View {
+    let code: String
     let league: String
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            Image(systemName: "trophy.fill")
-                .font(.title2)
-                .foregroundStyle(BattleTheme.gold)
-                .symbolEffect(.bounce, options: .repeat(2))
+            Medal(style: .league(code), size: 64, spinsIn: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(BT.s("xp.leagueUp.title")).font(.subheadline).foregroundStyle(BattleTheme.secondaryText)
                 Text(verbatim: league).font(.headline)

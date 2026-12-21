@@ -25,7 +25,12 @@ struct PassportScreen: View {
                         empty
                     } else {
                         ForEach(pages(passport)) { page in
-                            PassportPageView(page: page, highlighted: page.region == selected)
+                            PassportPageView(
+                                page: page, highlighted: page.region == selected, fresh: model.fresh,
+                                onStruck: { key in
+                                    if let account { model.struck(key, account: account) }
+                                }
+                            )
                         }
                     }
                 } else if model.failed {
@@ -48,8 +53,10 @@ struct PassportScreen: View {
         }
     }
 
+    private var account: String? { session.user?.id.uuidString.lowercased() }
+
     private func reload() async {
-        guard let account = session.user?.id.uuidString.lowercased() else { return }
+        guard let account else { return }
         await model.load(account: account)
         if mode == .season { await model.loadSeason() }
     }
@@ -182,76 +189,38 @@ struct PassportScreen: View {
     }
 }
 
-/// A page: the region's name and its stamps, pressed in one after another.
+/// A page of paper: the region's name and its stamps. A stamp not seen yet is
+/// struck when the page comes into view, and the paper jumps under it.
 private struct PassportPageView: View {
     let page: PassportPage
     var highlighted = false
-
-    private let columns = [GridItem(.adaptive(minimum: 100), spacing: Theme.Space.m)]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(verbatim: page.region.map { BattleRegions.name($0) } ?? PassportText.string("other"))
-                .font(.headline)
-                .foregroundStyle(highlighted ? Color.accentColor : Color.primary)
-            LazyVGrid(columns: columns, spacing: Theme.Space.l) {
-                ForEach(Array(page.stamps.enumerated()), id: \.element.id) { index, stamp in
-                    StampView(stamp: stamp, order: index)
-                }
-            }
-        }
-    }
-}
-
-/// One stamp: a round ink mark, a little askew, with the place under it.
-struct StampView: View {
-    let stamp: PassportStamp
-    var order = 0
+    let fresh: Set<String>
+    let onStruck: (String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pressed = false
+    @State private var blows = 0
 
-    /// The same tilt for the same place every time.
-    private var tilt: Double {
-        let sum = stamp.key.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        return Double(sum % 17) - 8
-    }
+    private let columns = [GridItem(.adaptive(minimum: 124), spacing: Theme.Space.s)]
 
     var body: some View {
-        VStack(spacing: Theme.Space.s) {
-            ZStack {
-                Circle().stroke(Color.accentColor, lineWidth: 2.5)
-                Circle().inset(by: 6).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                VStack(spacing: 2) {
-                    Image(systemName: stamp.symbol).font(.title3)
-                    Text(verbatim: PassportDates.year(stamp.first_at)).font(.caption2.weight(.bold).monospacedDigit())
-                }
-                .foregroundStyle(Color.accentColor)
-            }
-            .frame(width: 76, height: 76)
-            .rotationEffect(.degrees(tilt))
-            .scaleEffect(pressed ? 1 : 1.35)
-            .opacity(pressed ? 1 : 0)
-            Text(verbatim: stamp.name)
-                .font(.footnote.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-            Text(verbatim: PassportDates.day(stamp.first_at))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: PassportText.string("stamp.label", [
-            "place": stamp.name, "day": PassportDates.day(stamp.first_at), "visits": String(stamp.visits),
-        ])))
-        .onAppear {
-            if reduceMotion { pressed = true } else {
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.55).delay(0.06 * Double(min(order, 8)))) {
-                    pressed = true
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            Text(verbatim: page.region.map { BattleRegions.name($0) } ?? PassportText.string("other"))
+                .font(.headline)
+                .foregroundStyle(highlighted ? PassportPaper.accent : PassportPaper.ink)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: columns, spacing: Theme.Space.l) {
+                ForEach(page.stamps) { stamp in
+                    StampView(stamp: stamp, isNew: fresh.contains(stamp.key)) {
+                        blows += 1
+                        onStruck(stamp.key)
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Space.l)
+        .background(PassportPaper())
+        .paperJump(trigger: blows, isOff: reduceMotion)
     }
 }
 
@@ -279,5 +248,10 @@ enum PassportDates {
         return formatter.string(from: date)
     }
 
-    static func year(_ text: String) -> String { String(text.prefix(4)) }
+    /// «10.07.26», as a rubber stamp has it.
+    static func short(_ text: String) -> String {
+        let parts = text.prefix(10).split(separator: "-")
+        guard parts.count == 3 else { return text }
+        return "\(parts[2]).\(parts[1]).\(parts[0].suffix(2))"
+    }
 }

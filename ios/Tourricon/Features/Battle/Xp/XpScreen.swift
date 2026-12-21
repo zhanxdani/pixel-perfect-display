@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// «Опыт и награды»: the total, the way to the next league, the leagues, the
+/// «Опыт и награды»: the league's medal, the total, the way to the next league, the
 /// achievements with «Поделиться» and how experience is earned — the site's
 /// /account/xp. The site shows a traveller the total and never the ledger of
 /// accruals (only the staff has it), so the app has none either. Discounts
@@ -50,12 +50,12 @@ struct XpView: View {
     let catalog: XpCatalog
     let claimsOpen: Bool
     let nick: String?
+    @State private var opened: XpAchievement?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
+            LeagueShowcase(xp: xp, catalog: catalog)
             total
-            BattleHeader(key: "xp.leagues")
-            leagues
             achievements
             earn
             if claimsOpen {
@@ -66,6 +66,12 @@ struct XpView: View {
             }
         }
         .padding(Theme.Space.l)
+        .sheet(item: $opened) { item in
+            AchievementSheet(
+                item: item, unlockedAt: xp.achievements.first { $0.code == item.code }?.unlocked_at,
+                share: (inviteURL, shareText(item))
+            )
+        }
     }
 
     private var total: some View {
@@ -91,24 +97,6 @@ struct XpView: View {
         }
     }
 
-    private var leagues: some View {
-        BattleCard(padding: Theme.Space.m) {
-            VStack(spacing: 0) {
-                ForEach(catalog.leagues) { league in
-                    HStack {
-                        Text(league.names.text()).font(.body.weight(league.code == xp.league ? .bold : .regular))
-                        if league.code == xp.league { BattlePill(text: BT.s("xp.here")) }
-                        Spacer()
-                        Text(BT.f("xp.from", BT.number(league.threshold))).font(.callout.monospacedDigit())
-                            .foregroundStyle(BattleTheme.secondaryText)
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-        }
-    }
-
     @ViewBuilder private var achievements: some View {
         let got = Dictionary(xp.achievements.map { ($0.code, $0.unlocked_at) }, uniquingKeysWith: { first, _ in first })
         let sorted = catalog.achievements.filter { got[$0.code] != nil } + catalog.achievements.filter { got[$0.code] == nil }
@@ -119,33 +107,37 @@ struct XpView: View {
                     .font(.footnote).foregroundStyle(BattleTheme.secondaryText)
             }
             BattleCard(padding: Theme.Space.m) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    ForEach(sorted) { item in
-                        let at = got[item.code]
-                        HStack(alignment: .top, spacing: Theme.Space.m) {
-                            Image(systemName: at == nil ? "lock.fill" : "rosette")
-                                .font(.title2)
-                                .frame(width: 36)
-                                .foregroundStyle(at == nil ? BattleTheme.secondaryText : rarityColor(item.rarity))
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.names.text()).font(.callout.weight(.semibold))
-                                    .foregroundStyle(at == nil ? BattleTheme.secondaryText : .white)
-                                Text(at.map { BT.f("xp.unlockedOn", BT.date($0)) } ?? item.descriptions.text())
-                                    .font(.footnote).foregroundStyle(BattleTheme.secondaryText)
-                                if at != nil {
-                                    ShareLink(item: inviteURL, message: Text(shareText(item))) {
-                                        Label(BT.s("xp.share"), systemImage: "square.and.arrow.up").font(.footnote).frame(minHeight: 44)
-                                    }
-                                    .accessibilityLabel("\(BT.s("xp.share")): \(item.names.text())")
-                                }
-                            }
-                        }
-                        .accessibilityElement(children: .contain)
-                    }
+                VStack(spacing: Theme.Space.s) {
+                    ForEach(sorted) { achievement($0, at: got[$0.code]) }
                 }
             }
         }
+    }
+
+    /// A row opens the medal up close, where it can be shared.
+    private func achievement(_ item: XpAchievement, at: String?) -> some View {
+        Button { opened = item } label: {
+            HStack(spacing: Theme.Space.m) {
+                MedalBody(style: .achievement(item.code, rarity: item.rarity, isUnlocked: at != nil), size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.names.text()).font(.callout.weight(.semibold))
+                        .foregroundStyle(at == nil ? BattleTheme.secondaryText : .white)
+                    Text(at.map { BT.f("xp.unlockedOn", BT.date($0)) } ?? item.descriptions.text())
+                        .font(.footnote).foregroundStyle(BattleTheme.secondaryText)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: at == nil ? "lock.fill" : "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(BattleTheme.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 56)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: at == nil ? BT.s("xp.locked") : ""))
     }
 
     @ViewBuilder private var earn: some View {
@@ -181,15 +173,6 @@ struct XpView: View {
     private func shareText(_ item: XpAchievement) -> String {
         let own = item.share_texts?.text() ?? ""
         return own.isEmpty ? BT.f("xp.share.achievement", item.names.text()) : own
-    }
-
-    private func rarityColor(_ rarity: String) -> Color {
-        switch rarity {
-        case "legendary": BattleTheme.gold
-        case "epic": Color(red: 0.75, green: 0.6, blue: 1)
-        case "rare": BattleTheme.accentSoft
-        default: .white
-        }
     }
 }
 
