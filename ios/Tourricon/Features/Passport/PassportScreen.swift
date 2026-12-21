@@ -154,6 +154,9 @@ struct PassportScreen: View {
             ]))
         } else if model.season?.open == true, model.season?.season != nil {
             Text(verbatim: PassportText.string("map.season"))
+        } else if model.season?.regions?.isEmpty == false {
+            // Between seasons the battle still shows the last standings.
+            Text(verbatim: PassportText.string("map.season.last"))
         } else if model.season != nil {
             Text(verbatim: PassportText.string("map.season.closed"))
         }

@@ -10,6 +10,7 @@
 "map.season" = "The colour is the region's place in the season: gold, silver, bronze.";
 "map.season.mine" = "Your region: {region}, place {place} in the season";
 "map.season.closed" = "No season is running now.";
+"map.season.last" = "No season is running now: the map shows the last season’s places.";
 "other" = "Other places";
 "empty.title" = "Your passport is empty so far";
 "empty.text" = "A stamp appears after a completed tour or an accepted hike check-in in “Battle”.";
