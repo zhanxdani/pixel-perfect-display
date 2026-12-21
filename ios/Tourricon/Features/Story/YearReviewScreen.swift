@@ -63,7 +63,7 @@ struct YearReviewScreen: View {
         case .places: MountainMoment(hour: 10)
         case .regions: MountainMoment(hour: 18.6)
         case .height: MountainMoment(hour: 14.5, weather: .snow, isWinter: true)
-        case .next: MountainMoment(hour: 22.8, isWinter: true)
+        case .next: MountainMoment(hour: 20.5, isWinter: true)
         }
     }
 
@@ -159,6 +159,9 @@ private struct YearSlide: View {
                     return review.newRegions.contains(code) ? gold : gold.opacity(0.5)
                 })
                 .allowsHitTesting(false)
+                // The map and its credit are read over any mountains.
+                .padding(Theme.Space.m)
+                .background(.black.opacity(0.42), in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.8).delay(0.6), value: isIn)
                 if !review.newRegions.isEmpty {
                     line(StoryText.plural("year.regions.new", review.newRegions.count))
