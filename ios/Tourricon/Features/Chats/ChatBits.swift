@@ -49,7 +49,7 @@ struct UnreadBadge: View {
                 .monospacedDigit()
                 .padding(.horizontal, 6)
                 .frame(minWidth: 20, minHeight: 20)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onAccent)
                 .background(Color.accentColor, in: Capsule())
                 .accessibilityLabel(Text(verbatim: ChatsText.string("list.unread", ["n": String(count)])))
         }

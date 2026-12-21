@@ -646,7 +646,7 @@ struct AddDeparturesSheet: View {
                     Text(verbatim: weekday < symbols.count ? symbols[weekday] : String(weekday))
                         .font(.callout.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(on ? Color.white : Color.primary)
+                        .foregroundStyle(on ? Theme.onAccent : Color.primary)
                         .background(on ? Color.accentColor : Color.primary.opacity(0.06), in: Capsule())
                         .contentShape(Capsule())
                 }

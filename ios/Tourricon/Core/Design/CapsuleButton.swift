@@ -20,7 +20,7 @@ extension View {
         if #available(iOS 26.0, *) {
             switch kind {
             case .primary:
-                buttonStyle(GlassCapsuleLabel(fullWidth: fullWidth, base: .glassProminent))
+                buttonStyle(GlassCapsuleLabel(fullWidth: fullWidth, base: .glassProminent, ink: Theme.onAccent))
             case .secondary:
                 buttonStyle(GlassCapsuleLabel(fullWidth: fullWidth, base: .glass))
             case .destructive:
@@ -41,16 +41,26 @@ extension View {
 private struct GlassCapsuleLabel<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
     let fullWidth: Bool
     let base: Base
+    /// The label's colour on the prominent glass; nil leaves the system's.
+    var ink: Color?
 
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label
-                .font(.body.weight(.semibold))
-                .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 28)
+            if let ink {
+                label(configuration).foregroundStyle(ink)
+            } else {
+                label(configuration)
+            }
         }
         .buttonStyle(base)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
+    }
+
+    private func label(_ configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: 28)
     }
 }
 #endif
@@ -82,6 +92,10 @@ struct CapsuleButtonStyle: ButtonStyle {
     }
 
     private var foreground: Color {
-        kind == .secondary ? .accentColor : .white
+        switch kind {
+        case .primary: Theme.onAccent
+        case .secondary: .accentColor
+        case .destructive: .white
+        }
     }
 }

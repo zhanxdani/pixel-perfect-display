@@ -289,7 +289,7 @@ struct ParticipantCard: View {
                             Image(systemName: "phone.fill")
                                 .font(.body.weight(.semibold))
                                 .frame(width: 44, height: 44)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.onAccent)
                                 .background(Color.accentColor, in: Circle())
                         }
                         .buttonStyle(.plain)

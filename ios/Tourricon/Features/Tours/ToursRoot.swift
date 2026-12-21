@@ -120,7 +120,7 @@ struct ToursRoot: View {
                     if model.search.filterCount > 0 {
                         Text(verbatim: String(model.search.filterCount))
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onAccent)
                             .frame(minWidth: 20, minHeight: 20)
                             .background(Color.accentColor, in: Circle())
                     }

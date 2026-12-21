@@ -14,3 +14,7 @@
 "profile.row.settings" = "Settings";
 "profile.signOut" = "Sign out";
 "profile.signOut.question" = "Sign out of the account on this iPhone?";
+"profile.appearance" = "Appearance";
+"profile.appearance.system" = "As on iPhone";
+"profile.appearance.light" = "Light";
+"profile.appearance.dark" = "Dark";

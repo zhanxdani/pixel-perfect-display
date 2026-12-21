@@ -26,8 +26,6 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Light</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Tourricon uses the camera when you take a photo or a video to upload: a profile photo, tour photos, a contest entry.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

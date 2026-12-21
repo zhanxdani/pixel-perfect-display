@@ -14,3 +14,7 @@
 "profile.row.settings" = "Жөндөөлөр";
 "profile.signOut" = "Чыгуу";
 "profile.signOut.question" = "Бул iPhone'до аккаунттан чыгасызбы?";
+"profile.appearance" = "Көрүнүш";
+"profile.appearance.system" = "iPhone'догудай";
+"profile.appearance.light" = "Жарык";
+"profile.appearance.dark" = "Караңгы";

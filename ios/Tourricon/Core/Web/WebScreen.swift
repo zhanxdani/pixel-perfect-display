@@ -10,6 +10,8 @@ import WebKit
 /// phone's language. The page keeps its own header (title, «Назад», language);
 /// the site's tab bar is not drawn inside the app, the app has its own.
 /// The same account is signed in as in the app's own screens (WebSessionBridge).
+/// The page is light in both themes (WebModel); the strip under the status bar
+/// is the app's background, so the bar's text stays readable in the dark one.
 struct WebScreen: View {
     @StateObject private var model: WebModel
     @Environment(\.dismiss) private var dismiss
@@ -24,7 +26,7 @@ struct WebScreen: View {
 
     var body: some View {
         ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
+            Theme.background.ignoresSafeArea()
             // Under the status bar, down to the very bottom: the site keeps
             // clear of the tab bar and the home indicator itself
             // (--safe-bottom), and the keyboard covers the page like in Safari
@@ -62,7 +64,7 @@ struct WebView: UIViewRepresentable {
 struct SplashView: View {
     var body: some View {
         ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
+            Theme.background.ignoresSafeArea()
             Image("LaunchLogo").accessibilityHidden(true)
         }
     }
@@ -73,7 +75,7 @@ struct OfflineView: View {
 
     var body: some View {
         ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
+            Theme.background.ignoresSafeArea()
             ErrorState(
                 title: "offline.title",
                 message: "offline.text",

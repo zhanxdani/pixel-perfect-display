@@ -64,6 +64,7 @@ struct ProfileRoot: View {
             }
             .frame(maxWidth: .infinity)
         }
+        RowGroup { AppearanceRow() }
     }
 
     // MARK: - Signed in
@@ -104,6 +105,8 @@ struct ProfileRoot: View {
             ListRow("profile.row.settings", symbol: "gearshape", table: Self.table) {
                 navigator.open(.web(path: "/account/settings"))
             }
+            Divider()
+            AppearanceRow()
         }
         Button(role: .destructive) { confirmSignOut = true } label: {
             Text("profile.signOut", tableName: Self.table)
@@ -151,5 +154,37 @@ struct ProfileRoot: View {
         .frame(width: 64, height: 64)
         .clipShape(Circle())
         .accessibilityHidden(true)
+    }
+}
+
+/// «Оформление»: as the phone, light or dark (AppAppearance), for guests too.
+/// The choice is kept on this phone and applied to the app's windows at once.
+private struct AppearanceRow: View {
+    @AppStorage(AppAppearance.storageKey) private var raw = AppAppearance.system.rawValue
+
+    var body: some View {
+        HStack(spacing: Theme.Space.m) {
+            Image(systemName: AppAppearance.stored(raw).symbol)
+                .font(.body.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 28)
+                .contentTransition(.symbolEffect(.replace))
+                .accessibilityHidden(true)
+            Text("profile.appearance", tableName: "Profile").font(.body)
+            Spacer(minLength: Theme.Space.s)
+            // A menu picker outside a Form shows only the chosen value.
+            Picker(selection: $raw) {
+                ForEach(AppAppearance.allCases) { appearance in
+                    Text(appearance.titleKey, tableName: "Profile").tag(appearance.rawValue)
+                }
+            } label: {
+                Text("profile.appearance", tableName: "Profile")
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            // The value keeps to one line; the row's title gives way instead.
+            .fixedSize()
+        }
+        .frame(minHeight: 44)
     }
 }

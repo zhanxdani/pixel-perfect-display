@@ -17,8 +17,9 @@ struct TourriconApp: App {
                 .environment(Reachability.shared)
                 .environment(Outbox.shared)
                 .tint(.accentColor)
-                // The site has one light look (docs/app-shell.md); so does the app.
-                .preferredColorScheme(.light)
+                // Light or dark as the phone is set, or as chosen in «Профиль»
+                // (AppAppearance). The site's pages inside stay light (WebScreen).
+                .followsAppAppearance()
                 .task {
                     SessionStore.shared.start()
                     Reachability.shared.start()

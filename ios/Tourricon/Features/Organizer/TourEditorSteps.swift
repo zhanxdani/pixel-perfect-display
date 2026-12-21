@@ -35,7 +35,7 @@ struct StartStepView: View {
                     Image(systemName: "chevron.right").accessibilityHidden(true)
                 }
                 .multilineTextAlignment(.leading)
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onAccent)
                 .padding(Theme.Space.l)
                 .frame(maxWidth: .infinity, minHeight: 72)
                 .background(Color.accentColor, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
