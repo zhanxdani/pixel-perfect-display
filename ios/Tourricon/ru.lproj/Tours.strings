@@ -12,6 +12,14 @@
 "app.gallery.photo" = "Фото {n} из {count}";
 "app.loadError.text" = "Что-то пошло не так. Попробуйте ещё раз.";
 "app.loadError.title" = "Не удалось загрузить";
+"app.map.hint" = "Нажмите на область, чтобы увидеть туры в ней.";
+"app.map.noPoint" = "Туры без точки на карте: {count}. Они есть среди карточек.";
+"app.map.none" = "В этой области туров нет. Посмотрите соседние.";
+"app.map.unplaced" = "Туры вне карты: {count}. Они есть в списке.";
+"app.map.view" = "Вид каталога";
+"app.map.view.list" = "Список";
+"app.map.view.map" = "Карта";
+"app.map.whole" = "Вся страна";
 "app.offline.text" = "Проверьте интернет и попробуйте ещё раз.";
 "app.offline.title" = "Нет соединения";
 "app.ok" = "OK";

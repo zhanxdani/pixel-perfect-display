@@ -8,11 +8,16 @@ struct TourPageScreen: View {
     @Environment(SessionStore.self) private var session
     @Environment(SignInGate.self) private var gate
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var model: TourPageModel
     @State private var booking: BookingStart?
     @State private var notice: String?
     @State private var allDepartures = false
+    /// The card this page was opened from: shown until the page has loaded.
+    @State private var card: CatalogTour?
+    /// The price rises from below once the page is there.
+    @State private var barUp = false
 
     /// The booking sheet, opened on a departure or without one.
     struct BookingStart: Identifiable {
@@ -20,7 +25,10 @@ struct TourPageScreen: View {
         var departureID: String?
     }
 
-    init(slug: String) { _model = State(initialValue: TourPageModel(slug: slug)) }
+    init(slug: String) {
+        _model = State(initialValue: TourPageModel(slug: slug))
+        _card = State(initialValue: TourHandoff.card(slug: slug))
+    }
 
     /// For previews.
     init(model: TourPageModel) { _model = State(initialValue: model) }
@@ -31,7 +39,7 @@ struct TourPageScreen: View {
         Group {
             switch model.phase {
             case .loading:
-                LoadingState()
+                if let card { preview(card) } else { LoadingState() }
             case .missing:
                 EmptyState(
                     title: "app.tour.missing.title", message: "app.tour.missing.text", symbol: "map",
@@ -52,9 +60,11 @@ struct TourPageScreen: View {
                 if let content = model.content { page(content) }
             }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: model.phase)
         .background(Theme.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .tourZoomPage(slug: model.slug, fromCard: card != nil)
         .task(id: userID) {
             if model.page == nil { await load() } else { await loadBooker() }
             await ToursRates.shared.load()
@@ -108,10 +118,28 @@ struct TourPageScreen: View {
 
     // MARK: - The page
 
+    /// The page as far as the card knows it: no wait on an empty screen.
+    private func preview(_ card: CatalogTour) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                TourGallery(photos: [], cover: TourHandoff.photo(of: card))
+                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                    Text(verbatim: card.title).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: TourCardView.facts(of: card)).font(.subheadline).foregroundStyle(.secondary)
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.Space.xl)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.top, Theme.Space.xl)
+            }
+        }
+    }
+
     private func page(_ content: SavedTourContent) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                TourGallery(photos: model.photos)
+            VStack(alignment: .leading, spacing: 0) {
+                TourGallery(photos: model.photos, cover: card.flatMap(TourHandoff.photo(of:)))
+                    .parallaxHeader(reduceMotion: reduceMotion)
                 VStack(alignment: .leading, spacing: Theme.Space.xl) {
                     head(content)
                     if model.isOfflineCopy { offlineNote }
@@ -131,10 +159,20 @@ struct TourPageScreen: View {
                     organizer(content)
                 }
                 .padding(.horizontal, Theme.Space.l)
+                .padding(.top, Theme.Space.xl)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Slides over the photo, which moves slower.
+                .background(Theme.background)
             }
             .padding(.bottom, Theme.Space.xl)
         }
-        .safeAreaInset(edge: .bottom) { if !model.isOfflineCopy { bookingBar(content) } }
+        .safeAreaInset(edge: .bottom) {
+            if !model.isOfflineCopy {
+                bookingBar(content)
+                    .offset(y: barUp || reduceMotion ? 0 : 160)
+                    .onAppear { withAnimation(Motion.spring.delay(0.2)) { barUp = true } }
+            }
+        }
     }
 
     private func head(_ content: SavedTourContent) -> some View {
@@ -353,16 +391,18 @@ struct TourPageScreen: View {
 /// The photos of a tour, swiped sideways.
 struct TourGallery: View {
     let photos: [URL]
+    /// The card's picture, under the first photo until that one loads.
+    var cover: URL?
     @State private var index = 0
 
     var body: some View {
         Group {
             if photos.isEmpty {
-                TourPhoto(url: nil)
+                TourPhoto(url: cover)
             } else {
                 TabView(selection: $index) {
                     ForEach(Array(photos.enumerated()), id: \.offset) { offset, url in
-                        TourPhoto(url: url).tag(offset)
+                        TourPhoto(url: url, under: offset == 0 ? cover : nil).tag(offset)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .automatic : .never))

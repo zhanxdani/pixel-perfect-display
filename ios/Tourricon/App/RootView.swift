@@ -5,6 +5,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SignInGate.self) private var gate
+    /// Joins the tour cards with the pages they open (TourOpening.swift).
+    @Namespace private var tourZoom
 
     var body: some View {
         @Bindable var gate = gate
@@ -19,6 +21,7 @@ struct RootView: View {
                 .tag(tab)
             }
         }
+        .environment(\.tourZoom, tourZoom)
         // A light tap under the finger when the tab changes; the bar's own
         // Liquid Glass spring draws the move.
         .sensoryFeedback(.selection, trigger: navigator.selectedTab)
