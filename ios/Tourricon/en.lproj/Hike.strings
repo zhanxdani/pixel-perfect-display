@@ -77,3 +77,5 @@
 "trip.writeGuide" = "Message the guide";
 "sky.sunrise" = "Sunrise";
 "sky.sunset" = "Sunset";
+"sky.weather" = "Weather in Bishkek: now {now}, up to {high} by day, down to {low} at night";
+"sky.weather.sources" = "Data sources";

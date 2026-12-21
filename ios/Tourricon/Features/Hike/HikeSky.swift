@@ -40,15 +40,29 @@ enum SunTimes {
 
 /// The head of «В походе»: today's sky over Bishkek, the sun on its arc and
 /// the times of sunrise and sunset. The sun climbs to its place when the tab
-/// opens and again after a pull to refresh.
+/// opens and again after a pull to refresh. Today's weather, when there is
+/// one, sits on the ridge, with Apple's mark under the card.
 struct HikeSkyHeader: View {
     /// A change replays the climb (the tab's pull to refresh).
     var replay = 0
+    /// Today's weather from WeatherKit (HikeWeather.swift), when fresh.
+    var weather: HikeWeatherSnapshot?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var climb = 0.0
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            skyCard
+                .overlay(alignment: .bottomLeading) {
+                    if let weather { WeatherBadge(weather: weather).padding(Theme.Space.m) }
+                }
+            if let weather { WeatherAttribution(weather: weather) }
+        }
+        .animation(Motion.spring, value: weather)
+    }
+
+    private var skyCard: some View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
             let now = timeline.date
             let times = SunTimes.of(
@@ -151,5 +165,57 @@ private struct Mountains: Shape {
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         path.closeSubpath()
         return path
+    }
+}
+
+/// «☁ −3°  ↑2° ↓−8°» on the ridge.
+private struct WeatherBadge: View {
+    let weather: HikeWeatherSnapshot
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: weather.symbol)
+                .symbolRenderingMode(.multicolor)
+                .accessibilityHidden(true)
+            Text(verbatim: HikeWeatherSnapshot.degrees(weather.temperature)).font(.title3.weight(.bold))
+            Text(verbatim: "↑\(HikeWeatherSnapshot.degrees(weather.high)) ↓\(HikeWeatherSnapshot.degrees(weather.low))")
+                .font(.caption.weight(.semibold))
+                .opacity(0.9)
+        }
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.3), radius: 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: HikeText.string("sky.weather", [
+            "now": HikeWeatherSnapshot.degrees(weather.temperature),
+            "high": HikeWeatherSnapshot.degrees(weather.high),
+            "low": HikeWeatherSnapshot.degrees(weather.low),
+        ])))
+    }
+}
+
+/// Apple's mark and the link to its data sources: WeatherKit asks for both
+/// wherever its data is shown. Without a network, the mark is its name.
+private struct WeatherAttribution: View {
+    let weather: HikeWeatherSnapshot
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s) {
+            AsyncImage(url: scheme == .dark ? weather.markDark : weather.markLight) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                Text(verbatim: "Apple Weather").font(.caption2.weight(.semibold))
+            }
+            .frame(height: 12)
+            .accessibilityLabel(Text(verbatim: "Apple Weather"))
+            if let legal = weather.legal {
+                Link(destination: legal) {
+                    Text("sky.weather.sources", tableName: HikeText.table).font(.caption2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, Theme.Space.xs)
     }
 }

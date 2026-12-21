@@ -78,3 +78,5 @@
 "trip.writeGuide" = "Гидге жазуу";
 "sky.sunrise" = "Күн чыгыш";
 "sky.sunset" = "Күн батыш";
+"sky.weather" = "Бишкектеги аба ырайы: азыр {now}, күндүз {high} чейин, түнкүсүн {low} чейин";
+"sky.weather.sources" = "Маалымат булактары";

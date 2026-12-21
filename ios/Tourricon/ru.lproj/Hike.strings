@@ -77,3 +77,5 @@
 "trip.writeGuide" = "Написать гиду";
 "sky.sunrise" = "Восход";
 "sky.sunset" = "Закат";
+"sky.weather" = "Погода в Бишкеке: сейчас {now}, днём до {high}, ночью до {low}";
+"sky.weather.sources" = "Источники данных";
