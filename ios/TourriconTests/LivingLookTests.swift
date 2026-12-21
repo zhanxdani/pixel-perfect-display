@@ -1,6 +1,7 @@
 import Foundation
 import QuartzCore
 import Testing
+import UIKit
 @testable import Tourricon
 
 /// Stage 4b (docs/ios-living-look.md): the mountains' hour and weather, the
@@ -186,5 +187,10 @@ import Testing
         #expect(MedalStyle.achievement("tent", rarity: "rare", isUnlocked: false).metal == .stone)
         #expect(MedalStyle.achievement("tent", rarity: "rare", isUnlocked: true).metal == .silver)
         #expect(MedalStyle.achievement("someday", rarity: "common", isUnlocked: true).relief == .symbol("rosette"))
+    }
+
+    @Test func everyPictureExists() {
+        #expect(MedalStyle.symbols.count == 24)
+        for name in MedalStyle.symbols.values { #expect(UIImage(systemName: name) != nil, "\(name)") }
     }
 }

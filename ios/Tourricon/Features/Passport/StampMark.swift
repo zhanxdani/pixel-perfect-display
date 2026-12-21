@@ -150,14 +150,14 @@ struct StampMark: View {
             Circle().inset(by: 5 * unit).stroke(lineWidth: 4 * unit)
             Circle().inset(by: 30 * unit).stroke(style: StrokeStyle(lineWidth: 1.5 * unit, dash: [3 * unit, 4 * unit]))
             if let path = motif.path {
-                path.applying(CGAffineTransform(a: 0.72, b: 0, c: 0, d: 0.72, tx: 22.4, ty: 11).concatenating(.init(scaleX: unit, y: unit)))
+                path.applying(CGAffineTransform(a: 0.72, b: 0, c: 0, d: 0.72, tx: 22.4, ty: 8).concatenating(.init(scaleX: unit, y: unit)))
                     .stroke(style: StrokeStyle(lineWidth: 2.6 * unit, lineCap: .round, lineJoin: .round))
             } else if case .symbol(let name) = motif {
                 Image(systemName: name).font(.system(size: 36 * unit, weight: .semibold)).offset(y: -6 * unit)
             }
             Text(verbatim: PassportDates.short(stamp.first_at))
                 .font(.system(size: 13 * unit, weight: .bold).monospacedDigit())
-                .offset(y: 35 * unit)
+                .offset(y: 36 * unit)
             ForEach(Array(ring.letters.enumerated()), id: \.offset) { _, letter in
                 Text(verbatim: letter.text)
                     .font(.system(size: ring.size, weight: .bold))

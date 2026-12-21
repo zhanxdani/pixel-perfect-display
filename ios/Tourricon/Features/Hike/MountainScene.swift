@@ -131,7 +131,8 @@ private struct MountainSkyLayer: View, Animatable {
         func circle(_ r: Double) -> Path {
             Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
         }
-        context.opacity = 1 - palette.grey * 0.85
+        // Clouds leave only a pale spot of it.
+        context.opacity = max(0, 1 - palette.grey * 1.4)
         context.fill(circle(radius * 4.5), with: .radialGradient(
             Gradient(colors: [halo, halo.opacity(0)]), center: center, startRadius: radius * 0.6, endRadius: radius * 4.5
         ))

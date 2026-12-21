@@ -58,7 +58,7 @@ struct LeagueShowcase: View {
                     .foregroundStyle(isChosen ? .white : BattleTheme.secondaryText)
             }
             .frame(width: 84)
-            .frame(minHeight: 84, alignment: .top)
+            .frame(minHeight: 76, alignment: .top)
             .padding(.vertical, Theme.Space.s)
             .background(isChosen ? BattleTheme.card : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())

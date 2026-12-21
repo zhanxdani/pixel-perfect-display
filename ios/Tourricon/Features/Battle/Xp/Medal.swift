@@ -63,7 +63,10 @@ struct MedalStyle: Equatable {
         "regions_3": "map.fill", "regions_all": "globe.asia.australia.fill", "issyk_kul": "water.waves",
         "son_kul": "moon.stars.fill", "alt_3000": "cloud.fill", "alt_4000": "triangle.fill", "alt_5000": "flag.fill",
         "lenin_peak": "crown.fill", "winter": "snowflake", "tent": "tent.fill", "reviewer": "quote.bubble.fill",
-        "photographer": "camera.fill",
+        "photographer": "camera.fill", "battle_join": "flag.2.crossed.fill", "champion": "trophy.fill",
+        "group_leader": "person.3.fill", "inviter": "envelope.open.fill", "legend": "star.fill",
+        "pioneer": "binoculars.fill", "region_winner": "medal.fill", "season_champion": "trophy.circle.fill",
+        "season_top10": "10.circle.fill",
     ]
 }
 
@@ -244,16 +247,21 @@ private struct MedalSide<Raised: View>: View {
             }
             raised().foregroundStyle(.black.opacity(0.42)).offset(x: depth, y: depth * 1.3)
             raised().foregroundStyle(metal.light)
-            // The glint runs across.
-            LinearGradient(
-                stops: [.init(color: .white.opacity(0), location: 0.42), .init(color: .white.opacity(0.6), location: 0.5), .init(color: .white.opacity(0), location: 0.58)],
-                startPoint: UnitPoint(x: 0, y: 0.35), endPoint: UnitPoint(x: 1, y: 0.65)
-            )
-            .frame(width: size * 1.8, height: size * 1.8)
-            .offset(x: sin(light * 0.05) * size * 0.8)
         }
         .frame(width: size, height: size)
+        // Over the disc, not in the stack: it is wider and would stretch the relief.
+        .overlay { glint }
         .clipShape(Circle())
+    }
+
+    /// The glint that runs across.
+    private var glint: some View {
+        LinearGradient(
+            stops: [.init(color: .white.opacity(0), location: 0.42), .init(color: .white.opacity(0.6), location: 0.5), .init(color: .white.opacity(0), location: 0.58)],
+            startPoint: UnitPoint(x: 0, y: 0.35), endPoint: UnitPoint(x: 1, y: 0.65)
+        )
+        .frame(width: size * 1.8, height: size * 1.8)
+        .offset(x: sin(light * 0.05) * size * 0.8)
     }
 }
 
