@@ -47,6 +47,7 @@ final class BattleHomeModel {
         case .success(let found):
             battle = .loaded(found ?? .closed)
             battleAt = Date()
+            HomeWidgets.battle(found ?? .closed)
         case .failure(let error):
             if battle.value == nil { battle = .failed(BattleError.text(error)) }
         }

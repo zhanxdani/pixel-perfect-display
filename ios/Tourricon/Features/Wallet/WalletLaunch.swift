@@ -4,7 +4,8 @@ import UIKit
 /// What the section does without any of its screens being open: each time the
 /// app comes to the front it reads the tickets (from the server, or the
 /// phone's copy without a network), keeps the passes in Wallet in step with
-/// them and starts, moves on or ends the tour-day Live Activity.
+/// them, starts, moves on or ends the tour-day Live Activity and hands the
+/// home-screen widgets the next trip and the season (HomeWidgets).
 @MainActor
 enum WalletLaunch {
     private static var started = false
@@ -40,10 +41,14 @@ enum WalletLaunch {
         guard SessionStore.shared.isSignedIn else {
             WalletTickets.shared.open(userID: nil)
             await TourDayActivity.shared.endAll()
+            HomeWidgets.tickets(nil)
             return
         }
+        async let battle: Void = HomeWidgets.refreshBattle()
         await WalletTickets.shared.refresh()
         let tickets = WalletTickets.shared.tickets
+        HomeWidgets.tickets(tickets)
+        await battle
         await TourDayActivity.shared.sync(with: tickets)
         if WalletTickets.shared.isFresh {
             await WalletPasses.shared.reconcile(with: tickets, complete: tickets.count < 20)
