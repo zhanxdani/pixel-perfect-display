@@ -1,0 +1,20 @@
+/* «Паспорт путешественника» (Features/Passport). Blanks: {name}. */
+"title" = "Travel passport";
+"summary.stamps" = "stamps";
+"summary.regions" = "regions";
+"mode" = "Map";
+"mode.mine" = "My places";
+"mode.season" = "Season";
+"map.mine" = "Regions you have been to are filled in. Tap a region to put its page first.";
+"map.region" = "{region}: {stamps} stamps";
+"map.season" = "The colour is the region's place in the season: gold, silver, bronze.";
+"map.season.mine" = "Your region: {region}, place {place} in the season";
+"map.season.closed" = "No season is running now.";
+"map.season.last" = "No season is running now: the map shows the last season’s places.";
+"other" = "Other places";
+"empty.title" = "Your passport is empty so far";
+"empty.text" = "A stamp appears after a completed tour or an accepted hike check-in in “Battle”.";
+"empty.action" = "Find a tour";
+"failed.title" = "Could not open the passport";
+"failed.text" = "Check the connection and try again.";
+"stamp.label" = "{place}, first on {day}, visits: {visits}";

@@ -74,6 +74,10 @@ struct ProfileRoot: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             SectionHeader("profile.section.travel", table: Self.table)
             RowGroup {
+                ListRow("profile.row.passport", symbol: "book.closed", table: Self.table) {
+                    navigator.open(.passport)
+                }
+                Divider()
                 ListRow("profile.row.bookings", symbol: "ticket", table: Self.table) {
                     navigator.open(.web(path: "/account/bookings"))
                 }
