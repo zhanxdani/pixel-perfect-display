@@ -14,6 +14,9 @@ struct HikeRoot: View {
     @State private var model: HikeModel
     @State private var query = ""
     @State private var openArticle: String?
+    /// Pulls to refresh: each one lifts the sun again (HikeSky.swift).
+    @State private var refreshes = 0
+    @State private var weather = HikeWeather.shared
 
     init() { _model = State(initialValue: HikeModel.shared) }
     init(model: HikeModel) { _model = State(initialValue: model) }
@@ -29,6 +32,7 @@ struct HikeRoot: View {
                 if isSearching {
                     results
                 } else {
+                    HikeSkyHeader(replay: refreshes, weather: weather.shown())
                     HikeSyncLine(state: model.guidesState, isOnline: network.isOnline, isStale: model.isStale)
                     trip
                     bookings
@@ -41,11 +45,18 @@ struct HikeRoot: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(Text("title", tableName: HikeText.table))
         .searchable(text: $query, prompt: Text("search.prompt", tableName: HikeText.table))
-        .refreshable { await model.refresh(.pull) }
+        .refreshable {
+            refreshes += 1
+            async let forecast: Void = weather.refresh(force: true)
+            await model.refresh(.pull)
+            await forecast
+        }
         .navigationDestination(item: $openArticle) { HikeArticleScreen(id: $0, model: model) }
         .task(id: account) {
             model.start()
+            async let forecast: Void = weather.refresh(force: false)
             await model.refresh(.automatic)
+            await forecast
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh(.automatic) } }

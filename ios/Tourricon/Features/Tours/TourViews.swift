@@ -78,12 +78,18 @@ struct SaveTourButton: View {
     var onPhoto = true
 
     @State private var failed = false
+    /// Counts the saves made here, to burst once each (Motion.swift).
+    @State private var saves = 0
     private var store: SavedToursStore { SavedToursStore.shared }
 
     var body: some View {
         let saved = store.isSaved(tourID)
         Button {
-            Task { failed = !(await store.toggle(tourID: tourID, slug: slug, page: page, departures: departures)) }
+            Task {
+                let done = await store.toggle(tourID: tourID, slug: slug, page: page, departures: departures)
+                failed = !done
+                if done, store.isSaved(tourID) { saves += 1 }
+            }
         } label: {
             Group {
                 if store.busy.contains(tourID) {
@@ -92,6 +98,8 @@ struct SaveTourButton: View {
                     Image(systemName: saved ? "bookmark.fill" : "bookmark")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(saved ? Color.accentColor : Color.primary)
+                        .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: saves)
                 }
             }
             .frame(width: 44, height: 44)
@@ -99,6 +107,8 @@ struct SaveTourButton: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .overlay { Burst(trigger: saves) }
+        .sensoryFeedback(.success, trigger: saves)
         .accessibilityLabel(Text(verbatim: ToursText.string(saved ? "app.save.remove" : "app.save.add")))
         .accessibilityHint(Text(verbatim: ToursText.string("app.save.hint")))
         .alert(ToursText.string("app.save.failed"), isPresented: $failed) {

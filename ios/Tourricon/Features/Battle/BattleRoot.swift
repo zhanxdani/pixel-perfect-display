@@ -14,6 +14,9 @@ struct BattleRoot: View {
     @State private var visible = false
     @State private var checkin = false
     @State private var joining = false
+    /// A new league since the last look on this phone (XpMotion.swift).
+    @State private var leagueUps = 0
+    @State private var newLeague: String?
 
     var body: some View {
         BattleHomeView(
@@ -27,6 +30,17 @@ struct BattleRoot: View {
             onContest: { navigator.open(.contest(slug: $0)) },
             onReload: { await model.load(signedIn: session.isSignedIn) }
         )
+        .overlay { Confetti(trigger: leagueUps, colors: [BattleTheme.gold, BattleTheme.accent, BattleTheme.accentSoft, .white]) }
+        .overlay(alignment: .top) {
+            if let newLeague {
+                LeagueUpBanner(league: newLeague)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { withAnimation(Motion.spring) { self.newLeague = nil } }
+            }
+        }
+        .sensoryFeedback(.success, trigger: leagueUps)
+        .onChange(of: model.xp) { _, _ in checkLeague() }
+        .onChange(of: model.catalog) { _, _ in checkLeague() }
         .fullScreenCover(isPresented: $checkin) { CheckinFlow() }
         .sheet(isPresented: $joining) {
             JoinBattleSheet(onNick: { navigator.open(.web(path: "/account/profile")) }) {
@@ -45,6 +59,18 @@ struct BattleRoot: View {
         // A claim that reached the server may have changed nothing yet, but a refused one must be seen.
         .onChange(of: outbox.pendingCount(ClaimQueue.kind)) { _, _ in
             Task { await model.load(signedIn: session.isSignedIn) }
+        }
+    }
+
+    /// Cheers once when the league is higher than the one this phone saw last.
+    private func checkLeague() {
+        guard let account = session.user?.id.uuidString, let xp = model.xp, let catalog = model.catalog else { return }
+        guard LeagueUp.check(account: account, current: xp.league, leagues: catalog.leagues) else { return }
+        leagueUps += 1
+        withAnimation(Motion.spring) { newLeague = catalog.leagueName(xp.league) }
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            withAnimation(.easeOut) { newLeague = nil }
         }
     }
 
@@ -156,12 +182,19 @@ struct BattleHomeView: View {
                             }
                         }
                         if let xp = model.xp {
-                            Text(BT.xp(xp.total)).font(.largeTitle.weight(.bold).monospacedDigit())
-                            if battle.me?.joined == true, let points = battle.me?.points {
-                                Text(BT.f("home.seasonPoints", BT.number(points))).font(.callout)
+                            HStack(alignment: .center, spacing: Theme.Space.m) {
+                                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                                    Text(BT.xp(xp.total))
+                                        .font(.largeTitle.weight(.bold).monospacedDigit())
+                                        .contentTransition(.numericText(value: Double(xp.total)))
+                                        .animation(Motion.spring, value: xp.total)
+                                    if battle.me?.joined == true, let points = battle.me?.points {
+                                        Text(BT.f("home.seasonPoints", BT.number(points))).font(.callout)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                                XpRing(progress: xp.progress)
                             }
-                            ProgressView(value: xp.progress).tint(BattleTheme.gold)
-                                .accessibilityLabel(BT.s("xp.progress"))
                             Text(progressText(xp)).font(.footnote).foregroundStyle(BattleTheme.secondaryText)
                         } else {
                             Text(BT.s("home.my.none")).font(.callout).foregroundStyle(BattleTheme.secondaryText)

@@ -222,6 +222,15 @@ SIMCTL_CHILD_TOURRICON_START_URL='http://localhost:8080/?source=ios' xcrun simct
 
 **Посмотреть страницу в приложении:** Safari на Mac → меню «Разработка» → имя симулятора или iPhone → страница. Работает только с отладочной сборкой.
 
+## Погода
+
+Вкладка «В походе» показывает сегодняшнюю погоду в Бишкеке из Apple WeatherKit (`ios/Tourricon/Features/Hike/HikeWeather.swift`). У сайта свой прогноз, от MET Norway ([weather.md](weather.md)).
+
+- **Разрешение приложения** — `com.apple.developer.weatherkit` в `ios/Config/Tourricon.entitlements`. У идентификатора `com.tourricon.app` должен быть отмечен WeatherKit (раздел «Загрузка в TestFlight», шаг 3). Без этого сборка на телефон с автоматической подписью может остановиться с ошибкой о профиле, а погоды не будет.
+- **Бесплатно** до 500 000 запросов в месяц на аккаунт разработчика. Приложение спрашивает не чаще раза в полчаса и при «потянуть, чтобы обновить»; последний ответ хранится на телефоне 12 часов, поэтому вкладка показывает погоду и без сети.
+- **Подпись Apple обязательна.** Под картинкой неба стоят знак «Apple Weather» и ссылка «Источники данных» (страница Apple с источниками). Без них App Review отклонит приложение.
+- **В симуляторе погоды нет.** Сборке без команды разработчика WeatherKit не отвечает, и блок просто не появляется. Проверка — на телефоне.
+
 ## Версия
 
 В `ios/Config/Base.xcconfig`:
@@ -235,7 +244,7 @@ SIMCTL_CHILD_TOURRICON_START_URL='http://localhost:8080/?source=ios' xcrun simct
 
 1. **Аккаунт Apple Developer** оплачен и активен (https://developer.apple.com/account).
 2. **Team ID** вписан в `apple-app-site-association` (раздел «Ссылки») и в `Local.xcconfig` (раздел «Подпись»).
-3. **Идентификатор приложения:** https://developer.apple.com/account/resources/identifiers/list → «+» → «App IDs» → «Continue» → «App» → «Continue» → Description «Tourricon», Bundle ID «Explicit» `com.tourricon.app` → в списке Capabilities отметьте «Associated Domains» → «Continue» → «Register».
+3. **Идентификатор приложения:** https://developer.apple.com/account/resources/identifiers/list → «+» → «App IDs» → «Continue» → «App» → «Continue» → Description «Tourricon», Bundle ID «Explicit» `com.tourricon.app` → в списке Capabilities отметьте «Associated Domains», на вкладке App Services — «WeatherKit» → «Continue» → «Register». Если идентификатор уже создан: откройте его в том же списке, отметьте WeatherKit на обеих вкладках (Capabilities и App Services) и нажмите «Save» (раздел «Погода»).
 4. **Приложение в App Store Connect:** https://appstoreconnect.apple.com → «Apps» → «+» → «New App»:
    - Platforms — iOS;
    - Name — Tourricon;
