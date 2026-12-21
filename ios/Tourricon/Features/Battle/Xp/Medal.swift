@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The metal and the relief of a medal.
 struct MedalStyle: Equatable {
@@ -84,7 +85,7 @@ struct Medal: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var spinner = Spinner()
     @State private var isSeen = false
-    @State private var dragged: CGFloat?
+    @State private var dragged = false
     @State private var touches = 0
 
     /// Kept out of SwiftUI's sight: the timeline moves it, not the state.
@@ -107,20 +108,20 @@ struct Medal: View {
             MedalBody(style: style, size: size, back: back, turn: motion.turn, nod: motion.nod, touches: touches)
         }
         .frame(width: size, height: size)
-        .contentShape(Circle())
-        .onTapGesture { if !reduceMotion { spinner.motion.spin(); touches += 1 } }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 6)
-                .onChanged { value in
-                    let x = value.translation.width
+        .overlay {
+            SidewaysPan(
+                onMove: { step in
+                    dragged = true
                     spinner.motion.isHeld = true
-                    spinner.motion.drag(Double(x - (dragged ?? x)))
-                    dragged = x
+                    spinner.motion.drag(Double(step))
                     touches += 1
-                }
-                .onEnded { _ in letGo() }
-        )
-        .sensoryFeedback(.selection, trigger: dragged == nil)
+                },
+                onEnd: letGo,
+                onTap: { if !reduceMotion { spinner.motion.spin(); touches += 1 } }
+            )
+            .clipShape(Circle())
+        }
+        .sensoryFeedback(.selection, trigger: dragged)
         .onScreen(share: 0.2) { isSeen = $0 }
         .onAppear {
             isSeen = true
@@ -138,9 +139,59 @@ struct Medal: View {
     }
 
     private func letGo() {
-        dragged = nil
+        dragged = false
         spinner.motion.isHeld = false
         if reduceMotion { spinner.motion.speed = 0 }
+    }
+}
+
+/// Takes a finger that moves sideways, and taps. An up or down move is left to
+/// the page: a SwiftUI DragGesture would hold the page still under the medal.
+private struct SidewaysPan: UIViewRepresentable {
+    /// Points moved since the last call.
+    let onMove: (CGFloat) -> Void
+    let onEnd: () -> Void
+    let onTap: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        view.addGestureRecognizer(pan)
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap)))
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.parent = self }
+
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: SidewaysPan
+        init(_ parent: SidewaysPan) { self.parent = parent }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+
+        @objc func pan(_ pan: UIPanGestureRecognizer) {
+            switch pan.state {
+            case .began, .changed:
+                parent.onMove(pan.translation(in: pan.view).x)
+                pan.setTranslation(.zero, in: pan.view)
+            case .ended, .cancelled, .failed:
+                parent.onEnd()
+            default:
+                break
+            }
+        }
+
+        @objc func tap() { parent.onTap() }
     }
 }
 
