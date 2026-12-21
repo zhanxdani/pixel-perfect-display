@@ -26,7 +26,7 @@ struct PassportScreen: View {
                     } else {
                         ForEach(pages(passport)) { page in
                             PassportPageView(
-                                page: page, highlighted: page.region == selected, fresh: model.fresh,
+                                page: page, highlighted: selected != nil && page.region == selected, fresh: model.fresh,
                                 onStruck: { key in
                                     if let account { model.struck(key, account: account) }
                                 }
