@@ -3,3 +3,5 @@
 "NSMicrophoneUsageDescription" = "Tourricon использует микрофон, когда вы записываете видео для загрузки.";
 /* Shown by iOS when a hike is checked in for XP (docs/ios-battle.md). */
 "NSLocationWhenInUseUsageDescription" = "Tourricon прикладывает место и высоту к снимку, когда вы отмечаете поход: так модератор подтвердит его.";
+/* Shown by iOS when the picture of a trip is saved to Photos (docs/ios-trip-story.md). */
+"NSPhotoLibraryAddUsageDescription" = "Tourricon сохраняет картинку поездки в «Фото», когда вы сами это выбираете.";
