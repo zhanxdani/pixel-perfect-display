@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
+<resources>
+    <string name="language">ky</string>
+    <string name="web_outdated_title">Баракчага жаңыртуу керек</string>
+    <string name="web_outdated_text">Google Play аркылуу «Android System WebView» колдонмосун жаңыртып, бул колдонмону кайра ачыңыз.</string>
+    <string name="web_close">Жабуу</string>
+    <string name="open_failed">Телефондо муну ача турган колдонмо жок</string>
+    <string name="password_show">Сырсөздү көрсөтүү</string>
+    <string name="password_hide">Сырсөздү жашыруу</string>
+</resources>

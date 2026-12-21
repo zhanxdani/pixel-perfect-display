@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/android-strings.mjs from the iPhone app's tables: do not edit. -->
+<resources>
+    <string name="offline_title">Байланыш жок</string>
+    <string name="offline_text">Интернетти текшерип, кайра аракет кылыңыз.</string>
+    <string name="offline_retry">Кайталоо</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Жокко чыгаруу</string>
+    <string name="tab_tours">Турлар</string>
+    <string name="tab_battle">Батл</string>
+    <string name="tab_hike">Жортуулда</string>
+    <string name="tab_chats">Чаттар</string>
+    <string name="tab_profile">Профиль</string>
+    <string name="state_retry">Кайталоо</string>
+    <string name="auth_title">Кирүү</string>
+    <string name="auth_subtitle">Турга өтүнмө калтыруу, уюштуруучуларга жазуу жана сынактарга катышуу үчүн кириңиз.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Сырсөз</string>
+    <string name="auth_submit">Кирүү</string>
+    <string name="auth_forgot">Сырсөздү унуттуңузбу?</string>
+    <string name="auth_or">же</string>
+    <string name="auth_google">Google аркылуу кирүү</string>
+    <string name="auth_telegram">Telegram аркылуу кирүү</string>
+    <string name="auth_whatsapp">WhatsApp аркылуу кирүү</string>
+    <string name="auth_register">Аккаунт түзүү</string>
+    <string name="auth_error_credentials">Email же сырсөз туура эмес</string>
+    <string name="auth_error_unconfirmed">Email дарегиңизди ырастаңыз: шилтемеси бар кат жөнөттүк.</string>
+    <string name="auth_error_offline">Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.</string>
+    <string name="auth_error_google">Google аркылуу кирүү ишке ашкан жок. Кайра аракет кылыңыз.</string>
+    <string name="auth_error_generic">Кирүү ишке ашкан жок. Кайра аракет кылыңыз.</string>
+    <string name="auth_reason_booking">Турга өтүнмө калтыруу үчүн кириңиз.</string>
+    <string name="auth_reason_chat">Билдирүү жазуу үчүн кириңиз.</string>
+    <string name="auth_reason_vote">Добуш берүү үчүн кириңиз.</string>
+    <string name="auth_reason_hike">Жортуулду белгилөө үчүн кириңиз.</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_guest_title">Tourricon\'го кириңиз</string>
+    <string name="profile_guest_text">Турга өтүнмөлөр, уюштуруучулар менен кат алышуу, XP упайлары жана сынактар — бир аккаунтта.</string>
+    <string name="profile_guest_signIn">Кирүү</string>
+    <string name="profile_noName">Саякатчы</string>
+    <string name="profile_section_travel">Саякаттар</string>
+    <string name="profile_section_business">Менин бизнесим</string>
+    <string name="profile_row_bookings">Өтүнмөлөр жана сапарлар</string>
+    <string name="profile_row_reviews">Менин пикирлерим</string>
+    <string name="profile_row_friends">Достор</string>
+    <string name="profile_row_organizer">Уюштуруучунун кабинети</string>
+    <string name="profile_row_notifications">Билдирүүлөр</string>
+    <string name="profile_row_settings">Жөндөөлөр</string>
+    <string name="profile_signOut">Чыгуу</string>
+    <string name="profile_signOut_question">Бул телефондо аккаунттан чыгасызбы?</string>
+    <string name="profile_appearance">Көрүнүш</string>
+    <string name="profile_appearance_system">Телефондогудай</string>
+    <string name="profile_appearance_light">Жарык</string>
+    <string name="profile_appearance_dark">Караңгы</string>
+    <string name="profile_row_passport">Саякатчынын паспорту</string>
+</resources>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/android-strings.mjs from the iPhone app's tables: do not edit. -->
+<resources>
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">Check the internet and try again.</string>
+    <string name="offline_retry">Try again</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="tab_tours">Tours</string>
+    <string name="tab_battle">Battle</string>
+    <string name="tab_hike">On the trail</string>
+    <string name="tab_chats">Chats</string>
+    <string name="tab_profile">Profile</string>
+    <string name="state_retry">Try again</string>
+    <string name="auth_title">Sign in</string>
+    <string name="auth_subtitle">Sign in to book tours, write to organizers and take part in contests.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_submit">Sign in</string>
+    <string name="auth_forgot">Forgot your password?</string>
+    <string name="auth_or">or</string>
+    <string name="auth_google">Sign in with Google</string>
+    <string name="auth_telegram">Sign in with Telegram</string>
+    <string name="auth_whatsapp">Sign in with WhatsApp</string>
+    <string name="auth_register">Create an account</string>
+    <string name="auth_error_credentials">Wrong email or password</string>
+    <string name="auth_error_unconfirmed">Confirm your email: we have sent you a letter with a link.</string>
+    <string name="auth_error_offline">No connection. Check the internet and try again.</string>
+    <string name="auth_error_google">Could not sign in with Google. Try again.</string>
+    <string name="auth_error_generic">Could not sign in. Try again.</string>
+    <string name="auth_reason_booking">Sign in to send a booking request.</string>
+    <string name="auth_reason_chat">Sign in to write a message.</string>
+    <string name="auth_reason_vote">Sign in to vote.</string>
+    <string name="auth_reason_hike">Sign in to mark a hike.</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_guest_title">Sign in to Tourricon</string>
+    <string name="profile_guest_text">Booking requests, chats with organizers, XP points and contests — in one account.</string>
+    <string name="profile_guest_signIn">Sign in</string>
+    <string name="profile_noName">Traveller</string>
+    <string name="profile_section_travel">Travel</string>
+    <string name="profile_section_business">My business</string>
+    <string name="profile_row_bookings">Requests and trips</string>
+    <string name="profile_row_reviews">My reviews</string>
+    <string name="profile_row_friends">Friends</string>
+    <string name="profile_row_organizer">Organizer cabinet</string>
+    <string name="profile_row_notifications">Notifications</string>
+    <string name="profile_row_settings">Settings</string>
+    <string name="profile_signOut">Sign out</string>
+    <string name="profile_signOut_question">Sign out of the account on this phone?</string>
+    <string name="profile_appearance">Appearance</string>
+    <string name="profile_appearance_system">As on the phone</string>
+    <string name="profile_appearance_light">Light</string>
+    <string name="profile_appearance_dark">Dark</string>
+    <string name="profile_row_passport">Travel passport</string>
+</resources>

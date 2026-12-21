@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/android-strings.mjs from the iPhone app's tables: do not edit. -->
+<resources>
+    <string name="offline_title">Нет соединения</string>
+    <string name="offline_text">Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="offline_retry">Повторить</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Отмена</string>
+    <string name="tab_tours">Туры</string>
+    <string name="tab_battle">Батл</string>
+    <string name="tab_hike">В походе</string>
+    <string name="tab_chats">Чаты</string>
+    <string name="tab_profile">Профиль</string>
+    <string name="state_retry">Повторить</string>
+    <string name="auth_title">Вход</string>
+    <string name="auth_subtitle">Войдите, чтобы оставлять заявки, писать организаторам и участвовать в конкурсах.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Пароль</string>
+    <string name="auth_submit">Войти</string>
+    <string name="auth_forgot">Забыли пароль?</string>
+    <string name="auth_or">или</string>
+    <string name="auth_google">Войти через Google</string>
+    <string name="auth_telegram">Войти через Telegram</string>
+    <string name="auth_whatsapp">Войти через WhatsApp</string>
+    <string name="auth_register">Создать аккаунт</string>
+    <string name="auth_error_credentials">Неверный email или пароль</string>
+    <string name="auth_error_unconfirmed">Подтвердите email: мы отправили вам письмо со ссылкой.</string>
+    <string name="auth_error_offline">Нет соединения. Проверьте интернет и попробуйте ещё раз.</string>
+    <string name="auth_error_google">Не удалось войти через Google. Попробуйте ещё раз.</string>
+    <string name="auth_error_generic">Не удалось войти. Попробуйте ещё раз.</string>
+    <string name="auth_reason_booking">Войдите, чтобы оставить заявку на тур.</string>
+    <string name="auth_reason_chat">Войдите, чтобы написать сообщение.</string>
+    <string name="auth_reason_vote">Войдите, чтобы проголосовать.</string>
+    <string name="auth_reason_hike">Войдите, чтобы отметить поход.</string>
+    <string name="profile_title">Профиль</string>
+    <string name="profile_guest_title">Войдите в Tourricon</string>
+    <string name="profile_guest_text">Заявки на туры, переписка с организаторами, очки XP и конкурсы — в одном аккаунте.</string>
+    <string name="profile_guest_signIn">Войти</string>
+    <string name="profile_noName">Путешественник</string>
+    <string name="profile_section_travel">Путешествия</string>
+    <string name="profile_section_business">Мой бизнес</string>
+    <string name="profile_row_bookings">Заявки и поездки</string>
+    <string name="profile_row_reviews">Мои отзывы</string>
+    <string name="profile_row_friends">Друзья</string>
+    <string name="profile_row_organizer">Кабинет организатора</string>
+    <string name="profile_row_notifications">Уведомления</string>
+    <string name="profile_row_settings">Настройки</string>
+    <string name="profile_signOut">Выйти</string>
+    <string name="profile_signOut_question">Выйти из аккаунта на этом телефоне?</string>
+    <string name="profile_appearance">Оформление</string>
+    <string name="profile_appearance_system">Как в телефоне</string>
+    <string name="profile_appearance_light">Светлое</string>
+    <string name="profile_appearance_dark">Тёмное</string>
+    <string name="profile_row_passport">Паспорт путешественника</string>
+</resources>

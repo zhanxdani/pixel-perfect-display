@@ -37,7 +37,7 @@ bun run lint
 ```
 
 - **Build, deploy, variables, database:** [docs/deploy.md](docs/deploy.md) (in Russian, like the rest of `docs/`).
-- **Android app (Google Play):** [docs/android-app.md](docs/android-app.md).
+- **Android app (Kotlin, an APK to install by hand):** [docs/android-app.md](docs/android-app.md).
 - **iOS app (App Store):** [docs/ios-app.md](docs/ios-app.md); the native app plan and the rules for parallel work — [docs/ios-native-plan.md](docs/ios-native-plan.md).
 - **Feature flags, rolling a feature out to the staff, a share of visitors, everyone:** [docs/flags.md](docs/flags.md).
 - **Browser notifications (Web Push): keys, events, the push-notify function:** [docs/push.md](docs/push.md).
