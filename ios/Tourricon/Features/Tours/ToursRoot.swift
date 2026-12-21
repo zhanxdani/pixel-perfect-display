@@ -15,6 +15,9 @@ struct ToursRoot: View {
     @State private var view = CatalogView.list
     @State private var map = TourMapModel()
 
+    /// Where to scroll. Not a CatalogView: the picker's rows carry those ids.
+    private static let mapID = "tour-map"
+
     /// «Список» or «Карта».
     private enum CatalogView: String, CaseIterable, Identifiable {
         case list, map
@@ -86,7 +89,7 @@ struct ToursRoot: View {
                         empty
                     } else if view == .map {
                         TourMapView(tours: model.found, model: map) { TourHandoff.open($0, navigator) }
-                            .id(CatalogView.map)
+                            .id(Self.mapID)
                     } else {
                         ForEach(tours) { tour in
                             TourCardView(tour: tour) { TourHandoff.open(tour, navigator) }
@@ -108,7 +111,7 @@ struct ToursRoot: View {
                 Task {
                     // The cards are laid out first: until then there is nothing to scroll to.
                     try? await Task.sleep(for: .milliseconds(80))
-                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(CatalogView.map, anchor: .top) }
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(Self.mapID, anchor: .top) }
                 }
             }
         }
