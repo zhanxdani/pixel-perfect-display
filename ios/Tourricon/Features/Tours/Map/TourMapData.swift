@@ -47,11 +47,23 @@ struct TourPoint: Equatable, Sendable {
 /// A price on the map: the tours that go to one place, or to places too close
 /// to be told apart at this zoom.
 struct TourPin: Identifiable, Equatable {
-    let place: CGPoint
+    /// The places joined here; the price stands in the middle of them.
+    private(set) var places: [CGPoint]
     private(set) var tours: [CatalogTour]
-    var id: String { "\(place.x) \(place.y)" }
+    var id: String { "\(places[0].x) \(places[0].y)" }
 
-    fileprivate mutating func add(_ tour: CatalogTour) {
+    var place: CGPoint {
+        let xs = places.map(\.x), ys = places.map(\.y)
+        return CGPoint(x: (xs.min()! + xs.max()!) / 2, y: (ys.min()! + ys.max()!) / 2)
+    }
+
+    init(place: CGPoint, tour: CatalogTour) {
+        places = [place]
+        tours = [tour]
+    }
+
+    mutating func add(_ tour: CatalogTour, at place: CGPoint) {
+        places.append(place)
         if !tours.contains(where: { $0.id == tour.id }) { tours.append(tour) }
     }
 }
@@ -138,10 +150,10 @@ enum TourMap {
         for tour in tours {
             for point in mine[tour.id] ?? [] {
                 let near = pins.firstIndex {
-                    abs($0.place.x - point.place.x) * zoom.scale < size.width
-                        && abs($0.place.y - point.place.y) * zoom.scale < size.height
+                    abs($0.places[0].x - point.place.x) * zoom.scale < size.width
+                        && abs($0.places[0].y - point.place.y) * zoom.scale < size.height
                 }
-                if let near { pins[near].add(tour) } else { pins.append(TourPin(place: point.place, tours: [tour])) }
+                if let near { pins[near].add(tour, at: point.place) } else { pins.append(TourPin(place: point.place, tour: tour)) }
             }
         }
         return pins

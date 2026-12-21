@@ -6,6 +6,7 @@ struct ToursRoot: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SessionStore.self) private var session
     @Environment(SignInGate.self) private var gate
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var model: CatalogModel
     @State private var filtersOpen = false
@@ -71,33 +72,41 @@ struct ToursRoot: View {
     // MARK: - The list
 
     private var list: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                if !model.chips.isEmpty { typeChips }
-                viewPicker
-                controls
-                if !model.search.active.isEmpty { activeFilters }
-                let tours = model.visible
-                if model.isSearching {
-                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
-                } else if tours.isEmpty {
-                    empty
-                } else if view == .map {
-                    TourMapView(tours: model.found, model: map) { TourHandoff.open($0, navigator) }
-                } else {
-                    ForEach(tours) { tour in
-                        TourCardView(tour: tour) { TourHandoff.open(tour, navigator) }
-                            .onAppear { if tour.id == tours.last?.id { model.showMore() } }
+        ScrollViewReader { scroll in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
+                    if !model.chips.isEmpty { typeChips }
+                    viewPicker
+                    controls
+                    if !model.search.active.isEmpty { activeFilters }
+                    let tours = model.visible
+                    if model.isSearching {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
+                    } else if tours.isEmpty {
+                        empty
+                    } else if view == .map {
+                        TourMapView(tours: model.found, model: map) { TourHandoff.open($0, navigator) }
+                            .id(CatalogView.map)
+                    } else {
+                        ForEach(tours) { tour in
+                            TourCardView(tour: tour) { TourHandoff.open(tour, navigator) }
+                                .onAppear { if tour.id == tours.last?.id { model.showMore() } }
+                        }
+                        if model.hasMore { ProgressView().frame(maxWidth: .infinity) }
                     }
-                    if model.hasMore { ProgressView().frame(maxWidth: .infinity) }
                 }
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.bottom, Theme.Space.xl)
             }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.bottom, Theme.Space.xl)
-        }
-        .refreshable {
-            await model.load(force: true)
-            if view == .map { await map.load(force: true) }
+            .refreshable {
+                await model.load(force: true)
+                if view == .map { await map.load(force: true) }
+            }
+            // An oblast is chosen: its cards come up from under the tab bar.
+            .onChange(of: map.oblast) { _, oblast in
+                guard oblast != nil else { return }
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(CatalogView.map, anchor: .top) }
+            }
         }
     }
 

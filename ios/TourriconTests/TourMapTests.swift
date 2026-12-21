@@ -90,10 +90,12 @@ import Testing
     }
 
     @Test func aTapChoosesThenGoesOnThenOpens() {
-        let one = TourPin(place: .zero, tours: [tour("a")])
+        let one = TourPin(place: .zero, tour: tour("a"))
         #expect(TourMap.next(in: one, after: nil) == "a")
         #expect(TourMap.next(in: one, after: "a") == nil)
-        let two = TourPin(place: .zero, tours: [tour("a"), tour("b")])
+        var two = one
+        two.add(tour("b"), at: CGPoint(x: 10, y: 20))
+        #expect(two.place == CGPoint(x: 5, y: 10))
         #expect(TourMap.next(in: two, after: "a") == "b")
         #expect(TourMap.next(in: two, after: "b") == "a")
     }

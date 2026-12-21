@@ -16,7 +16,7 @@ struct TourMapView: View {
         switch model.phase {
         case .loading:
             ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 280)
+                .frame(maxWidth: .infinity, minHeight: 240)
                 .task { await model.load() }
         case .failed(let offline):
             ErrorState(
@@ -121,7 +121,7 @@ struct TourMapView: View {
             }
             .frame(width: frame.size.width, height: frame.size.height)
         }
-        .frame(height: 280)
+        .frame(height: 240)
         .frame(maxWidth: 640)
         .background(Theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
@@ -151,7 +151,7 @@ struct TourMapView: View {
 
     private func zoom(in size: CGSize) -> MapZoom {
         if let oblast = model.oblast, let area = ZoomedRegion.outlines[oblast]?.boundingRect {
-            return .fit(area, in: size, padding: 36)
+            return .fit(area, in: size, padding: 24)
         }
         return .fit(CGRect(x: 0, y: 0, width: KyrgyzstanMapData.width, height: KyrgyzstanMapData.height), in: size, padding: 4)
     }
