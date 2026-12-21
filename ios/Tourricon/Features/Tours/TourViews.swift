@@ -23,14 +23,7 @@ struct TourPhoto: View {
                 placeholder
             }
         } else if let url {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image): image.resizable().scaledToFill()
-                case .failure: placeholder
-                default:
-                    if let under { TourPhoto(url: under) } else { ProgressView() }
-                }
-            }
+            RemotePhoto(url: url, under: under) { placeholder }
         } else {
             placeholder
         }
@@ -40,6 +33,69 @@ struct TourPhoto: View {
         Image(systemName: "mountain.2")
             .font(.system(size: 34, weight: .light))
             .foregroundStyle(.tertiary)
+    }
+}
+
+/// Photos already on the screen once, kept in memory: a card's picture is there
+/// from the first frame of the page it opens (AsyncImage would load it again).
+@MainActor
+enum PhotoMemory {
+    private static let cache: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.totalCostLimit = 96 * 1024 * 1024
+        return cache
+    }()
+
+    static func image(_ url: URL?) -> UIImage? { url.flatMap { cache.object(forKey: $0 as NSURL) } }
+
+    static func keep(_ image: UIImage, for url: URL) {
+        let pixels = image.size.width * image.size.height * image.scale * image.scale
+        cache.setObject(image, forKey: url as NSURL, cost: Int(pixels * 4))
+    }
+
+    /// The photo, from memory or the network; nil when it is not a picture.
+    static func load(_ url: URL) async throws -> UIImage? {
+        if let ready = image(url) { return ready }
+        let (data, _) = try await URLSession.shared.data(from: url)
+        // Decoded away from the screen's thread, so a scroll does not stutter.
+        guard let image = await UIImage(data: data)?.byPreparingForDisplay() else { return nil }
+        keep(image, for: url)
+        return image
+    }
+}
+
+/// A photo from the network, through PhotoMemory.
+private struct RemotePhoto<Placeholder: View>: View {
+    let url: URL
+    let under: URL?
+    @ViewBuilder let placeholder: Placeholder
+
+    @State private var loaded: (url: URL, image: UIImage)?
+    @State private var failed: URL?
+
+    private var image: UIImage? {
+        if let loaded, loaded.url == url { return loaded.image }
+        return PhotoMemory.image(url) ?? (failed == url ? nil : PhotoMemory.image(under))
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else if failed == url {
+                placeholder
+            } else {
+                ProgressView()
+            }
+        }
+        .task(id: url) {
+            do {
+                if let image = try await PhotoMemory.load(url) { loaded = (url, image) } else { failed = url }
+            } catch {
+                // Scrolled away: it loads when it is back.
+                if !Task.isCancelled { failed = url }
+            }
+        }
     }
 }
 

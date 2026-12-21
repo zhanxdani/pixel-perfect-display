@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import Tourricon
 
 /// The map of tours (Features/Tours/Map): where places land, which oblast a
@@ -143,5 +144,15 @@ import Testing
         works = true
         await model.load(force: true)
         #expect(model.phase == .ready)
+    }
+
+    /// The page a card opens starts from the card's own picture.
+    @Test func aSeenPhotoIsThereAtOnce() async throws {
+        let url = try #require(URL(string: "https://example.invalid/photo.jpg"))
+        #expect(PhotoMemory.image(url) == nil)
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { $0.fill(CGRect(x: 0, y: 0, width: 2, height: 2)) }
+        PhotoMemory.keep(picture, for: url)
+        #expect(PhotoMemory.image(url) === picture)
+        #expect(try await PhotoMemory.load(url) === picture)
     }
 }
