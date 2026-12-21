@@ -105,7 +105,11 @@ struct ToursRoot: View {
             // An oblast is chosen: its cards come up from under the tab bar.
             .onChange(of: map.oblast) { _, oblast in
                 guard oblast != nil else { return }
-                withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(CatalogView.map, anchor: .top) }
+                Task {
+                    // The cards are laid out first: until then there is nothing to scroll to.
+                    try? await Task.sleep(for: .milliseconds(80))
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(CatalogView.map, anchor: .top) }
+                }
             }
         }
     }
