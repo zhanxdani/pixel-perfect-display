@@ -6,11 +6,23 @@ struct ToursRoot: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SessionStore.self) private var session
     @Environment(SignInGate.self) private var gate
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var model: CatalogModel
     @State private var filtersOpen = false
     @State private var savedOpen = false
     @State private var bookingsOpen = false
+    @State private var view = CatalogView.list
+    @State private var map = TourMapModel()
+
+    /// Where to scroll. Not a CatalogView: the picker's rows carry those ids.
+    private static let mapID = "tour-map"
+
+    /// «Список» or «Карта».
+    private enum CatalogView: String, CaseIterable, Identifiable {
+        case list, map
+        var id: Self { self }
+    }
 
     init() { _model = State(initialValue: CatalogModel()) }
 
@@ -63,28 +75,59 @@ struct ToursRoot: View {
     // MARK: - The list
 
     private var list: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                if !model.chips.isEmpty { typeChips }
-                controls
-                if !model.search.active.isEmpty { activeFilters }
-                let tours = model.visible
-                if model.isSearching {
-                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
-                } else if tours.isEmpty {
-                    empty
-                } else {
-                    ForEach(tours) { tour in
-                        TourCardView(tour: tour) { navigator.open(.tour(slug: tour.slug)) }
-                            .onAppear { if tour.id == tours.last?.id { model.showMore() } }
+        ScrollViewReader { scroll in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
+                    if !model.chips.isEmpty { typeChips }
+                    viewPicker
+                    controls
+                    if !model.search.active.isEmpty { activeFilters }
+                    let tours = model.visible
+                    if model.isSearching {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
+                    } else if tours.isEmpty {
+                        empty
+                    } else if view == .map {
+                        TourMapView(tours: model.found, model: map) { TourHandoff.open($0, navigator) }
+                            .id(Self.mapID)
+                    } else {
+                        ForEach(tours) { tour in
+                            TourCardView(tour: tour) { TourHandoff.open(tour, navigator) }
+                                .onAppear { if tour.id == tours.last?.id { model.showMore() } }
+                        }
+                        if model.hasMore { ProgressView().frame(maxWidth: .infinity) }
                     }
-                    if model.hasMore { ProgressView().frame(maxWidth: .infinity) }
+                }
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.bottom, Theme.Space.xl)
+            }
+            .refreshable {
+                await model.load(force: true)
+                if view == .map { await map.load(force: true) }
+            }
+            // An oblast is chosen: its cards come up from under the tab bar.
+            .onChange(of: map.oblast) { _, oblast in
+                guard oblast != nil else { return }
+                Task {
+                    // The page grows with the zoom's spring (TourMapView); before
+                    // that it is too short to scroll.
+                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 80 : 600))
+                    guard map.oblast == oblast else { return }
+                    withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(Self.mapID, anchor: .top) }
                 }
             }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.bottom, Theme.Space.xl)
         }
-        .refreshable { await model.load(force: true) }
+    }
+
+    private var viewPicker: some View {
+        Picker(selection: $view) {
+            ForEach(CatalogView.allCases) { view in
+                Text(verbatim: ToursText.string("app.map.view.\(view.rawValue)")).tag(view)
+            }
+        } label: {
+            Text(verbatim: ToursText.string("app.map.view"))
+        }
+        .pickerStyle(.segmented)
     }
 
     private var typeChips: some View {

@@ -12,6 +12,14 @@
 "app.gallery.photo" = "Photo {n} of {count}";
 "app.loadError.text" = "Something went wrong. Please try again.";
 "app.loadError.title" = "Couldn't load";
+"app.map.hint" = "Tap a region to see its tours.";
+"app.map.noPoint" = "Tours without a point on the map: {count}. They are among the cards.";
+"app.map.none" = "No tours in this region. Try the ones next to it.";
+"app.map.unplaced" = "Tours not on the map: {count}. They are in the list.";
+"app.map.view" = "Catalogue view";
+"app.map.view.list" = "List";
+"app.map.view.map" = "Map";
+"app.map.whole" = "Whole country";
 "app.offline.text" = "Check your connection and try again.";
 "app.offline.title" = "No connection";
 "app.ok" = "OK";
