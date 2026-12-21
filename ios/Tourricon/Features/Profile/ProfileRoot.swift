@@ -182,6 +182,8 @@ private struct AppearanceRow: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
+            // The value keeps to one line; the row's title gives way instead.
+            .fixedSize()
         }
         .frame(minHeight: 44)
     }
