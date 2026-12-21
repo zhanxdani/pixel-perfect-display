@@ -58,6 +58,15 @@ import Testing
         #expect(TourMap.oblasts.count == 7)
     }
 
+    @Test(arguments: [
+        ("chuy", "Чуйская область", "chui"), ("bishkek", "Бишкек", "chui"), (nil, "Ысык-Көл", "issyk_kul"),
+        ("jalal-abad", "", "jalal_abad"), ("osh", "Ош", "osh"), (nil, "г. Ош", "osh"), (nil, "Ошская область", "osh"),
+        (nil, "Хошимин", nil), ("oshawa", "Ошава", nil),
+    ] as [(String?, String, String?)])
+    func regionsByName(slug: String?, name: String, code: String?) {
+        #expect(TourMap.oblast(slug: slug, name: name) == code)
+    }
+
     @Test func closePricesJoinAndPartWhenZoomed() {
         let tours = [tour("a"), tour("b")]
         let points = [point("a", 100, 100), point("b", 130, 110)]
@@ -98,7 +107,8 @@ import Testing
 
     @Test func loadsLinksAndPlaces() async throws {
         let model = TourMapModel(
-            fetchRegions: { [.init(code: "bishkek", region_id: "city"), .init(code: "naryn", region_id: "n"), .init(code: "osh", region_id: nil)] },
+            fetchLinks: { [.init(code: "naryn", region_id: "n"), .init(code: "bishkek", region_id: nil)] },
+            fetchRegions: { [CatalogRef(id: "n", name: "Центр"), CatalogRef(id: "city", name: "Бишкек"), CatalogRef(id: "x", name: "Анталья")] },
             fetchPlaces: {
                 [
                     .init(tour_id: "a", locations: .init(region_id: "n", lat: 41.83, lng: 75.13)),
@@ -124,7 +134,7 @@ import Testing
         struct Broken: Error {}
         var works = false
         let model = TourMapModel(
-            fetchRegions: { if works { return [] } else { throw Broken() } }, fetchPlaces: { [] }
+            fetchLinks: { if works { return [] } else { throw Broken() } }, fetchRegions: { [] }, fetchPlaces: { [] }
         )
         await model.load()
         #expect(model.phase == .failed(offline: false))

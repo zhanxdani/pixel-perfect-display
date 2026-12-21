@@ -314,7 +314,7 @@ private struct TourMapCard: View {
         .init(tour_id: "2", locations: .init(region_id: "naryn", lat: 41.83, lng: 75.13)),
     ]
     ScrollView {
-        TourMapView(tours: ToursSamples.cards, model: TourMapModel(fetchRegions: { codes }, fetchPlaces: { places })) { _ in }
+        TourMapView(tours: ToursSamples.cards, model: TourMapModel(fetchLinks: { codes }, fetchRegions: { [] }, fetchPlaces: { places })) { _ in }
             .padding()
     }
     .background(Theme.background)

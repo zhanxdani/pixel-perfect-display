@@ -90,6 +90,34 @@ enum TourMap {
         }
     }
 
+    /// The oblast of a catalogue's region by its slug or Russian name: the rules
+    /// the database linked them with once (20261206100000_cc_xp_core.sql), for
+    /// the regions it could not link — the cities and those added later.
+    static func oblast(slug: String?, name: String) -> String? {
+        let slug = (slug ?? "").lowercased()
+        let name = name.lowercased()
+        func named(_ words: String..., slugs: String...) -> Bool {
+            words.contains { name.contains($0) } || slugs.contains { slug.hasPrefix($0) }
+        }
+        if named("чуй", "бишкек", slugs: "chu", "bishkek") { return "chui" }
+        if named("иссык", "ысык", slugs: "issyk") { return "issyk_kul" }
+        if named("нарын", slugs: "naryn") { return "naryn" }
+        if named("талас", slugs: "talas") { return "talas" }
+        if named("джалал", "жалал", slugs: "jalal") { return "jalal_abad" }
+        if named("баткен", slugs: "batken") { return "batken" }
+        let words = name.split { !$0.isLetter }
+        if name.contains("ошск") || words.contains("ош") || slug == "osh" || slug.hasPrefix("osh-") { return "osh" }
+        return nil
+    }
+
+    /// The region of the catalogue → its oblast: the database's link, or the name.
+    static func codes(links: [TourMapModel.RegionLink], regions: [CatalogRef]) -> [String: String] {
+        var codes: [String: String] = [:]
+        for region in regions { codes[region.id] = oblast(slug: region.slug, name: region.name_ru) }
+        for link in links { if let id = link.region_id { codes[id] = oblast(of: link.code) } }
+        return codes
+    }
+
     /// The tours of each oblast, in the catalogue's order. A tour that crosses
     /// two oblasts is in both.
     static func byOblast(_ tours: [CatalogTour], codes: [String: String]) -> [String: [CatalogTour]] {
@@ -169,13 +197,16 @@ final class TourMapModel {
     /// The tour chosen on the map or in the row of cards under it.
     var chosen: String?
 
-    @ObservationIgnored private let fetchRegions: () async throws -> [RegionLink]
+    @ObservationIgnored private let fetchLinks: () async throws -> [RegionLink]
+    @ObservationIgnored private let fetchRegions: () async throws -> [CatalogRef]
     @ObservationIgnored private let fetchPlaces: () async throws -> [PlaceLink]
 
     init(
-        fetchRegions: @escaping () async throws -> [RegionLink] = TourMapModel.regions,
+        fetchLinks: @escaping () async throws -> [RegionLink] = TourMapModel.links,
+        fetchRegions: @escaping () async throws -> [CatalogRef] = CatalogReference.regions,
         fetchPlaces: @escaping () async throws -> [PlaceLink] = TourMapModel.places
     ) {
+        self.fetchLinks = fetchLinks
         self.fetchRegions = fetchRegions
         self.fetchPlaces = fetchPlaces
     }
@@ -185,12 +216,11 @@ final class TourMapModel {
         if phase != .ready { phase = .loading }
         do {
             async let places = fetchPlaces()
-            let links = try await fetchRegions()
-            codes = Dictionary(
-                links.compactMap { link in link.region_id.map { ($0, TourMap.oblast(of: link.code)) } },
-                uniquingKeysWith: { first, _ in first }
-            )
-            points = try await places.compactMap(\.point)
+            async let links = fetchLinks()
+            async let regions = fetchRegions()
+            let answer = try await (places: places, links: links, regions: regions)
+            codes = TourMap.codes(links: answer.links, regions: answer.regions)
+            points = answer.places.compactMap(\.point)
             phase = .ready
         } catch {
             // A refresh that failed keeps the map that is there.
@@ -210,7 +240,7 @@ final class TourMapModel {
 
     // MARK: Reading
 
-    private static func regions() async throws -> [RegionLink] {
+    private static func links() async throws -> [RegionLink] {
         try await Backend.client.from("battle_regions").select("code, region_id").execute().value
     }
 
