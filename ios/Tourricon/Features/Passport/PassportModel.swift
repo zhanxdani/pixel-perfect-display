@@ -88,7 +88,7 @@ final class PassportModel {
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
-    static func key(account: String) -> String { "passport.\(account)" }
+    nonisolated static func key(account: String) -> String { "passport.\(account)" }
 
     func load(account: String) async {
         let key = Self.key(account: account)
