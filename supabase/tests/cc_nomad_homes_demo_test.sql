@@ -1,5 +1,5 @@
 -- Tests for the demo homes of «Дом кочевника» —
--- supabase/migrations/20261207223200_cc_nomad_homes_demo.sql (docs/nomad-homes.md, «Демо-дома»).
+-- supabase/migrations/20261221110000_cc_nomad_homes_demo.sql (docs/nomad-homes.md, «Демо-дома»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_nomad_homes_demo_test.sql
 --
@@ -78,14 +78,14 @@ insert into public.locations (id, region_id, slug, name_ru, name_en) values
 -- ====================================================================
 -- 1) No demo organizer: nothing is added
 -- ====================================================================
-\ir ../migrations/20261207223200_cc_nomad_homes_demo.sql
+\ir ../migrations/20261221110000_cc_nomad_homes_demo.sql
 select pg_temp.check((select count(*) from public.nomad_homes) = 0, 'no demo organizers: no demo homes');
 
 -- ====================================================================
 -- 2) Demo organizers: the homes whose oblast is tied, by turns; again — nothing new
 -- ====================================================================
 update public.organizer_profiles set is_demo = true where id in (pg_temp.o(1), pg_temp.o(2));
-\ir ../migrations/20261207223200_cc_nomad_homes_demo.sql
+\ir ../migrations/20261221110000_cc_nomad_homes_demo.sql
 
 select pg_temp.check((select count(*) from public.nomad_homes) = 5,
   'five homes: the one in an untied oblast (Jalal-Abad) is skipped');
@@ -115,7 +115,7 @@ select pg_temp.check((select season_months from public.nomad_homes where slug = 
   'the winter house: December to March, two nights at least');
 select pg_temp.check(not exists (select 1 from public.nomad_home_reviews), 'no made-up reviews');
 
-\ir ../migrations/20261207223200_cc_nomad_homes_demo.sql
+\ir ../migrations/20261221110000_cc_nomad_homes_demo.sql
 select pg_temp.check((select count(*) from public.nomad_homes) = 5, 'running it again adds nothing');
 
 -- ====================================================================
@@ -149,6 +149,6 @@ select pg_temp.check_error(
 select pg_temp.owner();
 
 select pg_temp.check((select name from public.cc_migration_marks
-    where name = '20261207223200_cc_nomad_homes_demo') is not null, 'the migration''s mark');
+    where name = '20261221110000_cc_nomad_homes_demo') is not null, 'the migration''s mark');
 
 rollback;

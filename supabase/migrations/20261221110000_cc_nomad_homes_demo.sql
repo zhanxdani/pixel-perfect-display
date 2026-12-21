@@ -109,4 +109,4 @@ begin
 end
 $$;
 
-insert into public.cc_migration_marks(name) values ('20261207223200_cc_nomad_homes_demo') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261221110000_cc_nomad_homes_demo') on conflict do nothing;
