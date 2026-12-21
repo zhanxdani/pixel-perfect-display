@@ -40,6 +40,9 @@ fun ErrorState(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
+    /** The next best thing, under the action. */
+    more: String? = null,
+    onMore: () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         Column(
@@ -69,6 +72,7 @@ fun ErrorState(
             if (action != null) {
                 AppButton(action, onAction, Modifier.padding(top = Space.s), fullWidth = false)
             }
+            if (more != null) AppButton(more, onMore, kind = ButtonKind.SECONDARY, fullWidth = false)
         }
     }
 }

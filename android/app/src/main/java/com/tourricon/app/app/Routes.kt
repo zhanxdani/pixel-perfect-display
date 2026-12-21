@@ -40,6 +40,12 @@ sealed interface Route {
     @Serializable data class Tour(val slug: String) : Route
     @Serializable data class Booking(val id: String) : Route
 
+    /** «Мои заявки»: every booking of the person. */
+    @Serializable data object MyBookings : Route
+
+    /** The tours kept on this phone. */
+    @Serializable data object SavedTours : Route
+
     /** The ticket of a confirmed booking. */
     @Serializable data class Ticket(val bookingId: String) : Route
     @Serializable data class Chat(val id: String) : Route
@@ -66,6 +72,9 @@ sealed interface Route {
         get() = when (this) {
             is Tour -> "/tours/${Uri.encode(slug)}"
             is Booking -> "/account/bookings?id=${Uri.encode(id)}"
+            MyBookings -> "/account/bookings"
+            // The site keeps no tours on the phone: the nearest page is the catalogue.
+            SavedTours -> "/tours"
             // The site has no ticket page: the booking's own.
             is Ticket -> "/account/bookings?id=${Uri.encode(bookingId)}"
             is Chat -> "/account/messages?with=${Uri.encode(id)}"
@@ -81,7 +90,7 @@ sealed interface Route {
     /** The tab a route opens in. */
     val tab: AppTab
         get() = when (this) {
-            is Tour -> AppTab.TOURS
+            is Tour, MyBookings, SavedTours -> AppTab.TOURS
             is Contest -> AppTab.BATTLE
             is Chat, is BookingChat, Notifications -> AppTab.CHATS
             is Booking, is Ticket, is Organizer, NotificationSettings, Passport -> AppTab.PROFILE

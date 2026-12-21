@@ -8,4 +8,7 @@
     <string name="open_failed">На телефоне нет приложения, которое это откроет</string>
     <string name="password_show">Показать пароль</string>
     <string name="password_hide">Скрыть пароль</string>
+    <string name="back">Назад</string>
+    <string name="people_less">Меньше людей</string>
+    <string name="people_more">Больше людей</string>
 </resources>

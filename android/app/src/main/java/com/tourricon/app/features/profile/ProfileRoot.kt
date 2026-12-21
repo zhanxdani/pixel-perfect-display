@@ -169,7 +169,7 @@ private fun Person(session: Session, model: ProfileModel) {
         RowGroup(
             listOf(
                 { Row(R.string.profile_row_passport, Icons.AutoMirrored.Rounded.MenuBook, Route.Passport) },
-                { Row(R.string.profile_row_bookings, Icons.Rounded.ConfirmationNumber, Route.Web("/account/bookings")) },
+                { Row(R.string.profile_row_bookings, Icons.Rounded.ConfirmationNumber, Route.MyBookings) },
                 { Row(R.string.profile_row_reviews, Icons.Rounded.Star, Route.Web("/account/reviews")) },
                 { Row(R.string.profile_row_friends, Icons.Rounded.Group, Route.Web("/account/friends")) },
             ),
@@ -208,7 +208,7 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 @Composable
 private fun Row(title: Int, icon: ImageVector, route: Route) {
     val navigator = LocalNavigator.current
-    ListRow(stringResource(title), icon) { navigator.open(route) }
+    ListRow(stringResource(title), icon) { navigator.push(route) }
 }
 
 /** The ridge, the person's photo on its edge, and who they are. */

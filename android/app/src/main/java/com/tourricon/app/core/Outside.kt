@@ -1,0 +1,33 @@
+package com.tourricon.app.core
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.annotation.StringRes
+import com.tourricon.app.R
+
+/** Says a short thing over the screen. */
+fun Context.tell(@StringRes text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+/** Another site in the browser (or that site's own app), a phone number, a letter, Telegram, WhatsApp. */
+fun Context.openOutside(address: Uri) =
+    launchOutside(Intent(Intent.ACTION_VIEW, address).addCategory(Intent.CATEGORY_BROWSABLE))
+
+/** The phone's «Поделиться». */
+fun Context.shareText(text: String, subject: String? = null) = launchOutside(
+    Intent.createChooser(
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            .putExtra(Intent.EXTRA_SUBJECT, subject),
+        null,
+    ),
+)
+
+private fun Context.launchOutside(intent: Intent) {
+    try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        tell(R.string.open_failed)
+    }
+}

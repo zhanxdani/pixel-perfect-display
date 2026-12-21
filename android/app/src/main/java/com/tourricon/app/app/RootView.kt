@@ -65,6 +65,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.tourricon.app.R
 import com.tourricon.app.core.backend.SignInGate
 import com.tourricon.app.core.backend.SignInScreen
+import com.tourricon.app.core.design.SharedPhotos
 
 private class TabLook(@param:StringRes val title: Int, val icon: ImageVector, val chosen: ImageVector)
 
@@ -176,18 +177,21 @@ private fun Stacks(navigator: Navigator) {
         transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
         label = "tab",
     ) { tab ->
-        NavDisplay(
-            entries = entries.getValue(tab),
-            onBack = { navigator.back() },
-            transitionSpec = {
-                (slideInHorizontally(slide) { it / 4 } + fadeIn(fade)) togetherWith
-                    (slideOutHorizontally(slide) { -it / 8 } + fadeOut(fade))
-            },
-            popTransitionSpec = {
-                (slideInHorizontally(slide) { -it / 8 } + fadeIn(fade)) togetherWith
-                    (slideOutHorizontally(slide) { it / 4 } + fadeOut(fade))
-            },
-        )
+        SharedPhotos { shared ->
+            NavDisplay(
+                entries = entries.getValue(tab),
+                onBack = { navigator.back() },
+                sharedTransitionScope = shared,
+                transitionSpec = {
+                    (slideInHorizontally(slide) { it / 4 } + fadeIn(fade)) togetherWith
+                        (slideOutHorizontally(slide) { -it / 8 } + fadeOut(fade))
+                },
+                popTransitionSpec = {
+                    (slideInHorizontally(slide) { -it / 8 } + fadeIn(fade)) togetherWith
+                        (slideOutHorizontally(slide) { it / 4 } + fadeOut(fade))
+                },
+            )
+        }
     }
 }
 

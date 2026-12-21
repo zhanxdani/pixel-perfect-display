@@ -12,6 +12,11 @@ import com.tourricon.app.R
 import com.tourricon.app.core.design.ErrorState
 import com.tourricon.app.core.web.WebScreen
 import com.tourricon.app.features.profile.ProfileRoot
+import com.tourricon.app.features.tours.BookingScreen
+import com.tourricon.app.features.tours.MyBookingsScreen
+import com.tourricon.app.features.tours.SavedToursScreen
+import com.tourricon.app.features.tours.TourPageScreen
+import com.tourricon.app.features.tours.ToursRoot
 
 /**
  * The screen of a place in the app. A section replaces the site's page with
@@ -21,15 +26,25 @@ import com.tourricon.app.features.profile.ProfileRoot
 fun Screen(screen: Screen) {
     val navigator = LocalNavigator.current
     val route = screen.route
-    if (route != null) {
-        WebScreen(route.webPath, onClose = { navigator.close(screen) })
-        return
+    val close: () -> Unit = { navigator.close(screen) }
+    when (route) {
+        null -> TabRoot(screen.tab)
+        is Route.Tour -> TourPageScreen(route.slug, close)
+        is Route.Booking -> BookingScreen(route.id, close)
+        Route.MyBookings -> MyBookingsScreen(close)
+        Route.SavedTours -> SavedToursScreen(close)
+        else -> WebScreen(route.webPath, onClose = { navigator.close(screen) })
     }
-    when (screen.tab) {
-        AppTab.HIKE -> SignedIn(Icons.Rounded.Hiking, R.string.tab_hike, R.string.auth_reason_hike) { TabPage(screen.tab) }
-        AppTab.CHATS -> SignedIn(Icons.Rounded.Forum, R.string.tab_chats, R.string.auth_reason_chat) { TabPage(screen.tab) }
+}
+
+@Composable
+private fun TabRoot(tab: AppTab) {
+    when (tab) {
+        AppTab.HIKE -> SignedIn(Icons.Rounded.Hiking, R.string.tab_hike, R.string.auth_reason_hike) { TabPage(tab) }
+        AppTab.CHATS -> SignedIn(Icons.Rounded.Forum, R.string.tab_chats, R.string.auth_reason_chat) { TabPage(tab) }
         AppTab.PROFILE -> ProfileRoot()
-        AppTab.TOURS, AppTab.BATTLE -> TabPage(screen.tab)
+        AppTab.TOURS -> ToursRoot()
+        AppTab.BATTLE -> TabPage(tab)
     }
 }
 

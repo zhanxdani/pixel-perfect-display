@@ -1,5 +1,5 @@
 {
-  "tables": ["Localizable", "Auth", "Profile"],
+  "tables": ["Localizable", "Auth", "Profile", "Tours"],
   "android": {
     "profile.signOut.question": {
       "ru": "Выйти из аккаунта на этом телефоне?",

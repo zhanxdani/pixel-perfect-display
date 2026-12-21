@@ -8,4 +8,7 @@
     <string name="open_failed">No app on this phone can open it</string>
     <string name="password_show">Show the password</string>
     <string name="password_hide">Hide the password</string>
+    <string name="back">Back</string>
+    <string name="people_less">Fewer people</string>
+    <string name="people_more">More people</string>
 </resources>

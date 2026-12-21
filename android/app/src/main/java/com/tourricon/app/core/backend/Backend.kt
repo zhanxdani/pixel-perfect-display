@@ -21,6 +21,33 @@ class DatabaseError(
 ) : Exception(message) {
     /** The function is missing: its migration is not applied yet (isMissingFunction in src/lib/rpc.ts). */
     val isMissingFunction get() = code == "PGRST202" || code == "42883"
+
+    /**
+     * What tells one refusal from another: the word before the colon
+     * («departure_full: На этот выезд мест больше нет», docs/i18n.md, «Коды
+     * ошибок») and the hint.
+     */
+    val codes: List<String>
+        get() = listOfNotNull(CODE.find(message.orEmpty())?.groupValues?.get(1), hint?.takeIf { it.isNotEmpty() })
+
+    private companion object {
+        val CODE = Regex("^([a-z0-9_]+):")
+    }
+}
+
+/** The server answered, but not with an answer: it is not the phone's connection. */
+class ServerDown(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/** The request got no answer because the phone has no way to the server. */
+val Throwable.isOffline: Boolean get() = this is IOException && this !is ServerDown
+
+/** A request whose failure is a value: the screen keeps what it showed. */
+inline fun <T> quietly(ask: () -> T): Result<T> = try {
+    Result.success(ask())
+} catch (e: IOException) {
+    Result.failure(e)
+} catch (e: DatabaseError) {
+    Result.failure(e)
 }
 
 /**
@@ -30,8 +57,8 @@ class DatabaseError(
  *
  *     val friends: List<Friend> = backend.rpc("my_friends") { put("p_q", query) }
  *
- * Without an answer from the network it throws [IOException]; an answer that
- * says no is a [DatabaseError].
+ * Without an answer it throws [IOException] ([ServerDown] when the server is
+ * at fault); an answer that says no is a [DatabaseError].
  */
 class Backend(
     private val http: OkHttpClient,
@@ -65,7 +92,7 @@ class Backend(
         try {
             BackendJson.decodeFromString(serializer<A>(), text)
         } catch (e: IllegalArgumentException) {
-            throw IOException("not an answer of the database", e)
+            throw ServerDown("not an answer of the database", e)
         }
 
     private suspend fun send(request: Request.Builder): String {
@@ -75,7 +102,7 @@ class Backend(
         val answer = http.send(request.build())
         if (answer.status in 200..299) return answer.body
         val problem = runCatching { BackendJson.decodeFromString<Problem>(answer.body) }.getOrNull()
-        if (problem?.message == null || answer.status >= 500) throw IOException("database: ${answer.status}")
+        if (problem?.message == null || answer.status >= 500) throw ServerDown("database: ${answer.status}")
         throw DatabaseError(answer.status, problem.code, problem.message, problem.details, problem.hint)
     }
 
