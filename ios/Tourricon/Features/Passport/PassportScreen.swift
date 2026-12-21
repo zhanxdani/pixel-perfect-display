@@ -148,7 +148,9 @@ struct PassportScreen: View {
             ]))
         } else if mode == .mine {
             Text(verbatim: PassportText.string("map.mine"))
-        } else if let me = model.season?.me, me.joined, let region = me.region, let place = me.region_place {
+        } else if let me = model.season?.me, me.joined, let region = me.region,
+                  // The region's own place; me.region_place is the person's place inside it.
+                  let place = model.season?.regions?.first(where: { $0.code == region })?.place {
             Text(verbatim: PassportText.string("map.season.mine", [
                 "region": BattleRegions.name(region), "place": String(place),
             ]))
