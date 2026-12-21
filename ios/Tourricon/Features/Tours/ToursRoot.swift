@@ -109,8 +109,10 @@ struct ToursRoot: View {
             .onChange(of: map.oblast) { _, oblast in
                 guard oblast != nil else { return }
                 Task {
-                    // The cards are laid out first: until then there is nothing to scroll to.
-                    try? await Task.sleep(for: .milliseconds(80))
+                    // The page grows with the zoom's spring (TourMapView); before
+                    // that it is too short to scroll.
+                    try? await Task.sleep(for: .milliseconds(reduceMotion ? 80 : 600))
+                    guard map.oblast == oblast else { return }
                     withAnimation(reduceMotion ? nil : .smooth(duration: 0.55)) { scroll.scrollTo(Self.mapID, anchor: .top) }
                 }
             }
