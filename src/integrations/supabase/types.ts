@@ -11033,6 +11033,7 @@ export type Database = {
       }
       my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_passport: { Args: { p_lang?: string }; Returns: Json }
       my_push_status: { Args: { p_endpoint?: string }; Returns: Json }
       my_reply_templates: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_deleted: { Args: Record<PropertyKey, never>; Returns: Json }

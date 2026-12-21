@@ -69,6 +69,9 @@ enum Route: Hashable {
     case notificationSettings
     case contest(slug: String)
     case organizer(OrganizerRoute)
+    /// «Паспорт путешественника» (docs/ios-passport.md): the app's own screen;
+    /// the site has none, its nearest page is «Опыт и награды».
+    case passport
     /// A page of the site that has no screen of its own yet: path, query and
     /// fragment, without the language prefix.
     case web(path: String)
@@ -89,6 +92,7 @@ enum Route: Hashable {
         case .notificationSettings: "/account/settings"
         case .contest(let slug): "/contests/\(Route.escaped(slug))"
         case .organizer(let part): part.path
+        case .passport: "/account/xp"
         case .web(let path): path
         }
     }
@@ -99,7 +103,7 @@ enum Route: Hashable {
         case .tour: return .tours
         case .contest: return .battle
         case .chat, .bookingChat, .notifications: return .chats
-        case .booking, .ticket, .organizer, .notificationSettings: return .profile
+        case .booking, .ticket, .organizer, .notificationSettings, .passport: return .profile
         case .web(let path):
             let page = String(path.prefix { $0 != "?" && $0 != "#" })
             func under(_ prefixes: String...) -> Bool {

@@ -60,6 +60,7 @@ struct RouteDestination: View {
         case .notificationSettings: NotificationSettingsDestination()
         case .contest(let slug): ContestDestination(slug: slug)
         case .organizer(let part): OrganizerRoot(part: part)
+        case .passport: PassportScreen()
         case .web(let path): WebScreen(path: path)
         }
     }
