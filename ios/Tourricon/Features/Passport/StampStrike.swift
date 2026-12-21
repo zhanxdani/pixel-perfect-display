@@ -22,8 +22,9 @@ struct StampView: View {
     let stamp: PassportStamp
     var isNew = false
     var size: CGFloat = 118
-    /// Before a new stamp's first blow: a sheet has to come up first.
-    var delay: TimeInterval = 0
+    /// When a new stamp's first blow comes, for a sheet that sets the order
+    /// itself; nil — as soon as the blows before it are over.
+    var delay: TimeInterval?
     /// The blow has landed.
     var onStruck: () -> Void = {}
 
@@ -48,9 +49,10 @@ struct StampView: View {
                         .brightness(isWet ? -0.25 : 0)
                         .scaleEffect(isWet ? 1.05 : 1)
                         .opacity(isShown ? 1 : 0)
-                    Burst(trigger: blows, color: StampMotif(stamp).ink, dots: 16, radius: size * 0.75)
                 }
                 .frame(width: size, height: size)
+                // Over the mark: the splash is wider and would stretch the empty ring.
+                .overlay { Burst(trigger: blows, color: StampMotif(stamp).ink, dots: 16, radius: size * 0.75) }
                 .overlay { StampTool(trigger: swings, size: size) }
                 VStack(spacing: 2) {
                     Text(verbatim: stamp.name)
@@ -76,10 +78,10 @@ struct StampView: View {
         .onScreen(share: 0.8) { if $0, !isShown { strike(after: delay) } }
     }
 
-    private func strike(after delay: TimeInterval = 0) {
+    private func strike(after delay: TimeInterval? = nil) {
         guard !isStriking else { return }
         isStriking = true
-        let wait = reduceMotion ? 0 : StampQueue.shared.turn(now: .now.addingTimeInterval(delay)) + delay
+        let wait = reduceMotion ? 0 : delay ?? StampQueue.shared.turn()
         Task {
             if reduceMotion {
                 withAnimation(.easeOut(duration: 0.3)) { inked = true }

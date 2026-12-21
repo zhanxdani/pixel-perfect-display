@@ -19,9 +19,12 @@ struct StampArrivalSheet: View {
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
             HStack(alignment: .top, spacing: Theme.Space.s) {
-                ForEach(Array(news.stamps.prefix(Self.shown))) { stamp in
-                    // The sheet comes up first, then the blow.
-                    StampView(stamp: stamp, isNew: true, size: news.stamps.count == 1 ? 170 : 130, delay: 0.7) {
+                ForEach(Array(news.stamps.prefix(Self.shown).enumerated()), id: \.element.id) { index, stamp in
+                    // The sheet comes up first, then the blows from left to right.
+                    StampView(
+                        stamp: stamp, isNew: true, size: news.stamps.count == 1 ? 170 : 130,
+                        delay: 0.7 + Double(index) * StampTool.duration
+                    ) {
                         blows += 1
                         onStruck(stamp.key)
                     }
@@ -35,6 +38,7 @@ struct StampArrivalSheet: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Button(action: onOpen) { Text(verbatim: PassportText.string("arrival.open")) }
                 .capsuleButton(.primary)
         }
