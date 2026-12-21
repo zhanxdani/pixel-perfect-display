@@ -11,6 +11,14 @@ struct ToursRoot: View {
     @State private var filtersOpen = false
     @State private var savedOpen = false
     @State private var bookingsOpen = false
+    @State private var view = CatalogView.list
+    @State private var map = TourMapModel()
+
+    /// «Список» or «Карта».
+    private enum CatalogView: String, CaseIterable, Identifiable {
+        case list, map
+        var id: Self { self }
+    }
 
     init() { _model = State(initialValue: CatalogModel()) }
 
@@ -66,6 +74,7 @@ struct ToursRoot: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                 if !model.chips.isEmpty { typeChips }
+                viewPicker
                 controls
                 if !model.search.active.isEmpty { activeFilters }
                 let tours = model.visible
@@ -73,9 +82,11 @@ struct ToursRoot: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
                 } else if tours.isEmpty {
                     empty
+                } else if view == .map {
+                    TourMapView(tours: model.found, model: map) { TourHandoff.open($0, navigator) }
                 } else {
                     ForEach(tours) { tour in
-                        TourCardView(tour: tour) { navigator.open(.tour(slug: tour.slug)) }
+                        TourCardView(tour: tour) { TourHandoff.open(tour, navigator) }
                             .onAppear { if tour.id == tours.last?.id { model.showMore() } }
                     }
                     if model.hasMore { ProgressView().frame(maxWidth: .infinity) }
@@ -84,7 +95,21 @@ struct ToursRoot: View {
             .padding(.horizontal, Theme.Space.l)
             .padding(.bottom, Theme.Space.xl)
         }
-        .refreshable { await model.load(force: true) }
+        .refreshable {
+            await model.load(force: true)
+            if view == .map { await map.load(force: true) }
+        }
+    }
+
+    private var viewPicker: some View {
+        Picker(selection: $view) {
+            ForEach(CatalogView.allCases) { view in
+                Text(verbatim: ToursText.string("app.map.view.\(view.rawValue)")).tag(view)
+            }
+        } label: {
+            Text(verbatim: ToursText.string("app.map.view"))
+        }
+        .pickerStyle(.segmented)
     }
 
     private var typeChips: some View {

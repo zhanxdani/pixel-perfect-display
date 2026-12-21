@@ -5,6 +5,8 @@ import UIKit
 /// on the phone (a saved tour).
 struct TourPhoto: View {
     let url: URL?
+    /// A picture that is already loaded, shown until this one is.
+    var under: URL?
 
     var body: some View {
         Color(.secondarySystemFill)
@@ -25,7 +27,8 @@ struct TourPhoto: View {
                 switch phase {
                 case .success(let image): image.resizable().scaledToFill()
                 case .failure: placeholder
-                default: ProgressView()
+                default:
+                    if let under { TourPhoto(url: under) } else { ProgressView() }
                 }
             }
         } else {
@@ -170,13 +173,14 @@ struct TourCardView: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
+                .tourZoomSource(tour)
             SaveTourButton(tourID: tour.id, slug: tour.slug).padding(Theme.Space.s)
         }
     }
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TourPhoto(url: ToursImage.url(tour.cover, width: 800))
+            TourPhoto(url: TourHandoff.photo(of: tour))
                 .frame(height: 190)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .topLeading) {

@@ -135,6 +135,7 @@ ios/Tourricon/
 Код — `ios/Tourricon/Features/Tours/`, тексты — `{ru,en,ky}.lproj/Tours.strings` (слова взяты из словарей сайта `src/i18n`, свои у приложения — ключи `app.…`), тесты — `ios/TourriconTests/ToursTests.swift`.
 
 - **Каталог** (`ToursRoot`): поиск, типы туров, «Фильтры» (регионы, длительность, цена, формат, рейтинг, отзывы, порядок), карточки, обновление жестом вниз, подгрузка по 12. Данные — `get_tour_cards`; текст на русском ищется на телефоне, на английском и кыргызском — функцией `search_tours`, как на сайте.
+- **Карта туров и раскрытие карточки** (`Features/Tours/Map/`, `TourOpening.swift`): переключатель «Список / Карта», области с числом туров, цены на местах; карточка раскрывается в страницу тура. Подробно — [docs/ios-tour-map.md](ios-tour-map.md).
 - **Страница тура** (`TourDestination` → `TourPageScreen`): `get_tour_page`, `get_tour_departures`, `tour_reviews`, `tour_like_state` / `set_tour_like`, `set_departure_waitlist`, `track_tour`. Ссылка `https://tourricon.com/tours/<slug>` открывает её.
 - **Заявка** (`BookingSheet`, правила — `BookingForm`): те же проверки, тексты ошибок и функции, что на сайте — `book_departure`, `create_booking`, `set_preferred_language`.
 - **Мои заявки** (`MyBookingsScreen`, `BookingDestination` → `BookingDetailScreen`): список, контакты организатора (`my_booking_organizer_contacts`), отмена и «Тур состоялся» (`change_booking_status`). Чат по заявке пока открывает страницу сайта.
