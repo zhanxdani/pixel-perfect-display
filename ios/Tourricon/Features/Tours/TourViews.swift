@@ -23,7 +23,7 @@ struct TourPhoto: View {
                 placeholder
             }
         } else if let url {
-            RemotePhoto(url: url, under: under) { placeholder }
+            TourRemotePhoto(url: url, under: under) { placeholder }
         } else {
             placeholder
         }
@@ -65,7 +65,7 @@ enum PhotoMemory {
 }
 
 /// A photo from the network, through PhotoMemory.
-private struct RemotePhoto<Placeholder: View>: View {
+private struct TourRemotePhoto<Placeholder: View>: View {
     let url: URL
     let under: URL?
     @ViewBuilder let placeholder: Placeholder
