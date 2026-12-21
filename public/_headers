@@ -1,0 +1,4 @@
+# The iOS app's file has no extension, and Apple reads it only as JSON
+# (docs/ios-app.md, «Ссылки: apple-app-site-association»).
+/.well-known/apple-app-site-association
+  Content-Type: application/json

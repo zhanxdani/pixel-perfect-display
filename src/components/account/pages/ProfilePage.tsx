@@ -29,7 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { isRelayEmail, useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
 import { isPhone } from "@/lib/phone";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -358,7 +358,11 @@ function InfoSection() {
             aria-invalid={!!errors.phone}
           />
         </Field>
-        <Field id="profile-email" label={dict.auth.fields.email} hint={t.info.emailHint}>
+        <Field
+          id="profile-email"
+          label={dict.auth.fields.email}
+          hint={isRelayEmail(user.email) ? t.info.emailRelayHint : t.info.emailHint}
+        >
           <TextInput
             id="profile-email"
             type="email"

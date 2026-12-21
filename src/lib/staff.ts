@@ -68,6 +68,7 @@ export type AdminSection = {
     | "homes"
     | "about"
     | "tutorials"
+    | "hikeGuides"
     | "esim"
     | "whatsapp"
     | "trash"
@@ -163,6 +164,8 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { to: "/admin/share", key: "share", access: "admin", exact: false, group: "content" },
   { to: "/admin/about", key: "about", access: "admin", exact: false, group: "content" },
   { to: "/admin/tutorials", key: "tutorials", access: "admin", exact: false, group: "content" },
+  // The articles of the app's «В походе» tab (docs/hike-guides.md).
+  { to: "/admin/hike-guides", key: "hikeGuides", access: "admin", exact: false, group: "content" },
 
   // Queues, workers, pg_cron, the error log, the alerts (docs/health.md).
   { to: "/admin/health", key: "health", access: "admin", exact: false, group: "system" },

@@ -23,6 +23,7 @@ import { LANGUAGE_LABELS, useLanguageLinks } from "@/components/LanguageSwitch";
 import { routeTo, SITE_LANGS, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { usePushStatus, usePushSupport } from "@/lib/push";
+import { isIosApp } from "@/lib/iosApp";
 import { isIosSafari, isStandalone, usePwa } from "@/lib/pwa";
 import { useFlag } from "@/lib/siteFlags";
 import { useSocialCounts } from "@/lib/social";
@@ -138,7 +139,7 @@ function PushRow() {
   const lang = useLang();
   const on = useFlag("web_push");
   const support = usePushSupport();
-  const shown = on && support !== null && support !== "telegram";
+  const shown = on && support !== null && support !== "telegram" && support !== "ios-app";
   const status = usePushStatus(shown).data;
   if (!shown || (status && !status.available)) return null;
   return (
@@ -201,7 +202,7 @@ function LanguageRow() {
 /**
  * «Установить на телефон»: Chrome's own install window; on iPhone Safari the
  * three steps under the row; already installed — said so. Nothing where
- * neither works (other browsers, inside Telegram).
+ * neither works (other browsers, inside Telegram) and in the iOS app.
  */
 function InstallRow() {
   const dict = useT();
@@ -211,7 +212,7 @@ function InstallRow() {
   const [where, setWhere] = useState<"installed" | "prompt" | "ios" | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (isMiniApp()) return setWhere(null);
+    if (isMiniApp() || isIosApp()) return setWhere(null);
     if (installed || isStandalone()) return setWhere("installed");
     if (installEvent) return setWhere("prompt");
     setWhere(isIosSafari() ? "ios" : null);

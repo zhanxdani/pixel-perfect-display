@@ -13,6 +13,10 @@ android/**/build
 android/.gradle
 android/app/src/main/res/raw/web_app_manifest.json
 android/twa-manifest.json
+# iOS (docs/ios-app.md): Xcode's output, and the asset catalog, which Xcode
+# rewrites in its own style.
+ios/build
+ios/**/*.xcassets
 # The mind maps (docs/mindmaps/README.md): the page all of them share, kept as
 # it was drawn, and the pages scripts/mindmap.mjs writes from it.
 docs/mindmaps/template.html

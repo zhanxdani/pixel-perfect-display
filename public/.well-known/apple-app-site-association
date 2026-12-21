@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.tourricon.app"],
+        "components": [
+          { "/": "/.well-known/*", "exclude": true },
+          { "/": "/api/*", "exclude": true },
+          { "/": "*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["TEAMID.com.tourricon.app"]
+  }
+}

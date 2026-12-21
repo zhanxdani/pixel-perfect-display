@@ -1,0 +1,499 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7A0000000000000000000080 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 7A0000000000000000000082 /* Supabase */; };
+		7A00000000000000000000AF /* TourriconWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A00000000000000000000A0 /* TourriconWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7A0000000000000000000090 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0000000000000000000050;
+			remoteInfo = Tourricon;
+		};
+		7A00000000000000000000AC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A00000000000000000000A8;
+			remoteInfo = TourriconWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A00000000000000000000AE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7A00000000000000000000AF /* TourriconWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		7A0000000000000000000010 /* Tourricon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tourricon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A0000000000000000000011 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		7A0000000000000000000012 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		7A0000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7A0000000000000000000014 /* Tourricon.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tourricon.entitlements; sourceTree = "<group>"; };
+		7A0000000000000000000015 /* TourriconTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TourriconTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A00000000000000000000A0 /* TourriconWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TourriconWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A00000000000000000000A1 /* Widgets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Widgets.xcconfig; sourceTree = "<group>"; };
+		7A00000000000000000000A2 /* Widgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widgets-Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7A0000000000000000000020 /* Tourricon */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tourricon;
+			sourceTree = "<group>";
+		};
+		7A0000000000000000000021 /* TourriconTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TourriconTests;
+			sourceTree = "<group>";
+		};
+		7A00000000000000000000A3 /* TourriconWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TourriconWidgets;
+			sourceTree = "<group>";
+		};
+		7A00000000000000000000A4 /* WalletShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WalletShared;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7A0000000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A0000000000000000000080 /* Supabase in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0000000000000000000034 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A00000000000000000000A6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7A0000000000000000000040 = {
+			isa = PBXGroup;
+			children = (
+				7A0000000000000000000020 /* Tourricon */,
+				7A0000000000000000000021 /* TourriconTests */,
+				7A00000000000000000000A3 /* TourriconWidgets */,
+				7A00000000000000000000A4 /* WalletShared */,
+				7A0000000000000000000041 /* Config */,
+				7A0000000000000000000042 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7A0000000000000000000041 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				7A0000000000000000000011 /* Base.xcconfig */,
+				7A0000000000000000000012 /* Local.xcconfig.example */,
+				7A0000000000000000000013 /* Info.plist */,
+				7A0000000000000000000014 /* Tourricon.entitlements */,
+				7A00000000000000000000A1 /* Widgets.xcconfig */,
+				7A00000000000000000000A2 /* Widgets-Info.plist */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		7A0000000000000000000042 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7A0000000000000000000010 /* Tourricon.app */,
+				7A0000000000000000000015 /* TourriconTests.xctest */,
+				7A00000000000000000000A0 /* TourriconWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7A0000000000000000000050 /* Tourricon */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0000000000000000000071 /* Build configuration list for PBXNativeTarget "Tourricon" */;
+			buildPhases = (
+				7A0000000000000000000030 /* Sources */,
+				7A0000000000000000000031 /* Frameworks */,
+				7A0000000000000000000032 /* Resources */,
+				7A00000000000000000000AE /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A00000000000000000000AD /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A0000000000000000000020 /* Tourricon */,
+				7A00000000000000000000A4 /* WalletShared */,
+			);
+			name = Tourricon;
+			packageProductDependencies = (
+				7A0000000000000000000082 /* Supabase */,
+			);
+			productName = Tourricon;
+			productReference = 7A0000000000000000000010 /* Tourricon.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7A0000000000000000000051 /* TourriconTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0000000000000000000072 /* Build configuration list for PBXNativeTarget "TourriconTests" */;
+			buildPhases = (
+				7A0000000000000000000033 /* Sources */,
+				7A0000000000000000000034 /* Frameworks */,
+				7A0000000000000000000035 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A0000000000000000000091 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A0000000000000000000021 /* TourriconTests */,
+			);
+			name = TourriconTests;
+			packageProductDependencies = (
+			);
+			productName = TourriconTests;
+			productReference = 7A0000000000000000000015 /* TourriconTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7A00000000000000000000A8 /* TourriconWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A00000000000000000000A9 /* Build configuration list for PBXNativeTarget "TourriconWidgets" */;
+			buildPhases = (
+				7A00000000000000000000A5 /* Sources */,
+				7A00000000000000000000A6 /* Frameworks */,
+				7A00000000000000000000A7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7A00000000000000000000A3 /* TourriconWidgets */,
+				7A00000000000000000000A4 /* WalletShared */,
+			);
+			name = TourriconWidgets;
+			packageProductDependencies = (
+			);
+			productName = TourriconWidgets;
+			productReference = 7A00000000000000000000A0 /* TourriconWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7A0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					7A0000000000000000000050 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					7A0000000000000000000051 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 7A0000000000000000000050;
+					};
+					7A00000000000000000000A8 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 7A0000000000000000000070 /* Build configuration list for PBXProject "Tourricon" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				ru,
+				ky,
+			);
+			mainGroup = 7A0000000000000000000040;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7A0000000000000000000081 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7A0000000000000000000042 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7A0000000000000000000050 /* Tourricon */,
+				7A0000000000000000000051 /* TourriconTests */,
+				7A00000000000000000000A8 /* TourriconWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7A0000000000000000000032 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0000000000000000000035 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A00000000000000000000A7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7A0000000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0000000000000000000033 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A00000000000000000000A5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A0000000000000000000091 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A0000000000000000000050 /* Tourricon */;
+			targetProxy = 7A0000000000000000000090 /* PBXContainerItemProxy */;
+		};
+		7A00000000000000000000AD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A00000000000000000000A8 /* TourriconWidgets */;
+			targetProxy = 7A00000000000000000000AC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7A0000000000000000000060 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7A0000000000000000000061 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7A0000000000000000000062 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7A0000000000000000000011 /* Base.xcconfig */;
+			buildSettings = {
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			name = Debug;
+		};
+		7A0000000000000000000063 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7A0000000000000000000011 /* Base.xcconfig */;
+			buildSettings = {
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+			};
+			name = Release;
+		};
+		7A0000000000000000000064 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tourricon.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tourricon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tourricon";
+			};
+			name = Debug;
+		};
+		7A0000000000000000000065 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.4;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tourricon.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tourricon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Tourricon";
+			};
+			name = Release;
+		};
+		7A00000000000000000000AA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7A00000000000000000000A1 /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		7A00000000000000000000AB /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7A00000000000000000000A1 /* Widgets.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7A0000000000000000000070 /* Build configuration list for PBXProject "Tourricon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000060 /* Debug */,
+				7A0000000000000000000061 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A0000000000000000000071 /* Build configuration list for PBXNativeTarget "Tourricon" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000062 /* Debug */,
+				7A0000000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A0000000000000000000072 /* Build configuration list for PBXNativeTarget "TourriconTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A0000000000000000000064 /* Debug */,
+				7A0000000000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A00000000000000000000A9 /* Build configuration list for PBXNativeTarget "TourriconWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A00000000000000000000AA /* Debug */,
+				7A00000000000000000000AB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A0000000000000000000081 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.55.9;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A0000000000000000000082 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A0000000000000000000081 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 7A0000000000000000000001 /* Project object */;
+}

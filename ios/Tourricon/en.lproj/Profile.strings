@@ -1,0 +1,21 @@
+/* The «Профиль» tab (Features/Profile). */
+"profile.title" = "Profile";
+"profile.guest.title" = "Sign in to Tourricon";
+"profile.guest.text" = "Booking requests, chats with organizers, XP points and contests — in one account.";
+"profile.guest.signIn" = "Sign in";
+"profile.noName" = "Traveller";
+"profile.section.travel" = "Travel";
+"profile.section.business" = "My business";
+"profile.row.bookings" = "Requests and trips";
+"profile.row.reviews" = "My reviews";
+"profile.row.friends" = "Friends";
+"profile.row.organizer" = "Organizer cabinet";
+"profile.row.notifications" = "Notifications";
+"profile.row.settings" = "Settings";
+"profile.signOut" = "Sign out";
+"profile.signOut.question" = "Sign out of the account on this iPhone?";
+"profile.appearance" = "Appearance";
+"profile.appearance.system" = "As on iPhone";
+"profile.appearance.light" = "Light";
+"profile.appearance.dark" = "Dark";
+"profile.row.passport" = "Travel passport";

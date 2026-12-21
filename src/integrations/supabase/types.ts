@@ -435,6 +435,87 @@ export type Database = {
         }
         Relationships: []
       }
+      apple_settings: {
+        Row: {
+          cron_secret: string
+          function_url: string | null
+          id: boolean
+          last_run_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cron_secret?: string
+          function_url?: string | null
+          id?: boolean
+          last_run_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      apple_token_revocations: {
+        Row: {
+          attempts: number
+          client_id: string
+          id: number
+          last_error: string | null
+          next_attempt_at: string
+          queued_at: string
+          refresh_token: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          client_id: string
+          id?: never
+          last_error?: string | null
+          next_attempt_at?: string
+          queued_at?: string
+          refresh_token: string
+        }
+        Update: {
+          attempts?: number
+          client_id?: string
+          id?: never
+          last_error?: string | null
+          next_attempt_at?: string
+          queued_at?: string
+          refresh_token?: string
+        }
+        Relationships: []
+      }
+      apple_tokens: {
+        Row: {
+          client_id: string
+          created_at: string
+          refresh_token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          refresh_token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          refresh_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       battle_overtakes: {
         Row: {
           battle_region: string
@@ -1535,6 +1616,42 @@ export type Database = {
             foreignKeyName: "chat_restrictions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_sends: {
+        Row: {
+          blocked: string | null
+          client_id: string
+          created_at: string
+          kind: string
+          message_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: string | null
+          client_id: string
+          created_at?: string
+          kind: string
+          message_id?: string | null
+          user_id: string
+        }
+        Update: {
+          blocked?: string | null
+          client_id?: string
+          created_at?: string
+          kind?: string
+          message_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_sends_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2991,6 +3108,70 @@ export type Database = {
           },
         ]
       }
+      hike_guides: {
+        Row: {
+          body_en: NonNullable<Json>
+          body_ky: NonNullable<Json>
+          body_ru: NonNullable<Json>
+          category: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          reviewed_by: string | null
+          slug: string
+          sort_order: number
+          summary_en: string | null
+          summary_ky: string | null
+          summary_ru: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_en?: NonNullable<Json>
+          body_ky?: NonNullable<Json>
+          body_ru?: NonNullable<Json>
+          category: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          reviewed_by?: string | null
+          slug: string
+          sort_order?: number
+          summary_en?: string | null
+          summary_ky?: string | null
+          summary_ru?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru: string
+          updated_at?: string
+        }
+        Update: {
+          body_en?: NonNullable<Json>
+          body_ky?: NonNullable<Json>
+          body_ru?: NonNullable<Json>
+          category?: string
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          reviewed_by?: string | null
+          slug?: string
+          sort_order?: number
+          summary_en?: string | null
+          summary_ky?: string | null
+          summary_ru?: string | null
+          title_en?: string | null
+          title_ky?: string | null
+          title_ru?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       home_hero_settings: {
         Row: {
           autoplay_seconds: number
@@ -4206,6 +4387,10 @@ export type Database = {
       profiles: {
         Row: {
           active_mode: string
+          app_push_battle: boolean
+          app_push_contests: boolean
+          app_push_new_tours: boolean
+          app_push_xp: boolean
           avatar_url: string | null
           bio: string | null
           can_edit_tours: boolean
@@ -4238,6 +4423,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active_mode?: string
+          app_push_battle?: boolean
+          app_push_contests?: boolean
+          app_push_new_tours?: boolean
+          app_push_xp?: boolean
           avatar_url?: string | null
           bio?: string | null
           can_edit_tours?: boolean
@@ -4269,6 +4458,10 @@ export type Database = {
         }
         Update: {
           active_mode?: string
+          app_push_battle?: boolean
+          app_push_contests?: boolean
+          app_push_new_tours?: boolean
+          app_push_xp?: boolean
           avatar_url?: string | null
           bio?: string | null
           can_edit_tours?: boolean
@@ -4308,6 +4501,57 @@ export type Database = {
           },
         ]
       }
+      push_devices: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          environment: string
+          failures: number
+          id: string
+          lang: string
+          last_ok_at: string | null
+          last_seen_at: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          environment?: string
+          failures?: number
+          id?: string
+          lang?: string
+          last_ok_at?: string | null
+          last_seen_at?: string
+          platform?: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          environment?: string
+          failures?: number
+          id?: string
+          lang?: string
+          last_ok_at?: string | null
+          last_seen_at?: string
+          platform?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_notifications: {
         Row: {
           attempts: number
@@ -4320,6 +4564,7 @@ export type Database = {
           locked_at: string | null
           sent_at: string | null
           status: string
+          targets: string[]
           user_id: string
         }
         ComputedFields: never
@@ -4334,6 +4579,7 @@ export type Database = {
           locked_at?: string | null
           sent_at?: string | null
           status?: string
+          targets?: string[]
           user_id: string
         }
         Update: {
@@ -4347,6 +4593,7 @@ export type Database = {
           locked_at?: string | null
           sent_at?: string | null
           status?: string
+          targets?: string[]
           user_id?: string
         }
         Relationships: [
@@ -4362,6 +4609,11 @@ export type Database = {
       push_settings: {
         Row: {
           allowed_hosts: string[]
+          apns_checked_at: string | null
+          apns_configured: boolean | null
+          apns_last_error: string | null
+          apns_last_error_at: string | null
+          apns_last_ok_at: string | null
           cron_secret: string
           function_url: string | null
           id: boolean
@@ -4371,6 +4623,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allowed_hosts?: string[]
+          apns_checked_at?: string | null
+          apns_configured?: boolean | null
+          apns_last_error?: string | null
+          apns_last_error_at?: string | null
+          apns_last_ok_at?: string | null
           cron_secret?: string
           function_url?: string | null
           id?: boolean
@@ -4379,6 +4636,11 @@ export type Database = {
         }
         Update: {
           allowed_hosts?: string[]
+          apns_checked_at?: string | null
+          apns_configured?: boolean | null
+          apns_last_error?: string | null
+          apns_last_error_at?: string | null
+          apns_last_ok_at?: string | null
           cron_secret?: string
           function_url?: string | null
           id?: boolean
@@ -6556,6 +6818,42 @@ export type Database = {
           },
         ]
       }
+      tour_meeting: {
+        Row: {
+          lat: number | null
+          lng: number | null
+          meeting_time: string | null
+          time_zone: string
+          tour_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          lat?: number | null
+          lng?: number | null
+          meeting_time?: string | null
+          time_zone?: string
+          tour_id: string
+          updated_at?: string
+        }
+        Update: {
+          lat?: number | null
+          lng?: number | null
+          meeting_time?: string | null
+          time_zone?: string
+          tour_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tour_meeting_tour_id_fkey"
+            columns: ["tour_id"]
+            isOneToOne: true
+            referencedRelation: "tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_moderation_edits: {
         Row: {
           created_at: string
@@ -8342,6 +8640,14 @@ export type Database = {
         Args: { _body: string; _chat: string; _uid: string }
         Returns: string
       }
+      _chat_send_claim: {
+        Args: { _body: string; _client: string; _kind: string; _uid: string }
+        Returns: Json
+      }
+      _chat_send_done: {
+        Args: { _answer: Json; _client: string; _uid: string }
+        Returns: Json
+      }
       _chat_signal: {
         Args: {
           _category: string
@@ -8806,6 +9112,8 @@ export type Database = {
         Args: { _data: Json; _id: string; _keep_price?: boolean }
         Returns: undefined
       }
+      _tour_meeting_assert: { Args: { p_tour_id: string }; Returns: undefined }
+      _tour_meeting_json: { Args: { p_tour_id: string }; Returns: Json }
       _tour_popularity: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9361,6 +9669,7 @@ export type Database = {
         Returns: undefined
       }
       admin_delete_hero_media: { Args: { p_id: string }; Returns: Json }
+      admin_delete_hike_guide: { Args: { p_id: string }; Returns: string[] }
       admin_delete_partner: { Args: { p_id: string }; Returns: string }
       admin_delete_shop_item: { Args: { p_id: string }; Returns: string[] }
       admin_delete_tour: { Args: { _tour_id: string }; Returns: undefined }
@@ -9426,6 +9735,35 @@ export type Database = {
         }[]
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_hike_guides: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body_en: NonNullable<Json>
+          body_ky: NonNullable<Json>
+          body_ru: NonNullable<Json>
+          category: string
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          reviewed_by: string | null
+          slug: string
+          sort_order: number
+          summary_en: string | null
+          summary_ky: string | null
+          summary_ru: string | null
+          title_en: string | null
+          title_ky: string | null
+          title_ru: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "hike_guides"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       admin_i18n_reference_check: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9636,8 +9974,16 @@ export type Database = {
         }[]
       }
       admin_preview_results: { Args: { p_contest_id: string }; Returns: Json }
+      admin_publish_hike_guide: {
+        Args: { p_id: string; p_on: boolean }
+        Returns: boolean
+      }
       admin_publish_results: { Args: { p_contest_id: string }; Returns: Json }
       admin_publish_tour: { Args: { _tour_id: string }; Returns: undefined }
+      admin_push_devices_health: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_recalculate_contest: {
         Args: { p_contest_id: string }
         Returns: undefined
@@ -9652,6 +9998,10 @@ export type Database = {
       }
       admin_reorder_about_members: {
         Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      admin_reorder_hike_guides: {
+        Args: { p_category: string; p_ids: string[] }
         Returns: undefined
       }
       admin_reorder_partners: { Args: { p_ids: string[] }; Returns: undefined }
@@ -9687,6 +10037,10 @@ export type Database = {
           _name_ru: string
           _sort_order: number
         }
+        Returns: string
+      }
+      admin_save_hike_guide: {
+        Args: { p_data: Json; p_id: string }
         Returns: string
       }
       admin_save_home_hero: { Args: { p_data: Json }; Returns: undefined }
@@ -9830,6 +10184,27 @@ export type Database = {
       admin_xp_settings: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_xp_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       app_errors_purge: { Args: Record<PropertyKey, never>; Returns: number }
+      apple_revocations_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          client_id: string
+          id: number
+          refresh_token: string
+        }[]
+      }
+      apple_revocations_mark: {
+        Args: { p_error?: string; p_id: number; p_ok: boolean }
+        Returns: undefined
+      }
+      apple_revoke_kick: { Args: Record<PropertyKey, never>; Returns: string }
+      apple_token_save: {
+        Args: {
+          p_client_id: string
+          p_refresh_token: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       apply_category_order: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10350,6 +10725,10 @@ export type Database = {
         Returns: Json
       }
       get_hero_data: { Args: { p_lang?: string }; Returns: Json }
+      get_hike_guides: {
+        Args: { p_lang?: string; p_since?: string }
+        Returns: Json
+      }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
       get_home_page: { Args: { p_lang?: string }; Returns: Json }
       get_live_feed: {
@@ -10453,6 +10832,7 @@ export type Database = {
       }
       get_tour_departures: { Args: { p_tour_id: string }; Returns: Json }
       get_tour_league_discount: { Args: { p_tour: string }; Returns: Json }
+      get_tour_meeting: { Args: { p_tour_id: string }; Returns: Json }
       get_tour_page: {
         Args: { p_lang?: string; p_slug: string }
         Returns: Json
@@ -10475,6 +10855,16 @@ export type Database = {
       get_world_reference: { Args: { p_lang?: string }; Returns: Json }
       get_xp_catalog: { Args: Record<PropertyKey, never>; Returns: Json }
       get_xp_leagues: { Args: { p_users: string[] }; Returns: Json }
+      hike_guide_assert_publishable: {
+        Args: { _body_ru: Json; _category: string; _reviewed_by: string }
+        Returns: undefined
+      }
+      hike_guide_body: { Args: { _data: Json; _key: string }; Returns: Json }
+      hike_guide_now: { Args: Record<PropertyKey, never>; Returns: string }
+      hike_guide_text: {
+        Args: { _data: Json; _key: string; _max: number }
+        Returns: string
+      }
       home_media_path: { Args: { _url: string }; Returns: string }
       home_media_upload_allowed: {
         Args: Record<PropertyKey, never>
@@ -10605,7 +10995,9 @@ export type Database = {
           xp_claims: number
         }[]
       }
+      my_app_push_status: { Args: { p_token?: string }; Returns: Json }
       my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_booking_chats: { Args: { p_lang?: string }; Returns: Json }
       my_booking_organizer_contacts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10641,6 +11033,7 @@ export type Database = {
       }
       my_organizer_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_partner_requests: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_passport: { Args: { p_lang?: string }; Returns: Json }
       my_push_status: { Args: { p_endpoint?: string }; Returns: Json }
       my_reply_templates: { Args: Record<PropertyKey, never>; Returns: Json }
       my_shop_deleted: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -10672,6 +11065,10 @@ export type Database = {
           whatsapp: number
         }[]
       }
+      my_tour_tickets: {
+        Args: { p_booking_id?: string; p_lang?: string }
+        Returns: Json
+      }
       my_tour_whatsapp_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -10681,6 +11078,7 @@ export type Database = {
         }[]
       }
       my_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_trip_reminders: { Args: { p_lang?: string }; Returns: Json }
       my_whatsapp_status: { Args: Record<PropertyKey, never>; Returns: Json }
       my_wish_matches: { Args: { p_tour_id: string }; Returns: Json }
       my_xp_claims: {
@@ -10804,6 +11202,14 @@ export type Database = {
       partner_website_ok: { Args: { _url: string }; Returns: boolean }
       profile_is_complete: { Args: { _uid?: string }; Returns: boolean }
       purge_demo_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      push_apns_report: {
+        Args: { p_configured: boolean; p_error?: string; p_ok?: boolean }
+        Returns: undefined
+      }
+      push_device_report: {
+        Args: { p_id: string; p_reason?: string; p_status: number }
+        Returns: string
+      }
       push_mark_run: { Args: Record<PropertyKey, never>; Returns: undefined }
       push_notifications_claim: { Args: { p_limit?: number }; Returns: Json }
       push_notifications_mark: {
@@ -10835,6 +11241,16 @@ export type Database = {
       recalc_ratings: {
         Args: { _organizer_id: string; _tour_id: string }
         Returns: undefined
+      }
+      register_push_device: {
+        Args: {
+          p_app_version?: string
+          p_environment?: string
+          p_lang?: string
+          p_platform?: string
+          p_token: string
+        }
+        Returns: Json
       }
       remove_friend: { Args: { other: string }; Returns: undefined }
       remove_trip_member: {
@@ -11006,12 +11422,24 @@ export type Database = {
         Args: { p_body: string; p_booking: string }
         Returns: Json
       }
+      send_booking_message_once: {
+        Args: { p_body: string; p_booking: string; p_client_id: string }
+        Returns: Json
+      }
       send_friend_message: {
         Args: { p_body: string; p_username: string }
         Returns: Json
       }
+      send_friend_message_once: {
+        Args: { p_body: string; p_client_id: string; p_username: string }
+        Returns: Json
+      }
       send_friend_request: { Args: { target: string }; Returns: Json }
       send_team_message: { Args: { p_body: string }; Returns: Json }
+      send_team_message_once: {
+        Args: { p_body: string; p_client_id: string }
+        Returns: Json
+      }
       send_test_push: { Args: Record<PropertyKey, never>; Returns: boolean }
       send_trip_booking: {
         Args: {
@@ -11032,6 +11460,18 @@ export type Database = {
         Returns: string[]
       }
       set_active_mode: { Args: { mode: string }; Returns: undefined }
+      set_app_push_prefs: {
+        Args: {
+          p_battle?: boolean
+          p_bookings?: boolean
+          p_chat?: boolean
+          p_contests?: boolean
+          p_new_tours?: boolean
+          p_trips?: boolean
+          p_xp?: boolean
+        }
+        Returns: Json
+      }
       set_contest_news_opt_in: { Args: { p_value: boolean }; Returns: boolean }
       set_departure_waitlist: {
         Args: { p_departure_id: string; p_on: boolean }
@@ -11046,6 +11486,10 @@ export type Database = {
       set_item_visibility: {
         Args: { p_kind: string; p_ref_id: string; p_visibility: string }
         Returns: Json
+      }
+      set_my_name_once: {
+        Args: { p_first_name: string; p_last_name?: string }
+        Returns: undefined
       }
       set_preferred_language: { Args: { p_lang: string }; Returns: undefined }
       set_push_prefs: {
@@ -11074,6 +11518,16 @@ export type Database = {
       }
       set_tour_like: {
         Args: { p_on?: boolean; p_tour_id: string }
+        Returns: Json
+      }
+      set_tour_meeting: {
+        Args: {
+          p_lat?: number
+          p_lng?: number
+          p_time?: string
+          p_time_zone?: string
+          p_tour_id: string
+        }
         Returns: Json
       }
       set_tour_season: {
@@ -11897,6 +12351,7 @@ export type Database = {
       }
       unlink_telegram: { Args: Record<PropertyKey, never>; Returns: undefined }
       unlink_whatsapp: { Args: Record<PropertyKey, never>; Returns: undefined }
+      unregister_push_device: { Args: { p_token: string }; Returns: Json }
       update_contest_entry: {
         Args: {
           p_entry_id: string

@@ -1178,6 +1178,11 @@ export const en: Dict = {
         description:
           "Which region of Kyrgyzstan travels the most? Earn experience for tours, reviews and hikes and bring points to your region this season.",
       },
+      guides: {
+        title: "On the trail: what to wear, what to take, what to do — Tourricon",
+        description:
+          "Short articles for those heading into the mountains of Kyrgyzstan: clothing, gear, safety, health and tips.",
+      },
       tutorials: {
         title: "How to use Tourricon: video guides",
         description:
@@ -2524,6 +2529,8 @@ export const en: Dict = {
           phoneInvalid:
             "Enter the number in international format, e.g. +996\u00A0555\u00A0123\u00A0456",
           emailHint: "Your email is used to sign in and cannot be changed",
+          emailRelayHint:
+            "This is a hidden Apple address: Tourricon’s emails sent to it reach your own inbox. It cannot be changed.",
           save: "Save",
           saved: "Details saved",
         },
@@ -3364,6 +3371,21 @@ export const en: Dict = {
       },
     },
   },
+  guides: {
+    title: "On the trail",
+    lead: "Short articles for those heading into the mountains: what to wear, what to take and what to do when something goes wrong.",
+    categories: {
+      clothing: "Clothing",
+      gear: "Gear",
+      safety: "Safety",
+      health: "Health",
+      tips: "Tips",
+    },
+    empty: "The articles will appear here soon.",
+    warning: "Important",
+    reviewedBy: "Checked by: {name}",
+    original: "This article is shown in Russian: there is no translation yet.",
+  },
   tutorials: {
     title: "How to use Tourricon",
     lead: "Short videos on how everything works: from signing up to sending a request and publishing your own tour.",
@@ -3403,6 +3425,7 @@ export const en: Dict = {
       contests: "Contests",
       how: "How it works",
       tutorials: "Video guides",
+      guides: "On the trail",
       publish: "List a tour",
       pricing: "Terms for operators",
       aboutUs: "About us",
@@ -3430,7 +3453,7 @@ export const en: Dict = {
       "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
     deletedTitle: "What is deleted",
     deleted: [
-      "your account and sign-in methods: email, password, linked Google, Telegram and WhatsApp, browser notification subscriptions;",
+      "your account and sign-in methods: email, password, linked Google, Apple, Telegram and WhatsApp, browser notification subscriptions; the “Sign in with Apple” permission is revoked at Apple as well;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",

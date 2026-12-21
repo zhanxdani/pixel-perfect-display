@@ -53,6 +53,8 @@ export const ROLLOUT_FLAGS = [
   "league_discounts",
   // «Дом кочевника» (docs/nomad-homes.md): the hosts' cabinet, the section, the requests.
   "nomad_homes",
+  // The site page of the hike guide articles, /guides (docs/hike-guides.md).
+  "hike_guides",
 ] as const;
 export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
 export type FlagAudience = "all" | "staff" | "percent" | "off";

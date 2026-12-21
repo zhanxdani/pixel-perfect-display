@@ -113,7 +113,7 @@
 
 # Alerts to the administrators in Telegram (docs/errors.md, «Оповещения админам»)
 
-- [x] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
+- [x] Apply `supabase/migrations/20261130120000_cc_ops_alerts.sql` verbatim, after `20261129180000_cc_worker_schedule.sql` (R1) and `20261129210000_cc_app_errors.sql` (R2). It adds the kind `ops_alert`, `telegram_accounts.notify_ops`, `failed_at` with a trigger on the seven queues, `ops_alert_state`, `ops_check()` and the pg_cron job `ops-check` (\*/5). Check: `select jobname, schedule from cron.job where jobname = 'ops-check';`.
 - [ ] `telegram-notify` deploys itself on merge and renders `ops_alert`; until then the alerts wait in the queue (an older function does not claim the kind).
 - [ ] Each administrator: link Telegram and connect the bot (profile → «Telegram»); «Сбои сайта в Telegram» is on by default.
 - [ ] Check once: `select public.ops_check();` answers `{"items": [], "sent": 0}` on a healthy site. Optional end-to-end: `insert into public.esim_emails (dedupe_key, kind, to_email, created_at) values ('ops-check-test', 'admin_errors', 'nobody@tourricon.com', now() - interval '20 minutes');` then within 5 minutes Telegram brings «Очередь «Письма eSIM» стоит» — delete that row at once (`delete from public.esim_emails where dedupe_key = 'ops-check-test';`, before the eSIM worker sends it), and within 5 more minutes «✅ Tourricon: восстановлено». `select * from ops_alert_state;` shows the rule.
@@ -202,3 +202,142 @@
 - [ ] After the deploy, switch on `/admin` → «Выключатели сайта» → «Новые функции» → «Push-уведомления» → «Сотрудникам» and check on your own devices: Android Chrome, a computer, an iPhone with the site added to the home screen («Профиль» → «Настройки» → «Уведомления на этом устройстве» → on → «Проверить»; then a test booking and its acceptance). Then «Части посетителей» 10 % → «Всем».
 - [ ] Have a native speaker proofread the Kyrgyz texts: `push` in `src/i18n/ky.ts`.
 - [ ] Later, a separate task: notifications in the Android app (notification delegation in the TWA, `enableNotifications`, docs/android-app.md).
+
+# iOS app, step 2: the native «В походе» tab (docs/ios-native-plan.md, «Раздел „В походе“»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator and the unit tests pass there (272 tests in 22 suites, three of them the suites of `ios/TourriconTests/Hike/`). A build pointed at the Supabase test project (`tourricon-ios-test`, two sample articles) starts in the simulator; the tab itself was not looked at.
+- [ ] In the simulator: one launch online, then airplane mode — the tab, an article, the saved tours and the nearest trip open; a meeting time entered for a confirmed booking leaves a pending `hike:<booking>:2h` reminder.
+- [ ] On an iPhone: the reminder rings without a network; VoiceOver and the largest text size on the tab and in an article; the call button of the emergency block (the simulator cannot call).
+- [ ] Owner: confirm the rescue number and the words of the emergency block (`emergency.…` in `ios/Tourricon/{ru,en,ky}.lproj/Hike.strings`, now `112`).
+- [ ] Owner: publish the first articles in `/admin/hike-guides`; until then the tab says «Статьи скоро появятся».
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Hike.strings`.
+- [ ] Separate small pull request to `App/` and `ios/Config/Info.plist`: background refresh, and wiping the tab's personal data at sign-out even when the tab was not opened in that launch.
+- [ ] Separate server work, the owner's decision: a meeting time on a tour or a departure, so that the time comes from the organizer and not from the traveller's own note.
+
+# iOS app, step 1: the native Tours section (docs/ios-native-plan.md, «Раздел «Туры»»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator and the unit tests pass there (50 tests in 7 suites, four of them the Tours suites of `ios/TourriconTests/ToursTests.swift`). The catalogue was seen in the simulator as a guest on a separate Supabase test project (`tourricon-ios-test`), the first screen only.
+- [ ] In the simulator, by hand: the catalogue as a guest (search, chips, filters, paging, pull to refresh), a tour's page, «Сохранить» and the saved tour in airplane mode, a booking request against the local backend (never production), «Мои заявки» with cancel.
+- [ ] On an iPhone: the same, plus a `https://tourricon.com/tours/<slug>` link opening the native page.
+- [x] Owner's decision: «Сохранить» and 👍 stay separate — saving only keeps the tour on the phone and needs no sign-in; 👍 is its own button on the tour page.
+- [ ] Have a native speaker proofread the app's own Kyrgyz texts: the `app.…` keys in `ios/Tourricon/ky.lproj/Tours.strings`.
+- [ ] A small separate pull request to `App/Routes.swift` and «Профиль»: a route for the «Мои заявки» list (now it opens from the ticket icon in the catalogue; «Профиль» still opens the site's page).
+- [ ] Not in the app yet: weather on the tour page (needs the site-flags logic in `Core/`), the filters of trips abroad, the order «Сначала популярные», analytics events (the skeleton has no hook), the booking chat as a native screen.
+
+# iOS app, step 3: chats and notifications (docs/ios-app.md «Раздел „Чаты“»)
+
+Three stacked pull requests: the server part (migration `20261218140000_cc_app_chats`), the shared pieces in `App/` and `Core/`, the section in `Features/Chats`.
+
+- [x] The server part: SQL tests, generated types, lint, format and build pass.
+- [ ] Apply the migration to production before the server pull request is merged.
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (46 tests in 7 suites). Nine Swift 6 warnings remain in the section: a `.shared` default argument of a main-actor function.
+- [ ] In the simulator against a local or test backend: two accounts chat; a message written offline arrives once after the network returns; a refused message can be retried or deleted; the feed opens the right screens; the settings switches survive a restart; Dynamic Type and VoiceOver.
+- [ ] Owner: the APNs key and Team ID (docs/push.md), then on a real iPhone: the permission card after the first message, a notification arrives, a tap opens its chat, the badge, the trip reminders.
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Chats.strings`.
+- [ ] Later: photos in friend chats; «Собрать поездку» from a friend chat; a reminder two hours before the meeting (the database keeps no meeting time).
+
+# iOS app, step 4: the native «Батл» tab (docs/ios-battle.md)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 Pro simulator without warnings in our code; the unit tests pass there (48 tests, 29 of them new: the claim form and the offline claim queue).
+- [x] In the simulator as a guest (read-only against production, with the owner's consent): the battle home, the contest list and a contest page open and show live data; the dark title and the pale primary button seen there are fixed.
+- [ ] In the simulator, signed in: the battle home, XP, joining, contests (gallery scroll, entry, like, comment, report, submit from the gallery), «Мои отметки»; a claim with the simulator's sample photo in airplane mode and its delivery after reconnecting — against the local backend the skeleton documents, never production.
+- [ ] On a real iPhone: the camera, GPS with accuracy and altitude, the denied-permission paths, Dynamic Type and VoiceOver.
+- [ ] Separate small pull request: `NSLocationWhenInUseUsageDescription` in `ios/Config/Info.plist` and the three `InfoPlist.strings`. Until then a hike is checked in without coordinates.
+- [ ] Separate small pull request to `App/`: the status bar stays dark over the tab's dark screens (the app's colour scheme is set there).
+- [ ] Separate small pull request to `App/`: register the claim queue at app start (`ClaimQueue.register(in:)`), so saved claims are sent after a relaunch without opening the tab.
+- [ ] Proposal, separate migrations: fields for the capture accuracy and a «captured in app» mark on a claim photo (now packed into `exif.camera`); a function with one's own XP ledger.
+- [ ] Have a native speaker proofread the Kyrgyz texts written for the app in `ky.lproj/Battle.strings`.
+
+# iOS app, step 0: the native skeleton (docs/ios-native-plan.md, docs/ios-app.md «Версия 1.1.0»)
+
+- [x] Builds in Xcode 26.6 for the iPhone 17 simulator; the unit tests pass (19 tests: outbox queue, route parser, navigator); the app starts with five tabs on the glass tab bar and the catalog in «Туры».
+- [ ] In the simulator, by hand: the other four tabs; «Профиль» as a guest and signed in; an iOS 17 or 18 simulator (the look without Liquid Glass).
+- [x] The site's side: `bun run build`, `bun run lint`, `bun run format:check` pass; `e2e/ios-app.spec.ts` (9 tests) and the neighbouring specs (`app-shell`, `app-mode`, `auth-bar`, `profile-hub`, `telegram-miniapp`, 48 tests) pass in Chromium.
+- [ ] Before merging into `main`: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow) — the WebKit run is the only site check still missing.
+- [ ] After the site's side is deployed: sign in in the app (email, Google, Telegram, WhatsApp) and see the same account on the pages; «Выйти» in «Профиль» and in the site's «Настройки» signs out both. Until the deploy the app and its pages sign in separately.
+- [ ] On a real iPhone: all of the above (needs the Team ID, see the stage below).
+- [ ] Then the sections 1–5 of the plan can start in parallel («Как добавить экран» in docs/ios-native-plan.md).
+
+# iOS app, step 5: the organizer's cabinet (docs/ios-organizer.md)
+
+- [ ] Part 1 (overview, bookings, my tours, departures, participants) builds and its unit tests pass on the Mac (Xcode 26.6, iPhone 17 simulator: 57 tests in 5 suites). No screen was opened in the simulator or on an iPhone: sign in as an organizer of the test backend and walk the five checks of docs/ios-organizer.md, «Как проверить на Mac».
+- [ ] Have a native speaker proofread `ios/Tourricon/ky.lproj/Organizer.strings`.
+- [ ] Core: a route for a booking's chat in `App/Routes.swift` (a separate small pull request); until then «Написать» opens `/organizer/bookings?chat=<id>` as a page of the site.
+- [ ] Owner's decision: «Написать всем» to the participants of a departure — the server has no such function (a new migration).
+- [ ] Part 2 (the tour editor: six steps, the wizard and the tabs, autosave, photos through the outbox, templates and «Копия», the pre-moderation checklist) is written with unit tests for step validation and the autosave state machine; it builds on the Mac and the tests pass (114 tests in 7 suites). Not opened in the simulator or on an iPhone yet: walk checks 6–9 of docs/ios-organizer.md against the test backend. Four Swift 6 warnings (a main-actor singleton as a default argument) are to be removed before the project moves to the Swift 6 language mode.
+- [ ] Tour editor, left on the site: a trip abroad («Вокруг света», `WorldFields.tsx`), a moderator's edit, the tour's translations, the ram's tips, the preview card. A camera button needs `NSCameraUsageDescription` in the app's settings (outside the section's folder: a separate small pull request).
+- [ ] Core: register the outbox handler `organizer.tour.photo` at app start (now it is registered when the cabinet opens, so a photo that waited through a restart goes only after the organizer opens the cabinet).
+- [ ] `ios/Tourricon/Features/Organizer/TourTemplatesData.swift` is generated from `src/lib/tourTemplates.ts`: bring it up to date when the site's templates change.
+- [ ] Part 3 (reviews with replies, reply templates, the organizer's profile with its translations and logo, tour statistics with charts) is written with unit tests for its rules; it builds on the Mac and the tests pass (146 tests in 8 suites). Not opened in the simulator or on an iPhone yet: walk checks 10–13 of docs/ios-organizer.md against the test backend. Its English and Kyrgyz texts for the reviews, templates and statistics pages are new translations (the site has these pages in Russian only): have them proofread.
+- [ ] Part 3, left on the site: the Telegram and WhatsApp notification blocks of the profile page, inserting a template into a booking's chat, the organizer's messages. The logo is not cropped by hand as on the site.
+- [ ] Owner's decision: a database function for saving the organizer's profile — the site and the app update the `organizer_profiles` row under the row rules, there is no function to call.
+
+# iOS app, stage 1: the shell (docs/ios-app.md)
+
+- [ ] The app builds and runs in the simulator (Xcode 26.6, iPhone 17): the home page, `/login`, «Нет соединения». Still to check by hand, in the simulator or on an iPhone (docs/ios-app.md, «Сборка на Mac»): the keyboard, the back swipe, an outside link in Safari, sign-in with Telegram and WhatsApp, a photo upload.
+- [ ] Owner: write the Team ID into `public/.well-known/apple-app-site-association` (the word `TEAMID`, twice) and into `ios/Config/Local.xcconfig` on the Mac (not in the repository). Until the file with the real Team ID is on tourricon.com, sign-in with Google and links into the app do not work in the app.
+- [ ] After that deploy: `https://app-site-association.cdn-apple.com/a/v1/tourricon.com` shows the file (Apple keeps its copy for up to a day), then on an iPhone: «Войти через Google» in the app, and a `https://tourricon.com/tours` link from Notes opens the app.
+- [ ] Before merging: run «Nightly WebKit» on the branch (`ios-app.spec.ts` is in `e2e/webkit-specs.txt`) once GitHub Actions run again.
+- [ ] After «Проверки по стоимости» (pull request 278) is merged: add the rule for `ios/**` to `e2e/impact.json` and its test to `e2e/support/impact.test.mjs` — neither file is in `main` yet.
+- [ ] Next stages, in this order (docs/ios-app.md, «Следующие этапы»): «Вход через Apple»; notifications through APNs (a new migration); the App Store listing; the owner's decision about eSIM in the iOS app.
+
+# Sign in with Apple, server side (docs/apple-sign-in.md; iOS plan, work «С3»)
+
+Owner's decision (2026-12-18): the button is in the iOS app only; the site gets none for now.
+
+- [ ] Apply `supabase/migrations/20261218120000_cc_apple_sign_in.sql` verbatim before merging (it ends with its mark `20261218120000_cc_apple_sign_in`; Deploy waits for it). It adds `set_my_name_once()`, the tables `apple_settings`, `apple_tokens`, `apple_token_revocations` (service role only), the trigger `apple_tokens_forget` and the pg_cron job `apple-revoke-kick` (every 5 minutes).
+- [ ] Before merging: run «Nightly WebKit» on the branch (GitHub → Actions → Nightly WebKit → Run workflow): `apple.spec.ts` is in `e2e/webkit-specs.txt` and has run in Chromium only.
+- [ ] Apple, docs/apple-sign-in.md, steps 1–2: tick «Sign in with Apple» for the App ID `com.tourricon.app`; create a key with «Sign in with Apple» and keep the `.p8` file, its Key ID and the Team ID out of the repository and the chat.
+- [ ] Supabase, step 4: Authentication → Sign In / Providers → Apple → enable, «Client IDs» `com.tourricon.app`, the secret key empty; Edge Functions → Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`. Set the secrets before the app is released: an account that signed in earlier has no token to revoke until its next sign-in.
+- [ ] After the merge «Deploy functions» deploys `apple-auth`. Check: `POST …/functions/v1/apple-auth/revoke` with `x-cron-secret` from `apple_settings` → `{"revoked":0,"failed":0,"skipped":null}`.
+- [ ] Apple, step 5: register the sender of Tourricon's emails (the domain and the address of `EMAIL_FROM`, and Supabase Auth's sender if it differs) in «Sign in with Apple for Email Communication» — without it nothing reaches a hidden address.
+- [ ] The iOS skeleton (`ios/Tourricon/Core/Backend`) adds the button and follows docs/apple-sign-in.md, «Как работает вход в приложении»: `signInWithIdToken`, `set_my_name_once`, `apple-auth/store`.
+- [ ] Not verified without the owner's Apple account — check on an iPhone, step 6: a real sign-in, the token in `apple_tokens`, the revocation after deleting the account, a booking email through a hidden address.
+- [ ] Owner's decision before the App Store submission: the line about Apple in the privacy policy (a draft is in docs/apple-sign-in.md, step 7).
+- [ ] Have a native speaker proofread the Kyrgyz texts: `emailRelayHint` and the line about sign-in methods in `deleteAccount.deleted` (`src/i18n/ky.ts`).
+- [ ] Later, if wanted: the button on the site (docs/apple-sign-in.md, «Если позже понадобится кнопка на сайте») — a Services ID, a secret renewed every six months, a site switch.
+
+# Hike guide articles for the iOS app (docs/hike-guides.md; docs/ios-native-plan.md, work «С1»)
+
+- [ ] Before merging: pull `main`; if another migration was merged meanwhile, rename `20261217120000_cc_hike_guides.sql` after it (and its mark in the last line, and the name in `supabase/tests/cc_hike_guides_test.sql`, `cc_grants_test.sql`, docs/hike-guides.md), copy any new key into its `site_flags_key_check` list, and generate the types again with `scripts/gen-types.sh`.
+- [ ] Apply `supabase/migrations/20261217120000_cc_hike_guides.sql` verbatim before merging (it ends with its mark `20261217120000_cc_hike_guides`; Deploy waits for it). It adds the table `hike_guides` with four hidden drafts, `get_hike_guides` for everyone, the `admin_…hike_guide…` functions, the flag `hike_guides` (off), and one more branch in `site_media_in_use`.
+- [ ] Merge to `main` (autodeploy). Nothing changes for visitors: the drafts are hidden and `/guides` is closed by its flag.
+- [ ] Write the articles in `/admin` → «Контент сайта» → «Статьи „В походе“»: replace the four drafts (their titles start with «ЧЕРНОВИК:») and add the rest — clothing, gear, what to do when lost, altitude sickness, first aid, tips.
+- [ ] Have a mountain guide, a rescuer or a doctor check every «Безопасность» and «Здоровье» article; put their name into «Кто проверил текст» — without it such an article cannot be published.
+- [ ] Translate the articles into English and Kyrgyz (the language switch above the blocks → «Скопировать блоки с русского»), or leave them Russian: the app and the site then show the Russian text.
+- [ ] Publish the checked articles (the switch «Опубликована»). From then on the app can download them.
+- [ ] Optional, the site page: `/admin` → «Система» → «Выключатели и функции» → «Страница „В походе“ на сайте (/guides)» → «Сотрудникам», look at `/guides`, then «Всем».
+- [ ] Have a native speaker proofread the Kyrgyz texts: `guides` and `seo.pages.guides` in `src/i18n/ky.ts`.
+
+# iOS app: notifications through APNs, server side (docs/push.md, «Приложение iOS (APNs)»; docs/ios-native-plan.md, work «С2»)
+
+- [x] Renamed twice after migrations merged first (`20261217120000_cc_hike_guides.sql`, then `20261218120000_cc_apple_sign_in.sql`): the file is now `supabase/migrations/20261218130000_cc_push_devices.sql`; types generated again.
+- [ ] The owner applied the file on 2026-12-18 under its first name, so production has the mark `20261207223200_cc_push_devices`, not the new one. Add the new mark: apply the renamed file once more (running it again changes nothing), or run `insert into public.cc_migration_marks(name) values ('20261218130000_cc_push_devices') on conflict do nothing;`. Without it Deploy reports the migration as not applied (docs/deploy.md, «Сверка миграций»).
+- [x] The file replaces six functions of the browser notifications (`_push_enqueue`, `send_test_push`, `push_notifications_claim`, `_bookings_push`, `_booking_messages_push`, `_social_notifications_push`); for the browsers they do what they did.
+- [ ] After the merge «Deploy functions» deploys `push-notify`. Check: `curl -X POST https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/push-notify -H "x-cron-secret: <select cron_secret from push_settings>"` → `{"sent":0,…,"apns":"not configured"}` before the secrets, `"apns":"ok"` after.
+- [ ] Owner: create the APNs key in the Apple Developer account (docs/push.md, «Ключ APNs»): developer.apple.com/account → Certificates, IDs & Profiles → Keys → «+» → tick «Apple Push Notifications service (APNs)» → Configure: Sandbox & Production, Team Scoped → Register → Download the `.p8` (once) and copy the Key ID.
+- [ ] Owner: Supabase → Edge Functions → Secrets: `APNS_KEY_P8` (the whole text of the `.p8` file), `APNS_KEY_ID`, `APNS_TEAM_ID`. Never in the repository or a chat. No redeploy needed after setting them.
+- [ ] `/admin/health` → card «Уведомления iPhone (APNs)»: grey «Не настроено» until the secrets are set and the function has run once with them.
+- [ ] Not verified: real delivery to an iPhone. Check when the app registers its device (work 3 of the plan): sign in, allow notifications, «Проверить» in the app's settings; then a test booking and its acceptance, a chat message.
+- [ ] New for organizers in the browser too: «Новая заявка» (`booking_new`) now goes to an organizer's subscribed browsers, under the category «Заявки».
+- [ ] Owner's decision: the database has the date of a trip but no meeting time. The reminder «two hours before» needs a time field for a tour or a departure and its line in the tour wizard (docs/push.md, «Время встречи для напоминаний»).
+- [ ] Owner's decision: contests and new tours have a switch (off by default) but no server event yet — say which events should notify (a contest opens, voting starts, results; a new tour of which organizers or regions).
+- [ ] Owner's decision: add a line about the app's notifications to the privacy policy (what is kept: the device's APNs token, the app's version and language; removed with the account, on sign-out, or when Apple reports the app deleted).
+- [ ] Have a native speaker proofread the Kyrgyz text of «Новая заявка»: `booking_new` in `ky` of `supabase/functions/push-notify/templates.ts`.
+
+## iOS step 6 — Wallet ticket and tour-day Live Activity (docs/ios-wallet.md)
+
+- [x] Migration `20261218150000_cc_wallet_tickets`: `tour_meeting` (meeting hour, time zone, coordinates), `get_tour_meeting`, `set_tour_meeting`, `my_tour_tickets`; SQL tests pass on a clean database.
+- [x] Edge function `wallet-pass`: signs an event-ticket `.pkpass` for the signed-in owner of an accepted booking, answers `not_configured` without the secrets; node test with a throwaway certificate (`e2e/support/wallet-pass.test.mjs`), no call to Apple.
+- [x] App code: `Features/Wallet` (ticket screen, add to Wallet, «Уже в Wallet», re-issue when the booking changed, Live Activity and its switch), route `.ticket(bookingID:)`, extension target `TourriconWidgets`.
+- [x] Built in Xcode 26.6 for the iPhone 17 simulator with the extension embedded; 240 unit tests pass; the sample Live Activity was started in the simulator and seen in the Dynamic Island (compact).
+- [ ] Not verified: the Live Activity on the lock screen and its expanded view (docs/ios-wallet.md, «Проверка в симуляторе»).
+- [ ] Owner: apply the migration in Supabase → SQL Editor before merging.
+- [ ] Owner: create the Pass Type ID `pass.com.tourricon.booking` and its certificate, set the secrets `WALLET_PASS_CERT` and `WALLET_PASS_KEY` (docs/ios-wallet.md, steps 2–5). Never in the repository or a chat.
+- [ ] Check `https://uetrlqujkjnmpfklrlwm.supabase.co/functions/v1/wallet-pass/status` → `{"configured":true,…}`.
+- [ ] Not verified: a real pass added to Wallet on an iPhone; the Dynamic Island on a real iPhone; a device build with the Wallet entitlement.
+- [ ] Renew the Pass Type ID certificate every year (docs/ios-wallet.md, step 7).
+- [ ] Later work: meeting hour and coordinates fields in the organizer's cabinet (site and app); until then `set_tour_meeting` is called by hand. The same hour can feed the «two hours before» reminder.
+- [ ] Later work: the ticket card on «В походе» when that tab becomes native (one line: `WalletBookingCard`).
+- [ ] Later work, if wanted: Apple's pass web service for updates without opening the app.
+- [ ] Have a native speaker proofread the Kyrgyz texts of the pass (`PASS_STRINGS` in `supabase/functions/_shared/pkpass.ts`) and of `ky.lproj/Wallet.strings`.

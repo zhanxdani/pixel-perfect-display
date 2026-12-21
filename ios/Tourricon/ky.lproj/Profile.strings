@@ -1,0 +1,21 @@
+/* The «Профиль» tab (Features/Profile). */
+"profile.title" = "Профиль";
+"profile.guest.title" = "Tourricon'го кириңиз";
+"profile.guest.text" = "Турга өтүнмөлөр, уюштуруучулар менен кат алышуу, XP упайлары жана сынактар — бир аккаунтта.";
+"profile.guest.signIn" = "Кирүү";
+"profile.noName" = "Саякатчы";
+"profile.section.travel" = "Саякаттар";
+"profile.section.business" = "Менин бизнесим";
+"profile.row.bookings" = "Өтүнмөлөр жана сапарлар";
+"profile.row.reviews" = "Менин пикирлерим";
+"profile.row.friends" = "Достор";
+"profile.row.organizer" = "Уюштуруучунун кабинети";
+"profile.row.notifications" = "Билдирүүлөр";
+"profile.row.settings" = "Жөндөөлөр";
+"profile.signOut" = "Чыгуу";
+"profile.signOut.question" = "Бул iPhone'до аккаунттан чыгасызбы?";
+"profile.appearance" = "Көрүнүш";
+"profile.appearance.system" = "iPhone'догудай";
+"profile.appearance.light" = "Жарык";
+"profile.appearance.dark" = "Караңгы";
+"profile.row.passport" = "Саякатчынын паспорту";

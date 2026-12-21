@@ -188,4 +188,4 @@ Google Play требует ссылку, по которой человек мо
 - `assetlinks.json`: запись `com.tourricon.app` с ключами из Play Console; запись `.preview` можно убрать.
 - Связать сайт и приложение в `manifest.webmanifest`: `related_applications` (Google Play, `com.tourricon.app`). Тогда Chrome на Android сможет предлагать приложение из магазина, а сайт — скрывать карточку «Установить», если приложение уже стоит (`navigator.getInstalledRelatedApps()`). До выхода в магазин этого делать нельзя: ссылка вела бы в пустоту.
 - Push-уведомления в приложении — отдельная задача: сначала нужны web push на сайте, потом notification delegation в оболочке (`enableNotifications` в `twaManifest`).
-- iPhone — отдельно: Apple не принимает приложения, которые просто показывают сайт; нужна оболочка с возможностями телефона.
+- iPhone — отдельное приложение, оболочка на Swift: [ios-app.md](ios-app.md).

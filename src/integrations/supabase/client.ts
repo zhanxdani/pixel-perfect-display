@@ -1,6 +1,8 @@
 // The browser's and the SSR's Supabase client (publishable key, the visitor's session).
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { hasNativeTabs } from "@/lib/iosApp";
+import { appSessionFetch, startAppSession } from "@/lib/iosAppSession";
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
@@ -46,15 +48,21 @@ function createSupabaseClient() {
     throw new Error(message);
   }
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  // Inside the iOS app the session is the app's: it renews it, and the page
+  // follows (src/lib/iosAppSession.ts).
+  const inApp = typeof window !== "undefined" && hasNativeTabs();
+  const supabaseFetch = createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY);
+  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
-      fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+      fetch: inApp ? appSessionFetch(supabaseFetch) : supabaseFetch,
     },
     auth: {
       persistSession: true,
       autoRefreshToken: true,
     },
   });
+  if (inApp) startAppSession(client);
+  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;

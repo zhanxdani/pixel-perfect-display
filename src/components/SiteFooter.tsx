@@ -3,11 +3,16 @@ import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
 import { useHomesOn } from "@/lib/homes";
 import { SHOP_ON } from "@/lib/shop";
-import { useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
+import { useFlag, useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
-const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags, homesOn: boolean) =>
+const footerColumns = (
+  t: Dict,
+  lang: SiteLang,
+  flags: SiteFlags,
+  { homes: homesOn, guides }: { homes: boolean; guides: boolean },
+) =>
   [
     {
       title: t.footer.forTourists,
@@ -24,6 +29,8 @@ const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags, homesOn: boole
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
         { to: routeTo(lang, "/tutorials"), label: t.footer.links.tutorials },
+        // «В походе» (docs/hike-guides.md), once its flag is on for the visitor.
+        ...(guides ? [{ to: routeTo(lang, "/guides"), label: t.footer.links.guides }] : []),
       ],
     },
     {
@@ -68,7 +75,10 @@ export function SiteFooter() {
   const lang = useLang();
   const t = useT();
   const flags = useSiteFlags();
-  const columns = footerColumns(t, lang, flags, useHomesOn());
+  const columns = footerColumns(t, lang, flags, {
+    homes: useHomesOn(),
+    guides: useFlag("hike_guides"),
+  });
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">

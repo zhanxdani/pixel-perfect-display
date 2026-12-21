@@ -22,6 +22,8 @@ tour-weather.spec.ts
 # The phone shell (docs/app-shell.md): tab bar, installed app, guest bar, «Профиль».
 app-shell.spec.ts
 app-mode.spec.ts
+# The same shell inside the iOS app, whose web view is WebKit (docs/ios-app.md).
+ios-app.spec.ts
 auth-bar.spec.ts
 profile-hub.spec.ts
 organizer-guard.spec.ts
@@ -59,3 +61,6 @@ xp-traveller.spec.ts
 
 # The admin panel on an iPhone (docs/admin-redesign/README.md): no page scrolls sideways, the menu leads to the sections.
 admin-mobile.spec.ts
+
+# «Вход через Apple» (docs/apple-sign-in.md): the pages an account made in the iOS app opens.
+apple.spec.ts

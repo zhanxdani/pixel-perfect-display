@@ -87,7 +87,7 @@ const TRANSLATED_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
-  /^\/(about|for-organizers|investors|terms|privacy|tutorials|quiz|delete-account)\/?$/,
+  /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|delete-account)\/?$/,
   // «Батл областей» (docs/battle.md).
   /^\/battle\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
@@ -351,9 +351,10 @@ export function formatRatingIn(lang: SiteLang, rating: number): string {
 }
 
 /**
- * «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь». The day in
- * Bishkek: the server (UTC) and the browser draw the same one — otherwise a
- * time after 19:00 UTC was a day apart and React redrew the page (#418).
+ * «5 октября 2026» / "October 5, 2026" / «2026-ж., 5-октябрь»: the day of a
+ * moment (or of a yyyy-MM-dd date) as it is in Bishkek — the same on the
+ * server (UTC) and in every browser, so a page drawn on the server hydrates
+ * with the same text (React #418 otherwise, from 18:00 to 24:00 UTC).
  */
 export function formatDateIn(lang: SiteLang, iso: string): string {
   return formatDate(lang, new Date(iso), {

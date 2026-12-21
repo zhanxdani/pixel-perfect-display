@@ -38,6 +38,26 @@ export function isServiceEmail(email: string | null | undefined): boolean {
   return !!email && /@users\.tourricon\.app$/i.test(email.trim());
 }
 
+/**
+ * «Hide My Email» of «Вход через Apple» (docs/apple-sign-in.md): the account's
+ * address is <random>@privaterelay.appleid.com. Apple passes on only the mail
+ * of the senders registered with it — Tourricon's own letters. A letter an
+ * organizer or the team writes from their own mailbox bounces.
+ */
+export function isRelayEmail(email: string | null | undefined): boolean {
+  return !!email && /@privaterelay\.appleid\.com$/i.test(email.trim());
+}
+
+/**
+ * The account's address as a contact for other people — the booking form, the
+ * partnership form: empty for a service address and for Apple's relay address.
+ * The person types the address they read; Tourricon's own letters still go to
+ * the account's address when the form's one is empty (docs/booking-emails.md).
+ */
+export function contactEmail(email: string | null | undefined): string {
+  return !email || isServiceEmail(email) || isRelayEmail(email) ? "" : email;
+}
+
 export function isProfileComplete(profile: Profile | null): boolean {
   return !!profile?.first_name && !!profile.last_name && !!profile.username && !!profile.avatar_url;
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
+import { isIosApp } from "@/lib/iosApp";
 
 /*
  * Installed mode (docs/app-shell.md): the service worker (public/sw.js),
@@ -46,12 +47,16 @@ export function usePwa(): PwaState {
 
 const isBrowser = typeof window !== "undefined";
 
-/** Opened from the home screen: display-mode standalone, or navigator.standalone on iOS. */
+/**
+ * Opened as an app: from the home screen (display-mode standalone, or
+ * navigator.standalone on iOS) or inside the iOS app (docs/ios-app.md).
+ */
 export function isStandalone(): boolean {
   if (!isBrowser) return false;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    isIosApp()
   );
 }
 
@@ -147,7 +152,8 @@ export function startPwa() {
 
   if (isStandalone() && oncePerSession("tourricon:opened-standalone")) {
     track("app_opened_standalone", {
-      source: new URL(window.location.href).searchParams.get("source"),
+      // The iOS app also opens on a link's own address, without ?source=ios.
+      source: isIosApp() ? "ios" : new URL(window.location.href).searchParams.get("source"),
     });
   }
 

@@ -49,6 +49,17 @@ function rowsWith(mark: string) {
   }[];
 }
 
+/**
+ * The hydration errors (React #418) reported from a page. Other pages have
+ * their own: a signed-in visitor's row from an earlier spec stays in the table.
+ */
+function hydrationRows(path: string) {
+  return JSON.parse(
+    sql(`select coalesce(json_agg(json_build_object('source', source, 'path', path, 'message', message) order by id), '[]')
+         from public.app_errors where message ~* 'hydrat|#418' and path = '${path}'`),
+  ) as { source: string; path: string | null; message: string }[];
+}
+
 /** Opens a page of the site with the helpers script loaded from the site's origin. */
 async function openWithHelpers(page: Page, path: string) {
   await page.route(`${APP_URL}${HELPERS}`, (route) =>
@@ -123,13 +134,34 @@ test("a page the browser draws differently from the server (React #418) lands in
   // React put the page right: the changed text is gone.
   await expect(page.locator('a[href="#main"]')).not.toContainText(mark);
 
-  const hydrationRows = () =>
-    JSON.parse(
-      sql(`select coalesce(json_agg(json_build_object('source', source, 'path', path, 'message', message)), '[]')
-           from public.app_errors where message ~* 'hydrat|#418'`),
-    ) as { source: string; path: string | null; message: string }[];
-  await expect.poll(() => hydrationRows().length, { timeout: 10_000 }).toBeGreaterThan(0);
-  expect(hydrationRows()[0]).toMatchObject({ source: "client", path: "/about" });
+  await expect.poll(() => hydrationRows("/about").length, { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(hydrationRows("/about")[0]).toMatchObject({ source: "client", path: "/about" });
+});
+
+test("the home page with a review written late in the UTC day hydrates without an error", async ({
+  page,
+}) => {
+  // 19:00 UTC on October 5 is 01:00 on October 6 in Bishkek: the server (UTC)
+  // and the browser (Asia/Bishkek, playwright.config.ts) must print the same
+  // day, or React fails to hydrate the page and draws it again (#418).
+  const review = "e6000000-0000-0000-0000-000000000001";
+  const was = sql(`select created_at from public.reviews where booking_id = '${review}'`);
+  sql(`delete from public.app_errors where message ~* 'hydrat|#418'`);
+  sql(
+    `update public.reviews set created_at = '2026-10-05 19:00:00+00' where booking_id = '${review}'`,
+  );
+  try {
+    const mark = markOf("home-date");
+    await openWithHelpers(page, "/");
+    await expect(page.getByText("6 октября 2026").first()).toBeVisible();
+    // A report sent after the page has settled has landed: one from the
+    // hydration, sent before it, would have landed too.
+    await throwIn(page, mark);
+    await expect.poll(() => rowsWith(mark).length, { timeout: 10_000 }).toBe(1);
+    expect(hydrationRows("/")).toEqual([]);
+  } finally {
+    sql(`update public.reviews set created_at = '${was}' where booking_id = '${review}'`);
+  }
 });
 
 test("an unhandled rejection is reported too", async ({ page }) => {

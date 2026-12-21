@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { safeRedirect } from "@/lib/auth";
 import { isSiteLang, type SiteLang } from "@/i18n";
+import { iosAppGoogleSignIn, isIosApp } from "@/lib/iosApp";
 import { PRODUCTION_ORIGIN } from "@/lib/site";
 
 /**
@@ -19,6 +20,11 @@ import { PRODUCTION_ORIGIN } from "@/lib/site";
  * 2. Everywhere else (previews, localhost) — through Supabase Auth: the
  *    browser comes back to the home page already signed in, Supabase returns
  *    the session in the address and the client picks it up.
+ *
+ * In the iOS app (docs/ios-app.md) only the first way works, and Google's
+ * address opens in the system sign-in window, not in the app's web view:
+ * Google refuses web views. The app brings the answer back to /auth/google in
+ * the web view, where the nonce and the state are kept.
  *
  * What the user chose before (the starting mode on /register, the page to
  * return to) is kept in localStorage for the trip, and <OAuthReturn /> or
@@ -98,6 +104,7 @@ export async function signInWithGoogle({
     at: Date.now(),
   };
 
+  const inApp = isIosApp();
   if (canGoDirect(window.location.origin)) {
     try {
       const nonce = randomToken();
@@ -112,11 +119,22 @@ export async function signInWithGoogle({
         nonce: await sha256Hex(nonce),
         state,
       });
-      window.location.assign(`${GOOGLE_AUTH_URL}?${params.toString()}`);
+      const url = `${GOOGLE_AUTH_URL}?${params.toString()}`;
+      if (inApp) {
+        const status = await iosAppGoogleSignIn(url);
+        clearOAuthIntent();
+        return { status };
+      }
+      window.location.assign(url);
       return { status: "redirected" };
     } catch {
       // Falls through to Supabase's own callback.
     }
+  }
+  // Supabase's callback would leave the app for the browser and sign in there.
+  if (inApp) {
+    clearOAuthIntent();
+    return { status: "failed" };
   }
 
   try {

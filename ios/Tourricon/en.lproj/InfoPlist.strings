@@ -1,0 +1,5 @@
+/* Shown by iOS when the site asks for the camera or the microphone (a photo or a video to upload). */
+"NSCameraUsageDescription" = "Tourricon uses the camera when you take a photo or a video to upload: a profile photo, tour photos, a contest entry.";
+"NSMicrophoneUsageDescription" = "Tourricon uses the microphone when you record a video to upload.";
+/* Shown by iOS when a hike is checked in for XP (docs/ios-battle.md). */
+"NSLocationWhenInUseUsageDescription" = "Tourricon adds the place and altitude to a hike check-in photo, so a moderator can confirm the hike.";

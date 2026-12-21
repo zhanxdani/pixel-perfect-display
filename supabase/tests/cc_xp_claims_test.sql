@@ -168,7 +168,7 @@ select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Зав
 select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Старый', (pg_temp.today() - interval '3 years')::date) $$)
     = 'xp_claim_date_invalid',
   '2) a hike 3 years ago is refused');
-select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Летний', pg_temp.today() - 10, null, null, 'winter') $$)
+select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'Пик Летний', pg_temp.summer(5), null, null, 'winter') $$)
     = 'xp_claim_not_winter',
   '2) a «winter hike» outside December–February is refused');
 

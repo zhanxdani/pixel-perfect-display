@@ -1,0 +1,466 @@
+/* The «Батл» tab (Features/Battle): the battle, experience, hike claims, contests.
+   Most texts are the site's (src/i18n), under the app's keys; «error.<code>» is the text of a database error. */
+
+/* action */
+"action.cancel" = "Cancel";
+"action.done" = "Done";
+"action.openSettings" = "Open Settings";
+"action.retry" = "Try again";
+
+/* capture */
+"capture.accuracy" = "±%@ m";
+"capture.altitude.none" = "Altitude unknown";
+"capture.camera.denied.text" = "A hike check-in is a photo taken now. Allow the camera: Settings → Tourricon → Camera.";
+"capture.camera.denied.title" = "No access to the camera";
+"capture.camera.none" = "This device has no camera";
+"capture.failed" = "The photo did not come out. Please try again.";
+"capture.hint" = "Take a photo of the view from the point you reached";
+"capture.location.denied" = "Location access is off. You can check in without the place, but with it the moderator can confirm the hike more easily.";
+"capture.location.none" = "The place is not known yet";
+"capture.location.searching" = "Finding the place…";
+"capture.location.unavailable" = "This version of the app cannot find the place yet. The check-in will go without coordinates.";
+"capture.note" = "The place, the altitude and the time are attached to the photo. A photo from the gallery will not do — only a shot taken now.";
+"capture.offline" = "No connection — we will keep it on the phone";
+"capture.preview" = "Camera";
+"capture.shoot" = "Take the photo";
+"capture.simulator" = "Sample photo (simulator only)";
+"capture.title" = "Check in a hike";
+
+/* claim */
+"claim.altitude" = "Altitude, m";
+"claim.altitude.hint" = "The highest point of the route: the experience depends on it.";
+"claim.date" = "Date of the hike";
+"claim.date.hint" = "Not in the future and not more than two years ago.";
+"claim.date.winter" = "A winter hike is from December to February.";
+"claim.days" = "How many days";
+"claim.description" = "How the hike went";
+"claim.description.hint" = "The route, who you went with, what was hard. Up to 1000 characters.";
+"claim.form.title" = "Hike claim";
+"claim.kind" = "What did you do";
+"claim.kind.lake" = "Mountain lake";
+"claim.kind.multiday" = "Multi-day hike";
+"claim.kind.pass" = "Pass";
+"claim.kind.peak" = "Peak";
+"claim.kind.tent" = "Night in a tent";
+"claim.kind.winter" = "Winter hike";
+"claim.metres" = "%@ m";
+"claim.photo" = "Photo of the hike";
+"claim.place" = "Place";
+"claim.place.hint" = "Pick a suggestion or type the name, for example “Lenin Peak”.";
+"claim.problem.altitude" = "The altitude is from 0 to 8000 m.";
+"claim.problem.date" = "Set the date of the hike.";
+"claim.problem.dateRange" = "The date of the hike cannot be in the future or more than two years ago.";
+"claim.problem.days" = "Days: from 1 to 60.";
+"claim.problem.notWinter" = "A winter hike is from December to February.";
+"claim.problem.place" = "Write where you were.";
+"claim.problem.placeTooLong" = "The place name is up to 200 characters.";
+"claim.problem.region" = "Choose the region.";
+"claim.problem.textTooLong" = "The story is up to 1000 characters.";
+"claim.problem.truth" = "Confirm that this is true.";
+"claim.reason.duplicate" = "This claim was already filed";
+"claim.reason.insufficient" = "Not enough evidence";
+"claim.reason.not_own" = "This does not look like your hike";
+"claim.reason.other" = "The claim did not pass the check";
+"claim.reason.photo_mismatch" = "The photos do not confirm the hike";
+"claim.reason.place_mismatch" = "The place in the photos does not match the claim";
+"claim.reason.rules_violation" = "The claim breaks the rules";
+"claim.region" = "Region";
+"claim.region.pick" = "Choose a region";
+"claim.retake" = "Retake";
+"claim.rules" = "Up to 3 claims waiting and up to 5 a week. A place counts once a year.";
+"claim.saveFailed" = "The check-in could not be saved on the phone. Check the free space.";
+"claim.send" = "Send the claim";
+"claim.status.approved" = "Approved";
+"claim.status.info_requested" = "Details needed";
+"claim.status.pending" = "Being checked";
+"claim.status.rejected" = "Rejected";
+"claim.truth" = "This is true: I walked this route and took the photo on this hike";
+"claim.warning" = "A fake claim costs experience and can close the battle to you. Only file hikes you did yourself.";
+"claim.xpPreview" = "This hike earns %@ XP once approved";
+
+/* claims */
+"claims.answer" = "Your answer";
+"claims.answer.hint" = "Text only. Photos can be added to the answer on the site.";
+"claims.answer.send" = "Send the answer";
+"claims.answer.sent" = "Your answer";
+"claims.awarded" = "+%@ XP";
+"claims.delete" = "Delete the check-in";
+"claims.delete.ask" = "Delete the check-in from the phone? It will not be sent.";
+"claims.dismiss" = "Got it, remove";
+"claims.empty.text" = "Been to the mountains? Tap “Check in a hike” — the moderator will review it and add experience.";
+"claims.empty.title" = "No claims yet";
+"claims.failed" = "The check-ins did not load";
+"claims.inPhone" = "On the phone";
+"claims.question" = "The moderator asks for details";
+"claims.reason" = "Reason: %@";
+"claims.sendNow" = "Send now";
+"claims.sent" = "Sent";
+"claims.title" = "My check-ins";
+"claims.unknown" = "Check-in";
+
+/* comments */
+"comments.actions" = "Comment actions";
+"comments.add" = "Your comment";
+"comments.anonymous" = "Participant";
+"comments.delete" = "Delete";
+"comments.edit" = "Edit";
+"comments.edited" = "edited";
+"comments.empty" = "No comments yet — be the first.";
+"comments.hint" = "Up to 1000 characters. The rules are the same as on the site.";
+"comments.more" = "Show more";
+"comments.pending" = "In review";
+"comments.placeholder" = "What do you think of this photo?";
+"comments.save" = "Save";
+"comments.send" = "Send";
+"comments.title" = "Comments";
+
+/* contest */
+"contest.entriesCount" = "Entries: %@";
+"contest.failed" = "The contest did not load";
+"contest.gallery" = "Entries";
+"contest.gallery.empty" = "No entries yet.";
+"contest.gallery.failed" = "The entries did not load. Pull down to refresh.";
+"contest.likesLeft" = "Votes left: %@";
+"contest.line.acceptingUntil" = "Entries until %@";
+"contest.line.finished" = "Results published on %@";
+"contest.line.opens" = "Entries open on %@";
+"contest.line.resultsBy" = "Results by %@";
+"contest.line.votingUntil" = "Voting until %@";
+"contest.notFound" = "There is no such contest";
+"contest.prizes" = "Prizes";
+"contest.reason.account_blocked" = "Your account is blocked.";
+"contest.reason.auth_required" = "Sign in to take part.";
+"contest.reason.contest_banned" = "You cannot take part in contests.";
+"contest.reason.contest_entry_limit" = "You have already sent the maximum number of entries.";
+"contest.reason.contest_instagram_required" = "Add your Instagram to take part.";
+"contest.reason.contest_not_accepting" = "Entries are closed right now.";
+"contest.reason.email_not_confirmed" = "Confirm your email to take part.";
+"contest.rules" = "Contest rules";
+"contest.sort" = "Order";
+"contest.sort.new" = "Newest";
+"contest.sort.popular" = "Popular";
+"contest.sort.random" = "Random";
+"contest.status.accepting" = "Open for entries";
+"contest.status.announced" = "Coming soon";
+"contest.status.cancelled" = "Cancelled";
+"contest.status.draft" = "Draft";
+"contest.status.finished" = "Results";
+"contest.status.judging" = "Judging";
+"contest.status.voting" = "Voting";
+"contest.submit.cta" = "Submit a photo";
+"contest.submit.text" = "Take a photo now or choose one from the gallery.";
+"contest.submit.title" = "Take part in the contest";
+"contest.winners" = "Winners";
+
+/* contests */
+"contests.empty.active" = "No contests are running now";
+"contests.empty.finished" = "No finished contests yet";
+"contests.empty.upcoming" = "No new contests are announced yet";
+"contests.failed" = "The contests did not load";
+"contests.filter" = "Contests";
+"contests.filter.active" = "Running now";
+"contests.filter.finished" = "Finished";
+"contests.filter.upcoming" = "Coming soon";
+"contests.one" = "Photo contest";
+"contests.title" = "Photo contests";
+
+/* entries */
+"entries.empty.text" = "Submit a photo to a contest — it will appear here.";
+"entries.empty.title" = "No entries yet";
+"entries.failed" = "The entries did not load";
+"entries.mine" = "My entries";
+"entries.withdraw" = "Withdraw entry";
+"entries.withdraw.ask" = "Withdraw this entry?";
+"entries.withdraw.text" = "The entry will leave the contest gallery and its votes will not count. This cannot be undone.";
+
+/* entry */
+"entry.audienceAward" = "Audience award";
+"entry.failed" = "The entry did not load";
+"entry.like" = "Vote";
+"entry.likes" = "Votes: %@";
+"entry.next" = "Next";
+"entry.notFound" = "There is no such entry";
+"entry.open" = "Open the entry";
+"entry.own" = "This is your entry: you cannot vote for your own.";
+"entry.place" = "Place %@";
+"entry.prev" = "Previous";
+"entry.reason" = "Reason: %@";
+"entry.status.approved" = "Published";
+"entry.status.disqualified" = "Disqualified";
+"entry.status.pending" = "In review";
+"entry.status.rejected" = "Rejected";
+"entry.status.withdrawn" = "Withdrawn";
+"entry.unlike" = "Remove the vote";
+"entry.untitled" = "Untitled";
+
+/* error */
+"error.account_blocked" = "Your account is blocked.";
+"error.app_other_account" = "This check-in was made in another account. Sign in to that account to send it, or delete it.";
+"error.app_photo_upload" = "The photo could not be uploaded after several tries. Please make the check-in again.";
+"error.app_send_failed" = "The check-in could not be sent after several tries. Please make it again.";
+"error.auth_required" = "Please sign in.";
+"error.battle_already_joined" = "You are already in the battle.";
+"error.battle_banned" = "You cannot take part in the battle.";
+"error.battle_city_too_long" = "A town is up to 60 characters.";
+"error.battle_closed" = "The battle is closed for now.";
+"error.battle_nick_required" = "Choose a nickname in your profile first.";
+"error.battle_not_joined" = "You are not in the battle.";
+"error.battle_region_change_limit" = "The region can be changed once a season.";
+"error.battle_region_invalid" = "Unknown region.";
+"error.contest_account_too_new" = "Your account is too new to vote in this contest.";
+"error.contest_adult_required" = "Confirm that you are 18 or older.";
+"error.contest_banned" = "You cannot take part in contests.";
+"error.contest_comment_edit_too_late" = "A comment can be edited only within 15 minutes.";
+"error.contest_comment_not_found" = "Comment not found.";
+"error.contest_comments_disabled" = "Comments are closed here.";
+"error.contest_consent_required" = "Accept the contest rules and the photo license.";
+"error.contest_entry_limit" = "You have already sent the maximum number of entries to this contest.";
+"error.contest_entry_not_editable" = "This entry cannot be changed now.";
+"error.contest_entry_not_found" = "Entry not found.";
+"error.contest_instagram_required" = "Add your Instagram handle to your profile.";
+"error.contest_invalid_action" = "This action is not available now.";
+"error.contest_invalid_data" = "Check the contest details.";
+"error.contest_invalid_dates" = "Check the contest dates.";
+"error.contest_invalid_places" = "Check the winners' places.";
+"error.contest_invalid_score" = "The jury score must be from 0 to 10.";
+"error.contest_invalid_status" = "This status cannot be set now.";
+"error.contest_invalid_text" = "Check the length of the text.";
+"error.contest_like_limit" = "You have used all your votes in this contest.";
+"error.contest_location_invalid" = "Place not found.";
+"error.contest_not_accepting" = "Entries are closed right now.";
+"error.contest_not_found" = "Contest not found.";
+"error.contest_not_judging" = "Results are published after voting (status \"judging\").";
+"error.contest_own_entry" = "You cannot vote for your own entry.";
+"error.contest_photo_invalid" = "Photo not found. Upload it again.";
+"error.contest_photo_too_small" = "The photo is too small for this contest.";
+"error.contest_places_required" = "Places must be set by hand for this contest.";
+"error.contest_post_invalid" = "The link must lead to an Instagram post or Reel.";
+"error.contest_post_required" = "Add a link to your Instagram post.";
+"error.contest_rate_limited" = "Too fast. Please try again in a moment.";
+"error.contest_reason_required" = "Give a reason.";
+"error.contest_report_duplicate" = "You have already reported this.";
+"error.contest_report_invalid" = "Choose a reason for the report.";
+"error.contest_report_not_found" = "Report not found.";
+"error.contest_slug_taken" = "This contest address is already taken.";
+"error.contest_voting_closed" = "Voting is closed right now.";
+"error.email_not_confirmed" = "Confirm your email first.";
+"error.generic" = "Something went wrong. Please try again.";
+"error.instagram_invalid" = "Check the Instagram handle.";
+"error.instagram_taken" = "This Instagram handle is already used by another account.";
+"error.offline" = "No connection. Check the internet and try again.";
+"error.signedOut" = "Sign in to send the check-in.";
+"error.xp_claim_account_unverified" = "Confirm your email or connect Telegram to file a claim.";
+"error.xp_claim_account_young" = "You can file a claim 7 days after signing up.";
+"error.xp_claim_date_invalid" = "The date is not in the future and not more than two years ago.";
+"error.xp_claim_info_not_requested" = "The moderator already has your answer.";
+"error.xp_claim_not_winter" = "A winter hike is from December to February.";
+"error.xp_claim_place_repeat" = "This place has already counted this year.";
+"error.xp_claims_banned" = "Claims are closed for you.";
+"error.xp_claims_off" = "Hike claims are not open yet.";
+"error.xp_claims_pending_limit" = "You already have 3 claims being checked. Wait for the decisions.";
+"error.xp_claims_week_limit" = "You can file up to 5 claims a week.";
+"error.xp_photo_duplicate" = "This photo was already in a claim. Add another one.";
+"error.xp_photo_invalid" = "The photo did not upload. Add it again.";
+"error.xp_photos_count" = "Add 1 to 5 photos.";
+
+/* home */
+"home.banned" = "You cannot take part in the battle until %@.";
+"home.checkin.text" = "A photo, the place and the time. Without a connection it is saved and sent for review later.";
+"home.checkin.title" = "Check in a hike";
+"home.claims.refused" = "not accepted: %@";
+"home.claims.waiting" = "waiting: %@";
+"home.closed.next" = "The next season, “%1$@”, starts on %2$@.";
+"home.closed.text" = "Experience for tours and hikes is counted as usual. The next season will be announced here.";
+"home.closed.title" = "No season is running now";
+"home.contest.kicker" = "Photo contest · %@";
+"home.daysLeft" = "%@ days left";
+"home.failed" = "The battle did not load";
+"home.guest.cta" = "Sign in and join the battle";
+"home.guest.text" = "Sign in, choose your region and bring it points for tours, reviews and hikes.";
+"home.guest.title" = "Battle of the regions";
+"home.hidden" = "Hidden participant";
+"home.join.cta" = "Join the battle";
+"home.join.text" = "Choose a region and earn it points for tours, reviews and hikes.";
+"home.join.title" = "Join the battle for your region";
+"home.lastDay" = "last day";
+"home.live" = "In the battle now";
+"home.mine" = "mine";
+"home.my" = "My points";
+"home.my.hint" = "Opens experience and rewards";
+"home.my.none" = "Your experience has not loaded yet.";
+"home.place" = "Place %1$@ · %2$@";
+"home.race" = "The race of regions";
+"home.race.row" = "Place %1$@, %2$@, %3$@ points";
+"home.seasonPoints" = "This season: %@ points";
+"home.site" = "Battle map and settings on the site";
+"home.title" = "Battle";
+"home.top" = "Top participants";
+"home.you" = "You";
+
+/* instagram */
+"instagram.cta" = "Add Instagram";
+"instagram.hint" = "Needed to take part in contests";
+"instagram.invalid" = "Check the handle: Latin letters, digits, dots and underscores";
+"instagram.label" = "Your Instagram";
+"instagram.save" = "Save";
+"instagram.text" = "Add your Instagram to take part.";
+"instagram.title" = "Your Instagram";
+
+/* join */
+"join.accept" = "I accept the rules of the battle";
+"join.city" = "Town or village";
+"join.cta" = "Join the battle";
+"join.nick.cta" = "Choose a nickname";
+"join.nick.text" = "Participants are shown in the ranking by nickname. Choose one in your profile and come back.";
+"join.nick.title" = "You need a nickname first";
+"join.region" = "Your region";
+"join.region.hint" = "The region can be changed once a season, on the site.";
+"join.rules" = "Points are the experience you earn during a season after joining the battle. Cheating, fake hike claims and other people's photos take experience away and close battle access. The region can be changed once a season.";
+"join.showCity" = "Show my town to others";
+"join.showInRanking" = "Show me in the ranking";
+"join.text" = "Points are the experience you collect during the season after you join.";
+"join.title" = "Join the battle";
+
+/* league */
+"league.bronze" = "Bronze";
+"league.diamond" = "Diamond";
+"league.gold" = "Gold";
+"league.legend" = "Legend of Tian Shan";
+"league.platinum" = "Platinum";
+"league.silver" = "Silver";
+
+/* live */
+"live.dayAgo" = "%@ d ago";
+"live.event" = "%1$@ (%2$@): +%3$@";
+"live.hourAgo" = "%@ h ago";
+"live.justNow" = "just now";
+"live.minAgo" = "%@ min ago";
+"live.overtake" = "%1$@ passed %2$@ and is now in place %3$@";
+
+/* photo */
+"photo.label" = "Photo";
+
+/* region */
+"region.batken" = "Batken Region";
+"region.bishkek" = "Bishkek";
+"region.chui" = "Chüy Region";
+"region.issyk_kul" = "Issyk-Kul Region";
+"region.jalal_abad" = "Jalal-Abad Region";
+"region.naryn" = "Naryn Region";
+"region.osh" = "Osh Region";
+"region.osh_city" = "Osh (city)";
+"region.short.batken" = "Batken";
+"region.short.bishkek" = "Bishkek";
+"region.short.chui" = "Chui";
+"region.short.issyk_kul" = "Issyk-Kul";
+"region.short.jalal_abad" = "Jalal-Abad";
+"region.short.naryn" = "Naryn";
+"region.short.osh" = "Osh region";
+"region.short.osh_city" = "Osh";
+"region.short.talas" = "Talas";
+"region.talas" = "Talas Region";
+
+/* report */
+"report.comment" = "Comment";
+"report.reason" = "Reason";
+"report.reason.fake_votes" = "Fake votes";
+"report.reason.offensive" = "Offensive";
+"report.reason.other" = "Other";
+"report.reason.spam" = "Spam or advertising";
+"report.reason.stolen_photo" = "Someone else’s photo";
+"report.send" = "Send report";
+"report.sent" = "Thank you, we will check it";
+"report.title" = "Report";
+
+/* saved */
+"saved.another" = "One more check-in";
+"saved.attached" = "What is attached to the photo";
+"saved.estimate" = "After the moderator's review you get about %@ XP. This is an estimate: the moderator decides.";
+"saved.estimate.short" = "Estimate: about %@ XP after review";
+"saved.refused.title" = "The server did not accept the check-in";
+"saved.sending.text" = "The check-in is on its way for review. If it fails, we will try again by ourselves.";
+"saved.sending.title" = "Sending";
+"saved.sent.text" = "The review usually takes up to two days. The decision will appear in “My check-ins”.";
+"saved.sent.title" = "With the moderator for review";
+"saved.title" = "Check-in saved";
+"saved.title.refused" = "Check-in not accepted";
+"saved.title.sent" = "Check-in sent";
+"saved.waits.text" = "The check-in is on the phone and will go for review by itself when there is a connection.";
+"saved.waits.title" = "Waiting for a connection";
+
+/* stamp */
+"stamp.accuracy" = "Accuracy";
+"stamp.altitude" = "Altitude";
+"stamp.altitude.none" = "unknown";
+"stamp.place" = "Place";
+"stamp.place.none" = "not known";
+"stamp.time" = "Time";
+
+/* state */
+"state.loading" = "Loading";
+
+/* submit */
+"submit.acceptLicense" = "This is my photo, and I allow Tourricon to show it in the contest";
+"submit.acceptRules" = "I accept the contest rules";
+"submit.adult" = "I am 18 or older";
+"submit.camera" = "Camera";
+"submit.consent.required" = "Tick the consents to take part.";
+"submit.done.moderation" = "It will appear in the gallery after the moderator's review.";
+"submit.done.text" = "It is already in the contest gallery.";
+"submit.done.title" = "Entry submitted";
+"submit.gallery" = "Gallery";
+"submit.photo" = "The chosen photo";
+"submit.photo.hint" = "At least %@ px wide, up to 15 MB.";
+"submit.photo.required" = "Add a photo.";
+"submit.photo.small" = "The photo is too small: %1$@ px wide, at least %2$@ px is needed.";
+"submit.photo.unreadable" = "The photo could not be opened. Choose another one.";
+"submit.place" = "Where it was taken";
+"submit.place.none" = "Not specified";
+"submit.post" = "Instagram post link";
+"submit.post.invalid" = "The link must lead to a post or Reel: instagram.com/p/… or instagram.com/reel/…";
+"submit.post.optional" = "Optional: a link to the post or Reel with this photo";
+"submit.post.required" = "Required for this contest: a link to the post or Reel with this photo";
+"submit.send" = "Submit the entry";
+"submit.story" = "The story behind it";
+"submit.title" = "Title";
+"submit.title.required" = "Add a title";
+"submit.upload.failed" = "The photo did not upload. Please try again.";
+
+/* xp */
+"xp.achievements" = "Achievements";
+"xp.achievements.count" = "%1$@ of %2$@";
+"xp.amount" = "%@ XP";
+"xp.earn" = "How to earn experience";
+"xp.earn.auto" = "For what the site confirms";
+"xp.earn.claims" = "For hikes — by a claim a moderator checks";
+"xp.failed" = "Experience did not load";
+"xp.from" = "from %@ XP";
+"xp.here" = "you are here";
+"xp.leagues" = "Leagues and rewards";
+"xp.plus" = "+%@ XP";
+"xp.progress" = "Progress to the next league";
+"xp.rule.claim_3000" = "A hike to {min_altitude}+ m";
+"xp.rule.claim_4000" = "A hike to {min_altitude}+ m";
+"xp.rule.claim_5000" = "A hike to {min_altitude}+ m";
+"xp.rule.claim_base" = "A lake or a route below {below_altitude} m";
+"xp.rule.claim_multiday" = "A route of {min_days}+ days — extra";
+"xp.rule.claim_winter" = "A winter hike (December–February) — extra";
+"xp.rule.contest_entry" = "A photo contest entry (up to {max_per_contest} per contest)";
+"xp.rule.contest_winner" = "A prize place in a photo contest: {places} XP";
+"xp.rule.friend_trip" = "A friend you invited completes their first tour (up to {max_per_month} a month)";
+"xp.rule.group_trip" = "You gathered a group trip and it took place";
+"xp.rule.new_region" = "The first tour in a new region";
+"xp.rule.review" = "A review of a completed tour, {min_length}+ characters";
+"xp.rule.tour_altitude" = "A tour above {min_altitude} m — extra (above {high_altitude} m — {high_amount} XP)";
+"xp.rule.tour_completed" = "A completed tour";
+"xp.rule.tour_multiday" = "A tour of {min_days}+ days — extra";
+"xp.share" = "Share";
+"xp.share.achievement" = "I have a new achievement on Tourricon: %@!";
+"xp.share.league" = "I'm %@ on Tourricon now!";
+"xp.title" = "Experience and rewards";
+"xp.toNext" = "%2$@ XP to the “%1$@” league";
+"xp.topLeague" = "%@ — the top league";
+"xp.topLeague.short" = "Top league";
+"xp.total" = "Total experience";
+"xp.unlockedOn" = "Earned %@";
+"xp.leagueUp.title" = "New league!";

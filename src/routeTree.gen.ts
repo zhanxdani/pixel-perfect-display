@@ -19,6 +19,7 @@ import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GRouteImport } from './routes/g'
+import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as IRouteImport } from './routes/i'
 import { Route as InvestorsRouteImport } from './routes/investors'
 import { Route as LoginRouteImport } from './routes/login'
@@ -61,6 +62,7 @@ import { Route as AdminFeaturedRouteImport } from './routes/admin.featured'
 import { Route as AdminFunnelRouteImport } from './routes/admin.funnel'
 import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
+import { Route as AdminHikeGuidesRouteImport } from './routes/admin.hike-guides'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
 import { Route as AdminHomesRouteImport } from './routes/admin.homes'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
@@ -94,6 +96,7 @@ import { Route as EnDeleteAccountRouteImport } from './routes/en.delete-account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
+import { Route as EnGuidesRouteImport } from './routes/en.guides'
 import { Route as EnInvestorsRouteImport } from './routes/en.investors'
 import { Route as EnLoginRouteImport } from './routes/en.login'
 import { Route as EnPartnershipRouteImport } from './routes/en.partnership'
@@ -112,6 +115,7 @@ import { Route as KyDeleteAccountRouteImport } from './routes/ky.delete-account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
+import { Route as KyGuidesRouteImport } from './routes/ky.guides'
 import { Route as KyInvestorsRouteImport } from './routes/ky.investors'
 import { Route as KyLoginRouteImport } from './routes/ky.login'
 import { Route as KyPartnershipRouteImport } from './routes/ky.partnership'
@@ -301,6 +305,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const GRoute = GRouteImport.update({
   id: '/g',
   path: '/g',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesRoute = GuidesRouteImport.update({
+  id: '/guides',
+  path: '/guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IRoute = IRouteImport.update({
@@ -513,6 +522,11 @@ const AdminHeroRoute = AdminHeroRouteImport.update({
   path: '/hero',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminHikeGuidesRoute = AdminHikeGuidesRouteImport.update({
+  id: '/hike-guides',
+  path: '/hike-guides',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminHomeRoute = AdminHomeRouteImport.update({
   id: '/home',
   path: '/home',
@@ -678,6 +692,11 @@ const EnForgotPasswordRoute = EnForgotPasswordRouteImport.update({
   path: '/en/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnGuidesRoute = EnGuidesRouteImport.update({
+  id: '/en/guides',
+  path: '/en/guides',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnInvestorsRoute = EnInvestorsRouteImport.update({
   id: '/en/investors',
   path: '/en/investors',
@@ -766,6 +785,11 @@ const KyForOrganizersRoute = KyForOrganizersRouteImport.update({
 const KyForgotPasswordRoute = KyForgotPasswordRouteImport.update({
   id: '/ky/forgot-password',
   path: '/ky/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyGuidesRoute = KyGuidesRouteImport.update({
+  id: '/ky/guides',
+  path: '/ky/guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyInvestorsRoute = KyInvestorsRouteImport.update({
@@ -1499,6 +1523,7 @@ export interface FileRoutesByFullPath {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
+  '/guides': typeof GuidesRoute
   '/i': typeof IRoute
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
@@ -1539,6 +1564,7 @@ export interface FileRoutesByFullPath {
   '/admin/funnel': typeof AdminFunnelRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
+  '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
@@ -1570,6 +1596,7 @@ export interface FileRoutesByFullPath {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/guides': typeof EnGuidesRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
@@ -1587,6 +1614,7 @@ export interface FileRoutesByFullPath {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/guides': typeof KyGuidesRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
@@ -1741,6 +1769,7 @@ export interface FileRoutesByTo {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
+  '/guides': typeof GuidesRoute
   '/i': typeof IRoute
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
@@ -1781,6 +1810,7 @@ export interface FileRoutesByTo {
   '/admin/funnel': typeof AdminFunnelRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
+  '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
@@ -1811,6 +1841,7 @@ export interface FileRoutesByTo {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/guides': typeof EnGuidesRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
@@ -1827,6 +1858,7 @@ export interface FileRoutesByTo {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/guides': typeof KyGuidesRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
@@ -1983,6 +2015,7 @@ export interface FileRoutesById {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
+  '/guides': typeof GuidesRoute
   '/i': typeof IRoute
   '/investors': typeof InvestorsRoute
   '/login': typeof LoginRoute
@@ -2023,6 +2056,7 @@ export interface FileRoutesById {
   '/admin/funnel': typeof AdminFunnelRoute
   '/admin/health': typeof AdminHealthRoute
   '/admin/hero': typeof AdminHeroRoute
+  '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
   '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
@@ -2054,6 +2088,7 @@ export interface FileRoutesById {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
+  '/en/guides': typeof EnGuidesRoute
   '/en/investors': typeof EnInvestorsRoute
   '/en/login': typeof EnLoginRoute
   '/en/partnership': typeof EnPartnershipRoute
@@ -2071,6 +2106,7 @@ export interface FileRoutesById {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
+  '/ky/guides': typeof KyGuidesRoute
   '/ky/investors': typeof KyInvestorsRoute
   '/ky/login': typeof KyLoginRoute
   '/ky/partnership': typeof KyPartnershipRoute
@@ -2230,6 +2266,7 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
+    | '/guides'
     | '/i'
     | '/investors'
     | '/login'
@@ -2270,6 +2307,7 @@ export interface FileRouteTypes {
     | '/admin/funnel'
     | '/admin/health'
     | '/admin/hero'
+    | '/admin/hike-guides'
     | '/admin/home'
     | '/admin/homes'
     | '/admin/log'
@@ -2301,6 +2339,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/guides'
     | '/en/investors'
     | '/en/login'
     | '/en/partnership'
@@ -2318,6 +2357,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/guides'
     | '/ky/investors'
     | '/ky/login'
     | '/ky/partnership'
@@ -2472,6 +2512,7 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
+    | '/guides'
     | '/i'
     | '/investors'
     | '/login'
@@ -2512,6 +2553,7 @@ export interface FileRouteTypes {
     | '/admin/funnel'
     | '/admin/health'
     | '/admin/hero'
+    | '/admin/hike-guides'
     | '/admin/home'
     | '/admin/homes'
     | '/admin/log'
@@ -2542,6 +2584,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/guides'
     | '/en/investors'
     | '/en/login'
     | '/en/partnership'
@@ -2558,6 +2601,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/guides'
     | '/ky/investors'
     | '/ky/login'
     | '/ky/partnership'
@@ -2713,6 +2757,7 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
+    | '/guides'
     | '/i'
     | '/investors'
     | '/login'
@@ -2753,6 +2798,7 @@ export interface FileRouteTypes {
     | '/admin/funnel'
     | '/admin/health'
     | '/admin/hero'
+    | '/admin/hike-guides'
     | '/admin/home'
     | '/admin/homes'
     | '/admin/log'
@@ -2784,6 +2830,7 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
+    | '/en/guides'
     | '/en/investors'
     | '/en/login'
     | '/en/partnership'
@@ -2801,6 +2848,7 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
+    | '/ky/guides'
     | '/ky/investors'
     | '/ky/login'
     | '/ky/partnership'
@@ -2959,6 +3007,7 @@ export interface RootRouteChildren {
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GRoute: typeof GRoute
+  GuidesRoute: typeof GuidesRoute
   IRoute: typeof IRoute
   InvestorsRoute: typeof InvestorsRoute
   LoginRoute: typeof LoginRoute
@@ -2996,6 +3045,7 @@ export interface RootRouteChildren {
   EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
+  EnGuidesRoute: typeof EnGuidesRoute
   EnInvestorsRoute: typeof EnInvestorsRoute
   EnLoginRoute: typeof EnLoginRoute
   EnPartnershipRoute: typeof EnPartnershipRoute
@@ -3013,6 +3063,7 @@ export interface RootRouteChildren {
   KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
+  KyGuidesRoute: typeof KyGuidesRoute
   KyInvestorsRoute: typeof KyInvestorsRoute
   KyLoginRoute: typeof KyLoginRoute
   KyPartnershipRoute: typeof KyPartnershipRoute
@@ -3159,6 +3210,13 @@ declare module '@tanstack/react-router' {
       path: '/g'
       fullPath: '/g'
       preLoaderRoute: typeof GRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides': {
+      id: '/guides'
+      path: '/guides'
+      fullPath: '/guides'
+      preLoaderRoute: typeof GuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/i': {
@@ -3455,6 +3513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminHeroRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/hike-guides': {
+      id: '/admin/hike-guides'
+      path: '/hike-guides'
+      fullPath: '/admin/hike-guides'
+      preLoaderRoute: typeof AdminHikeGuidesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/home': {
       id: '/admin/home'
       path: '/home'
@@ -3686,6 +3751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/guides': {
+      id: '/en/guides'
+      path: '/en/guides'
+      fullPath: '/en/guides'
+      preLoaderRoute: typeof EnGuidesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/investors': {
       id: '/en/investors'
       path: '/en/investors'
@@ -3810,6 +3882,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/forgot-password'
       fullPath: '/ky/forgot-password'
       preLoaderRoute: typeof KyForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/guides': {
+      id: '/ky/guides'
+      path: '/ky/guides'
+      fullPath: '/ky/guides'
+      preLoaderRoute: typeof KyGuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/investors': {
@@ -4843,6 +4922,7 @@ interface AdminRouteChildren {
   AdminFunnelRoute: typeof AdminFunnelRoute
   AdminHealthRoute: typeof AdminHealthRoute
   AdminHeroRoute: typeof AdminHeroRoute
+  AdminHikeGuidesRoute: typeof AdminHikeGuidesRoute
   AdminHomeRoute: typeof AdminHomeRoute
   AdminHomesRoute: typeof AdminHomesRoute
   AdminLogRoute: typeof AdminLogRoute
@@ -4884,6 +4964,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminFunnelRoute: AdminFunnelRoute,
   AdminHealthRoute: AdminHealthRoute,
   AdminHeroRoute: AdminHeroRoute,
+  AdminHikeGuidesRoute: AdminHikeGuidesRoute,
   AdminHomeRoute: AdminHomeRoute,
   AdminHomesRoute: AdminHomesRoute,
   AdminLogRoute: AdminLogRoute,
@@ -5085,6 +5166,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GRoute: GRoute,
+  GuidesRoute: GuidesRoute,
   IRoute: IRoute,
   InvestorsRoute: InvestorsRoute,
   LoginRoute: LoginRoute,
@@ -5122,6 +5204,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
+  EnGuidesRoute: EnGuidesRoute,
   EnInvestorsRoute: EnInvestorsRoute,
   EnLoginRoute: EnLoginRoute,
   EnPartnershipRoute: EnPartnershipRoute,
@@ -5139,6 +5222,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,
   KyForgotPasswordRoute: KyForgotPasswordRoute,
+  KyGuidesRoute: KyGuidesRoute,
   KyInvestorsRoute: KyInvestorsRoute,
   KyLoginRoute: KyLoginRoute,
   KyPartnershipRoute: KyPartnershipRoute,
