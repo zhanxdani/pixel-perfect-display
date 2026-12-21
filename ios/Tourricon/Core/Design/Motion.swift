@@ -15,8 +15,8 @@ struct Burst: View {
     /// A change starts one burst; the first value draws nothing.
     let trigger: Int
     var color: Color = .accentColor
-    var dots = 8
-    var radius: CGFloat = 30
+    var dots = 10
+    var radius: CGFloat = 36
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start: Date?
@@ -25,14 +25,14 @@ struct Burst: View {
         TimelineView(.animation(paused: start == nil)) { timeline in
             Canvas { context, size in
                 guard let start else { return }
-                let t = timeline.date.timeIntervalSince(start) / 0.55
+                let t = timeline.date.timeIntervalSince(start) / 0.8
                 guard t < 1 else { return }
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
                 let eased = 1 - pow(1 - t, 3)
                 for index in 0..<dots {
                     let angle = Double(index) / Double(dots) * 2 * .pi - .pi / 2
-                    let distance = radius * (0.45 + 0.55 * eased)
-                    let dot = 4.5 * (1 - t * 0.7)
+                    let distance = radius * (0.5 + 0.5 * eased)
+                    let dot = 6 * (1 - t * 0.6)
                     let point = CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance)
                     context.opacity = 1 - t
                     context.fill(
