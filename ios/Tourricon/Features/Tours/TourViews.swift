@@ -75,7 +75,7 @@ private struct RemotePhoto<Placeholder: View>: View {
 
     private var image: UIImage? {
         if let loaded, loaded.url == url { return loaded.image }
-        return PhotoMemory.image(url) ?? (failed == url ? nil : PhotoMemory.image(under))
+        return PhotoMemory.image(url) ?? PhotoMemory.image(under)
     }
 
     var body: some View {
