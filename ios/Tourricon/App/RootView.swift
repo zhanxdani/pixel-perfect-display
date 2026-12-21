@@ -19,6 +19,9 @@ struct RootView: View {
                 .tag(tab)
             }
         }
+        // A light tap under the finger when the tab changes; the bar's own
+        // Liquid Glass spring draws the move.
+        .sensoryFeedback(.selection, trigger: navigator.selectedTab)
         // «Sign in when an action needs it» (SignInGate).
         .sheet(item: $gate.request) { SignInSheet(request: $0) }
     }

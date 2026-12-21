@@ -75,3 +75,5 @@
 "trip.ticket" = "Билет в Wallet";
 "trip.untitled" = "Тур";
 "trip.writeGuide" = "Написать гиду";
+"sky.sunrise" = "Восход";
+"sky.sunset" = "Закат";
