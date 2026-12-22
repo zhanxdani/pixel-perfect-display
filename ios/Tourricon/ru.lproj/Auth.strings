@@ -10,9 +10,11 @@
 "auth.telegram" = "Войти через Telegram";
 "auth.whatsapp" = "Войти через WhatsApp";
 "auth.register" = "Создать аккаунт";
+"auth.legal" = "Входя или создавая аккаунт, вы принимаете [Условия использования](https://tourricon.com/terms) и [Политику конфиденциальности](https://tourricon.com/privacy).";
 "auth.error.credentials" = "Неверный email или пароль";
 "auth.error.unconfirmed" = "Подтвердите email: мы отправили вам письмо со ссылкой.";
 "auth.error.offline" = "Нет соединения. Проверьте интернет и попробуйте ещё раз.";
+"auth.error.apple" = "Не удалось войти через Apple. Попробуйте ещё раз.";
 "auth.error.google" = "Не удалось войти через Google. Попробуйте ещё раз.";
 "auth.error.generic" = "Не удалось войти. Попробуйте ещё раз.";
 "auth.reason.booking" = "Войдите, чтобы оставить заявку на тур.";

@@ -297,6 +297,13 @@ export async function createDraftTour(
 }
 
 /**
+ * A comment in the list under a contest entry. Not page.getByText(): it also
+ * finds the text still in the form, before the comment is sent.
+ */
+export const commentInList = (page: Page, text: string) =>
+  page.getByRole("listitem").filter({ hasText: text });
+
+/**
  * Runs telegram-notify once, as the cron does (its secret from the database),
  * and returns what it sent. The one copy for every spec (health audit HA-0024).
  */

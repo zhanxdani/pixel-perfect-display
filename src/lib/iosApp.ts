@@ -38,6 +38,14 @@ export function hasNativeTabs(): boolean {
 }
 
 /**
+ * The iPhone app, not the Android one: it sells nothing (docs/ios-native-plan.md),
+ * so src/components/app-shell/glass.css hides the links to eSIM and the shop.
+ */
+export function isIphoneApp(): boolean {
+  return hasNativeTabs() && !/\bAndroid\b/.test(navigator.userAgent);
+}
+
+/**
  * Asks the app and waits for its answer. Rejects when there is no app to ask,
  * the app does not know the question, or it cannot answer now (no network).
  */

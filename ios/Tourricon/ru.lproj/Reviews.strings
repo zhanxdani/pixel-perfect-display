@@ -43,3 +43,16 @@
 "list.empty.title" = "Отзывов пока нет";
 "list.empty.text" = "Оставить отзыв можно после завершённого тура.";
 "list.empty.action" = "Выбрать тур";
+"report" = "Пожаловаться";
+"report.menu" = "Действия с отзывом";
+"report.title" = "Пожаловаться на отзыв";
+"report.text" = "Модератор проверит отзыв. Выберите причину.";
+"report.reason.insult" = "Оскорбления";
+"report.reason.spam" = "Спам или реклама";
+"report.reason.off_topic" = "Не относится к туру";
+"report.reason.other" = "Другое";
+"report.comment" = "Комментарий";
+"report.send" = "Отправить жалобу";
+"report.sent" = "Спасибо! Мы проверим отзыв.";
+"error.invalid_reason" = "Выберите причину.";
+"error.comment_required" = "Опишите, что не так.";

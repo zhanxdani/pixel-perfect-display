@@ -10,9 +10,11 @@
 "auth.telegram" = "Sign in with Telegram";
 "auth.whatsapp" = "Sign in with WhatsApp";
 "auth.register" = "Create an account";
+"auth.legal" = "By signing in or creating an account you accept the [Terms of use](https://tourricon.com/terms) and the [Privacy policy](https://tourricon.com/privacy).";
 "auth.error.credentials" = "Wrong email or password";
 "auth.error.unconfirmed" = "Confirm your email: we have sent you a letter with a link.";
 "auth.error.offline" = "No connection. Check the internet and try again.";
+"auth.error.apple" = "Could not sign in with Apple. Try again.";
 "auth.error.google" = "Could not sign in with Google. Try again.";
 "auth.error.generic" = "Could not sign in. Try again.";
 "auth.reason.booking" = "Sign in to send a booking request.";

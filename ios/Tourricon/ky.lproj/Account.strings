@@ -68,9 +68,12 @@
 "settings.language.hint" = "iPhone жөндөөлөрү → Tourricon";
 "language" = "Кыргызча";
 "settings.site" = "Сайтта";
-"settings.plan" = "Тарифтер";
 "settings.contests" = "Instagram жана сынак жаңылыктары";
 "settings.tutorials" = "Видеосабактар";
+"support.title" = "Колдоо";
+"support.email" = "Почта";
+"support.phone" = "Телефон";
+"support.copied" = "Көчүрүлдү: {text}";
 "settings.about" = "Тиркеме жөнүндө";
 "settings.privacyPolicy" = "Купуялык саясаты";
 "settings.terms" = "Колдонуу шарттары";

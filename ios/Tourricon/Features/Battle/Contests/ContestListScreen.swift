@@ -57,6 +57,17 @@ struct ContestListScreen: View {
     }
 }
 
+/// Who runs the contest. The App Store asks an app to say that Apple does not
+/// (App Review 5.3.2), beside the rules and where a photo is sent.
+struct ContestAppleNote: View {
+    var body: some View {
+        Text(BT.s("contest.apple"))
+            .font(.footnote)
+            .foregroundStyle(BattleTheme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct ContestCardView: View {
     let contest: ContestCard
 

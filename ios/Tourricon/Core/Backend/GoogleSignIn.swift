@@ -1,5 +1,4 @@
 import AuthenticationServices
-import CryptoKit
 import UIKit
 
 /// Sign-in with Google from the app. Google refuses to sign people in inside
@@ -95,15 +94,14 @@ extension GoogleSignIn {
         init() throws {
             guard !AppConfig.googleClientID.isEmpty,
                   var address = URLComponents(string: AppConfig.googleAuthAddress) else { throw Failure.notConfigured }
-            nonce = Request.randomToken()
-            state = Request.randomToken()
-            let hashed = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
+            nonce = SignInNonce.random()
+            state = SignInNonce.random()
             address.queryItems = [
                 URLQueryItem(name: "client_id", value: AppConfig.googleClientID),
                 URLQueryItem(name: "redirect_uri", value: AppConfig.googleReturnAddress),
                 URLQueryItem(name: "response_type", value: "id_token"),
                 URLQueryItem(name: "scope", value: "openid email profile"),
-                URLQueryItem(name: "nonce", value: hashed),
+                URLQueryItem(name: "nonce", value: SignInNonce.hash(nonce)),
                 URLQueryItem(name: "state", value: state),
             ]
             guard let url = address.url else { throw Failure.notConfigured }
@@ -121,12 +119,6 @@ extension GoogleSignIn {
                 throw Failure.wrongAnswer
             }
             return token
-        }
-
-        private static func randomToken() -> String {
-            var bytes = [UInt8](repeating: 0, count: 24)
-            _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-            return bytes.map { String(format: "%02x", $0) }.joined()
         }
     }
 }
