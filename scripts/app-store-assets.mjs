@@ -171,9 +171,13 @@ async function pictures() {
       fail("Playwright is not installed (npm ci in e2e/)");
     }
   }
-  const browser = await chromium.launch(
-    process.env["E2E_CHROMIUM"] ? { executablePath: process.env["E2E_CHROMIUM"] } : {},
-  );
+  // The graphics run inside the browser's own process: as a process of its own
+  // they never answer when the script is started over Remote Control on a Mac,
+  // and every screenshot times out.
+  const browser = await chromium.launch({
+    args: ["--in-process-gpu"],
+    ...(process.env["E2E_CHROMIUM"] && { executablePath: process.env["E2E_CHROMIUM"] }),
+  });
   try {
     for (const lang of LANGS) {
       const shots = SHOTS.filter((s) => existsSync(join(args.shots, lang, `${s.name}.png`)));
