@@ -59,6 +59,13 @@ struct ToursRoot: View {
                 savedOpen = false
                 bookingsOpen = false
             }
+            .onChange(of: navigator.wantsTourMap, initial: true) { _, wants in
+                guard wants else { return }
+                navigator.wantsTourMap = false
+                savedOpen = false
+                bookingsOpen = false
+                view = .map
+            }
     }
 
     @ViewBuilder private var content: some View {

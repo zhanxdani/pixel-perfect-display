@@ -146,6 +146,18 @@ import UIKit
         #expect(model.phase == .ready)
     }
 
+    /// The tab was left while the map was loading: not an error, it loads later.
+    @Test func leavingIsNotAFailure() async {
+        let model = TourMapModel(
+            fetchLinks: { try await Task.sleep(for: .seconds(30)); return [] }, fetchRegions: { [] }, fetchPlaces: { [] }
+        )
+        let visit = Task { await model.load() }
+        await Task.yield()
+        visit.cancel()
+        await visit.value
+        #expect(model.phase == .loading)
+    }
+
     /// The page a card opens starts from the card's own picture.
     @Test func aSeenPhotoIsThereAtOnce() async throws {
         let url = try #require(URL(string: "https://example.invalid/photo.jpg"))
