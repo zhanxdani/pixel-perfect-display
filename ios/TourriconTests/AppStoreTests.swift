@@ -111,6 +111,15 @@ struct AppStoreTests {
         #expect(!HikeGuidesState(missingOnServer: true).neverLoaded)
     }
 
+    @Test func nobodyIsInvitedToABattleThatIsNotOn() throws {
+        #expect(!Battle.closed.running)
+        let off = try JSONDecoder().decode(Battle.self, from: Data(#"{"open":false}"#.utf8))
+        #expect(!off.running)
+        // On, but no season was ever made.
+        #expect(!Battle(open: true).running)
+        #expect(BattleSamples.battle.running)
+    }
+
     // MARK: Words and files
 
     private func words(_ table: String, _ language: String) throws -> [String: String] {
