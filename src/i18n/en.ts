@@ -3231,7 +3231,7 @@ export const en: Dict = {
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
     isDraft: { terms: false, privacy: false },
-    updated: { terms: "Version of 4 November 2026", privacy: "Version of 28 November 2026" },
+    updated: { terms: "Version of 4 November 2026", privacy: "Version of 22 December 2026" },
     contents: "Contents",
     next: {
       updated: "Version of {date}",
