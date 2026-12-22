@@ -21,7 +21,6 @@ struct FriendsFeedList<Invite: View>: View {
                     }
                     if isLonely { invite() }
                 } else {
-                    if let note = model.note { AccountNote(text: note.text, isProblem: note.isProblem) }
                     ForEach(known) { event in
                         FriendEventCard(event: event, model: model)
                             .task { await model.more(after: event) }

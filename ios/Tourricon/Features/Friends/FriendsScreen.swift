@@ -74,7 +74,10 @@ struct FriendsScreen: View {
         }
         .sensoryFeedback(.success, trigger: model.newFriends)
         .animation(.easeInOut(duration: 0.25), value: model.book)
-        .animation(.easeInOut(duration: 0.25), value: model.note)
+        .noteToast(model.note ?? feed.note) {
+            model.noteWasRead()
+            feed.noteWasRead()
+        }
     }
 
     private var questionTitle: String {
@@ -107,7 +110,6 @@ struct FriendsScreen: View {
     private var content: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Space.xl) {
-                if let note = model.note { AccountNote(text: note.text, isProblem: note.isProblem) }
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     page
                 } else {
@@ -397,6 +399,50 @@ private struct RowButtonPress: ButtonStyle {
     }
 }
 
+/// What happened, over the page: the list under the finger does not move, and a
+/// person far down it sees it too. Goes by itself; VoiceOver reads it out.
+private struct NoteToast: ViewModifier {
+    let note: FriendsModel.Note?
+    let onEnd: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let note {
+                    HStack(spacing: Theme.Space.s) {
+                        Image(systemName: note.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                            .foregroundStyle(note.isProblem ? Color.red : Color.accentColor)
+                            .accessibilityHidden(true)
+                        Text(verbatim: note.text).font(.callout.weight(.medium))
+                    }
+                    .padding(.horizontal, Theme.Space.l)
+                    .padding(.vertical, Theme.Space.m)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+                    .shadow(color: .black.opacity(0.2), radius: 12, y: 4)
+                    .padding(Theme.Space.l)
+                    .onTapGesture(perform: onEnd)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .id(note.id)
+                }
+            }
+            .animation(Motion.spring, value: note)
+            .task(id: note) {
+                guard let note else { return }
+                AccessibilityNotification.Announcement(note.text).post()
+                try? await Task.sleep(for: .seconds(note.isProblem ? 6 : 3))
+                if !Task.isCancelled { onEnd() }
+            }
+    }
+}
+
+extension View {
+    func noteToast(_ note: FriendsModel.Note?, onEnd: @escaping () -> Void) -> some View {
+        modifier(NoteToast(note: note, onEnd: onEnd))
+    }
+}
+
 /// Something to do before friends can work: a nickname, who sees the profile.
 private struct FriendsHint: View {
     let title: String
@@ -431,7 +477,7 @@ struct BlockedTravellersScreen: View {
     var body: some View {
         Group {
             if let people = model.people {
-                if people.isEmpty, model.note == nil {
+                if people.isEmpty {
                     EmptyState(title: "blocked.empty.title", message: "blocked.empty.text", symbol: "hand.raised", table: FriendsText.table)
                 } else {
                     list(people)
@@ -447,21 +493,19 @@ struct BlockedTravellersScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }
         .animation(.easeInOut(duration: 0.25), value: model.people)
+        .noteToast(model.note) { model.noteWasRead() }
     }
 
     private func list(_ people: [FriendPerson]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
-                if let note = model.note { AccountNote(text: note.text, isProblem: note.isProblem) }
-                if !people.isEmpty {
-                    Text(verbatim: FriendsText.s("blocked.text")).font(.callout).foregroundStyle(.secondary)
-                    RowGroup {
-                        ForEach(people) { person in
-                            if person != people.first { Divider() }
-                            FriendRow(person: person, line: nil) {
-                                RowButton(FriendsText.s("unblock"), isProminent: false) { Task { await model.unblock(person) } }
-                                    .disabled(model.busy.contains(person.id))
-                            }
+                Text(verbatim: FriendsText.s("blocked.text")).font(.callout).foregroundStyle(.secondary)
+                RowGroup {
+                    ForEach(people) { person in
+                        if person != people.first { Divider() }
+                        FriendRow(person: person, line: nil) {
+                            RowButton(FriendsText.s("unblock"), isProminent: false) { Task { await model.unblock(person) } }
+                                .disabled(model.busy.contains(person.id))
                         }
                     }
                 }

@@ -5,7 +5,10 @@ import Observation
 @MainActor
 @Observable
 final class FriendsModel {
-    struct Note: Equatable {
+    /// What happened, said once over the page (NoteToast).
+    struct Note: Equatable, Identifiable {
+        /// The same words twice are two notes.
+        let id = UUID()
         var text: String
         var isProblem = false
     }
@@ -69,6 +72,8 @@ final class FriendsModel {
             failure = RpcFailure.isOffline(error)
         }
     }
+
+    func noteWasRead() { note = nil }
 
     // MARK: - Actions
 
@@ -134,7 +139,6 @@ final class FriendsModel {
             guard !Task.isCancelled else { return }
             found = people
             foundBy = term
-            if note?.isProblem == true { note = nil }
         } catch {
             guard !Task.isCancelled else { return }
             note = Note(text: FriendsText.failure(error), isProblem: true)
@@ -165,6 +169,8 @@ final class BlockedModel {
             if people == nil { failure = RpcFailure.isOffline(error) }
         }
     }
+
+    func noteWasRead() { note = nil }
 
     func unblock(_ person: FriendPerson) async {
         guard busy.insert(person.id).inserted else { return }
@@ -224,6 +230,8 @@ final class FriendsFeedModel {
         events += page.items.filter { !known.contains($0.id) }
         next = page.next
     }
+
+    func noteWasRead() { note = nil }
 
     /// «Поеду с тобой»: shown at once, put back when the server refuses.
     func toggleGoWith(_ event: FriendEvent) async {
