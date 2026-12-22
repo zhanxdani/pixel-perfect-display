@@ -687,7 +687,8 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   battle_season_overlap: "Мезгилдер бири-бирине кирбейт.",
   battle_season_not_finished: "Мезгил азырынча жабыла элек.",
   battle_recalc_expired: "Жыйынтыкты мезгил бүткөндөн кийин 7 күндүн ичинде кайра эсептөөгө болот.",
-  // «Дом кочевника» (docs/nomad-homes.md): what a guest can meet; the host's cabinet is Russian.
+  // «Дом кочевника» (docs/nomad-homes.md): what a guest can meet, and why a host's
+  // account stays (docs/account-deletion.md); the host's cabinet is Russian.
   homes_closed: "«Көчмөн үйү» бөлүмү азырынча жабык.",
   homes_rate_limited: "Бүгүн өтүнмөлөр өтө көп. Эртең кайра аракет кылыңыз.",
   homes_not_found: "Үй табылган жок.",
@@ -718,6 +719,8 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
   homes_report_comment_required: "Эмне туура эмес экенин жазыңыз.",
   homes_report_comment_too_long: "Комментарий өтө узун.",
   homes_report_duplicate: "Бул пикирге даттандыңыз.",
+  host_open_home_requests:
+    "Адегенде үйлөрүңүзгө келген өтүнмөлөрдү жабыңыз: жаңыларына жооп бериңиз, кабыл алынгандарын жокко чыгарыңыз же коноктор кеткенче күтүңүз.",
   home_open_requests:
     "Адегенде көчмөн үйлөрүнө өтүнмөлөрдү жокко чыгарыңыз: алар «Менин өтүнмөлөрүмдө».",
 };

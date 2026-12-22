@@ -60,6 +60,7 @@ export function ProfileCompletePage({ next }: { next?: string | undefined }) {
     setLastName(profile.last_name ?? rest.join(" "));
     setUsername(profile.username ?? "");
     setPhone(profile.phone ?? "");
+    setBio(profile.bio ?? "");
   }, [profile]);
 
   // The nickname: a live check, debounced.
