@@ -47,6 +47,7 @@ struct ListRow: View {
     var tint: Color = .accentColor
     var action: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var textSize
     /// The icons keep one column at every text size.
     @ScaledMetric(relativeTo: .body) private var iconColumn: CGFloat = 28
 
@@ -78,6 +79,10 @@ struct ListRow: View {
         }
     }
 
+    @ViewBuilder private var valueText: some View {
+        if let value { Text(value).font(.callout).foregroundStyle(.secondary) }
+    }
+
     private func row(chevron: Bool) -> some View {
         HStack(spacing: Theme.Space.m) {
             if let symbol {
@@ -92,9 +97,11 @@ struct ListRow: View {
                 if let subtitle {
                     Text(subtitle, tableName: table).font(.footnote).foregroundStyle(.secondary)
                 }
+                // Side by side, large text would break the words of both.
+                if textSize.isAccessibilitySize { valueText }
             }
-            Spacer(minLength: Theme.Space.s)
-            if let value { Text(value).font(.callout).foregroundStyle(.secondary) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !textSize.isAccessibilitySize { valueText }
             if badge > 0 { StatusPill(text: badge > 9 ? "9+" : String(badge), tone: .accent) }
             if chevron {
                 Image(systemName: "chevron.right")
