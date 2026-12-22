@@ -263,6 +263,28 @@ test.describe("the site inside the iOS app", () => {
     }
   });
 
+  test("nothing is sold in the iPhone app: no links to eSIM and the shop in the menu and the footer", async ({
+    page,
+    browser,
+  }) => {
+    const links = (on: Page) => on.locator('a[href$="/esim"], a[href$="/shop"]');
+    const openMenu = async (on: Page) => {
+      await open(on, "/about");
+      await on.getByRole("button", { name: "Открыть меню" }).click();
+      await expect(on.getByRole("banner").getByRole("link", { name: "О нас" })).toBeVisible();
+    };
+    // The same page in the phone's browser has them: the check is not of an empty menu.
+    const context = await browser.newContext({ ...iphone });
+    const site = await context.newPage();
+    await openMenu(site);
+    await expect(links(site).filter({ visible: true })).not.toHaveCount(0);
+    await context.close();
+
+    await openMenu(page);
+    await expect(page.locator("html")).toHaveClass(/is-iphone-app/);
+    await expect(links(page).filter({ visible: true })).toHaveCount(0);
+  });
+
   test("«Войти через Google» asks the app for the system sign-in window; closing it says so; Google's answer signs in", async ({
     page,
   }) => {

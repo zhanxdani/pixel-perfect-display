@@ -6,6 +6,7 @@
 "article.warning" = "Warning. {text}";
 "articles.never.text" = "Open this tab once while online and the articles will be saved on the phone.";
 "articles.never.title" = "Articles are not downloaded yet";
+/* The next two are shown by the Android app only (scripts/android-strings.mjs). */
 "articles.soon.text" = "Short articles will appear here: what to wear, what to pack and what to do in the mountains.";
 "articles.soon.title" = "Articles are coming soon";
 "articles.title" = "Good to know";
@@ -72,7 +73,7 @@
 "trip.reminder.off" = "Notifications are off, so the reminder will not come.";
 "trip.reminder.on" = "We will remind you two hours before the meeting, even offline.";
 "trip.reminder.settings" = "Notification settings";
-"trip.ticket" = "Ticket in Wallet";
+"trip.ticket" = "Ticket";
 "trip.untitled" = "Tour";
 "trip.writeGuide" = "Message the guide";
 "sky.sunrise" = "Sunrise";

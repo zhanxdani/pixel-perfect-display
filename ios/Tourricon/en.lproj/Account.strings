@@ -68,9 +68,12 @@
 "settings.language.hint" = "iPhone Settings → Tourricon";
 "language" = "English";
 "settings.site" = "On the site";
-"settings.plan" = "Plans";
 "settings.contests" = "Instagram and contest news";
 "settings.tutorials" = "Video guides";
+"support.title" = "Support";
+"support.email" = "Email";
+"support.phone" = "Phone";
+"support.copied" = "Copied: {text}";
 "settings.about" = "About the app";
 "settings.privacyPolicy" = "Privacy policy";
 "settings.terms" = "Terms of use";
@@ -143,7 +146,7 @@
 "delete.button" = "Delete for good";
 "delete.done" = "Account deleted";
 "bookings.others" = "Other requests";
-"bookings.others.text" = "Group trips, homes and shops, on the site";
+"bookings.others.text" = "Group trips and shops, on the site";
 "error.offline" = "You’re offline. Try again when the connection is back.";
 "error.generic" = "That didn’t work. Try again.";
 "error.weak_password" = "This password is too easy. Choose another one.";
@@ -154,11 +157,9 @@
 "error.telegram_not_connected" = "Connect the bot first.";
 "error.admin_account_delete" = "An admin account cannot be deleted here.";
 "error.organizer_open_bookings" = "Close the open requests on your tours first: answer the new ones and complete or cancel the accepted ones.";
-"error.host_open_home_requests" = "First close the requests for your homes: answer the new ones; cancel accepted ones or wait for the guests to leave.";
 "error.seller_open_requests" = "Close the open requests in your shop first: answer the new ones and mark the handed-out ones.";
 "error.tourist_open_bookings" = "Cancel your open tour requests first — they are in «My requests».";
 "error.shop_open_requests" = "Close your shop requests first: a new one can be cancelled in «My requests»; about a confirmed one, write to the shop.";
-"error.home_open_requests" = "First cancel your requests for nomad homes: they are in “My requests”.";
 "details.friends" = "Only your friends see the city and “About you”.";
 "delete.goes" = "Your profile, photo, ways to sign in, friends and chats are deleted.";
 "delete.stays" = "Closed bookings stay with the operators without your name, phone or email.";

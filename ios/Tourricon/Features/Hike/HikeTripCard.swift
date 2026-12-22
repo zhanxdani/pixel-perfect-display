@@ -43,11 +43,12 @@ struct HikeTripCard: View {
                         Label { Text("trip.writeGuide", tableName: HikeText.table) } icon: { Image(systemName: "bubble.left") }
                     }
                     .capsuleButton(.primary)
-                    // The ticket is the Wallet section's screen (docs/ios-wallet.md).
+                    // The ticket is the Wallet section's screen (docs/ios-wallet.md). It is
+                    // there without Wallet too, so the button does not name it.
                     Button {
                         navigator.open(.ticket(bookingID: trip.bookingID))
                     } label: {
-                        Label { Text("trip.ticket", tableName: HikeText.table) } icon: { Image(systemName: "wallet.pass") }
+                        Label { Text("trip.ticket", tableName: HikeText.table) } icon: { Image(systemName: "ticket") }
                     }
                     .capsuleButton(.secondary)
                     Button {
@@ -58,7 +59,7 @@ struct HikeTripCard: View {
                     .capsuleButton(.secondary)
                 }
 
-                HikeChecklistView(trip: trip, model: model)
+                if !trip.hasNoProgramme { HikeChecklistView(trip: trip, model: model) }
             }
         }
         .sheet(isPresented: $settingTime) {

@@ -118,6 +118,9 @@ struct Battle: Decodable, Equatable, Sendable {
     var me: BattleMe?
 
     static let closed = Battle(open: false)
+
+    /// There is a season to join and to follow.
+    var running: Bool { open && season != nil }
 }
 
 struct GetBattle: RpcFunction {
