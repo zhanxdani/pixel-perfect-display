@@ -1,11 +1,24 @@
 {
-  "tables": ["Localizable", "Auth", "Profile", "Tours", "Hike", "Wallet"],
+  "tables": [
+    "Localizable",
+    "Auth",
+    "Profile",
+    "Tours",
+    "Hike",
+    "Wallet",
+    {
+      "table": "Chats",
+      "prefix": "chats."
+    }
+  ],
   "skip": [
     "sky.weather.sources",
     "wallet.error.",
     "wallet.notConfigured",
     "wallet.ok",
-    "wallet.ticket."
+    "wallet.ticket.",
+    "chats.guest.signIn",
+    "chats.trip.day."
   ],
   "android": {
     "profile.signOut.question": {
@@ -22,6 +35,51 @@
       "ru": "Билет с QR-кодом",
       "en": "Ticket with a QR code",
       "ky": "QR-коддуу билет"
+    },
+    "chats.settings.device": {
+      "ru": "На этом телефоне",
+      "en": "On this phone",
+      "ky": "Бул телефондо"
+    },
+    "chats.settings.turnOff": {
+      "ru": "Выключить на этом телефоне",
+      "en": "Switch off on this phone",
+      "ky": "Бул телефондо өчүрүү"
+    },
+    "chats.settings.denied": {
+      "ru": "Уведомления от Tourricon запрещены в настройках телефона. Разрешите их там и вернитесь сюда.",
+      "en": "Notifications from Tourricon are not allowed in the phone's settings. Allow them there and come back.",
+      "ky": "Tourricon билдирүүлөрүнө телефондун жөндөөлөрүндө тыюу салынган. Ошол жерден уруксат берип, кайра келиңиз."
+    },
+    "chats.settings.openSystem": {
+      "ru": "Открыть настройки телефона",
+      "en": "Open the phone's settings",
+      "ky": "Телефондун жөндөөлөрүн ачуу"
+    },
+    "chats.settings.xpMaster": {
+      "ru": "Уведомления об опыте выключены в настройках XP. Включите их там, чтобы получать и на телефон.",
+      "en": "XP notifications are switched off in the XP settings. Switch them on there to get them on the phone too.",
+      "ky": "XP билдирүүлөрү XP жөндөөлөрүндө өчүрүлгөн. Телефонго да алуу үчүн ошол жерден күйгүзүңүз."
+    },
+    "chats.settings.kind.trips.text": {
+      "ru": "Напоминание вечером накануне поездки, свободное место на тур",
+      "en": "A reminder on the evening before a trip, a free seat on a tour",
+      "ky": "Сапардын алдындагы кечте эскертме, турдагы бош орун"
+    },
+    "chats.settings.intro": {
+      "ru": "Подтверждение заявки, новое сообщение и напоминание о поездке придут на экран, даже когда приложение закрыто.",
+      "en": "A confirmed request, a new message and a reminder of the trip come to your screen even when the app is closed.",
+      "ky": "Өтүнмөнүн ырасталышы, жаңы билдирүү жана сапар тууралуу эскертме колдонмо жабык турса да экранга келет."
+    },
+    "chats.push.offer.text": {
+      "ru": "Включите уведомления — ответ на заявку и новые сообщения придут на телефон, даже когда приложение закрыто.",
+      "en": "Switch on notifications: the answer to your request and new messages will come to your phone even when the app is closed.",
+      "ky": "Билдирүүлөрдү күйгүзүңүз: өтүнмөгө жооп жана жаңы билдирүүлөр колдонмо жабык турса да телефонго келет."
+    },
+    "chats.trip.card.text": {
+      "ru": "Придёт накануне вечером и за два часа до сбора — даже если в это время нет сети.",
+      "en": "It comes on the evening before and two hours before the meeting, even without a network.",
+      "ky": "Бир күн мурун кечинде жана чогулууга эки саат калганда келет — ошол учурда тармак жок болсо да."
     }
   }
 }

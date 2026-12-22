@@ -3,6 +3,7 @@ package com.tourricon.app.app
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import androidx.work.Configuration
 import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.backend.AuthApi
 import com.tourricon.app.core.backend.Backend
@@ -17,6 +18,9 @@ import com.tourricon.app.core.offline.Outbox
 import com.tourricon.app.core.offline.OutboxDatabase
 import com.tourricon.app.core.offline.OutboxWorker
 import com.tourricon.app.core.offline.Reachability
+import com.tourricon.app.features.chats.ChatsSection
+import com.tourricon.app.features.chats.GoogleMessages
+import com.tourricon.app.features.chats.PhonePush
 import com.tourricon.app.features.hike.HikeSection
 import com.tourricon.app.features.tours.ToursSection
 import java.io.File
@@ -32,9 +36,12 @@ import kotlinx.coroutines.launch
  * own screens. A screen that is not written in Kotlin yet is the site's page
  * inside the app (WebScreen), with the same account signed in.
  */
-class TourriconApplication : Application() {
+class TourriconApplication : Application(), Configuration.Provider {
     lateinit var graph: AppGraph
         private set
+
+    /** The phone's queue of work is made when it is first asked for, so the order at the start does not matter. */
+    override val workManagerConfiguration = Configuration.Builder().build()
 
     override fun onCreate() {
         super.onCreate()
@@ -69,11 +76,21 @@ class AppGraph(
     )
     val tours = ToursSection(context, http, site, backend, scope)
     val hike = HikeSection(context, http, site, backend, sessions, tours.api, scope, now)
+    val chats = ChatsSection(context, backend, sessions, outbox, scope, now)
+    val push = PhonePush(context, chats, sessions, hike, GoogleMessages.start(context))
 
     /** Sections register their work here, before the queue starts. */
     fun start() {
+        chats.start()
         outbox.start()
         hike.start()
+        push.start()
         scope.launch { network.isOnline.drop(1).collect { online -> if (online) outbox.retryNow() } }
+    }
+
+    /** The phone began, or stopped, to let the app show notifications. */
+    fun notificationsChanged() {
+        scope.launch { hike.showDay() }
+        scope.launch { push.sync() }
     }
 }

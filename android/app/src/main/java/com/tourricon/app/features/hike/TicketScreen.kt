@@ -90,6 +90,7 @@ import com.tourricon.app.core.design.ReadableWidth
 import com.tourricon.app.core.design.RowGroup
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.openOutside
+import com.tourricon.app.core.rememberNotificationAccess
 import com.tourricon.app.features.tours.Quiet
 import com.tourricon.app.features.tours.rememberFormat
 import com.tourricon.app.features.tours.words

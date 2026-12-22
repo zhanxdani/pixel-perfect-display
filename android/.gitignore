@@ -16,3 +16,4 @@ captures/
 *.jks
 *.keystore
 app/release/
+app/google-services.json

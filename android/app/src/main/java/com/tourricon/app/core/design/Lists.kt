@@ -60,17 +60,26 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier) {
  */
 @Composable
 fun RowGroup(rows: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
         rows.forEachIndexed { index, row ->
-            val top = if (index == 0) Radius.card else Radius.inner
-            val bottom = if (index == rows.lastIndex) Radius.card else Radius.inner
-            Surface(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)),
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                content = row,
-            )
+            GroupPiece(index, rows.lastIndex, content = row)
         }
     }
+}
+
+/** What stands between two pieces of a group. */
+val GroupGap = 2.dp
+
+/** One piece of a group whose rows come one by one, in a long list. */
+@Composable
+fun GroupPiece(index: Int, last: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val top = if (index == 0) Radius.card else Radius.inner
+    val bottom = if (index == last) Radius.card else Radius.inner
+    Surface(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        content = content,
+    )
 }
 
 /** One row: an icon, a title, a value on the right, an arrow when the row opens a screen. */

@@ -5,11 +5,14 @@ import android.net.NetworkCapabilities
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.SavedStateHandle
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.tourricon.app.app.AppGraph
 import com.tourricon.app.app.LocalGraph
@@ -40,6 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /** The app on a phone without a phone: its screens over a server that answers what the test says. */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "ru-w412dp-h892dp-xxhdpi")
@@ -72,6 +76,8 @@ abstract class ScreenTest {
         }
         server.start()
         network(true)
+        // The application here is not the app's own: nothing starts the phone's queue of work but this.
+        WorkManagerTestInitHelper.initializeTestWorkManager(compose.activity)
         answer(
             "/rest/v1/profiles",
             """[{"id":"u","name":null,"username":"aigerim","first_name":"Айгерим","last_name":"Токтогулова"}]""",
@@ -108,11 +114,21 @@ abstract class ScreenTest {
     /** What the app takes for the present moment. */
     protected var now: () -> Instant = Instant::now
 
+    protected fun graph(session: Session? = null) = AppGraph(compose.activity, MemoryVault(session), address, address) { now() }
+
     protected fun app(session: Session? = null, look: Appearance = Appearance.LIGHT): AppGraph {
-        val graph = AppGraph(compose.activity, MemoryVault(session), address, address) { now() }
+        val graph = graph(session)
         graph.appearance.choose(look)
         show(graph) { RootView() }
         return graph
+    }
+
+    protected fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
+
+    /** Waits for what the app does by itself. */
+    protected fun until(done: () -> Boolean) = compose.waitUntil(10_000) {
+        compose.waitForIdle()
+        done()
     }
 
     protected fun show(graph: AppGraph?, content: @Composable () -> Unit) = compose.setContent {

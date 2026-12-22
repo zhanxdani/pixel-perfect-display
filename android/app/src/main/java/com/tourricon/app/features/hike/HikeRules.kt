@@ -1,5 +1,6 @@
 package com.tourricon.app.features.hike
 
+import com.tourricon.app.core.BISHKEK
 import java.text.Normalizer
 import java.time.Duration
 import java.time.Instant
@@ -78,22 +79,41 @@ enum class DayPhase { TODAY, WAITING, ON_TOUR }
 /** The live card of the tour's day. */
 data class DayCard(val trip: HikeTrip, val meeting: Instant?, val phase: DayPhase, val until: Instant)
 
-/** «Через два часа»: the reminder of a meeting. */
-data class Reminder(val trip: HikeTrip, val meeting: Instant) {
-    val at: Instant = meeting.minus(LEAD)
+/** What the phone says before a confirmed trip, once. */
+sealed interface Reminder {
+    val trip: HikeTrip
+    val at: Instant
 
-    /** Another hour of the meeting is another reminder. */
-    val id = "${trip.bookingId}:${meeting.epochSecond}"
+    /** From this moment on it is not true any more. */
+    val until: Instant
+    val id: String
+
+    /** «Завтра поездка»: at seven in the evening. */
+    data class Eve(override val trip: HikeTrip, override val until: Instant, val meeting: Instant?) : Reminder {
+        override val at: Instant = until.minus(EVENING)
+        override val id = "${trip.bookingId}:eve:${trip.date}"
+    }
+
+    /** «Через два часа»: before the meeting. */
+    data class Meeting(override val trip: HikeTrip, override val until: Instant) : Reminder {
+        override val at: Instant = until.minus(LEAD)
+
+        /** Another hour of the meeting is another reminder. */
+        override val id = "${trip.bookingId}:${until.epochSecond}"
+    }
 
     companion object {
         val LEAD: Duration = Duration.ofHours(2)
+
+        /** From seven till the midnight the trip's day begins with. */
+        private val EVENING: Duration = Duration.ofHours(5)
     }
 }
 
 /**
  * What the phone says by itself about the confirmed trips, without a network
- * and with the app closed: the card of the tour's day and the reminder two
- * hours before the meeting.
+ * and with the app closed: the card of the tour's day and the reminders, the
+ * evening before and two hours before the meeting.
  */
 class DayRules(trips: List<HikeTrip>, notes: Map<String, HikeNote>) {
     private class Span(val trip: HikeTrip, val meeting: Instant?, val from: Instant, val until: Instant)
@@ -108,8 +128,10 @@ class DayRules(trips: List<HikeTrip>, notes: Map<String, HikeNote>) {
         Span(trip, meeting, maxOf(from, start), minOf(TripRules.end(ticket), start.plus(Duration.ofDays(1))))
     }
 
-    val reminders: List<Reminder> = confirmed.mapNotNull { trip ->
-        TripRules.meeting(trip, notes[trip.bookingId])?.let { Reminder(trip, it) }
+    val reminders: List<Reminder> = confirmed.flatMap { trip ->
+        val meeting = TripRules.meeting(trip, notes[trip.bookingId])
+        val eve = Reminder.Eve(trip, checkNotNull(trip.ticket).meeting.dayStartsAt, meeting)
+        listOfNotNull(eve, meeting?.let { Reminder.Meeting(trip, it) })
     }
 
     /** The card to show at [now]: of today's tour whose meeting is nearest. */

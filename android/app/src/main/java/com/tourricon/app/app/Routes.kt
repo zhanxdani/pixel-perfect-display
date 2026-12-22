@@ -37,7 +37,8 @@ sealed interface OrganizerPart {
  */
 @Serializable
 sealed interface Route {
-    @Serializable data class Tour(val slug: String) : Route
+    /** A tour's page; with a [departure] the booking form opens on it at once. */
+    @Serializable data class Tour(val slug: String, val departure: String? = null) : Route
     @Serializable data class Booking(val id: String) : Route
 
     /** «Мои заявки»: every booking of the person. */
@@ -73,7 +74,7 @@ sealed interface Route {
     /** The site's page of this route: what is shown until the route has a screen, and what a shared link carries. */
     val webPath: String
         get() = when (this) {
-            is Tour -> "/tours/${Uri.encode(slug)}"
+            is Tour -> "/tours/${Uri.encode(slug)}" + departure?.let { "?departure=${Uri.encode(it)}" }.orEmpty()
             is Booking -> "/account/bookings?id=${Uri.encode(id)}"
             MyBookings -> "/account/bookings"
             // The site keeps no tours on the phone: the nearest page is the catalogue.
@@ -85,7 +86,7 @@ sealed interface Route {
             is Chat -> "/account/messages?with=${Uri.encode(id)}"
             is BookingChat -> "${if (organizer) "/organizer" else "/account"}/bookings?chat=${Uri.encode(id)}"
             Notifications -> "/account/notifications"
-            NotificationSettings -> "/account/settings"
+            NotificationSettings -> NOTIFICATION_SETTINGS
             is Contest -> "/contests/${Uri.encode(slug)}"
             is Organizer -> part.path
             Passport -> "/account/xp"
@@ -112,6 +113,9 @@ sealed interface Route {
             }
         }
 }
+
+/** The site has one page of settings: the app tells its own screen by the mark. */
+private const val NOTIFICATION_SETTINGS = "/account/settings#notifications"
 
 /** What an address of the site means in the app: a tab's own page, or a route inside a tab. */
 sealed interface RouteTarget {
@@ -140,6 +144,7 @@ object RouteParser {
         fun value(name: String) = uri.getQueryParameter(name)?.takeIf { it.isNotEmpty() }
         val segments = path.split("/").filter { it.isNotEmpty() }.map { Uri.decode(it) }
 
+        if ("$path#$fragment" == NOTIFICATION_SETTINGS) return RouteTarget.To(Route.NotificationSettings)
         route(segments, query.isEmpty() && fragment.isEmpty(), ::value)?.let { return RouteTarget.To(it) }
 
         // A tab's own page, opened as it is: no screen on top of the tab.
@@ -160,7 +165,7 @@ object RouteParser {
     private fun route(segments: List<String>, bare: Boolean, value: (String) -> String?): Route? {
         val second = segments.getOrNull(1)
         return when (segments.firstOrNull()) {
-            "tours" -> if (segments.size == 2) Route.Tour(segments[1]) else null
+            "tours" -> if (segments.size == 2) Route.Tour(segments[1], value("departure")) else null
             "contests" -> if (segments.size == 2) Route.Contest(segments[1]) else null
             "account" -> when {
                 segments.size != 2 -> null
