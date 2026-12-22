@@ -1,0 +1,117 @@
+package com.tourricon.app.app
+
+import android.net.Uri
+import com.tourricon.app.core.AppConfig
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What an address of the site means in the app: the same cases as ios/TourriconTests/RouteParserTests.swift. */
+@RunWith(RobolectricTestRunner::class)
+class RouteParserTest {
+    private fun tab(path: String, tab: AppTab) = assertEquals(path, RouteTarget.Tab(tab), RouteParser.parse(path))
+    private fun to(path: String, route: Route) = assertEquals(path, RouteTarget.To(route), RouteParser.parse(path))
+    private fun link(url: String) = RouteParser.parse(Uri.parse(url))
+
+    @Test fun tabPages() {
+        tab("/", AppTab.TOURS)
+        tab("/tours", AppTab.TOURS)
+        tab("/tours/", AppTab.TOURS)
+        tab("/battle", AppTab.BATTLE)
+        tab("/account/bookings", AppTab.HIKE)
+        tab("/account/messages", AppTab.CHATS)
+        tab("/account", AppTab.PROFILE)
+        // The start address of the old shell.
+        tab("/?source=android", AppTab.TOURS)
+    }
+
+    @Test fun languagePrefixIsDropped() {
+        tab("/en", AppTab.TOURS)
+        tab("/ky/tours", AppTab.TOURS)
+        to("/en/tours/horse-trek", Route.Tour("horse-trek"))
+        to("/ky/contests/best-photo", Route.Contest("best-photo"))
+        // Not a prefix: a page whose name only starts like one.
+        to("/enjoy", Route.Web("/enjoy"))
+    }
+
+    @Test fun routesOfSections() {
+        to("/tours/horse-trek/", Route.Tour("horse-trek"))
+        to("/account/bookings?id=42", Route.Booking("42"))
+        to("/account/messages?with=abc", Route.Chat("abc"))
+        to("/account/bookings?chat=42", Route.BookingChat("42", organizer = false))
+        to("/organizer/bookings?chat=42", Route.BookingChat("42", organizer = true))
+        to("/en/account/notifications", Route.Notifications)
+        to("/organizer", Route.Organizer(OrganizerPart.Dashboard))
+        to("/organizer/tours", Route.Organizer(OrganizerPart.Tours))
+        to("/organizer/bookings", Route.Organizer(OrganizerPart.Bookings))
+        to("/organizer/tours/7f3a", Route.Organizer(OrganizerPart.Tour("7f3a")))
+    }
+
+    @Test fun everythingElseIsAPageOfTheSite() {
+        to("/account/reviews", Route.Web("/account/reviews"))
+        to("/contests/best-photo/submit", Route.Web("/contests/best-photo/submit"))
+        to("/organizer/tours/new", Route.Web("/organizer/tours/new"))
+        // A tab's page with something to show on it is not the bare tab.
+        to("/account/bookings?tab=gear", Route.Web("/account/bookings?tab=gear"))
+        to("/tours?region=naryn", Route.Web("/tours?region=naryn"))
+        to("/account/profile#password", Route.Web("/account/profile#password"))
+        to("/en/about", Route.Web("/about"))
+        // Not a host.
+        to("//evil.example/x", Route.Web("//evil.example/x"))
+    }
+
+    @Test fun links() {
+        assertEquals(RouteTarget.To(Route.Tour("horse-trek")), link("https://tourricon.com/tours/horse-trek"))
+        assertEquals(RouteTarget.Tab(AppTab.TOURS), link("https://tourricon.com"))
+        assertEquals(RouteTarget.To(Route.Booking("9")), link("https://www.tourricon.com/account/bookings?id=9"))
+        for (foreign in listOf(
+            "https://example.com/tours/x",
+            "http://tourricon.com/tours/x",
+            "https://tourricon.com.evil.example/",
+            "https://tourricon.com@evil.example/",
+            "https://tourricon.com:8443/",
+        )) assertNull(foreign, link(foreign))
+    }
+
+    @Test fun aRouteKnowsItsPageAndItsTab() {
+        assertEquals("/tours/a%20b%2Fc", Route.Tour("a b/c").webPath)
+        assertEquals("/account/bookings?id=42", Route.Ticket("42").webPath)
+        assertEquals(AppTab.BATTLE, Route.Web("/account/xp").tab)
+        assertEquals(AppTab.CHATS, Route.Web("/account/notifications").tab)
+        assertEquals(AppTab.PROFILE, Route.Web("/account/reviews").tab)
+        assertEquals(AppTab.TOURS, Route.Web("/about").tab)
+        assertEquals(AppTab.PROFILE, Route.NotificationSettings.tab)
+
+        // Every route reads back from its own page.
+        for (route in listOf(
+            Route.Tour("a b/c"), Route.Booking("1"), Route.Chat("2&3"), Route.Contest("c"),
+            Route.Organizer(OrganizerPart.Reviews), Route.BookingChat("3", organizer = false),
+            Route.BookingChat("3", organizer = true), Route.Notifications,
+        )) to(route.webPath, route)
+    }
+
+    @Test fun pagesOpenInTheAppsLanguage() {
+        fun url(path: String, language: String) = AppConfig.siteUrl(path, language).removePrefix("https://tourricon.com")
+        assertEquals("/tours", url("/tours", "ru"))
+        assertEquals("/en/tours", url("/tours", "en"))
+        assertEquals("/ky", url("/", "ky"))
+        assertEquals("/en/account/bookings?id=4", url("/account/bookings?id=4", "en"))
+        // The organizer's cabinet is in Russian only; «/organizers/…» is not it.
+        assertEquals("/organizer/tours", url("/organizer/tours", "en"))
+        assertEquals("/en/organizers/altyn", url("/organizers/altyn", "en"))
+        assertEquals("/en/tours", url("/en/tours", "en"))
+    }
+
+    @Test fun onlyTelegramsStepsOfASignInStayInside() {
+        fun step(url: String) = AppConfig.isSignInStep(Uri.parse(url))
+        assertTrue(step("https://oauth.telegram.org/auth?bot_id=1"))
+        assertTrue(step("${AppConfig.SUPABASE_URL}/functions/v1/telegram-auth/callback"))
+        assertFalse(step("https://other.supabase.co/functions/v1/telegram-auth/callback"))
+        assertFalse(step("${AppConfig.SUPABASE_URL}/storage/v1/object"))
+        assertFalse(step("https://accounts.google.com/"))
+    }
+}

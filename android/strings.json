@@ -1,0 +1,15 @@
+{
+  "tables": ["Localizable", "Auth", "Profile"],
+  "android": {
+    "profile.signOut.question": {
+      "ru": "Выйти из аккаунта на этом телефоне?",
+      "en": "Sign out of the account on this phone?",
+      "ky": "Бул телефондо аккаунттан чыгасызбы?"
+    },
+    "profile.appearance.system": {
+      "ru": "Как в телефоне",
+      "en": "As on the phone",
+      "ky": "Телефондогудай"
+    }
+  }
+}

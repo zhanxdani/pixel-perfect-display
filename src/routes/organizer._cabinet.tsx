@@ -7,6 +7,7 @@ import {
   MessageSquareText,
   MessagesSquare,
   Percent,
+  Tent,
   UserRound,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -24,6 +25,7 @@ import { useChatUnread } from "@/lib/bookingChat";
 import { useSocialCounts } from "@/lib/social";
 import { useMessagesUnread } from "@/lib/teamChat";
 import { useFlag } from "@/lib/siteFlags";
+import { useHomeHostState, useHomesOn, useHostNewHomeRequests } from "@/lib/homes";
 
 export const Route = createFileRoute("/organizer/_cabinet")({
   head: () => ({ meta: [noindex()] }),
@@ -40,6 +42,8 @@ const items = [
   { to: "/organizer", label: t.home, icon: Home, exact: true },
   { to: "/organizer/bookings", label: t.bookings, icon: Inbox, exact: false },
   { to: "/organizer/tours", label: t.tours, icon: Map, exact: false },
+  // «Дом кочевника» (docs/nomad-homes.md): behind the flag nomad_homes.
+  { to: "/organizer/homes", label: ru.hostHomes.nav, icon: Tent, exact: false },
   { to: "/organizer/reviews", label: t.reviews, icon: MessageSquareText, exact: false },
   // The chat with the Tourricon team and with friends (docs/team-chat.md).
   { to: "/organizer/messages", label: t.messages, icon: MessagesSquare, exact: false },
@@ -52,9 +56,15 @@ const items = [
 function OrganizerCabinetLayout() {
   const navigate = useNavigate();
   const organizer = useMyOrganizer();
+  // «Дом кочевника» (docs/nomad-homes.md): the section and the host's new requests.
+  const homesOn = useHomesOn();
+  const isHost = !!useHomeHostState(homesOn).data?.is_host;
+  const newHomeRequests = useHostNewHomeRequests(homesOn && isHost);
   // New bookings and unread messages in their chats (docs/booking-chat.md).
   const newCount =
-    (useOrganizerNewBookingsCount().data ?? 0) + (useChatUnread().data?.organizer ?? 0);
+    (useOrganizerNewBookingsCount().data ?? 0) +
+    (useChatUnread().data?.organizer ?? 0) +
+    newHomeRequests;
   const messages = useMessagesUnread(!!useSocialCounts().data);
   const needsOnboarding = organizer.isSuccess && !organizer.data;
   const { profile, refreshProfile } = useAuth();
@@ -103,6 +113,7 @@ function OrganizerCabinetLayout() {
             <ul className="flex flex-col gap-1">
               {items
                 .filter(({ to }) => discountsOn || to !== "/organizer/discounts")
+                .filter(({ to }) => homesOn || to !== "/organizer/homes")
                 .map(({ to, label, icon: Icon, exact }) => (
                   <li key={to}>
                     <Link

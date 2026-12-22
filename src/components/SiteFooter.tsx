@@ -1,12 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
+import { useHomesOn } from "@/lib/homes";
 import { SHOP_ON } from "@/lib/shop";
 import { useFlag, useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
-const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags, guides: boolean) =>
+const footerColumns = (
+  t: Dict,
+  lang: SiteLang,
+  flags: SiteFlags,
+  { homes: homesOn, guides }: { homes: boolean; guides: boolean },
+) =>
   [
     {
       title: t.footer.forTourists,
@@ -17,6 +23,8 @@ const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags, guides: boolea
         ...(SHOP_ON && flags.shop
           ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }]
           : []),
+        // «Дом кочевника» (docs/nomad-homes.md), while the flag `nomad_homes` is on.
+        ...(homesOn ? [{ to: routeTo(lang, "/nomad-homes"), label: t.homes.title }] : []),
         { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
@@ -67,7 +75,10 @@ export function SiteFooter() {
   const lang = useLang();
   const t = useT();
   const flags = useSiteFlags();
-  const columns = footerColumns(t, lang, flags, useFlag("hike_guides"));
+  const columns = footerColumns(t, lang, flags, {
+    homes: useHomesOn(),
+    guides: useFlag("hike_guides"),
+  });
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">

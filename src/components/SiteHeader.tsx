@@ -12,6 +12,7 @@ import {
   Shield,
   Smartphone,
   Store,
+  Tent,
   UserPlus,
   X,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
+import { useHomesOn } from "@/lib/homes";
 import { shopIsNew, useShopOpen } from "@/lib/shop";
 import { useEsimSalesOpen } from "@/lib/esim";
 import { useMyShopState } from "@/lib/shopCabinet";
@@ -172,6 +174,7 @@ export function SiteHeader() {
   const lang = useLang();
   const t = useT();
   const shopOpen = useShopOpen();
+  const homesOn = useHomesOn();
   const battleNav = useBattleNav();
   const links = navLinks(t, lang, shopOpen, battleNav);
   // A dot by «Contests» while one is open for entries or votes.
@@ -399,6 +402,17 @@ export function SiteHeader() {
                 <Backpack className="h-5 w-5" aria-hidden />
                 {t.nav.gear}
                 {shopIsNew() ? <NewMark /> : null}
+              </Link>
+            ) : null}
+            {/* «Дом кочевника» (docs/nomad-homes.md): its own row with the tent. */}
+            {homesOn ? (
+              <Link
+                to={routeTo(lang, "/nomad-homes")}
+                data-testid="menu-homes"
+                className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
+              >
+                <Tent className="h-5 w-5" aria-hidden />
+                {t.homes.title}
               </Link>
             ) : null}
             <EsimMenuLink />

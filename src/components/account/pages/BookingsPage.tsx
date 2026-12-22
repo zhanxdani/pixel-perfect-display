@@ -16,7 +16,10 @@ import {
 } from "@/lib/booking";
 import { ListSkeleton } from "@/components/Skeletons";
 import { accountPath } from "@/components/account/paths";
+import { MyHomeRequests } from "@/components/homes/MyHomeRequests";
 import { ShopRequests } from "@/components/shop/ShopRequests";
+import { useHomesOn } from "@/lib/homes";
+import { useMyHomeRequests } from "@/lib/nomadHomes";
 import { SHOP_ON, useMyShopRequests } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -32,15 +35,16 @@ import { toast } from "sonner";
 
 /**
  * «Мои заявки» / My requests: /account/bookings and /en/account/bookings
- * (?id= highlights one). «Туры | Снаряжение»: the requests to the shops of
- * «Всё для туристов» are the second tab (?tab=gear, docs/shop.md).
+ * (?id= highlights one). «Туры | Снаряжение | Дома»: the requests to the shops
+ * of «Всё для туристов» (?tab=gear, docs/shop.md) and to the hosts of «Дом
+ * кочевника» (?tab=homes, docs/nomad-homes.md) have tabs of their own.
  */
 export function BookingsPage() {
   const dict = useT();
   const t = dict.cabinet.account.bookings;
   const { id, tab, chat } = useSearch({ strict: false }) as {
     id?: string;
-    tab?: "gear";
+    tab?: "gear" | "homes";
     chat?: string;
   };
   const bookings = useMyBookings();
@@ -51,7 +55,12 @@ export function BookingsPage() {
   const lang = useLang();
   // The tabs appear with the section, or with the first request to a shop.
   const gear = useMyShopRequests(lang);
-  const showTabs = SHOP_ON || tab === "gear" || !!gear.data?.length;
+  const showGear = SHOP_ON || tab === "gear" || !!gear.data?.length;
+  // «Дома»: with the section, or with the first request to a host.
+  const homesOn = useHomesOn();
+  const homes = useMyHomeRequests(lang);
+  const showHomes = homesOn || tab === "homes" || !!homes.data?.length;
+  const showTabs = showGear || showHomes;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
@@ -117,13 +126,30 @@ export function BookingsPage() {
           aria-label={dict.shop.my.tabs.label}
           className="mt-5 inline-flex rounded-[12px] border border-border bg-card p-1"
         >
-          {(
-            [
-              { key: "tours", label: dict.shop.my.tabs.tours, search: {} },
-              { key: "gear", label: dict.shop.my.tabs.gear, search: { tab: "gear" as const } },
-            ] as const
-          ).map((x) => {
-            const active = (x.key === "gear") === (tab === "gear");
+          {[
+            { key: "tours" as const, label: dict.shop.my.tabs.tours, count: 0, search: {} },
+            ...(showGear
+              ? [
+                  {
+                    key: "gear" as const,
+                    label: dict.shop.my.tabs.gear,
+                    count: gear.data?.length ?? 0,
+                    search: { tab: "gear" as const },
+                  },
+                ]
+              : []),
+            ...(showHomes
+              ? [
+                  {
+                    key: "homes" as const,
+                    label: dict.homes.mine.tab,
+                    count: homes.data?.length ?? 0,
+                    search: { tab: "homes" as const },
+                  },
+                ]
+              : []),
+          ].map((x) => {
+            const active = x.key === (tab ?? "tours");
             return (
               <Link
                 key={x.key}
@@ -140,10 +166,8 @@ export function BookingsPage() {
                 )}
               >
                 {x.label}
-                {x.key === "gear" && gear.data?.length ? (
-                  <span className="ml-1.5 text-[13px] font-medium opacity-80">
-                    {gear.data.length}
-                  </span>
+                {x.count ? (
+                  <span className="ml-1.5 text-[13px] font-medium opacity-80">{x.count}</span>
                 ) : null}
               </Link>
             );
@@ -153,6 +177,10 @@ export function BookingsPage() {
       {tab === "gear" ? (
         <div className="mt-8">
           <ShopRequests />
+        </div>
+      ) : tab === "homes" ? (
+        <div className="mt-8">
+          <MyHomeRequests highlight={id} />
         </div>
       ) : (
         <>

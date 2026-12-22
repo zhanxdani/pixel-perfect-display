@@ -6,8 +6,14 @@ import ru from "@/i18n/ru";
 import { useOrganizerReviews } from "@/lib/organizer";
 import { ListSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
+import { CabinetHomesTabs } from "@/components/homes/host/CabinetHomesTabs";
+import { HostHomeReviews } from "@/components/homes/host/HostHomeReviews";
+import { useIsHomeHost } from "@/lib/homes";
 
 export const Route = createFileRoute("/organizer/_cabinet/reviews")({
+  // ?tab=homes: the reviews of the nomad homes (docs/nomad-homes.md).
+  validateSearch: (search: Record<string, unknown>): { tab?: "homes" } =>
+    search["tab"] === "homes" ? { tab: "homes" } : {},
   head: () => ({
     meta: [{ title: `${ru.cabinet.organizer.reviews.title} — Tourricon` }, noindex()],
   }),
@@ -17,11 +23,34 @@ export const Route = createFileRoute("/organizer/_cabinet/reviews")({
 const t = ru.cabinet.organizer.reviews;
 
 function ReviewsPage() {
-  const reviews = useOrganizerReviews(200);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // «Дом кочевника» (docs/nomad-homes.md): an approved host sees the tabs «Туры / Дома».
+  const isHost = useIsHomeHost();
+  const homes = isHost && search.tab === "homes";
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="h2-display text-foreground">{t.title}</h1>
+      {isHost ? (
+        <CabinetHomesTabs
+          active={homes ? "homes" : "tours"}
+          onSelect={(tab) =>
+            void navigate({ search: tab === "homes" ? { tab } : {}, replace: true })
+          }
+          labels={{ tours: ru.hostHomes.reviews.tabTours, homes: ru.hostHomes.reviews.tabHomes }}
+          label={ru.hostHomes.reviews.tabsLabel}
+        />
+      ) : null}
+      {homes ? <HostHomeReviews /> : <TourReviews />}
+    </div>
+  );
+}
+
+function TourReviews() {
+  const reviews = useOrganizerReviews(200);
+  return (
+    <>
       {reviews.isPending ? (
         <ListSkeleton thumb={false} />
       ) : reviews.isError ? (
@@ -43,6 +72,6 @@ function ReviewsPage() {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

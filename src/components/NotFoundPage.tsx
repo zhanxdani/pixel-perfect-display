@@ -4,7 +4,7 @@ import { routeTo, useLang, useT, type Dict } from "@/i18n";
 
 /** What was not found: its own heading and text («Тур не найден»); none — any page. */
 export type NotFoundKind =
-  "tour" | "organizer" | "partner" | "contest" | "entry" | "shopItem" | "shopSeller";
+  "tour" | "organizer" | "partner" | "contest" | "entry" | "shopItem" | "shopSeller" | "home";
 
 const KIND_TEXTS: Record<NotFoundKind, (d: Dict) => { title: string; text: string }> = {
   tour: (d) => ({ title: d.pages.tourDetail.notFound, text: d.pages.tourDetail.notFoundText }),
@@ -14,6 +14,7 @@ const KIND_TEXTS: Record<NotFoundKind, (d: Dict) => { title: string; text: strin
   entry: (d) => ({ title: d.contests.entry.notFound, text: d.contests.entry.notFoundText }),
   shopItem: (d) => ({ title: d.shop.item.notFound, text: d.shop.item.notFoundText }),
   shopSeller: (d) => ({ title: d.shop.sellers.notFound, text: d.shop.sellers.notFoundText }),
+  home: (d) => ({ title: d.homes.page.notFound, text: d.homes.page.notFoundText }),
 };
 
 /**

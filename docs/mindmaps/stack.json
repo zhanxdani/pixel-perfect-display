@@ -268,17 +268,17 @@
           },
           {
             "id": "android-twa",
-            "name": "Android App (Google Play TWA)",
-            "subtitle": "Bubblewrap 1.27 · SDK 24+",
+            "name": "Android App (Kotlin)",
+            "subtitle": "Jetpack Compose · Android 8+",
             "color": 5,
-            "summary": "Trusted Web Activity обёртка com.tourricon.app для публикации в Google Play.",
+            "summary": "Родное приложение com.tourricon.app: ставится файлом APK, Google Play не обязателен.",
             "details": [
-              "Стартует на /?source=android в режиме standalone (fallback: Custom Tabs).",
-              "Сборка автоматизирована через .github/workflows/android.yml и scripts/play-store-assets.mjs."
+              "Экраны, которых ещё нет на Kotlin, открываются страницами сайта внутри приложения с той же сессией.",
+              "Сборка и проверки: .github/workflows/android.yml; тексты общие с iPhone: scripts/android-strings.mjs."
             ],
             "files": [
-              "android/twa-manifest.json",
-              "android/build.gradle",
+              "android/app/build.gradle.kts",
+              "docs/android-app.md",
               ".github/workflows/android.yml"
             ],
             "related": ["pwa-platform", "ci-deploy"]

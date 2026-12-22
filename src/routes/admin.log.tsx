@@ -199,8 +199,15 @@ function partnerLabel(e: AuditEntry): string | null {
   return typeof name === "string" && name ? name : null;
 }
 
+/** A host's application «Сдавать дом кочевника» (docs/nomad-homes.md): the place it named. */
+function homeApplicationLabel(e: AuditEntry): string | null {
+  if (e.entity !== "nomad_home_application") return null;
+  const place = asObject(e.old_value)["place"];
+  return typeof place === "string" && place ? place : null;
+}
+
 function EntityCell({ entry: e }: { entry: AuditEntry }) {
-  const own = e.entity_label || heroMediaLabel(e) || partnerLabel(e);
+  const own = e.entity_label || heroMediaLabel(e) || partnerLabel(e) || homeApplicationLabel(e);
   const label = own || t.deletedObject;
   return (
     <div className="min-w-[160px] max-w-[280px]">
