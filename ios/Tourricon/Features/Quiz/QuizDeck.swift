@@ -130,8 +130,9 @@ struct QuizDeck: View {
             isTossing = false
             if isMe {
                 answer(top)
-                // The way back to this question finds the card in its place.
-                move = Move()
+                // The way back to this question finds the card in its place. The
+                // last one is never come back to: it would show up as the deck fades.
+                if step < QuizRules.order.count - 1 { move = Move() }
             } else {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
                     putAside()

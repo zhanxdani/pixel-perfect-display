@@ -41,7 +41,8 @@ struct QuizScreen: View {
             Confetti(trigger: celebrations, colors: [Color("AccentColor"), Color(red: 0.88, green: 0.65, blue: 0.15), .white, .orange])
         }
         .sensoryFeedback(.success, trigger: celebrations)
-        .navigationTitle(Text(verbatim: phase == .intro ? "" : QuizText.s("title")))
+        // The start and the result have large words of their own.
+        .navigationTitle(Text(verbatim: phase == .asking ? QuizText.s("title") : ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if phase == .asking, game.step > 0 {
@@ -291,7 +292,7 @@ private struct QuizResult: View {
         VStack(alignment: .leading, spacing: 0) {
             TourPhoto(url: TourHandoff.photo(of: tour)).frame(height: 140)
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(verbatim: tour.title).font(.headline).lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                Text(verbatim: StoryText.unbroken(tour.title)).font(.headline).lineLimit(textSize.isAccessibilitySize ? nil : 2)
                 Text(verbatim: TourCardView.facts(of: tour)).font(.footnote).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? nil : 2)
                 Text(verbatim: ToursFormat.price(tour.price_kgs)).font(.subheadline.weight(.semibold)).padding(.top, 2)
             }
