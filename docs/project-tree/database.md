@@ -49,7 +49,7 @@ Supabase открывает каждую новую таблицу и функц
 - Всего 167 файлов, но 11 файлов архива слово в слово повторяют файлы из `supabase/migrations`. Для сборки с нуля нужны 156.
 - Порядок сборки с нуля печатает `e2e/support/migrations.mjs`: файлы Supabase идут по времени в имени, архив по времени из `drizzle/migrations/meta/_journal.json`.
 - 42 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
-- Проверка отметок перед выкладкой сейчас не работает: в `deploy.yml` стоит `MIGRATIONS_WITHOUT_KEY`: skip, и по `docs/deploy.md` секрета `SUPABASE_SERVICE_ROLE_KEY` в GitHub нет.
+- Перед выкладкой Deploy проверяет отметки в рабочей базе и без любой из них останавливается: секрет `SUPABASE_SERVICE_ROLE_KEY` в GitHub задан. `MIGRATIONS_WITHOUT_KEY`: skip в `deploy.yml` — только на случай, если секрета не станет.
 - В `types.ts` 11 991 строка, 151 таблица и 797 функций. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
 
 - **Код:** `supabase/migrations/20261129223000_cc_migration_marks.sql`, `drizzle/migrations/meta/_journal.json`, `e2e/support/migrations.mjs`, `scripts/migration-marks.mjs`, `scripts/migration-marks-guard.mjs`, `scripts/migrations-applied.mjs`, `scripts/gen-types.sh`, `src/integrations/supabase/types.ts`
@@ -709,7 +709,7 @@ Supabase открывает каждую новую таблицу и функц
 1. Открыть pull request. Checks проверяет отметку и порядок миграций, собирает чистую базу, гоняет SQL-тесты, сверяет `types.ts` и запускает тесты в браузере.
 2. Применить текст миграции целиком к рабочей базе руками (SQL-редактор Supabase). Файл выполняется одной транзакцией.
 3. Слить pull request в main.
-4. Workflow Deploy запускает `scripts/migrations-applied.mjs`. Сейчас секрета `SUPABASE_SERVICE_ROLE_KEY` нет, поэтому он только предупреждает и не останавливает выкладку.
+4. Workflow Deploy запускает `scripts/migrations-applied.mjs`. Нет отметки хотя бы одной миграции — запуск красный, сайт остаётся на прошлой версии: применить её и запустить Deploy снова.
 5. Deploy собирает сайт, выкладывает воркер и проверяет tourricon.com. При провале проверки возвращает прошлую версию.
 6. Если менялись `supabase/functions` или `supabase/config.toml`, workflow Deploy functions отдельно выкладывает все 11 функций.
 
@@ -799,7 +799,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - Supabase открывает каждую новую таблицу и функцию гостю и вошедшему. Забытый revoke превращает закрытое в открытое: так до 06.11.2026 любой мог выставить себе `is_admin` (`supabase/migrations/20261106200000_cc_grants_hardening.sql`).
 - Применённые миграции и папку `drizzle/migrations` не правят. Любое изменение — новый файл в `supabase/migrations` (`AGENTS.md`).
-- Сверка миграций перед выкладкой не останавливает деплой: стоит `MIGRATIONS_WITHOUT_KEY`: skip, а секрета по `docs/deploy.md` нет. Забытая миграция доведёт код без базы до посетителей (`.github/workflows/deploy.yml`).
+- Сверка миграций перед выкладкой держится на секрете `SUPABASE_SERVICE_ROLE_KEY` в GitHub. Уберут его — при `MIGRATIONS_WITHOUT_KEY`: skip Deploy только предупредит, и забытая миграция доведёт код без базы до посетителей (`.github/workflows/deploy.yml`).
 - Имя новой миграции должно быть позже последней слитой. Если другой pull request слили раньше, переименовать надо и файл, и имя в отметке (`scripts/migration-marks-guard.mjs`).
 - Рабочая база отвергает UPDATE и DELETE без WHERE, а локальная и CI нет. Запрос по всем строкам пишут с where true (`supabase/tests/cc_update_where_test.sql`).
 - create or replace function с другим набором аргументов создаёт вторую функцию, а не заменяет первую. Сейчас перегрузок в базе нет ни одной, это надо сохранить (`supabase/tests/cc_guest_functions_test.sql`).
