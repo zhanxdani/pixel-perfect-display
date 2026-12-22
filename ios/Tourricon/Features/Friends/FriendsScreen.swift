@@ -294,6 +294,8 @@ struct FriendsScreen: View {
                 Text(verbatim: FriendsText.s(question.action == .block ? "block.text" : "remove.text"))
             }
         }
+        // The two icons stand side by side; larger, they would run into each other.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .disabled(model.busy.contains(person.id))
     }
 
