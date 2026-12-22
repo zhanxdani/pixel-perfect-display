@@ -97,12 +97,19 @@ struct MyBookingsScreen: View {
                 }
             case .ready:
                 if model.bookings.isEmpty {
-                    EmptyState(
-                        title: "app.bookings.empty.title", message: "app.bookings.empty.text", symbol: "ticket",
-                        table: ToursText.table, actionTitle: "catalog.allTours"
-                    ) {
-                        navigator.show(.tours)
+                    ScrollView {
+                        VStack(spacing: Theme.Space.xl) {
+                            EmptyState(
+                                title: "app.bookings.empty.title", message: "app.bookings.empty.text", symbol: "ticket",
+                                table: ToursText.table, actionTitle: "catalog.allTours"
+                            ) {
+                                navigator.show(.tours)
+                            }
+                            others
+                        }
+                        .padding(Theme.Space.l)
                     }
+                    .refreshable { await model.load(userID: userID, force: true) }
                 } else {
                     list
                 }
@@ -133,10 +140,20 @@ struct MyBookingsScreen: View {
                     Button { navigator.open(.booking(id: booking.id)) } label: { BookingRow(booking: booking) }
                         .buttonStyle(.plain)
                 }
+                others.padding(.top, Theme.Space.m)
             }
             .padding(Theme.Space.l)
         }
         .refreshable { await model.load(userID: userID, force: true) }
+    }
+
+    /// The person's other requests have no screen here: the site's page does.
+    private var others: some View {
+        RowGroup {
+            ListRow("bookings.others", subtitle: "bookings.others.text", symbol: "safari", table: AccountText.table) {
+                navigator.open(.web(path: AccountRoute.bookings.path))
+            }
+        }
     }
 }
 

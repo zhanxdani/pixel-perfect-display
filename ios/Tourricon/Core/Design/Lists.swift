@@ -79,6 +79,10 @@ struct ListRow: View {
         }
     }
 
+    @ViewBuilder private var valueText: some View {
+        if let value { Text(value).font(.callout).foregroundStyle(.secondary) }
+    }
+
     private func row(chevron: Bool) -> some View {
         HStack(spacing: Theme.Space.m) {
             if let symbol {
@@ -93,9 +97,11 @@ struct ListRow: View {
                 if let subtitle {
                     Text(subtitle, tableName: table).font(.footnote).foregroundStyle(.secondary)
                 }
+                // Side by side, large text would break the words of both.
+                if textSize.isAccessibilitySize { valueText }
             }
-            Spacer(minLength: Theme.Space.s)
-            if let value { Text(value).font(.callout).foregroundStyle(.secondary) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !textSize.isAccessibilitySize { valueText }
             if badge > 0 { StatusPill(text: badge > 9 ? "9+" : String(badge), tone: .accent) }
             if chevron {
                 Image(systemName: "chevron.right")
@@ -104,7 +110,8 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, textSize.isAccessibilitySize ? Theme.Space.s : 0)
+        // One line keeps the 44 points; two lines do not touch the dividers.
+        .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }

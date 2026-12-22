@@ -138,6 +138,33 @@ import Testing
         #expect(written.ask(bookingID: "b1", now: now) == nil)
     }
 
+    /// «Мои отзывы»: the trips that wait, put off or not, then what is written, newest first.
+    @MainActor @Test func theListHasTheWaitingTripsAndTheWrittenReviews() throws {
+        let now = try moment("2026-12-10T10:00:00+00:00")
+        let model = ReviewsModel(
+            trips: [trip("old", day: "2026-11-20"), trip("new"), trip("done"), trip("ahead", status: "accepted", day: "2026-12-12")],
+            reviews: [review("done"), review("last year", at: "2025-12-03T10:00:00+00:00")], defaults: try store()
+        )
+        model.putOff(trip("new"), now: now)
+        #expect(model.waiting(now: now).map(\.id) == ["new", "old"])
+        // A review older than the trips the app keeps is still in the list.
+        #expect(model.written.map(\.booking_id) == ["done", "last year"])
+    }
+
+    @Test func aReviewKnowsItsTour() throws {
+        let json = """
+        [{"id": "r1", "booking_id": "b1", "rating": 4, "text": null, "organizer_reply": null, "status": "published",
+          "created_at": "2025-06-03T10:00:00+00:00", "tours": {"title": "Ала-Куль", "duration_hours": 72,
+          "tour_media": [{"url": "cover", "is_cover": true, "sort_order": 0}]}},
+         {"id": "r2", "booking_id": "b2", "rating": 1, "text": "…", "organizer_reply": null, "status": "hidden",
+          "created_at": "2025-05-03T10:00:00+00:00", "tours": null}]
+        """
+        let reviews = try JSONDecoder().decode([MyReview].self, from: Data(json.utf8))
+        #expect(reviews[0].tours?.title == "Ала-Куль")
+        #expect(reviews[0].tours?.cover == "cover")
+        #expect(reviews[1].tours == nil)
+    }
+
     @Test func aRefusalIsSaidInWords() {
         let late = PostgrestError(hint: "too_late", code: "42501", message: "review_too_late: Срок, когда можно оставить отзыв, истёк")
         #expect(ReviewText.failure(late) == ReviewText.string("error.too_late"))
