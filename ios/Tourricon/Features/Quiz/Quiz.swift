@@ -58,8 +58,9 @@ enum QuizRules {
     }
 
     /// The hour on the cards of a question: the morning of the first one, the
-    /// supper of the fourth, the way home at dusk.
-    static func hour(ofQuestion step: Int) -> Double { [7.2, 9.5, 13, 18.9, 20.4][min(max(step, 0), 4)] }
+    /// supper of the fourth, the way home at dusk. The sun of these hours stands
+    /// below the words or beside them.
+    static func hour(ofQuestion step: Int) -> Double { [7.2, 8.4, 15.8, 18.9, 20.4][min(max(step, 0), 4)] }
 
     static func emoji(question step: Int, _ answer: Traveller) -> String {
         let rows: [[Traveller: String]] = [

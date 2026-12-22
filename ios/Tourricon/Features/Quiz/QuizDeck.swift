@@ -67,8 +67,8 @@ struct QuizDeck: View {
                     .fill(Theme.surface)
                     .shadow(color: .black.opacity(0.16), radius: 10, y: 5)
             }
-            .scaleEffect(1 - depth * 0.05)
-            .offset(y: depth * 14)
+            .scaleEffect(1 - depth * 0.05, anchor: .bottom)
+            .offset(y: depth * 9)
             .rotationEffect(.degrees(moved.width / 22), anchor: .bottom)
             .offset(moved)
             .opacity(depth > 2.5 ? 0 : 1)
@@ -130,6 +130,8 @@ struct QuizDeck: View {
             isTossing = false
             if isMe {
                 answer(top)
+                // The way back to this question finds the card in its place.
+                move = Move()
             } else {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
                     putAside()
@@ -158,6 +160,7 @@ struct QuizAnswerCard: View {
                     .font(.title.weight(.bold))
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.6)
+                    .shadow(color: .black.opacity(0.45), radius: 5)
             }
             .padding(Theme.Space.xl)
         }

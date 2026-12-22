@@ -172,11 +172,11 @@ private struct QuizIntro: View {
                     .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.85), lineWidth: 3) }
                     .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
                     .rotationEffect(.degrees(turn * 13), anchor: UnitPoint(x: 0.5, y: 1.5))
-                    .offset(y: -44)
+                    .offset(y: -72)
             }
-            QuizRam(size: 132).shadow(color: .black.opacity(0.2), radius: 10, y: 5)
+            QuizRam(size: 116).shadow(color: .black.opacity(0.2), radius: 10, y: 5)
         }
-        .frame(height: 260)
+        .frame(height: 290)
         .accessibilityHidden(true)
     }
 }

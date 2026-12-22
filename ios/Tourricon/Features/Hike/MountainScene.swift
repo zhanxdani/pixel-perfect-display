@@ -179,7 +179,8 @@ struct MountainLand {
     let place: MountainPlace
     let palette: MountainPalette
     let size: CGSize
-    let seed = 4
+    /// Every place has ranges of its own.
+    var seed: Int { place.seed }
 
     init(moment: MountainMoment, place: MountainPlace = .jailoo, size: CGSize) {
         self.moment = moment

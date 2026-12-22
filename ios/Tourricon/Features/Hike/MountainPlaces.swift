@@ -10,6 +10,15 @@ enum MountainPlace: Equatable {
     case lake
     /// The steppe with the Burana tower and a caravan.
     case silkRoad
+
+    var seed: Int {
+        switch self {
+        case .jailoo: 4
+        case .summit: 12
+        case .lake: 40
+        case .silkRoad: 86
+        }
+    }
 }
 
 /// The places other than the pasture (docs/ios-quiz.md). They are drawn in the
