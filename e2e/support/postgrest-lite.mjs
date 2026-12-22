@@ -45,8 +45,8 @@ const sql = postgres(DB_URI, {
     // into UTC; bigint and numeric as numbers.
     date: { to: 1082, from: [1082], serialize: (x) => x, parse: (x) => x },
     // A timestamptz argument as sent, like PostgREST: through a Date it would
-    // lose the microseconds, and a value read back from the database (the
-    // staff_review_home's p_updated_at, docs/nomad-homes.md) would no longer match.
+    // lose the microseconds, and a value read back from the database would no
+    // longer match.
     timestamptz: {
       to: 1184,
       from: [1184],

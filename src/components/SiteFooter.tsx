@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
-import { useHomesOn } from "@/lib/homes";
 import { SHOP_ON } from "@/lib/shop";
 import { useFlag, useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
@@ -11,7 +10,7 @@ const footerColumns = (
   t: Dict,
   lang: SiteLang,
   flags: SiteFlags,
-  { homes: homesOn, guides }: { homes: boolean; guides: boolean },
+  { guides }: { guides: boolean },
 ) =>
   [
     {
@@ -23,8 +22,6 @@ const footerColumns = (
         ...(SHOP_ON && flags.shop
           ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }]
           : []),
-        // «Дом кочевника» (docs/nomad-homes.md), while the flag `nomad_homes` is on.
-        ...(homesOn ? [{ to: routeTo(lang, "/nomad-homes"), label: t.homes.title }] : []),
         { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
@@ -76,7 +73,6 @@ export function SiteFooter() {
   const t = useT();
   const flags = useSiteFlags();
   const columns = footerColumns(t, lang, flags, {
-    homes: useHomesOn(),
     guides: useFlag("hike_guides"),
   });
   return (

@@ -10,11 +10,11 @@ import { PASSWORD, open, runNotify, signIn, sql } from "./support/helpers";
 const id = (n: number) => `e9f30000-0000-0000-0000-0000000000${String(n).padStart(2, "0")}`;
 const WRITER = { id: id(1), email: "profile-writer@e2e.kg" };
 const LEAVER = { id: id(2), email: "profile-leaver@e2e.kg" };
-const HOST = { id: id(3), email: "profile-host@e2e.kg" };
+const OPERATOR = { id: id(3), email: "profile-operator@e2e.kg" };
 const ORG = id(10);
 const TOUR = id(11);
-const HOME = id(12);
 const BOOKING = id(21);
+const OPERATOR_BOOKING = id(22);
 const REGION = "e1000000-0000-0000-0000-000000000001";
 const BIO = "Люблю горы и кумыс.\nХожу с палаткой с 2015 года.";
 const PHOTO = fileURLToPath(new URL("../public/demo/kyrgyzstan.jpg", import.meta.url));
@@ -49,28 +49,22 @@ test.beforeAll(() => {
   // After a failed test Playwright runs this again in a new worker.
   sql(`
     delete from public.bookings where tour_id = '${TOUR}';
-    delete from auth.users where id in ('${WRITER.id}', '${LEAVER.id}', '${HOST.id}');
+    delete from auth.users where id in ('${WRITER.id}', '${LEAVER.id}', '${OPERATOR.id}');
     insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at) values
       ('${WRITER.id}', '${WRITER.email}', '${PASSWORD}', '{"name": "Айпери"}', now(), now() - interval '30 days'),
       ('${LEAVER.id}', '${LEAVER.email}', '${PASSWORD}', '{"name": "Тилек"}', now(), now() - interval '30 days'),
-      ('${HOST.id}', '${HOST.email}', '${PASSWORD}', '{"name": "Жылдыз", "initial_mode": "organizer"}',
+      ('${OPERATOR.id}', '${OPERATOR.email}', '${PASSWORD}', '{"name": "Жылдыз", "initial_mode": "organizer"}',
         now(), now() - interval '30 days');
     update public.profiles set first_name = 'Айпери', last_name = 'Маратова', username = 'aiperi_profile',
       avatar_url = '/demo/kyrgyzstan.jpg', bio = E'${BIO.replace("\n", "\\n")}', phone = '+996 700 111 222',
       city = 'Нарын', profile_completed_at = now(), social_onboarded_at = now() where id = '${WRITER.id}';
     insert into public.organizer_profiles (id, user_id, display_name, type, region_id, city, phone)
-    values ('${ORG}', '${HOST.id}', 'Жылдыз Стей', 'individual', '${REGION}', 'Нарын', '+996 555 900 281');
-    -- Neither the tour nor the home is on the site: only their open requests matter.
+    values ('${ORG}', '${OPERATOR.id}', 'Жылдыз Стей', 'individual', '${REGION}', 'Нарын', '+996 555 900 281');
+    -- The tour is not on the site: only its open requests matter.
     insert into public.tours (id, organizer_id, slug, title, short_description, description, price_kgs,
       duration_hours, max_participants, format, status)
     values ('${TOUR}', '${ORG}', 'profile-tour', 'Тур с открытой заявкой', 'Коротко.', 'Подробно.',
       9000, 8, 12, 'group', 'draft');
-    insert into public.nomad_homes (id, organizer_id, slug, kind, title, region_id, price_night)
-    values ('${HOME}', '${ORG}', 'profile-home', 'yurt', 'Юрта с открытой заявкой', '${REGION}', 3000);
-    insert into public.nomad_home_requests (home_id, home_title, check_in, check_out, nights, guests,
-      name, phone, price_night, total)
-    values ('${HOME}', 'Юрта с открытой заявкой', current_date + 10, current_date + 12, 2, 2,
-      'Гость', '+996555000082', 3000, 6000);
   `);
 });
 
@@ -154,13 +148,18 @@ test("a refused deletion leaves the photo; after a deletion the bot removes it",
   expect((await fetch(url)).status).toBe(404);
 });
 
-test("a host with an open request reads why the account stays, in Russian and in Kyrgyz", async ({
+test("an organizer with an open request reads why the account stays, in Russian and in Kyrgyz", async ({
   page,
 }) => {
-  await signIn(page, HOST.email);
+  sql(`insert into public.bookings (id, tour_id, contact_name, contact_phone, desired_date,
+      participants_count, status, status_changed_at)
+    values ('${OPERATOR_BOOKING}', '${TOUR}', 'Гость', '+996555000082', current_date + 10, 2, 'new', now())`);
+  await signIn(page, OPERATOR.email);
   await open(page, "/account/profile");
   const russian = await askToDelete(page);
-  await expect(russian.getByRole("alert")).toContainText("Сначала закройте заявки на ваши дома");
+  await expect(russian.getByRole("alert")).toContainText(
+    "Сначала закройте открытые заявки на ваши туры",
+  );
 
   await open(page, "/ky/account/profile");
   const dialog = await askToDelete(page, {
@@ -169,6 +168,8 @@ test("a host with an open request reads why the account stays, in Russian and in
     word: "жок кылуу",
     confirm: "Биротоло өчүрүү",
   });
-  await expect(dialog.getByRole("alert")).toContainText("үйлөрүңүзгө келген өтүнмөлөрдү жабыңыз");
-  expect(sql(`select count(*) from auth.users where id = '${HOST.id}'`)).toBe("1");
+  await expect(dialog.getByRole("alert")).toContainText(
+    "турларыңызга келген ачык өтүнмөлөрдү жабыңыз",
+  );
+  expect(sql(`select count(*) from auth.users where id = '${OPERATOR.id}'`)).toBe("1");
 });

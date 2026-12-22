@@ -16,10 +16,7 @@ import {
 } from "@/lib/booking";
 import { ListSkeleton } from "@/components/Skeletons";
 import { accountPath } from "@/components/account/paths";
-import { MyHomeRequests } from "@/components/homes/MyHomeRequests";
 import { ShopRequests } from "@/components/shop/ShopRequests";
-import { useHomesOn } from "@/lib/homes";
-import { useMyHomeRequests } from "@/lib/nomadHomes";
 import { SHOP_ON, useMyShopRequests } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -35,16 +32,15 @@ import { toast } from "sonner";
 
 /**
  * «Мои заявки» / My requests: /account/bookings and /en/account/bookings
- * (?id= highlights one). «Туры | Снаряжение | Дома»: the requests to the shops
- * of «Всё для туристов» (?tab=gear, docs/shop.md) and to the hosts of «Дом
- * кочевника» (?tab=homes, docs/nomad-homes.md) have tabs of their own.
+ * (?id= highlights one). «Туры | Снаряжение»: the requests to the shops of
+ * «Всё для туристов» (?tab=gear, docs/shop.md) have a tab of their own.
  */
 export function BookingsPage() {
   const dict = useT();
   const t = dict.cabinet.account.bookings;
   const { id, tab, chat } = useSearch({ strict: false }) as {
     id?: string;
-    tab?: "gear" | "homes";
+    tab?: "gear";
     chat?: string;
   };
   const bookings = useMyBookings();
@@ -56,11 +52,6 @@ export function BookingsPage() {
   // The tabs appear with the section, or with the first request to a shop.
   const gear = useMyShopRequests(lang);
   const showGear = SHOP_ON || tab === "gear" || !!gear.data?.length;
-  // «Дома»: with the section, or with the first request to a host.
-  const homesOn = useHomesOn();
-  const homes = useMyHomeRequests(lang);
-  const showHomes = homesOn || tab === "homes" || !!homes.data?.length;
-  const showTabs = showGear || showHomes;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
@@ -121,33 +112,19 @@ export function BookingsPage() {
   return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
-      {showTabs ? (
+      {showGear ? (
         <nav
           aria-label={dict.shop.my.tabs.label}
           className="mt-5 inline-flex rounded-[12px] border border-border bg-card p-1"
         >
           {[
             { key: "tours" as const, label: dict.shop.my.tabs.tours, count: 0, search: {} },
-            ...(showGear
-              ? [
-                  {
-                    key: "gear" as const,
-                    label: dict.shop.my.tabs.gear,
-                    count: gear.data?.length ?? 0,
-                    search: { tab: "gear" as const },
-                  },
-                ]
-              : []),
-            ...(showHomes
-              ? [
-                  {
-                    key: "homes" as const,
-                    label: dict.homes.mine.tab,
-                    count: homes.data?.length ?? 0,
-                    search: { tab: "homes" as const },
-                  },
-                ]
-              : []),
+            {
+              key: "gear" as const,
+              label: dict.shop.my.tabs.gear,
+              count: gear.data?.length ?? 0,
+              search: { tab: "gear" as const },
+            },
           ].map((x) => {
             const active = x.key === (tab ?? "tours");
             return (
@@ -177,10 +154,6 @@ export function BookingsPage() {
       {tab === "gear" ? (
         <div className="mt-8">
           <ShopRequests />
-        </div>
-      ) : tab === "homes" ? (
-        <div className="mt-8">
-          <MyHomeRequests highlight={id} />
         </div>
       ) : (
         <>

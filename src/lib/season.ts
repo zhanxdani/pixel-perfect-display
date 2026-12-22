@@ -38,7 +38,6 @@ export const SEASON_DEFAULTS: readonly { slugs: readonly string[]; months: reado
       "jeep-tours",
       "jeep",
       "auto-tours",
-      "type-nomad-home",
       "nomad-life",
       "ethno",
       "culture",
