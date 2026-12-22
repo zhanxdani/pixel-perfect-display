@@ -33,7 +33,9 @@ values
    'Скитур в Караколе', 'Два дня на лыжах по склонам Каракола.',
    'Подъём на склоны, спуск по целине, ночёвка в гостевом доме.', 14000, 48, 2, 6, 'group', 'hard',
    'Каракол', 'Каракол', 'pending_review', null);
-update public.tours set submitted_at = now() - interval '1 day' where id = 'e5000000-0000-0000-0000-000000000002';
+-- Older than the hike: the organizer's list is by created_at, and two equal times have no order.
+update public.tours set submitted_at = now() - interval '1 day', created_at = now() - interval '2 days'
+where id = 'e5000000-0000-0000-0000-000000000002';
 insert into public.tour_media (tour_id, url, is_cover, sort_order) values
   ('e5000000-0000-0000-0000-000000000001', '/demo/kyrgyzstan.jpg', true, 0),
   ('e5000000-0000-0000-0000-000000000002', '/demo/kyrgyzstan.jpg', true, 0);
