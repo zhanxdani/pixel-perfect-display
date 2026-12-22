@@ -187,6 +187,7 @@ struct BookingDetailScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var model: MyBookingsModel
     @State private var cancelling = false
+    @State private var storyOpen = false
     @State private var notice: String?
 
     init(id: String) {
@@ -236,6 +237,9 @@ struct BookingDetailScreen: View {
         .navigationTitle(Text(verbatim: ToursText.string("app.booking.title")))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: userID) { if userID != nil { await model.load(userID: userID, force: true) } }
+        .sheet(isPresented: $storyOpen) {
+            if let userID { BookingStorySheet(bookingID: id, account: userID) }
+        }
         .sheet(isPresented: $cancelling) {
             if let booking = model.booking(id: id) {
                 CancelBookingSheet { reason in
@@ -293,6 +297,10 @@ struct BookingDetailScreen: View {
                 }
                 .capsuleButton(.secondary)
 
+                if booking.status == "completed" {
+                    Button { storyOpen = true } label: { Text(verbatim: StoryText.string("open")) }
+                        .capsuleButton(.primary)
+                }
                 if BookingActions.canComplete(status: booking.status, desiredDate: booking.desired_date) {
                     Button {
                         Task { notice = await model.change(booking, to: "completed", userID: userID) }

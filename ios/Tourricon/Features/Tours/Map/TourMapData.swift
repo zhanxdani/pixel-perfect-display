@@ -235,6 +235,8 @@ final class TourMapModel {
             points = answer.places.compactMap(\.point)
             phase = .ready
         } catch {
+            // The view went away, not the network: it asks again when it is back.
+            if Task.isCancelled { return }
             // A refresh that failed keeps the map that is there.
             if phase != .ready { phase = .failed(offline: RpcFailure.isOffline(error)) }
         }
