@@ -200,7 +200,8 @@ struct SignInSheet: View {
         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
         // The button keeps the colours it was made with.
         .id(colorScheme)
-        .frame(height: 50)
+        // Apple: no smaller than the other ways to sign in (CapsuleButton).
+        .frame(height: 57)
         .clipShape(Capsule())
     }
 
