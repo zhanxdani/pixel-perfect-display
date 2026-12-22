@@ -8,10 +8,12 @@
     "name": "Tourricon",
     "subtitle": "tourricon.com · Full-Stack",
     "color": 0,
-    "summary": "Маркетплейс туров по Кыргызстану и зарубежным направлениям. Единый монорепозиторий: SSR-сайт, PWA, Telegram Mini App, Android TWA, PostgreSQL + Edge Functions.",
+    "summary": "Сайт на TanStack Start в Cloudflare Workers, база и функции в Supabase, родные приложения для iPhone и Android, Mini App в Telegram.",
     "details": [
-      "195 файлов роутов, 119 SQL-миграций (77 активных + 42 архивных), 8 Edge Functions, 70 SQL-тестов, 69 E2E-спеков и 39 документов в docs/.",
-      "Триязычность (RU / EN / KY), переключение режимов (гость / турист / организатор / модератор / админ) и автодеплой каждого push в main."
+      "249 файлов маршрутов, 157 таблиц, 165 миграций (123 + 42), 11 Edge-функций.",
+      "107 SQL-тестов, 110 спеков Playwright, 5 workflow GitHub Actions.",
+      "Каждое слияние в main сразу выкладывается на tourricon.com.",
+      "Числа на 22.12.2026, пересчитать: node scripts/project-tree.mjs --numbers."
     ],
     "files": ["README.md", "AGENTS.md", "roadmap.md", "package.json"],
     "related": [
@@ -35,11 +37,12 @@
         ],
         "files": ["src/routes/", "src/components/", "src/styles.css", "src/i18n/"],
         "related": ["branch-ssr", "branch-platforms"],
+        "legend": "Frontend и UI",
         "children": [
           {
             "id": "react-ts",
-            "name": "React 19 + TypeScript 5.8",
-            "subtitle": "19.2.0 · Strict TS",
+            "name": "React 19 + TypeScript 5.9",
+            "subtitle": "19.2 · Strict TS",
             "color": 1,
             "summary": "Ядро UI и строгая сквозная типизация клиента, серверных лоадеров и БД.",
             "details": [
@@ -52,18 +55,23 @@
           {
             "id": "tanstack-start",
             "name": "TanStack Start + Router + Query",
-            "subtitle": "195 роутов · SSR + Cache",
+            "subtitle": "249 файлов · 242 адреса",
             "color": 1,
-            "summary": "Файловый роутинг, SSR-загрузчики, SEO head() и гидратация кэша.",
+            "summary": "Каждая страница — файл в src/routes. Сервер читает данные, рисует HTML и заголовки, браузер продолжает с того же места.",
             "details": [
-              "195 маршрутов в src/routes/ с автогенерацией routeTree.gen.ts.",
-              "importProtection блокирует попадание серверного кода в клиентский бандл.",
-              "Автообновление при устаревших чанках после нового деплоя (staleBuild.ts)."
+              "Файлов маршрутов 249: 234 .tsx и 15 .ts вместе с корневым __root.tsx. Уникальных адресов в routeTree.gen.ts — 242, без языковых копий — 134.",
+              "Из них админка — 40 файлов, кабинет организатора — 22, английские и кыргызские копии — по 55.",
+              "routeTree.gen.ts создаётся сам, руками его не правят.",
+              "Корневой маршрут держит общее: шапку, подвал, нижнюю панель, помощника-барашка, вход, уведомления, выбор языка и флаги.",
+              "Страницы /dev/… существуют только на сервере разработки, на сайте они отвечают 404.",
+              "Загрузчики читают через loaderRead: не успели к сроку — страница рисуется без данных, опоздавший ответ выбрасывается."
             ],
             "files": [
+              "docs/seo.md",
+              "docs/i18n.md",
               "src/routes/__root.tsx",
-              "src/routes/index.tsx",
               "src/router.tsx",
+              "src/start.ts",
               "src/routeTree.gen.ts"
             ],
             "related": ["ssr-entry", "supabase-db", "i18n-seo"]
@@ -73,26 +81,35 @@
             "name": "Tailwind v4 + Radix UI + shadcn",
             "subtitle": "25+ примитивов · Lucide",
             "color": 1,
-            "summary": "Дизайн-система на Tailwind CSS v4 (LightningCSS), Radix UI, CVA и локальном шрифте Manrope.",
+            "summary": "Цвета, шрифты и готовые элементы интерфейса. Тема у сайта одна — светлая.",
             "details": [
-              "Более 25 доступных примитивов @radix-ui/react-*, иконки Lucide React, анимации tw-animate-css.",
-              "Локальные woff2-шрифты Manrope (кириллица и латиница) предзагружаются под язык страницы."
+              "Цвета и отступы заданы переменными в src/styles.css. Главный цвет — бирюзовый.",
+              "Шрифт Manrope лежит в репозитории; буквы Ң и ң берутся из Onest, потому что в Manrope их нет.",
+              "В src/components/ui 46 элементов shadcn на Radix. 23 из них никто за пределами этой папки не подключает.",
+              "Библиотеки форм react-hook-form и zod установлены, но страницы ими не пользуются: формы написаны на обычном состоянии React.",
+              "Графики Recharts есть в двух местах: воронка администратора и статистика тура (общий TrendChart).",
+              "Иконки — lucide-react."
             ],
             "files": [
+              "docs/seo.md",
+              "docs/app-shell.md",
               "src/styles.css",
               "components.json",
-              "src/components/ui/",
-              "src/assets/fonts/"
+              "src/components/ui/chart.tsx",
+              "src/components/charts/TrendChart.tsx"
             ],
             "related": ["interactive-libs", "vite-rolldown"]
           },
           {
             "id": "interactive-libs",
-            "name": "Формы, карусели, графики",
-            "subtitle": "RHF · Zod · Embla · Recharts",
+            "name": "Карусели, графики, код QR",
+            "subtitle": "Embla · Recharts · uqr",
             "color": 1,
-            "summary": "Интерактивные виджеты для каталога, мастера туров, админки и eSIM.",
-            "details": ["Нажмите «+» на узле, чтобы раскрыть конкретные библиотеки."],
+            "summary": "Готовые библиотеки для отдельных элементов страницы.",
+            "details": [
+              "Recharts рисует один общий график TrendChart: воронка, здоровье сайта, статистика тура.",
+              "Формы написаны на обычном состоянии React: zod в коде сайта не используется, react-hook-form подключён только в неиспользуемом form.tsx."
+            ],
             "files": [
               "src/components/CarouselSection.tsx",
               "src/components/esim/",
@@ -102,14 +119,15 @@
             "children": [
               {
                 "id": "lib-forms",
-                "name": "React Hook Form + Zod",
-                "subtitle": "v7.71 + v3.25",
+                "name": "Формы",
+                "subtitle": "Обычное состояние React",
                 "color": 1,
-                "summary": "Типобезопасные формы и схемы валидации для мастера туров, бронирований и админки.",
+                "summary": "Формы сайта держат поля в состоянии React, правила проверяет база.",
                 "details": [
-                  "Использует @hookform/resolvers для связки Zod с полями форм и OTP-вводом (input-otp)."
+                  "zod и react-hook-form стоят в package.json, но страницы их не используют.",
+                  "Ошибки базы приходят кодом, текст на трёх языках берёт src/i18n/errors.ts."
                 ],
-                "files": ["package.json", "src/components/organizer/"]
+                "files": ["package.json", "src/i18n/errors.ts", "src/components/ui/form.tsx"]
               },
               {
                 "id": "lib-embla",
@@ -136,24 +154,28 @@
           {
             "id": "i18n-seo",
             "name": "i18n (RU/EN/KY) и SEO",
-            "subtitle": "3 языка · 7 sitemaps",
+            "subtitle": "3 языка · индекс и 7 карт сайта",
             "color": 1,
-            "summary": "Собственная мультиязычность (/ /en /ky), hreflang, JSON-LD и 7 динамических XML-карт сайта.",
+            "summary": "Как страницы видят Google, Яндекс и Bing: заголовки, основные адреса, языковые версии, разметка и карты сайта. Примеры (демо-данные) из поиска убраны.",
             "details": [
-              "Запоминает выбранный язык для последующих переходов по ссылкам без языкового префикса.",
-              "Генерирует JSON-LD (Organization, WebSite), og:locale:alternate и поддерживает IndexNow."
+              "Карт сайта семь плюс индекс /sitemap.xml: pages, tours, organizers, partners, contests, shop, nomad-homes. Магазин и «Дом кочевника» попадают в индекс, только пока раздел открыт гостям.",
+              "В карте страниц 13 постоянных адресов на трёх языках. /battle и /guides добавляются, когда их флаг открыт всем.",
+              "На каких языках страница существует, решает база: sitemap_entries. Страница без перевода получает noindex и основной адрес оригинала.",
+              "Демо-туры, демо-организаторы, пробные партнёры, магазины и дома закрыты от поиска: INDEX_DEMO_CONTENT = false в src/lib/seo.ts.",
+              "Каталог с поиском или сочетанием фильтров не индексируется, основной адрес у него всегда /tours.",
+              "Страница /esim всегда noindex и не входит в карты сайта, даже когда продажи открыты."
             ],
             "files": [
-              "src/i18n/",
+              "docs/seo.md",
+              "docs/seo-audit.md",
+              "src/lib/seo.ts",
               "src/lib/pageSeo.ts",
-              "src/lib/jsonld.ts",
-              "src/routes/sitemap*.ts",
-              "scripts/indexnow.mjs"
+              "src/lib/pageLangs.ts",
+              "src/lib/jsonld.ts"
             ],
             "related": ["tanstack-start", "ssr-entry"]
           }
-        ],
-        "legend": "Frontend и UI"
+        ]
       },
       {
         "id": "branch-ssr",
@@ -168,18 +190,30 @@
         ],
         "files": ["vite.config.ts", "wrangler.jsonc", "src/server.ts"],
         "related": ["branch-frontend", "ci-deploy"],
+        "legend": "SSR и Edge",
         "children": [
           {
             "id": "vite-rolldown",
             "name": "Bun 1.4.4 + Vite 8 + Rolldown",
             "subtitle": "LightningCSS · Fast Build",
             "color": 2,
-            "summary": "Пакетный менеджер Bun и современный бандлер Vite 8 с Rolldown 1.2.1 и LightningCSS.",
+            "summary": "Пакеты ставит Bun, собирает Vite с Rolldown и Nitro. Результат — воркер и статика в .output.",
             "details": [
-              "bun.lock проверяется в CI на отсутствие сторонних registry-адресов.",
-              "VITE_* переменные прокидываются и в браузер, и в серверный бандл."
+              "Команды: bun install, bun run dev (порт 8080), bun run build, bun run lint, bun run format:check.",
+              "Версии из bun.lock: React 19.2.8, TypeScript 5.9.3, Vite 8.1.5, Rolldown 1.2.1, Nitro 3.0.260603-beta, Tailwind 4.3.3, supabase-js 2.117.1.",
+              "Пакеты сборки (@tanstack/react-router, react-start, router-plugin, vite, nitro, rolldown) закреплены и поднимаются только руками, все вместе.",
+              "Bun не ставит пакеты моложе суток (bunfig.toml).",
+              "В bun.lock не должно быть адресов хранилищ: это проверяет «Checks».",
+              "TypeScript строгий: включены noUncheckedIndexedAccess и exactOptionalPropertyTypes."
             ],
-            "files": ["vite.config.ts", "bun.lock", "bunfig.toml"],
+            "files": [
+              "docs/deploy.md",
+              "vite.config.ts",
+              "package.json",
+              "bun.lock",
+              "bunfig.toml",
+              "tsconfig.json"
+            ],
             "related": ["cloudflare-workers", "ci-checks"]
           },
           {
@@ -187,12 +221,14 @@
             "name": "Nitro 3 + Cloudflare Workers",
             "subtitle": "cloudflare-module · Wrangler 4",
             "color": 2,
-            "summary": "Глобальный Edge-хостинг SSR и статических ассетов с nodeCompat.",
+            "summary": "Сайт работает воркером Cloudflare. База, вход, файлы и фоновые функции — в отдельном проекте Supabase.",
             "details": [
-              "wrangler.jsonc задаёт keep_vars: true (секреты в панели Cloudflare не затираются при деплое) и observability logs.",
-              "Автодеплой на каждый push в ветку main."
+              "wrangler.jsonc задаёт имя воркера, логи и keep_vars: выкладка не стирает переменные из панели Cloudflare.",
+              "Отдельной тестовой копии сайта нет. Превью *.workers.dev работает с боевой базой.",
+              "Логи — Cloudflare → Workers → tourricon → Logs.",
+              "Откат руками: npx wrangler rollback --name tourricon."
             ],
-            "files": ["wrangler.jsonc", "vite.config.ts", "docs/deploy.md"],
+            "files": ["docs/deploy.md", "wrangler.jsonc", "vite.config.ts", "src/server.ts"],
             "related": ["ssr-entry", "ci-deploy"]
           },
           {
@@ -200,58 +236,160 @@
             "name": "Серверный вход (server.ts)",
             "subtitle": "SSR Guard · CSP · Geo",
             "color": 2,
-            "summary": "Кастомная обёртка над server-entry: перехват ошибок h3, редиректы хостов и гео-валюта.",
+            "summary": "Первый код, который встречает запрос: переадресации, режим обслуживания, защита заголовками, ошибки.",
             "details": [
-              "Перехватывает проглоченные h3 500 JSON-ошибки и отдаёт красивую HTML-страницу ошибки.",
-              "Редиректит дублирующие хосты (tourricon.app → tourricon.com) и выставляет валюту по стране гостя."
+              "www.tourricon.com, tourricon.app и www.tourricon.app получают 301 на https://tourricon.com. Косая черта в конце адреса тоже убирается через 301.",
+              "Переменная MAINTENANCE=on закрывает сайт ответом 503. Адрес *.workers.dev при этом остаётся открытым для проверки.",
+              "Показывать сайт во фрейме может только web.telegram.org, админку — никто.",
+              "HTML не кэшируется на краю сети: private, no-cache.",
+              "Страну посетителя сервер кладёт в заголовок cf-ipcountry, по ней выбирается валюта.",
+              "Ошибки рендеринга пишутся в app_errors, только если у воркера есть SUPABASE_SERVICE_ROLE_KEY."
             ],
             "files": [
+              "docs/deploy.md",
+              "docs/seo.md",
               "src/server.ts",
+              "src/start.ts",
               "src/lib/site.ts",
-              "src/lib/error-page.ts",
-              "src/lib/serverCache.ts"
+              "src/lib/error-page.ts"
             ],
             "related": ["cloudflare-workers", "api-routes"]
           },
           {
             "id": "api-routes",
             "name": "Server API-роуты",
-            "subtitle": "/api/rates · /api/weather",
+            "subtitle": "Курсы · погода · здоровье",
             "color": 2,
-            "summary": "Серверные эндпоинты с кэшированием в памяти воркера.",
+            "summary": "Четыре адреса сервера, которые отвечают JSON: здоровье сайта, курсы валют и погода.",
             "details": [
-              "/api/rates — курсы валют НБКР (кэш 6 часов).",
-              "/api/weather/$place — погода MET Norway по точкам Кыргызстана для Кочкора (кэш 30 минут)."
+              "/api/health — версия сборки и ответ базы. База молчит 3 секунды — статус 503. Никогда не кэшируется.",
+              "/api/rates — курсы Нацбанка, хранятся 6 часов. Если банк не ответил, отдаётся прежний курс, а без него — 502.",
+              "/api/weather/<место> — погода для семи точек помощника-барашка.",
+              "/api/weather/loc/<id места> — прогноз для страницы тура по координатам из таблицы locations. Без координат — 404.",
+              "Погоду даёт MET Norway, один запрос на точку раз в полчаса. Подпись «MET Norway» на странице обязательна.",
+              "Все данные туров, заявок и чатов идут не через эти адреса, а напрямую в Supabase."
             ],
-            "files": ["src/routes/api.rates.ts", "src/routes/api.weather.$place.ts"],
+            "files": [
+              "docs/deploy.md",
+              "docs/weather.md",
+              "src/routes/api.health.ts",
+              "src/routes/api.rates.ts",
+              "src/routes/api.weather.$place.ts",
+              "src/routes/api.weather.loc.$locationId.ts"
+            ],
             "related": ["nbkr-met", "ssr-entry"]
+          },
+          {
+            "id": "server-cache",
+            "name": "Память сервера",
+            "subtitle": "Чтения до 60 секунд",
+            "summary": "Сервер недолго помнит общие данные, чтобы не ходить в базу на каждый запрос. Личных данных там нет.",
+            "details": [
+              "До 20 секунд данные отдаются как есть, до 60 — отдаются сразу и перечитываются в фоне, старше — читаются заново.",
+              "Хранится не больше 64 записей в одном процессе воркера. Между процессами память не общая.",
+              "На сервере разработки и в e2e память выключена. На сайте её выключает SERVER_CACHE=off.",
+              "Клиент Supabase на сервере анонимный: сервер не знает, кто вошёл. Поэтому всё личное дорисовывает браузер.",
+              "После правки в админке HTML с сервера может показывать прежнее до минуты."
+            ],
+            "files": [
+              "docs/seo.md",
+              "src/lib/serverCache.ts",
+              "src/lib/loaderRead.ts",
+              "src/lib/livingHome.ts",
+              "src/integrations/supabase/client.ts"
+            ],
+            "color": 2
+          },
+          {
+            "id": "stale-build",
+            "name": "Ошибки страниц и старые вкладки",
+            "subtitle": "После выкладки",
+            "summary": "Каждая выкладка удаляет файлы прошлой версии. Вкладка, открытая раньше, один раз перезагружается сама, а ошибка страницы попадает в журнал.",
+            "details": [
+              "Перезагрузка не происходит, если нет сети или на странице есть набранный текст.",
+              "Вторая такая ошибка за 30 секунд показывает «Страница не загрузилась» с кнопкой «Обновить».",
+              "Отчёт об ошибке уходит в свою базу, а не во внешний сервис. Из адреса убираются параметры, токены заменяются на [token].",
+              "С одной вкладки уходит не больше 10 отчётов.",
+              "Версия сборки — первые 7 знаков коммита (VITE_RELEASE), локально — dev."
+            ],
+            "files": [
+              "docs/deploy.md",
+              "docs/errors.md",
+              "src/lib/staleBuild.ts",
+              "src/components/PageError.tsx",
+              "src/lib/errorReport.ts",
+              "src/lib/release.ts"
+            ],
+            "color": 2
+          },
+          {
+            "id": "environment",
+            "name": "Переменные и секреты",
+            "subtitle": "Сборка, воркер, функции",
+            "summary": "Настройки лежат в трёх местах: .env репозитория (открытые, для сборки), панель Cloudflare (сервер сайта) и секреты Supabase (фоновые функции).",
+            "details": [
+              "В .env сейчас восемь имён: адрес, ключ и id Supabase (по два раза), VITE_GOOGLE_CLIENT_ID и VITE_SHOP=on.",
+              "В .env нет VITE_POSTHOG_KEY, VITE_VAPID_PUBLIC_KEY и VITE_WHATSAPP_LOGIN. Поэтому в сборке из main нет аналитики, подписки на уведомления браузера и входа через WhatsApp.",
+              "Без SUPABASE_SERVICE_ROLE_KEY в Cloudflare не пишутся ошибки сервера.",
+              "Без SUPABASE_SERVICE_ROLE_KEY в секретах GitHub выкладка не сверяет миграции.",
+              "ESIM_DATA_KEY менять нельзя: выданные eSIM перестанут открываться.",
+              "Изменение VITE_* действует только после новой сборки, переменные Cloudflare — через несколько секунд."
+            ],
+            "files": [
+              "docs/deploy.md",
+              "wrangler.jsonc",
+              "vite.config.ts",
+              ".github/workflows/deploy.yml",
+              "src/integrations/supabase/client.ts"
+            ],
+            "color": 2,
+            "related": ["cloudflare-workers", "edge-functions"]
           }
-        ],
-        "legend": "SSR и Edge"
+        ]
       },
       {
         "id": "branch-platforms",
         "side": -1,
         "name": "Платформы доставки",
-        "subtitle": "Web · PWA · TMA · Android",
+        "subtitle": "Сайт · iPhone · Android",
         "color": 5,
-        "summary": "Один исходный код обслуживает веб-версию, устанавливаемое PWA, Telegram Mini App и приложение в Google Play.",
+        "summary": "Сайт работает в браузере, как приложение на телефоне и внутри Telegram. Приложения iPhone и Android — отдельный родной код на Swift и Kotlin.",
         "details": [
-          "Единый App Shell подстраивает шапку, кнопку «Назад» и нижнюю панель вкладок под окружение."
+          "Приложения вызывают те же функции базы, что и сайт.",
+          "Экран, которого в приложении нет, открывается страницей сайта внутри него с общей сессией.",
+          "Приложений пока нет ни в App Store, ни в Google Play."
         ],
-        "files": ["docs/app-shell.md", "docs/telegram-mini-app.md", "docs/android-app.md"],
+        "files": [
+          "docs/ios-app.md",
+          "docs/android-app.md",
+          "docs/telegram-mini-app.md",
+          "docs/app-shell.md"
+        ],
         "related": ["branch-frontend", "telegram-api"],
+        "legend": "Платформы",
         "children": [
           {
             "id": "pwa-platform",
             "name": "Web & PWA (App Shell)",
             "subtitle": "Manifest · Service Worker",
             "color": 5,
-            "summary": "Устанавливаемое приложение с нижней панелью вкладок (AppTabBar) и уведомлением об обновлениях (UpdateToast).",
+            "summary": "На телефоне вошедший человек видит нижнюю панель из пяти вкладок, гость — карточку «Войти / Регистрация». Сайт можно поставить на экран «Домой».",
             "details": [
-              "Учитывает iOS safe-area (viewport-fit=cover), режимы standalone и историю переходов (useGoBack)."
+              "Панель видна только после входа и только на экранах уже 1024 px. Её нет на входе, в мастере тура, на анкете организатора и в /admin.",
+              "Наборов вкладок два: путешественник (Главная, Поиск, Поездки, Конкурсы, Профиль) и организатор (Сводка, Туры, Заявки, Отзывы, Профиль).",
+              "Всё, что прибито к низу экрана, ставится на bottom: var(--tabbar-offset). Полноэкранное окно не из components/ui должно само вызвать useTabBarHidden().",
+              "Сервис-воркер public/sw.js хранит только оболочку и файлы /assets/. Страницы всегда берутся из сети, без сети показывается offline.html.",
+              "Он же показывает уведомления браузера. При изменении его поведения поднимают число REVISION в начале файла.",
+              "Открытая вкладка сравнивает свою сборку с сервером, когда возвращается на экран, когда появляется сеть и раз в полчаса, и предлагает «Обновить»."
             ],
-            "files": ["public/manifest.webmanifest", "src/lib/pwa.ts", "src/components/app-shell/"],
+            "files": [
+              "docs/app-shell.md",
+              "src/components/app-shell/AppTabBar.tsx",
+              "src/components/app-shell/tabs.ts",
+              "src/components/app-shell/GuestAuthBar.tsx",
+              "src/components/app-shell/InstallPrompt.tsx",
+              "src/components/app-shell/useTabBarHidden.ts"
+            ],
             "related": ["android-twa", "tanstack-start"]
           },
           {
@@ -259,92 +397,184 @@
             "name": "Telegram Mini App (TMA)",
             "subtitle": "In-Telegram · WebKit",
             "color": 5,
-            "summary": "Нативный запуск внутри Telegram с бесшовным входом и системной навигацией Telegram.",
+            "summary": "Тот же tourricon.com, открытый кнопкой бота внутри Telegram. Знакомый Telegram входит в аккаунт сам, новому предлагают одно нажатие «Продолжить как …». Отдельного кода экранов нет, поэтому все разделы сайта там есть.",
             "details": [
-              "Скрывает дублирующую кнопку «Назад» внутри Telegram и обязательно тестируется в WebKit."
+              "Всё решает src/lib/tma.ts: читает данные запуска из адреса, убирает их оттуда, грузит скрипт Telegram и входит через telegram-auth/miniapp.",
+              "Подпись initData проверяется токеном бота, данные годны сутки (_shared/telegram-webapp.ts).",
+              "Режимы входа: login, link и touch. Новый аккаунт создаётся только по нажатию человека, молча — никогда.",
+              "Стартовый параметр ведёт на страницу: tour_, contest_, org_, partner_ и slug, впереди можно en_ или ky_. Для магазина и домов параметра нет.",
+              "Внутри Telegram нет кнопки Google, карточки «Установите», раздела push, баннера входа и барашка-помощника.",
+              "«Назад» — кнопка самого Telegram. Всё, что прибито к низу, использует --safe-bottom."
             ],
-            "files": ["src/components/telegram/", "src/lib/tma.ts", "docs/telegram-mini-app.md"],
+            "files": [
+              "docs/telegram-mini-app.md",
+              "docs/telegram.md",
+              "src/lib/tma.ts",
+              "src/components/telegram/TelegramMiniApp.tsx",
+              "src/components/telegram/useMiniAppEntry.ts",
+              "src/components/app-shell/useGoBack.ts"
+            ],
             "related": ["telegram-api", "e2e-tests"]
           },
           {
             "id": "android-twa",
-            "name": "Android App (Kotlin)",
-            "subtitle": "Jetpack Compose · Android 8+",
+            "name": "Приложение Android",
+            "subtitle": "Kotlin · Compose · Android 8+",
             "color": 5,
-            "summary": "Родное приложение com.tourricon.app: ставится файлом APK, Google Play не обязателен.",
+            "summary": "Родное приложение com.tourricon.app для туриста: пять вкладок, свои экраны туров, поездок и чатов. Готовы шаги 1–4 плана. Для людей оно ещё не выпущено: собирается только пробная версия «Tourricon тест». Экран, которого нет на Kotlin, открывается страницей сайта внутри приложения.",
             "details": [
-              "Экраны, которых ещё нет на Kotlin, открываются страницами сайта внутри приложения с той же сессией.",
-              "Сборка и проверки: .github/workflows/android.yml; тексты общие с iPhone: scripts/android-strings.mjs."
+              "Вкладки: «Туры», «Батл», «В походе», «Чаты», «Профиль». Их список и адреса сайта, которым они отвечают, — в app/Routes.kt.",
+              "Какой экран свой, а какой — страница сайта, решает одна функция Screen() в app/Screens.kt. Свои: каталог, страница тура, заявка, «Мои заявки», сохранённые туры, «В походе», билет, статья, список чатов, переписка, колокольчик, настройки уведомлений, «Профиль». Всё остальное попадает в ветку else и открывается через WebScreen.",
+              "Страницей сайта открываются: вкладка «Батл» (/battle), страница конкурса, «Паспорт» (/account/xp), весь кабинет организатора (/organizer…), отзывы, друзья, личные данные, настройки, поездки вместе, страница организатора.",
+              "Магазина, «Дома кочевника», жилья и eSIM среди своих экранов нет. Ссылки на них открываются только как страницы сайта внутри приложения.",
+              "Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Единственная его миграция — 20261222100000_cc_push_android.sql для уведомлений.",
+              "От Android 8.0 (minSdk 26), целевая версия — Android 16 (targetSdk 36), versionCode 1, versionName 1.0.0."
             ],
             "files": [
-              "android/app/build.gradle.kts",
               "docs/android-app.md",
-              ".github/workflows/android.yml"
+              "docs/android-native-plan.md",
+              "android/app/src/main/java/com/tourricon/app/app/Routes.kt",
+              "android/app/src/main/java/com/tourricon/app/app/Screens.kt",
+              "android/app/src/main/java/com/tourricon/app/app/Navigator.kt",
+              "android/app/src/main/java/com/tourricon/app/app/RootView.kt"
             ],
             "related": ["pwa-platform", "ci-deploy"]
+          },
+          {
+            "id": "ios-app",
+            "name": "Приложение для iPhone",
+            "subtitle": "Swift · SwiftUI · iOS 17.4+",
+            "summary": "Родное приложение Tourricon для туристов и организаторов: пять вкладок со своими экранами на Swift. Раздел, у которого своего экрана нет, открывается страницей tourricon.com внутри приложения с тем же аккаунтом. По документам приложение проверялось только в симуляторе, на настоящем iPhone и в TestFlight его ещё не запускали.",
+            "details": [
+              "Версия 1.1.0, сборка 1, bundle id com.tourricon.app, только iPhone и только вертикально (ios/Config/Base.xcconfig, ios/Config/Info.plist).",
+              "В проекте Xcode три цели: приложение Tourricon, расширение TourriconWidgets (виджеты и живая активность) и тесты TourriconTests.",
+              "Одна сторонняя библиотека — supabase-swift, начиная с 2.55.9.",
+              "Правила остаются в базе: приложение вызывает 131 функцию базы теми же именами, что и сайт (протокол RpcFunction и функция rpc в Backend.swift). Часть списков читается прямо из таблиц под правилами строк, как на сайте.",
+              "Код разложен по папкам: App (вход, вкладки, маршруты), Core (общие детали), Features/<Раздел> (по одной папке на раздел), WalletShared (общее для приложения и расширения).",
+              "При запуске приложение включает сессию, наблюдение за сетью, очередь отправки, уведомления и чтение билетов (TourriconApp.swift)."
+            ],
+            "files": [
+              "docs/ios-native-plan.md",
+              "docs/ios-app.md",
+              "ios/Tourricon/App/TourriconApp.swift",
+              "ios/Tourricon/App/RootView.swift",
+              "ios/Tourricon/Core/Backend/Backend.swift",
+              "ios/Tourricon/Core/Backend/AppConfig.swift"
+            ],
+            "color": 5,
+            "related": ["android-twa", "apple-services"]
+          },
+          {
+            "id": "app-web-pages",
+            "name": "Страницы сайта в приложениях",
+            "subtitle": "Общая сессия · мост",
+            "summary": "Любой адрес сайта без своего экрана открывается в WebScreen: это окно с tourricon.com без адресной строки. Сайт узнаёт приложение и не рисует свою нижнюю панель.",
+            "details": [
+              "Приложение дописывает в user agent «TourriconApp/<версия> NativeTabs/1». По этому сайт прячет AppTabBar, карточку установки и настройки браузерных уведомлений (src/lib/iosApp.ts).",
+              "Страницы, на которые ведут сами экраны: вход и регистрация (/login, /register, /forgot-password), /u/<ник>, /trips/<код>, /account/xp, /organizers/<адрес>, /battle, /tutorials, /privacy, /terms, /organizer/plan, «Остальные заявки» (/account/bookings).",
+              "Для организатора страницами сайта остаются сообщения, чат заявки из списка заявок, анкета «Стать организатором», тур «Вокруг света», переводы тура, подключение Telegram.",
+              "Адреса tourricon.com остаются в этом же окне, чужие адреса уходят в Safari; исключение — шаги входа через Telegram (AppConfig.isSignInStep).",
+              "Страница говорит с приложением через window.webkit.messageHandlers.tourricon. Приложение понимает пять сообщений: googleSignIn, back, sessionSync, sessionRefresh, signedOut.",
+              "Страница открывается на языке телефона; /organizer, /admin, /auth, /shop-cabinet и /checkin — без приставки языка."
+            ],
+            "files": [
+              "docs/ios-app.md",
+              "docs/ios-native-plan.md",
+              "ios/Tourricon/Core/Web/WebScreen.swift",
+              "ios/Tourricon/Core/Web/WebModel.swift",
+              "ios/Tourricon/Core/Backend/AppConfig.swift",
+              "src/lib/iosApp.ts"
+            ],
+            "color": 5,
+            "related": ["ios-app", "android-twa"]
           }
-        ],
-        "legend": "Платформы"
+        ]
       },
       {
         "id": "branch-backend",
         "side": 1,
         "name": "БД и Supabase",
-        "subtitle": "Postgres 16 · 8 Edge Fn",
+        "subtitle": "157 таблиц · 11 функций",
         "color": 3,
-        "summary": "Персистентность, авторизация, RLS-безопасность, бизнес-RPC и серверлесс-воркеры на Supabase.",
+        "summary": "Postgres в Supabase. Таблицы закрыты, почти всё делают функции базы, которые сами проверяют права.",
         "details": [
-          "Вся работа с БД идёт через единый типизированный rpc() и строгие политики RLS.",
-          "Воркеры почты и eSIM запускаются через rate-limited ping() с сайта без pg_cron."
+          "Очереди писем, Telegram, eSIM и push каждую минуту разбирает расписание pg_cron; страница только ускоряет отправку.",
+          "Все таблицы по областям — docs/project-tree/database.md."
         ],
         "files": ["supabase/", "drizzle/", "src/integrations/supabase/", "src/lib/rpc.ts"],
         "related": ["branch-integrations", "sql-tests"],
+        "legend": "БД и Supabase",
         "children": [
           {
             "id": "supabase-db",
-            "name": "PostgreSQL 16 + RLS + RPC",
-            "subtitle": "supabase-js 2.117",
+            "name": "PostgreSQL + RLS + RPC",
+            "subtitle": "157 таблиц · Postgres 17",
             "color": 3,
-            "summary": "Бизнес-логика в SQL-функциях, триггерах и строгой ролевой модели (Dual-mode).",
+            "summary": "Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.",
             "details": [
-              "После каждого create table выполняется revoke all from anon, authenticated и выдаются только явные GRANT.",
-              "Управляет турами, бронями, чатами, соцслоем, конкурсами, eSIM, корзиной и флагами сайта (siteFlags.ts)."
+              "Точный счёт в схеме public: 157 таблиц, 0 представлений, 922 функции. Из функций 79 триггерных, остальные 843 описаны в types.ts. Перегруженных имён нет.",
+              "811 функций объявлены security definer, у каждой задан search_path. 232 функции начинаются с «_» и считаются внутренними.",
+              "Триггеров 102. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 157 таблицах, у 97 из них политик нет: API их не видит, работа идёт только через функции.",
+              "Как считали: в отдельном локальном Postgres 16 собрали базу из e2e/db/bootstrap.sql и всех миграций (порядок даёт e2e/support/migrations.mjs) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с types.ts.",
+              "Рабочую базу не открывали. Какие миграции в ней применены и какие флаги включены, из репозитория не видно.",
+              "Сайт вызывает функции через rpc() из src/lib/rpc.ts: имя и аргументы сверяются с types.ts при сборке. Часть вызовов идёт мимо него через untypedSupabase."
             ],
             "files": [
+              "docs/deploy.md",
+              "docs/dual-mode.md",
               "src/lib/rpc.ts",
-              "src/lib/siteFlags.ts",
-              "supabase/config.toml",
-              "docs/dual-mode.md"
+              "src/integrations/supabase/types.ts",
+              "src/integrations/supabase/client.ts",
+              "e2e/db/bootstrap.sql"
             ],
             "related": ["migrations-types", "sql-tests"]
           },
           {
             "id": "migrations-types",
             "name": "Миграции и автотипы БД",
-            "subtitle": "77 + 42 SQL · gen-types.sh",
+            "subtitle": "123 + 42 файла · gen-types.sh",
             "color": 3,
-            "summary": "Активные миграции в supabase/migrations/, замороженный архив Drizzle и генерация types.ts из схемы.",
+            "summary": "Новые миграции кладут в supabase/migrations и применяют к рабочей базе руками до слияния pull request. Файл types.ts создаётся из миграций скриптом.",
             "details": [
-              "supabase/migrations/ (77 файлов *_cc_*.sql) — применённые файлы не редактируются.",
-              "drizzle/migrations/ (42 файла) — исторический архив до переезда на свой Supabase.",
-              "CI проверяет актуальность src/integrations/supabase/types.ts через scripts/gen-types.sh --check."
+              "В supabase/migrations 123 файла: 107 с меткой _cc_ в имени и 16 первых с именами Lovable. В drizzle/migrations 42 файла, это замороженный архив.",
+              "Всего 165 файлов, но 11 файлов архива слово в слово повторяют файлы из supabase/migrations. Для сборки с нуля нужны 154.",
+              "Порядок сборки с нуля печатает e2e/support/migrations.mjs: файлы Supabase идут по времени в имени, архив по времени из drizzle/migrations/meta/_journal.json.",
+              "40 миграций записывают своё имя в таблицу cc_migration_marks. Остальные 83 перечислены в закрытом списке scripts/migration-marks-unmarked.txt.",
+              "Проверка отметок перед выкладкой сейчас не работает: в deploy.yml стоит MIGRATIONS_WITHOUT_KEY: skip, и по docs/deploy.md секрета SUPABASE_SERVICE_ROLE_KEY в GitHub нет.",
+              "В types.ts 12 692 строки, 157 таблиц и 843 функции. Checks запускает gen-types.sh --check и падает, если файл отстал."
             ],
             "files": [
-              "supabase/migrations/",
-              "drizzle/migrations/",
-              "scripts/gen-types.sh",
-              "src/integrations/supabase/types.ts"
+              "docs/deploy.md",
+              "supabase/migrations/20261129223000_cc_migration_marks.sql",
+              "drizzle/migrations/meta/_journal.json",
+              "e2e/support/migrations.mjs",
+              "scripts/migration-marks.mjs",
+              "scripts/migration-marks-guard.mjs"
             ],
             "related": ["supabase-db", "ci-checks"]
           },
           {
             "id": "edge-functions",
-            "name": "8 Edge Functions (Deno)",
-            "subtitle": "Auth · Боты · Почта · eSIM",
+            "name": "11 Edge Functions (Deno)",
+            "subtitle": "Вход · боты · письма · push",
             "color": 3,
-            "summary": "Серверлесс-функции для мессенджеров, outbox-рассылок и процессинга eSIM.",
-            "details": ["Нажмите «+» на узле, чтобы увидеть разбивку по группам функций."],
-            "files": ["supabase/functions/", ".github/workflows/deploy-functions.yml"],
+            "summary": "Серверный код вне сайта: вход через мессенджеры, отправка писем, Telegram и push, покупка eSIM, билет Apple Wallet. Всё, что требует секретного ключа, живёт здесь.",
+            "details": [
+              "Функций 11, счёт по папкам supabase/functions без _shared. Общих модулей в _shared 13.",
+              "У всех в supabase/config.toml стоит verify_jwt = false: каждая функция проверяет вызов сама.",
+              "Функции очередей пускают трёх: сервисный ключ, заголовок x-cron-secret из таблицы настроек или сессию человека через *_ping (не чаще раза в 10 секунд). contest-emails сессию не принимает.",
+              "Любое изменение в supabase/functions или config.toml в main выкладывает все функции разом.",
+              "Без своих секретов функция ничего не отправляет и отвечает «не настроено», очередь ждёт. Исключение — push: строка только для телефона сразу получает failed.",
+              "Правила решает база: функции лишь забирают задания, говорят с внешним сервисом и сообщают итог."
+            ],
+            "files": [
+              "docs/deploy.md",
+              "supabase/config.toml",
+              ".github/workflows/deploy-functions.yml",
+              "supabase/functions/_shared/telegram-api.ts",
+              "supabase/functions/_shared/oidc.ts",
+              "supabase/functions/_shared/transitpay.ts"
+            ],
             "related": ["telegram-api", "whatsapp-api", "resend-api", "transitpay-api"],
             "children": [
               {
@@ -352,9 +582,10 @@
                 "name": "telegram-* и whatsapp-auth",
                 "subtitle": "4 функции мессенджеров",
                 "color": 3,
-                "summary": "telegram-auth, telegram-webhook, telegram-notify и whatsapp-auth.",
+                "summary": "Вход через Telegram и WhatsApp, команды и кнопки бота, отправка всех сообщений бота.",
                 "details": [
-                  "Отвечают за беспарольный вход через Telegram/WhatsApp, команды бота и уведомления с кнопками."
+                  "telegram-notify разбирает четыре очереди сообщений и удаляет файлы стёртых туров и товаров.",
+                  "Вход через WhatsApp написан, но в сборке сайта выключен."
                 ],
                 "files": [
                   "supabase/functions/telegram-auth/",
@@ -368,9 +599,10 @@
                 "name": "booking-emails & contest-emails",
                 "subtitle": "2 почтовых воркера",
                 "color": 3,
-                "summary": "Отправка очередей писем через Resend по ping-вызову (не чаще раза в 10 сек).",
+                "summary": "Письма о заявках и турах и письма фотоконкурсов уходят из очередей в базе через Resend.",
                 "details": [
-                  "Используют Idempotency-Key = dedupe_key для защиты от повторных отправок."
+                  "booking-emails запускают страница и задание раз в минуту.",
+                  "contest-emails запускает только расписание."
                 ],
                 "files": [
                   "supabase/functions/booking-emails/",
@@ -390,6 +622,46 @@
                   "supabase/functions/esim-orders/",
                   "supabase/functions/esim-installation/"
                 ]
+              },
+              {
+                "id": "push-fn",
+                "name": "push-notify",
+                "subtitle": "Браузер · iPhone · Android",
+                "summary": "Отправляет одну строку очереди на все устройства человека: браузеры по Web Push, iPhone через Apple, Android через Firebase.",
+                "details": [
+                  "Запускают страница (только при включённом флаге web_push) и задание push-notify-kick раз в минуту.",
+                  "Уведомление считается отправленным, если дошло хотя бы на одно устройство.",
+                  "Повтор идёт через 1, 4, 9 и 16 минут, после пятой попытки строка получает failed.",
+                  "Подписка браузера удаляется при ответе 404 или 410 или после пяти неудач. Телефон удаляется, если Apple или Google не знают его токен.",
+                  "Отказ из-за нашего ключа телефон не трогает: ошибка видна в push_settings и на /admin/health.",
+                  "Секреты: VAPID_PUBLIC_KEY и VAPID_PRIVATE_KEY; APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID; FCM_SERVICE_ACCOUNT."
+                ],
+                "files": [
+                  "docs/push.md",
+                  "supabase/functions/push-notify/index.ts",
+                  "supabase/functions/push-notify/templates.ts",
+                  "supabase/functions/_shared/apns.ts",
+                  "supabase/functions/_shared/fcm.ts",
+                  "supabase/functions/_shared/xp-texts.ts"
+                ],
+                "color": 3
+              },
+              {
+                "id": "apple-fn",
+                "name": "wallet-pass и apple-auth",
+                "subtitle": "Билет · отзыв токенов Apple",
+                "summary": "wallet-pass собирает билет для Apple Wallet, apple-auth отзывает токены Apple при удалении аккаунта.",
+                "details": [
+                  "Кнопки входа через Apple нет ни на сайте, ни в приложении: готов только сервер.",
+                  "Обе функции ждут секретов владельца."
+                ],
+                "files": [
+                  "docs/ios-wallet.md",
+                  "docs/apple-sign-in.md",
+                  "supabase/functions/wallet-pass/index.ts",
+                  "supabase/functions/apple-auth/index.ts"
+                ],
+                "color": 3
               }
             ]
           },
@@ -398,26 +670,80 @@
             "name": "Auth & Storage",
             "subtitle": "OAuth · Magic-Link · Медиа",
             "color": 3,
-            "summary": "Единые сессии (Google, Email, Telegram, WhatsApp) и объектное хранилище фото/видео.",
+            "summary": "Вход держит Supabase Auth: почта, Google и свои функции для Telegram и WhatsApp. Файлы лежат в десяти бакетах.",
             "details": [
-              "Telegram и WhatsApp возвращают magic-link token_hash, который обменивается на стандартную сессию Supabase.",
-              "Storage хранит фото туров, конкурсные снимки, аватары и видео установки eSIM."
+              "Бакетов 10: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, nomad-homes, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям bucket_id в политиках миграций.",
+              "Закрытые бакеты: partner-requests, shop-documents и xp-claim-photos. Остальные открываются по ссылке.",
+              "Миграции создают только shop-media, shop-documents, nomad-homes и xp-claim-photos, каждый до 10 МБ на файл. Остальные шесть заводят руками.",
+              "Путь начинается с id владельца, его проверяют 34 политики на storage.objects. Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.",
+              "Удалить файл, который ещё используется, политика не даёт в shop-media, nomad-homes, partner-requests и xp-claim-photos.",
+              "Тур, на который были заявки, из корзины не стирается никогда. Тур с открытыми заявками удалить нельзя. Дома в корзину не попадают."
             ],
             "files": [
-              "src/lib/auth.tsx",
-              "src/routes/auth.google.tsx",
-              "src/routes/auth.telegram.callback.ts"
+              "docs/trash.md",
+              "docs/deploy.md",
+              "supabase/migrations/20261127160000_cc_trash.sql",
+              "supabase/migrations/20261128180000_cc_trash_fixes.sql",
+              "supabase/migrations/20261120100100_cc_shop_sellers_storage.sql",
+              "supabase/migrations/20261207223000_cc_nomad_homes.sql"
             ],
             "related": ["telegram-api", "whatsapp-api"]
+          },
+          {
+            "id": "cron-jobs",
+            "name": "Задания по расписанию",
+            "subtitle": "17 заданий pg_cron",
+            "summary": "Фоновую работу запускает pg_cron внутри базы. Часть заданий делает всё в базе, часть зовёт Edge-функцию через pg_net, если в очереди есть работа.",
+            "details": [
+              "Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.",
+              "Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.",
+              "Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).",
+              "Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.",
+              "Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select * from cron.job или страница /admin/health.",
+              "Задание создаётся, только если в базе есть pg_cron, а для заданий с вызовом функций ещё и pg_net. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше."
+            ],
+            "files": [
+              "docs/deploy.md",
+              "docs/health.md",
+              "supabase/migrations/20261129180000_cc_worker_schedule.sql",
+              "supabase/migrations/20261202110000_cc_web_push.sql",
+              "supabase/migrations/20261127160000_cc_trash.sql",
+              "supabase/migrations/20261129220000_cc_booking_nudges.sql"
+            ],
+            "color": 3,
+            "related": ["edge-functions"]
+          },
+          {
+            "id": "db-access",
+            "name": "Права доступа в базе",
+            "subtitle": "revoke, RLS, assert_*",
+            "summary": "Supabase открывает каждую новую таблицу и функцию всем ролям API. Поэтому миграция сама закрывает доступ, а право на действие проверяет функция внутри базы.",
+            "details": [
+              "После create table сразу идёт revoke all … from anon, authenticated, затем только нужные grant. Права по столбцам действуют лишь тогда, когда прав на всю таблицу нет.",
+              "После create function так же: revoke all … from public, anon, затем grant нужной роли. Функции очередей и заданий открыты только service_role.",
+              "Личность проверяют три функции: assert_active_user() (вошёл и не заблокирован), assert_moderator() (модератор или администратор), assert_admin(). Все функции admin_* и staff_* содержат такую проверку.",
+              "Вошедший человек может напрямую менять только profiles (name, avatar_url, phone, preferred_language), 14 полей своего organizer_profiles и три таблицы переводов. Остальное меняют функции.",
+              "Гостю открыты 55 функций security definer. Их точный список проверяет cc_guest_functions_test.sql.",
+              "Адреса функций и секреты заданий лежат в таблицах *_settings, которые клиенту закрыты."
+            ],
+            "files": [
+              "docs/dual-mode.md",
+              "docs/moderators.md",
+              "supabase/migrations/20261106200000_cc_grants_hardening.sql",
+              "drizzle/migrations/0025_cc_launch_hardening.sql",
+              "drizzle/migrations/0011_cc_security_owner_reads.sql",
+              "e2e/db/bootstrap.sql"
+            ],
+            "color": 3,
+            "related": ["supabase-db"]
           }
-        ],
-        "legend": "БД и Supabase"
+        ]
       },
       {
         "id": "branch-integrations",
         "side": 1,
         "name": "Внешние сервисы и API",
-        "subtitle": "6 провайдеров",
+        "subtitle": "Мессенджеры · Apple · Google",
         "color": 4,
         "summary": "Экосистема внешних API: мессенджеры, почта, eSIM, аналитика, курсы валют и погода.",
         "details": [
@@ -430,15 +756,17 @@
           "docs/extra.md"
         ],
         "related": ["edge-functions", "api-routes"],
+        "legend": "Внешние API",
         "children": [
           {
             "id": "telegram-api",
             "name": "Telegram Bot API & Login",
             "subtitle": "@TourriconBot",
             "color": 4,
-            "summary": "Вход через Telegram (RS256/TMA) и интерактивные уведомления о заявках с кнопками подтверждения.",
+            "summary": "Бот пишет о заявках, поездках, опыте и сбоях, принимает команды и кнопки. Через Telegram можно войти.",
             "details": [
-              "Организатор может подтвердить или отклонить бронь прямо из сообщения бота."
+              "Четыре очереди сообщений, 48 видов, одна функция отправки.",
+              "Организатор отвечает на заявку кнопкой в чате бота."
             ],
             "files": ["docs/telegram.md", "supabase/functions/telegram-webhook/"],
             "related": ["tma-platform", "tg-wa-fn"]
@@ -448,12 +776,21 @@
             "name": "WhatsApp Cloud API (Meta)",
             "subtitle": "Message + OTP fallback",
             "color": 4,
-            "summary": "Бесплатный вход по сообщению от пользователя и платный резервный вход по 6-значному коду шаблона Meta.",
-            "details": ["Дополнительно на сайте работает кнопка прямой связи через WhatsApp."],
+            "summary": "Человек отправляет нам в WhatsApp готовое сообщение с кодом, и сайт входит в аккаунт. Уведомлений о заявках в WhatsApp нет. Сейчас вход закрыт: кнопка пишет «в разработке».",
+            "details": [
+              "Вход открывает переменная сборки VITE_WHATSAPP_LOGIN=on. В .env и в деплое она не задана.",
+              "Наружу уходит один вид сообщения — платный шаблон с кодом (запасной способ, /start). На входящие сообщения мы не отвечаем: любой ответ Meta считает платным.",
+              "О новом входе через WhatsApp владельцу аккаунта пишет Telegram-бот (вид whatsapp_login).",
+              "Администраторы и модераторы войти сообщением не могут.",
+              "Шаги настройки и состояние — на странице /admin/whatsapp."
+            ],
             "files": [
               "docs/whatsapp.md",
-              "docs/whatsapp-button.md",
-              "supabase/functions/whatsapp-auth/"
+              "docs/deploy.md",
+              "supabase/functions/whatsapp-auth/index.ts",
+              "supabase/functions/whatsapp-auth/message.ts",
+              "supabase/functions/whatsapp-auth/common.ts",
+              "src/lib/whatsapp.ts"
             ],
             "related": ["tg-wa-fn", "supabase-auth-storage"]
           },
@@ -476,7 +813,8 @@
             "color": 4,
             "summary": "API провайдера туристических eSIM-пакетов с резервированием баланса и автовыдачей.",
             "details": [
-              "Каталог обновляется 4 раза в день, баланс — каждые 15 минут через воркер esim-orders."
+              "Каталог обновляется до 4 раз в день, баланс — раз в 15 минут, но только когда функцию кто-то запустил.",
+              "Оплату заказа отмечает администратор, после этого функция покупает eSIM."
             ],
             "files": [
               "src/routes/esim.tsx",
@@ -490,11 +828,21 @@
             "name": "PostHog (EU) + Аналитика",
             "subtitle": "eu.i.posthog.com",
             "color": 4,
-            "summary": "Продуктовая аналитика просмотров страниц, кликов по каруселям и поведения в PWA/TMA.",
+            "summary": "События сайта уходят в PostHog, если задан ключ. Сейчас ключа в .env нет, поэтому события никуда не отправляются.",
             "details": [
-              "Подключается через VITE_POSTHOG_KEY; дополняется статистикой views_30d в базе данных."
+              "Ключ VITE_POSTHOG_KEY читается при сборке. В репозиторном .env и в deploy.yml его нет.",
+              "Настройки: без cookie, без записи экрана, без автоматического сбора кликов, с учётом Do Not Track.",
+              "Все события сайта — функции в src/lib/analytics.ts. Часть считается один раз за просмотр страницы.",
+              "Просмотры и клики по турам база считает отдельно, без PostHog: таблица tour_daily_stats. На них стоят «Популярное», воронка и статистика организатора.",
+              "Переходы с визиток видны по utm_campaign, но только когда PostHog подключён."
             ],
-            "files": ["src/lib/posthog.ts", "src/lib/analytics.ts"],
+            "files": [
+              "docs/carousels.md",
+              "docs/funnel.md",
+              "src/lib/posthog.ts",
+              "src/lib/analytics.ts",
+              "src/routes/__root.tsx"
+            ],
             "related": ["tanstack-start"]
           },
           {
@@ -504,7 +852,9 @@
             "color": 4,
             "summary": "Ежедневные курсы Нацбанка КР для конвертации сомов и прогноз погоды для маскота «Кочкор».",
             "details": [
-              "Запрашиваются сервером (Worker) и кэшируются на 6 часов и 30 минут соответственно."
+              "Курсы Нацбанка: /api/rates, сервер помнит ответ 6 часов.",
+              "Погода MET Norway: страница тура, помощник и приложение Android.",
+              "Приложение iPhone берёт погоду для похода из Apple WeatherKit."
             ],
             "files": [
               "src/routes/api.rates.ts",
@@ -512,15 +862,51 @@
               "docs/kochkor-helper.md"
             ],
             "related": ["api-routes"]
+          },
+          {
+            "id": "apple-services",
+            "name": "Apple",
+            "subtitle": "APNs · WeatherKit · Wallet",
+            "summary": "Уведомления на iPhone, погода в походе и билет в Wallet.",
+            "details": [
+              "Ключи и сертификаты задаёт владелец в секретах Supabase.",
+              "Команда Apple ещё не вписана: в файле домена стоит TEAMID."
+            ],
+            "files": [
+              "docs/push.md",
+              "docs/ios-wallet.md",
+              "supabase/functions/_shared/apns.ts",
+              "supabase/functions/_shared/pkpass.ts",
+              "public/.well-known/apple-app-site-association"
+            ],
+            "color": 4,
+            "related": ["ios-app", "push-fn"]
+          },
+          {
+            "id": "google-services",
+            "name": "Google",
+            "subtitle": "Вход · Firebase",
+            "summary": "Вход через Google и уведомления на Android через Firebase.",
+            "details": [
+              "Без ключа Firebase приложение Android само спрашивает о новостях.",
+              "Свой адрес возврата после входа — /auth/google."
+            ],
+            "files": [
+              "docs/android-app.md",
+              "docs/deploy.md",
+              "supabase/functions/_shared/fcm.ts",
+              "src/routes/auth.google.tsx"
+            ],
+            "color": 4,
+            "related": ["android-twa", "push-fn"]
           }
-        ],
-        "legend": "Внешние API"
+        ]
       },
       {
         "id": "branch-devops",
         "side": 1,
         "name": "Тесты, качество и CI/CD",
-        "subtitle": "139 тестов · 4 Workflows",
+        "subtitle": "217 тестов · 5 workflow",
         "color": 6,
         "summary": "Многоуровневая система защиты продакшна: PR-шлюз, автодеплой, SQL-тесты, Playwright E2E и AI Health Audit.",
         "details": [
@@ -528,79 +914,121 @@
         ],
         "files": [".github/workflows/", "supabase/tests/", "e2e/", "scripts/"],
         "related": ["cloudflare-workers", "migrations-types"],
+        "legend": "Тесты и CI/CD",
         "children": [
           {
             "id": "ci-checks",
             "name": "GitHub Actions: Checks",
             "subtitle": "PR Gate · Postgres 16",
             "color": 6,
-            "summary": "Проверки PR: bun.lock, ESLint 9, Prettier, tsc, build, 70 SQL-тестов, сверка types.ts и все e2e-спеки в Chromium.",
+            "summary": "GitHub на каждый pull request проверяет код, формат, типы, сборку, базу и поведение сайта в браузере.",
             "details": [
-              "Поднимает временный Postgres 16, накатывает все миграции и проверяет совпадение типов (--check)."
+              "Задача «Lint, types, build»: lint, формат всех файлов (и документов), tsc, сборка.",
+              "Задача «SQL tests»: отметки миграций, все SQL-тесты на чистой базе Postgres 16, сверка types.ts.",
+              "Задача E2E: 110 спеков в Chromium, восемь частей, у каждой своя база.",
+              "Если изменены только docs/, *.md или Android, части E2E не запускаются, остальное идёт.",
+              "По документам проверки не запрещают слияние: правило для main в GitHub не было включено (docs/improvement-plan.md, В-1).",
+              "Отдельный workflow «Nightly WebKit» каждую ночь гоняет 33 спека из e2e/webkit-specs.txt и слияние не останавливает."
             ],
-            "files": [".github/workflows/checks.yml", "eslint.config.js", ".prettierrc"],
+            "files": [
+              "docs/deploy.md",
+              "e2e/README.md",
+              ".github/workflows/checks.yml",
+              ".github/workflows/nightly-webkit.yml",
+              "eslint.config.js",
+              ".prettierrc"
+            ],
             "related": ["sql-tests", "migrations-types"]
           },
           {
             "id": "ci-deploy",
             "name": "CI/CD Deploy Pipelines",
-            "subtitle": "Web · Edge Fn · Android",
+            "subtitle": "main — это живой сайт",
             "color": 6,
-            "summary": "Три автоматических пайплайна деплоя: Cloudflare Workers, Supabase Functions и Android TWA.",
+            "summary": "Каждый push в main собирает и выкладывает сайт. После выкладки проверка заходит на tourricon.com и при сбое возвращает прежнюю версию.",
             "details": [
-              "deploy.yml — сборка Bun 1.4.4 → npx wrangler deploy при push в main.",
-              "deploy-functions.yml — выкладка Edge Functions; android.yml — сборка Android-приложения."
+              "Workflows пять: checks.yml, deploy.yml, deploy-functions.yml, android.yml, nightly-webkit.yml.",
+              "deploy.yml не смотрит, что изменилось: слияние одних документов тоже выкладывает сайт заново.",
+              "Миграции применяют руками до слияния. Выкладка сверяет их, только если в GitHub есть секрет SUPABASE_SERVICE_ROLE_KEY.",
+              "Проверка scripts/smoke.mjs ждёт новую версию до 90 секунд, затем открывает /, /tours, /en, /ky, первый тур, /api/health и /api/rates.",
+              "deploy-functions.yml выкладывает все 11 функций Supabase, если push менял supabase/functions или config.toml.",
+              "android.yml собирает тестовый APK, а с ключом в секретах — и подписанный выпуск."
             ],
             "files": [
+              "docs/deploy.md",
               ".github/workflows/deploy.yml",
               ".github/workflows/deploy-functions.yml",
-              ".github/workflows/android.yml"
+              ".github/workflows/android.yml",
+              "scripts/smoke.mjs",
+              "scripts/migrations-applied.mjs"
             ],
             "related": ["cloudflare-workers", "edge-functions", "android-twa"]
           },
           {
             "id": "sql-tests",
-            "name": "70 SQL-тестов БД",
+            "name": "107 SQL-тестов базы",
             "subtitle": "RLS · Grants · RPC",
             "color": 6,
-            "summary": "Интеграционные тесты прав доступа, триггеров и бизнес-функций прямо в PostgreSQL.",
+            "summary": "Каждый тест поднимает права, функции и правила на чистой базе из всех миграций.",
             "details": [
-              "Запускаются через scripts/sql-tests.sh с защитным скриптом sql-tests-guard.mjs."
+              "Запуск: PG_ADMIN_URL=… scripts/sql-tests.sh. Скрипт пересоздаёт базу tourricon_sqltest.",
+              "cc_grants_test.sql держит список прав на таблицы, cc_guest_functions_test.sql — список функций, доступных гостю. Новую таблицу или гостевую функцию дописывают туда.",
+              "cc_update_where_test.sql находит UPDATE и DELETE без WHERE: рабочая база такие запросы отклоняет.",
+              "Тест не может заново применить миграцию, которую заменила более поздняя: это ловит sql-tests-guard.mjs."
             ],
-            "files": ["supabase/tests/", "scripts/sql-tests.sh", "scripts/sql-tests-guard.mjs"],
+            "files": [
+              "docs/deploy.md",
+              "scripts/sql-tests.sh",
+              "scripts/sql-tests-guard.mjs",
+              "e2e/db/bootstrap.sql"
+            ],
             "related": ["supabase-db", "ci-checks"]
           },
           {
             "id": "e2e-tests",
-            "name": "69 Playwright E2E-спеков",
+            "name": "110 спеков Playwright",
             "subtitle": "Chromium + WebKit · Local DB",
             "color": 6,
-            "summary": "Полноценные браузерные тесты против локальной копии БД из всех реальных миграций.",
+            "summary": "Тесты проходят по сайту на локальной копии базы, собранной из всех миграций. Рабочий проект Supabase они не трогают.",
             "details": [
-              "Проверяют мобильный и десктопный UX, i18n, чаты, eSIM и работу в WebKit (iPhone / Telegram)."
+              "Запуск: e2e/run.sh с адресом локального PostgreSQL в E2E_PG_ADMIN_URL. Нужен Node 22.18 или новее.",
+              "Скрипт поднимает базу tourricon_e2e, замену Supabase, замены внешних сервисов и сайт на порту 5188.",
+              "Права, функции и триггеры настоящие. Заменены вход, хранилище, Realtime, Google, Telegram, WhatsApp, TransitPay, Resend, push-сервис, курсы и погода.",
+              "Фоновые функции Supabase запускаются прямо из supabase/functions.",
+              "Все спеки делят одну базу и идут по очереди. Новый спек не должен зависеть от соседей.",
+              "Для Telegram и iPhone есть список webkit-specs.txt — 33 спека. Там же запускаются вручную перед слиянием."
             ],
-            "files": ["e2e/README.md", "e2e/support/helpers.ts", "e2e/"],
+            "files": [
+              "e2e/README.md",
+              "e2e/run.sh",
+              "e2e/playwright.config.ts",
+              "e2e/support/local-supabase.mjs",
+              "e2e/support/postgrest-lite.mjs",
+              "e2e/support/helpers.ts"
+            ],
             "related": ["tma-platform", "tanstack-start"]
           },
           {
             "id": "health-audit",
-            "name": "Health Audit & 39 Docs",
-            "subtitle": "Кросс-PR аудит · AGENTS.md",
+            "name": "Аудит и 75 документов",
+            "subtitle": "Дерево · карты · планы",
             "color": 6,
-            "summary": "Автоматизированный аудит стыков между последними PR и полная база знаний в docs/.",
+            "summary": "Агент читает последние слитые pull request вместе и ищет ошибки, которые видны только на их стыке. Код он не меняет.",
             "details": [
-              "Результаты аудита живут в отдельной ветке health-audit; 39 документов в docs/ описывают каждый модуль со скриншотами."
+              "Запускается фразой «проверь здоровье репозитория», расписания нет.",
+              "Результаты лежат в отдельной ветке health-audit и в main не попадают.",
+              "У каждой находки постоянный номер HA-0001. На эти номера ссылаются комментарии в коде и документы."
             ],
             "files": [
-              ".claude/skills/health-audit/SKILL.md",
+              "docs/project-tree.md",
               "docs/health-audit.md",
-              "docs/",
+              "docs/improvement-status.md",
+              "docs/mindmaps/README.md",
               "AGENTS.md"
             ],
             "related": ["ci-checks", "root"]
           }
-        ],
-        "legend": "Тесты и CI/CD"
+        ]
       }
     ]
   }
