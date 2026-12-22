@@ -18,6 +18,11 @@ final class WebModel: NSObject, ObservableObject {
     /// «Назад» has nowhere to go in the page's own history. False: not closed.
     var onBack: (() -> Bool)?
 
+    /// Whether a swipe from the edge closes the screen. With a page of the site
+    /// to go back to, the swipe is the web view's own; «Нет соединения» covers
+    /// the web view, and its swipe with it.
+    var swipeCloses: Bool { phase != .ready || !webView.canGoBack }
+
     private let google = GoogleSignIn()
     private var failedURL: URL?
 

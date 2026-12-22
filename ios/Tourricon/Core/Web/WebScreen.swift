@@ -41,6 +41,9 @@ struct WebScreen: View {
         }
         // The site's header is the screen's header.
         .toolbar(.hidden, for: .navigationBar)
+        // Without the bar the system's swipe back needs help, and the header has
+        // no «Назад» for a guest.
+        .background(BackSwipe { [model] in model.swipeCloses })
         .onAppear {
             model.onBack = { [isPresented] in
                 guard isPresented else { return false }
