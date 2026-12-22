@@ -238,14 +238,23 @@ struct MyTourModerationEdits: RpcFunction {
     typealias Answer = [TourModerationEdit]
 }
 
-/// my_telegram_status(): whether the bot can write to the organizer — the
-/// site's condition for sending a tour to moderation (src/lib/telegram.ts).
+/// my_telegram_status(): whether the bot can write to the person — the site's
+/// condition for sending a tour to moderation (src/lib/telegram.ts) — and what
+/// it tells them about (the switches of «Telegram» in the settings).
 struct TelegramStatus: Decodable, Sendable, Equatable {
-    let linked: Bool
-    let bot_can_message: Bool
-    let bot_blocked: Bool
+    var linked: Bool
+    var bot_can_message: Bool
+    var bot_blocked: Bool
     /// The linked account's name without «@»; nil when it has none.
     var telegram_username: String?
+    var notify_bookings: Bool?
+    var notify_social: Bool?
+    /// Alerts of site failures; nil for everyone but an administrator.
+    var notify_ops: Bool?
+    var notify_email: Bool?
+    /// Telegram is the only way into this account: it cannot be unlinked.
+    var telegram_only_login: Bool?
+    var bot_username: String?
 
     var connected: Bool { linked && bot_can_message && !bot_blocked }
 }

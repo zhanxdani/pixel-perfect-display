@@ -40,6 +40,8 @@
 	<string>$(SUPABASE_PUBLISHABLE_KEY)</string>
 	<key>TourriconGoogleClientID</key>
 	<string>$(GOOGLE_CLIENT_ID)</string>
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>

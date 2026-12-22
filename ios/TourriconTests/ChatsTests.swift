@@ -236,7 +236,7 @@ import Testing
     @Test func anUnknownRouteOpensThePageOfThePayload() {
         #expect(push(#"{"route":{"name":"web"},"path":"/ky/contests/best-photo"}"#) == .route(.contest(slug: "best-photo")))
         // A name added to the server after this build.
-        #expect(push(#"{"route":{"name":"hologram","x":1},"path":"/account/reviews"}"#) == .route(.web(path: "/account/reviews")))
+        #expect(push(#"{"route":{"name":"hologram","x":1},"path":"/account/reviews"}"#) == .route(.account(.reviews)))
         // A route without what it needs falls back to the page too.
         #expect(push(#"{"route":{"name":"chat"},"path":"/account/messages"}"#) == .tab(.chats))
         // Nothing usable at all: the tab itself. An address outside the site is never opened.

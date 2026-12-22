@@ -10,7 +10,7 @@ struct PassportScreen: View {
     @State private var mode = Mode.mine
     @State private var selected: String?
     @State private var trips = TripsModel()
-    @State private var profile = ProfileModel()
+    @State private var profile = ProfileModel.shared
     @State private var story: Trip?
     @State private var review: YearReview?
     @State private var showsAllTrips = false
@@ -75,9 +75,9 @@ struct PassportScreen: View {
         guard let account else { return }
         await model.load(account: account)
         if let passport = model.passport {
-            async let name: Void = profile.load(userID: account)
+            async let name = profile.load(userID: account)
             await trips.load(account: account, passport: passport)
-            await name
+            _ = await name
         }
         if mode == .season { await model.loadSeason() }
     }

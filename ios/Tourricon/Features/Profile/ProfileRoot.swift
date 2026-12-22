@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// The «Профиль» tab: the app's own screen. A guest is offered to sign in; a
-/// signed-in person sees who they are and the sections of their cabinet, which
-/// for now open as the site's pages. Words: Profile.strings.
+/// signed-in person sees who they are and the sections of their cabinet: the
+/// app's own screens (docs/ios-profile.md), «Друзья» for now as the site's page.
+/// Words: Profile.strings and Account.strings.
 struct ProfileRoot: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SessionStore.self) private var session
     @Environment(SignInGate.self) private var gate
 
-    @State private var model = ProfileModel()
+    @State private var model = ProfileModel.shared
     @State private var confirmSignOut = false
 
     private static let table = "Profile"
@@ -71,6 +72,7 @@ struct ProfileRoot: View {
 
     @ViewBuilder private var signedIn: some View {
         header
+        incomplete
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             SectionHeader("profile.section.travel", table: Self.table)
             RowGroup {
@@ -79,11 +81,11 @@ struct ProfileRoot: View {
                 }
                 Divider()
                 ListRow("profile.row.bookings", symbol: "ticket", table: Self.table) {
-                    navigator.open(.web(path: "/account/bookings"))
+                    navigator.open(.account(.bookings))
                 }
                 Divider()
                 ListRow("profile.row.reviews", symbol: "star", table: Self.table) {
-                    navigator.open(.web(path: "/account/reviews"))
+                    navigator.open(.account(.reviews))
                 }
                 Divider()
                 ListRow("profile.row.friends", symbol: "person.2", table: Self.table) {
@@ -107,7 +109,7 @@ struct ProfileRoot: View {
             }
             Divider()
             ListRow("profile.row.settings", symbol: "gearshape", table: Self.table) {
-                navigator.open(.web(path: "/account/settings"))
+                navigator.open(.account(.settings))
             }
             Divider()
             AppearanceRow()
@@ -118,46 +120,35 @@ struct ProfileRoot: View {
         .capsuleButton(.destructive)
     }
 
+    /// The person as others see them; the whole card opens «Личные данные».
     private var header: some View {
-        GlassCard {
-            HStack(spacing: Theme.Space.l) {
-                avatar
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    if let name = model.profile?.displayName {
-                        Text(verbatim: name).font(.title3.weight(.semibold))
-                    } else {
-                        Text("profile.noName", tableName: Self.table).font(.title3.weight(.semibold))
-                    }
-                    if let username = model.profile?.username, !username.isEmpty {
-                        Text(verbatim: "@" + username).font(.callout).foregroundStyle(.secondary)
-                    } else if let email = session.user?.email, !email.hasSuffix("@users.tourricon.app") {
-                        // Not the service address of a Telegram or WhatsApp account (isServiceEmail on the site).
-                        Text(verbatim: email).font(.callout).foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 0)
+        let profile = model.profile
+        return Button { navigator.open(.account(.details)) } label: {
+            TravellerCard(
+                name: profile?.displayName ?? String(localized: "profile.noName", table: Self.table),
+                line: line, city: profile?.city, bio: profile?.bio, photo: profile?.avatar_url,
+                cover: TravellerCover(profile?.cover)
+            ) {
+                CardCornerLabel(title: AccountText.s("card.edit"), symbol: "pencil")
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { navigator.open(.web(path: "/account/profile")) }
-        .accessibilityAddTraits(.isButton)
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(verbatim: AccountText.s("card.edit")))
     }
 
-    private var avatar: some View {
-        ZStack {
-            Circle().fill(Color.accentColor.opacity(0.15))
-            Image(systemName: "person.fill").font(.title2).foregroundStyle(Color.accentColor)
-            if let url = AppConfig.mediaURL(model.profile?.avatar_url) {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Color.clear
-                }
-            }
+    /// The nickname; without one, the person's own address.
+    private var line: String? {
+        if let username = model.profile?.username, !username.isEmpty { return "@" + username }
+        guard let email = session.user?.email, !TravellerRules.isServiceEmail(email) else { return nil }
+        return email
+    }
+
+    /// Without the names, the nickname and the photo a tour cannot be booked.
+    @ViewBuilder private var incomplete: some View {
+        if let profile = model.profile, !profile.isComplete {
+            Button { navigator.open(.account(.details)) } label: { AccountNote(text: AccountText.s("card.incomplete")) }
+                .buttonStyle(.plain)
         }
-        .frame(width: 64, height: 64)
-        .clipShape(Circle())
-        .accessibilityHidden(true)
     }
 }
 

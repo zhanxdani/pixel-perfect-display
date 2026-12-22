@@ -37,3 +37,9 @@
 "error.invalid_text" = "Check the length of the text.";
 "error.own_tour" = "You cannot review your own tour.";
 "error.blocked" = "Your account is blocked.";
+"list.title" = "My reviews";
+"list.waiting" = "Waiting for a review";
+"list.written" = "Written";
+"list.empty.title" = "No reviews yet";
+"list.empty.text" = "You can leave a review after a completed tour.";
+"list.empty.action" = "Pick a tour";
