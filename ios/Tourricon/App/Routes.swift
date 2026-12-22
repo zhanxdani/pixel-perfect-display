@@ -236,6 +236,14 @@ final class Navigator {
         if (badges[tab] ?? 0) != count { badges[tab] = count }
     }
 
+    /// «Туры» is asked to show the map; the tab takes the wish when it sees it.
+    var wantsTourMap = false
+
+    func showTourMap() {
+        wantsTourMap = true
+        show(.tours)
+    }
+
     @ObservationIgnored private var lastOpened: (url: URL, at: Date)?
 
     func path(of tab: AppTab) -> [Route] { paths[tab] ?? [] }

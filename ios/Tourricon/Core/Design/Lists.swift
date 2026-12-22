@@ -47,6 +47,10 @@ struct ListRow: View {
     var tint: Color = .accentColor
     var action: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The icons keep one column at every text size.
+    @ScaledMetric(relativeTo: .body) private var iconColumn: CGFloat = 28
+
     init(
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
@@ -81,7 +85,7 @@ struct ListRow: View {
                 Image(systemName: symbol)
                     .font(.body.weight(.medium))
                     .foregroundStyle(tint)
-                    .frame(width: 28)
+                    .frame(width: iconColumn)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -100,6 +104,7 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .padding(.vertical, textSize.isAccessibilitySize ? Theme.Space.s : 0)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
