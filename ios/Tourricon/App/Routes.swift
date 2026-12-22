@@ -96,6 +96,8 @@ enum Route: Hashable {
     /// «Паспорт путешественника» (docs/ios-passport.md): the app's own screen;
     /// the site has none, its nearest page is «Опыт и награды».
     case passport
+    /// «Какой вы путешественник?» (docs/ios-quiz.md).
+    case quiz
     /// A page of the site that has no screen of its own yet: path, query and
     /// fragment, without the language prefix.
     case web(path: String)
@@ -118,6 +120,7 @@ enum Route: Hashable {
         case .organizer(let part): part.path
         case .account(let part): part.path
         case .passport: "/account/xp"
+        case .quiz: "/quiz"
         case .web(let path): path
         }
     }
@@ -125,7 +128,7 @@ enum Route: Hashable {
     /// The tab a route opens in.
     var tab: AppTab {
         switch self {
-        case .tour: return .tours
+        case .tour, .quiz: return .tours
         case .contest: return .battle
         case .chat, .bookingChat, .notifications: return .chats
         case .booking, .ticket, .organizer, .account, .notificationSettings, .passport: return .profile
@@ -214,6 +217,8 @@ enum RouteParser {
             case "xp-notify": break
             default: return .route(.account(.details))
             }
+        case (1, "quiz", _):
+            return .route(.quiz)
         case (1, "organizer", _):
             return .route(.organizer(.dashboard))
         case (2, "organizer", "tours"):
@@ -280,11 +285,18 @@ final class Navigator {
         if (badges[tab] ?? 0) != count { badges[tab] = count }
     }
 
-    /// «Туры» is asked to show the map; the tab takes the wish when it sees it.
-    var wantsTourMap = false
+    /// What another screen asks «Туры» to show.
+    enum ToursWish: Equatable {
+        case map
+        /// The tours of one kind, by its id; nil: all of them.
+        case category(String?)
+    }
 
-    func showTourMap() {
-        wantsTourMap = true
+    /// The tab takes the wish when it sees it.
+    var toursWish: ToursWish?
+
+    func showTours(_ wish: ToursWish) {
+        toursWish = wish
         show(.tours)
     }
 

@@ -36,6 +36,8 @@ import Testing
         #expect(parse("/account/bookings?chat=42") == .route(.bookingChat(id: "42", organizer: false)))
         #expect(parse("/organizer/bookings?chat=42") == .route(.bookingChat(id: "42", organizer: true)))
         #expect(parse("/en/account/notifications") == .route(.notifications))
+        #expect(parse("/ky/quiz?utm_source=story") == .route(.quiz))
+        #expect(Route.quiz.tab == .tours)
         #expect(parse("/organizer") == .route(.organizer(.dashboard)))
         #expect(parse("/organizer/tours") == .route(.organizer(.tours)))
         #expect(parse("/organizer/bookings") == .route(.organizer(.bookings)))

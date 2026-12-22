@@ -59,12 +59,20 @@ struct ToursRoot: View {
                 savedOpen = false
                 bookingsOpen = false
             }
-            .onChange(of: navigator.wantsTourMap, initial: true) { _, wants in
-                guard wants else { return }
-                navigator.wantsTourMap = false
+            .onChange(of: navigator.toursWish, initial: true) { _, wish in
+                guard let wish else { return }
+                navigator.toursWish = nil
                 savedOpen = false
                 bookingsOpen = false
-                view = .map
+                switch wish {
+                case .map:
+                    view = .map
+                case .category(let id):
+                    view = .list
+                    var search = CatalogSearch()
+                    search.category = id
+                    model.set(search)
+                }
             }
     }
 
@@ -86,6 +94,8 @@ struct ToursRoot: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                     if !model.chips.isEmpty { typeChips }
+                    // The person already looks for something of their own.
+                    if model.search == CatalogSearch() { QuizBanner { navigator.open(.quiz) } }
                     viewPicker
                     controls
                     if !model.search.active.isEmpty { activeFilters }
