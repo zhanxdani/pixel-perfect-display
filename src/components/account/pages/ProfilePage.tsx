@@ -543,8 +543,6 @@ function DangerSection() {
           {
             organizer_open_bookings: t.danger.openBookings,
             admin: t.danger.adminBlocked,
-            host_open_home_requests: t.danger.homeHostRequests,
-            home_open_requests: t.danger.homeGuestRequests,
           },
           lang === "ru" && errorCode(failure) ? errorText(failure) : dict.auth.errors.generic,
         ),

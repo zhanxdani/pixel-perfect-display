@@ -302,8 +302,8 @@ enum SeasonRules {
         ),
         (
             [
-                "road-trips", "type-moto", "type-bike", "jeep-tours", "jeep", "auto-tours", "type-nomad-home",
-                "nomad-life", "ethno", "culture",
+                "road-trips", "type-moto", "type-bike", "jeep-tours", "jeep", "auto-tours", "nomad-life",
+                "ethno", "culture",
             ],
             [5, 6, 7, 8, 9, 10]
         ),

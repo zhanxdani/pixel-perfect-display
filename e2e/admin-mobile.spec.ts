@@ -43,7 +43,6 @@ const ADMIN_PAGES = [
   "/admin/xp/seasons",
   "/admin/xp/settings",
   "/admin/shop",
-  "/admin/homes",
   "/admin/esim",
   "/admin/partner-requests",
   "/admin/partners",
@@ -72,7 +71,6 @@ const MODERATOR_PAGES = [
   "/admin/users",
   "/admin/xp/ledger",
   "/admin/shop",
-  "/admin/homes",
   "/admin/partner-requests",
 ];
 

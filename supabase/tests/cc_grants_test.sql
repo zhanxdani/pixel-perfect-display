@@ -443,8 +443,6 @@ insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_revie
   ('battle_participants'), ('battle_seasons'), ('battle_season_points'), ('battle_point_rows'),
   ('battle_season_results'), ('battle_season_members'), ('battle_season_awards'),
   ('battle_region_places'), ('battle_overtakes'),
-  ('nomad_home_applications'), ('nomad_homes'), ('nomad_home_busy'), ('nomad_home_requests'),
-  ('nomad_home_reviews'), ('nomad_home_review_reports'),
   ('apple_settings'), ('apple_tokens'), ('apple_token_revocations'),
   ('push_devices'), ('hike_guides'), ('chat_sends'), ('tour_meeting');
 

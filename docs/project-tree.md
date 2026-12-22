@@ -30,13 +30,13 @@
 
 Состояние живёт в базе. Флаги и «Снаряжение» включают в `/admin/switches`, прокат — в `/admin/shop`, продажу eSIM — в `/admin/esim`. То, что выключено в сборке, кнопкой не включить: нужен ключ и новая выкладка. По коду состояние не узнать: в миграциях все 12 флагов выключены.
 
-| Состояние                | Что                                                                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Открыто всем             | туры и заявки, чаты, друзья, конкурсы, квиз, «Снаряжение» с прокатом, партнёры, видеоуроки, погода и сезон (`weather_widget`), шаблоны ответов (`reply_templates`)  |
-| Только команде           | сравнение версий тура (`review_diff`), участники выезда (`participants_list`), статистика тура (`organizer_analytics`)                                              |
-| Закрыто                  | батл и опыт (`battle`, `battle_nav`, `xp_claims`), скидки лиг (`league_discounts`), «Дом кочевника» (`nomad_homes`), статьи `/guides` (`hike_guides`), продажа eSIM |
-| Включено, но не работает | уведомления в браузере: флаг `web_push` открыт всем, но включить их человек не может — на сайте не задан ключ `VITE_VAPID_PUBLIC_KEY` ([как задать](push.md))       |
-| Выключено в сборке       | вход через WhatsApp (`VITE_WHATSAPP_LOGIN`), аналитика PostHog (`VITE_POSTHOG_KEY`)                                                                                 |
+| Состояние                | Что                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Открыто всем             | туры и заявки, чаты, друзья, конкурсы, квиз, «Снаряжение» с прокатом, партнёры, видеоуроки, погода и сезон (`weather_widget`), шаблоны ответов (`reply_templates`)                |
+| Только команде           | сравнение версий тура (`review_diff`), участники выезда (`participants_list`), статистика тура (`organizer_analytics`)                                                            |
+| Закрыто                  | батл и опыт (`battle`, `battle_nav`, `xp_claims`), скидки лиг (`league_discounts`), место под «Отели» (`hotels`, раздела ещё нет), статьи `/guides` (`hike_guides`), продажа eSIM |
+| Включено, но не работает | уведомления в браузере: флаг `web_push` открыт всем, но включить их человек не может — на сайте не задан ключ `VITE_VAPID_PUBLIC_KEY` ([как задать](push.md))                     |
+| Выключено в сборке       | вход через WhatsApp (`VITE_WHATSAPP_LOGIN`), аналитика PostHog (`VITE_POSTHOG_KEY`)                                                                                               |
 
 ## Как всё связано
 
@@ -75,7 +75,7 @@ flowchart LR
 ├── src/                      сайт
 │   ├── server.ts             первый код запроса: переадресации, защита, ошибки
 │   ├── routes/               страницы: файл = адрес; en.* и ky.* — языковые копии
-│   ├── components/           экраны по разделам: tours, booking, organizer, shop, homes, admin …
+│   ├── components/           экраны по разделам: tours, booking, organizer, shop, admin …
 │   │   └── ui/               общие элементы (shadcn на Radix)
 │   ├── lib/                  данные и правила: запросы к базе, вход, SEO, флаги (siteFlags.ts), роли команды (staff.ts)
 │   ├── i18n/                 тексты: ru.ts — основа, en.ts и ky.ts; ошибки базы — errors.ts; юридические — legal/
@@ -158,13 +158,7 @@ flowchart LR
   - [«Снаряжение» в админке](project-tree/services.md#снаряжение-в-админке) — заявки, проверка, удаление · `/admin/shop`
   - [Выключатели «Снаряжения»](project-tree/services.md#выключатели-снаряжения) — раздел и прокат · `/admin/switches`
 - **Жильё**
-  - [«Дом кочевника»](project-tree/services.md#дом-кочевника) — жильё у организаторов · `/nomad-homes`
-  - [Заявка на проживание](project-tree/services.md#заявка-на-проживание) — даты, гости, ответ хозяина · `/nomad-homes/$slug`
-  - [Стать хозяином](project-tree/services.md#стать-хозяином) — заявка «Сдавать дом» · `/organizer/homes/apply`
-  - [Кабинет хозяина](project-tree/services.md#кабинет-хозяина) — дома, форма, календарь · `/organizer/homes`
-  - [Отзывы о домах](project-tree/services.md#отзывы-о-домах) — после выезда, 60 дней · `/nomad-homes/$slug`
-  - [Модерация домов](project-tree/services.md#модерация-домов) — `/admin/homes`
-  - [Магазин и дома рядом](project-tree/services.md#магазин-и-дома-рядом) — сравнение для раздела отелей
+  - [«Отели»](project-tree/services.md#отели) — раздела ещё нет, место готово · [план](hotels-plan.md)
 - **eSIM и билеты**
   - [eSIM Travel](project-tree/services.md#esim-travel) — интернет в поездке · `/esim`
   - [Выпуск eSIM](project-tree/services.md#выпуск-esim) — фоновая функция и письма
@@ -213,9 +207,8 @@ flowchart LR
   - [Турист](project-tree/accounts.md#турист) — любой активный аккаунт · `/account`
   - [Организатор](project-tree/accounts.md#организатор) — профиль организатора · `/organizer`
   - [Продавец снаряжения](project-tree/accounts.md#продавец-снаряжения) — магазин после анкеты · `/shop/sell`
-  - [Хозяин дома](project-tree/accounts.md#хозяин-дома) — организатор + одобренная заявка · `/organizer/homes`
-  - [Модератор](project-tree/accounts.md#модератор) — 15 разделов админки · `/admin`
-  - [Администратор](project-tree/accounts.md#администратор) — все 33 раздела · `/admin`
+  - [Модератор](project-tree/accounts.md#модератор) — 14 разделов админки · `/admin`
+  - [Администратор](project-tree/accounts.md#администратор) — все 32 раздела · `/admin`
   - [Режим аккаунта](project-tree/accounts.md#режим-аккаунта) — турист или организатор · `/account`
 - **Вход и профиль**
   - [Вход и регистрация](project-tree/accounts.md#вход-и-регистрация) — почта · Google · Telegram · `/login`
@@ -227,7 +220,7 @@ flowchart LR
   - [Удаление аккаунта](project-tree/accounts.md#удаление-аккаунта) — сам человек, если нет заявок · `/delete-account`
 - **Модерация и админ-панель**
   - [Админ-панель: каркас](project-tree/accounts.md#админ-панель-каркас) — пульт, группы, вкладки · `/admin`
-  - [Разделы админки](project-tree/accounts.md#разделы-админки) — 33 раздела: 15 М, 18 А · `/admin`
+  - [Разделы админки](project-tree/accounts.md#разделы-админки) — 32 раздела: 14 М, 18 А · `/admin`
   - [Модерация](project-tree/accounts.md#модерация) — туры, отзывы, жалобы, люди · `/admin/moderation`
   - [Карточка пользователя](project-tree/accounts.md#карточка-пользователя) — история человека для команды · `/admin/users`
   - [Журнал действий](project-tree/accounts.md#журнал-действий) — кто что изменил · `/admin/log`
@@ -273,9 +266,9 @@ flowchart LR
   - [Хостинг сайта](project-tree/site.md#хостинг-сайта) — Cloudflare, воркер tourricon
   - [Проверки перед слиянием](project-tree/site.md#проверки-перед-слиянием) — Checks на каждый PR
   - [Выкладка](project-tree/site.md#выкладка) — main — это живой сайт · `/api/health`
-  - [Миграции и типы базы](project-tree/site.md#миграции-и-типы-базы) — 124 + 42 файла
+  - [Миграции и типы базы](project-tree/site.md#миграции-и-типы-базы) — 125 + 42 файла
   - [Тесты базы](project-tree/site.md#тесты-базы) — 107 файлов `*_test.sql`
-  - [Тесты в браузере](project-tree/site.md#тесты-в-браузере) — 110 спеков Playwright
+  - [Тесты в браузере](project-tree/site.md#тесты-в-браузере) — 109 спеков Playwright
   - [Обновления пакетов](project-tree/site.md#обновления-пакетов) — раз в неделю
   - [Проверка здоровья репозитория](project-tree/site.md#проверка-здоровья-репозитория) — по просьбе владельца
 - **Документы**
@@ -285,10 +278,10 @@ flowchart LR
 ### [База данных и Edge-функции](project-tree/database.md)
 
 - **Как устроена база**
-  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 157 таблиц, 923 функции
+  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 151 таблица, 874 функции
   - [Права доступа в базе](project-tree/database.md#права-доступа-в-базе) — revoke, RLS, `assert_*`
-  - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 124 + 42 файла, 155 уникальных
-  - [SQL-тесты](project-tree/database.md#sql-тесты) — 108 тестов и 1 проверка
+  - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 125 + 42 файла, 156 уникальных
+  - [SQL-тесты](project-tree/database.md#sql-тесты) — 107 тестов и 1 проверка
   - [Задания по расписанию](project-tree/database.md#задания-по-расписанию) — 17 заданий `pg_cron`
   - [Файлы и корзина](project-tree/database.md#файлы-и-корзина) — 10 бакетов, стирание через 14 дней · `/admin/trash`
 - **Таблицы по областям**
@@ -301,7 +294,6 @@ flowchart LR
   - [Данные: отзывы о турах](project-tree/database.md#данные-отзывы-о-турах) — отзыв, ответ, жалоба
   - [Данные: фотоконкурсы](project-tree/database.md#данные-фотоконкурсы) — работы, голоса, баллы, итоги
   - [Данные: снаряжение](project-tree/database.md#данные-снаряжение) — магазины, товары, заявки
-  - [Данные: «Дом кочевника»](project-tree/database.md#данные-дом-кочевника) — дома, заявки, занятые дни
   - [Данные: eSIM](project-tree/database.md#данные-esim) — каталог, заказы, установка
   - [Данные: партнёры](project-tree/database.md#данные-партнёры) — логотипы и заявки партнёров
   - [Данные: друзья и поездки](project-tree/database.md#данные-друзья-и-поездки) — дружба, поездки вместе, лента
@@ -351,7 +343,7 @@ flowchart LR
   - [Билет в Apple Wallet](project-tree/ios.md#билет-в-apple-wallet) — pkpass · живая активность
   - [Виджеты iPhone](project-tree/ios.md#виджеты-iphone) — следующий тур · Моя область
 - **Чего нет и что впереди**
-  - [Магазин и дома в iOS](project-tree/ios.md#магазин-и-дома-в-ios) — своих экранов нет · `/shop`
+  - [Магазин и отели в iOS](project-tree/ios.md#магазин-и-отели-в-ios) — своих экранов нет · `/shop`
   - [Что осталось сделать в iOS](project-tree/ios.md#что-осталось-сделать-в-ios) — перед App Store и после
 
 ### [Android, Telegram, push и WhatsApp](project-tree/android-telegram.md)
@@ -372,7 +364,7 @@ flowchart LR
   - [Отправка в Telegram](project-tree/android-telegram.md#отправка-в-telegram) — четыре очереди, одна функция
   - [Telegram: заявки и туры](project-tree/android-telegram.md#telegram-заявки-и-туры) — 16 видов, `templates.ts`
   - [Telegram: друзья и опыт](project-tree/android-telegram.md#telegram-друзья-и-опыт) — 6 видов, `social.ts`
-  - [Telegram: снаряжение и дома](project-tree/android-telegram.md#telegram-снаряжение-и-дома) — 16 видов, `shop.ts` и `homes.ts`
+  - [Telegram: снаряжение](project-tree/android-telegram.md#telegram-снаряжение) — 9 видов, `shop.ts`
   - [Telegram: переписка и сбои](project-tree/android-telegram.md#telegram-переписка-и-сбои) — 10 видов, `chat.ts`
 - **Push, PWA и WhatsApp**
   - [Push-уведомления](project-tree/android-telegram.md#push-уведомления) — браузер, iPhone, Android
@@ -391,13 +383,12 @@ flowchart LR
 | Турист              | любой активный аккаунт                            | заявки, отзывы, чаты, друзья, конкурсы                                       | `assert_active_user()`                              |
 | Организатор         | анкета, `become_organizer()`                      | туры, выезды, ответы на заявки; отправка на проверку требует бота в Telegram | `my_organizer_id()`                                 |
 | Продавец снаряжения | анкета с документом, одобряет команда             | свой магазин и заявки в `/shop-cabinet`                                      | `shop_my_seller()`                                  |
-| Хозяин дома         | организатор и одобренная заявка; раздел закрыт    | дома и заявки в `/organizer/homes`                                           | `_home_host_org()`                                  |
-| Модератор           | назначает администратор (`profiles.is_moderator`) | 15 разделов админки                                                          | `assert_moderator()`                                |
-| Администратор       | `profiles.is_admin`                               | все 33 раздела                                                               | `assert_admin()`                                    |
+| Модератор           | назначает администратор (`profiles.is_moderator`) | 14 разделов админки                                                          | `assert_moderator()`                                |
+| Администратор       | `profiles.is_admin`                               | все 32 раздела                                                               | `assert_admin()`                                    |
 
 ## Данные
 
-157 таблиц. Карточки со всеми таблицами и функциями — в [базе данных](project-tree/database.md#таблицы-по-областям).
+151 таблица. Карточки со всеми таблицами и функциями — в [базе данных](project-tree/database.md#таблицы-по-областям).
 
 | Область              | Таблиц | Какие                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | -------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -411,7 +402,6 @@ flowchart LR
 | Отзывы о турах       | 2      | `reviews`, `review_reports`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Фотоконкурсы         | 8      | `contests`, `contest_translations`, `contest_entries`, `contest_votes`, `contest_comments`, `contest_reports`, `contest_events`, `contest_news_tokens`                                                                                                                                                                                                                                                                                                            |
 | Снаряжение           | 9      | `shop_sellers`, `shop_items`, `shop_categories`, `shop_requests`, `shop_reviews`, `shop_review_reports`, `shop_seller_applications`, `shop_daily_stats`, `shop_stat_hits`                                                                                                                                                                                                                                                                                         |
-| «Дом кочевника»      | 6      | `nomad_homes`, `nomad_home_applications`, `nomad_home_busy`, `nomad_home_requests`, `nomad_home_reviews`, `nomad_home_review_reports`                                                                                                                                                                                                                                                                                                                             |
 | eSIM                 | 4      | `esim_orders`, `esim_packages`, `esim_installations`, `esim_settings`                                                                                                                                                                                                                                                                                                                                                                                             |
 | Партнёры             | 2      | `partners`, `partner_requests`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Друзья и поездки     | 11     | `friendships`, `user_blocks`, `profile_privacy`, `profile_item_visibility`, `profile_reports`, `group_trips`, `group_trip_members`, `wish_intents`, `wish_match_log`, `social_events`, `social_rate_log`                                                                                                                                                                                                                                                          |
@@ -430,7 +420,7 @@ flowchart LR
 1. **Применённую миграцию не правят.** Любое изменение базы — новый файл в `supabase/migrations` с именем позже последнего и отметкой `cc_migration_marks` в конце.
 2. **Миграцию применяют к рабочей базе до слияния.** Значит, до конца выкладки на новой базе работает прежний код сайта: миграция не должна ничего ему ломать или показывать. Сверка перед выкладкой сейчас только предупреждает: в GitHub нет секрета `SUPABASE_SERVICE_ROLE_KEY`.
 3. **Новая таблица и функция открыты всем, пока их не закроют.** После `create table` — `revoke all`, потом нужные права; то же с функциями.
-4. **Проверяет база, а не страница.** Функция сама проверяет, кто её вызвал: `assert_active_user()`, `assert_moderator()`, `assert_admin()` или владельца — `my_organizer_id()`, `shop_my_seller()`, `_home_host_org()`. Роль не проверяют только функции для гостя. Флаг в базе проверяют лишь `battle`, `xp_claims`, `web_push`, `league_discounts` и `nomad_homes`.
+4. **Проверяет база, а не страница.** Функция сама проверяет, кто её вызвал: `assert_active_user()`, `assert_moderator()`, `assert_admin()` или владельца — `my_organizer_id()`, `shop_my_seller()`. Роль не проверяют только функции для гостя. Флаг в базе проверяют лишь `battle`, `xp_claims`, `web_push` и `league_discounts`.
 5. **`UPDATE` и `DELETE` — всегда с `WHERE`.** Рабочая база такой запрос без условия отвергнет, а локальная пропустит.
 6. **Списки задаются целиком.** Новый ключ флага (`site_flags_key_check`) и новый вид сообщения (`…_kind_check`) добавляют вместе со всеми старыми значениями из последней миграции.
 7. **Удаление аккаунта — одна функция на все разделы.** Новый раздел с заявками добавляют в `delete_own_account()`, взяв её последнее тело.
@@ -445,7 +435,7 @@ flowchart LR
 
 ## Рецепт: новый раздел
 
-Порядок взят из «Снаряжения» и «Дома кочевника» — двух последних больших разделов. Каждый пункт — место, про которое легко забыть.
+Порядок взят из «Снаряжения» — последнего большого раздела. Каждый пункт — место, про которое легко забыть.
 
 1. **База.** Миграция: таблицы, `revoke`, функции, флаг, бакет для фото с правилами, виды сообщений Telegram, отметка в конце. Как это делается по шагам — [база данных](project-tree/database.md#по-шагам).
 2. **SQL-тесты.** Свой тест, а также точные списки: `supabase/tests/cc_grants_test.sql` (таблицы), `supabase/tests/cc_guest_functions_test.sql` (функции для гостя), `supabase/tests/cc_account_deletion_test.sql` (удаление аккаунта).
@@ -480,7 +470,7 @@ node scripts/mindmap.mjs            # перерисовать карты
 
 | Работа                                                     | Где описана                                                                                      |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| «Отели» вместо «Дома кочевника»                            | [hotels-plan.md](hotels-plan.md)                                                                 |
+| «Отели»: жильё от гостиниц до мест под палатку             | [hotels-plan.md](hotels-plan.md)                                                                 |
 | iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
 | Android: шаги 5–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
 | План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                   |
