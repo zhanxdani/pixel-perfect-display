@@ -79,7 +79,8 @@ export type HealthErrorGroup = {
 /**
  * A row of ops_alert_state (R3, 20261130120000_cc_ops_alerts.sql): one per
  * rule — «queue_stuck:<queue>», «queue_failed:<queue>»,
- * «worker_silent:<function>», «esim_paused», «errors_spike», «errors_new».
+ * «worker_silent:<function>», «esim_paused», «errors_spike», «errors_new»,
+ * «files_stuck» (20261222130000_cc_trash_retry.sql).
  * active — the rule fires now.
  */
 export type HealthAlert = {
