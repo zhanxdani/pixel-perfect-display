@@ -265,7 +265,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Таблицы:** `contests`, `contest_translations`, `contest_entries`, `contest_votes`, `contest_comments`, `contest_reports`, `contest_events`, `contest_news_tokens`
 - **Функции базы:** `admin_upsert_contest`, `admin_set_contest_status`, `contest_advance_stages`, `submit_contest_entry`, `toggle_contest_like`, `add_contest_comment`, `admin_moderate_entry`, `admin_publish_results`, `get_contest_page`, `contest_news_unsubscribe`
 - **Edge-функции:** `contest-emails`
-- **Приложения:** На iPhone конкурсы родные (раздел «Батл»), на Android открываются страницами сайта.
+- **Приложения:** На iPhone конкурсы родные (раздел «Батл») и на Android.
 - **Подробно:** `docs/contests.md`
 - **Тесты:** `supabase/tests/cc_contests_test.sql`, `supabase/tests/cc_contests_admin_emails_test.sql`, `e2e/contests-admin.spec.ts`
 
@@ -387,7 +387,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`
 - **Edge-функции:** `telegram-notify`, `push-notify`
 - **Флаг:** battle, battle_nav, xp_claims, league_discounts
-- **Приложения:** На iPhone батл, опыт и заявки на походы родные, на Android вкладка «Батл» — страница сайта.
+- **Приложения:** Батл, опыт и заявки на походы родные на iPhone и Android.
 - **Подробно:** `docs/xp.md`, `docs/xp-claims.md`, `docs/battle.md`
 - **Тесты:** `supabase/tests/cc_xp_core_test.sql`, `supabase/tests/cc_xp_auto_test.sql`, `supabase/tests/cc_xp_claims_test.sql`, `supabase/tests/cc_battle_test.sql`, `supabase/tests/cc_battle_feed_test.sql`, `supabase/tests/cc_xp_invites_notify_test.sql`
 
@@ -406,7 +406,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Таблицы:** `tour_meeting`
 - **Функции базы:** `my_tour_tickets`, `set_tour_meeting`, `get_tour_meeting`, `my_passport`, `my_trip_reminders`
 - **Edge-функции:** `wallet-pass`
-- **Приложения:** На iPhone билет, Apple Wallet и паспорт родные; на Android родной билет с QR-кодом.
+- **Приложения:** На iPhone билет, Apple Wallet и паспорт родные; на Android родные билет с QR-кодом и паспорт.
 - **Подробно:** `docs/ios-wallet.md`, `docs/ios-passport.md`
 - **Тесты:** `supabase/tests/cc_wallet_tickets_test.sql`, `supabase/tests/cc_passport_test.sql`
 

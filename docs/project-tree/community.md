@@ -19,7 +19,7 @@
 - **Адреса:** `/account`, `/account/profile`, `/account/settings`, `/account/bookings`, `/account/completed`, `/account/reviews`
 - **Код:** `src/routes/account.tsx`, `src/components/account/pages/AccountLayout.tsx`, `src/components/account/ProfileHub.tsx`, `src/components/account/paths.ts`, `src/components/account/pages/ProfilePage.tsx`, `src/components/account/pages/BookingsPage.tsx`
 - **Функции базы:** `save_my_profile`, `social_badge_counts`
-- **Приложения:** iOS: вкладка «Профиль» и её страницы — свои экраны. Android: корень «Профиля» свой; «Мои заявки» и настройки уведомлений — тоже свои экраны, паспорт, отзывы, друзья, личные данные, настройки и кабинет организатора ведут на страницы сайта.
+- **Приложения:** iOS: вкладка «Профиль» и её страницы — свои экраны. Android: корень «Профиля» свой; «Мои заявки», паспорт и настройки уведомлений — тоже свои экраны, отзывы, друзья, личные данные, настройки и кабинет организатора ведут на страницы сайта.
 - **Подробно:** `docs/app-shell.md`, `docs/ios-profile.md`, `docs/account-deletion.md`
 - **Тесты:** `e2e/profile-hub.spec.ts`, `e2e/account-profile.spec.ts`
 
@@ -185,7 +185,7 @@
 - **Таблицы:** `contests`, `contest_translations`, `contest_entries`, `contest_votes`, `contest_comments`, `contest_reports`, `contest_events`, `contest_emails`, `contest_news_tokens`, `contest_email_settings`
 - **Функции базы:** `get_contests`, `get_contest_page`, `get_contest_entries`, `submit_contest_entry`, `toggle_contest_like`, `add_contest_comment`, `report_contest_content`, `admin_upsert_contest`, `admin_moderate_entry`, `admin_publish_results`, `contest_advance_stages`, `contest_emails_kick`
 - **Edge-функции:** `contest-emails`
-- **Приложения:** iOS: свои экраны внутри вкладки «Батл» (список, конкурс, работа, подача фото). Android: страница сайта.
+- **Приложения:** iOS: свои экраны внутри вкладки «Батл» (список, конкурс, работа, подача фото). Android: те же свои экраны.
 - **Подробно:** `docs/contests.md`, `docs/moderators.md`
 - **Тесты:** `supabase/tests/cc_contests_test.sql`, `supabase/tests/cc_contests_admin_emails_test.sql`, `e2e/contests-ui.spec.ts`, `e2e/contests-admin.spec.ts`
 
@@ -209,7 +209,7 @@
 - **Функции базы:** `xp_award`, `xp_reverse`, `_xp_sync_user`, `xp_award_due`, `xp_backfill`, `get_my_xp`, `get_traveller_xp`, `get_xp_catalog`, `get_xp_leagues`, `get_review_leagues`, `organizer_booking_leagues`, `organizer_xp_marks`, `organizer_xp_dispute`
 - **Edge-функции:** `booking-emails`, `telegram-notify`
 - **Флаг:** battle
-- **Приложения:** iOS: свой экран «Опыт и награды» во вкладке «Батл». Android: страница сайта.
+- **Приложения:** iOS: свой экран «Опыт и награды» во вкладке «Батл». Android: такой же свой экран.
 - **Подробно:** `docs/xp.md`, `docs/xp-components.md`, `docs/flags.md`
 - **Тесты:** `supabase/tests/cc_xp_core_test.sql`, `supabase/tests/cc_xp_auto_test.sql`, `supabase/tests/cc_xp_profile_test.sql`, `supabase/tests/cc_xp_audit_fixes_test.sql`, `e2e/xp-traveller.spec.ts`, `e2e/xp-auto.spec.ts`, `e2e/xp-components.spec.ts`
 
@@ -229,7 +229,7 @@
 - **Таблицы:** `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_events`
 - **Функции базы:** `xp_unlock_achievement`, `get_achievement_page`, `mark_xp_events_seen`
 - **Флаг:** battle
-- **Приложения:** iOS: список и медаль крупно есть в своём экране опыта; страница достижения — страница сайта. Android: страница сайта.
+- **Приложения:** iOS: список и медаль крупно есть в своём экране опыта; страница достижения — страница сайта. Android: так же.
 - **Подробно:** `docs/xp.md`, `docs/xp-components.md`
 - **Тесты:** `supabase/tests/cc_xp_invites_notify_test.sql`, `e2e/xp-achievement-page.spec.ts`, `e2e/xp-components.spec.ts`
 
@@ -249,7 +249,7 @@
 - **Таблицы:** `xp_claims`, `xp_claim_photos`, `xp_restrictions`
 - **Функции базы:** `submit_xp_claim`, `add_xp_claim_info`, `my_xp_claims`, `staff_xp_claims_queue`, `staff_claim_xp_claim`, `staff_decide_xp_claim`
 - **Флаг:** xp_claims
-- **Приложения:** iOS: свой путь «Отметить поход» — камера, координаты, форма, отправка без сети. Android: страница сайта.
+- **Приложения:** iOS: свой путь «Отметить поход» — камера, координаты, форма, отправка без сети. Android: такой же свой путь.
 - **Подробно:** `docs/xp-claims.md`, `docs/ios-battle.md`
 - **Тесты:** `supabase/tests/cc_xp_claims_test.sql`, `e2e/xp-claims.spec.ts`
 
@@ -326,7 +326,7 @@
 - **Адреса:** `/dev/xp-share`
 - **Код:** `src/lib/xpImage.ts`, `src/components/xp/ShareSheet.tsx`, `src/lib/xp.ts`, `src/components/battle/BattlePage.tsx`
 - **Флаг:** battle
-- **Приложения:** iOS: для лиги и достижения приложение делится текстом и ссылкой, без картинки. Android: страница сайта.
+- **Приложения:** iOS: для лиги и достижения приложение делится текстом и ссылкой, без картинки. Android: так же.
 - **Подробно:** `docs/xp-share.md`, `docs/battle.md`
 - **Тесты:** `e2e/xp-share.spec.ts`
 
@@ -365,7 +365,7 @@
 - **Таблицы:** `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_results`, `battle_season_members`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`
 - **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `battle_change_region`, `battle_leave`, `battle_update_visibility`, `battle_close_seasons`, `battle_track_places`, `admin_battle_save_season`, `admin_battle_recalc_season`
 - **Флаг:** battle
-- **Приложения:** iOS: вкладка «Батл» со своими экранами; смена области, выход и карта — страница сайта. Android: вкладка «Батл» показывает страницу сайта.
+- **Приложения:** iOS: вкладка «Батл» со своими экранами; смена области, выход и карта — страница сайта. Android: так же.
 - **Подробно:** `docs/battle.md`, `docs/ios-battle.md`, `docs/flags.md`
 - **Тесты:** `supabase/tests/cc_battle_test.sql`, `supabase/tests/cc_battle_feed_test.sql`, `e2e/battle.spec.ts`, `e2e/battle-live.spec.ts`
 
@@ -383,23 +383,23 @@
 - **Код:** `src/lib/battleMap.ts`, `src/components/battle/KyrgyzstanMap.tsx`, `src/components/battle/BattleArenaMap.tsx`, `scripts/battle-map-paths.mjs`, `scripts/battle-og.mjs`, `scripts/ios-battle-map.mjs`, `ios/Tourricon/Features/Passport/KyrgyzstanMapData.swift`
 - **Таблицы:** `battle_regions`
 - **Флаг:** battle
-- **Приложения:** iOS: та же карта в «Паспорте путешественника». На Android карты нет, только на странице сайта.
+- **Приложения:** iOS: та же карта в «Паспорте путешественника». Android: так же.
 - **Подробно:** `docs/battle-map.md`
 - **Тесты:** `e2e/battle-map.spec.ts`
 
 ### Паспорт путешественника
 
-Экран приложения для iPhone со штампами за места, где человек побывал, и картой девяти областей. На сайте и Android такого экрана нет.
+Экран приложений iPhone и Android со штампами за места, где человек побывал, и картой девяти областей. На сайте такого экрана нет.
 
 - Штамп дают места завершённого тура и место одобренной заявки на поход. Одно место — один штамп.
 - Считаются заявки, где человек сам заявитель (`bookings.tourist_id`). Участникам чужой поездки вместе функция штампов за тур не даёт.
 - Второй режим карты показывает места областей в сезоне батла через `get_battle`.
 - Последний паспорт хранится на телефоне и виден без сети.
 
-- **Код:** `supabase/migrations/20261221100000_cc_passport.sql`, `ios/Tourricon/Features/Passport/KyrgyzstanMapData.swift`, `scripts/ios-battle-map.mjs`
+- **Код:** `supabase/migrations/20261221100000_cc_passport.sql`, `ios/Tourricon/Features/Passport/KyrgyzstanMapData.swift`, `android/app/src/main/java/com/tourricon/app/features/passport/KyrgyzstanMapData.kt`, `scripts/ios-battle-map.mjs`
 - **Таблицы:** `bookings`, `xp_claims`, `battle_regions`
 - **Функции базы:** `my_passport`
-- **Приложения:** iOS: свой экран. Android: вместо него открывается страница `/account/xp`.
+- **Приложения:** iOS: свой экран. Android: свой экран.
 - **Подробно:** `docs/ios-passport.md`
 - **Тесты:** `supabase/tests/cc_passport_test.sql`
 
