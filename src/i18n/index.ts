@@ -98,6 +98,9 @@ const TRANSLATED_PAGES = [
   /^\/shop\/?$/,
   /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
+  // «Дом кочевника» (docs/nomad-homes.md): the list and a home.
+  /^\/nomad-homes\/?$/,
+  /^\/nomad-homes\/[^/]+\/?$/,
   /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
   // Hike claims for experience (docs/xp-claims.md).
   /^\/account\/xp\/claims?\/?$/,
@@ -308,6 +311,9 @@ export const UNITS = {
   },
   region: { ru: ["регион", "региона", "регионов"], en: ["region", "regions"], ky: "аймак" },
   night: { ru: ["ночь", "ночи", "ночей"], en: ["night", "nights"], ky: "түн" },
+  /** «Дом кочевника» (docs/nomad-homes.md): «2 гостя»; after «до»: «до 1 гостя», «до 4 гостей». */
+  guest: { ru: ["гость", "гостя", "гостей"], en: ["guest", "guests"], ky: "конок" },
+  guestUpTo: { ru: ["гостя", "гостей", "гостей"], en: ["guest", "guests"], ky: "конокко" },
   seat: { ru: ["место", "места", "мест"], en: ["seat", "seats"], ky: "орун" },
   /** Genitive after «N из M»: «1 из 1 обещания», «2 из 5 обещаний». */
   promise: { ru: ["обещания", "обещаний", "обещаний"], en: ["promise", "promises"], ky: "убада" },

@@ -51,6 +51,8 @@ export const ROLLOUT_FLAGS = [
   "battle_nav",
   "xp_claims",
   "league_discounts",
+  // «Дом кочевника» (docs/nomad-homes.md): the hosts' cabinet, the section, the requests.
+  "nomad_homes",
   // The site page of the hike guide articles, /guides (docs/hike-guides.md).
   "hike_guides",
 ] as const;

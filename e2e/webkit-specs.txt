@@ -10,6 +10,12 @@ kochkor-telegram.spec.ts
 reply-templates.spec.ts
 # The organizer's requests the bot's «Оспорить» opens (docs/xp.md, «Отметка „Состоялся“»).
 xp-auto.spec.ts
+# The host's requests and reviews on the homes the bot's links open; «Мой бизнес» on a phone
+# (docs/nomad-homes.md, «Кабинет хозяина»).
+nomad-homes-host.spec.ts
+# The guests' side: the request on a phone, «Мои поездки» → «Дома» the bot's answer opens
+# (docs/nomad-homes.md, «Гостям»).
+nomad-homes-guest.spec.ts
 # The tour page the bot's links open: «Погода и сезон».
 tour-weather.spec.ts
 

@@ -8,11 +8,10 @@ bun.lock
 routeTree.gen.ts
 # Generated from the Supabase database; regenerated on every schema change.
 src/integrations/supabase/types.ts
-# Android (docs/android-app.md): Gradle's output and the files Bubblewrap generated.
+# Android (docs/android-app.md): Gradle's output and the database's schemas Room writes.
 android/**/build
 android/.gradle
-android/app/src/main/res/raw/web_app_manifest.json
-android/twa-manifest.json
+android/app/schemas
 # iOS (docs/ios-app.md): Xcode's output, and the asset catalog, which Xcode
 # rewrites in its own style.
 ios/build
