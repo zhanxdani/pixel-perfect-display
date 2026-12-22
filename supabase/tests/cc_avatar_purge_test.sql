@@ -1,5 +1,5 @@
 -- Tests for the profile photo of a deleted account —
--- supabase/migrations/20261222100000_cc_avatar_purge.sql
+-- supabase/migrations/20261222120000_cc_avatar_purge.sql
 -- (docs/account-deletion.md, «Файл фото»).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_avatar_purge_test.sql
@@ -10,7 +10,7 @@
 begin;
 
 -- Running the migration again changes nothing.
-\ir ../migrations/20261222100000_cc_avatar_purge.sql
+\ir ../migrations/20261222120000_cc_avatar_purge.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin

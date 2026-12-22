@@ -36,4 +36,4 @@ create trigger profiles_forget_avatars
   before delete on public.profiles
   for each row execute function public._profiles_forget_avatars();
 
-insert into public.cc_migration_marks(name) values ('20261222100000_cc_avatar_purge') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261222120000_cc_avatar_purge') on conflict do nothing;
