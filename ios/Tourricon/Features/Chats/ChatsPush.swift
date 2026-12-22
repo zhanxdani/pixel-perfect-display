@@ -100,6 +100,7 @@ final class ChatsPush {
         registered = nil
         isRegistered = false
         clearTripReminders()
+        ReviewsModel.shared.forget()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         setIconBadge(0)
         ChatOutbox.clear()
@@ -209,6 +210,10 @@ final class ChatsPush {
         async let status = try? await rpc(MyAppPushStatus(p_token: token))
         async let answer = try? await rpc(MyTripReminders(p_lang: AppConfig.language))
         let (prefs, trips) = await (status, answer)
+        // «Как прошёл тур?» after a trip is the same kind of reminder and has the same switch.
+        await ReviewReminderCenter.refresh(
+            account: SessionStore.shared.user?.id.uuidString.lowercased(), wanted: prefs?.prefs?.trips != false
+        )
         // No answer: what is set stays. A database without the function: nothing to set.
         guard let trips else { return }
         tripsSetAt = Date()
@@ -236,6 +241,7 @@ final class ChatsPush {
     }
 
     private func clearTripReminders() {
+        ReviewReminderCenter.clear()
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { requests in
             let ours = requests.map(\.identifier).filter { $0.hasPrefix(TripReminders.prefix) }
