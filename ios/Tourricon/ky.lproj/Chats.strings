@@ -174,7 +174,7 @@
 "settings.kind.chat" = "Билдирүүлөр";
 "settings.kind.chat.text" = "Өтүнмө чатындагы жаңы билдирүү";
 "settings.kind.trips" = "Сапарлар";
-"settings.kind.trips.text" = "Сапардын алдындагы кечте жана сапар күнү эртең менен эскертме, бош орун";
+"settings.kind.trips.text" = "Сапардын алдындагы кечте жана сапар күнү эртең менен эскертме, андан кийин «Тур кандай өттү?», бош орун";
 "settings.kind.xp" = "XP";
 "settings.kind.xp.text" = "Жетишкендиктер, лигалар, жөө жүрүш өтүнмөлөрү";
 "settings.kind.battle" = "Областтар батлы";

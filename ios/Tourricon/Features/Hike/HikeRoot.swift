@@ -11,12 +11,15 @@ struct HikeRoot: View {
     @Environment(SignInGate.self) private var gate
     @Environment(Reachability.self) private var network
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: HikeModel
     @State private var query = ""
     @State private var openArticle: String?
     /// Pulls to refresh: each one lifts the sun again (HikeSky.swift).
     @State private var refreshes = 0
     @State private var weather = HikeWeather.shared
+    @State private var reviews = ReviewsModel.shared
+    @State private var reviewForm: ReviewForm?
 
     init() { _model = State(initialValue: HikeModel.shared) }
     init(model: HikeModel) { _model = State(initialValue: model) }
@@ -24,6 +27,7 @@ struct HikeRoot: View {
     /// Changes when the session becomes known and when the account changes.
     private var account: String { "\(session.isReady)|\(session.user?.id.uuidString ?? "")" }
     private var isSignedIn: Bool { session.isSignedIn || model.isPreview }
+    private var userID: String? { model.isPreview ? nil : session.user?.id.uuidString.lowercased() }
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
@@ -34,6 +38,7 @@ struct HikeRoot: View {
                 } else {
                     HikeSkyHeader(replay: refreshes, weather: weather.shown())
                     HikeSyncLine(state: model.guidesState, isOnline: network.isOnline, isStale: model.isStale)
+                    review
                     trip
                     bookings
                     savedTours
@@ -48,22 +53,39 @@ struct HikeRoot: View {
         .refreshable {
             refreshes += 1
             async let forecast: Void = weather.refresh(force: true)
+            async let trips = reviews.load(account: userID, force: true)
             await model.refresh(.pull)
-            await forecast
+            _ = await (forecast, trips)
         }
+        .sheet(item: $reviewForm) { ReviewSheet(trip: $0.trip, model: reviews, rating: $0.rating) }
         .navigationDestination(item: $openArticle) { HikeArticleScreen(id: $0, model: model) }
         .task(id: account) {
             model.start()
             async let forecast: Void = weather.refresh(force: false)
+            async let trips = reviews.load(account: userID)
             await model.refresh(.automatic)
-            await forecast
+            _ = await (forecast, trips)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await model.refresh(.automatic) } }
+            guard phase == .active else { return }
+            Task { await model.refresh(.automatic) }
+            Task { await reviews.load(account: userID) }
         }
         .onChange(of: navigator.reselectCount(.hike)) { _, _ in
             query = ""
             openArticle = nil
+        }
+    }
+
+    // MARK: The last trip
+
+    /// «Как прошёл тур?» above the trips ahead, until it is answered or put off.
+    @ViewBuilder private var review: some View {
+        if userID != nil, let last = reviews.ask() {
+            ReviewAskCard(trip: last, form: $reviewForm) {
+                withAnimation(reduceMotion ? nil : Motion.spring) { reviews.putOff(last) }
+            }
+            .transition(.opacity)
         }
     }
 

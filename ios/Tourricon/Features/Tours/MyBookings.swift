@@ -189,6 +189,8 @@ struct BookingDetailScreen: View {
     @State private var cancelling = false
     @State private var storyOpen = false
     @State private var notice: String?
+    @State private var reviews = ReviewsModel.shared
+    @State private var reviewForm: ReviewForm?
 
     init(id: String) {
         self.id = id
@@ -236,7 +238,19 @@ struct BookingDetailScreen: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(Text(verbatim: ToursText.string("app.booking.title")))
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: userID) { if userID != nil { await model.load(userID: userID, force: true) } }
+        .task(id: userID) {
+            guard userID != nil else { return }
+            async let mine = reviews.load(account: userID, force: true)
+            await model.load(userID: userID, force: true)
+            _ = await mine
+        }
+        // A review marks a confirmed trip as done.
+        .onChange(of: reviews.reviews[id]?.id) { _, review in
+            if review != nil, model.booking(id: id)?.status == "accepted" {
+                Task { await model.load(userID: userID, force: true) }
+            }
+        }
+        .sheet(item: $reviewForm) { ReviewSheet(trip: $0.trip, model: reviews, rating: $0.rating) }
         .sheet(isPresented: $storyOpen) {
             if let userID { BookingStorySheet(bookingID: id, account: userID) }
         }
@@ -253,7 +267,8 @@ struct BookingDetailScreen: View {
     }
 
     private func detail(_ booking: TouristBooking) -> some View {
-        ScrollView {
+        let asked = reviews.ask(bookingID: booking.id)
+        return ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 Button {
                     if let slug = booking.tour?.slug, !slug.isEmpty { navigator.open(.tour(slug: slug)) }
@@ -262,6 +277,8 @@ struct BookingDetailScreen: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(booking.tour == nil)
+
+                if let asked { ReviewAskCard(trip: asked, form: $reviewForm, namesTour: false) }
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: Theme.Space.m) {
@@ -289,6 +306,9 @@ struct BookingDetailScreen: View {
                 // «Билет в Wallet» and the tour-day Live Activity: the Wallet
                 // section's card, which hides itself when it has nothing to offer.
                 WalletBookingCard(bookingID: booking.id, status: booking.status)
+                if let review = reviews.reviews[booking.id] {
+                    MyReviewCard(review: review, trip: reviews.trip(booking.id), model: reviews)
+                }
 
                 Button {
                     navigator.open(.bookingChat(id: booking.id, organizer: false))
@@ -299,7 +319,7 @@ struct BookingDetailScreen: View {
 
                 if booking.status == "completed" {
                     Button { storyOpen = true } label: { Text(verbatim: StoryText.string("open")) }
-                        .capsuleButton(.primary)
+                        .capsuleButton(asked == nil ? .primary : .secondary)
                 }
                 if BookingActions.canComplete(status: booking.status, desiredDate: booking.desired_date) {
                     Button {
@@ -307,7 +327,7 @@ struct BookingDetailScreen: View {
                     } label: {
                         Text(verbatim: ToursText.string("booking.actions.tourHappened"))
                     }
-                    .capsuleButton(.primary)
+                    .capsuleButton(asked == nil ? .primary : .secondary)
                     .disabled(model.busy.contains(booking.id))
                 }
                 if BookingActions.canCancel(status: booking.status) {
@@ -320,7 +340,11 @@ struct BookingDetailScreen: View {
             }
             .padding(Theme.Space.l)
         }
-        .refreshable { await model.load(userID: userID, force: true) }
+        .refreshable {
+            async let mine = reviews.load(account: userID, force: true)
+            await model.load(userID: userID, force: true)
+            _ = await mine
+        }
     }
 
     private func line(_ key: String, _ value: String) -> some View {
