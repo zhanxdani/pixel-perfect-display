@@ -25,9 +25,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MAPS = join(ROOT, "docs/mindmaps");
 /** The picture's width in pixels; the height follows the map. */
 const PICTURE_WIDTH = 2400;
-/** The page draws branches three levels deep and has six branch colours. */
+/** The page draws branches three levels deep and has eight branch colours. */
 const MAX_DEPTH = 3;
-const COLOURS = 6;
+const COLOURS = 8;
 
 function fail(message) {
   console.error(message);
