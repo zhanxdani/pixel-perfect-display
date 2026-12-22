@@ -7,13 +7,15 @@ The code, database schema, migrations, functions, texts and design in this repos
 
 ## Maps of the project
 
-Two mind maps: what the site is built from, and what it does for people.
+**New here, a person or an AI agent? Start with the [project tree](docs/project-tree.md)** (in Russian). It says what Tourricon consists of, what is open to people today, how the parts are connected and where each one lives in the code: every section with its addresses, files, tables, functions, flag, document and tests. `node scripts/project-tree.mjs` checks that it still matches the repository.
+
+Two mind maps show the same as pictures: what the site is built from, and what it does for people.
 
 **Technology stack** — frontend, build and edge, delivery platforms, database, external services, tests and CI/CD.
 
 [![Mind map of the Tourricon technology stack](docs/images/stack-mindmap.webp)](docs/stack-mindmap.html)
 
-**Product** — roles, the tourist's and the organizer's path around a booking, community, services, trust and moderation.
+**Product** — roles, the tourist's and the organizer's path around a booking, community, services, apps, trust and moderation.
 
 [![Mind map of the Tourricon product: roles and the path of a booking](docs/images/product-mindmap.webp)](docs/product-mindmap.html)
 
@@ -23,7 +25,7 @@ Each picture has an interactive version, [docs/stack-mindmap.html](docs/stack-mi
 open docs/product-mindmap.html      # macOS; xdg-open on Linux, start on Windows
 ```
 
-The pages and the pictures are written by `node scripts/mindmap.mjs` from the data in `docs/mindmaps/`; how to change a map or add one — [docs/mindmaps/README.md](docs/mindmaps/README.md). The numbers on the stack map (routes, migrations, tests, documents) are a snapshot of 29 November 2026.
+The pages and the pictures are written by `node scripts/mindmap.mjs` from the data in `docs/mindmaps/`; how to change a map or add one — [docs/mindmaps/README.md](docs/mindmaps/README.md). The numbers on the stack map (routes, migrations, tests, documents) are a snapshot of 22 December 2026; `node scripts/project-tree.mjs --numbers` counts them again.
 
 ## Development
 
@@ -46,6 +48,7 @@ bun run lint
 - **The site's error log (browser and server errors in the project's own database):** [docs/errors.md](docs/errors.md).
 - **The «System health» dashboard (`/admin/health`: queues, workers, pg_cron, errors, alerts):** [docs/health.md](docs/health.md).
 - **Rules for changes:** [AGENTS.md](AGENTS.md).
+- **Plan of the «Отели» section (hotels, yurts, campsites in place of «Дом кочевника»):** [docs/hotels-plan.md](docs/hotels-plan.md).
 - **Improvement plan and task specs (one task per session and pull request):** [docs/improvement-plan.md](docs/improvement-plan.md).
 
 Every push to `main` is built and deployed to tourricon.com.
