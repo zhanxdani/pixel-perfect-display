@@ -38,4 +38,5 @@
     <string name="push_test">This is how Tourricon notifications look on this phone.</string>
     <string name="push_slow">The app checks for news by itself about every 15 minutes, so notifications may be a little late.</string>
     <string name="chat_choose">Choose a conversation on the left</string>
+    <string name="battle_kept">No network: this is what the app saw last.</string>
 </resources>

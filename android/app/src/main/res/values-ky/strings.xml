@@ -38,4 +38,5 @@
     <string name="push_test">Tourricon билдирүүлөрү бул телефондо ушундай көрүнөт.</string>
     <string name="push_slow">Колдонмо жаңылыктарды өзү болжол менен 15 мүнөттө бир текшерет, ошондуктан билдирүүлөр бир аз кечигиши мүмкүн.</string>
     <string name="chat_choose">Сол жактан кат алышууну тандаңыз</string>
+    <string name="battle_kept">Тармак жок: колдонмо акыркы жолу көргөн нерсе көрсөтүлдү.</string>
 </resources>

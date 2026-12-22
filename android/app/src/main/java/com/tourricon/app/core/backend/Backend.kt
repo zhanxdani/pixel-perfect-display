@@ -1,10 +1,15 @@
 package com.tourricon.app.core.backend
 
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.serializer
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -79,6 +84,43 @@ class Backend(
         post("/functions/v1/$function", JsonObject(emptyMap()))
     }
 
+    // Files (the site's buckets)
+
+    /**
+     * Puts a photo into a bucket. A path that is taken is the photo of an
+     * earlier try whose answer was lost: it is there, and that is enough.
+     */
+    suspend fun upload(bucket: String, path: String, jpeg: ByteArray) {
+        try {
+            send(
+                Request.Builder().url("$url/storage/v1/object/$bucket/$path")
+                    .header("x-upsert", "false").post(jpeg.toRequestBody(JPEG_TYPE)),
+                files,
+            )
+        } catch (e: DatabaseError) {
+            if (e.status != 409 && e.code != "Duplicate" && e.code != "409") throw e
+        }
+    }
+
+    suspend fun removeFiles(bucket: String, paths: List<String>) {
+        val body = buildJsonObject { putJsonArray("prefixes") { paths.forEach(::add) } }
+        send(Request.Builder().url("$url/storage/v1/object/$bucket").delete(body.toString().toRequestBody(JSON_TYPE)))
+    }
+
+    /** The address of a file in a closed bucket; it works for an hour. */
+    suspend fun signedUrl(bucket: String, path: String): String {
+        val answer = post("/storage/v1/object/sign/$bucket/$path", buildJsonObject { put("expiresIn", 3600) })
+        return "$url/storage/v1" + decode<Signed>(answer).address
+    }
+
+    fun publicUrl(bucket: String, path: String) = "$url/storage/v1/object/public/$bucket/$path"
+
+    @Serializable
+    private data class Signed(@SerialName("signedURL") val address: String)
+
+    /** A photo on a weak network in the mountains leaves slowly. */
+    private val files = http.newBuilder().writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+
     @PublishedApi
     internal suspend fun post(path: String, body: JsonObject): String =
         send(Request.Builder().url(url + path).post(body.toString().toRequestBody(JSON_TYPE)))
@@ -98,7 +140,7 @@ class Backend(
             throw ServerDown("not an answer of the database", e)
         }
 
-    private suspend fun send(request: Request.Builder): String {
+    private suspend fun send(request: Request.Builder, http: OkHttpClient = this.http): String {
         request.header("apikey", key)
         // A guest sends no token: the publishable key is not one.
         sessions.fresh()?.let { request.header("Authorization", "Bearer ${it.accessToken}") }
@@ -106,7 +148,7 @@ class Backend(
         if (answer.status in 200..299) return answer.body
         val problem = runCatching { BackendJson.decodeFromString<Problem>(answer.body) }.getOrNull()
         if (problem?.message == null || answer.status >= 500) throw ServerDown("database: ${answer.status}")
-        throw DatabaseError(answer.status, problem.code, problem.message, problem.details, problem.hint)
+        throw DatabaseError(answer.status, problem.code ?: problem.error ?: problem.statusCode, problem.message, problem.details, problem.hint)
     }
 
     @Serializable
@@ -115,5 +157,8 @@ class Backend(
         val message: String? = null,
         val details: String? = null,
         val hint: String? = null,
+        // The storage says it in its own words.
+        val error: String? = null,
+        val statusCode: String? = null,
     )
 }

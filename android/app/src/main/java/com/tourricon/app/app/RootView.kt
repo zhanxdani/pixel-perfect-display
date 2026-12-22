@@ -56,19 +56,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.tourricon.app.R
+import com.tourricon.app.core.PollPlan
+import com.tourricon.app.core.Polling
 import com.tourricon.app.core.backend.SignInGate
 import com.tourricon.app.core.backend.SignInScreen
+import com.tourricon.app.core.design.AppTheme
 import com.tourricon.app.core.design.SharedPhotos
 import com.tourricon.app.core.design.badgeText
-import com.tourricon.app.features.chats.PollPlan
-import com.tourricon.app.features.chats.Polling
+import com.tourricon.app.core.design.isDark
+import com.tourricon.app.features.passport.StampArrival
 
 private class TabLook(@param:StringRes val title: Int, val icon: ImageVector, val chosen: ImageVector)
 
@@ -100,16 +106,31 @@ fun RootView() {
     LaunchedEffect(unread.total) { navigator.setBadge(unread.total, AppTab.CHATS) }
     Polling(PollPlan.COUNTERS, graph.chats.changes, session?.user?.id, online) { graph.chats.count() }
 
+    // A trip may have got into the passport since the last look.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(session?.user?.id, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { graph.passport.check() } }
+
     Box(Modifier.fillMaxSize()) {
         // What lies under the sign-in screen is not read out.
         Box(if (gate.request == null) Modifier else Modifier.clearAndSetSemantics {}) { Tabs() }
         SignInOverlay(gate)
+        StampArrival()
+    }
+}
+
+/** The tabs are dark next to a screen that is dark in both themes: «Батл». */
+@Composable
+private fun Tabs() {
+    val appearance = LocalGraph.current.appearance
+    val isDark = appearance.current.isDark()
+    AppTheme(isDark || appearance.darkScreens > 0) {
+        TabBar { AppTheme(isDark) { Stacks(LocalNavigator.current) } }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Tabs() {
+private fun TabBar(content: @Composable () -> Unit) {
     val navigator = LocalNavigator.current
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
@@ -118,7 +139,9 @@ private fun Tabs() {
         adaptive == NavigationSuiteType.ShortNavigationBarCompact ||
         adaptive == NavigationSuiteType.ShortNavigationBarMedium
     // The keyboard takes the bar's place instead of pushing it up.
-    val type = if (isBar && WindowInsets.isImeVisible) NavigationSuiteType.None else adaptive
+    // The camera takes the whole screen.
+    val isAlone = navigator.stack(navigator.selectedTab).last().route == Route.Checkin
+    val type = if (isAlone || (isBar && WindowInsets.isImeVisible)) NavigationSuiteType.None else adaptive
 
     NavigationSuiteScaffold(
         navigationSuiteType = type,
@@ -143,9 +166,8 @@ private fun Tabs() {
                 )
             }
         },
-    ) {
-        Stacks(navigator)
-    }
+        content = content,
+    )
 }
 
 @Composable

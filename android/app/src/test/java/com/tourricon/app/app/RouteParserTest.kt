@@ -45,6 +45,13 @@ class RouteParserTest {
         to("/account/bookings?chat=42", Route.BookingChat("42", organizer = false))
         to("/organizer/bookings?chat=42", Route.BookingChat("42", organizer = true))
         to("/en/account/notifications", Route.Notifications)
+        to("/account/xp", Route.Xp)
+        to("/en/account/xp/claim", Route.Checkin)
+        to("/account/xp/claims", Route.MyClaims)
+        to("/contests", Route.Contests)
+        to("/contests/best-photo/submit", Route.Contest("best-photo"))
+        to("/contests/best-photo/entries/e1", Route.ContestEntry("best-photo", "e1"))
+        to("/account/contests", Route.MyEntries)
         to("/organizer", Route.Organizer(OrganizerPart.Dashboard))
         to("/organizer/tours", Route.Organizer(OrganizerPart.Tours))
         to("/organizer/bookings", Route.Organizer(OrganizerPart.Bookings))
@@ -53,7 +60,8 @@ class RouteParserTest {
 
     @Test fun everythingElseIsAPageOfTheSite() {
         to("/account/reviews", Route.Web("/account/reviews"))
-        to("/contests/best-photo/submit", Route.Web("/contests/best-photo/submit"))
+        to("/contests?tab=finished", Route.Web("/contests?tab=finished"))
+        to("/account/xp/rules", Route.Web("/account/xp/rules"))
         to("/organizer/tours/new", Route.Web("/organizer/tours/new"))
         // A tab's page with something to show on it is not the bare tab.
         to("/account/bookings?tab=gear", Route.Web("/account/bookings?tab=gear"))
@@ -94,7 +102,8 @@ class RouteParserTest {
         for (route in listOf(
             Route.Tour("a b/c"), Route.Booking("1"), Route.Chat("2&3"), Route.Contest("c"),
             Route.Organizer(OrganizerPart.Reviews), Route.BookingChat("3", organizer = false),
-            Route.BookingChat("3", organizer = true), Route.Notifications,
+            Route.BookingChat("3", organizer = true), Route.Notifications, Route.Xp, Route.Checkin, Route.MyClaims,
+            Route.Contests, Route.ContestEntry("c", "1"), Route.MyEntries,
         )) to(route.webPath, route)
     }
 

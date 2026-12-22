@@ -9,6 +9,14 @@
     {
       "table": "Chats",
       "prefix": "chats."
+    },
+    {
+      "table": "Battle",
+      "prefix": "battle."
+    },
+    {
+      "table": "Passport",
+      "prefix": "passport."
     }
   ],
   "skip": [
@@ -18,7 +26,9 @@
     "wallet.ok",
     "wallet.ticket.",
     "chats.guest.signIn",
-    "chats.trip.day."
+    "chats.trip.day.",
+    "battle.capture.simulator",
+    "battle.capture.location.unavailable"
   ],
   "android": {
     "profile.signOut.question": {
@@ -80,6 +90,11 @@
       "ru": "Придёт накануне вечером и за два часа до сбора — даже если в это время нет сети.",
       "en": "It comes on the evening before and two hours before the meeting, even without a network.",
       "ky": "Бир күн мурун кечинде жана чогулууга эки саат калганда келет — ошол учурда тармак жок болсо да."
+    },
+    "battle.capture.camera.denied.text": {
+      "ru": "Отметка похода — это снимок, сделанный сейчас. Разрешите приложению камеру в настройках телефона.",
+      "en": "A hike check-in is a photo taken now. Allow the app to use the camera in the phone's settings.",
+      "ky": "Жүрүштү белгилөө — бул азыр тартылган сүрөт. Телефондун жөндөөлөрүнөн колдонмого камерага уруксат бериңиз."
     }
   }
 }

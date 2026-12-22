@@ -1,12 +1,12 @@
 package com.tourricon.app.features.chats
 
 import android.content.Context
-import androidx.room.Room
 import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.backend.Backend
 import com.tourricon.app.core.backend.SessionStore
 import com.tourricon.app.core.backend.quietly
 import com.tourricon.app.core.offline.Kept
+import com.tourricon.app.core.offline.KeptDatabase
 import com.tourricon.app.core.offline.Outbox
 import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
@@ -38,7 +38,7 @@ class ChatsSection(
 ) {
     val api = ChatsApi(backend)
     val messages = ChatOutbox(outbox, api, sessions, scope)
-    private val dao = Room.databaseBuilder(context, ChatsDatabase::class.java, "chats.db").build().chats()
+    private val dao = KeptDatabase.open(context, "chats.db")
 
     val user: String? get() = sessions.session.value?.user?.id
     val language: String get() = AppConfig.language(context)

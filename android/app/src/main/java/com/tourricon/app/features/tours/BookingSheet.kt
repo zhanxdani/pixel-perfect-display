@@ -19,18 +19,12 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,15 +52,14 @@ import com.tourricon.app.core.design.AlaToo
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppSheet
 import com.tourricon.app.core.design.ButtonKind
+import com.tourricon.app.core.design.DayDialog
 import com.tourricon.app.core.design.FormField
 import com.tourricon.app.core.design.Radius
 import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.tell
 import com.tourricon.app.features.chats.PushOffer
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** «Заявка на тур»: the form, or why this person cannot send one. Shown while the model has an open booking. */
 @Composable
@@ -274,28 +267,10 @@ private fun DateRow(title: String, text: String, chosen: Boolean, onClick: () ->
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OwnDate(tour: BookableTour, date: LocalDate?, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
-    // The picker counts days in UTC.
-    fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
     val today = remember { LocalDate.now() }
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-        yearRange = today.year..today.year + 2,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = BookingForm.isAllowed(day(utcTimeMillis), tour, today)
-        },
-    )
-    DatePickerDialog(
-        onDismissRequest = onClose,
-        confirmButton = {
-            TextButton({ state.selectedDateMillis?.let { onPick(day(it)) } }, enabled = state.selectedDateMillis != null) {
-                Text(stringResource(R.string.dialog_ok))
-            }
-        },
-        dismissButton = { TextButton(onClose) { Text(stringResource(R.string.dialog_cancel)) } },
-    ) { DatePicker(state) }
+    DayDialog(date, today.year..today.year + 2, { BookingForm.isAllowed(it, tour, today) }, onClose, onPick)
 }
 
 @Composable

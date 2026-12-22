@@ -38,4 +38,5 @@
     <string name="push_test">Так будут выглядеть уведомления Tourricon на этом телефоне.</string>
     <string name="push_slow">Приложение само проверяет новости примерно раз в 15 минут, поэтому уведомления могут немного опаздывать.</string>
     <string name="chat_choose">Выберите переписку слева</string>
+    <string name="battle_kept">Нет сети: показано то, что приложение видело в последний раз.</string>
 </resources>

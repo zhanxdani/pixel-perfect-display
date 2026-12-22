@@ -62,7 +62,27 @@ sealed interface Route {
 
     /** Which notifications come to this phone. */
     @Serializable data object NotificationSettings : Route
+    /** «Опыт и награды». */
+    @Serializable data object Xp : Route
+
+    /** «Отметить поход»: the camera opens at once. */
+    @Serializable data object Checkin : Route
+
+    /** «Мои отметки»: the hikes sent to a moderator and the ones still in the phone. */
+    @Serializable data object MyClaims : Route
+    @Serializable data object Contests : Route
     @Serializable data class Contest(val slug: String) : Route
+
+    /** A photo of a contest; [sort] and [seed]: the gallery it was opened from, for its neighbours. */
+    @Serializable data class ContestEntry(
+        val contest: String,
+        val id: String,
+        val sort: String = "popular",
+        val seed: Int = 0,
+    ) : Route
+
+    /** «Мои работы» of the contests. */
+    @Serializable data object MyEntries : Route
     @Serializable data class Organizer(val part: OrganizerPart) : Route
 
     /** «Паспорт путешественника»: the site's nearest page is «Опыт и награды». */
@@ -87,7 +107,13 @@ sealed interface Route {
             is BookingChat -> "${if (organizer) "/organizer" else "/account"}/bookings?chat=${Uri.encode(id)}"
             Notifications -> "/account/notifications"
             NotificationSettings -> NOTIFICATION_SETTINGS
+            Xp -> "/account/xp"
+            Checkin -> "/account/xp/claim"
+            MyClaims -> "/account/xp/claims"
+            Contests -> "/contests"
             is Contest -> "/contests/${Uri.encode(slug)}"
+            is ContestEntry -> "/contests/${Uri.encode(contest)}/entries/${Uri.encode(id)}"
+            MyEntries -> "/account/contests"
             is Organizer -> part.path
             Passport -> "/account/xp"
             is Web -> path
@@ -97,7 +123,7 @@ sealed interface Route {
     val tab: AppTab
         get() = when (this) {
             is Tour, MyBookings, SavedTours -> AppTab.TOURS
-            is Contest -> AppTab.BATTLE
+            Xp, Checkin, MyClaims, Contests, is Contest, is ContestEntry, MyEntries -> AppTab.BATTLE
             is Article -> AppTab.HIKE
             is Chat, is BookingChat, Notifications -> AppTab.CHATS
             is Booking, is Ticket, is Organizer, NotificationSettings, Passport -> AppTab.PROFILE
@@ -166,8 +192,21 @@ object RouteParser {
         val second = segments.getOrNull(1)
         return when (segments.firstOrNull()) {
             "tours" -> if (segments.size == 2) Route.Tour(segments[1], value("departure")) else null
-            "contests" -> if (segments.size == 2) Route.Contest(segments[1]) else null
+            "contests" -> when {
+                segments.size == 1 && bare -> Route.Contests
+                // The form to send a photo is a sheet of the contest's own screen.
+                segments.size == 2 || (segments.size == 3 && segments[2] == "submit") -> Route.Contest(segments[1])
+                segments.size == 4 && segments[2] == "entries" -> Route.ContestEntry(segments[1], segments[3])
+                else -> null
+            }
             "account" -> when {
+                second == "xp" && bare -> when (segments.drop(2)) {
+                    emptyList<String>() -> Route.Xp
+                    listOf("claim") -> Route.Checkin
+                    listOf("claims") -> Route.MyClaims
+                    else -> null
+                }
+                segments.size == 2 && second == "contests" && bare -> Route.MyEntries
                 segments.size != 2 -> null
                 second == "bookings" ->
                     value("chat")?.let { Route.BookingChat(it, organizer = false) }

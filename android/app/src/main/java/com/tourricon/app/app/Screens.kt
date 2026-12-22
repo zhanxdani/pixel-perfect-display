@@ -12,6 +12,14 @@ import com.tourricon.app.R
 import com.tourricon.app.core.design.ErrorState
 import com.tourricon.app.core.design.Page
 import com.tourricon.app.core.web.WebScreen
+import com.tourricon.app.features.battle.BattleRoot
+import com.tourricon.app.features.battle.CheckinScreen
+import com.tourricon.app.features.battle.ContestScreen
+import com.tourricon.app.features.battle.ContestsScreen
+import com.tourricon.app.features.battle.EntryScreen
+import com.tourricon.app.features.battle.MyClaimsScreen
+import com.tourricon.app.features.battle.MyEntriesScreen
+import com.tourricon.app.features.battle.XpScreen
 import com.tourricon.app.features.chats.ChatKey
 import com.tourricon.app.features.chats.ChatsRoot
 import com.tourricon.app.features.chats.ConversationScreen
@@ -20,6 +28,7 @@ import com.tourricon.app.features.chats.NotificationSettingsScreen
 import com.tourricon.app.features.hike.ArticleScreen
 import com.tourricon.app.features.hike.HikeRoot
 import com.tourricon.app.features.hike.TicketScreen
+import com.tourricon.app.features.passport.PassportScreen
 import com.tourricon.app.features.profile.ProfileRoot
 import com.tourricon.app.features.tours.BookingScreen
 import com.tourricon.app.features.tours.MyBookingsScreen
@@ -48,6 +57,14 @@ fun Screen(screen: Screen) {
         is Route.BookingChat -> Account(R.string.tab_chats, close) { ConversationScreen(ChatKey.booking(route.id), close, onGone = close) }
         Route.Notifications -> Account(R.string.chats_tab_notifications, close) { FeedScreen(close) }
         Route.NotificationSettings -> Account(R.string.chats_settings_title, close) { NotificationSettingsScreen(close) }
+        Route.Xp -> XpScreen(close)
+        Route.Passport -> PassportScreen(close)
+        Route.Checkin -> CheckinScreen(close)
+        Route.MyClaims -> MyClaimsScreen(close)
+        Route.Contests -> ContestsScreen(close)
+        is Route.Contest -> ContestScreen(route.slug, close)
+        is Route.ContestEntry -> EntryScreen(route, close)
+        Route.MyEntries -> MyEntriesScreen(close)
         else -> WebScreen(route.webPath, onClose = { navigator.close(screen) })
     }
 }
@@ -59,14 +76,8 @@ private fun TabRoot(tab: AppTab) {
         AppTab.CHATS -> SignedIn { ChatsRoot() }
         AppTab.PROFILE -> ProfileRoot()
         AppTab.TOURS -> ToursRoot()
-        AppTab.BATTLE -> TabPage(tab)
+        AppTab.BATTLE -> BattleRoot()
     }
-}
-
-/** The start of a tab as the site's page. */
-@Composable
-private fun TabPage(tab: AppTab) {
-    WebScreen(tab.rootPath, returnSignal = LocalNavigator.current.reselectCount(tab))
 }
 
 /** A screen of «Чаты» opened from a link: a guest signs in first. */
