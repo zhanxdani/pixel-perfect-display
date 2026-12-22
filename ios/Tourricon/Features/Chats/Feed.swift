@@ -92,7 +92,7 @@ enum Feed {
         if let code = item.trip?.code, !code.isEmpty {
             return .route(.web(path: "/trips/\(PushRoutes.escaped(code))"))
         }
-        if item.kind == "friend_request" { return .route(.web(path: "/account/friends?tab=friends")) }
+        if item.kind == "friend_request" { return .route(.account(.friends)) }
         if item.kind == "friend_accepted", let username = item.actor?.username, !username.isEmpty {
             return .route(.web(path: "/u/\(PushRoutes.escaped(username))"))
         }

@@ -53,6 +53,9 @@ import Testing
         #expect(parse("/account/profile#push") == .route(.notificationSettings))
         #expect(parse("/account/reviews") == .route(.account(.reviews)))
         #expect(parse("/en/account/settings") == .route(.account(.settings)))
+        #expect(parse("/account/friends?tab=friends") == .route(.account(.friends)))
+        #expect(parse("/ky/account/friends?tab=feed") == .route(.account(.friends)))
+        #expect(parse("/account/friends?tab=blocked") == .route(.account(.blocked)))
         for part in AccountRoute.allCases {
             #expect(Route.account(part).tab == .profile)
             // Two of them have no page of their own on the site.
@@ -61,7 +64,6 @@ import Testing
     }
 
     @Test func everythingElseIsAPageOfTheSite() {
-        #expect(parse("/account/friends?tab=friends") == .route(.web(path: "/account/friends?tab=friends")))
         #expect(parse("/contests/best-photo/submit") == .route(.web(path: "/contests/best-photo/submit")))
         #expect(parse("/organizer/tours/new") == .route(.web(path: "/organizer/tours/new")))
         // A tab's page with something to show on it is not the bare tab.

@@ -53,13 +53,15 @@ enum OrganizerRoute: Hashable {
 /// A part of the person's own account (docs/ios-profile.md). The site keeps
 /// most of them as sections of one page.
 enum AccountRoute: Hashable, CaseIterable {
-    case bookings, reviews, details, settings, password, privacy, messengers, deletion
+    case bookings, reviews, friends, blocked, details, settings, password, privacy, messengers, deletion
 
     var path: String {
         switch self {
         // Bare, this address is the tab «В походе»: it does not read back to this route.
         case .bookings: "/account/bookings"
         case .reviews: "/account/reviews"
+        case .friends: "/account/friends"
+        case .blocked: "/account/friends?tab=blocked"
         case .details: "/account/profile"
         case .settings: "/account/settings"
         case .password: "/account/profile#password"
@@ -195,6 +197,9 @@ enum RouteParser {
             if let id = value("with") { return .route(.chat(id: id)) }
         case (2, "account", "reviews"):
             return .route(.account(.reviews))
+        case (2, "account", "friends"):
+            // Which of its two parts to show, the screen chooses by what waits there.
+            return .route(.account(value("tab") == "blocked" ? .blocked : .friends))
         case (2, "account", "settings"):
             return .route(.account(.settings))
         case (2, "account", "complete"):

@@ -13,6 +13,8 @@ struct AccountDestination: View {
             switch part {
             case .bookings: MyBookingsScreen()
             case .reviews: MyReviewsScreen()
+            case .friends: FriendsScreen()
+            case .blocked: BlockedTravellersScreen()
             case .details: TravellerDetailsScreen()
             case .settings: AccountSettingsScreen()
             case .password: AccountPasswordScreen()

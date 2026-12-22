@@ -269,7 +269,7 @@ import Testing
     @Test func anItemOfTheFeedLeadsWhereTheSitesLinkLeads() {
         // A trip wins over everything else, as on the site.
         #expect(Feed.target(item("trip_invite", actor: aigerim, tour: alaKul, trip: "ABC123")) == .route(.web(path: "/trips/ABC123")))
-        #expect(Feed.target(item("friend_request", actor: aigerim)) == .route(.web(path: "/account/friends?tab=friends")))
+        #expect(Feed.target(item("friend_request", actor: aigerim)) == .route(.account(.friends)))
         #expect(Feed.target(item("friend_accepted", actor: aigerim)) == .route(.web(path: "/u/aigerim")))
         #expect(Feed.target(item("wish_match", actor: aigerim, tour: alaKul)) == .route(.tour(slug: "ala-kul")))
         #expect(Feed.target(item("seat_free", tour: alaKul, data: #"{"departure_id":"d1","starts_on":"2027-07-05"}"#))

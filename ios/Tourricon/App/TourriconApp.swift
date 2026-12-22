@@ -16,7 +16,9 @@ struct TourriconApp: App {
                 .environment(SignInGate.shared)
                 .environment(Reachability.shared)
                 .environment(Outbox.shared)
-                .tint(.accentColor)
+                // The colour itself, not `.accentColor`: a menu, drawn by the
+                // system in a window of its own, turns that one into its blue.
+                .tint(Color("AccentColor"))
                 // Light or dark as the phone is set, or as chosen in «Профиль»
                 // (AppAppearance). The site's pages inside stay light (WebScreen).
                 .followsAppAppearance()
