@@ -17,7 +17,10 @@ import com.tourricon.app.core.offline.Outbox
 import com.tourricon.app.core.offline.OutboxDatabase
 import com.tourricon.app.core.offline.OutboxWorker
 import com.tourricon.app.core.offline.Reachability
+import com.tourricon.app.features.hike.HikeSection
+import com.tourricon.app.features.tours.ToursSection
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +48,8 @@ class AppGraph(
     context: Context,
     vault: SessionVault = KeystoreVault(context),
     supabaseUrl: String = AppConfig.SUPABASE_URL,
+    site: String = AppConfig.SITE,
+    now: () -> Instant = Instant::now,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val http = backendHttp()
@@ -62,10 +67,13 @@ class AppGraph(
         isOnline = { network.isOnline.value },
         wakeLater = { OutboxWorker.schedule(context) },
     )
+    val tours = ToursSection(context, http, site, backend, scope)
+    val hike = HikeSection(context, http, site, backend, sessions, tours.api, scope, now)
 
     /** Sections register their work here, before the queue starts. */
     fun start() {
         outbox.start()
+        hike.start()
         scope.launch { network.isOnline.drop(1).collect { online -> if (online) outbox.retryNow() } }
     }
 }

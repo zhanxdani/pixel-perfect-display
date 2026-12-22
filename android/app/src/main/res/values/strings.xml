@@ -8,4 +8,18 @@
     <string name="open_failed">No app on this phone can open it</string>
     <string name="password_show">Show the password</string>
     <string name="password_hide">Hide the password</string>
+    <string name="back">Back</string>
+    <string name="people_less">Fewer people</string>
+    <string name="people_more">More people</string>
+    <string name="sky_credit">Weather: MET Norway</string>
+    <string name="ticket_scan">Show the code to your guide: they point a camera at it and mark that you have come. The code opens without a network.</string>
+    <string name="ticket_code">QR code of ticket {reference}</string>
+    <string name="ticket_enlarge">Show the code large</string>
+    <string name="ticket_call">Call the tour operator</string>
+    <string name="ticket_map">Meeting point on the map</string>
+    <string name="ticket_offline">The ticket is not kept on this phone yet. Open it once with a network: after that it works offline.</string>
+    <string name="notify_day">Tour today</string>
+    <string name="notify_day_text">The countdown to the meeting and “Tour in progress” on the day of the tour</string>
+    <string name="notify_reminders">Tour reminders</string>
+    <string name="reminder_soon">Meeting soon: {tour}</string>
 </resources>

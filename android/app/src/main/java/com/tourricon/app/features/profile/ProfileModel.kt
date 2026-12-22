@@ -5,8 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.tourricon.app.core.backend.Backend
-import com.tourricon.app.core.backend.DatabaseError
-import java.io.IOException
+import com.tourricon.app.core.backend.quietly
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -54,14 +53,5 @@ class ProfileModel(private val backend: Backend) : ViewModel() {
         if (loadedFor != userId) return
         row.onSuccess { if (it != null) profile = it }
         organizer.onSuccess { isOrganizer = it != null }
-    }
-
-    /** Without a network the tab keeps what it showed. */
-    private inline fun <T> quietly(read: () -> T): Result<T> = try {
-        Result.success(read())
-    } catch (e: IOException) {
-        Result.failure(e)
-    } catch (e: DatabaseError) {
-        Result.failure(e)
     }
 }

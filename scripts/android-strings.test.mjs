@@ -34,3 +34,10 @@ test("two keys never become one name", () => {
   const read = () => '"a.b" = "1";\n"a_b" = "2";';
   assert.throws(() => resources("en", { tables: ["T"], android: {} }, read), /both a_b/);
 });
+
+test("what the Android app has no use for is left out", () => {
+  const read = () => '"wallet.add" = "Add to Apple Wallet";\n"wallet.date" = "Date";';
+  const xml = resources("en", { tables: ["T"], skip: ["wallet.add"], android: {} }, read);
+  assert.match(xml, />Date</);
+  assert.doesNotMatch(xml, /Wallet/);
+});

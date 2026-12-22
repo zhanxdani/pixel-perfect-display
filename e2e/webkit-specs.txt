@@ -64,3 +64,6 @@ admin-mobile.spec.ts
 
 # «Вход через Apple» (docs/apple-sign-in.md): the pages an account made in the iOS app opens.
 apple.spec.ts
+# The page behind a ticket's QR code: a guide opens it with an iPhone's camera
+# (docs/departures.md, «Отметка по билету»).
+checkin.spec.ts

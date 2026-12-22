@@ -23,7 +23,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
-import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +39,9 @@ import androidx.webkit.WebViewFeature
 import com.tourricon.app.BuildConfig
 import com.tourricon.app.R
 import com.tourricon.app.core.AppConfig
+import com.tourricon.app.core.openOutside
+import com.tourricon.app.core.shareText
+import com.tourricon.app.core.tell
 import com.tourricon.app.core.backend.AccessToken
 import com.tourricon.app.core.backend.GoogleSignIn
 import com.tourricon.app.core.backend.SessionStore
@@ -287,7 +289,7 @@ class WebModel(
                 chosenFiles = callback
                 true
             } catch (_: ActivityNotFoundException) {
-                tell(R.string.open_failed)
+                wrapper.tell(R.string.open_failed)
                 false
             }
         }
@@ -352,30 +354,16 @@ class WebModel(
     }
 
     override fun share(title: String?, text: String?, url: String?) {
-        val intent = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, listOfNotNull(text, url).joinToString("\n"))
-            .putExtra(Intent.EXTRA_SUBJECT, title)
-        launchOutside(Intent.createChooser(intent, null))
+        wrapper.shareText(listOfNotNull(text, url).joinToString("\n"), title)
     }
 
     // Outside the app
 
-    /** Another site in the browser (or that site's own app), a phone number, a letter, Telegram, WhatsApp. */
+    /** A page may open other apps, but not the phone's files or the app's own parts. */
     private fun openOutside(url: Uri) {
         val scheme = url.scheme?.lowercase() ?: return
-        if (scheme in BLOCKED_SCHEMES) return
-        launchOutside(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+        if (scheme !in BLOCKED_SCHEMES) wrapper.openOutside(url)
     }
-
-    private fun launchOutside(intent: Intent) {
-        try {
-            wrapper.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) {
-            tell(R.string.open_failed)
-        }
-    }
-
-    private fun tell(text: Int) = Toast.makeText(wrapper, text, Toast.LENGTH_LONG).show()
 
     /** Shows the page's dialog in the app's own window; false (the page gets a cancel) when there is none. */
     private fun dialog(message: String, onCancel: () -> Unit, build: AlertDialog.Builder.() -> Unit): Boolean {

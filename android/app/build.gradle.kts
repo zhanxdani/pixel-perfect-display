@@ -147,6 +147,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
+    implementation(libs.zxing)
     ksp(libs.androidx.room.compiler)
 
     debugImplementation(libs.compose.ui.test.manifest)
