@@ -135,6 +135,19 @@ import UIKit
         #expect(Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription") != nil)
     }
 
+    /// Without it App Store Connect does not take the build (docs/ios-app.md).
+    @Test func thePrivacyManifestIsInTheApp() throws {
+        let app = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let widgets = Bundle.main.bundleURL.appending(path: "PlugIns/TourriconWidgets.appex/PrivacyInfo.xcprivacy")
+        for (file, reasons) in [(app, ["CA92.1", "1C8F.1"]), (widgets, ["1C8F.1"])] {
+            let manifest = try #require(NSDictionary(contentsOf: file) as? [String: Any])
+            let declared = try #require(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+            #expect(manifest["NSPrivacyTracking"] as? Bool == false)
+            #expect(declared.first?["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategoryUserDefaults")
+            #expect(declared.first?["NSPrivacyAccessedAPITypeReasons"] as? [String] == reasons)
+        }
+    }
+
     @MainActor @Test func tripsGoNewestFirst() {
         #expect(TripsModel.sorted([trip("a", day: "2025-01-01"), trip("b", day: "2026-01-01")]).map(\.id) == ["b", "a"])
         #expect(TripsModel.key(account: "a") != TripsModel.key(account: "b"))

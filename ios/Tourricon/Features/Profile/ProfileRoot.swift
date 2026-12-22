@@ -165,30 +165,43 @@ struct ProfileRoot: View {
 /// The choice is kept on this phone and applied to the app's windows at once.
 private struct AppearanceRow: View {
     @AppStorage(AppAppearance.storageKey) private var raw = AppAppearance.system.rawValue
+    @Environment(\.dynamicTypeSize) private var textSize
+    /// The same column as in ListRow.
+    @ScaledMetric(relativeTo: .body) private var iconColumn: CGFloat = 28
 
     var body: some View {
+        // Large text has no room for the title beside the value: it goes above.
+        let isLarge = textSize.isAccessibilitySize
+        let line = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.s))
         HStack(spacing: Theme.Space.m) {
             Image(systemName: AppAppearance.stored(raw).symbol)
                 .font(.body.weight(.medium))
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 28)
+                .frame(width: iconColumn)
                 .contentTransition(.symbolEffect(.replace))
                 .accessibilityHidden(true)
-            Text("profile.appearance", tableName: "Profile").font(.body)
-            Spacer(minLength: Theme.Space.s)
-            // A menu picker outside a Form shows only the chosen value.
-            Picker(selection: $raw) {
-                ForEach(AppAppearance.allCases) { appearance in
-                    Text(appearance.titleKey, tableName: "Profile").tag(appearance.rawValue)
+            line {
+                Text("profile.appearance", tableName: "Profile").font(.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // A menu picker outside a Form shows only the chosen value.
+                Picker(selection: $raw) {
+                    ForEach(AppAppearance.allCases) { appearance in
+                        Text(appearance.titleKey, tableName: "Profile").tag(appearance.rawValue)
+                    }
+                } label: {
+                    Text("profile.appearance", tableName: "Profile")
                 }
-            } label: {
-                Text("profile.appearance", tableName: "Profile")
+                .pickerStyle(.menu)
+                .labelsHidden()
+                // The value keeps to one line; the row's title gives way instead.
+                .fixedSize()
+                // The menu button's own margin: under the title they line up.
+                .padding(.leading, isLarge ? -Theme.Space.m : 0)
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            // The value keeps to one line; the row's title gives way instead.
-            .fixedSize()
         }
+        .padding(.vertical, isLarge ? Theme.Space.s : 0)
         .frame(minHeight: 44)
     }
 }

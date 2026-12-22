@@ -7,7 +7,7 @@
 
 /* The tab bar and the shared states (Core/Design/States.swift). */
 "tab.tours" = "Турлар";
-"tab.battle" = "Батл";
+"tab.battle" = "Баттл";
 "tab.hike" = "Жортуулда";
 "tab.chats" = "Чаттар";
 "tab.profile" = "Профиль";

@@ -9,10 +9,18 @@ struct TripStorySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var style = StoryStyle.poster
-    /// The picture and the style it is of.
-    @State private var picture: (style: StoryStyle, file: StoryPicture)?
+    /// The picture and what it is of: a card that has changed since, its style
+    /// or its numbers, is not shared with the old picture.
+    @State private var picture: (of: Subject, file: StoryPicture)?
+
+    private struct Subject: Equatable {
+        let trip: Trip
+        let facts: [TripFact]
+        let style: StoryStyle
+    }
 
     private var facts: [TripFact] { TripFact.of(trip, passport: passport) }
+    private var subject: Subject { Subject(trip: trip, facts: facts, style: style) }
 
     var body: some View {
         NavigationStack {
@@ -40,11 +48,11 @@ struct TripStorySheet: View {
             }
         }
         .presentationDragIndicator(.visible)
-        .task(id: style) {
+        .task(id: subject) {
             // The card comes in first: making the picture holds the main thread.
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 50 : 900))
             guard !Task.isCancelled, let file = StoryPicture.make(trip: trip, facts: facts, style: style) else { return }
-            picture = (style, file)
+            picture = (subject, file)
         }
     }
 
@@ -63,7 +71,7 @@ struct TripStorySheet: View {
     }
 
     @ViewBuilder private var share: some View {
-        if let picture, picture.style == style {
+        if let picture, picture.of == subject {
             ShareLink(item: picture.file, preview: SharePreview(trip.title, image: Image(uiImage: picture.file.image))) {
                 Text(verbatim: StoryText.string("share"))
             }
