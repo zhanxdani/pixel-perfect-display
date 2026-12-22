@@ -1,9 +1,10 @@
 {
   "tables": ["Localizable", "Auth", "Profile", "Tours", "Hike", "Wallet"],
   "skip": [
+    "auth.error.apple",
+    "auth.legal",
     "sky.weather.sources",
     "wallet.error.",
-    "wallet.notConfigured",
     "wallet.ok",
     "wallet.ticket."
   ],

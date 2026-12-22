@@ -7,6 +7,9 @@
 "article.warning" = "Эскертүү. {text}";
 "articles.never.text" = "Бул өтмөктү интернет бар кезде бир жолу ачыңыз — макалалар телефондо сакталат.";
 "articles.never.title" = "Макалалар азырынча жүктөлө элек";
+/* The next two are shown by the Android app only (scripts/android-strings.mjs). */
+"articles.soon.text" = "Бул жерде кыска макалалар болот: кантип кийинүү, эмне алуу жана тоодо эмне кылуу керек.";
+"articles.soon.title" = "Макалалар жакында чыгат";
 "articles.title" = "Билип алуу пайдалуу";
 "bookings.confirmed" = "Ырасталды";
 "bookings.title" = "Жакынкы өтүнмөлөрүм";
