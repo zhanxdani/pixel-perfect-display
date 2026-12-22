@@ -650,9 +650,9 @@
                 "id": "apple-fn",
                 "name": "wallet-pass и apple-auth",
                 "subtitle": "Билет · отзыв токенов Apple",
-                "summary": "wallet-pass собирает билет для Apple Wallet, apple-auth отзывает токены Apple при удалении аккаунта.",
+                "summary": "wallet-pass собирает билет для Apple Wallet, apple-auth хранит токены Apple и отзывает их при удалении аккаунта.",
                 "details": [
-                  "Кнопки входа через Apple нет ни на сайте, ни в приложении: готов только сервер.",
+                  "Кнопка входа через Apple есть только в приложении iPhone.",
                   "Обе функции ждут секретов владельца."
                 ],
                 "files": [

@@ -222,7 +222,7 @@ flowchart LR
   - [Вход через Google](project-tree/accounts.md#вход-через-google) — свой адрес возврата · `/auth/google`
   - [Вход через Telegram](project-tree/accounts.md#вход-через-telegram) — OIDC и Mini App · `/auth/telegram`
   - [Вход через WhatsApp](project-tree/accounts.md#вход-через-whatsapp) — на сайте «Скоро» · `/login`
-  - [Вход через Apple](project-tree/accounts.md#вход-через-apple) — готов только сервер
+  - [Вход через Apple](project-tree/accounts.md#вход-через-apple) — в приложении iPhone, ждёт настройки
   - [Расскажите о себе](project-tree/accounts.md#расскажите-о-себе) — имя, фамилия, ник, фото · `/account/complete`
   - [Удаление аккаунта](project-tree/accounts.md#удаление-аккаунта) — сам человек, если нет заявок · `/delete-account`
 - **Модерация и админ-панель**
@@ -478,13 +478,13 @@ node scripts/mindmap.mjs            # перерисовать карты
 
 ## Что впереди
 
-| Работа                                                     | Где описана                                                                                          |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| «Отели» вместо «Дома кочевника»                            | [hotels-plan.md](hotels-plan.md)                                                                     |
-| iPhone: выпуск в App Store (открыт PR №319)                | [ios-native-plan.md](ios-native-plan.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
-| Android: шаги 5–7                                          | [android-native-plan.md](android-native-plan.md)                                                     |
-| План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                       |
-| Проверки дешевле (открыт PR №278)                          | [deploy.md](deploy.md)                                                                               |
+| Работа                                                     | Где описана                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| «Отели» вместо «Дома кочевника»                            | [hotels-plan.md](hotels-plan.md)                                                                 |
+| iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
+| Android: шаги 5–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
+| План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                   |
+| Проверки дешевле (открыт PR №278)                          | [deploy.md](deploy.md)                                                                           |
 
 ## Как держать дерево верным
 
