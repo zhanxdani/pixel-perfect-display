@@ -134,40 +134,6 @@ async function removeUserAvatars(userId: string, keep?: string) {
   if (paths.length > 0) await supabase.storage.from(AVATAR_BUCKET).remove(paths);
 }
 
-/**
- * Deletes the account for good; returns the error when it stays. The photo's
- * files go first: Storage lets only an active user remove them, and after the
- * deletion there is none. When the account stays (an open request, an admin,
- * no connection), they are put back where the profile looks for them. Every
- * file of the folder is kept, not only the one this tab shows: the photo could
- * have been changed on another device.
- */
-async function deleteAccount(userId: string): Promise<unknown> {
-  const bucket = supabase.storage.from(AVATAR_BUCKET);
-  const { data: files, error: listError } = await bucket.list(userId, { limit: 100 });
-  if (listError) return listError;
-  const kept: { path: string; file: Blob }[] = [];
-  for (const { name } of files) {
-    const path = `${userId}/${name}`;
-    const { data, error } = await bucket.download(path);
-    if (error) return error;
-    kept.push({ path, file: data });
-  }
-
-  const removed = kept.length > 0 ? await bucket.remove(kept.map((k) => k.path)) : null;
-  const error = removed?.error ?? (await supabase.rpc("delete_own_account")).error;
-  if (error) {
-    for (const { path, file } of kept) {
-      await bucket.upload(path, file, {
-        contentType: file.type,
-        cacheControl: "31536000",
-        upsert: false,
-      });
-    }
-  }
-  return error;
-}
-
 /* ---------------- Photo ---------------- */
 
 function PhotoSection() {
@@ -563,7 +529,9 @@ function DangerSection() {
     if (!confirmed) return;
     setDeleting(true);
     setError(null);
-    const failure = await deleteAccount(user.id);
+    // The photo's files are the database's to remove (docs/account-deletion.md):
+    // it queues them only when the account is really deleted.
+    const { error: failure } = await supabase.rpc("delete_own_account");
     if (failure) {
       setDeleting(false);
       // Open requests of any kind, an admin: the reason, not a generic text. In
