@@ -43,3 +43,16 @@
 "list.empty.title" = "No reviews yet";
 "list.empty.text" = "You can leave a review after a completed tour.";
 "list.empty.action" = "Pick a tour";
+"report" = "Report";
+"report.menu" = "Review actions";
+"report.title" = "Report a review";
+"report.text" = "A moderator will check the review. Choose a reason.";
+"report.reason.insult" = "Insults";
+"report.reason.spam" = "Spam or advertising";
+"report.reason.off_topic" = "Not about the tour";
+"report.reason.other" = "Other";
+"report.comment" = "Comment";
+"report.send" = "Send report";
+"report.sent" = "Thank you! We will check the review.";
+"error.invalid_reason" = "Choose a reason.";
+"error.comment_required" = "Describe what is wrong.";

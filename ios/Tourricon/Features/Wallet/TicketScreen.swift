@@ -100,12 +100,10 @@ struct TicketScreen: View {
 
     @ViewBuilder
     private func walletPart(_ ticket: WalletTicket) -> some View {
-        if !passes.deviceHasWallet {
+        // Nothing about Wallet until the server signs passes: a line that says
+        // "not yet" reads as an unfinished app (App Review, guideline 2.1).
+        if !passes.deviceHasWallet || passes.isConfigured != true {
             EmptyView()
-        } else if passes.isConfigured != true {
-            Text("wallet.notConfigured", tableName: WalletText.table)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         } else if passes.isInWallet(bookingID: ticket.booking_id) {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 HStack(spacing: Theme.Space.s) {

@@ -115,6 +115,7 @@
 "comments.title" = "Комментарийлер";
 
 /* contest */
+"contest.apple" = "Конкурсту Tourricon өткөрөт. Apple компаниясы конкурстун демөөрчүсү эмес жана ага эч кандай катышпайт.";
 "contest.entriesCount" = "Иштер: %@";
 "contest.failed" = "Конкурс жүктөлгөн жок";
 "contest.gallery" = "Катышуучулардын иштери";

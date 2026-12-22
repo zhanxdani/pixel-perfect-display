@@ -8,7 +8,6 @@
 "wallet.ticket.update" = "Update the ticket";
 "wallet.ticket.open" = "Open in Wallet";
 "wallet.ticket.hint" = "The ticket shows up on the lock screen on the day of the tour and near the meeting point.";
-"wallet.notConfigured" = "Wallet tickets are not available yet. Everything about the tour is in your booking.";
 "wallet.guest.title" = "Sign in to see the ticket";
 "wallet.guest.signIn" = "Sign in";
 "wallet.missing.title" = "No ticket";

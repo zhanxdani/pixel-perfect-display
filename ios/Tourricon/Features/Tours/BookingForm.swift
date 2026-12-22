@@ -117,6 +117,14 @@ struct BookingForm: Equatable {
         (value ?? "").trimmingCharacters(in: .whitespaces).lowercased().hasSuffix("@users.tourricon.app")
     }
 
+    /// The address offered in the form (contactEmail in src/lib/auth.tsx): the
+    /// organizer writes to it from their own mailbox, and Apple returns such
+    /// letters to a hidden address. The person types one they read.
+    static func contactEmail(_ account: String?) -> String {
+        guard let account, !isServiceEmail(account), !TravellerRules.isRelayEmail(account) else { return "" }
+        return account
+    }
+
     /// What is wrong, as keys of Tours.strings by field; empty — the request
     /// can be sent.
     func problems(in tour: Tour, now: Date = Date()) -> [Field: String] {

@@ -67,6 +67,15 @@ struct ProfileRoot: View {
             .frame(maxWidth: .infinity)
         }
         RowGroup { AppearanceRow() }
+        SupportRows()
+        // A signed-in person has the documents in «Настройки».
+        RowGroup {
+            ListRow("settings.privacyPolicy", symbol: "hand.raised", table: AccountText.table) {
+                navigator.open(.web(path: "/privacy"))
+            }
+            Divider()
+            ListRow("settings.terms", symbol: "doc.text", table: AccountText.table) { navigator.open(.web(path: "/terms")) }
+        }
     }
 
     // MARK: - Signed in

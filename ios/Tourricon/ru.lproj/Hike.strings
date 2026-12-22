@@ -6,6 +6,7 @@
 "article.warning" = "Предупреждение. {text}";
 "articles.never.text" = "Откройте эту вкладку один раз при интернете — статьи сохранятся в телефоне.";
 "articles.never.title" = "Статьи ещё не загружены";
+/* The next two are shown by the Android app only (scripts/android-strings.mjs). */
 "articles.soon.text" = "Здесь будут короткие статьи: как одеться, что взять и что делать в горах.";
 "articles.soon.title" = "Статьи скоро появятся";
 "articles.title" = "Полезно знать";
@@ -72,7 +73,7 @@
 "trip.reminder.off" = "Уведомления выключены, напоминание не придёт.";
 "trip.reminder.on" = "Напомним за два часа до встречи, даже без сети.";
 "trip.reminder.settings" = "Настроить уведомления";
-"trip.ticket" = "Билет в Wallet";
+"trip.ticket" = "Билет";
 "trip.untitled" = "Тур";
 "trip.writeGuide" = "Написать гиду";
 "sky.sunrise" = "Восход";
