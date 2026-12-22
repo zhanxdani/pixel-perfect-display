@@ -31,6 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { isRelayEmail, useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
+import { errorCode, errorText } from "@/lib/errors";
 import { isPhone } from "@/lib/phone";
 import { routeTo, useLang, useT } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -565,13 +566,14 @@ function DangerSection() {
     const failure = await deleteAccount(user.id);
     if (failure) {
       setDeleting(false);
-      // An organizer with open requests, an admin: the reason, not a generic text.
+      // Open requests of any kind, an admin: the reason, not a generic text. In
+      // Russian the database says it itself (docs/account-deletion.md).
       setError(
         dbErrorMessage(
           failure,
           lang,
           { organizer_open_bookings: t.danger.openBookings, admin: t.danger.adminBlocked },
-          dict.auth.errors.generic,
+          lang === "ru" && errorCode(failure) ? errorText(failure) : dict.auth.errors.generic,
         ),
       );
       return;

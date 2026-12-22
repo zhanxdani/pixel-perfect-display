@@ -115,7 +115,9 @@ test("a refused deletion leaves the photo; the deletion takes the photo and the 
 
   // An open request: the database refuses, and nothing about the person changes.
   const dialog = await askToDelete(page);
-  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Сначала отмените открытые заявки на туры — они в «Моих заявках»",
+  );
   expect(sql(`select count(*) from auth.users where id = '${LEAVER.id}'`)).toBe("1");
   expect(profile(LEAVER, "avatar_url")).toBe(url);
   expect(photoFiles(LEAVER)).toBe(files);
@@ -133,8 +135,14 @@ test("a refused deletion leaves the photo; the deletion takes the photo and the 
   expect((await fetch(url)).status).toBe(404);
 });
 
-test("a host with an open request reads in Kyrgyz why the account stays", async ({ page }) => {
+test("a host with an open request reads why the account stays, in Russian and in Kyrgyz", async ({
+  page,
+}) => {
   await signIn(page, HOST.email);
+  await open(page, "/account/profile");
+  const russian = await askToDelete(page);
+  await expect(russian.getByRole("alert")).toContainText("Сначала закройте заявки на ваши дома");
+
   await open(page, "/ky/account/profile");
   const dialog = await askToDelete(page, {
     open: "Аккаунтту өчүрүү",
