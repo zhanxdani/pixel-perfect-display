@@ -1,5 +1,12 @@
 {
-  "tables": ["Localizable", "Auth", "Profile"],
+  "tables": ["Localizable", "Auth", "Profile", "Tours", "Hike", "Wallet"],
+  "skip": [
+    "sky.weather.sources",
+    "wallet.error.",
+    "wallet.notConfigured",
+    "wallet.ok",
+    "wallet.ticket."
+  ],
   "android": {
     "profile.signOut.question": {
       "ru": "Выйти из аккаунта на этом телефоне?",
@@ -10,6 +17,11 @@
       "ru": "Как в телефоне",
       "en": "As on the phone",
       "ky": "Телефондогудай"
+    },
+    "trip.ticket": {
+      "ru": "Билет с QR-кодом",
+      "en": "Ticket with a QR code",
+      "ky": "QR-коддуу билет"
     }
   }
 }

@@ -33,7 +33,7 @@ object AppConfig {
     const val USER_AGENT_SUFFIX = "TourriconApp/${BuildConfig.VERSION_NAME} NativeTabs/1"
 
     /** Pages the site has in Russian only (src/i18n/index.ts): they open without a language prefix. */
-    private val RUSSIAN_ONLY = listOf("/organizer", "/admin", "/auth", "/shop-cabinet")
+    private val RUSSIAN_ONLY = listOf("/organizer", "/admin", "/auth", "/shop-cabinet", "/checkin")
 
     /** The language of the app's own words, and so of the site's pages it opens: ru, en or ky. */
     fun language(context: Context): String = context.getString(R.string.language)

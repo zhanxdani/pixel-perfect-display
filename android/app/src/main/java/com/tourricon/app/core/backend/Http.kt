@@ -13,9 +13,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
-/** New fields of the server never break an installed app. */
+/** New fields of the server never break an installed app; a null where a value was expected is its default. */
 val BackendJson = Json {
     ignoreUnknownKeys = true
+    coerceInputValues = true
     explicitNulls = false
 }
 

@@ -1,49 +1,23 @@
 package com.tourricon.app
 
-import androidx.activity.ComponentActivity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.lifecycle.SavedStateHandle
-import com.github.takahirom.roborazzi.captureRoboImage
-import com.tourricon.app.app.AppGraph
 import com.tourricon.app.app.AppTab
-import com.tourricon.app.app.LocalGraph
-import com.tourricon.app.app.LocalNavigator
-import com.tourricon.app.app.Navigator
-import com.tourricon.app.app.RootView
-import com.tourricon.app.core.MemoryVault
 import com.tourricon.app.core.backend.Session
-import com.tourricon.app.core.backend.SessionUser
-import com.tourricon.app.core.design.AppTheme
 import com.tourricon.app.core.design.Appearance
 import com.tourricon.app.core.design.ErrorState
-import com.tourricon.app.core.design.isDark
-import mockwebserver3.Dispatcher
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
-import mockwebserver3.RecordedRequest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * The app's own screens as they look (build/screenshots, kept by CI with the
@@ -51,55 +25,7 @@ import org.robolectric.annotation.GraphicsMode
  * web view: here their place says that the phone's one is too old.
  */
 @OptIn(ExperimentalTestApi::class)
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "ru-w412dp-h892dp-xxhdpi")
-class ScreenshotTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
-    private val server = MockWebServer()
-    private val navigator = Navigator(SavedStateHandle())
-
-    @Before fun start() {
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse = when (request.url.encodedPath) {
-                "/rest/v1/profiles" -> MockResponse(
-                    body = """[{"id":"u","name":null,"username":"aigerim","first_name":"Айгерим","last_name":"Токтогулова"}]""",
-                )
-                "/rest/v1/rpc/current_organizer_id" -> MockResponse(body = "\"org\"")
-                else -> MockResponse(code = 204)
-            }
-        }
-        server.start()
-    }
-
-    @After fun stop() = server.close()
-
-    private val person = Session(
-        "a.b.c", "r", expiresAt = System.currentTimeMillis() / 1000 + 3600, user = SessionUser("u", "a@b.kg"),
-    )
-
-    private fun app(session: Session? = null, look: Appearance = Appearance.LIGHT): AppGraph {
-        val graph = AppGraph(compose.activity, MemoryVault(session), server.url("/").toString().trimEnd('/'))
-        graph.appearance.choose(look)
-        show(graph) { RootView() }
-        return graph
-    }
-
-    private fun show(graph: AppGraph?, content: @Composable () -> Unit) = compose.setContent {
-        if (graph == null) {
-            AppTheme(false, content)
-        } else {
-            CompositionLocalProvider(LocalGraph provides graph, LocalNavigator provides navigator) {
-                AppTheme(graph.appearance.current.isDark(), content)
-            }
-        }
-    }
-
-    private fun shot(name: String) {
-        compose.waitForIdle()
-        compose.onAllNodes(isRoot())[0].captureRoboImage("build/screenshots/$name.png")
-    }
-
+class ScreenshotTest : ScreenTest() {
     private fun profile(name: String, session: Session?, look: Appearance = Appearance.LIGHT) {
         navigator.select(AppTab.PROFILE)
         app(session, look)
@@ -130,8 +56,7 @@ class ScreenshotTest {
         compose.onNodeWithText("Войти").performClick()
         shot("sign-in")
         // «Назад» closes the screen, not the app.
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
+        back()
         assertNull(graph.gate.request)
         assertEquals(AppTab.HIKE, navigator.selectedTab)
     }
@@ -163,12 +88,10 @@ class ScreenshotTest {
         compose.waitForIdle()
         assertEquals("/account/reviews", navigator.routes(AppTab.PROFILE).single().webPath)
         shot("web-outdated")
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
+        back()
         assertEquals(0, navigator.routes(AppTab.PROFILE).size)
         // From the start of a tab «Назад» leads to the first tab.
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitForIdle()
+        back()
         assertEquals(AppTab.TOURS, navigator.selectedTab)
     }
 

@@ -54,10 +54,15 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
         badges[tab] = maxOf(0, count)
     }
 
-    /** Opens a route in its tab, on top of what is open there. */
-    fun open(route: Route) {
-        selectedTab = route.tab
-        stack(route.tab).add(Screen(route.tab, route, ++lastId))
+    /** Opens a route in its tab, on top of what is open there: a link from outside, another section's place. */
+    fun open(route: Route) = open(route, route.tab)
+
+    /** Opens a route on top of the current screen: «Назад» returns to it. */
+    fun push(route: Route) = open(route, selectedTab)
+
+    private fun open(route: Route, tab: AppTab) {
+        selectedTab = tab
+        stack(tab).add(Screen(tab, route, ++lastId))
         save()
     }
 
