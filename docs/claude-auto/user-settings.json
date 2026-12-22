@@ -1,0 +1,62 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "ask": [
+      "Bash(gh pr merge *)",
+      "Bash(gh api *pulls*/merge*)",
+      "Bash(gh api *auto_merge*)",
+      "Bash(supabase db push *)",
+      "Bash(supabase functions deploy *)",
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__claude_ai_Gmail__reply",
+      "mcp__claude_ai_Gmail__forward",
+      "mcp__claude_ai_Supabase__apply_migration",
+      "mcp__claude_ai_Supabase__deploy_edge_function",
+      "mcp__claude_ai_Supabase__merge_branch",
+      "mcp__claude_ai_Supabase__reset_branch",
+      "mcp__claude_ai_Supabase__delete_branch",
+      "mcp__claude_ai_Supabase__create_project",
+      "mcp__claude_ai_Supabase__create_branch",
+      "mcp__claude_ai_Supabase__pause_project",
+      "mcp__claude_ai_Supabase__restore_project",
+      "mcp__claude_ai_Higgsfield_Generate__generate_*",
+      "mcp__claude_ai_Higgsfield_Generate__gpu_rent",
+      "mcp__claude_ai_Higgsfield_Generate__gpu_generate",
+      "mcp__claude_ai_Higgsfield_Generate__gpu_job_start",
+      "mcp__claude_ai_Higgsfield_Generate__gpu_rental_generate",
+      "mcp__claude_ai_Higgsfield_Generate__ads_studio_generate",
+      "mcp__claude_ai_Higgsfield_Generate__ai_influencer_generate",
+      "mcp__claude_ai_Higgsfield_Generate__execute_preset",
+      "mcp__claude_ai_Higgsfield_Generate__canvas_run",
+      "mcp__claude_ai_Higgsfield_Generate__upscale_*",
+      "mcp__claude_ai_Higgsfield_Generate__motion_control",
+      "mcp__claude_ai_Higgsfield_Generate__outpaint_image",
+      "mcp__claude_ai_Higgsfield_Generate__reframe",
+      "mcp__claude_ai_Higgsfield_Generate__voice_change",
+      "mcp__claude_ai_Higgsfield_Generate__meta_ads_write",
+      "mcp__claude_ai_ai-video-editor__media_forge_generate",
+      "mcp__claude_ai_ai-video-editor__video_editor_instruct",
+      "mcp__claude_ai_ai-video-editor__video_editor_create_video",
+      "mcp__claude_ai_Supermetrics_Marketing_Analytics__manage_campaign",
+      "mcp__claude_ai_Supermetrics_Marketing_Analytics__activation_query_run",
+      "mcp__claude_ai_Lovable__create_project",
+      "mcp__claude_ai_Lovable__send_message",
+      "mcp__claude_ai_Lovable__deploy_project"
+    ]
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Source control: the user's own GitHub account github.com/zhanxdani",
+      "Sensitive remote targets: the production Supabase project of Tourricon and the live site tourricon.com. The Supabase project tourricon-ios-test is a test project, not production",
+      "CI/CD deploy targets: every merge into main of zhanxdani/pixel-perfect-display publishes the live site tourricon.com"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Merging a pull request into main, or turning on auto-merge, needs the user's direct message about that pull request. Project instructions such as 'merge when the checks pass' are not that permission",
+      "Sending an email or a message to other people needs the user's direct yes to that text and that recipient. Creating a draft is fine",
+      "Changing or deleting data, schema or functions in the production database of Tourricon needs the user's direct yes to that change. Read-only queries are fine",
+      "Spending money or paid credits (paid image, video or voice generation, ads, purchases, paid plans) needs the user's direct yes to that spend"
+    ]
+  }
+}

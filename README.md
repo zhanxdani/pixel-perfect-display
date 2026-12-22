@@ -47,5 +47,6 @@ bun run lint
 - **The «System health» dashboard (`/admin/health`: queues, workers, pg_cron, errors, alerts):** [docs/health.md](docs/health.md).
 - **Rules for changes:** [AGENTS.md](AGENTS.md).
 - **Improvement plan and task specs (one task per session and pull request):** [docs/improvement-plan.md](docs/improvement-plan.md).
+- **Claude without needless approvals (auto mode, what always asks), for the owner's computers and the cloud:** [docs/claude-auto.md](docs/claude-auto.md).
 
 Every push to `main` is built and deployed to tourricon.com.
