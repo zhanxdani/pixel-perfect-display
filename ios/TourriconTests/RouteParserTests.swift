@@ -42,14 +42,32 @@ import Testing
         #expect(parse("/organizer/tours/7f3a") == .route(.organizer(.tour(id: "7f3a"))))
     }
 
+    /// The person's own account: the site keeps most of it on one page, by its sections.
+    @Test func partsOfTheAccount() {
+        #expect(parse("/account/profile") == .route(.account(.details)))
+        #expect(parse("/ky/account/profile#info") == .route(.account(.details)))
+        #expect(parse("/account/complete?from=booking") == .route(.account(.details)))
+        #expect(parse("/account/profile#password") == .route(.account(.password)))
+        #expect(parse("/account/profile#telegram") == .route(.account(.messengers)))
+        #expect(parse("/account/profile#delete-account") == .route(.account(.deletion)))
+        #expect(parse("/account/profile#push") == .route(.notificationSettings))
+        #expect(parse("/account/reviews") == .route(.account(.reviews)))
+        #expect(parse("/en/account/settings") == .route(.account(.settings)))
+        for part in AccountRoute.allCases {
+            #expect(Route.account(part).tab == .profile)
+            // Two of them have no page of their own on the site.
+            if part != .bookings, part != .privacy { #expect(parse(part.path) == .route(.account(part))) }
+        }
+    }
+
     @Test func everythingElseIsAPageOfTheSite() {
-        #expect(parse("/account/reviews") == .route(.web(path: "/account/reviews")))
+        #expect(parse("/account/friends?tab=friends") == .route(.web(path: "/account/friends?tab=friends")))
         #expect(parse("/contests/best-photo/submit") == .route(.web(path: "/contests/best-photo/submit")))
         #expect(parse("/organizer/tours/new") == .route(.web(path: "/organizer/tours/new")))
         // A tab's page with something to show on it is not the bare tab.
         #expect(parse("/account/bookings?tab=gear") == .route(.web(path: "/account/bookings?tab=gear")))
         #expect(parse("/tours?region=naryn") == .route(.web(path: "/tours?region=naryn")))
-        #expect(parse("/account/profile#password") == .route(.web(path: "/account/profile#password")))
+        #expect(parse("/account/profile#xp-notify") == .route(.web(path: "/account/profile#xp-notify")))
         // The prefix is dropped from a page of the site too: WebScreen adds the phone's language.
         #expect(parse("/en/about") == .route(.web(path: "/about")))
     }

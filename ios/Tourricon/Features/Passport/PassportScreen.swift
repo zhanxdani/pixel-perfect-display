@@ -10,7 +10,7 @@ struct PassportScreen: View {
     @State private var mode = Mode.mine
     @State private var selected: String?
     @State private var trips = TripsModel()
-    @State private var profile = ProfileModel()
+    @State private var profile = ProfileModel.shared
     @State private var story: Trip?
     @State private var review: YearReview?
     @State private var showsAllTrips = false
