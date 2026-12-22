@@ -115,6 +115,7 @@
 "comments.title" = "Комментарии";
 
 /* contest */
+"contest.apple" = "Конкурс проводит Tourricon. Компания Apple не спонсор конкурса и никак в нём не участвует.";
 "contest.entriesCount" = "Работ: %@";
 "contest.failed" = "Конкурс не загрузился";
 "contest.gallery" = "Работы участников";

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Observation
 import Supabase
 import SwiftUI
@@ -41,7 +42,7 @@ final class SignInGate {
     }
 }
 
-/// The sign-in sheet: email and password and Google in the app itself;
+/// The sign-in sheet: email and password, Apple and Google in the app itself;
 /// Telegram, WhatsApp, a new account and a forgotten password on the site's
 /// pages inside the app. Either way the app and the site's pages end up
 /// signed in to the same account (WebSessionBridge).
@@ -50,12 +51,14 @@ struct SignInSheet: View {
 
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var email = ""
     @State private var password = ""
     @State private var busy = false
     @State private var problem: String?
     @State private var page: SitePage?
+    @State private var apple = AppleSignIn.Request()
     @FocusState private var focus: Field?
 
     private enum Field { case email, password }
@@ -121,6 +124,7 @@ struct SignInSheet: View {
                     }
 
                     VStack(spacing: Theme.Space.m) {
+                        appleButton
                         Button(action: google) { Text("auth.google", tableName: Self.table) }
                             .capsuleButton(.secondary)
                         // The site's own sign-in page: Telegram starts at once
@@ -140,6 +144,16 @@ struct SignInSheet: View {
                         Text("auth.register", tableName: Self.table).font(.callout.weight(.semibold))
                     }
                     .padding(.top, Theme.Space.s)
+
+                    // Apple and Google make an account at once: the terms are said here.
+                    Text("auth.legal", tableName: Self.table)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .environment(\.openURL, OpenURLAction { url in
+                            page = SitePage(path: url.path)
+                            return .handled
+                        })
                 }
                 .padding(Theme.Space.xl)
             }
@@ -166,6 +180,30 @@ struct SignInSheet: View {
         }
     }
 
+    /// Apple's own button: its words, its logo and its colours are Apple's rule.
+    private var appleButton: some View {
+        SignInWithAppleButton(.signIn) { request in
+            apple = AppleSignIn.Request()
+            apple.fill(request)
+        } onCompletion: { result in
+            let request = apple
+            run {
+                switch result {
+                case .success(let answer):
+                    try await session.signInWithApple(AppleSignIn.Answer(answer), request: request)
+                case .failure(let error):
+                    if (error as? ASAuthorizationError)?.code == .canceled { throw CancellationError() }
+                    throw AppleSignIn.Failure.noAnswer
+                }
+            }
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        // The button keeps the colours it was made with.
+        .id(colorScheme)
+        .frame(height: 50)
+        .clipShape(Capsule())
+    }
+
     private func signIn() {
         guard !busy, !email.isEmpty, !password.isEmpty else { return }
         run { try await session.signIn(email: email, password: password) }
@@ -184,7 +222,7 @@ struct SignInSheet: View {
             do {
                 try await work()
             } catch is CancellationError {
-                // The person closed Google's window: nothing to say.
+                // The person closed Apple's or Google's window: nothing to say.
             } catch {
                 problem = SignInSheet.message(for: error)
             }
@@ -194,6 +232,7 @@ struct SignInSheet: View {
     /// A key of Auth.strings for what went wrong.
     private static func message(for error: Error) -> String {
         if RpcFailure.isOffline(error) { return "auth.error.offline" }
+        if error is AppleSignIn.Failure { return "auth.error.apple" }
         if let failure = error as? GoogleSignIn.Failure {
             return failure == .notConfigured ? "auth.error.generic" : "auth.error.google"
         }
