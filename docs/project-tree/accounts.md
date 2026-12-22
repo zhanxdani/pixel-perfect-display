@@ -288,19 +288,19 @@
 
 - Мешают: новые и подтверждённые заявки на туры и в магазинах (с обеих сторон), новые и принятые до выезда заявки на дома (с обеих сторон), права администратора.
 - Закрытые заявки получают имя «Аккаунт удалён», телефон и комментарий стираются. Отзывы остаются без автора, рейтинги не меняются.
-- Фото профиля удаляет страница до вызова функции и возвращает, если база отказала.
+- Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Приложение iPhone пока удаляет файлы само, до вызова функции.
 - Магазин удалённого аккаунта выключается; туры организатора и закрытые заявки на них удаляются.
-- Файлы документов продавца, фото заявок на походы и фото домов ставятся в очередь `storage_purge`, их стирает telegram-notify.
+- Фото профиля, файлы документов продавца, фото заявок на походы и фото домов ставятся в очередь `storage_purge`, их стирает telegram-notify.
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
-- **Функции базы:** `delete_own_account`, `_profiles_forget`
+- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
 - **Приложения:** iOS: свой экран. Android: страница сайта.
 - **Подробно:** `docs/account-deletion.md`
-- **Тесты:** `supabase/tests/cc_account_deletion_test.sql`, `e2e/account-profile.spec.ts`
+- **Тесты:** `supabase/tests/cc_account_deletion_test.sql`, `supabase/tests/cc_avatar_purge_test.sql`, `e2e/account-profile.spec.ts`
 
 ## Модерация и админ-панель
 
@@ -531,10 +531,10 @@
 ### Удаление аккаунта
 
 1. Человек открывает «Настройки» → «Личные данные и фото» → «Удалить аккаунт».
-2. `deleteAccount()` в `ProfilePage.tsx` скачивает файлы avatars и удаляет их.
-3. `delete_own_account()` проверяет открытые заявки по шести правилам и права администратора; при отказе страница возвращает фото.
+2. `ProfilePage.tsx` вызывает `delete_own_account()`: файлы фото страница не трогает.
+3. Функция проверяет открытые заявки по шести правилам и права администратора; отказ ничего не меняет.
 4. Закрытые заявки обезличиваются, магазин выключается, строка auth.users удаляется, остальное уходит каскадом.
-5. Триггеры ставят файлы в `storage_purge` и токен Apple в `apple_token_revocations`; их разбирают telegram-notify и apple-auth.
+5. Триггеры ставят файлы, и фото профиля тоже, в `storage_purge` и токен Apple в `apple_token_revocations`; их разбирают telegram-notify и apple-auth.
 
 ### Добавить раздел админки
 

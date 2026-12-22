@@ -273,7 +273,7 @@ flowchart LR
   - [Хостинг сайта](project-tree/site.md#хостинг-сайта) — Cloudflare, воркер tourricon
   - [Проверки перед слиянием](project-tree/site.md#проверки-перед-слиянием) — Checks на каждый PR
   - [Выкладка](project-tree/site.md#выкладка) — main — это живой сайт · `/api/health`
-  - [Миграции и типы базы](project-tree/site.md#миграции-и-типы-базы) — 123 + 42 файла
+  - [Миграции и типы базы](project-tree/site.md#миграции-и-типы-базы) — 124 + 42 файла
   - [Тесты базы](project-tree/site.md#тесты-базы) — 107 файлов `*_test.sql`
   - [Тесты в браузере](project-tree/site.md#тесты-в-браузере) — 110 спеков Playwright
   - [Обновления пакетов](project-tree/site.md#обновления-пакетов) — раз в неделю
@@ -285,10 +285,10 @@ flowchart LR
 ### [База данных и Edge-функции](project-tree/database.md)
 
 - **Как устроена база**
-  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 157 таблиц, 922 функции
+  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 157 таблиц, 923 функции
   - [Права доступа в базе](project-tree/database.md#права-доступа-в-базе) — revoke, RLS, `assert_*`
-  - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 123 + 42 файла, 154 уникальных
-  - [SQL-тесты](project-tree/database.md#sql-тесты) — 107 тестов и 1 проверка
+  - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 124 + 42 файла, 155 уникальных
+  - [SQL-тесты](project-tree/database.md#sql-тесты) — 108 тестов и 1 проверка
   - [Задания по расписанию](project-tree/database.md#задания-по-расписанию) — 17 заданий `pg_cron`
   - [Файлы и корзина](project-tree/database.md#файлы-и-корзина) — 10 бакетов, стирание через 14 дней · `/admin/trash`
 - **Таблицы по областям**
