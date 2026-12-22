@@ -372,9 +372,10 @@ export async function runPush(): Promise<{
   failed: number;
   browsers: number;
   removed: number;
-  /** The iOS app's devices Apple answered about, and what the run says of APNs. */
+  /** The phones Apple and Google answered about, and what the run says of their keys. */
   devices: number;
   apns: string;
+  fcm: string;
 }> {
   const secret = sql("select cron_secret from public.push_settings");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/push-notify`, {

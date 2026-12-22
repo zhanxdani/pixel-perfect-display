@@ -1,4 +1,4 @@
-package com.tourricon.app.features.hike
+package com.tourricon.app.core
 
 import android.Manifest
 import android.os.Build
@@ -16,11 +16,12 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.tourricon.app.app.LocalGraph
-import com.tourricon.app.core.openNotificationSettings
-import kotlinx.coroutines.launch
 
-/** Whether the phone lets the app show notifications, and how to ask for it. */
-class NotificationAccess(val isAllowed: Boolean, private val ask: (openSettings: Boolean) -> Unit) {
+/**
+ * Whether the phone lets the app show notifications, and how to ask for it.
+ * [isRefused]: the phone does not ask any more, only its own settings help.
+ */
+class NotificationAccess(val isAllowed: Boolean, val isRefused: Boolean, private val ask: (openSettings: Boolean) -> Unit) {
     /** Asks once more, in passing: the person did something a reminder belongs to. */
     fun offer() {
         if (!isAllowed) ask(false)
@@ -36,15 +37,17 @@ class NotificationAccess(val isAllowed: Boolean, private val ask: (openSettings:
 fun rememberNotificationAccess(): NotificationAccess {
     val context = LocalContext.current
     val activity by rememberUpdatedState(LocalActivity.current)
-    val hike = LocalGraph.current.hike
+    val graph = LocalGraph.current
     val manager = remember(context) { NotificationManagerCompat.from(context) }
     var allowed by remember { mutableStateOf(manager.areNotificationsEnabled()) }
+    // Before Android 13 there is nothing to ask: they were turned off by hand.
+    var refused by remember { mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) }
     var openSettings by remember { mutableStateOf(false) }
     fun look() {
         val now = manager.areNotificationsEnabled()
         if (now != allowed) {
             allowed = now
-            hike.scope.launch { hike.showDay() }
+            graph.notificationsChanged()
         }
     }
     // Back from the phone's settings.
@@ -57,14 +60,14 @@ fun rememberNotificationAccess(): NotificationAccess {
         val refusedForGood = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity?.let {
             !ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
         } == true
-        if (!granted && openSettings && refusedForGood) context.openNotificationSettings()
+        refused = !granted && refusedForGood
+        if (refused && openSettings) context.openNotificationSettings()
     }
-    return NotificationAccess(allowed) { settings ->
+    return NotificationAccess(allowed, refused && !allowed) { settings ->
         openSettings = settings
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            // Before Android 13 there is nothing to ask: they were turned off by hand.
             settings -> context.openNotificationSettings()
         }
     }

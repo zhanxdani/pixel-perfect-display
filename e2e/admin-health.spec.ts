@@ -56,10 +56,14 @@ test.describe("System health", () => {
       await expect(card).toHaveAttribute("data-level", /^(ok|warn|alert|none)$/);
     }
 
-    // The iOS app's notifications: an optional channel, grey without the APNs key (docs/push.md).
+    // The iPhone app's notifications: an optional channel, grey without the APNs key (docs/push.md).
     const apns = page.getByTestId("health-push-devices");
     await expect(apns).toHaveAttribute("data-level", "none");
     await expect(apns.getByTestId("reason")).toContainText(/Не настроено|ещё не запускалась/);
+    // The Android app's: the same, without the Firebase key.
+    const fcm = page.getByTestId("health-push-android");
+    await expect(fcm).toHaveAttribute("data-level", "none");
+    await expect(fcm.getByTestId("reason")).toContainText(/Не настроено|ещё не запускалась/);
 
     // The build: the tab and the server run the same one («dev» on the stand).
     const release = page.getByTestId("health-release");

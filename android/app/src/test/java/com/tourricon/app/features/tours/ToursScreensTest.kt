@@ -108,8 +108,6 @@ class ToursScreensTest : ScreenTest() {
         answer("/rest/v1/rpc/book_departure", "\"b1\"")
     }
 
-    private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
-
     /** The photos come from the server on threads of their own. */
     private fun photosCome() = repeat(15) {
         Thread.sleep(60)

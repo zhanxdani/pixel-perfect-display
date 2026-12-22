@@ -38,12 +38,12 @@ export function apnsConfig(env: (name: string) => string): ApnsConfig | null {
   return { keyP8, keyId, teamId, topic: env("APNS_TOPIC").trim() || APNS_TOPIC };
 }
 
-const b64url = (bytes: Uint8Array): string => {
+export const b64url = (bytes: Uint8Array): string => {
   let s = "";
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
+export const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
 
 /** The bytes of a .p8 file: the base64 between the PEM lines (a secret pasted on one line keeps «\n» as two characters). */
 export function p8Bytes(p8: string): Uint8Array<ArrayBuffer> {

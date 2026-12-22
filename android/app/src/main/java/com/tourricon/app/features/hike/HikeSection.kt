@@ -15,6 +15,7 @@ import com.tourricon.app.core.backend.SessionStore
 import com.tourricon.app.core.backend.quietly
 import com.tourricon.app.core.backend.send
 import com.tourricon.app.core.offline.KEPT_PHOTO
+import com.tourricon.app.core.offline.Kept
 import com.tourricon.app.core.offline.keepPhoto
 import com.tourricon.app.features.tours.ToursApi
 import com.tourricon.app.features.tours.photoUrl

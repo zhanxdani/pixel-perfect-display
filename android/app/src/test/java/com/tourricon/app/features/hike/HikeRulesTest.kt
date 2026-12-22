@@ -4,6 +4,7 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
+import com.tourricon.app.core.BISHKEK
 import com.tourricon.app.core.backend.BackendJson
 import com.tourricon.app.features.tours.TourPage
 import java.time.Duration
@@ -126,18 +127,27 @@ class HikeRulesTest {
         val rules = DayRules(listOf(trip(ticket("a", "2027-07-12"))), emptyMap())
         val moments = generateSequence(rules.next(bishkek("2027-07-01", "12:00"))) { rules.next(it) }.toList()
         assertEquals(
-            // The card, the reminder, the meeting, the end.
-            listOf("04:30", "05:30", "07:30", "16:30").map { bishkek("2027-07-12", it) },
+            // The evening before; the card, the reminder, the meeting, the end.
+            listOf(bishkek("2027-07-11", "19:00")) + listOf("04:30", "05:30", "07:30", "16:30").map { bishkek("2027-07-12", it) },
             moments,
         )
     }
 
     @Test fun anotherHourIsAnotherReminder() {
         val trip = trip(ticket("a", "2027-07-12"))
-        val first = DayRules(listOf(trip), emptyMap()).reminders.single()
-        val second = DayRules(listOf(trip), mapOf("a" to HikeNote(meeting = 9 * 60))).reminders.single()
+        val (eve, first) = DayRules(listOf(trip), emptyMap()).reminders
+        val (sameEve, second) = DayRules(listOf(trip), mapOf("a" to HikeNote(meeting = 9 * 60))).reminders
         assertEquals(bishkek("2027-07-12", "07:00"), second.at)
         assertTrue(first.id != second.id)
+        // «Завтра поездка» is said once, whatever becomes of the hour.
+        assertEquals(eve.id, sameEve.id)
+    }
+
+    @Test fun theEveningBeforeNeedsNoHour() {
+        val eve = DayRules(listOf(trip(ticket("a", "2027-07-12", time = null))), emptyMap()).reminders.single()
+        assertEquals(bishkek("2027-07-11", "19:00") to bishkek("2027-07-12", "00:00"), eve.at to eve.until)
+        // A request that waits for its answer is not a trip to remind of.
+        assertTrue(DayRules(listOf(HikeTrip("b", "2027-07-12")), emptyMap()).reminders.isEmpty())
     }
 
     // The articles

@@ -4514,13 +4514,33 @@ export const ru = {
           lastError: "Последний отказ Apple",
           never: "ещё ни разу",
           reasons: {
-            apnsNotConfigured:
+            notConfigured:
               "Не настроено: в секретах функций нет APNS_KEY_P8, APNS_KEY_ID или APNS_TEAM_ID. Уведомления в приложение не уходят",
-            apnsNoRun:
+            noRun:
               "Функция push-notify ещё не запускалась после миграции — состояние ключа неизвестно",
-            apnsRefused:
-              "Apple не принимает ключ, команду или bundle id — проверьте секреты APNS_*",
-            apnsFailedDay: "Были отказы за 24 часа",
+            refused: "Apple не принимает ключ, команду или bundle id — проверьте секреты APNS_*",
+            failedDay: "Были отказы за 24 часа",
+          },
+        },
+        fcm: {
+          title: "Уведомления Android (Firebase)",
+          hint: "Приложение Android: те же события, что в браузере, через Google (docs/push.md, «Приложение Android»).",
+          devices: "Устройств",
+          pending: "Ждут",
+          sent: "Ушло за 24 ч",
+          failed: "Отказы за 24 ч",
+          accounts: "Аккаунтов с приложением: {n}",
+          lastOk: "Google принял уведомление",
+          lastError: "Последний отказ Google",
+          never: "ещё ни разу",
+          reasons: {
+            notConfigured:
+              "Не настроено: в секретах функций нет FCM_SERVICE_ACCOUNT. Уведомления в приложение не уходят",
+            noRun:
+              "Функция push-notify ещё не запускалась после миграции — состояние ключа неизвестно",
+            refused:
+              "Google не принимает ключ, или приложение собрано с другим проектом Firebase — проверьте секрет FCM_SERVICE_ACCOUNT",
+            failedDay: "Были отказы за 24 часа",
           },
         },
       },

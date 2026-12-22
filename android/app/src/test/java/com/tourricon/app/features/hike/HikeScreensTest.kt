@@ -83,14 +83,6 @@ class HikeScreensTest : ScreenTest() {
         answer("/api/weather/bishkek", """{"temp":27.4,"min":14,"max":31,"kind":"clear"}""")
     }
 
-    private fun await(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 10_000)
-
-    /** Waits for what the app does by itself. */
-    private fun until(done: () -> Boolean) = compose.waitUntil(10_000) {
-        compose.waitForIdle()
-        done()
-    }
-
     /** The covers come from the server on threads of their own. */
     private fun photosCome() = repeat(15) {
         Thread.sleep(60)

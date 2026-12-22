@@ -22,4 +22,20 @@
     <string name="notify_day_text">Отсчёт до сбора и «Тур идёт» в день тура</string>
     <string name="notify_reminders">Напоминания о турах</string>
     <string name="reminder_soon">Скоро сбор: {tour}</string>
+    <string name="push_chat_title">Новое сообщение по заявке</string>
+    <string name="push_chat">{who} · «{tour}»</string>
+    <string name="push_operator">Организатор</string>
+    <string name="push_traveller">Турист</string>
+    <string name="push_accepted_title">Заявка подтверждена</string>
+    <string name="push_accepted">Организатор подтвердил вашу заявку на «{tour}», {date}.</string>
+    <string name="push_rejected_title">Заявка отклонена</string>
+    <string name="push_rejected">Организатор не смог принять вашу заявку на «{tour}».</string>
+    <string name="push_cancelled_title">Поездка отменена</string>
+    <string name="push_cancelled">Поездка «{tour}» {date} отменена. Причина — в заявке.</string>
+    <string name="push_seat_title">Освободилось место</string>
+    <string name="push_seat">На «{tour}» {date} снова можно записаться — пока место не заняли.</string>
+    <string name="push_test_title">Уведомления включены</string>
+    <string name="push_test">Так будут выглядеть уведомления Tourricon на этом телефоне.</string>
+    <string name="push_slow">Приложение само проверяет новости примерно раз в 15 минут, поэтому уведомления могут немного опаздывать.</string>
+    <string name="chat_choose">Выберите переписку слева</string>
 </resources>

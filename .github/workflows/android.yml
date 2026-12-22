@@ -33,6 +33,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The owner's Firebase project; without it the app asks for its news by itself
+      # (docs/android-app.md, «Уведомления»).
+      ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
     defaults:
       run:
         working-directory: android

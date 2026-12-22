@@ -109,6 +109,38 @@ class TourDayTest {
         assertEquals("Скоро сбор: Ала-Арча: ледник Ак-Сай", reminder()?.title())
     }
 
+    @Test fun theEveningBeforeSaysThatTheTripIsTomorrow() {
+        now = bishkek("2027-07-11", "19:03")
+        show(remind = true)
+        checkNotNull(reminder()).let {
+            assertEquals("Завтра поездка: «Ала-Арча: ледник Ак-Сай»", it.title())
+            assertEquals("Встреча в 07:30: Бишкек, площадь Ала-Тоо. Проверьте вещи по списку.", it.text())
+        }
+        notifications.cancelAll()
+        show(remind = true)
+        assertNull(reminder())
+        // In the morning the other one takes its place.
+        now = bishkek("2027-07-12", "05:30")
+        show(remind = true)
+        assertEquals("Через два часа: Ала-Арча: ледник Ак-Сай", reminder()?.title())
+    }
+
+    @Test fun withoutAnHourTheEveningSaysWhereToAsk() {
+        now = bishkek("2027-07-11", "20:00")
+        show(remind = true, trips = listOf(trip(ticket("b1", "2027-07-12", time = null))))
+        assertEquals("Место сбора: Бишкек, площадь Ала-Тоо. Время уточните у организатора в чате.", reminder()?.text())
+    }
+
+    @Test fun tripsSwitchedOffAreNotRemindedOfInTheEvening() {
+        day.remindsEve = false
+        now = bishkek("2027-07-11", "19:00")
+        show(remind = true)
+        assertNull(reminder())
+        now = bishkek("2027-07-12", "05:30")
+        show(remind = true)
+        assertTrue(reminder() != null)
+    }
+
     @Test fun nothingRemindsOfAMeetingThatBegan() {
         now = bishkek("2027-07-12", "07:31")
         show(remind = true)
@@ -119,6 +151,9 @@ class TourDayTest {
         now = bishkek("2027-07-10", "12:00")
         show()
         assertNull(card())
+        assertEquals(bishkek("2027-07-11", "19:00"), nextAlarm())
+        now = bishkek("2027-07-11", "19:00")
+        show()
         assertEquals(bishkek("2027-07-12", "04:30"), nextAlarm())
         now = bishkek("2027-07-12", "05:30")
         show()

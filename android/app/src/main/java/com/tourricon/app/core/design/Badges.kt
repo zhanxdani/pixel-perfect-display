@@ -42,3 +42,6 @@ fun Pill(text: String, tone: Tone, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** The number on a badge: past ninety-nine it says only that there are many. */
+fun badgeText(count: Int): String = if (count > 99) "99+" else "$count"

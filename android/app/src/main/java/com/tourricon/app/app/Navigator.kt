@@ -94,9 +94,12 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
         save()
     }
 
-    /** A https://tourricon.com/… link from a letter or a messenger. */
-    fun open(uri: Uri) {
-        when (val target = RouteParser.parse(uri)) {
+    /** A https://tourricon.com/… link from a letter, a messenger or a notification. */
+    fun open(uri: Uri) = open(RouteParser.parse(uri))
+
+    /** A place in its own tab; null leads nowhere. */
+    fun open(target: RouteTarget?) {
+        when (target) {
             is RouteTarget.Tab -> show(target.tab)
             is RouteTarget.To -> open(target.route)
             null -> Unit
