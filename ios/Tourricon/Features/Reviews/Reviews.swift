@@ -237,10 +237,13 @@ final class ReviewsModel {
 
     // MARK: Writing
 
-    func putOff(_ trip: ReviewTrip) {
-        later.insert(trip.id)
+    /// «Не сейчас»: the older trips are put off with this one, or the answer
+    /// would only bring the next question. A trip that ends later asks again.
+    func putOff(_ trip: ReviewTrip, now: Date = Date()) {
+        let quiet = Set(trips.filter { TripReviewRules.canReview($0, now: now) }.map(\.id)).union([trip.id])
+        later.formUnion(quiet)
         defaults.set(Array(later), forKey: Self.laterKey)
-        ReviewReminderCenter.remove(bookingID: trip.id)
+        for id in quiet { ReviewReminderCenter.remove(bookingID: id) }
     }
 
     /// Publishes a review. A trip nobody has marked as done is marked first:

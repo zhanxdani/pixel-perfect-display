@@ -123,6 +123,17 @@ import Testing
         model.putOff(trip())
         #expect(model.ask(now: now) == nil)
         #expect(model.ask(bookingID: "b1", now: now)?.id == "b1")
+
+        // The older trip is not asked about instead; the next one will be.
+        let several = ReviewsModel(
+            trips: [trip("new"), trip("old", day: "2026-11-20"), trip("ahead", status: "accepted", day: "2026-12-12")],
+            defaults: try store()
+        )
+        several.putOff(trip("new"), now: now)
+        #expect(several.ask(now: now) == nil)
+        #expect(several.ask(bookingID: "old", now: now)?.id == "old")
+        #expect(several.ask(now: try moment("2026-12-13T10:00:00+00:00"))?.id == "ahead")
+
         let written = ReviewsModel(trips: [trip()], reviews: [review()], defaults: try store())
         #expect(written.ask(bookingID: "b1", now: now) == nil)
     }
