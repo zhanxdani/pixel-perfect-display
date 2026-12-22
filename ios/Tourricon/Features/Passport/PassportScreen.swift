@@ -61,7 +61,7 @@ struct PassportScreen: View {
         .fullScreenCover(item: $review) { review in
             YearReviewScreen(review: review, name: profile.profile?.first_name.flatMap { $0.isEmpty ? nil : $0 }) {
                 self.review = nil
-                navigator.showTourMap()
+                navigator.showTours(.map)
             }
         }
         .onChange(of: mode) { _, mode in
