@@ -286,7 +286,10 @@ test.describe("Contests: admin, participants, emails", () => {
     ).toBeVisible();
     await page.getByLabel("Ваш комментарий").fill("Wonderful light over the peaks at dawn!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("Wonderful light over the peaks at dawn!")).toBeVisible();
+    // In the list, not on the page: the field holds the same text until the comment is saved.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Wonderful light over the peaks at dawn!" }),
+    ).toBeVisible();
     expect(score(authorEntry)).toBe("1 1 1.5");
     await signOut(page);
 
@@ -317,7 +320,10 @@ test.describe("Contests: admin, participants, emails", () => {
     await open(page, `/contests/${SLUG}/entries/${authorEntry}`);
     await page.getByLabel("Ваш комментарий").fill("And the clouds are beautiful as well!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("And the clouds are beautiful as well!")).toBeVisible();
+    // In the list: the field holds the same text until the comment is saved.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "And the clouds are beautiful as well!" }),
+    ).toBeVisible();
     expect(
       sql(
         `select count(*) from public.contest_comments where entry_id = '${authorEntry}' and user_id = '${USERS.voter.id}'`,

@@ -120,7 +120,10 @@ test.describe("Contests", () => {
     ).toBeVisible();
     await page.getByLabel("Ваш комментарий").fill("Отличный свет и красивые облака над пиками!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("Отличный свет и красивые облака над пиками!")).toBeVisible();
+    // In the list, not on the page: the field holds the same text until the comment is saved.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Отличный свет и красивые облака над пиками!" }),
+    ).toBeVisible();
     expect(
       sql(`select counted_comments_count from public.contest_entries where id = '${ENTRY}2'`),
     ).toBe("1");
