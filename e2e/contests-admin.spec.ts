@@ -3,7 +3,16 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
-import { open, PASSWORD, rpcFromPage, signIn, signOut, sql, SUPABASE_URL } from "./support/helpers";
+import {
+  PASSWORD,
+  SUPABASE_URL,
+  commentInList,
+  open,
+  rpcFromPage,
+  signIn,
+  signOut,
+  sql,
+} from "./support/helpers";
 
 // Contests end to end (docs/contests.md, «Админка» and «Письма»): the admin
 // creates and runs a contest, a participant sends a photo, voters like and
@@ -286,7 +295,7 @@ test.describe("Contests: admin, participants, emails", () => {
     ).toBeVisible();
     await page.getByLabel("Ваш комментарий").fill("Wonderful light over the peaks at dawn!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("Wonderful light over the peaks at dawn!")).toBeVisible();
+    await expect(commentInList(page, "Wonderful light over the peaks at dawn!")).toBeVisible();
     expect(score(authorEntry)).toBe("1 1 1.5");
     await signOut(page);
 
@@ -317,7 +326,7 @@ test.describe("Contests: admin, participants, emails", () => {
     await open(page, `/contests/${SLUG}/entries/${authorEntry}`);
     await page.getByLabel("Ваш комментарий").fill("And the clouds are beautiful as well!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("And the clouds are beautiful as well!")).toBeVisible();
+    await expect(commentInList(page, "And the clouds are beautiful as well!")).toBeVisible();
     expect(
       sql(
         `select count(*) from public.contest_comments where entry_id = '${authorEntry}' and user_id = '${USERS.voter.id}'`,
