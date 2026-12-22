@@ -278,7 +278,7 @@ struct BookingDetailScreen: View {
                 .buttonStyle(.plain)
                 .disabled(booking.tour == nil)
 
-                if let asked { ReviewAskCard(trip: asked, form: $reviewForm) }
+                if let asked { ReviewAskCard(trip: asked, form: $reviewForm, namesTour: false) }
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: Theme.Space.m) {

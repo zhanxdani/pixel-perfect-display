@@ -58,13 +58,19 @@ struct ReviewForm: Identifiable {
 struct ReviewAskCard: View {
     let trip: ReviewTrip
     @Binding var form: ReviewForm?
+    /// Under the tour's own row its photo and name are not repeated.
+    var namesTour = true
     /// «Не сейчас»; nil — the card cannot be put off here.
     var putOff: (() -> Void)?
 
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
-                ReviewTourLine(trip: trip, title: ReviewText.string("ask.title"))
+                if namesTour {
+                    ReviewTourLine(trip: trip, title: ReviewText.string("ask.title"))
+                } else {
+                    Text(verbatim: ReviewText.string("ask.title")).font(.headline)
+                }
                 TripRatingStars(rating: Binding(get: { 0 }, set: { form = ReviewForm(trip: trip, rating: $0) }))
                     // To VoiceOver the whole row is one button: the form has the value.
                     .accessibilityElement(children: .ignore)
