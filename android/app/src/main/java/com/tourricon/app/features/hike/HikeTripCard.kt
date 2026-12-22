@@ -52,6 +52,8 @@ import com.tourricon.app.R
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.Route
+import com.tourricon.app.core.BISHKEK
+import com.tourricon.app.core.NotificationAccess
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.AppSheet
@@ -60,6 +62,7 @@ import com.tourricon.app.core.design.Pill
 import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.design.Tone
+import com.tourricon.app.core.rememberNotificationAccess
 import com.tourricon.app.features.tours.Quiet
 import com.tourricon.app.features.tours.ToursFormat
 import com.tourricon.app.features.tours.words

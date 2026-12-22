@@ -36,7 +36,7 @@ fun LoadingState(modifier: Modifier = Modifier) {
 fun ErrorState(
     icon: ImageVector,
     title: String,
-    text: String,
+    text: String?,
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
@@ -63,12 +63,14 @@ fun ErrorState(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            if (text != null) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (action != null) {
                 AppButton(action, onAction, Modifier.padding(top = Space.s), fullWidth = false)
             }

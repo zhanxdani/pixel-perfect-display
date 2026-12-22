@@ -4615,6 +4615,11 @@ export type Database = {
           apns_last_error_at: string | null
           apns_last_ok_at: string | null
           cron_secret: string
+          fcm_checked_at: string | null
+          fcm_configured: boolean | null
+          fcm_last_error: string | null
+          fcm_last_error_at: string | null
+          fcm_last_ok_at: string | null
           function_url: string | null
           id: boolean
           last_run_at: string | null
@@ -4629,6 +4634,11 @@ export type Database = {
           apns_last_error_at?: string | null
           apns_last_ok_at?: string | null
           cron_secret?: string
+          fcm_checked_at?: string | null
+          fcm_configured?: boolean | null
+          fcm_last_error?: string | null
+          fcm_last_error_at?: string | null
+          fcm_last_ok_at?: string | null
           function_url?: string | null
           id?: boolean
           last_run_at?: string | null
@@ -4642,6 +4652,11 @@ export type Database = {
           apns_last_error_at?: string | null
           apns_last_ok_at?: string | null
           cron_secret?: string
+          fcm_checked_at?: string | null
+          fcm_configured?: boolean | null
+          fcm_last_error?: string | null
+          fcm_last_error_at?: string | null
+          fcm_last_ok_at?: string | null
           function_url?: string | null
           id?: boolean
           last_run_at?: string | null
@@ -8900,6 +8915,10 @@ export type Database = {
         Returns: boolean
       }
       _mutual_count: { Args: { _a: string; _b: string }; Returns: number }
+      _my_push_device: {
+        Args: { _token: string; _uid: string }
+        Returns: string
+      }
       _my_trip_status: { Args: { _trip_id: string }; Returns: string }
       _open_hosted_trip: {
         Args: { _host: string; _tour: string }
@@ -9027,6 +9046,7 @@ export type Database = {
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
       _push_allowed: { Args: { _uid: string }; Returns: boolean }
+      _push_devices_counts: { Args: { _platform: string }; Returns: Json }
       _push_endpoint_ok: { Args: { _endpoint: string }; Returns: boolean }
       _push_enqueue: {
         Args: {
@@ -11209,6 +11229,10 @@ export type Database = {
       push_device_report: {
         Args: { p_id: string; p_reason?: string; p_status: number }
         Returns: string
+      }
+      push_fcm_report: {
+        Args: { p_configured: boolean; p_error?: string; p_ok?: boolean }
+        Returns: undefined
       }
       push_mark_run: { Args: Record<PropertyKey, never>; Returns: undefined }
       push_notifications_claim: { Args: { p_limit?: number }; Returns: Json }

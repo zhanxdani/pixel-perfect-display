@@ -22,4 +22,20 @@
     <string name="notify_day_text">The countdown to the meeting and “Tour in progress” on the day of the tour</string>
     <string name="notify_reminders">Tour reminders</string>
     <string name="reminder_soon">Meeting soon: {tour}</string>
+    <string name="push_chat_title">A new message about your booking</string>
+    <string name="push_chat">{who} · “{tour}”</string>
+    <string name="push_operator">The operator</string>
+    <string name="push_traveller">A traveller</string>
+    <string name="push_accepted_title">Request accepted</string>
+    <string name="push_accepted">The operator accepted your request for “{tour}”, {date}.</string>
+    <string name="push_rejected_title">Request declined</string>
+    <string name="push_rejected">The operator could not accept your request for “{tour}”.</string>
+    <string name="push_cancelled_title">Trip cancelled</string>
+    <string name="push_cancelled">Your trip “{tour}” on {date} is cancelled. The reason is in your booking.</string>
+    <string name="push_seat_title">A seat is free</string>
+    <string name="push_seat">“{tour}” on {date} can be booked again — before someone else takes the seat.</string>
+    <string name="push_test_title">Notifications are on</string>
+    <string name="push_test">This is how Tourricon notifications look on this phone.</string>
+    <string name="push_slow">The app checks for news by itself about every 15 minutes, so notifications may be a little late.</string>
+    <string name="chat_choose">Choose a conversation on the left</string>
 </resources>

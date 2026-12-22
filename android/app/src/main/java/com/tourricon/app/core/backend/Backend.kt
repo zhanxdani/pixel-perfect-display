@@ -22,13 +22,11 @@ class DatabaseError(
     /** The function is missing: its migration is not applied yet (isMissingFunction in src/lib/rpc.ts). */
     val isMissingFunction get() = code == "PGRST202" || code == "42883"
 
-    /**
-     * What tells one refusal from another: the word before the colon
-     * («departure_full: На этот выезд мест больше нет», docs/i18n.md, «Коды
-     * ошибок») and the hint.
-     */
-    val codes: List<String>
-        get() = listOfNotNull(CODE.find(message.orEmpty())?.groupValues?.get(1), hint?.takeIf { it.isNotEmpty() })
+    /** The word before the colon: «departure_full: На этот выезд мест больше нет» (docs/i18n.md, «Коды ошибок»). */
+    val word: String? = CODE.find(message)?.groupValues?.get(1)
+
+    /** What tells one refusal from another: the word and the hint. */
+    val codes: List<String> get() = listOfNotNull(word, hint?.takeIf { it.isNotEmpty() })
 
     private companion object {
         val CODE = Regex("^([a-z0-9_]+):")
@@ -75,6 +73,11 @@ class Backend(
     /** Rows of a table the person may read: `select("profiles", "select" to "id,name", "id" to "eq.$id")`. */
     suspend inline fun <reified A> select(table: String, vararg query: Pair<String, String>): A =
         decode(get("/rest/v1/$table", query.toList()))
+
+    /** Starts one of the site's functions (supabase/functions); what it answers is not read. */
+    suspend fun start(function: String) {
+        post("/functions/v1/$function", JsonObject(emptyMap()))
+    }
 
     @PublishedApi
     internal suspend fun post(path: String, body: JsonObject): String =

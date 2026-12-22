@@ -66,6 +66,9 @@ import com.tourricon.app.R
 import com.tourricon.app.core.backend.SignInGate
 import com.tourricon.app.core.backend.SignInScreen
 import com.tourricon.app.core.design.SharedPhotos
+import com.tourricon.app.core.design.badgeText
+import com.tourricon.app.features.chats.PollPlan
+import com.tourricon.app.features.chats.Polling
 
 private class TabLook(@param:StringRes val title: Int, val icon: ImageVector, val chosen: ImageVector)
 
@@ -85,9 +88,17 @@ private val AppTab.look: TabLook
  */
 @Composable
 fun RootView() {
-    val gate = LocalGraph.current.gate
-    val signedIn by LocalGraph.current.sessions.session.collectAsStateWithLifecycle()
-    LaunchedEffect(signedIn != null) { if (signedIn != null) gate.signedIn() }
+    val graph = LocalGraph.current
+    val gate = graph.gate
+    val navigator = LocalNavigator.current
+    val session by graph.sessions.session.collectAsStateWithLifecycle()
+    LaunchedEffect(session != null) { if (session != null) gate.signedIn() }
+
+    // What waits to be read, on the icon of «Чаты».
+    val online by graph.network.isOnline.collectAsStateWithLifecycle()
+    val unread by graph.chats.unread.collectAsStateWithLifecycle()
+    LaunchedEffect(unread.total) { navigator.setBadge(unread.total, AppTab.CHATS) }
+    Polling(PollPlan.COUNTERS, graph.chats.changes, session?.user?.id, online) { graph.chats.count() }
 
     Box(Modifier.fillMaxSize()) {
         // What lies under the sign-in screen is not read out.
@@ -128,7 +139,7 @@ private fun Tabs() {
                     },
                     icon = { TabIcon(tab.look, chosen) },
                     label = { TabLabel(stringResource(tab.look.title)) },
-                    badge = navigator.badge(tab).takeIf { it > 0 }?.let { { Badge { Text("$it") } } },
+                    badge = navigator.badge(tab).takeIf { it > 0 }?.let { { Badge { Text(badgeText(it)) } } },
                 )
             }
         },

@@ -1,3 +1,5 @@
+import com.android.build.api.dsl.ApplicationBuildType
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -21,6 +23,28 @@ fun shared(name: String): String =
     shared.getProperty(name) ?: error("$name is not in ios/Config/Base.xcconfig")
 
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotBlank() }
+
+// The owner's Firebase project (docs/android-app.md, «Уведомления»): the text
+// of google-services.json, from the environment or from the file next to this
+// one, which git ignores. Without it the app builds and asks for its news by
+// itself.
+val firebase: Map<*, *>? = (env("ANDROID_GOOGLE_SERVICES") ?: file("google-services.json").takeIf { it.exists() }?.readText())
+    ?.let { JsonSlurper().parseText(it) as Map<*, *> }
+
+/** What the app needs of that file: the names under the package this build type is installed as. */
+fun ApplicationBuildType.firebase(packageName: String) {
+    val clients = (firebase?.get("client") as? List<*>).orEmpty().map { it as Map<*, *> }
+    val client = clients.firstOrNull {
+        ((it["client_info"] as Map<*, *>)["android_client_info"] as? Map<*, *>)?.get("package_name") == packageName
+    }
+    if (firebase != null && client == null) logger.warn("google-services.json has no app $packageName: it will ask for its news by itself")
+    val app = (client?.get("client_info") as? Map<*, *>)?.get("mobilesdk_app_id")
+    val key = ((client?.get("api_key") as? List<*>)?.firstOrNull() as? Map<*, *>)?.get("current_key")
+    val project = (firebase?.get("project_info") as? Map<*, *>)?.get("project_id")
+    for ((name, value) in mapOf("FIREBASE_PROJECT" to project, "FIREBASE_APP" to app, "FIREBASE_KEY" to key)) {
+        buildConfigField("String", name, "\"${value.takeIf { client != null } ?: ""}\"")
+    }
+}
 
 android {
     namespace = "com.tourricon.app"
@@ -66,6 +90,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".preview"
+            firebase("com.tourricon.app.preview")
             manifestPlaceholders["appName"] = "Tourricon тест"
         }
         release {
@@ -73,6 +98,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("owner")
+            firebase("com.tourricon.app")
         }
         // What the owner tries on a phone: built like the release, installed
         // next to it under its own name.
@@ -82,6 +108,7 @@ android {
             manifestPlaceholders["appName"] = "Tourricon тест"
             signingConfig = signingConfigs.findByName("trial") ?: signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+            firebase("com.tourricon.app.preview")
         }
     }
 
@@ -145,6 +172,7 @@ dependencies {
     implementation(libs.compose.navigation.suite)
     implementation(libs.compose.ui)
     implementation(libs.coroutines.android)
+    implementation(libs.firebase.messaging)
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
     implementation(libs.zxing)
@@ -153,6 +181,7 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     debugImplementation(libs.compose.ui.tooling)
 
+    testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test)
     testImplementation(libs.coroutines.test)
