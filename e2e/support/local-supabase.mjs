@@ -1,8 +1,9 @@
 // A tiny local stand-in for a Supabase project, for the e2e tests only.
 //   /rest/v1/*    → PostgREST on the local database (real migrations, RLS and functions)
 //   /auth/v1/*    → sign-up / sign-in / session emulation on top of auth.users
-//   /storage/v1/* → accepts uploads and deletes; keeps only the object names in
-//                   storage.objects (functions check that an upload exists), not the files
+//   /storage/v1/* → uploads, lists, signed links and deletes; the names are in
+//                   storage.objects (functions check that an upload exists; reading and
+//                   deleting follow its rules), the files in memory
 //   /e2e/confirm  → the "link in the confirmation email"
 //   /e2e/google   → sets who "signs in with Google" next (or that they cancel)
 //   /auth/v1/authorize → «Sign in with Google» (Supabase Auth's OAuth start)
@@ -596,18 +597,58 @@ function uploadedFile(type, raw) {
 const signedLinks = new Map();
 
 /**
- * Whether the signed-in user of the request may read a file, by the select
- * rules of storage.objects, as Storage decides before it signs a link.
+ * What a query answers under the rules of storage.objects for the signed-in
+ * user of the request, as Storage asks the database. One value on one line.
  */
-function canRead(claims, bucket, name) {
-  if (!claims?.sub) return false;
+function asUser(claims, query) {
   const out = sql(
     `begin; set local role authenticated; ` +
       `select set_config('request.jwt.claims', ${lit(JSON.stringify(claims))}, true), ` +
       `set_config('request.jwt.claim.sub', ${lit(claims.sub)}, true); ` +
-      `select count(*) from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}; commit;`,
+      `${query}; commit;`,
   );
-  return out.split("\n").pop() === "1";
+  return out.split("\n").pop();
+}
+
+/** Whether the signed-in user may read a file: Storage decides so before it signs a link. */
+function canRead(claims, bucket, name) {
+  if (!claims?.sub) return false;
+  return (
+    asUser(
+      claims,
+      `select count(*) from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`,
+    ) === "1"
+  );
+}
+
+/** list(<folder>): the files right in the folder that the signed-in user may read. */
+function listFiles(claims, bucket, folder) {
+  if (!claims?.sub) return [];
+  const prefix = folder ? `${folder.replace(/\/$/, "")}/` : "";
+  const rows = asUser(
+    claims,
+    `select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name, 'created_at', created_at, ` +
+      `'metadata', metadata) order by name), '[]') from storage.objects ` +
+      `where bucket_id = ${lit(bucket)} and starts_with(name, ${lit(prefix)})`,
+  );
+  return JSON.parse(rows)
+    .map((file) => ({ ...file, name: file.name.slice(prefix.length) }))
+    .filter((file) => !file.name.includes("/"));
+}
+
+/**
+ * remove(<paths>): deletes what the rules let the signed-in user delete and
+ * returns those names; the rest stays, without an error, as in Storage. The
+ * functions' service key and the tests' own requests have no user: no rules.
+ */
+function removeFiles(claims, bucket, names) {
+  const query =
+    `with gone as (delete from storage.objects where bucket_id = ${lit(bucket)} ` +
+    `and name = any(array[${names.map(lit).join(", ")}]::text[]) returning name) ` +
+    `select coalesce(jsonb_agg(name), '[]') from gone`;
+  const gone = JSON.parse(claims?.sub ? asUser(claims, query) : sql(query));
+  for (const name of gone) storedFiles.delete(`${bucket}/${name}`);
+  return gone;
 }
 
 function handleStorage(req, res, url, raw) {
@@ -642,8 +683,11 @@ function handleStorage(req, res, url, raw) {
     res.writeHead(200, { ...cors(req), "content-type": file.type });
     return res.end(req.method === "HEAD" ? undefined : file.body);
   }
-  if (req.method === "POST" && url.pathname.includes("/object/list/"))
-    return send(req, res, 200, []);
+  const list = url.pathname.match(/^\/storage\/v1\/object\/list\/([^/]+)$/);
+  if (list && req.method === "POST") {
+    const { prefix = "" } = raw.length ? JSON.parse(raw.toString()) : {};
+    return send(req, res, 200, listFiles(verifyJwt(bearer(req)), list[1], prefix));
+  }
   if (req.method === "DELETE") {
     // supabase-js remove(): DELETE /object/<bucket> { prefixes: [...] }; or one object by path.
     const bucket = url.pathname.match(/^\/storage\/v1\/object\/([^/]+)/)?.[1];
@@ -652,15 +696,12 @@ function handleStorage(req, res, url, raw) {
       : raw.length
         ? (JSON.parse(raw.toString()).prefixes ?? [])
         : [];
-    for (const name of names) {
-      sql(`delete from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`);
-      storedFiles.delete(`${bucket}/${name}`);
-    }
+    const gone = names.length ? removeFiles(verifyJwt(bearer(req)), bucket, names) : [];
     return send(
       req,
       res,
       200,
-      names.map((name) => ({ name })),
+      gone.map((name) => ({ name })),
     );
   }
   if (m && (req.method === "POST" || req.method === "PUT")) {

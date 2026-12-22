@@ -31,6 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { isRelayEmail, useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
+import { errorCode, errorText } from "@/lib/errors";
 import { isPhone } from "@/lib/phone";
 import { routeTo, useLang, useT } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -131,6 +132,40 @@ async function removeUserAvatars(userId: string, keep?: string) {
   const { data } = await supabase.storage.from(AVATAR_BUCKET).list(userId, { limit: 100 });
   const paths = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
   if (paths.length > 0) await supabase.storage.from(AVATAR_BUCKET).remove(paths);
+}
+
+/**
+ * Deletes the account for good; returns the error when it stays. The photo's
+ * files go first: Storage lets only an active user remove them, and after the
+ * deletion there is none. When the account stays (an open request, an admin,
+ * no connection), they are put back where the profile looks for them. Every
+ * file of the folder is kept, not only the one this tab shows: the photo could
+ * have been changed on another device.
+ */
+async function deleteAccount(userId: string): Promise<unknown> {
+  const bucket = supabase.storage.from(AVATAR_BUCKET);
+  const { data: files, error: listError } = await bucket.list(userId, { limit: 100 });
+  if (listError) return listError;
+  const kept: { path: string; file: Blob }[] = [];
+  for (const { name } of files) {
+    const path = `${userId}/${name}`;
+    const { data, error } = await bucket.download(path);
+    if (error) return error;
+    kept.push({ path, file: data });
+  }
+
+  const removed = kept.length > 0 ? await bucket.remove(kept.map((k) => k.path)) : null;
+  const error = removed?.error ?? (await supabase.rpc("delete_own_account")).error;
+  if (error) {
+    for (const { path, file } of kept) {
+      await bucket.upload(path, file, {
+        contentType: file.type,
+        cacheControl: "31536000",
+        upsert: false,
+      });
+    }
+  }
+  return error;
 }
 
 /* ---------------- Photo ---------------- */
@@ -528,14 +563,14 @@ function DangerSection() {
     if (!confirmed) return;
     setDeleting(true);
     setError(null);
-    await removeUserAvatars(user.id);
-    const { error: rpcError } = await supabase.rpc("delete_own_account");
-    if (rpcError) {
+    const failure = await deleteAccount(user.id);
+    if (failure) {
       setDeleting(false);
-      // An organizer with open requests, an admin: the reason, not a generic text.
+      // Open requests of any kind, an admin: the reason, not a generic text. In
+      // Russian a reason without a text here is said by the database itself.
       setError(
         dbErrorMessage(
-          rpcError,
+          failure,
           lang,
           {
             organizer_open_bookings: t.danger.openBookings,
@@ -543,7 +578,7 @@ function DangerSection() {
             host_open_home_requests: t.danger.homeHostRequests,
             home_open_requests: t.danger.homeGuestRequests,
           },
-          dict.auth.errors.generic,
+          lang === "ru" && errorCode(failure) ? errorText(failure) : dict.auth.errors.generic,
         ),
       );
       return;
