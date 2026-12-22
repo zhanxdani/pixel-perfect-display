@@ -7,14 +7,17 @@ import SwiftUI
 /// move at their own pace when the page scrolls.
 struct MountainScene: View {
     let moment: MountainMoment
+    var place = MountainPlace.jailoo
     /// 0…1: how far the sun has climbed to its place.
     var climb = 1.0
+    /// False: one still picture, for a scene that lies under another.
+    var isAlive = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var isSeen = true
 
-    private var isStill: Bool { reduceMotion || !isSeen || scenePhase != .active }
+    private var isStill: Bool { !isAlive || reduceMotion || !isSeen || scenePhase != .active }
 
     var body: some View {
         ZStack {
@@ -34,7 +37,7 @@ struct MountainScene: View {
     }
 
     private func land(_ part: MountainLand.Part) -> some View {
-        Canvas { context, size in MountainLand(moment: moment, size: size).draw(part, in: &context) }
+        Canvas { context, size in MountainLand(moment: moment, place: place, size: size).draw(part, in: &context) }
     }
 
     /// Where the land begins, from the top.
@@ -166,26 +169,30 @@ private struct MountainSkyLayer: View, Animatable {
 
 // MARK: - The land
 
-/// The ranges, the hills, the spruces and the yurts, far to near.
-private struct MountainLand {
+/// The ranges, the hills, the spruces and the yurts, far to near. What stands
+/// before the ranges in the other places is drawn in MountainPlaces.swift.
+struct MountainLand {
     enum Part { case far, middle, near }
     typealias RGB = MountainPalette.RGB
 
     let moment: MountainMoment
+    let place: MountainPlace
     let palette: MountainPalette
     let size: CGSize
-    private let seed = 4
+    /// Every place has ranges of its own.
+    var seed: Int { place.seed }
 
-    init(moment: MountainMoment, size: CGSize) {
+    init(moment: MountainMoment, place: MountainPlace = .jailoo, size: CGSize) {
         self.moment = moment
+        self.place = place
         self.size = size
         palette = MountainPalette(moment)
     }
 
-    private var width: Double { size.width }
-    private var height: Double { size.height }
-    private var horizon: Double { size.height * MountainScene.horizon }
-    private var isWinter: Bool { moment.isWinter }
+    var width: Double { size.width }
+    var height: Double { size.height }
+    var horizon: Double { size.height * MountainScene.horizon }
+    var isWinter: Bool { moment.isWinter }
 
     func draw(_ part: Part, in context: inout GraphicsContext) {
         let tall = min(horizon, width * 0.74)
@@ -198,12 +205,17 @@ private struct MountainLand {
                   lit: isWinter ? RGB(150, 168, 182) : RGB(112, 128, 130),
                   shade: isWinter ? RGB(108, 130, 152) : RGB(72, 92, 102), snow: isWinter ? 0.78 : 0.4, seed: seed + 7)
         case .near:
-            near(&context)
+            mist(&context)
+            switch place {
+            case .jailoo: jailoo(&context)
+            case .summit: summit(&context)
+            case .lake: lake(&context)
+            case .silkRoad: silkRoad(&context)
+            }
         }
     }
 
-    private func near(_ context: inout GraphicsContext) {
-        mist(&context)
+    private func jailoo(_ context: inout GraphicsContext) {
         let grass = isWinter ? RGB(222, 232, 238) : RGB(104, 140, 78)
         let meadow = isWinter ? RGB(196, 212, 224) : RGB(66, 108, 68)
         hills(&context, y: horizon + height * 0.03, wave: height * 0.018, color: palette.land(grass, far: 0.2), phase: Double(seed), shift: Double(seed) * 30)
@@ -250,7 +262,7 @@ private struct MountainLand {
         context.fill(Path(foot), with: .color(palette.land(MountainPalette.mix(lit, shade, 0.6), far: far)))
     }
 
-    private func peak(
+    func peak(
         _ context: inout GraphicsContext, x: Double, y: Double, w: Double, h: Double, far: Double,
         lit: RGB, shade: RGB, snow: Double, random: inout SeededRandom
     ) {
@@ -301,7 +313,7 @@ private struct MountainLand {
         }
     }
 
-    private func hills(_ context: inout GraphicsContext, y: Double, wave: Double, color: Color, phase: Double, shift: Double) {
+    func hills(_ context: inout GraphicsContext, y: Double, wave: Double, color: Color, phase: Double, shift: Double) {
         var path = Path()
         path.move(to: CGPoint(x: 0, y: height))
         for x in stride(from: 0, through: width + 8, by: 8) {

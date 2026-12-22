@@ -102,9 +102,9 @@ private struct ConfettiPiece {
     let index: Int
 
     private func unit(_ salt: Int) -> Double {
-        // A small hash, so the paper looks scattered but does not flicker.
-        let n = (index &* 7919 &+ salt &* 104_729) & 0xFFFF
-        return Double(n) / Double(0xFFFF)
+        // Scattered, and the same on every frame.
+        var random = SeededRandom(index &* 7919 &+ salt &* 104_729)
+        return random.next()
     }
 
     var x: Double { unit(1) }

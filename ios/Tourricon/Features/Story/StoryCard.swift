@@ -195,7 +195,13 @@ struct StoryPicture: Transferable, Equatable {
 
     @MainActor
     static func make(trip: Trip, facts: [TripFact], style: StoryStyle) -> StoryPicture? {
-        let renderer = ImageRenderer(content: StoryCard(trip: trip, facts: facts, style: style, isPicture: true))
+        make(StoryCard(trip: trip, facts: facts, style: style, isPicture: true))
+    }
+
+    /// Any card of `StoryCard.size`.
+    @MainActor
+    static func make(_ card: some View) -> StoryPicture? {
+        let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         renderer.isOpaque = true
         guard let image = renderer.uiImage, let png = image.pngData() else { return nil }
