@@ -19,6 +19,7 @@ test("a text is written the way Android reads it", () => {
   assert.equal(resourceText("%@ of %@, %lld%%"), "%1$s of %2$s, %3$d%%");
   assert.equal(resourceText("%2$@ then %1$@"), "%2$s then %1$s");
   assert.equal(resourceText("Tourricon'го & <b>\n"), "Tourricon\\'го &amp; &lt;b>\\n");
+  assert.equal(resourceText("Вы: "), "Вы:\\u0020");
   assert.equal(resourceText("@name"), "\\@name");
 });
 
@@ -40,4 +41,14 @@ test("what the Android app has no use for is left out", () => {
   const xml = resources("en", { tables: ["T"], skip: ["wallet.add"], android: {} }, read);
   assert.match(xml, />Date</);
   assert.doesNotMatch(xml, /Wallet/);
+});
+
+test("a table with a prefix keeps its keys apart from another's", () => {
+  const read = (_, table) => (table === "A" ? '"error" = "Wait";' : '"error" = "Not sent";');
+  const tables = ["A", { table: "B", prefix: "b." }];
+  const xml = resources("en", { tables, android: {} }, read);
+  assert.match(xml, /name="error">Wait</);
+  assert.match(xml, /name="b_error">Not sent</);
+  const skipped = resources("en", { tables, skip: ["b."], android: {} }, read);
+  assert.doesNotMatch(skipped, /b_error/);
 });

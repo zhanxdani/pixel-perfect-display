@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tourricon.app.R
+import com.tourricon.app.core.BISHKEK
 import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.features.tours.words

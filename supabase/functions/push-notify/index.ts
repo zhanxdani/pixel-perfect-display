@@ -1,5 +1,5 @@
 // Edge Function push-notify: sends the notifications' outbox (docs/push.md) to
-// the browsers (Web Push) and to the iOS app (APNs).
+// the browsers (Web Push), to the iOS app (APNs) and to the Android app (Firebase).
 // Started by the site right after an event (push_notifications_ping lets one
 // run start every 10 s, none while the flag web_push is off), or by pg_cron
 // with x-cron-secret / the service role key every minute while the outbox has
@@ -20,8 +20,12 @@
 // it does not know — removed. Without the APNs secrets the devices are passed
 // by and the run says «not configured» (push_apns_report → /admin/health).
 //
+// The Android app. The same for a row queued for «android» (20261222100000_
+// cc_push_android.sql), through Google (_shared/fcm.ts, push_fcm_report).
+//
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (docs/push.md, «Ключи»);
-// APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID (docs/push.md, «Ключ APNs»).
+// APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID (docs/push.md, «Ключ APNs»);
+// FCM_SERVICE_ACCOUNT (docs/push.md, «Ключ Firebase»).
 // Optional: VAPID_SUBJECT (mailto:support@tourricon.com), APNS_TOPIC
 // (com.tourricon.app), PUSH_NOTIFY_TIME_BUDGET_MS.
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
@@ -34,7 +38,10 @@ import {
   buildApnsRequest,
   sendApns,
   type ApnsAnswer,
+  type ApnsMessage,
+  type ApnsVerdict,
 } from "../_shared/apns.ts";
+import { buildFcmRequest, fcmAuth, fcmConfig, fcmVerdict, sendFcm } from "../_shared/fcm.ts";
 import { asLang, renderPush, type PushJob } from "./templates.ts";
 
 const deno = (
@@ -58,9 +65,11 @@ const VAPID = {
 /** null — the secrets are not set: the devices are passed by. */
 const APNS = apnsConfig(env);
 const apnsToken = APNS ? apnsAuth(APNS) : null;
+const FCM = fcmConfig(env);
 const TIME_BUDGET_MS = Number(env("PUSH_NOTIFY_TIME_BUDGET_MS") || "50000") || 50_000;
 /** How long a push service may take to answer one request. */
 const SEND_TIMEOUT_MS = 10_000;
+const fcmToken = FCM ? fcmAuth(FCM, SEND_TIMEOUT_MS) : null;
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -91,9 +100,18 @@ const rpc = <T = unknown>(fn: string, args: Record<string, unknown> = {}): Promi
   db(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }) as Promise<T>;
 
 type Subscription = { id: string; endpoint: string; p256dh: string; auth: string; lang: string };
-type Device = { id: string; token: string; environment: string; lang: string };
-/** devices — since 20261218130000_cc_push_devices.sql; none on a database without it. */
-type ClaimedJob = PushJob & { subscriptions: Subscription[]; devices?: Device[] };
+type Phone = { id: string; token: string; lang: string };
+/** An iPhone, and which of Apple's servers knows it. */
+type Device = Phone & { environment: string };
+/**
+ * devices — since 20261218130000_cc_push_devices.sql, android — since
+ * 20261222100000_cc_push_android.sql; none on a database without them.
+ */
+type ClaimedJob = PushJob & {
+  subscriptions: Subscription[];
+  devices?: Device[];
+  android?: Phone[];
+};
 
 /** How long a push service keeps a notification for a browser that is offline. */
 const TTL: Record<PushJob["kind"], number> = {
@@ -110,35 +128,77 @@ const TTL: Record<PushJob["kind"], number> = {
 
 const urgent = (kind: PushJob["kind"]) => kind === "chat_message" || kind.startsWith("booking_");
 
-/** One device of the app: Apple's status and reason, 0 when it did not answer. */
-async function sendToDevice(job: ClaimedJob, device: Device): Promise<ApnsAnswer> {
-  if (!APNS || !apnsToken) return { status: 0, reason: null, error: "apns not configured" };
+/** The notification for one phone, in its language. */
+function messageFor(job: ClaimedJob, phone: Phone): ApnsMessage {
+  const text = renderPush(job, asLang(phone.lang));
+  return {
+    id: job.id,
+    kind: job.kind,
+    title: text.title,
+    body: text.body,
+    path: text.path,
+    data: job.data ?? {},
+    ttl: TTL[job.kind] ?? 3600,
+    urgent: urgent(job.kind),
+  };
+}
+
+/** The phones of one app: who takes their notifications, and what this run has learnt about our key there. */
+type PhoneChannel = {
+  name: "apns" | "fcm";
+  phones(job: ClaimedJob): Phone[];
+  send(job: ClaimedJob, phone: Phone): Promise<ApnsAnswer>;
+  verdict(status: number, reason: string | null): ApnsVerdict;
+  /** Set: nothing more is sent there in this run — no key, or it was refused. */
+  down: string | null;
+  refused: string | null;
+  ok: boolean;
+};
+
+const phoneChannels = (): PhoneChannel[] => [
+  {
+    name: "apns",
+    phones: (job) => job.devices ?? [],
+    send: async (job, phone) =>
+      sendApns(
+        buildApnsRequest(
+          APNS!,
+          await apnsToken!(),
+          phone as Device,
+          messageFor(job, phone),
+          Date.now() / 1000,
+        ),
+        SEND_TIMEOUT_MS,
+      ),
+    verdict: apnsVerdict,
+    down: APNS ? null : "apns not configured",
+    refused: null,
+    ok: false,
+  },
+  {
+    name: "fcm",
+    phones: (job) => job.android ?? [],
+    send: async (job, phone) =>
+      sendFcm(
+        buildFcmRequest(FCM!, await fcmToken!(), phone, messageFor(job, phone)),
+        SEND_TIMEOUT_MS,
+      ),
+    verdict: fcmVerdict,
+    down: FCM ? null : "fcm not configured",
+    refused: null,
+    ok: false,
+  },
+];
+
+/** One phone: the answer of Apple or Google, and what it means. */
+async function sendToPhone(channel: PhoneChannel, job: ClaimedJob, phone: Phone) {
   try {
-    const message = renderPush(job, asLang(device.lang));
-    const request = buildApnsRequest(
-      APNS,
-      await apnsToken(),
-      device,
-      {
-        id: job.id,
-        kind: job.kind,
-        title: message.title,
-        body: message.body,
-        path: message.path,
-        data: job.data ?? {},
-        ttl: TTL[job.kind] ?? 3600,
-        urgent: urgent(job.kind),
-      },
-      Date.now() / 1000,
-    );
-    return await sendApns(request, SEND_TIMEOUT_MS);
+    const answer = await channel.send(job, phone);
+    return { ...answer, verdict: channel.verdict(answer.status, answer.reason) };
   } catch (e) {
-    // The key does not parse, the token is malformed: nothing was sent.
-    return {
-      status: 0,
-      reason: "LocalError",
-      error: `apns: ${String(e instanceof Error ? e.message : e).slice(0, 180)}`,
-    };
+    // The key does not parse or gives no token, the address is malformed: nothing was sent.
+    const error = `${channel.name}: ${String(e instanceof Error ? e.message : e).slice(0, 180)}`;
+    return { status: 0, reason: null, error, verdict: "provider" as const };
   }
 }
 
@@ -181,12 +241,18 @@ async function sendTo(
   }
 }
 
-/** What the run learnt about APNs, for /admin/health; a database without the migration has no such function. */
-async function reportApns(ok: boolean, error: string | null) {
-  try {
-    await rpc("push_apns_report", { p_configured: !!APNS, p_ok: ok, p_error: error });
-  } catch {
-    // Before 20261218130000_cc_push_devices.sql: nothing to tell.
+/** What the run learnt about the keys, for /admin/health; a database without the migration has no such function. */
+async function reportKeys(channels: PhoneChannel[]) {
+  for (const { name, ok, refused } of channels) {
+    try {
+      await rpc(`push_${name}_report`, {
+        p_configured: !!(name === "apns" ? APNS : FCM),
+        p_ok: ok,
+        p_error: refused,
+      });
+    } catch {
+      // Before its migration: nothing to tell.
+    }
   }
 }
 
@@ -199,19 +265,17 @@ async function run() {
     devices: 0,
     removed: 0,
     apns: APNS ? "ok" : "not configured",
+    fcm: FCM ? "ok" : "not configured",
     skipped: null as string | null,
   };
   const web = !!VAPID.publicKey && !!VAPID.privateKey;
-  if (!web && !APNS) {
+  const channels = phoneChannels();
+  if (!web && !APNS && !FCM) {
     // The outbox keeps the notifications; they go once the keys are set.
     report.skipped = "no VAPID keys";
-    await reportApns(false, null);
+    await reportKeys(channels);
     return report;
   }
-  // Apple refused our key, team or topic: no more requests to it in this run.
-  let apnsDown: string | null = APNS ? null : "apns not configured";
-  let apnsRefused: string | null = null;
-  let apnsOk = false;
   while (Date.now() < deadline) {
     const jobs = await rpc<ClaimedJob[]>("push_notifications_claim", { p_limit: 20 });
     if (!jobs.length) break;
@@ -237,35 +301,38 @@ async function run() {
         else left++;
         if (error) lastError = error;
       }
-      const devices = job.devices ?? [];
-      for (const device of devices) {
-        if (apnsDown) {
-          // Not the phone's fault and nothing a retry would change: passed by.
-          lastError ??= apnsDown;
-          continue;
+      let phones = 0;
+      for (const channel of channels) {
+        for (const phone of channel.phones(job)) {
+          phones++;
+          if (channel.down) {
+            // Not the phone's fault and nothing a retry would change: passed by.
+            lastError ??= channel.down;
+            continue;
+          }
+          const answer = await sendToPhone(channel, job, phone);
+          if (answer.verdict === "provider") {
+            // Our key, team or project is refused: no more requests there in this run.
+            channel.down = channel.refused = answer.error ?? `${channel.name} refused`;
+            report[channel.name] = channel.down;
+            lastError = channel.down;
+            continue;
+          }
+          const verdict = await rpc<string>("push_device_report", {
+            p_id: phone.id,
+            p_status: answer.status,
+            p_reason: answer.reason,
+          });
+          report.devices++;
+          if (verdict === "ok") {
+            delivered++;
+            channel.ok = true;
+          } else if (verdict === "gone") report.removed++;
+          else left++;
+          if (answer.error) lastError = answer.error;
+          // The phone is let go, yet the app and our key may be of two projects: the card says so.
+          if (answer.reason === "SENDER_ID_MISMATCH") channel.refused = answer.error;
         }
-        const answer = await sendToDevice(job, device);
-        const kind =
-          answer.reason === "LocalError" ? "provider" : apnsVerdict(answer.status, answer.reason);
-        if (kind === "provider") {
-          apnsDown = answer.error ?? "apns refused";
-          apnsRefused = apnsDown;
-          report.apns = apnsDown;
-          lastError = apnsDown;
-          continue;
-        }
-        const verdict = await rpc<string>("push_device_report", {
-          p_id: device.id,
-          p_status: answer.status,
-          p_reason: answer.reason,
-        });
-        report.devices++;
-        if (verdict === "ok") {
-          delivered++;
-          apnsOk = true;
-        } else if (verdict === "gone") report.removed++;
-        else left++;
-        if (answer.error) lastError = answer.error;
       }
       if (delivered > 0) {
         await rpc("push_notifications_mark", { p_id: job.id, p_ok: true });
@@ -276,18 +343,14 @@ async function run() {
           p_id: job.id,
           p_ok: false,
           p_error:
-            left > 0
-              ? lastError
-              : devices.length
-                ? (lastError ?? "no devices left")
-                : "no browsers left",
+            left > 0 ? lastError : phones ? (lastError ?? "no devices left") : "no browsers left",
           p_final: left === 0,
         });
         report.failed++;
       }
     }
   }
-  await reportApns(apnsOk, apnsRefused);
+  await reportKeys(channels);
   return report;
 }
 

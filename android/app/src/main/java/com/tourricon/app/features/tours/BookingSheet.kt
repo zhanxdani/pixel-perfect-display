@@ -63,6 +63,7 @@ import com.tourricon.app.core.design.Radius
 import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.tell
+import com.tourricon.app.features.chats.PushOffer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -133,6 +134,7 @@ private fun Sent(onOpen: () -> Unit) {
             textAlign = TextAlign.Center,
         )
     }
+    PushOffer(visible = true)
     AppButton(stringResource(R.string.booking_alreadySentLink), onOpen)
 }
 

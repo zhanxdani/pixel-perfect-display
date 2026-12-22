@@ -1,35 +1,17 @@
 package com.tourricon.app.features.hike
 
+import com.tourricon.app.core.BISHKEK
+import com.tourricon.app.core.Moment
 import com.tourricon.app.core.backend.BackendJson
 import com.tourricon.app.features.tours.TourPage
-import java.time.Instant
 import java.time.LocalDate
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
-import kotlinx.serialization.encoding.Decoder
-import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.decodeFromJsonElement
 
 // What «В походе» keeps on the phone. Every kind is kept as JSON of these
 // classes (HikeStore), and most of it comes from the database in this shape.
-
-/** The clock of the tours: a person abroad sees the hour of the place where they start. */
-val BISHKEK: ZoneId = ZoneId.of("Asia/Bishkek")
-
-/** A moment as the database writes it: «2027-07-12T01:30:00+00:00». */
-object MomentSerializer : KSerializer<Instant> {
-    override val descriptor = PrimitiveSerialDescriptor("Moment", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): Instant = OffsetDateTime.parse(decoder.decodeString()).toInstant()
-    override fun serialize(encoder: Encoder, value: Instant) = encoder.encodeString(value.toString())
-}
-
-typealias Moment = @Serializable(MomentSerializer::class) Instant
 
 // The trips
 

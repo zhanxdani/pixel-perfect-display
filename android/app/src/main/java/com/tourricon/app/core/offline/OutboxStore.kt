@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 
 /** One thing that waits to be sent: an XP claim, a message, a photo. */
 @Entity(tableName = "outbox", indices = [Index("id", unique = true)])
@@ -45,6 +46,9 @@ interface OutboxDao {
 
     @Query("SELECT * FROM outbox ORDER BY seq")
     suspend fun all(): List<OutboxItem>
+
+    @Query("SELECT * FROM outbox WHERE kind = :kind ORDER BY seq")
+    fun watch(kind: String): Flow<List<OutboxItem>>
 
     @Query("SELECT * FROM outbox WHERE failedAt IS NULL ORDER BY seq")
     suspend fun waiting(): List<OutboxItem>

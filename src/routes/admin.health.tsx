@@ -29,6 +29,8 @@ import {
   type HealthQueue,
   type HealthWorker,
   type HealthWorkerKey,
+  type PushChannelHealth,
+  type PushDevicesReason,
 } from "@/lib/health";
 import { RELEASE } from "@/lib/release";
 import { isMissingFunction } from "@/lib/rpc";
@@ -316,7 +318,7 @@ function Queues({ data, onKicked }: { data: AdminHealth; onKicked: () => void })
             />
           ))}
           <XpEventsCard now={data.generated_at} />
-          <PushDevicesCard now={data.generated_at} />
+          <PushDevicesCards now={data.generated_at} />
         </div>
       )}
     </section>
@@ -461,18 +463,63 @@ function XpEventsCard({ now }: { now: string }) {
 }
 
 /**
- * The iOS app's notifications (docs/push.md, «Приложение iOS»): an optional
- * channel of push-notify. Grey «не настроено» while the APNs secrets are not
- * set; hidden before the migration (admin_push_devices_health() is missing).
+ * The apps' notifications (docs/push.md, «Приложение iOS», «Приложение
+ * Android»): optional channels of push-notify. Grey «не настроено» while a
+ * channel's secrets are not set; each is hidden before its migration.
  */
-function PushDevicesCard({ now }: { now: string }) {
-  const q = usePushDevicesHealth();
-  const h = q.data;
+function PushDevicesCards({ now }: { now: string }) {
+  const h = usePushDevicesHealth().data;
   if (!h) return null;
-  const x = t.queues.apns;
+  return (
+    <>
+      <PushDevicesCard
+        h={h}
+        x={t.queues.apns}
+        note={
+          h.devices_sandbox
+            ? fill(t.queues.apns.sandbox, { n: num.format(h.devices_sandbox) })
+            : null
+        }
+        now={now}
+        testId="health-push-devices"
+      />
+      {h.android ? (
+        <PushDevicesCard h={h.android} x={t.queues.fcm} now={now} testId="health-push-android" />
+      ) : null}
+    </>
+  );
+}
+
+type PushChannelTexts = Record<
+  | "title"
+  | "hint"
+  | "devices"
+  | "pending"
+  | "sent"
+  | "failed"
+  | "accounts"
+  | "lastOk"
+  | "lastError"
+  | "never",
+  string
+> & { reasons: Record<PushDevicesReason, string> };
+
+function PushDevicesCard({
+  h,
+  x,
+  note,
+  now,
+  testId,
+}: {
+  h: PushChannelHealth;
+  x: PushChannelTexts;
+  note?: string | null;
+  now: string;
+  testId: string;
+}) {
   const { level, reasons } = pushDevicesLevel(h);
   return (
-    <Card title={x.title} level={level} testId="health-push-devices">
+    <Card title={x.title} level={level} testId={testId}>
       {reasons.length ? (
         <ul className="flex flex-col gap-0.5 text-[13px] font-medium text-foreground">
           {reasons.map((r) => (
@@ -490,9 +537,7 @@ function PushDevicesCard({ now }: { now: string }) {
       <Line>
         {fill(x.accounts, { n: num.format(h.accounts) })} · {x.sent}: {num.format(h.sent_24h)}
       </Line>
-      {h.devices_sandbox ? (
-        <Line>{fill(x.sandbox, { n: num.format(h.devices_sandbox) })}</Line>
-      ) : null}
+      {note ? <Line>{note}</Line> : null}
       {h.configured ? (
         <Line>
           {x.lastOk}: {h.last_ok_at ? ago(h.last_ok_at, now) : x.never}

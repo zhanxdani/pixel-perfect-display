@@ -22,4 +22,20 @@
     <string name="notify_day_text">Тур күнү чогулууга чейинки убакыт жана «Тур жүрүп жатат»</string>
     <string name="notify_reminders">Турлар жөнүндө эскертүүлөр</string>
     <string name="reminder_soon">Жакында чогулуу: {tour}</string>
+    <string name="push_chat_title">Өтүнмө боюнча жаңы билдирүү</string>
+    <string name="push_chat">{who} · «{tour}»</string>
+    <string name="push_operator">Уюштуруучу</string>
+    <string name="push_traveller">Турист</string>
+    <string name="push_accepted_title">Өтүнмө ырасталды</string>
+    <string name="push_accepted">Уюштуруучу «{tour}» турга өтүнмөңүздү ырастады ({date}).</string>
+    <string name="push_rejected_title">Өтүнмө четке кагылды</string>
+    <string name="push_rejected">Уюштуруучу «{tour}» турга өтүнмөңүздү кабыл ала алган жок.</string>
+    <string name="push_cancelled_title">Сапар жокко чыгарылды</string>
+    <string name="push_cancelled">«{tour}» ({date}) сапарыңыз жокко чыгарылды. Себеби — өтүнмөдө.</string>
+    <string name="push_seat_title">Орун бошоду</string>
+    <string name="push_seat">«{tour}» ({date}) турга кайра жазылса болот — орунду башка бирөө ээлегенге чейин.</string>
+    <string name="push_test_title">Билдирүүлөр күйгүзүлдү</string>
+    <string name="push_test">Tourricon билдирүүлөрү бул телефондо ушундай көрүнөт.</string>
+    <string name="push_slow">Колдонмо жаңылыктарды өзү болжол менен 15 мүнөттө бир текшерет, ошондуктан билдирүүлөр бир аз кечигиши мүмкүн.</string>
+    <string name="chat_choose">Сол жактан кат алышууну тандаңыз</string>
 </resources>

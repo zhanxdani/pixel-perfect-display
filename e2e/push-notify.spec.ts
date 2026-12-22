@@ -16,9 +16,9 @@ import {
  * service stand-in (support/push-service-mock.mjs) — the request is encrypted
  * (aes128gcm) and signed (VAPID), the payload carries the text and the page
  * only; the push service's 410 removes the subscription, a failure is counted.
- * The iOS app's devices (APNs): the stand has no APNs key, so they are passed
- * by quietly and the run says «not configured»; the request to Apple itself is
- * tested in support/apns.test.mjs.
+ * The apps' phones (APNs, Firebase): the stand has neither key, so they are
+ * passed by quietly and the run says «not configured»; the requests to Apple
+ * and Google are tested in support/apns.test.mjs and support/fcm.test.mjs.
  */
 
 const stamp = Date.now();
@@ -216,4 +216,31 @@ test("6) the iOS app without the APNs key: the device is passed by, the browser 
   const [got] = await pushReceived(browser);
   expect(got!.payload).toMatchObject({ title: "Новая заявка", path: "/organizer/bookings" });
   sql(`delete from public.push_devices where token = '${token}'`);
+});
+
+test("7) the Android app without the Firebase key: registered by the app, passed by as an iPhone is", async () => {
+  const fid = `e2e-${stamp}`.padEnd(22, "Z");
+  const registered = await rpcAs(email, "register_push_device", {
+    p_token: fid,
+    p_platform: "android",
+    p_lang: "ky",
+  });
+  expect(registered).toMatchObject({ status: 200, body: { this_device: true } });
+
+  sql(`delete from public.push_subscriptions where user_id = '${uid}'`);
+  // «Проверить» works once a minute: test 1 has pressed it.
+  sql(`delete from public.push_notifications where user_id = '${uid}' and kind = 'test'`);
+  expect(await rpcAs(email, "send_test_push", {})).toMatchObject({ status: 200 });
+  const row = () =>
+    sql(`select array_to_string(targets, '+') || '|' || status || '|' || coalesce(last_error, '')
+         from public.push_notifications where user_id = '${uid}' and kind = 'test'
+         order by created_at desc limit 1`);
+  expect(row()).toBe("android|pending|");
+
+  const report = await runPush();
+  expect(report).toMatchObject({ sent: 0, failed: 1, devices: 0, removed: 0 });
+  expect(report).toMatchObject({ apns: "not configured", fcm: "not configured" });
+  expect(row()).toBe("android|failed|fcm not configured");
+  expect(sql(`select fcm_configured::text from public.push_settings where id`)).toBe("false");
+  sql(`delete from public.push_devices where token = '${fid}'`);
 });

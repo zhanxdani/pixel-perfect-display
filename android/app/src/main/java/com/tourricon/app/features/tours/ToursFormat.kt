@@ -73,13 +73,32 @@ class ToursFormat(val language: String) {
     /** «18 декабря, 14:05» by the phone's clock. */
     fun moment(moment: Instant): String {
         val at = moment.atZone(ZoneId.systemDefault())
-        val date = when (language) {
-            "ky" -> "${at.dayOfMonth}-${KY_MONTHS[at.monthValue - 1]}"
-            "en" -> pattern("MMMM d").format(at)
-            else -> pattern("d MMMM").format(at)
-        }
-        return "$date, ${pattern("HH:mm").format(at)}"
+        return "${dayAndMonth(at.toLocalDate())}, ${pattern("HH:mm").format(at)}"
     }
+
+    /** «14:05» by the phone's clock. */
+    fun clock(moment: Instant): String = pattern("HH:mm").format(moment.atZone(ZoneId.systemDefault()))
+
+    /** «12.10.2025» / "Oct 12, 2025": a day of another year in a narrow place. */
+    fun numbers(date: LocalDate): String = pattern(if (language == "en") "MMM d, yyyy" else "dd.MM.yyyy").format(date)
+
+    /** «18 декабря» / "December 18" / «18-декабрь». */
+    fun dayAndMonth(date: LocalDate): String = when (language) {
+        "ky" -> "${date.dayOfMonth}-${KY_MONTHS[date.monthValue - 1]}"
+        "en" -> pattern("MMMM d").format(date)
+        else -> pattern("d MMMM").format(date)
+    }
+
+    /** «18 дек» / "Dec 18" / «18-дек». */
+    fun shortDay(date: LocalDate): String = when (language) {
+        "ky" -> "${date.dayOfMonth}-${KY_MONTHS[date.monthValue - 1].take(3)}"
+        "en" -> pattern("MMM d").format(date)
+        else -> pattern("d MMM").format(date).removeSuffix(".")
+    }
+
+    /** «пт» / "Fri" / «жума». */
+    fun weekday(date: LocalDate): String =
+        if (language == "ky") KY_SHORT_DAYS.getValue(date.dayOfWeek) else pattern("EEE").format(date)
 
     /** «12 октября 2026» / "October 12, 2026" / «2026-ж., 12-октябрь». */
     fun long(date: LocalDate): String = when (language) {
@@ -111,6 +130,9 @@ class ToursFormat(val language: String) {
         )
         private val KY_DAYS = DayOfWeek.entries.zip(
             listOf("дүйшөмбү", "шейшемби", "шаршемби", "бейшемби", "жума", "ишемби", "жекшемби"),
+        ).toMap()
+        private val KY_SHORT_DAYS = DayOfWeek.entries.zip(
+            listOf("дүй", "шейш", "шарш", "бейш", "жума", "ишм", "жек"),
         ).toMap()
     }
 }

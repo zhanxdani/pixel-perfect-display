@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         graph.hike.opened()
+        graph.push.opened()
     }
 
     override fun onNewIntent(intent: Intent) {

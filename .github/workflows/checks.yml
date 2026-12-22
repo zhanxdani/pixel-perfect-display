@@ -190,7 +190,7 @@ jobs:
       # support/postgrest-lite.mjs (e2e/README.md, «Если нет PostgREST»).
       - run: |
           mkdir -p "$E2E_LOGS"
-          node --test support/shards.test.mjs support/apns.test.mjs support/wallet-pass.test.mjs
+          node --test support/shards.test.mjs support/apns.test.mjs support/fcm.test.mjs support/wallet-pass.test.mjs
           mapfile -t SPECS < <(node support/shards.mjs ${{ matrix.part }}/8)
           ./run.sh "${SPECS[@]}"
         working-directory: e2e

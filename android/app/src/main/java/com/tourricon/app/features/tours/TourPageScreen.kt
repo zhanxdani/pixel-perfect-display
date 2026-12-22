@@ -42,8 +42,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -81,7 +84,7 @@ import kotlinx.coroutines.launch
  * reviews, the organizer, and at the bottom the price with «Оставить заявку».
  */
 @Composable
-fun TourPageScreen(slug: String, onBack: () -> Unit) {
+fun TourPageScreen(slug: String, departure: String?, onBack: () -> Unit) {
     val graph = LocalGraph.current
     val navigator = LocalNavigator.current
     val language = stringResource(R.string.language)
@@ -89,6 +92,13 @@ fun TourPageScreen(slug: String, onBack: () -> Unit) {
     val session by graph.sessions.session.collectAsStateWithLifecycle()
     val online by graph.network.isOnline.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    // «Освободилось место» leads to the form at once, and only once.
+    var asked by rememberSaveable { mutableStateOf(departure) }
+    LaunchedEffect(model.page != null) {
+        val wanted = asked.takeIf { model.page != null && !model.isSavedCopy } ?: return@LaunchedEffect
+        asked = null
+        graph.gate.require(R.string.auth_reason_booking) { model.startBooking(wanted) }
+    }
     LaunchedEffect(session?.user?.id, online) {
         model.load(session?.user)
         graph.tours.rates.load(language)

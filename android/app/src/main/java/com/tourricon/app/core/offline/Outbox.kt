@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -135,6 +136,9 @@ class Outbox(
 
     /** The operations of a kind that wait or were refused, oldest first. */
     suspend fun operations(kind: String): List<OutboxItem> = dao.all().filter { it.kind == kind }
+
+    /** The same, told again whenever one of them changes. */
+    fun watch(kind: String): Flow<List<OutboxItem>> = dao.watch(kind)
 
     /** Takes an operation out of the queue: the person cancelled it, or has seen that it was refused. */
     suspend fun remove(id: String) {

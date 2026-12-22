@@ -9,8 +9,10 @@
  *
  * android/strings.json lists the tables the Android app uses, the keys it has
  * no use for («skip»: the beginning of a key) and the texts that must differ
- * there: one that names the iPhone has to. What only Android says is in
- * strings.xml of each language, by hand.
+ * there: one that names the iPhone has to. A table whose keys repeat another's
+ * stands there as {"table": "Chats", "prefix": "chats."}, and its keys begin
+ * with the prefix everywhere. What only Android says is in strings.xml of each
+ * language, by hand.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -43,26 +45,32 @@ export const resourceName = (key) => key.replace(/[^A-Za-z0-9]+/g, "_");
 /** A text as Android's resources write it: %@ and %lld become %1$s, %2$d. */
 export function resourceText(text) {
   let n = 0;
-  return text
-    .replace(/%(?:(\d+)\$)?(@|lld|ld|d|%)/g, (_, at, kind) => {
-      if (kind === "%") return "%%";
-      return `%${at ?? ++n}$${kind === "@" ? "s" : "d"}`;
-    })
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/\\/g, "\\\\")
-    .replace(/'/g, "\\'")
-    .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\n")
-    .replace(/^([@?])/, "\\$1");
+  return (
+    text
+      .replace(/%(?:(\d+)\$)?(@|lld|ld|d|%)/g, (_, at, kind) => {
+        if (kind === "%") return "%%";
+        return `%${at ?? ++n}$${kind === "@" ? "s" : "d"}`;
+      })
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/\\/g, "\\\\")
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"')
+      .replace(/\n/g, "\\n")
+      .replace(/^([@?])/, "\\$1")
+      // Android cuts the spaces at the ends of a text («You: ») and joins two in a row.
+      .replace(/^ | $| (?= )/g, "\\u0020")
+  );
 }
 
 /** The resource file of one language; `read(language, table)` gives a table's source. */
 export function resources(language, config, read) {
   const texts = new Map();
   const keys = new Map();
-  for (const table of config.tables) {
-    for (const [key, shared] of parseStrings(read(language, table))) {
+  for (const entry of config.tables) {
+    const { table, prefix } = typeof entry === "string" ? { table: entry, prefix: "" } : entry;
+    for (const [name, shared] of parseStrings(read(language, table))) {
+      const key = prefix + name;
       if (config.skip?.some((start) => key.startsWith(start))) continue;
       const own = config.android[key];
       const text = own ? own[language] : shared;
@@ -70,10 +78,11 @@ export function resources(language, config, read) {
       if (APPLE_ONLY.test(text)) {
         throw new Error(`${language} ${key} names Apple's things: give it a text in strings.json`);
       }
-      const name = resourceName(key);
-      if (keys.has(name)) throw new Error(`${key} and ${keys.get(name)} are both ${name}`);
-      keys.set(name, key);
-      texts.set(name, resourceText(text));
+      const resource = resourceName(key);
+      if (keys.has(resource))
+        throw new Error(`${key} and ${keys.get(resource)} are both ${resource}`);
+      keys.set(resource, key);
+      texts.set(resource, resourceText(text));
     }
   }
   const lines = [...texts].map(([name, text]) => `    <string name="${name}">${text}</string>`);
