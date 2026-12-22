@@ -57,6 +57,9 @@ class RouteParserTest {
         to("/organizer/tours/new", Route.Web("/organizer/tours/new"))
         // A tab's page with something to show on it is not the bare tab.
         to("/account/bookings?tab=gear", Route.Web("/account/bookings?tab=gear"))
+        // The guide's page behind a ticket's code: the site's own.
+        to("/checkin/b1", Route.Web("/checkin/b1"))
+        assertEquals(AppTab.PROFILE, Route.Web("/checkin/b1").tab)
         to("/tours?region=naryn", Route.Web("/tours?region=naryn"))
         to("/account/profile#password", Route.Web("/account/profile#password"))
         to("/en/about", Route.Web("/about"))
@@ -80,6 +83,7 @@ class RouteParserTest {
     @Test fun aRouteKnowsItsPageAndItsTab() {
         assertEquals("/tours/a%20b%2Fc", Route.Tour("a b/c").webPath)
         assertEquals("/account/bookings?id=42", Route.Ticket("42").webPath)
+        assertEquals("/account/bookings", Route.Article("42").webPath)
         assertEquals(AppTab.BATTLE, Route.Web("/account/xp").tab)
         assertEquals(AppTab.CHATS, Route.Web("/account/notifications").tab)
         assertEquals(AppTab.PROFILE, Route.Web("/account/reviews").tab)

@@ -1,5 +1,7 @@
 package com.tourricon.app
 
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,6 +23,7 @@ import com.tourricon.app.core.design.AppTheme
 import com.tourricon.app.core.design.Appearance
 import com.tourricon.app.core.design.isDark
 import java.nio.ByteBuffer
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -31,8 +34,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /** The app on a phone without a phone: its screens over a server that answers what the test says. */
 @RunWith(RobolectricTestRunner::class)
@@ -66,6 +71,7 @@ abstract class ScreenTest {
             }
         }
         server.start()
+        network(true)
         answer(
             "/rest/v1/profiles",
             """[{"id":"u","name":null,"username":"aigerim","first_name":"Айгерим","last_name":"Токтогулова"}]""",
@@ -73,10 +79,24 @@ abstract class ScreenTest {
         answer("/rest/v1/rpc/current_organizer_id", "\"org\"")
     }
 
+    /** What the phone says about its network. */
+    private fun network(works: Boolean) {
+        val manager = compose.activity.getSystemService(ConnectivityManager::class.java)
+        val network = checkNotNull(manager.activeNetwork)
+        val listeners = shadowOf(manager).networkCallbacks.toList()
+        if (listeners.isEmpty()) {
+            val abilities = ShadowNetworkCapabilities.newInstance()
+            if (works) shadowOf(abilities).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            shadowOf(manager).setNetworkCapabilities(network, abilities)
+        }
+        for (listener in listeners) if (works) listener.onAvailable(network) else listener.onLost(network)
+    }
+
     /** From now on nothing answers. */
     protected fun goOffline() {
         check(address.isNotEmpty())
         server.close()
+        network(false)
     }
 
     @After fun stop() = server.close()
@@ -85,8 +105,11 @@ abstract class ScreenTest {
         "a.b.c", "r", expiresAt = System.currentTimeMillis() / 1000 + 3600, user = SessionUser("u", "a@b.kg"),
     )
 
+    /** What the app takes for the present moment. */
+    protected var now: () -> Instant = Instant::now
+
     protected fun app(session: Session? = null, look: Appearance = Appearance.LIGHT): AppGraph {
-        val graph = AppGraph(compose.activity, MemoryVault(session), address, address)
+        val graph = AppGraph(compose.activity, MemoryVault(session), address, address) { now() }
         graph.appearance.choose(look)
         show(graph) { RootView() }
         return graph

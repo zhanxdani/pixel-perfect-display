@@ -1,5 +1,6 @@
 package com.tourricon.app.features.tours
 
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -13,8 +14,13 @@ import com.tourricon.app.core.design.Tone
 /** A text of the site with its {placeholders} filled in: `words(R.string.catalog_found, "count" to 3)`. */
 @Composable
 @ReadOnlyComposable
-fun words(@StringRes id: Int, vararg values: Pair<String, Any>): String =
-    values.fold(stringResource(id)) { text, (name, value) -> text.replace("{$name}", value.toString()) }
+fun words(@StringRes id: Int, vararg values: Pair<String, Any>): String = filled(stringResource(id), values)
+
+/** The same outside a screen: a notification. */
+fun Context.words(@StringRes id: Int, vararg values: Pair<String, Any>): String = filled(getString(id), values)
+
+private fun filled(text: String, values: Array<out Pair<String, Any>>) =
+    values.fold(text) { filled, (name, value) -> filled.replace("{$name}", value.toString()) }
 
 @Composable
 fun rememberFormat(): ToursFormat {

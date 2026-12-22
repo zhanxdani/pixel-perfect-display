@@ -48,6 +48,9 @@ sealed interface Route {
 
     /** The ticket of a confirmed booking. */
     @Serializable data class Ticket(val bookingId: String) : Route
+
+    /** An article of «В походе», kept on this phone. */
+    @Serializable data class Article(val id: String) : Route
     @Serializable data class Chat(val id: String) : Route
 
     /** The chat of a booking; [organizer]: the side of the tour's organizer. */
@@ -77,6 +80,8 @@ sealed interface Route {
             SavedTours -> "/tours"
             // The site has no ticket page: the booking's own.
             is Ticket -> "/account/bookings?id=${Uri.encode(bookingId)}"
+            // The site has no page of an article: the tab's own.
+            is Article -> AppTab.HIKE.rootPath
             is Chat -> "/account/messages?with=${Uri.encode(id)}"
             is BookingChat -> "${if (organizer) "/organizer" else "/account"}/bookings?chat=${Uri.encode(id)}"
             Notifications -> "/account/notifications"
@@ -92,6 +97,7 @@ sealed interface Route {
         get() = when (this) {
             is Tour, MyBookings, SavedTours -> AppTab.TOURS
             is Contest -> AppTab.BATTLE
+            is Article -> AppTab.HIKE
             is Chat, is BookingChat, Notifications -> AppTab.CHATS
             is Booking, is Ticket, is Organizer, NotificationSettings, Passport -> AppTab.PROFILE
             is Web -> {
@@ -100,7 +106,7 @@ sealed interface Route {
                 when {
                     under("/battle", "/contests", "/account/xp", "/account/contests") -> AppTab.BATTLE
                     under("/account/messages", "/account/notifications") -> AppTab.CHATS
-                    under("/account", "/organizer", "/u", "/login", "/register") -> AppTab.PROFILE
+                    under("/account", "/organizer", "/checkin", "/u", "/login", "/register") -> AppTab.PROFILE
                     else -> AppTab.TOURS
                 }
             }

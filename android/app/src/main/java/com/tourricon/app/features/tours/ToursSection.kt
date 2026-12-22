@@ -1,14 +1,9 @@
 package com.tourricon.app.features.tours
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.room.Room
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.toBitmap
 import com.tourricon.app.core.backend.Backend
+import com.tourricon.app.core.offline.keepPhoto
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -30,14 +25,9 @@ class ToursSection(
         folder = File(context.filesDir, "tours"),
         api = api,
         scope = scope,
-        loadPhoto = { photo(context, it) },
+        keepPhoto = { address, file -> keepPhoto(context, address, file) },
     )
 
     /** The cards of the catalogue by slug: a page starts from what its card already said. */
     var cards: Map<String, CatalogTour> = emptyMap()
-
-    private suspend fun photo(context: Context, address: String): Bitmap? {
-        val request = ImageRequest.Builder(context).data(address).size(SavedTours.PHOTO_WIDTH).allowHardware(false).build()
-        return (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
-    }
 }

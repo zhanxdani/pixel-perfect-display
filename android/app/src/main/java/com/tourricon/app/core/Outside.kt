@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.StringRes
 import com.tourricon.app.R
@@ -22,6 +23,11 @@ fun Context.shareText(text: String, subject: String? = null) = launchOutside(
             .putExtra(Intent.EXTRA_SUBJECT, subject),
         null,
     ),
+)
+
+/** What the phone lets this app show. */
+fun Context.openNotificationSettings() = launchOutside(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
 )
 
 private fun Context.launchOutside(intent: Intent) {

@@ -79,6 +79,10 @@ import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.openOutside
 import com.tourricon.app.core.tell
+import com.tourricon.app.features.hike.TicketButton
+import com.tourricon.app.features.hike.TripRules
+import com.tourricon.app.features.hike.day
+import java.time.Instant
 import kotlinx.coroutines.launch
 
 /** «Мои заявки»: every booking of the person, newest first. */
@@ -245,6 +249,10 @@ private fun Detail(store: BookingsStore, booking: TouristBooking) {
             BookingRow(booking, onOpen = booking.tour?.slug?.takeIf { it.isNotEmpty() }?.let { { navigator.push(Route.Tour(it)) } })
             Terms(booking)
             if (booking.status == "new") Quiet(stringResource(R.string.booking_successText), Modifier.padding(horizontal = Space.l))
+            // The phone keeps the tickets of the trips from yesterday on (my_tour_tickets).
+            if (booking.status == "accepted" && day(booking.date) >= TripRules.today(Instant.now()).minusDays(1)) {
+                TicketButton(booking.id)
+            }
             store.contacts[booking.id]?.let { Contacts(it) }
             AppButton(
                 stringResource(R.string.booking_chat_openTourist),

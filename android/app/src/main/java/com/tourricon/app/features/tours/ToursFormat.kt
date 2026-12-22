@@ -2,6 +2,7 @@ package com.tourricon.app.features.tours
 
 import java.text.NumberFormat
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -61,6 +62,23 @@ class ToursFormat(val language: String) {
             "en" -> pattern("EEE, MMMM d").format(date)
             else -> pattern("EEE, d MMMM").format(date)
         }
+    }
+
+    /** «понедельник, 12 июля 2027» / "Monday, July 12, 2027" / «2027-ж., 12-июль, дүйшөмбү». */
+    fun full(date: LocalDate): String = when (language) {
+        "ky" -> "${long(date)}, ${KY_DAYS.getValue(date.dayOfWeek)}"
+        else -> "${pattern("EEEE").format(date)}, ${long(date)}"
+    }
+
+    /** «18 декабря, 14:05» by the phone's clock. */
+    fun moment(moment: Instant): String {
+        val at = moment.atZone(ZoneId.systemDefault())
+        val date = when (language) {
+            "ky" -> "${at.dayOfMonth}-${KY_MONTHS[at.monthValue - 1]}"
+            "en" -> pattern("MMMM d").format(at)
+            else -> pattern("d MMMM").format(at)
+        }
+        return "$date, ${pattern("HH:mm").format(at)}"
     }
 
     /** «12 октября 2026» / "October 12, 2026" / «2026-ж., 12-октябрь». */

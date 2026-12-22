@@ -7,9 +7,10 @@
  *   node scripts/android-strings.mjs           writes strings_shared.xml of each language
  *   node scripts/android-strings.mjs --check   fails when they are out of date
  *
- * android/strings.json lists the tables the Android app uses and the texts
- * that must differ there: one that names the iPhone has to. What only Android
- * says is in strings.xml of each language, by hand.
+ * android/strings.json lists the tables the Android app uses, the keys it has
+ * no use for («skip»: the beginning of a key) and the texts that must differ
+ * there: one that names the iPhone has to. What only Android says is in
+ * strings.xml of each language, by hand.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** English is the language of a phone set to none of the three, as on the iPhone. */
 const FOLDERS = { en: "values", ru: "values-ru", ky: "values-ky" };
-const APPLE_ONLY = /iPhone|iPad|\biOS\b|App Store|Apple/;
+const APPLE_ONLY = /iPhone|iPad|\biOS\b|App Store|Apple|Wallet/;
 const UNESCAPE = { n: "\n", t: "\t" };
 
 /** A .strings table: key → text. */
@@ -62,6 +63,7 @@ export function resources(language, config, read) {
   const keys = new Map();
   for (const table of config.tables) {
     for (const [key, shared] of parseStrings(read(language, table))) {
+      if (config.skip?.some((start) => key.startsWith(start))) continue;
       const own = config.android[key];
       const text = own ? own[language] : shared;
       if (!text) throw new Error(`${key} has no text in ${language}`);

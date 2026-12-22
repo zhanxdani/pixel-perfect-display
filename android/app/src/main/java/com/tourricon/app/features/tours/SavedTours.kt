@@ -1,6 +1,5 @@
 package com.tourricon.app.features.tours
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.room.Dao
 import androidx.room.Database
@@ -11,8 +10,8 @@ import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import com.tourricon.app.core.backend.BackendJson
 import com.tourricon.app.core.backend.quietly
+import com.tourricon.app.core.offline.KEPT_PHOTO
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -81,7 +80,7 @@ class SavedTours(
     private val folder: File,
     private val api: ToursApi,
     private val scope: CoroutineScope,
-    private val loadPhoto: suspend (address: String) -> Bitmap?,
+    private val keepPhoto: suspend (address: String, file: File) -> Boolean,
 ) {
     /** The last saved first. */
     val tours: StateFlow<List<SavedTour>> =
@@ -128,21 +127,10 @@ class SavedTours(
         dao.put(SavedTourRow(id, copy.page.tour.slug, System.currentTimeMillis(), BackendJson.encodeToString(copy), 0))
         var kept = 0
         for (address in copy.page.photos.take(PHOTOS)) {
-            val url = photoUrl(address, PHOTO_WIDTH) ?: continue
-            val picture = loadPhoto(url) ?: continue
-            if (write(picture, photo(id, kept))) kept++
+            val url = photoUrl(address, KEPT_PHOTO) ?: continue
+            if (keepPhoto(url, photo(id, kept))) kept++
         }
         dao.setPhotos(id, kept)
-    }
-
-    private suspend fun write(picture: Bitmap, file: File): Boolean = withContext(Dispatchers.IO) {
-        try {
-            folder.mkdirs()
-            file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 78, it) }
-        } catch (_: IOException) {
-            file.delete()
-            false
-        }
     }
 
     /** What the page shows now goes into the saved copy: its dates and seats stay fresh. */
@@ -154,8 +142,7 @@ class SavedTours(
         withContext(Dispatchers.IO) { repeat(PHOTOS) { photo(id, it).delete() } }
     }
 
-    companion object {
-        private const val PHOTOS = 4
-        const val PHOTO_WIDTH = 1200
+    private companion object {
+        const val PHOTOS = 4
     }
 }
