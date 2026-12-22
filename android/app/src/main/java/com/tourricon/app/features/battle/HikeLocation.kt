@@ -73,6 +73,8 @@ class HikeLocation(private val context: Context, private val scope: CoroutineSco
         }
     }
 
+    /** Asks for nothing: a phone that has said no has nothing to stop. */
+    @SuppressLint("MissingPermission")
     fun stop() = LocationManagerCompat.removeUpdates(manager, listener)
 
     /** A position not older than a minute. */

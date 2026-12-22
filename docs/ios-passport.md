@@ -61,13 +61,13 @@
 
 Контуры областей — те же, что на сайте (`src/lib/battleMap.ts`). Файл
 `ios/Tourricon/Features/Passport/KyrgyzstanMapData.swift` создаётся из него
-скриптом:
+скриптом (он же пишет `KyrgyzstanMapData.kt` для Android):
 
 ```bash
 node scripts/ios-battle-map.mjs
 ```
 
-`node scripts/ios-battle-map.mjs --check` падает, если файл устарел. Под картой
+`node scripts/ios-battle-map.mjs --check` падает, если файлы устарели. Под картой
 всегда подпись «© OpenStreetMap contributors, ODbL» — этого требует лицензия
 данных.
 

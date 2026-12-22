@@ -39,4 +39,9 @@
     <string name="push_slow">The app checks for news by itself about every 15 minutes, so notifications may be a little late.</string>
     <string name="chat_choose">Choose a conversation on the left</string>
     <string name="battle_kept">No network: this is what the app saw last.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Lake Ala-Kul</string>
+    <string name="widget_sample_days">in 5 days</string>
+    <string name="widget_sample_of">of 9</string>
+    <string name="widget_sample_left">12 days left</string>
 </resources>

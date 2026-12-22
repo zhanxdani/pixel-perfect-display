@@ -7,6 +7,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.tourricon.app.R
+import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.backend.DatabaseError
 import com.tourricon.app.core.backend.isOffline
 import com.tourricon.app.features.tours.ToursFormat
@@ -85,6 +86,51 @@ private fun errorText(code: String?): Int? = when (code) {
     else -> null
 }
 
+/** The refusals the database itself words well, in Russian: these are for a phone in another language. */
+@StringRes
+private fun errorTranslation(code: String?): Int? = when (code) {
+    "account_blocked" -> R.string.battle_error_account_blocked
+    "auth_required" -> R.string.battle_error_auth_required
+    "battle_already_joined" -> R.string.battle_error_battle_already_joined
+    "battle_banned" -> R.string.battle_error_battle_banned
+    "battle_city_too_long" -> R.string.battle_error_battle_city_too_long
+    "battle_closed" -> R.string.battle_error_battle_closed
+    "battle_nick_required" -> R.string.battle_error_battle_nick_required
+    "battle_not_joined" -> R.string.battle_error_battle_not_joined
+    "battle_region_change_limit" -> R.string.battle_error_battle_region_change_limit
+    "battle_region_invalid" -> R.string.battle_error_battle_region_invalid
+    "contest_account_too_new" -> R.string.battle_error_contest_account_too_new
+    "contest_adult_required" -> R.string.battle_error_contest_adult_required
+    "contest_banned" -> R.string.battle_error_contest_banned
+    "contest_comment_edit_too_late" -> R.string.battle_error_contest_comment_edit_too_late
+    "contest_comment_not_found" -> R.string.battle_error_contest_comment_not_found
+    "contest_comments_disabled" -> R.string.battle_error_contest_comments_disabled
+    "contest_consent_required" -> R.string.battle_error_contest_consent_required
+    "contest_entry_limit" -> R.string.battle_error_contest_entry_limit
+    "contest_entry_not_editable" -> R.string.battle_error_contest_entry_not_editable
+    "contest_entry_not_found" -> R.string.battle_error_contest_entry_not_found
+    "contest_instagram_required" -> R.string.battle_error_contest_instagram_required
+    "contest_invalid_text" -> R.string.battle_error_contest_invalid_text
+    "contest_like_limit" -> R.string.battle_error_contest_like_limit
+    "contest_location_invalid" -> R.string.battle_error_contest_location_invalid
+    "contest_not_accepting" -> R.string.battle_error_contest_not_accepting
+    "contest_not_found" -> R.string.battle_error_contest_not_found
+    "contest_own_entry" -> R.string.battle_error_contest_own_entry
+    "contest_photo_invalid" -> R.string.battle_error_contest_photo_invalid
+    "contest_photo_too_small" -> R.string.battle_error_contest_photo_too_small
+    "contest_post_invalid" -> R.string.battle_error_contest_post_invalid
+    "contest_post_required" -> R.string.battle_error_contest_post_required
+    "contest_rate_limited" -> R.string.battle_error_contest_rate_limited
+    "contest_report_duplicate" -> R.string.battle_error_contest_report_duplicate
+    "contest_report_invalid" -> R.string.battle_error_contest_report_invalid
+    "contest_report_not_found" -> R.string.battle_error_contest_report_not_found
+    "contest_voting_closed" -> R.string.battle_error_contest_voting_closed
+    "email_not_confirmed" -> R.string.battle_error_email_not_confirmed
+    "instagram_invalid" -> R.string.battle_error_instagram_invalid
+    "instagram_taken" -> R.string.battle_error_instagram_taken
+    else -> null
+}
+
 @Composable
 @ReadOnlyComposable
 fun regionTitle(code: String?): String = regionName(code)?.let { stringResource(it) } ?: code.orEmpty()
@@ -104,7 +150,8 @@ fun Context.battleError(error: Throwable): String = when {
 fun Context.battleError(message: String): String {
     val code = message.substringBefore(':', "")
     val words = message.substringAfter(':').trim()
-    errorText(code)?.let { return getString(it) }
+    val own = errorText(code) ?: if (AppConfig.language(this) == "ru") null else errorTranslation(code)
+    own?.let { return getString(it) }
     // A word without a code is not written for people: «permission denied for …».
     return words.takeIf { CODE.matches(code) && it.isNotEmpty() } ?: getString(R.string.battle_error_generic)
 }

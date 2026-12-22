@@ -7,12 +7,16 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
 
 /** What a section last read, kept by one thing at a time: a conversation, the battle. */
 @Dao
 interface KeptDao {
     @Query("SELECT * FROM kept WHERE kind = :kind AND id = :id AND owner = :owner")
     suspend fun one(kind: String, id: String, owner: String): Kept?
+
+    @Query("SELECT * FROM kept WHERE kind = :kind")
+    fun watch(kind: String): Flow<List<Kept>>
 
     @Upsert
     suspend fun put(row: Kept)

@@ -39,4 +39,9 @@
     <string name="push_slow">Колдонмо жаңылыктарды өзү болжол менен 15 мүнөттө бир текшерет, ошондуктан билдирүүлөр бир аз кечигиши мүмкүн.</string>
     <string name="chat_choose">Сол жактан кат алышууну тандаңыз</string>
     <string name="battle_kept">Тармак жок: колдонмо акыркы жолу көргөн нерсе көрсөтүлдү.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Ала-Көл</string>
+    <string name="widget_sample_days">5 күндөн кийин</string>
+    <string name="widget_sample_of">9 ичинен</string>
+    <string name="widget_sample_left">дагы 12 күн</string>
 </resources>

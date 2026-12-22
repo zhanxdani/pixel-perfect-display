@@ -17,6 +17,11 @@
     {
       "table": "Passport",
       "prefix": "passport."
+    },
+    {
+      "table": "Widgets",
+      "prefix": "widgets.",
+      "folder": "TourriconWidgets"
     }
   ],
   "skip": [
@@ -28,7 +33,18 @@
     "chats.guest.signIn",
     "chats.trip.day.",
     "battle.capture.simulator",
-    "battle.capture.location.unavailable"
+    "battle.capture.location.unavailable",
+    "widgets.season.inline",
+    "battle.error.contest_invalid_action",
+    "battle.error.contest_invalid_data",
+    "battle.error.contest_invalid_dates",
+    "battle.error.contest_invalid_places",
+    "battle.error.contest_invalid_score",
+    "battle.error.contest_invalid_status",
+    "battle.error.contest_not_judging",
+    "battle.error.contest_places_required",
+    "battle.error.contest_reason_required",
+    "battle.error.contest_slug_taken"
   ],
   "android": {
     "profile.signOut.question": {

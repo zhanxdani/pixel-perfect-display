@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Следующий тур» (features/widgets/WidgetViews.kt). The texts here are what the list of widgets shows. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ridge" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:clipToPadding="false"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:id="@+id/widget_head"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_hike"
+                android:tint="@color/widget_mint"
+                tools:ignore="UseAppTint" />
+
+            <TextView
+                android:id="@+id/widget_caption"
+                style="@style/Widget.Tourricon.Caption"
+                android:text="@string/widgets_trip_label" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_title"
+            style="@style/Widget.Tourricon.Title"
+            android:maxLines="2"
+            android:text="@string/widget_sample_tour" />
+
+        <!-- A widget takes no Space. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/widget_place"
+            style="@style/Widget.Tourricon.Line"
+            android:layout_marginBottom="4dp"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_lead"
+            style="@style/Widget.Tourricon.Line"
+            android:text="@string/widgets_trip_meetingIn"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_when"
+            style="@style/Widget.Tourricon.Hero"
+            android:text="@string/widget_sample_days" />
+
+        <Chronometer
+            android:id="@+id/widget_clock"
+            style="@style/Widget.Tourricon.Hero"
+            android:countDown="true"
+            android:fontFeatureSettings="tnum"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

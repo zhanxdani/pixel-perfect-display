@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -90,6 +91,7 @@ fun SubmitEntryScreen(contest: ContestCard, onSent: () -> Unit, onClose: () -> U
     val graph = LocalGraph.current
     val section = graph.battle
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val session = graph.sessions.session
@@ -110,8 +112,8 @@ fun SubmitEntryScreen(contest: ContestCard, onSent: () -> Unit, onClose: () -> U
         val ready = withContext(Dispatchers.IO) { context.bytes(address) }
             ?.let { Photos.prepare(it, LONG_SIDE, listOf(90, 80, 65), ContestRules.PHOTO_MAX_BYTES) }
         problem = when {
-            ready == null -> context.getString(R.string.battle_submit_photo_unreadable)
-            ready.width < minWidth -> context.getString(R.string.battle_submit_photo_small, "${ready.width}", "$minWidth")
+            ready == null -> resources.getString(R.string.battle_submit_photo_unreadable)
+            ready.width < minWidth -> resources.getString(R.string.battle_submit_photo_small, "${ready.width}", "$minWidth")
             else -> null
         }
         photo = ready?.takeIf { problem == null }
@@ -121,22 +123,22 @@ fun SubmitEntryScreen(contest: ContestCard, onSent: () -> Unit, onClose: () -> U
     fun shoot() = try {
         camera.launch(context.shotAddress())
     } catch (_: ActivityNotFoundException) {
-        problem = context.getString(R.string.battle_capture_camera_none)
+        problem = resources.getString(R.string.battle_capture_camera_none)
     }
     // The app has a camera of its own, so the system lets it open another one only with the same permission.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (allowed) shoot() else problem = context.getString(R.string.battle_capture_camera_denied_title)
+        if (allowed) shoot() else problem = resources.getString(R.string.battle_capture_camera_denied_title)
     }
 
     fun send() {
         val ready = photo
         problem = if (ready == null) {
-            context.getString(R.string.battle_submit_photo_required)
+            resources.getString(R.string.battle_submit_photo_required)
         } else {
             when (form.problem(contest)) {
-                EntryForm.Problem.TITLE -> context.getString(R.string.battle_submit_title_required)
-                EntryForm.Problem.POST -> context.getString(R.string.battle_submit_post_invalid)
-                EntryForm.Problem.CONSENT -> context.getString(R.string.battle_submit_consent_required)
+                EntryForm.Problem.TITLE -> resources.getString(R.string.battle_submit_title_required)
+                EntryForm.Problem.POST -> resources.getString(R.string.battle_submit_post_invalid)
+                EntryForm.Problem.CONSENT -> resources.getString(R.string.battle_submit_consent_required)
                 null -> null
             }
         }
@@ -148,7 +150,7 @@ fun SubmitEntryScreen(contest: ContestCard, onSent: () -> Unit, onClose: () -> U
             val path = "${contest.id}/$user/${UUID.randomUUID()}.jpg"
             val refusal = quietly { api.upload(path, ready.bytes) }.exceptionOrNull()
             if (refusal != null) {
-                problem = context.getString(if (refusal.isOffline) R.string.battle_error_offline else R.string.battle_submit_upload_failed)
+                problem = resources.getString(if (refusal.isOffline) R.string.battle_error_offline else R.string.battle_submit_upload_failed)
             } else {
                 quietly { api.submit(contest, path, ready.width, ready.height, form) }.fold(
                     {

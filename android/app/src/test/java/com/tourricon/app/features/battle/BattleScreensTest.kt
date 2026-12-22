@@ -1,5 +1,6 @@
 package com.tourricon.app.features.battle
 
+import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.Route
 import com.tourricon.app.core.backend.Session
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,6 +65,17 @@ class BattleScreensTest : ScreenTest() {
     )
 
     private fun open(session: Session? = null) = app(session).also { compose.onNodeWithText("Батл").performClick() }
+
+    @Test fun aRefusalSpeaksTheLanguageOfThePhone() {
+        fun inLanguage(tag: String) = compose.activity.createConfigurationContext(
+            Configuration(compose.activity.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) },
+        )
+        val refusal = "battle_already_joined: Вы уже участвуете в батле."
+        assertEquals("Вы уже участвуете в батле.", inLanguage("ru").battleError(refusal))
+        assertEquals("You are already in the battle.", inLanguage("en").battleError(refusal))
+        // A code of a newer server: its own words are better than none.
+        assertEquals("Новое правило.", inLanguage("en").battleError("battle_new_rule: Новое правило."))
+    }
 
     @Test fun theRace() {
         val graph = open(person)

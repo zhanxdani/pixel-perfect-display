@@ -16,9 +16,11 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -79,6 +81,11 @@ class BattleSection(
     // The battle on the phone
 
     suspend fun keptHome(owner: String?): BattleHome? = dao.one(HOME, id(owner), owner.orEmpty())?.read<BattleHome>()
+
+    /** The same, each time it is read again or another person signs in. */
+    val homes: Flow<BattleHome?> = combine(dao.watch(HOME), sessions.session) { rows, session ->
+        rows.firstOrNull { it.owner == session?.user?.id.orEmpty() }?.read<BattleHome>()
+    }.distinctUntilChanged()
 
     suspend fun keepHome(home: BattleHome, owner: String?) = keep(Kept.of(HOME, id(owner), owner.orEmpty(), home))
 
