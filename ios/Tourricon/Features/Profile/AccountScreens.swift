@@ -429,6 +429,9 @@ struct AccountDeletionScreen: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SessionStore.self) private var session
 
+    /// The three symbols are of three widths; their lines start together.
+    @ScaledMetric(relativeTo: .callout) private var iconColumn: CGFloat = 26
+
     @State private var typed = ""
     @State private var problem: String?
     @State private var isDeleting = false
@@ -468,6 +471,7 @@ struct AccountDeletionScreen: View {
                             } icon: {
                                 Image(systemName: key == "delete.goes" ? "trash" : key == "delete.stays" ? "archivebox" : "hourglass")
                                     .foregroundStyle(.secondary)
+                                    .frame(width: iconColumn)
                             }
                         }
                     }

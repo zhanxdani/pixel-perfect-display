@@ -31,7 +31,7 @@ final class MessengersModel {
     /// The switches of the screen, each with its function.
     enum Channel: String, CaseIterable { case bookings, email, social, ops }
 
-    static func isOn(_ channel: Channel, in status: TelegramStatus) -> Bool? {
+    nonisolated static func isOn(_ channel: Channel, in status: TelegramStatus) -> Bool? {
         switch channel {
         case .bookings: status.notify_bookings
         case .email: status.notify_email
@@ -41,7 +41,7 @@ final class MessengersModel {
     }
 
     /// The bot must be able to write; a letter needs an address of the person's own.
-    static func isAvailable(_ channel: Channel, in status: TelegramStatus) -> Bool {
+    nonisolated static func isAvailable(_ channel: Channel, in status: TelegramStatus) -> Bool {
         channel == .email ? status.telegram_only_login != true : status.connected
     }
 

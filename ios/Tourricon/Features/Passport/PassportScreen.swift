@@ -75,9 +75,9 @@ struct PassportScreen: View {
         guard let account else { return }
         await model.load(account: account)
         if let passport = model.passport {
-            async let name: Void = profile.load(userID: account)
+            async let name = profile.load(userID: account)
             await trips.load(account: account, passport: passport)
-            await name
+            _ = await name
         }
         if mode == .season { await model.loadSeason() }
     }

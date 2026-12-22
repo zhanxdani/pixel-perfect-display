@@ -30,8 +30,8 @@ final class TravellerDetailsModel {
     @ObservationIgnored let profile: ProfileModel
     @ObservationIgnored private let isSample: Bool
 
-    init(profile: ProfileModel = .shared) {
-        self.profile = profile
+    init() {
+        profile = .shared
         isSample = false
     }
 

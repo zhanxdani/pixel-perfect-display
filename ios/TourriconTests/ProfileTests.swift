@@ -126,6 +126,19 @@ import UIKit
         #expect(crop.zoom == PhotoCrop.maxZoom)
     }
 
+    /// A sheet is laid out at no size first: the photo must not stay at nothing.
+    @Test func theCropGrowsWithItsWindow() {
+        var crop = PhotoCrop(photo: CGSize(width: 2000, height: 1000), side: 0)
+        crop.fit(side: 0)
+        crop.fit(side: 300)
+        #expect(crop.size == CGSize(width: 600, height: 300))
+        #expect(crop.offset == .zero)
+        crop.move(to: CGSize(width: 100, height: 0))
+        crop.fit(side: 150)
+        #expect(crop.size == CGSize(width: 300, height: 150))
+        #expect(crop.offset == CGSize(width: 50, height: 0))
+    }
+
     @Test func thePictureIsWhatTheWindowShows() throws {
         var crop = PhotoCrop(photo: CGSize(width: 200, height: 100), side: 100)
         #expect(crop.frame(output: 512) == CGRect(x: -256, y: 0, width: 1024, height: 512))

@@ -139,7 +139,7 @@ struct PhotoCrop: Equatable {
 
     /// The photo's own size and the window's side.
     let photo: CGSize
-    let side: CGFloat
+    private(set) var side: CGFloat
     private(set) var zoom: CGFloat = 1
     /// The photo's middle from the window's middle.
     private(set) var offset: CGSize = .zero
@@ -153,6 +153,15 @@ struct PhotoCrop: Equatable {
     var size: CGSize {
         let scale = side / max(1, min(photo.width, photo.height)) * zoom
         return CGSize(width: photo.width * scale, height: photo.height * scale)
+    }
+
+    /// The window has another side: a sheet that opens starts from nothing. The
+    /// same part of the photo stays in it.
+    mutating func fit(side: CGFloat) {
+        guard side > 0, side != self.side else { return }
+        let ratio = self.side > 0 ? side / self.side : 0
+        self.side = side
+        move(to: CGSize(width: offset.width * ratio, height: offset.height * ratio))
     }
 
     /// Moves the photo; the window never sees past its edge.

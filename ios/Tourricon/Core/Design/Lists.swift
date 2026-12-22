@@ -104,7 +104,7 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, textSize.isAccessibilitySize ? Theme.Space.s : 0)
+        .padding(.vertical, textSize.isAccessibilitySize || subtitle != nil ? Theme.Space.s : 0)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }

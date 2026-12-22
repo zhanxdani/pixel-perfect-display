@@ -65,7 +65,7 @@
 "settings.notifications" = "Notifications";
 "settings.app" = "App";
 "settings.language" = "Language";
-"settings.language.hint" = "Changed in the iPhone’s Settings";
+"settings.language.hint" = "In iPhone Settings";
 "language" = "English";
 "settings.site" = "On the site";
 "settings.plan" = "Plans";
@@ -143,7 +143,7 @@
 "delete.button" = "Delete for good";
 "delete.done" = "Account deleted";
 "bookings.others" = "Other requests";
-"bookings.others.text" = "Group trips, homes and shops, as a page of the site";
+"bookings.others.text" = "Group trips, homes and shops, on the site";
 "error.offline" = "You’re offline. Try again when the connection is back.";
 "error.generic" = "That didn’t work. Try again.";
 "error.weak_password" = "This password is too easy. Choose another one.";

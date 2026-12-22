@@ -10,9 +10,16 @@ struct PhotoCropSheet: View {
     static let output: CGFloat = 512
 
     @Environment(\.dismiss) private var dismiss
-    @State private var crop: PhotoCrop?
+    @State private var crop: PhotoCrop
     /// The crop when the fingers came down: gestures count from it.
     @State private var start: PhotoCrop?
+
+    init(photo: UIImage, onDone: @escaping (Data) -> Void) {
+        self.photo = photo
+        self.onDone = onDone
+        // The side is known when the sheet is laid out.
+        _crop = State(initialValue: PhotoCrop(photo: photo.size, side: 0))
+    }
 
     var body: some View {
         NavigationStack {
@@ -21,7 +28,7 @@ struct PhotoCropSheet: View {
                     let side = min(frame.size.width, frame.size.height)
                     window(side: side)
                         .frame(width: frame.size.width, height: frame.size.height)
-                        .onAppear { if crop == nil { crop = PhotoCrop(photo: photo.size, side: side) } }
+                        .onChange(of: side, initial: true) { crop.fit(side: side) }
                 }
                 .frame(maxHeight: 420)
                 Text(verbatim: AccountText.s("photo.cropHint"))
@@ -39,7 +46,7 @@ struct PhotoCropSheet: View {
                     Button(AccountText.s("cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(AccountText.s("photo.save"), action: done).disabled(crop == nil)
+                    Button(AccountText.s("photo.save"), action: done).disabled(crop.side == 0)
                 }
             }
         }
@@ -48,8 +55,7 @@ struct PhotoCropSheet: View {
     }
 
     private func window(side: CGFloat) -> some View {
-        let crop = crop ?? PhotoCrop(photo: photo.size, side: side)
-        return ZStack {
+        ZStack {
             Image(uiImage: photo)
                 .resizable()
                 .frame(width: crop.size.width, height: crop.size.height)
@@ -66,15 +72,15 @@ struct PhotoCropSheet: View {
         .contentShape(Rectangle())
         .gesture(drag.simultaneously(with: pinch))
         .onTapGesture(count: 2) {
-            withAnimation(.easeInOut(duration: 0.2)) { self.crop?.enlarge(to: crop.zoom > 1.01 ? 1 : 2) }
+            withAnimation(.easeInOut(duration: 0.2)) { crop.enlarge(to: crop.zoom > 1.01 ? 1 : 2) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: AccountText.s("photo.zoom")))
         .accessibilityValue(Text(verbatim: "\(Int((crop.zoom * 100).rounded()))%"))
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: self.crop?.enlarge(to: crop.zoom + 0.25)
-            case .decrement: self.crop?.enlarge(to: crop.zoom - 0.25)
+            case .increment: crop.enlarge(to: crop.zoom + 0.25)
+            case .decrement: crop.enlarge(to: crop.zoom - 0.25)
             @unknown default: break
             }
         }
@@ -84,7 +90,8 @@ struct PhotoCropSheet: View {
         DragGesture()
             .onChanged { value in
                 if start == nil { start = crop }
-                guard let from = start, var next = crop else { return }
+                guard let from = start else { return }
+                var next = crop
                 // While two fingers also enlarge it, the move adds to where the zoom put it.
                 let ratio = next.zoom / from.zoom
                 next.move(to: CGSize(
@@ -101,13 +108,13 @@ struct PhotoCropSheet: View {
             .onChanged { value in
                 if start == nil { start = crop }
                 guard let from = start else { return }
-                crop?.enlarge(to: from.zoom * value.magnification)
+                crop.enlarge(to: from.zoom * value.magnification)
             }
             .onEnded { _ in start = nil }
     }
 
     private func done() {
-        guard let crop, let jpeg = Self.picture(of: photo, crop: crop) else { return }
+        guard let jpeg = Self.picture(of: photo, crop: crop) else { return }
         onDone(jpeg)
         dismiss()
     }

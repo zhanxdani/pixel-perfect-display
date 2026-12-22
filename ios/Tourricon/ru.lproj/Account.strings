@@ -65,7 +65,7 @@
 "settings.notifications" = "Уведомления";
 "settings.app" = "Приложение";
 "settings.language" = "Язык";
-"settings.language.hint" = "Меняется в «Настройках» iPhone";
+"settings.language.hint" = "В «Настройках» iPhone";
 "language" = "Русский";
 "settings.site" = "На сайте";
 "settings.plan" = "Тарифы";
@@ -143,7 +143,7 @@
 "delete.button" = "Удалить навсегда";
 "delete.done" = "Аккаунт удалён";
 "bookings.others" = "Остальные заявки";
-"bookings.others.text" = "Поездки компанией, дома и магазины — страницей сайта";
+"bookings.others.text" = "Компанией, дома и магазины — на сайте";
 "error.offline" = "Нет сети. Попробуйте, когда она появится.";
 "error.generic" = "Не получилось. Попробуйте ещё раз.";
 "error.weak_password" = "Этот пароль слишком простой. Придумайте другой.";

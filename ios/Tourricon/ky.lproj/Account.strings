@@ -65,7 +65,7 @@
 "settings.notifications" = "Билдирүүлөр";
 "settings.app" = "Тиркеме";
 "settings.language" = "Тил";
-"settings.language.hint" = "iPhone’дун «Жөндөөлөрүндө» өзгөртүлөт";
+"settings.language.hint" = "iPhone жөндөөлөрүндө";
 "language" = "Кыргызча";
 "settings.site" = "Сайтта";
 "settings.plan" = "Тарифтер";
@@ -143,7 +143,7 @@
 "delete.button" = "Биротоло өчүрүү";
 "delete.done" = "Аккаунт өчүрүлдү";
 "bookings.others" = "Калган өтүнмөлөр";
-"bookings.others.text" = "Топ менен сапарлар, үйлөр жана дүкөндөр — сайттын барагында";
+"bookings.others.text" = "Топ менен, үйлөр, дүкөндөр — сайтта";
 "error.offline" = "Интернет жок. Пайда болгондо кайра аракет кылыңыз.";
 "error.generic" = "Болгон жок. Кайра аракет кылыңыз.";
 "error.weak_password" = "Бул сырсөз өтө жөнөкөй. Башкасын ойлоп табыңыз.";
