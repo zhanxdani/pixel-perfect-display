@@ -22,11 +22,11 @@ struct SupportRows: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             SectionHeader("support.title", table: AccountText.table)
             RowGroup {
-                ListRow("support.email", symbol: "envelope", table: AccountText.table, value: Support.email) {
+                ListRow("support.email", note: Support.email, symbol: "envelope", table: AccountText.table) {
                     open(Support.emailURL, text: Support.email)
                 }
                 Divider()
-                ListRow("support.phone", symbol: "phone", table: AccountText.table, value: Support.phone) {
+                ListRow("support.phone", note: Support.phone, symbol: "phone", table: AccountText.table) {
                     open(Support.phoneURL, text: Support.phone)
                 }
             }
