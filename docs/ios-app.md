@@ -238,6 +238,10 @@ SIMCTL_CHILD_TOURRICON_START_URL='http://localhost:8080/?source=ios' xcrun simct
 - `MARKETING_VERSION` — версия, которую видят люди (`1.0.0`);
 - `CURRENT_PROJECT_VERSION` — номер сборки. **Перед каждой загрузкой в App Store Connect увеличьте его на 1:** Apple не примет сборку с уже использованным номером.
 
+## Файл приватности
+
+`ios/Tourricon/PrivacyInfo.xcprivacy` и такой же файл в `ios/TourriconWidgets/` говорят Apple, зачем приложению её «особые» функции. Без них App Store Connect может не принять сборку (письмо «ITMS-91053: Missing API declaration»). Объявлено хранение настроек на телефоне (`UserDefaults`): своих — `CA92.1`, общих с виджетами — `1C8F.1`; слежки за людьми нет. Если код начнёт читать даты файлов, свободное место или время с включения телефона, причину надо добавить сюда же. Какие данные собираются, отвечают отдельно, в App Store Connect («App Privacy»).
+
 ## Загрузка в TestFlight
 
 Один раз:
