@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The «Профиль» tab: the app's own screen. A guest is offered to sign in; a
 /// signed-in person sees who they are and the sections of their cabinet: the
-/// app's own screens (docs/ios-profile.md), «Друзья» for now as the site's page.
+/// app's own screens (docs/ios-profile.md, docs/ios-friends.md).
 /// Words: Profile.strings and Account.strings.
 struct ProfileRoot: View {
     @Environment(Navigator.self) private var navigator
@@ -10,6 +10,7 @@ struct ProfileRoot: View {
     @Environment(SignInGate.self) private var gate
 
     @State private var model = ProfileModel.shared
+    @State private var counters = ChatsCounters.shared
     @State private var confirmSignOut = false
 
     private static let table = "Profile"
@@ -88,8 +89,8 @@ struct ProfileRoot: View {
                     navigator.open(.account(.reviews))
                 }
                 Divider()
-                ListRow("profile.row.friends", symbol: "person.2", table: Self.table) {
-                    navigator.open(.web(path: "/account/friends"))
+                ListRow("profile.row.friends", symbol: "person.2", table: Self.table, badge: counters.requests) {
+                    navigator.open(.account(.friends))
                 }
             }
         }
