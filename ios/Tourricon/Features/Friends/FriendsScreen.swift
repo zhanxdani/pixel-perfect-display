@@ -60,18 +60,6 @@ struct FriendsScreen: View {
         }
         .task(id: query) { await model.search(query) }
         .sheet(item: $card) { MyCardSheet(card: $0) }
-        .confirmationDialog(
-            Text(verbatim: questionTitle), isPresented: Binding(get: { question != nil }, set: { if !$0 { question = nil } }),
-            titleVisibility: .visible, presenting: question
-        ) { question in
-            Button(role: .destructive) {
-                Task { await model.act(question.action, on: question.person) }
-            } label: {
-                Text(verbatim: FriendsText.s(question.action == .block ? "block.confirm" : "remove.confirm"))
-            }
-        } message: { question in
-            Text(verbatim: FriendsText.s(question.action == .block ? "block.text" : "remove.text"))
-        }
         .sensoryFeedback(.success, trigger: model.newFriends)
         .animation(.easeInOut(duration: 0.25), value: model.book)
         .noteToast(model.note ?? feed.note) {
@@ -281,13 +269,30 @@ struct FriendsScreen: View {
                 Button(role: .destructive) { question = Question(action: .remove, person: person) } label: {
                     Label { Text(verbatim: FriendsText.s("remove")) } icon: { Image(systemName: "person.badge.minus") }
                 }
+                .tint(.red)
                 Button(role: .destructive) { question = Question(action: .block, person: person) } label: {
                     Label { Text(verbatim: FriendsText.s("block")) } icon: { Image(systemName: "hand.raised") }
                 }
+                .tint(.red)
             } label: {
                 Image(systemName: "ellipsis").font(.body).foregroundStyle(.secondary).frame(width: 36, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: FriendsText.s("more.label", ["name": person.displayName])))
+            // On the row, not on the page: the system draws the question with an
+            // arrow to where it is asked, and that must be this person.
+            .confirmationDialog(
+                Text(verbatim: questionTitle),
+                isPresented: Binding(get: { question?.person.id == person.id }, set: { if !$0 { question = nil } }),
+                titleVisibility: .visible, presenting: question
+            ) { question in
+                Button(role: .destructive) {
+                    Task { await model.act(question.action, on: question.person) }
+                } label: {
+                    Text(verbatim: FriendsText.s(question.action == .block ? "block.confirm" : "remove.confirm"))
+                }
+            } message: { question in
+                Text(verbatim: FriendsText.s(question.action == .block ? "block.text" : "remove.text"))
+            }
         }
         .disabled(model.busy.contains(person.id))
     }
