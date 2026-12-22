@@ -37,3 +37,9 @@
 "error.invalid_text" = "Проверьте длину текста.";
 "error.own_tour" = "Нельзя оставить отзыв на собственный тур.";
 "error.blocked" = "Аккаунт заблокирован.";
+"list.title" = "Мои отзывы";
+"list.waiting" = "Ждут отзыва";
+"list.written" = "Написанные";
+"list.empty.title" = "Отзывов пока нет";
+"list.empty.text" = "Оставить отзыв можно после завершённого тура.";
+"list.empty.action" = "Выбрать тур";

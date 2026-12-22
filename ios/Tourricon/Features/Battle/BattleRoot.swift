@@ -43,7 +43,7 @@ struct BattleRoot: View {
         .onChange(of: model.catalog) { _, _ in checkLeague() }
         .fullScreenCover(isPresented: $checkin) { CheckinFlow() }
         .sheet(isPresented: $joining) {
-            JoinBattleSheet(onNick: { navigator.open(.web(path: "/account/profile")) }) {
+            JoinBattleSheet(onNick: { navigator.open(.account(.details)) }) {
                 await model.load(signedIn: session.isSignedIn)
             }
         }

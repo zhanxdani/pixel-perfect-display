@@ -43,7 +43,7 @@ struct BookingSheet: View {
                             symbol: "person.text.rectangle", actionKey: "booking.completeProfile.button"
                         ) {
                             dismiss()
-                            navigator.open(.web(path: "/account/complete"))
+                            navigator.open(.account(.details))
                         }
                     case .allowed:
                         if tour.noDates {

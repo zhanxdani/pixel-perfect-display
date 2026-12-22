@@ -567,12 +567,17 @@ function DangerSection() {
     if (failure) {
       setDeleting(false);
       // Open requests of any kind, an admin: the reason, not a generic text. In
-      // Russian the database says it itself (docs/account-deletion.md).
+      // Russian a reason without a text here is said by the database itself.
       setError(
         dbErrorMessage(
           failure,
           lang,
-          { organizer_open_bookings: t.danger.openBookings, admin: t.danger.adminBlocked },
+          {
+            organizer_open_bookings: t.danger.openBookings,
+            admin: t.danger.adminBlocked,
+            host_open_home_requests: t.danger.homeHostRequests,
+            home_open_requests: t.danger.homeGuestRequests,
+          },
           lang === "ru" && errorCode(failure) ? errorText(failure) : dict.auth.errors.generic,
         ),
       );

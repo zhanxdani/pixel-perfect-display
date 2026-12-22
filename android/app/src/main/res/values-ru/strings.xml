@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
+<resources>
+    <string name="language">ru</string>
+    <string name="web_outdated_title">Странице нужно обновление</string>
+    <string name="web_outdated_text">Обновите «Android System WebView» в Google Play и откройте приложение снова.</string>
+    <string name="web_close">Закрыть</string>
+    <string name="open_failed">На телефоне нет приложения, которое это откроет</string>
+    <string name="password_show">Показать пароль</string>
+    <string name="password_hide">Скрыть пароль</string>
+    <string name="back">Назад</string>
+    <string name="people_less">Меньше людей</string>
+    <string name="people_more">Больше людей</string>
+    <string name="sky_credit">Погода: MET Norway</string>
+    <string name="ticket_scan">Покажите код гиду: он наведёт камеру и отметит, что вы пришли. Код открывается без сети.</string>
+    <string name="ticket_code">QR-код билета {reference}</string>
+    <string name="ticket_enlarge">Показать код крупно</string>
+    <string name="ticket_call">Позвонить организатору</string>
+    <string name="ticket_map">Точка сбора на карте</string>
+    <string name="ticket_offline">Билет ещё не сохранён в телефоне. Откройте его один раз при интернете — дальше он работает без сети.</string>
+    <string name="notify_day">Тур сегодня</string>
+    <string name="notify_day_text">Отсчёт до сбора и «Тур идёт» в день тура</string>
+    <string name="notify_reminders">Напоминания о турах</string>
+    <string name="reminder_soon">Скоро сбор: {tour}</string>
+</resources>

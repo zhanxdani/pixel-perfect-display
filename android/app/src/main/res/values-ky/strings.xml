@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
+<resources>
+    <string name="language">ky</string>
+    <string name="web_outdated_title">Баракчага жаңыртуу керек</string>
+    <string name="web_outdated_text">Google Play аркылуу «Android System WebView» колдонмосун жаңыртып, бул колдонмону кайра ачыңыз.</string>
+    <string name="web_close">Жабуу</string>
+    <string name="open_failed">Телефондо муну ача турган колдонмо жок</string>
+    <string name="password_show">Сырсөздү көрсөтүү</string>
+    <string name="password_hide">Сырсөздү жашыруу</string>
+    <string name="back">Артка</string>
+    <string name="people_less">Адам азыраак</string>
+    <string name="people_more">Адам көбүрөөк</string>
+    <string name="sky_credit">Аба ырайы: MET Norway</string>
+    <string name="ticket_scan">Кодду гидге көрсөтүңүз: ал камераны багыттап, келгениңизди белгилейт. Код тармаксыз ачылат.</string>
+    <string name="ticket_code">{reference} билетинин QR-коду</string>
+    <string name="ticket_enlarge">Кодду чоңойтуп көрсөтүү</string>
+    <string name="ticket_call">Уюштуруучуга чалуу</string>
+    <string name="ticket_map">Чогулуу жери картада</string>
+    <string name="ticket_offline">Билет азырынча телефондо сакталган эмес. Аны интернет барда бир жолу ачыңыз — андан кийин тармаксыз иштейт.</string>
+    <string name="notify_day">Бүгүн тур</string>
+    <string name="notify_day_text">Тур күнү чогулууга чейинки убакыт жана «Тур жүрүп жатат»</string>
+    <string name="notify_reminders">Турлар жөнүндө эскертүүлөр</string>
+    <string name="reminder_soon">Жакында чогулуу: {tour}</string>
+</resources>

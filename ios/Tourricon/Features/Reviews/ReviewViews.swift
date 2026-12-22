@@ -112,28 +112,30 @@ struct ReviewTourLine: View {
     }
 }
 
-/// «Ваш отзыв» on the booking's page: the stars, the text, the organizer's
-/// answer, and «Редактировать» for the first seven days.
+/// «Ваш отзыв» on the booking's page, and a line of «Мои отзывы»: the stars,
+/// the text, the organizer's answer, and «Редактировать» for the first seven days.
 struct MyReviewCard: View {
     let review: MyReview
     let trip: ReviewTrip?
     let model: ReviewsModel
+    /// In the list the card says which tour it is about, and opens its booking.
+    var namesTour = false
+    var onOpen: (() -> Void)?
 
     @State private var isEditing = false
 
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack(spacing: Theme.Space.s) {
-                    Text(verbatim: ReviewText.string("mine")).font(.headline).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: Theme.Space.s)
-                    HStack(spacing: 2) {
-                        ForEach(1...5, id: \.self) { star in
-                            Image(systemName: star <= review.rating ? "star.fill" : "star").font(.caption).foregroundStyle(.orange)
-                        }
+                if namesTour {
+                    Button { onOpen?() } label: { tour }.buttonStyle(.plain).disabled(onOpen == nil)
+                    stars
+                } else {
+                    HStack(spacing: Theme.Space.s) {
+                        Text(verbatim: ReviewText.string("mine")).font(.headline).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: Theme.Space.s)
+                        stars
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: TripRatingStars.value(review.rating)))
                 }
                 if review.status == "hidden" { StatusPill(text: ReviewText.string("hidden"), tone: .warning) }
                 if let text = review.text, !text.isEmpty { Text(verbatim: text).font(.body) }
@@ -156,5 +158,36 @@ struct MyReviewCard: View {
                 }
             }
         }
+    }
+    private var stars: some View {
+        HStack(spacing: 2) {
+            ForEach(1...5, id: \.self) { star in
+                Image(systemName: star <= review.rating ? "star.fill" : "star").font(.caption).foregroundStyle(.orange)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: TripRatingStars.value(review.rating)))
+    }
+
+    private var tour: some View {
+        HStack(spacing: Theme.Space.m) {
+            TourPhoto(url: ToursImage.url(review.tours?.cover ?? trip?.cover, width: 300))
+                .frame(width: 56, height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: review.tours?.title ?? trip?.title ?? ToursText.string("booking.tourUnavailable"))
+                    .font(.headline)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                if let date = TripReviewRules.date(review.created_at) {
+                    Text(verbatim: ToursFormat.longDate(date)).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }

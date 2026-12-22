@@ -92,10 +92,11 @@ jobs:
         env:
           PG_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
 
-  # Whether the pull request changes anything besides documentation: a
-  # change of docs/ and *.md files only skips the e2e parts (the lint, the
-  # formatting, the build and the SQL tests still run). A manual run is
-  # always «code».
+  # Whether the pull request changes anything of the site besides its
+  # documentation: a change of docs/, *.md files and the Android app only
+  # (android/ and its workflow, which has checks of its own) skips the e2e
+  # parts (the lint, the formatting, the build and the SQL tests still run).
+  # A manual run is always «code».
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -114,10 +115,10 @@ jobs:
           fi
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
           cat "$RUNNER_TEMP/changed.txt"
-          if grep -v -E '^docs/|\.md$' "$RUNNER_TEMP/changed.txt" > /dev/null; then
+          if grep -v -E '^docs/|^android/|^\.github/workflows/android\.yml$|^scripts/android-strings|\.md$' "$RUNNER_TEMP/changed.txt" > /dev/null; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Documentation only: the e2e parts are skipped."
+            echo "Documentation or the Android app only: the e2e parts are skipped."
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
         env:

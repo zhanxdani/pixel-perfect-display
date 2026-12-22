@@ -18,6 +18,14 @@ struct ReviewTrip: Decodable, Equatable, Identifiable, Sendable {
         let title: String?
         let duration_hours: Double?
         let tour_media: [Media]?
+
+        /// The cover first, then by order (sortMedia on the site).
+        var cover: String? {
+            tour_media?.min {
+                let (a, b) = ($0.is_cover ?? false, $1.is_cover ?? false)
+                return a != b ? a : ($0.sort_order ?? 0) < ($1.sort_order ?? 0)
+            }?.url
+        }
     }
 
     let id: String
@@ -30,13 +38,7 @@ struct ReviewTrip: Decodable, Equatable, Identifiable, Sendable {
 
     var title: String { tours?.title.flatMap { $0.isEmpty ? nil : $0 } ?? ToursText.string("booking.tourUnavailable") }
 
-    /// The cover first, then by order (sortMedia on the site).
-    var cover: String? {
-        tours?.tour_media?.min {
-            let (a, b) = ($0.is_cover ?? false, $1.is_cover ?? false)
-            return a != b ? a : ($0.sort_order ?? 0) < ($1.sort_order ?? 0)
-        }?.url
-    }
+    var cover: String? { tours?.cover }
 
     /// The day after the trip's last one, in Bishkek: when it is over.
     var over: Date? {
@@ -58,6 +60,8 @@ struct MyReview: Decodable, Equatable, Identifiable, Sendable {
     /// "published" or "hidden" (by a moderator).
     let status: String
     let created_at: String
+    /// nil: the tour is no longer on the site.
+    var tours: ReviewTrip.Tour?
 }
 
 struct CreateReview: RpcFunction {
@@ -96,7 +100,10 @@ enum ReviewReads {
     static func mine(userID: String) async throws -> [MyReview] {
         try await Backend.client
             .from("reviews")
-            .select("id, booking_id, rating, text, organizer_reply, status, created_at")
+            .select(
+                "id, booking_id, rating, text, organizer_reply, status, created_at, "
+                    + "tours(title, duration_hours, tour_media(url, is_cover, sort_order))"
+            )
             .eq("tourist_id", value: userID)
             .order("created_at", ascending: false)
             .execute()
@@ -204,6 +211,15 @@ final class ReviewsModel {
         guard reviews[bookingID] == nil, let trip = trips.first(where: { $0.id == bookingID }) else { return nil }
         return TripReviewRules.canReview(trip, now: now) ? trip : nil
     }
+
+    /// Every trip that may be reviewed now, put off or not, the latest first.
+    func waiting(now: Date = Date()) -> [ReviewTrip] {
+        trips.filter { reviews[$0.id] == nil && TripReviewRules.canReview($0, now: now) }
+            .sorted { $0.desired_date > $1.desired_date }
+    }
+
+    /// The person's reviews, newest first.
+    var written: [MyReview] { reviews.values.sorted { $0.created_at > $1.created_at } }
 
     func trip(_ bookingID: String) -> ReviewTrip? { trips.first { $0.id == bookingID } }
 
