@@ -103,6 +103,15 @@ class BattleScreensTest : ScreenTest() {
         assertEquals(listOf<Route>(), navigator.routes(AppTab.BATTLE))
     }
 
+    @Test fun withoutASeasonNobodyIsInvited() {
+        answer("/rest/v1/rpc/get_battle", """{"open":false,"season":null,"next":null,"regions":[],"top":[],"me":null}""")
+        open()
+        await("Сейчас сезон не идёт")
+        await("Фотоконкурсы")
+        compose.onNodeWithText("Батл областей").assertDoesNotExist()
+        compose.onNodeWithText("Карта батла и настройки на сайте").assertDoesNotExist()
+    }
+
     @Test fun joiningTheBattle() {
         battle(me = """{"joined":false,"has_nick":true}""")
         answer("/rest/v1/rpc/battle_join", "{}")

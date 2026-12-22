@@ -220,6 +220,8 @@ class WidgetsTest : ScreenTest() {
         answer("/rest/v1/rpc/my_tour_tickets", TICKETS)
         answer("/rest/v1/bookings", "[]")
         val graph = graph(person)
+        // Without a screen of Compose each look at what was drawn waits two seconds for one.
+        show(null) {}
         // Nothing on the home screen: nothing is drawn, and nothing wakes the app.
         graph.run { redrawNow() }
         assertEquals(0, redraws().size)

@@ -167,7 +167,7 @@ fun BattleRoot() = Arena {
                                 Icons.Rounded.CloudOff, stringResource(R.string.battle_home_failed), battleErrorText(problem),
                                 stringResource(R.string.battle_action_retry),
                             ) { scope.launch { model.ask(force = true) } }
-                            Links(user != null)
+                            Links(user != null, onSite = false)
                         }
                         return@Column
                     }
@@ -189,7 +189,7 @@ fun BattleRoot() = Arena {
                             Column(Modifier.weight(1f), Arrangement.spacedBy(Space.l)) {
                                 own()
                                 home.contest?.let { ContestBanner(it) }
-                                Links(user != null)
+                                Links(user != null, onSite = home.battle.open)
                             }
                             Column(Modifier.weight(1f), Arrangement.spacedBy(Space.l)) { race() }
                         }
@@ -197,7 +197,7 @@ fun BattleRoot() = Arena {
                         own()
                         race()
                         home.contest?.let { ContestBanner(it) }
-                        Links(user != null)
+                        Links(user != null, onSite = home.battle.open)
                     }
                 }
             }
@@ -260,6 +260,8 @@ private fun Mine(home: BattleHome, signedIn: Boolean, onJoin: () -> Unit) {
     val format = rememberFormat()
     val colors = MaterialTheme.colorScheme
     if (!signedIn) {
+        // No season, nothing to join: the screen says so below.
+        if (home.battle.running == null) return
         ArenaCard(highlighted = true) {
             Offer(
                 stringResource(R.string.battle_home_guest_title), stringResource(R.string.battle_home_guest_text),
@@ -575,17 +577,21 @@ private fun ContestBanner(contest: ContestCard) {
     }
 }
 
+/** [onSite]: the site has no page of the battle while it is off. */
 @Composable
-private fun Links(signedIn: Boolean) {
+private fun Links(signedIn: Boolean, onSite: Boolean) {
     val navigator = LocalNavigator.current
     val experience: @Composable () -> Unit = {
         ListRow(stringResource(R.string.battle_xp_title), Icons.Rounded.MilitaryTech) { navigator.push(Route.Xp) }
+    }
+    val site: @Composable () -> Unit = {
+        ListRow(stringResource(R.string.battle_home_site), Icons.Rounded.Map) { navigator.push(Route.Web(AppTab.BATTLE.rootPath)) }
     }
     RowGroup(
         listOfNotNull(
             { ListRow(stringResource(R.string.battle_contests_title), Icons.Rounded.PhotoLibrary) { navigator.push(Route.Contests) } },
             experience.takeIf { signedIn },
-            { ListRow(stringResource(R.string.battle_home_site), Icons.Rounded.Map) { navigator.push(Route.Web(AppTab.BATTLE.rootPath)) } },
+            site.takeIf { onSite },
         ),
     )
 }
