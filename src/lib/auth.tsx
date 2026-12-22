@@ -25,6 +25,8 @@ export type Profile = {
   username: string | null;
   first_name: string | null;
   last_name: string | null;
+  /** «О себе»: save_my_profile() erases it unless the form sends it back. */
+  bio: string | null;
   profile_completed_at: string | null;
 };
 
@@ -113,7 +115,7 @@ export function safeRedirect(value: unknown): string | undefined {
 }
 
 const PROFILE_COLUMNS =
-  "id, is_admin, active_mode, name, avatar_url, phone, status, username, first_name, last_name, profile_completed_at";
+  "id, is_admin, active_mode, name, avatar_url, phone, status, username, first_name, last_name, bio, profile_completed_at";
 
 type ProfileRow = Omit<Profile, "organizer_id" | "is_moderator" | "active_mode"> & {
   active_mode: string;
