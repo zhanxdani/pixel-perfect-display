@@ -167,7 +167,7 @@
 
 - **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`
 - **Таблицы:** `categories`, `site_flags`
-- **Функции базы:** `tour_categories_not_hotels`, `apply_category_order`
+- **Функции базы:** `_tour_categories_not_hotels`, `apply_category_order`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
 - **Подробно:** `docs/hotels-plan.md`, `docs/flags.md`

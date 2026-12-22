@@ -93,9 +93,9 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Файлы и корзина
 
-Фото и документы лежат в десяти бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
+Фото и документы лежат в девяти бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
 
-- Бакетов 9: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям `bucket_id` в политиках миграций.
+- Бакетов 9: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям `bucket_id` в политиках миграций. Пустой nomad-homes от убранного раздела сюда не входит: его владелец удаляет в панели.
 - Закрытые бакеты: partner-requests, shop-documents и xp-claim-photos. Остальные открываются по ссылке.
 - Миграции создают только shop-media, shop-documents и xp-claim-photos, каждый до 10 МБ на файл. Остальные шесть заводят руками.
 - Путь начинается с id владельца, его проверяют 34 политики на storage.objects. Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
