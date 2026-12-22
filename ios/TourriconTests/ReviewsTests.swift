@@ -6,7 +6,7 @@ import Testing
 /// «Как прошёл тур?» (docs/ios-reviews.md): which trip is asked about, when
 /// the phone reminds, and what stays on it.
 @Suite struct ReviewsTests {
-    private func moment(_ text: String) throws -> Date { try #require(ReviewRules.date(text)) }
+    private func moment(_ text: String) throws -> Date { try #require(TripReviewRules.date(text)) }
 
     private func trip(
         _ id: String = "b1", status: String = "completed", day: String = "2026-12-01", hours: Double? = 9,
@@ -38,48 +38,48 @@ import Testing
         let trips = try JSONDecoder().decode([ReviewTrip].self, from: Data(json.utf8))
         #expect(trips[0].cover == "cover")
         #expect(trips[0].title == "Ала-Арча")
-        #expect(ReviewRules.date(trips[0].created_at) != nil)
+        #expect(TripReviewRules.date(trips[0].created_at) != nil)
         #expect(!trips[1].title.isEmpty)
     }
 
     @Test func aCompletedTripIsReviewedForSixtyDays() throws {
-        #expect(ReviewRules.canReview(trip(), now: try moment("2026-12-02T10:00:01+00:00")))
-        #expect(ReviewRules.canReview(trip(), now: try moment("2027-01-31T09:59:00+00:00")))
-        #expect(!ReviewRules.canReview(trip(), now: try moment("2027-01-31T10:01:00+00:00")))
-        #expect(!ReviewRules.canReview(trip(status: "new"), now: try moment("2026-12-03T10:00:00+00:00")))
-        #expect(!ReviewRules.canReview(trip(status: "cancelled"), now: try moment("2026-12-03T10:00:00+00:00")))
+        #expect(TripReviewRules.canReview(trip(), now: try moment("2026-12-02T10:00:01+00:00")))
+        #expect(TripReviewRules.canReview(trip(), now: try moment("2027-01-31T09:59:00+00:00")))
+        #expect(!TripReviewRules.canReview(trip(), now: try moment("2027-01-31T10:01:00+00:00")))
+        #expect(!TripReviewRules.canReview(trip(status: "new"), now: try moment("2026-12-03T10:00:00+00:00")))
+        #expect(!TripReviewRules.canReview(trip(status: "cancelled"), now: try moment("2026-12-03T10:00:00+00:00")))
     }
 
     /// Three days from 1 December end with the 3rd: midnight in Bishkek is 18:00 UTC.
     @Test func aConfirmedTripIsAskedAboutOnlyWhenItIsOver() throws {
         let long = trip(status: "accepted", hours: 72, changed: "2026-11-05T10:00:00+00:00")
-        #expect(!ReviewRules.canReview(long, now: try moment("2026-12-03T17:59:00+00:00")))
-        #expect(ReviewRules.canReview(long, now: try moment("2026-12-03T18:00:00+00:00")))
-        #expect(!ReviewRules.canReview(long, now: try moment("2027-02-02T18:01:00+00:00")))
+        #expect(!TripReviewRules.canReview(long, now: try moment("2026-12-03T17:59:00+00:00")))
+        #expect(TripReviewRules.canReview(long, now: try moment("2026-12-03T18:00:00+00:00")))
+        #expect(!TripReviewRules.canReview(long, now: try moment("2027-02-02T18:01:00+00:00")))
     }
 
     @Test func theLatestTripWithoutAReviewIsAsked() throws {
         let now = try moment("2026-12-10T10:00:00+00:00")
         let trips = [trip("old", day: "2026-11-20"), trip("new", day: "2026-12-01"), trip("far", status: "accepted", day: "2027-01-01")]
-        #expect(ReviewRules.next(trips, reviewed: [], later: [], now: now)?.id == "new")
-        #expect(ReviewRules.next(trips, reviewed: ["new"], later: [], now: now)?.id == "old")
-        #expect(ReviewRules.next(trips, reviewed: ["new"], later: ["old"], now: now) == nil)
+        #expect(TripReviewRules.next(trips, reviewed: [], later: [], now: now)?.id == "new")
+        #expect(TripReviewRules.next(trips, reviewed: ["new"], later: [], now: now)?.id == "old")
+        #expect(TripReviewRules.next(trips, reviewed: ["new"], later: ["old"], now: now) == nil)
     }
 
     @Test func aReviewIsEditedForSevenDays() throws {
-        #expect(ReviewRules.canEdit(review(), now: try moment("2026-12-10T09:59:00+00:00")))
-        #expect(!ReviewRules.canEdit(review(), now: try moment("2026-12-10T10:01:00+00:00")))
+        #expect(TripReviewRules.canEdit(review(), now: try moment("2026-12-10T09:59:00+00:00")))
+        #expect(!TripReviewRules.canEdit(review(), now: try moment("2026-12-10T10:01:00+00:00")))
     }
 
     @Test func theTextIsCountedAsTheDatabaseCountsIt() {
-        #expect(ReviewRules.count("  два слова \n") == 9)
+        #expect(TripReviewRules.count("  два слова \n") == 9)
         // A family of three is one picture and five characters of the database.
-        #expect(ReviewRules.count("👨‍👩‍👧") == 5)
+        #expect(TripReviewRules.count("👨‍👩‍👧") == 5)
         let enough = String(repeating: "а", count: 20)
-        #expect(ReviewRules.isReady(rating: 5, text: enough))
-        #expect(!ReviewRules.isReady(rating: 0, text: enough))
-        #expect(!ReviewRules.isReady(rating: 5, text: String(repeating: "а", count: 19) + "   "))
-        #expect(!ReviewRules.isReady(rating: 5, text: String(repeating: "а", count: 2001)))
+        #expect(TripReviewRules.isReady(rating: 5, text: enough))
+        #expect(!TripReviewRules.isReady(rating: 0, text: enough))
+        #expect(!TripReviewRules.isReady(rating: 5, text: String(repeating: "а", count: 19) + "   "))
+        #expect(!TripReviewRules.isReady(rating: 5, text: String(repeating: "а", count: 2001)))
     }
 
     @Test func theReminderRingsTheEveningAfter() throws {

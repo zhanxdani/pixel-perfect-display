@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Five stars to choose from: they fill one after another. To VoiceOver they
 /// are one value, changed by swiping up and down.
-struct ReviewStars: View {
+struct TripRatingStars: View {
     @Binding var rating: Int
     var size: CGFloat = 34
 
@@ -65,7 +65,7 @@ struct ReviewAskCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 ReviewTourLine(trip: trip, title: ReviewText.string("ask.title"))
-                ReviewStars(rating: Binding(get: { 0 }, set: { form = ReviewForm(trip: trip, rating: $0) }))
+                TripRatingStars(rating: Binding(get: { 0 }, set: { form = ReviewForm(trip: trip, rating: $0) }))
                     // To VoiceOver the whole row is one button: the form has the value.
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: ReviewText.string("leave")))
@@ -127,7 +127,7 @@ struct MyReviewCard: View {
                         }
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: ReviewStars.value(review.rating)))
+                    .accessibilityLabel(Text(verbatim: TripRatingStars.value(review.rating)))
                 }
                 if review.status == "hidden" { StatusPill(text: ReviewText.string("hidden"), tone: .warning) }
                 if let text = review.text, !text.isEmpty { Text(verbatim: text).font(.body) }
@@ -140,7 +140,7 @@ struct MyReviewCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: Theme.Radius.control))
                 }
-                if let trip, let end = ReviewRules.editEnd(review), ReviewRules.canEdit(review, now: Date()) {
+                if let trip, let end = TripReviewRules.editEnd(review), TripReviewRules.canEdit(review, now: Date()) {
                     Button { isEditing = true } label: { Text(verbatim: ReviewText.string("edit")) }
                         .capsuleButton(.secondary)
                         .sheet(isPresented: $isEditing) { ReviewSheet(trip: trip, model: model, editing: review) }

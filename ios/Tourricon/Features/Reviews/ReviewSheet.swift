@@ -37,7 +37,7 @@ struct ReviewSheet: View {
         _text = State(initialValue: review.text ?? "")
     }
 
-    private var isReady: Bool { ReviewRules.isReady(rating: rating, text: text) }
+    private var isReady: Bool { TripReviewRules.isReady(rating: rating, text: text) }
 
     var body: some View {
         NavigationStack {
@@ -70,7 +70,7 @@ struct ReviewSheet: View {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 ReviewTourLine(trip: trip, title: ReviewText.string("ask.title"))
                 VStack(spacing: Theme.Space.xs) {
-                    ReviewStars(rating: $rating, size: 40)
+                    TripRatingStars(rating: $rating, size: 40)
                     Text(verbatim: ReviewText.string((1...5).contains(rating) ? "rating.\(rating)" : "rating.none"))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(rating > 0 ? .primary : .secondary)
@@ -92,7 +92,7 @@ struct ReviewSheet: View {
                     Text(verbatim: hint)
                         .font(.footnote)
                         .monospacedDigit()
-                        .foregroundStyle(ReviewRules.count(text) > ReviewRules.length.upperBound ? .red : .secondary)
+                        .foregroundStyle(TripReviewRules.count(text) > TripReviewRules.length.upperBound ? .red : .secondary)
                 }
                 if editing == nil, trip.needsCompletion {
                     Label { Text(verbatim: ReviewText.string("confirms")) } icon: { Image(systemName: "checkmark.circle") }
@@ -124,11 +124,11 @@ struct ReviewSheet: View {
 
     /// What is missing: «Ещё знаков: 12», then how much of the longest text is used.
     private var hint: String {
-        let count = ReviewRules.count(text)
-        if count < ReviewRules.length.lowerBound {
-            return ReviewText.string("text.left", ["n": String(ReviewRules.length.lowerBound - count)])
+        let count = TripReviewRules.count(text)
+        if count < TripReviewRules.length.lowerBound {
+            return ReviewText.string("text.left", ["n": String(TripReviewRules.length.lowerBound - count)])
         }
-        return "\(ToursFormat.number(count)) / \(ToursFormat.number(ReviewRules.length.upperBound))"
+        return "\(ToursFormat.number(count)) / \(ToursFormat.number(TripReviewRules.length.upperBound))"
     }
 
     private func changed() {
@@ -168,7 +168,7 @@ struct ReviewSheet: View {
             .overlay { Burst(trigger: bursts, color: .orange, dots: 18, radius: 120) }
             .sensoryFeedback(.success, trigger: isDone)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: ReviewStars.value(rating)))
+            .accessibilityLabel(Text(verbatim: TripRatingStars.value(rating)))
             VStack(spacing: Theme.Space.s) {
                 Text(verbatim: ReviewText.string(editing == nil ? "thanks" : "saved")).font(.title2.weight(.semibold))
                 if editing == nil {

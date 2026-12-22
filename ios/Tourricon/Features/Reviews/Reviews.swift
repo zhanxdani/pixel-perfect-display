@@ -107,7 +107,7 @@ enum ReviewReads {
 // MARK: - Rules
 
 /// What may be reviewed and when. The database decides; these say it in advance.
-enum ReviewRules {
+enum TripReviewRules {
     /// create_review(): up to 60 days after the trip was marked as done.
     static let window: TimeInterval = 60 * 24 * 3600
     /// update_review(): 7 days after the publication.
@@ -197,13 +197,13 @@ final class ReviewsModel {
 
     /// The trip «Как прошёл тур?» is about now.
     func ask(now: Date = Date()) -> ReviewTrip? {
-        ReviewRules.next(trips, reviewed: Set(reviews.keys), later: later, now: now)
+        TripReviewRules.next(trips, reviewed: Set(reviews.keys), later: later, now: now)
     }
 
     /// The same for one booking, put off or not.
     func ask(bookingID: String, now: Date = Date()) -> ReviewTrip? {
         guard reviews[bookingID] == nil, let trip = trips.first(where: { $0.id == bookingID }) else { return nil }
-        return ReviewRules.canReview(trip, now: now) ? trip : nil
+        return TripReviewRules.canReview(trip, now: now) ? trip : nil
     }
 
     func trip(_ bookingID: String) -> ReviewTrip? { trips.first { $0.id == bookingID } }
@@ -259,7 +259,7 @@ final class ReviewsModel {
                     // The organizer may have marked it a minute ago; if not, the review itself is refused with the reason.
                 }
             }
-            _ = try await rpc(CreateReview(booking_id: trip.id, rating: rating, text: ReviewRules.clean(text)))
+            _ = try await rpc(CreateReview(booking_id: trip.id, rating: rating, text: TripReviewRules.clean(text)))
         } catch {
             await load(account: account, force: true)
             // The first answer was lost on the way: the review is there.
@@ -273,7 +273,7 @@ final class ReviewsModel {
 
     func save(_ review: MyReview, rating: Int, text: String) async -> String? {
         do {
-            _ = try await rpc(UpdateReview(review_id: review.id, rating: rating, text: ReviewRules.clean(text)))
+            _ = try await rpc(UpdateReview(review_id: review.id, rating: rating, text: TripReviewRules.clean(text)))
         } catch {
             return ReviewText.failure(error)
         }
@@ -291,7 +291,7 @@ final class ReviewsModel {
 
     func keep(_ draft: Draft?, for bookingID: String) {
         let key = Self.draftKey(bookingID)
-        guard let draft, draft.rating > 0 || !ReviewRules.clean(draft.text).isEmpty else {
+        guard let draft, draft.rating > 0 || !TripReviewRules.clean(draft.text).isEmpty else {
             defaults.removeObject(forKey: key)
             return
         }
