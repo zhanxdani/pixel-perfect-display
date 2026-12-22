@@ -12,7 +12,8 @@ enum StoryStyle: String, CaseIterable, Identifiable {
         switch self {
         case .poster: 18.3
         case .ticket: 9.5
-        case .night: 22.5
+        // The moon stands under the title, not behind it.
+        case .night: 20.5
         }
     }
 }
@@ -95,7 +96,7 @@ struct StoryCard: View {
             )
             VStack(alignment: .leading, spacing: 0) {
                 brand
-                Text(verbatim: trip.title)
+                Text(verbatim: StoryText.unbroken(trip.title))
                     .font(.system(size: 36, weight: .heavy))
                     .lineLimit(4)
                     .minimumScaleFactor(0.6)
@@ -130,7 +131,7 @@ struct StoryCard: View {
                             .padding(20)
                     }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: trip.title)
+                    Text(verbatim: StoryText.unbroken(trip.title))
                         .font(.system(size: 26, weight: .heavy))
                         .lineLimit(3)
                         .minimumScaleFactor(0.6)

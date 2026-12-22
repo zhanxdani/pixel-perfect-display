@@ -180,6 +180,13 @@ enum StoryText {
         values.reduce(string(key)) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
     }
 
+    /// For large letters: «Сон-Куль» stays in one line, and «у» and «в» go with
+    /// the word after them.
+    static func unbroken(_ text: String) -> String {
+        text.replacingOccurrences(of: "(?<=\\p{L})-(?=\\p{L})", with: "\u{2011}", options: .regularExpression)
+            .replacingOccurrences(of: "(?<=^|\\s)(\\p{L}{1,2}) ", with: "$1\u{00A0}", options: .regularExpression)
+    }
+
     /// The keys are `key.one`, `key.few`, `key.many`; the number is `{n}`.
     static func plural(_ key: String, _ n: Int) -> String {
         string("\(key).\(PluralForm.of(n, language: AppConfig.language).rawValue)", ["n": ToursFormat.number(n)])

@@ -60,7 +60,7 @@ struct YearReviewScreen: View {
     private var moment: MountainMoment {
         switch slide {
         case .hello: MountainMoment(hour: 6.9)
-        case .places: MountainMoment(hour: 10)
+        case .places: MountainMoment(hour: 17)
         case .regions: MountainMoment(hour: 18.6)
         case .height: MountainMoment(hour: 14.5, weather: .snow, isWinter: true)
         case .next: MountainMoment(hour: 20.5, isWinter: true)
@@ -148,7 +148,7 @@ private struct YearSlide: View {
                 title(StoryText.string("year.places"))
                 number(review.newPlaces)
                 if let first = review.firstPlace {
-                    line(StoryText.string("year.places.first", ["place": first.name, "day": HikeDates.shortDay(first.first_at)]))
+                    line(StoryText.string("year.places.first", ["place": StoryText.unbroken(first.name), "day": HikeDates.shortDay(first.first_at)]))
                 }
             case .regions:
                 title(StoryText.string("year.regions", ["all": String(BattleRegions.codes.count)]))
@@ -168,7 +168,7 @@ private struct YearSlide: View {
                 }
             case .height:
                 if let highest = review.highest {
-                    title(StoryText.string("year.height", ["place": highest.place]))
+                    title(StoryText.string("year.height", ["place": StoryText.unbroken(highest.place)]))
                     number(highest.metres)
                     line(StoryText.string("year.height.metres"))
                 }

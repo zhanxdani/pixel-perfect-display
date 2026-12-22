@@ -74,6 +74,11 @@ import UIKit
         #expect(long.contains("30 августа") && long.contains("1 сентября 2026"))
     }
 
+    @Test func namesDoNotBreakInTheMiddle() {
+        #expect(StoryText.unbroken("Конный тур у Иссык-Куля") == "Конный тур у\u{00A0}Иссык\u{2011}Куля")
+        #expect(StoryText.unbroken("В ущелье - лето") == "В\u{00A0}ущелье - лето")
+    }
+
     @Test func theNumbersOfACard() {
         let facts = TripFact.of(trip(), passport: passport)
         #expect(facts.count == 3)
