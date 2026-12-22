@@ -11,12 +11,12 @@
 | О1     | Убрать «Дом кочевника» из сайта, базы, админки и приложений       | M      | —          | [ ]    |
 | О2     | База «Отелей»: объекты, номера и места, цены, занятость, заявки   | L      | О1         | [ ]    |
 | О3     | «Отельный бизнес»: анкета и кабинет владельца                     | L      | О2         | [ ]    |
-| О4     | Админка и сообщения в Telegram                                    | M      | О2         | [ ]    |
+| О4     | Админка и сообщения в Telegram                                    | M      | О2, О3     | [ ]    |
 | О5     | «Отели» для гостя: список, страница, заявка, отзывы, входы, поиск | L      | О2         | [ ]    |
 | О6     | Ответ без Telegram, примеры и запуск                              | M      | О3, О4, О5 | [ ]    |
-| О7     | Приложения iPhone и Android                                       | S      | О5         | [ ]    |
+| О7     | Приложения iPhone и Android                                       | S      | О3, О5     | [ ]    |
 
-Размер: S — короткая сессия, M — одна сессия, L — сессия с подготовкой. О3, О4 и О5 можно вести параллельно после О2.
+Размер: S — короткая сессия, M — одна сессия, L — сессия с подготовкой. После О2 можно вести параллельно О3 и О5, после О3 — О4. Параллельные ветки правят одни и те же `ru.ts`, `ProfileHub.tsx`, `e2e/webkit-specs.txt` и дерево: вторая перед слиянием подтягивает `main`.
 
 **Промпт для запуска.** Открыть новую сессию и вставить, подставив номер:
 
@@ -26,12 +26,12 @@
 
 ## Часть 1. Что сейчас и почему так
 
-Проверено 22 декабря 2026 по коду, по рабочей базе (только чтение) и на локальной копии базы.
+Проверено 22 декабря 2026 по коду, по рабочей базе (только чтение) и на локальной копии базы. План прошёл отдельную проверку на прочность: 24 замечания внесены.
 
 1. **Раздел ни разу не открывали людям.** Флаг `nomad_homes` выключен. В рабочей базе 0 заявок хозяев, 0 заявок гостей, 0 отзывов, 0 загруженных фото, 0 сообщений в очереди и 6 домов-примеров. Переносить нечего, старых ссылок ни у кого нет. Поэтому раздел можно убрать начисто, а не переименовывать на ходу.
 2. **Модель не подходит отелю.** Сейчас это один дом, который сдаётся целиком: одна цена за ночь, одна вместимость. Первая принятая заявка закрывает весь объект. Записать «10 двухместных номеров», «4 юрты» или «20 мест под палатки» нельзя.
 3. **Сдавать может только организатор туров.** Гостинице пришлось бы сначала стать гидом. В «Снаряжении» иначе: любой человек подаёт анкету и получает свой магазин.
-4. **О заявке узнают только в Telegram.** Гость без Telegram не узнает, что хозяин ответил, пока сам не зайдёт в «Мои поездки».
+4. **О заявке узнают только в Telegram.** Гость без Telegram не узнает, что хозяин ответил, пока сам не зайдёт в «Мои заявки».
 5. **Команда не может завести жильё сама.** В «Снаряжении» может — так витрину наполнили до запуска.
 6. **Хорошее уже есть.** Анкета, модерация, календарь, заявка, отзывы, жалобы написаны и покрыты тестами: около 7 400 строк в `src` и 50 функций базы. Новый раздел берёт их за основу. После О1 код остаётся в истории: `git show a3498765:src/components/homes/host/HomeForm.tsx`.
 
@@ -70,7 +70,7 @@
 | Р3  | Названия на трёх языках                     | «Отели» / Hotels / «Мейманканалар»; подпись под плиткой — «гостиницы, юрты, кемпинги». Кыргызский вариант проверить у носителя |
 | Р4  | Сколько берёт Tourricon                     | На старте бесплатно. Комиссию или подписку решить после первых заявок                                                          |
 | Р5  | Оплата                                      | Как решено 7 декабря: только заявка, деньги хозяину на месте, без ссылок на Booking и Airbnb                                   |
-| Р6  | Когда гость видит адрес и WhatsApp          | После принятой заявки, как сейчас. До неё — регион, место и точка на карте                                                     |
+| Р6  | Когда гость видит точный адрес и WhatsApp   | После принятой заявки, как сейчас. До неё — регион, село или озеро и примерная точка на карте                                  |
 | Р7  | Дополнения в соглашении и политике          | Юрист смотрит перед запуском (О6): в них нет слов о размещении людей                                                           |
 
 В сообщении владельца было слово «с поднями». В плане оно понято как «с юртами». Если имелось в виду другое, вид добавляется в список видов в О2.
@@ -87,9 +87,9 @@
 - **Имена.** В коде и базе — `hotels`, `hotel_…`, `Hotel…`. Слов `nomad` и «кочевник» в новом коде нет.
 - **Тексты гостя** — на русском, английском и кыргызском. Кабинет и админка — на русском, как сейчас.
 - **Флаг.** Пока `hotels` выключен, посетитель не видит ничего нового; модерация (`staff_*`) работает всегда.
-- **Приём миграции.** Сайт из этого PR не падает на базе, где миграции ещё нет: прячет раздел.
+- **Миграция живёт раньше кода.** Её применяют к рабочей базе до слияния, и до конца выкладки с ней работает прежний сайт. Она не должна ничего ему сломать или показать. И наоборот: сайт из PR на базе без миграции прячет раздел, а не падает.
 - **Не трогать** (там эти слова значат другое): тип «Кочевник» в квизе (`src/lib/quiz.ts`, `ios/Tourricon/Features/Quiz/`), партнёра Nomad Yurt Stay, «Всемирные игры кочевников» в `public/demo/homes/CREDITS.md`, вид `nomad-life`, орнамент, юрты в описаниях туров. И не менять `home_` массово: чаще это «главная страница» (`home_hero_settings`, `get_home_feed`).
-- **Проверки перед PR:** `bun run lint`, `bun run build`, `bun run format:check`, `scripts/sql-tests.sh`, свои спеки в Chromium и WebKit, `node scripts/project-tree.mjs`, `node scripts/mindmap.mjs --check`.
+- **Проверки перед PR:** `bun run lint`, `bun run build`, `bun run format:check`, `scripts/sql-tests.sh`, `scripts/gen-types.sh --check`, свои спеки в Chromium и WebKit, `node scripts/project-tree.mjs`, `node scripts/mindmap.mjs --check`.
 
 ---
 
@@ -97,12 +97,12 @@
 
 ## О1. Убрать «Дом кочевника»
 
-**Итог.** Раздела, его таблиц, функций и названия больше нет. На его месте в ряду видов — скрытая плитка «Отели», которую откроет флаг `hotels`. Для посетителя сайта ничего не меняется: раздел и так был закрыт.
+**Итог.** Раздела, его таблиц, функций и названия больше нет. На его месте в ряду видов — скрытая плитка «Отели», которую откроет флаг `hotels`. Для посетителя ничего не меняется ни до выкладки, ни после.
 
 **База.** Одна миграция `<время>_cc_hotels_replace_homes.sql`. Порядок проверен на локальной копии: без `cascade` проходит только он.
 
 1. Остановиться с ошибкой, если в `nomad_home_applications` или `nomad_home_requests` есть хоть одна строка: значит, раздел успели открыть, и план надо пересмотреть.
-2. Новая версия `delete_own_account()` без проверок домов. Взять последнее тело из `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, проверки туров и магазина сохранить. **Без этого шага удаление аккаунта сломается у всех.**
+2. Новая версия `delete_own_account()` без домов. Взять последнее тело из `supabase/migrations/20261207223100_cc_nomad_homes_account.sql` и убрать три места: проверки `host_open_home_requests` и `home_open_requests` и обезличивание `update public.nomad_home_requests`. Проверки туров и магазина сохранить. **Останется хоть одно обращение к `nomad_home_…` — удаление аккаунта сломается у всех.**
 3. Снять триггеры `profiles_forget_homes` (таблица `profiles`) и `tour_categories_not_home` (таблица `tour_categories`).
 4. Снять три политики `storage.objects`: `nomad homes own insert`, `nomad homes read`, `nomad homes delete`.
 5. Удалить четыре функции, у которых тип строки в аргументах: `_home_visible(nomad_homes)`, `_home_card(nomad_homes, text)`, `_home_parse(jsonb, uuid, nomad_homes)`, `_home_request_json(nomad_home_requests, text, text)`.
@@ -110,14 +110,18 @@
 7. Удалить остальные 46 функций, которые создал файл `supabase/migrations/20261207223000_cc_nomad_homes.sql`. Чужих среди них нет.
 8. Флаг: удалить строку `nomad_homes`, задать `site_flags_key_check` заново со всеми ключами из последней версии (`supabase/migrations/20261217120000_cc_hike_guides.sql`), заменив `nomad_homes` на `hotels`; добавить строку `hotels` с аудиторией `off`.
 9. Виды сообщений: `telegram_shop_notifications_kind_check` заново, без семи видов `home_*`.
-10. Категория: `type-nomad-home` → `type-hotels`, «Отели» / Hotels / «Мейманканалар», прежние слова («Юрта», «Гостевой дом», «Ночлег») остаются в синонимах, «Дом кочевника» из синонимов убрать. Триггер `tour_categories_not_hotels` с ошибкой `category_is_hotels` не даёт положить туда тур. Новая версия `apply_category_order()` со словом «Отели».
+10. Категория: `type-nomad-home` → `type-hotels`, «Отели» / Hotels / «Мейманканалар», прежние слова («Юрта», «Гостевой дом», «Ночлег») остаются в синонимах, «Дом кочевника» из синонимов убрать. **`is_active = false`:** прежний сайт прячет плитку только по старому slug и показал бы «Отели» всем; включит категорию миграция О5. Триггер `tour_categories_not_hotels` с ошибкой `category_is_hotels` не даёт положить туда тур. Новая версия `apply_category_order()` со словами «Отели» и «Вокруг света» (сейчас там старое «Тур.фирмы»); саму функцию в миграции не вызывать, иначе «Вокруг света» уедет в конец ряда.
 11. Бакет `nomad-homes` пустой: удалить его через Storage API или в панели Supabase, `delete` из таблиц хранилища не делать. Записать в описание PR как действие владельца.
 
-**Сайт.** Удалить `src/components/homes/`, `src/components/admin/homes/`, `src/components/home/HomeNomadHomesSection.tsx`, `src/lib/homes.ts`, `src/lib/homesSeo.ts`, `src/lib/homesStaff.ts`, `src/lib/nomadHomes.ts`, маршруты `nomad-homes*`, `organizer._cabinet.homes*`, `admin.homes.tsx`, `sitemap-nomad-homes[.]xml.ts`. `src/lib/homesCategory.ts` → `src/lib/hotelsCategory.ts` (`HOTELS_CATEGORY_SLUG = "type-hotels"`, `isHotelsCategory`), туда же `useHotelsOn()`. Убрать входы и упоминания: шапка, подвал, главная, плитка, каталог, `ProfileHub.tsx`, `BookingsPage.tsx`, `ProfilePage.tsx`, кабинет организатора (меню, «Заявки», «Отзывы»), `src/lib/staff.ts`, `AdminNav.tsx`, `admin.log.tsx`, `siteFlags.ts`, `season.ts`, `quiz.ts`, `sitemap.ts`, `pageSeo.ts`, словари `ru`, `en`, `ky`, `errors.ts`, `src/types/i18n.ts`, страница `/delete-account`.
+До выкладки прежний сайт спросит у базы уже удалённые функции. Это безопасно, проверено по коду: ошибка `my_home_requests` прячет вкладку «Дома», `staff_home_counts` даёт ноль, карта сайта считает раздел закрытым.
+
+**Сайт.** Удалить `src/components/homes/`, `src/components/admin/homes/`, `src/components/home/HomeNomadHomesSection.tsx`, `src/lib/homes.ts`, `src/lib/homesSeo.ts`, `src/lib/homesStaff.ts`, `src/lib/nomadHomes.ts`, маршруты `nomad-homes*`, `organizer._cabinet.homes*`, `admin.homes.tsx`, `sitemap-nomad-homes[.]xml.ts`. `src/lib/homesCategory.ts` → `src/lib/hotelsCategory.ts` (`HOTELS_CATEGORY_SLUG = "type-hotels"`, `isHotelsCategory`), туда же `useHotelsOn()`.
+
+В `HeroCategoryStrip.tsx` и `src/lib/tours.ts` условия не удалять, а перевести на новые имена: они и прячут «Отели», пока флаг закрыт. Остальное убрать: шапка, подвал, главная, каталог, `ProfileHub.tsx`, `BookingsPage.tsx`, `ProfilePage.tsx`, `NotFoundPage.tsx` (вид `home`), вкладка в `account.bookings.tsx` и копиях `en.`, `ky.`, кабинет организатора (меню, «Заявки», «Отзывы»), `src/lib/staff.ts`, `AdminNav.tsx`, `admin.log.tsx`, `siteFlags.ts`, `season.ts`, `quiz.ts`, `sitemap.ts`, `pageSeo.ts`, адреса и склонения в `src/i18n/index.ts`, словари `ru`, `en`, `ky`, `errors.ts`, `src/types/i18n.ts`, страница `/delete-account`. Заново создать `types.ts`: `scripts/gen-types.sh`.
 
 **Telegram.** Удалить `supabase/functions/telegram-notify/homes.ts` и его вызовы. Функция и миграция выходят порознь — это безопасно: сообщений этих видов нет.
 
-**Приложения.** Строки `error.home_open_requests` и «Остальные заявки» в `Account.strings` на трёх языках; `type-nomad-home` в `TourDraft.swift` и `Quiz.swift`; `type-hotels` добавить туда, где редактор iOS прячет `type-gear` (`TourEditorAPI.swift`): сейчас «Дом кочевника» там видно, и такой тур база не принимает. Потом `node scripts/android-strings.mjs`.
+**Приложения.** В `Account.strings` на трёх языках убрать `error.home_open_requests` и `error.host_open_home_requests`, в «Остальных заявках» — слово «дома». Из `TourDraft.swift` и `Quiz.swift` убрать `type-nomad-home` (на `type-hotels` не менять: туров в этом виде не бывает). Скрыть `type-hotels` рядом с `type-gear`: редактор тура `TourEditorAPI.swift`, каталоги `ios/Tourricon/Features/Tours/ToursBackend.swift` и `android/app/src/main/java/com/tourricon/app/features/tours/ToursApi.kt`. Потом `node scripts/android-strings.mjs`.
 
 **Тесты.** Удалить `cc_nomad_homes_test.sql`, `cc_nomad_homes_demo_test.sql`, `nomad-homes-host.spec.ts`, `nomad-homes-guest.spec.ts` и строки о них в `e2e/webkit-specs.txt`. Поправить `cc_grants_test.sql`, `cc_guest_functions_test.sql`, `cc_account_deletion_test.sql`, `cc_shop_delete_test.sql` (два последних заново применяют старую миграцию), `cc_category_types_test.sql`, `cc_category_order_test.sql`, `e2e/account-profile.spec.ts`, `e2e/admin-mobile.spec.ts`.
 
@@ -125,10 +129,11 @@
 
 **Готово, когда:**
 
-- [ ] `git grep -niE "nomad[-_ ]?home|дом(а|ов|е)? кочевник|көчмөн үй"` находит только применённые миграции в `supabase/migrations` и `drizzle/migrations`, этот план и список устаревшего.
+- [ ] `LC_ALL=C.UTF-8 git grep -niE "nomad[-_ ]?home|дом(а|ов|е)? кочевник|көчмөн үй"` находит только: миграции, SQL-тест этой миграции, `cc_category_types_test.sql` (применяет старую миграцию), строку о плане в README, этот план и список устаревшего. Без `LC_ALL` поиск не видит заглавную «Д».
 - [ ] Новый SQL-тест: миграция проходит дважды; человек без заявок удаляет аккаунт; человек с открытой заявкой на тур получает прежний отказ; тур с видом «Отели» отклонён с `category_is_hotels`; на базе со строкой в `nomad_home_requests` миграция останавливается.
 - [ ] На главной и в каталоге нет ни плитки, ни ссылки, пока `hotels` выключен.
-- [ ] Редактор тура на сайте и в iOS не предлагает вид «Отели».
+- [ ] Прежний код сайта на новой базе не показывает «Отели» ни на главной, ни в каталоге, ни в форме тура.
+- [ ] Редактор тура на сайте и в iOS, каталоги iPhone и Android не показывают вид «Отели».
 
 ## О2. База «Отелей»
 
@@ -136,30 +141,43 @@
 
 **Таблицы** (все закрыты для `anon` и `authenticated`, работа через функции):
 
-| Таблица                                 | Главное                                                                                                                                                                                                                                                                                 |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hotel_hosts`                           | владелец: `user_id` (один на аккаунт; пусто, если завела команда), `name`, `whatsapp`, `region_id`, `is_active`                                                                                                                                                                         |
-| `hotel_applications`                    | анкета: `name`, `kind`, `region_id`, `place`, `about` 20–1000, `whatsapp`, `photos` 1–5, `status` new / approved / rejected, причина                                                                                                                                                    |
-| `hotels`                                | объект: `host_id`, `slug`, `kind`, название и описание на трёх языках, регион, место, `address`, `lat`, `lng`, `whatsapp`, до 20 фото, удобства, заезд и выезд, дети, животные, правила, месяцы сезона, статусы и рейтинг — как у `nomad_homes`                                         |
-| `hotel_units`                           | место: `hotel_id`, `kind`, название и описание на трёх языках, `quantity` 1–200, `max_guests` 1–30, `price_basis` unit / person, `price` 50–1 000 000 сом, `meals` none / breakfast / half_board / full_board, до 8 фото, удобства, `min_nights` 1–30, `is_active`, порядок             |
-| `hotel_unit_prices`                     | особая цена: `unit_id`, `starts_on`, `ends_on`, `price`; периоды одного места не пересекаются                                                                                                                                                                                           |
-| `hotel_unit_blocks`                     | закрытые владельцем места: `unit_id`, `day`, `quantity`                                                                                                                                                                                                                                 |
-| `hotel_requests`                        | заявка: `hotel_id`, `unit_id`, `user_id`, названия на момент заявки, `check_in`, `check_out`, `nights`, `quantity`, `guests`, имя, телефон, комментарий, `night_prices` (цена каждой ночи), `total`, `status` new / accepted / rejected / cancelled / expired, кто отменил, ответ, язык |
-| `hotel_reviews`, `hotel_review_reports` | как `nomad_home_reviews` и `nomad_home_review_reports`                                                                                                                                                                                                                                  |
+| Таблица                                 | Главное                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hotel_hosts`                           | владелец: `user_id` (один на аккаунт; пусто, если завела команда; `on delete set null`), `name`, `whatsapp`, `region_id`, `is_active`                                                                                                                                                                               |
+| `hotel_applications`                    | анкета: `name`, `kind`, `region_id`, `place`, `about` 20–1000, `whatsapp`, `photos` 1–5, `status` new / approved / rejected, причина                                                                                                                                                                                |
+| `hotels`                                | объект: `host_id`, `slug`, `kind`, название и описание на трёх языках, регион, место из справочника (`location_id`) и словами, `address`, `lat`, `lng`, `whatsapp`, до 20 фото, удобства, заезд и выезд, дети, животные, правила, месяцы сезона, `is_sample`, `sort_order`, статусы и рейтинг — как у `nomad_homes` |
+| `hotel_units`                           | место: `hotel_id`, `kind`, название и описание на трёх языках, `quantity` 1–200, `max_guests` 1–30, `price_basis` unit / person, `price` 50–1 000 000 сом, `meals` none / breakfast / half_board / full_board, до 8 фото, удобства, `min_nights` 1–30, `is_active`, порядок                                         |
+| `hotel_unit_prices`                     | особая цена: `unit_id`, `starts_on`, `ends_on`, `price`; периоды одного места не пересекаются                                                                                                                                                                                                                       |
+| `hotel_unit_blocks`                     | закрытые владельцем места: `unit_id`, `day`, `quantity`                                                                                                                                                                                                                                                             |
+| `hotel_requests`                        | заявка: `hotel_id`, `unit_id`, `user_id`, названия на момент заявки, `check_in`, `check_out`, `nights`, `quantity`, `guests`, имя, телефон, комментарий, `night_prices` (цена каждой ночи), `total`, `status` new / accepted / rejected / cancelled / expired, кто отменил, ответ, язык                             |
+| `hotel_reviews`, `hotel_review_reports` | как `nomad_home_reviews` и `nomad_home_review_reports`                                                                                                                                                                                                                                                              |
 
 Виды объекта (`hotels.kind`): `hotel`, `guest_house`, `hostel`, `resort`, `yurts`, `house`, `glamping`, `campsite`. Виды места (`hotel_units.kind`): `room`, `bed`, `yurt`, `house`, `tent`, `pitch`.
 
-**Правила.**
+**Правила. Места и цена.**
 
 - Свободно на ночь = `quantity` − закрыто владельцем − сумма `quantity` принятых заявок на эту ночь. Новые заявки ночь не занимают.
-- Принимая заявку, функция блокирует строку места (`select … for update`) и считает ночи заново: два одновременных ответа не продадут одно место дважды.
-- Цена ночи — особая, если день попал в период, иначе обычная. Итог = сумма цен ночей × `quantity`, а при `price_basis = 'person'` — × `guests`.
-- `guests` ≤ `quantity` × `max_guests`. Ночи — `[заезд, выезд)`, от завтра до года вперёд по времени Бишкека, 1–30, не меньше `min_nights`, все в месяцах сезона.
-- Уменьшить `quantity` или закрыть места ниже уже принятых заявок нельзя: ошибка `hotels_units_taken`.
-- Новая заявка, на которую не ответили до дня заезда, становится `expired`: функция `hotels_expire()` по расписанию раз в час.
-- На проверку объект уходит с 3 фото, описанием от 50 символов и хотя бы одним включённым местом. Правки текстов и фото опубликованного объекта ждут модератора, но объект остаётся на сайте; цены, количество и занятость меняются сразу.
-- Заблокированный аккаунт: его объекты уходят с сайта, как магазин (`_profiles_shop_follows_block`).
-- `delete_own_account()`: владелец с новыми или принятыми заявками (`hotel_host_open_requests`) и гость с такими заявками (`hotel_open_requests`) аккаунт удалить не могут.
+- Три действия — принять заявку, закрыть места, изменить `quantity` — сначала блокируют одну и ту же строку `hotel_units` (`for update`), потом считают ночи. Иначе одно место продадут дважды.
+- Уменьшить `quantity` или закрыть места ниже принятых заявок нельзя: `hotels_units_taken`. Считаются только ночи с сегодняшней: старая поездка ничего не держит.
+- Цена ночи — особая, если ночь в периоде, иначе обычная. `starts_on` и `ends_on` — ночи, обе включительно; пересечение периодов отклоняется с `hotels_price_overlap`. Итог = сумма цен ночей × `quantity`, а при `price_basis = 'person'` — × `guests`.
+- `guests` ≤ `quantity` × `max_guests`; при цене с человека ещё и `quantity` ≤ `guests`, чтобы один гость не занял 20 мест.
+- Гость присылает сумму, которую видел (`p_total`). Не совпала с расчётом базы — `hotels_price_changed`: форма показывает новую сумму и просит подтвердить.
+- `p_max_price` сравнивается с ценой ночи на указанное число гостей, без гостей — за одного человека или одно место. `get_hotels` отдаёт `price_basis`, и карточка пишет «от 300 сом с человека за ночь».
+
+**Правила. Заявка.**
+
+- Ночи — `[заезд, выезд)`, от завтра до года вперёд по времени Бишкека, 1–30, не меньше `min_nights`, все в месяцах сезона. На пример (`is_sample`) заявку оставить нельзя: `hotels_sample`.
+- Не ответили до дня заезда — `expired`: `hotels_expire()` раз в час, гостю уходит «Владелец не ответил, выберите другое место». Принять заявку, у которой день заезда наступил, нельзя, даже если расписание ещё не сработало.
+- О новой заявке узнаёт владелец. Нет аккаунта, Telegram или почты — команда, с пометкой «ответьте за владельца» и его WhatsApp.
+- До принятия `get_hotel` отдаёт координаты места из справочника, без него — координаты объекта с двумя знаками после запятой. Точные координаты, адрес и WhatsApp — только в `my_hotel_requests` у принятой заявки.
+
+**Правила. Объект и люди.**
+
+- На проверку объект уходит с 3 фото, описанием от 50 символов и хотя бы одним включённым местом. Правки текстов и фото опубликованного объекта видны сразу и попадают модератору, как у домов; цены, количество и занятость проверки не ждут.
+- Объект или место с заявками удалить нельзя (`hotels_has_requests`), можно выключить.
+- Заблокированный аккаунт или `hotel_hosts.is_active = false`: объекты уходят с сайта и заявок не принимают, как магазин (`_profiles_shop_follows_block`).
+- `delete_own_account()`: аккаунт держат только новые заявки и принятые, по которым выезд ещё впереди, — `hotel_host_open_requests` у владельца, `hotel_open_requests` у гостя. Закрытые заявки гостя остаются без человека: «Аккаунт удалён», телефон и комментарий стираются. У владельца перед удалением ставится `hotel_hosts.is_active = false`. Тексты двух отказов — `src/types/i18n.ts`, `src/i18n/errors.ts`, `ProfilePage.tsx`, `/delete-account`.
+- Команда работает за владельца теми же функциями `host_*`: флаг для неё не проверяется, поэтому раздел можно наполнить до запуска. Владельца она называет в `p_host`; без него новый объект — `hotels_host_required`. Её действия пишутся в журнал.
 
 **Функции.** Гость (`anon` — только первые три):
 
@@ -168,7 +186,7 @@ get_hotels(p_lang text, p_region uuid, p_kind text, p_guests int, p_max_price in
            p_check_in date, p_check_out date, p_limit int, p_offset int) returns jsonb  -- {open, total, items}
 get_hotel(p_slug text, p_lang text, p_check_in date, p_check_out date) returns jsonb   -- с местами и отзывами
 hotel_unit_calendar(p_unit uuid, p_from date, p_to date) returns jsonb                 -- [{day, free, price}], до 100 дней
-submit_hotel_request(p_unit uuid, p_check_in date, p_check_out date, p_quantity int, p_guests int,
+submit_hotel_request(p_unit uuid, p_check_in date, p_check_out date, p_quantity int, p_guests int, p_total bigint,
                      p_name text, p_phone text, p_comment text, p_lang text) returns uuid
 my_hotel_requests(p_lang text) returns jsonb
 cancel_hotel_request(p_id uuid) returns void
@@ -177,11 +195,19 @@ update_hotel_review(p_id uuid, p_rating int, p_text text) returns void
 report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 ```
 
-Владелец: `submit_hotel_application(p jsonb)`, `my_hotel_state()` → `{open, is_host, host, application}`, `host_hotels()`, `host_hotel(p_id)`, `host_save_hotel(p_id, p jsonb)`, `host_submit_hotel(p_id)`, `host_set_hotel_active(p_id, p_active)`, `host_delete_hotel(p_id)`, `host_save_hotel_unit(p_hotel, p_id, p jsonb)`, `host_delete_hotel_unit(p_id)`, `host_save_unit_price(p_unit, p_from date, p_to date, p_price int)`, `host_delete_unit_price(p_id)`, `host_set_unit_blocks(p_unit, p_days date[], p_quantity int)`, `host_hotel_requests(p_status)`, `host_answer_hotel_request(p_id, p_status, p_message)`, `host_hotel_reviews()`, `host_reply_hotel_review(p_id, p_reply)`.
+Владелец (`p_host uuid default null` — только для команды):
 
-Команда: `staff_hotel_applications`, `staff_review_hotel_application`, `staff_hotels`, `staff_review_hotel(p_id, p_approve, p_reason, p_updated_at)`, `staff_save_hotel_host(p jsonb)`, `staff_hotel_requests`, `staff_hotel_review_reports`, `staff_set_hotel_review_hidden`, `staff_dismiss_hotel_review_report`, `staff_hotel_counts`. Функции владельца `host_*` принимают и команду: так она заводит объект за владельца.
+- анкета и профиль: `submit_hotel_application(p jsonb)`, `my_hotel_state()` → `{open, is_host, host, application}`, `host_save_hotel_host(p jsonb)`;
+- объект: `host_hotels(p_host)`, `host_hotel(p_id)`, `host_save_hotel(p_id, p jsonb, p_host)`, `host_submit_hotel(p_id)`, `host_set_hotel_active(p_id, p_active)`, `host_delete_hotel(p_id)`;
+- места и цены: `host_save_hotel_unit(p_hotel, p_id, p jsonb)`, `host_delete_hotel_unit(p_id)`, `host_save_unit_price(p_unit, p_id, p_from date, p_to date, p_price int)`, `host_delete_unit_price(p_id)`;
+- календарь: `host_unit_calendar(p_unit, p_from date, p_to date)` → `[{day, quantity, blocked, booked, free, price}]`, работает и для черновика; `host_set_unit_blocks(p_unit, p_days date[], p_quantity int)` — сколько мест закрыто в эти дни всего, 0 открывает все;
+- заявки и отзывы: `host_hotel_requests(p_status, p_host)`, `host_answer_hotel_request(p_id, p_status, p_message)`, `host_hotel_reviews(p_host)`, `host_reply_hotel_review(p_id, p_reply)`.
 
-Бакет `hotels` (публичный, `<user id>/<имя>`, JPG, PNG, WebP до 10 МБ) с тремя политиками и очисткой через `storage_purge` — по образцу бакета домов. Проверку «активный аккаунт» добавить и в политику удаления: у домов её не было.
+Команда: `staff_hotel_applications`, `staff_review_hotel_application`, `staff_hotel_hosts(p_query)`, `staff_save_hotel_host(p jsonb)`, `staff_hotels`, `staff_review_hotel(p_id, p_approve, p_reason, p_updated_at)`, `staff_hotel_requests`, `staff_hotel_review_reports`, `staff_set_hotel_review_hidden`, `staff_dismiss_hotel_review_report`, `staff_hotel_counts`.
+
+**Сообщения.** Восемь видов `hotel_*` из О4 внести в `telegram_shop_notifications_kind_check` и ставить в очередь уже здесь, из этих функций. Это безопасно: старая версия `telegram-notify` незнакомые виды не заберёт.
+
+**Фото.** Бакет `hotels` (публичный, `<user id>/<имя>`, JPG, PNG, WebP до 10 МБ) — по образцу бакета домов, но с тремя отличиями: загружать может любой активный аккаунт, пока раздел для него открыт, и команда всегда (условие `is_organizer()` не переносить); политика удаления проверяет, что аккаунт активен; при удалении аккаунта в `storage_purge` идут только файлы, которые не нужны чужим объектам, — фото, загруженные модератором за владельца, остаются.
 
 **Тест `supabase/tests/cc_hotels_test.sql`** — весь путь и эти числа:
 
@@ -193,7 +219,14 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 - [ ] `quantity` 10 → 3 при четырёх принятых → `hotels_units_taken`.
 - [ ] Поиск с датами не показывает объект, где на эти ночи нет места на столько гостей.
 - [ ] Заявка без ответа в день заезда → `expired`, ночь не занята.
-- [ ] Флаг выключен → гость и владелец получают `hotels_closed`, `staff_*` работают.
+- [ ] Принять заявку в день заезда → отказ, даже если `hotels_expire()` ещё не запускали.
+- [ ] `p_total` не совпал с расчётом → `hotels_price_changed`.
+- [ ] Цена с человека, 1 гость, 20 мест под палатки → отказ.
+- [ ] Флаг выключен → гость и владелец получают `hotels_closed`; команда заводит объект и места за владельца, `staff_*` работают.
+- [ ] Заявка на объект владельца без аккаунта → сообщение получает команда.
+- [ ] Гость и владелец с принятой заявкой, где выезд был вчера, удаляют аккаунт; с выездом завтра — нет.
+- [ ] Модератор загрузил фото за владельца и удалил свой аккаунт → фото на месте.
+- [ ] `get_hotel` до принятия не отдаёт ни адреса, ни WhatsApp, ни точных координат.
 - [ ] Списки в `cc_grants_test.sql`, `cc_guest_functions_test.sql` (три функции), `cc_account_deletion_test.sql` дополнены.
 
 ## О3. «Отельный бизнес»: анкета и кабинет
@@ -205,6 +238,7 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 - **Форма объекта** по шагам: что это → где → места и цены → фото → правила. У места: вид, количество, вместимость, цена «за место» или «с человека», питание, особые цены на период.
 - **Календарь** показывает по каждому месту «свободно 6 из 10», нажатие закрывает или открывает выбранное число мест.
 - **Вход в кабинет** — строка в профиле `src/components/account/ProfileHub.tsx`, рядом с «Мой магазин». Счётчик новых заявок.
+- **Язык.** `/hotel-cabinet` — только на русском: добавить его в `isRussianOnly` в `src/i18n/index.ts`.
 - Файлы: `src/lib/hotelCabinet.ts`, `src/components/hotels/cabinet/`, `src/routes/hotel-business.tsx` с копиями `en.` и `ky.`, `src/routes/hotel-cabinet.tsx`.
 
 **Готово, когда** спек `e2e/hotels-host.spec.ts` проходит в Chromium и WebKit: анкета без профиля организатора → одобрение → объект с двумя видами мест → особая цена → отправка на проверку → принятая заявка уменьшает «свободно» → отказ с причиной → ответ на отзыв. На телефоне 375 px ничего не выходит за край.
@@ -213,10 +247,10 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 
 **Итог.** Команда одобряет владельцев и объекты, заводит их сама, разбирает жалобы. Все узнают новости в Telegram.
 
-- **`/admin/hotels`** (модератор и администратор, группа «Магазин и партнёры»), вкладки «Анкеты», «Объекты», «Заявки гостей», «Жалобы», «Владельцы». Раздел в `src/lib/staff.ts`, счётчик — `staff_hotel_counts()`, подписи журнала `hotels.*`.
-- **Завести за владельца:** «Добавить владельца» по @никнейму, email или без аккаунта — как `admin_save_shop_seller`, потом та же форма объекта. Нужно, чтобы наполнить раздел до запуска.
+- **`/admin/hotels`** (модератор и администратор, группа «Магазин и партнёры»), вкладки «Анкеты», «Объекты», «Заявки гостей», «Жалобы», «Владельцы». Раздел в `src/lib/staff.ts`, счётчик — `staff_hotel_counts()`, подписи журнала `hotels.*`. Команда видит его и при выключенном флаге: иначе раздел не наполнить до запуска.
+- **Завести за владельца:** «Добавить владельца» по @никнейму, email или без аккаунта — как `admin_save_shop_seller`, потом та же форма объекта из О3 с `p_host`. Нужно, чтобы наполнить раздел до запуска.
 - **Снять опубликованный объект** с причиной — кнопка есть всегда, не только у ждущих проверки.
-- **Сообщения** `supabase/functions/telegram-notify/hotels.ts`: `hotel_application_new`, `hotel_submitted`, `hotel_application_result`, `hotel_reviewed`, `hotel_request_new`, `hotel_request_status`, `hotel_request_cancelled`, `hotel_review_new`. Второго у домов не было: команда не узнавала о новом объекте. Гостю — на языке заявки.
+- **Сообщения** `supabase/functions/telegram-notify/hotels.ts`: `hotel_application_new`, `hotel_submitted`, `hotel_application_result`, `hotel_reviewed`, `hotel_request_new`, `hotel_request_status`, `hotel_request_cancelled`, `hotel_review_new`. Второго у домов не было: команда не узнавала о новом объекте. Гостю — на языке заявки. Миграции здесь нет: виды и постановку в очередь сделала О2, остались тексты и кнопки.
 
 **Готово, когда** спек `e2e/hotels-admin.spec.ts` проходит, `/admin/hotels` добавлен в `e2e/admin-mobile.spec.ts`, а сообщения всех видов проверены на заглушке Telegram.
 
@@ -225,9 +259,9 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 **Итог.** Гость находит жильё на свои даты, видит цену за всю поездку, оставляет заявку и отзыв.
 
 - **`/hotels`:** даты и гости сверху, затем виды, регион, цена. С датами — только объекты со свободными местами и цена за всю поездку; без дат — «от 1 200 сом за ночь». Всё хранится в адресе страницы.
-- **`/hotels/<адрес>`:** фото, описание, удобства, место на карте, список мест с ценой, питанием и «осталось 2», отзывы. Заявка: место → даты → количество и гости → имя и телефон. Итог расписан: «4 ночи × 2 номера = 32 000 сом, оплата на месте».
-- **«Мои поездки» → «Отели»:** статус, адрес и контакты после принятия, отмена, отзыв после выезда.
-- **Входы, как у «Снаряжения»:** шапка на компьютере, мобильное меню, подвал, плитка в ряду видов, полоса на главной под «Подборками за границей», ссылка в каталоге туров.
+- **`/hotels/<адрес>`:** фото, описание, удобства, примерное место на карте, список мест с ценой, питанием и «осталось 2», отзывы. Заявка: место → даты → количество и гости → имя и телефон. Итог расписан: «4 ночи × 2 номера = 32 000 сом, оплата на месте».
+- **«Мои заявки» (`/account/bookings`), вкладка «Отели»:** статус, адрес и контакты после принятия, отмена, отзыв после выезда.
+- **Входы, как у «Снаряжения»:** шапка на компьютере, мобильное меню, подвал, плитка в ряду видов, полоса на главной под «Подборками за границей», ссылка в каталоге туров. Миграция О5 включает категорию: `is_active = true`.
 - **Поиск:** `src/lib/hotelsSeo.ts` (`LodgingBusiness` с местами и ценами), карта сайта `sitemap-hotels.xml`, адрес в `src/lib/pageSeo.ts`. Пока флаг закрыт — noindex и нет в индексе карт.
 
 **Готово, когда** спек `e2e/hotels-guest.spec.ts` проходит в Chromium и WebKit: закрытый раздел не виден; поиск на занятые даты прячет объект; итог совпадает с базой; черновик заявки переживает вход; гость без подтверждённой почты видит просьбу подтвердить; адрес появляется только после принятия.
@@ -236,8 +270,9 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 
 **Итог.** Гость узнаёт об ответе, даже если Telegram не подключён. Раздел открывают.
 
-- **Письмо и push гостю:** «Заявку приняли / отклонили / отменили» — новый вид в очередях `booking_emails` и `push_notifications`, порядок в [базе данных](project-tree/database.md#по-шагам). Владельцу — письмо о новой заявке и напоминание через 24 часа без ответа.
-- **Примеры:** 6–8 объектов с пометкой «Пример» всех главных видов, в том числе кемпинг с местами под палатки. Фото — из `public/demo/homes/` (папку не переименовывать: её читают тесты Android). Заявку на пример не оставить, в поиске примеров нет.
+- **Письмо и push гостю:** «Заявку приняли / отклонили / отменили / не ответили вовремя» — новый вид в очередях `booking_emails` и `push_notifications`, порядок в [базе данных](project-tree/database.md#по-шагам). В `booking_emails` нужна колонка `hotel_request_id` (`on delete cascade`): второе ограничение, `booking_emails_subject_check`, требует, чтобы письмо ссылалось на заявку на тур или на тур, и его тоже задают заново. `delete_own_account()` удаляет письма гостя и по этой колонке.
+- **Письмо владельцу** о новой заявке и напоминание через 24 часа без ответа; нет адреса — команде.
+- **Примеры:** 6–8 объектов с пометкой «Пример» всех главных видов, в том числе кемпинг с местами под палатки. Фото юрт и домиков — из `public/demo/homes/` (папку не переименовывать: её читают три теста Android); для гостиницы, гостевого дома и палаток взять свободные снимки и вписать их в `CREDITS.md`. В поиске примеров нет.
 - **Документ** `docs/hotels.md`, раздел для людей в видеоуроках и помощнике — по желанию.
 
 **Запуск — дела владельца:**
@@ -249,9 +284,10 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 
 ## О7. Приложения iPhone и Android
 
-Своих экранов не делаем: по решению владельца магазина и жилья в приложениях нет, `/hotels` открывается страницей сайта внутри приложения.
+Своих экранов не делаем: `/hotels` открывается страницей сайта внутри приложения, как «Снаряжение».
 
-- «Мои заявки» → «Остальные заявки»: «компанией, отели и магазины — на сайте», на трёх языках; `node scripts/android-strings.mjs`.
+- «Мои заявки» → «Остальные заявки»: «компанией, отели и магазины — на сайте», на трёх языках. Туда же `error.hotel_host_open_requests` и `error.hotel_open_requests` — отказы в удалении аккаунта. Потом `node scripts/android-strings.mjs`.
+- `/hotel-cabinet` добавить в `russianOnly` (`ios/Tourricon/Core/Backend/AppConfig.swift`) и `RUSSIAN_ONLY` (`android/app/src/main/java/com/tourricon/app/core/AppConfig.kt`): иначе на английском телефоне откроется `/en/hotel-cabinet`, которого нет.
 - `/organizer/bookings?tab=…` в приложениях теряет вкладку, поэтому ссылки сообщений ведут владельца в `/hotel-cabinet`, а не в кабинет организатора.
 - Проверить на устройстве вход, загрузку фото и календарь в `/hotel-cabinet`: iOS в GitHub не собирается.
 
@@ -261,6 +297,7 @@ report_hotel_review(p_id uuid, p_reason text, p_comment text) returns void
 
 1. **Два владельческих ответа одновременно** на последнее место: второй должен получить отказ, а не вторую бронь. Проверяет О2.
 2. **Полночь.** «Завтра» и «день заезда» — по Бишкеку, а сервер живёт в UTC. Гость из другой страны не должен получить «дата прошла». Проверяют О2 и О5.
-3. **Цена поменялась,** пока гость заполнял заявку: он видит одну сумму, база считает другую. Форма перечитывает цену перед отправкой и показывает новую. Проверяет О5.
-4. **Удаление аккаунта** — одна функция на все разделы: её меняют О1 и О2, каждый раз от последнего тела.
-5. **Списки в ограничениях** (`site_flags_key_check`, `telegram_shop_notifications_kind_check`, `booking_emails_kind_check`, `push_notifications_kind_check`) задаются целиком: пропущенное слово ломает чужой раздел.
+3. **Цена поменялась,** пока гость заполнял заявку: он видит одну сумму, база считает другую. Сумму сверяет база по `p_total`, форма показывает новую. Проверяют О2 и О5.
+4. **Удаление аккаунта** — одна функция на все разделы: её меняют О1, О2 и О6, каждый раз от последнего тела.
+5. **Списки в ограничениях** (`site_flags_key_check`, `telegram_shop_notifications_kind_check`, `booking_emails_kind_check`, `booking_emails_subject_check`, `push_notifications_kind_check`) задаются целиком: пропущенное слово ломает чужой раздел.
+6. **Миграция уже на рабочей базе, а сайт ещё прежний.** Проверяйте оба сочетания: новый код на старой базе и старый код на новой.

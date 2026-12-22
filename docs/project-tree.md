@@ -19,23 +19,23 @@
 
 ## Tourricon за минуту
 
-Маркетплейс туров по Кыргызстану и за границу. Турист находит тур и оставляет заявку, организатор отвечает, деньги человек платит организатору на месте. Вокруг этого — чаты, друзья и поездки вместе, конкурсы, прокат снаряжения, партнёры, видеоуроки.
+Маркетплейс туров по Кыргызстану и за границу. Турист находит тур и оставляет заявку, организатор отвечает, деньги человек платит организатору напрямую, не через сайт. Вокруг этого — чаты, друзья и поездки вместе, конкурсы, прокат снаряжения, партнёры, видеоуроки.
 
 - **Сайт** [tourricon.com](https://tourricon.com): React 19 и TanStack Start, работает в Cloudflare Workers. Три языка: русский, английский, кыргызский.
-- **База и фоновая работа:** Supabase — Postgres, вход, файлы, 11 Edge-функций.
+- **База и фоновая работа:** Supabase хранит данные и файлы и пускает людей в аккаунт. Там же 11 фоновых программ (Edge-функций): они отправляют письма, сообщения бота и уведомления.
 - **Приложения:** родные для iPhone (Swift) и Android (Kotlin). В магазинах их ещё нет. Тот же сайт открывается внутри Telegram.
 - **`main` — это живой сайт.** Каждое слияние сразу выкладывается.
 
 ### Что открыто людям на 22 декабря 2026
 
-Состояние живёт в базе и меняется в админке `/admin/switches`. По коду его не узнать: в миграциях все флаги выключены.
+Состояние живёт в базе. Флаги и «Снаряжение» включают в `/admin/switches`, прокат — в `/admin/shop`, продажу eSIM — в `/admin/esim`. То, что выключено в сборке, кнопкой не включить: нужен ключ и новая выкладка. По коду состояние не узнать: в миграциях все 12 флагов выключены.
 
 | Состояние                | Что                                                                                                                                                                 |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Открыто всем             | туры и заявки, чаты, друзья, конкурсы, квиз, «Снаряжение» с прокатом, партнёры, видеоуроки, погода и сезон (`weather_widget`), шаблоны ответов (`reply_templates`)  |
 | Только команде           | сравнение версий тура (`review_diff`), участники выезда (`participants_list`), статистика тура (`organizer_analytics`)                                              |
 | Закрыто                  | батл и опыт (`battle`, `battle_nav`, `xp_claims`), скидки лиг (`league_discounts`), «Дом кочевника» (`nomad_homes`), статьи `/guides` (`hike_guides`), продажа eSIM |
-| Включено, но не работает | push в браузере: флаг `web_push` открыт всем, но в сборке нет `VITE_VAPID_PUBLIC_KEY`, и подписаться нельзя                                                         |
+| Включено, но не работает | уведомления в браузере: флаг `web_push` открыт всем, но включить их человек не может — на сайте не задан ключ `VITE_VAPID_PUBLIC_KEY` ([как задать](push.md))       |
 | Выключено в сборке       | вход через WhatsApp (`VITE_WHATSAPP_LOGIN`), аналитика PostHog (`VITE_POSTHOG_KEY`)                                                                                 |
 
 ## Как всё связано
@@ -264,7 +264,7 @@ flowchart LR
   - [Оформление и общие элементы](project-tree/site.md#оформление-и-общие-элементы) — Tailwind 4, Radix, Manrope
   - [Вход сервера](project-tree/site.md#вход-сервера) — `src/server.ts`
   - [Память сервера](project-tree/site.md#память-сервера) — чтения до 60 секунд
-  - [Адреса для программ](project-tree/site.md#адреса-для-программ) — `/api`/\*
+  - [Адреса для программ](project-tree/site.md#адреса-для-программ) — `/api`/`*`
   - [Выключатели и выкатка функций](project-tree/site.md#выключатели-и-выкатка-функций) — 4 выключателя, 12 флагов · `/admin/switches`
   - [Ошибки страниц и старые вкладки](project-tree/site.md#ошибки-страниц-и-старые-вкладки) — после выкладки
   - [Переменные и секреты](project-tree/site.md#переменные-и-секреты) — сборка, воркер, функции
@@ -274,19 +274,19 @@ flowchart LR
   - [Проверки перед слиянием](project-tree/site.md#проверки-перед-слиянием) — Checks на каждый PR
   - [Выкладка](project-tree/site.md#выкладка) — main — это живой сайт · `/api/health`
   - [Миграции и типы базы](project-tree/site.md#миграции-и-типы-базы) — 123 + 42 файла
-  - [Тесты базы](project-tree/site.md#тесты-базы) — 107 файлов \*`_test.sql`
+  - [Тесты базы](project-tree/site.md#тесты-базы) — 107 файлов `*_test.sql`
   - [Тесты в браузере](project-tree/site.md#тесты-в-браузере) — 110 спеков Playwright
   - [Обновления пакетов](project-tree/site.md#обновления-пакетов) — раз в неделю
   - [Проверка здоровья репозитория](project-tree/site.md#проверка-здоровья-репозитория) — по просьбе владельца
 - **Документы**
-  - [Документы и карты проекта](project-tree/site.md#документы-и-карты-проекта) — 75 документов в docs
+  - [Документы и карты проекта](project-tree/site.md#документы-и-карты-проекта) — 73 документа в docs
   - [План улучшений](project-tree/site.md#план-улучшений) — этапы 1–5 сделаны
 
 ### [База данных и Edge-функции](project-tree/database.md)
 
 - **Как устроена база**
   - [База данных целиком](project-tree/database.md#база-данных-целиком) — 157 таблиц, 922 функции
-  - [Права доступа в базе](project-tree/database.md#права-доступа-в-базе) — revoke, RLS, assert\_\*
+  - [Права доступа в базе](project-tree/database.md#права-доступа-в-базе) — revoke, RLS, `assert_*`
   - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 123 + 42 файла, 154 уникальных
   - [SQL-тесты](project-tree/database.md#sql-тесты) — 107 тестов и 1 проверка
   - [Задания по расписанию](project-tree/database.md#задания-по-расписанию) — 17 заданий `pg_cron`
@@ -412,7 +412,7 @@ flowchart LR
 | Фотоконкурсы         | 8      | `contests`, `contest_translations`, `contest_entries`, `contest_votes`, `contest_comments`, `contest_reports`, `contest_events`, `contest_news_tokens`                                                                                                                                                                                                                                                                                                            |
 | Снаряжение           | 9      | `shop_sellers`, `shop_items`, `shop_categories`, `shop_requests`, `shop_reviews`, `shop_review_reports`, `shop_seller_applications`, `shop_daily_stats`, `shop_stat_hits`                                                                                                                                                                                                                                                                                         |
 | «Дом кочевника»      | 6      | `nomad_homes`, `nomad_home_applications`, `nomad_home_busy`, `nomad_home_requests`, `nomad_home_reviews`, `nomad_home_review_reports`                                                                                                                                                                                                                                                                                                                             |
-| ESIM                 | 4      | `esim_orders`, `esim_packages`, `esim_installations`, `esim_settings`                                                                                                                                                                                                                                                                                                                                                                                             |
+| eSIM                 | 4      | `esim_orders`, `esim_packages`, `esim_installations`, `esim_settings`                                                                                                                                                                                                                                                                                                                                                                                             |
 | Партнёры             | 2      | `partners`, `partner_requests`                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Друзья и поездки     | 11     | `friendships`, `user_blocks`, `profile_privacy`, `profile_item_visibility`, `profile_reports`, `group_trips`, `group_trip_members`, `wish_intents`, `wish_match_log`, `social_events`, `social_rate_log`                                                                                                                                                                                                                                                          |
 | Опыт и батл          | 23     | `traveller_xp`, `xp_ledger`, `xp_rules`, `xp_leagues`, `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_booking_completions`, `xp_claims`, `xp_claim_photos`, `xp_events`, `xp_place_tags`, `xp_restrictions`, `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_members`, `battle_season_results`, `battle_season_awards`, `battle_region_places`, `battle_overtakes` |
@@ -428,9 +428,9 @@ flowchart LR
 Полные списки — в разделах «На чём легко ошибиться» каждой страницы дерева.
 
 1. **Применённую миграцию не правят.** Любое изменение базы — новый файл в `supabase/migrations` с именем позже последнего и отметкой `cc_migration_marks` в конце.
-2. **Миграцию применяют к рабочей базе до слияния.** Сверка перед выкладкой сейчас только предупреждает: в GitHub нет секрета `SUPABASE_SERVICE_ROLE_KEY`.
+2. **Миграцию применяют к рабочей базе до слияния.** Значит, до конца выкладки на новой базе работает прежний код сайта: миграция не должна ничего ему ломать или показывать. Сверка перед выкладкой сейчас только предупреждает: в GitHub нет секрета `SUPABASE_SERVICE_ROLE_KEY`.
 3. **Новая таблица и функция открыты всем, пока их не закроют.** После `create table` — `revoke all`, потом нужные права; то же с функциями.
-4. **Проверяет база, а не страница.** Каждая функция начинается с `assert_active_user()`, `assert_moderator()` или `assert_admin()`; раздел под флагом проверяет и флаг.
+4. **Проверяет база, а не страница.** Функция сама проверяет, кто её вызвал: `assert_active_user()`, `assert_moderator()`, `assert_admin()` или владельца — `my_organizer_id()`, `shop_my_seller()`, `_home_host_org()`. Роль не проверяют только функции для гостя. Флаг в базе проверяют лишь `battle`, `xp_claims`, `web_push`, `league_discounts` и `nomad_homes`.
 5. **`UPDATE` и `DELETE` — всегда с `WHERE`.** Рабочая база такой запрос без условия отвергнет, а локальная пропустит.
 6. **Списки задаются целиком.** Новый ключ флага (`site_flags_key_check`) и новый вид сообщения (`…_kind_check`) добавляют вместе со всеми старыми значениями из последней миграции.
 7. **Удаление аккаунта — одна функция на все разделы.** Новый раздел с заявками добавляют в `delete_own_account()`, взяв её последнее тело.
@@ -450,13 +450,13 @@ flowchart LR
 1. **База.** Миграция: таблицы, `revoke`, функции, флаг, бакет для фото с правилами, виды сообщений Telegram, отметка в конце. Как это делается по шагам — [база данных](project-tree/database.md#по-шагам).
 2. **SQL-тесты.** Свой тест, а также точные списки: `supabase/tests/cc_grants_test.sql` (таблицы), `supabase/tests/cc_guest_functions_test.sql` (функции для гостя), `supabase/tests/cc_account_deletion_test.sql` (удаление аккаунта).
 3. **Типы.** `scripts/gen-types.sh`, закоммитить `src/integrations/supabase/types.ts`.
-4. **Данные и правила.** Модуль в `src/lib`; коды ошибок — `src/types/i18n.ts`, `src/i18n/errors.ts`.
+4. **Данные и правила.** Модуль в `src/lib`; ключ флага — `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и его название в `src/i18n/ru.ts`; коды ошибок — `src/types/i18n.ts`, `src/i18n/errors.ts`.
 5. **Экраны.** Папка в `src/components`, маршруты в `src/routes` на трёх языках; переведённые адреса записаны в `src/i18n/index.ts`.
 6. **Входы.** Шапка и мобильное меню `src/components/SiteHeader.tsx`, подвал `src/components/SiteFooter.tsx`, главная `src/components/home/HomePage.tsx`, плитка `src/components/home/hero/HeroCategoryStrip.tsx`, каталог `src/components/tours/catalog/CatalogFilters.tsx`, профиль `src/components/account/ProfileHub.tsx`.
 7. **Поиск.** `src/lib/pageSeo.ts`, разметка страницы, карта сайта в `src/lib/sitemap.ts` и её маршрут.
 8. **Админка.** Раздел в `src/lib/staff.ts`, счётчик в `src/components/admin/AdminNav.tsx`, подписи журнала в `src/routes/admin.log.tsx` и `src/i18n/ru.ts`.
 9. **Сообщения.** Тексты в `supabase/functions/telegram-notify`. Функцию выкладывает `.github/workflows/deploy-functions.yml` при слиянии.
-10. **Приложения.** Какие адреса открываются внутри приложения, решают `ios/Tourricon/App/Routes.swift` и `android/app/src/main/java/com/tourricon/app/app/Routes.kt`.
+10. **Приложения.** Новый адрес и так откроется страницей сайта внутри приложения. Страницу только на русском добавляют в `russianOnly` (`ios/Tourricon/Core/Backend/AppConfig.swift`) и `RUSSIAN_ONLY` (`android/app/src/main/java/com/tourricon/app/core/AppConfig.kt`), иначе на английском телефоне она не найдётся. Вкладку и свой маршрут задают `ios/Tourricon/App/Routes.swift` и `android/app/src/main/java/com/tourricon/app/app/Routes.kt`.
 11. **Тесты в браузере.** Спек в `e2e/`, строка в `e2e/webkit-specs.txt`, адрес админки в `e2e/admin-mobile.spec.ts`.
 12. **Документ и дерево.** Документ в `docs/`, карточка в `docs/project-tree`, узел карты в `docs/mindmaps/product.json`.
 
@@ -466,8 +466,9 @@ flowchart LR
 bun install && bun run dev          # сайт на http://localhost:8080
 bun run build && bun run lint       # сборка и линтер
 bun run format:check                # оформление
-scripts/sql-tests.sh                # SQL-тесты на локальном Postgres
-scripts/gen-types.sh                # типы базы
+export PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres  # локальный Postgres
+scripts/sql-tests.sh                # SQL-тесты
+scripts/gen-types.sh                # типы базы; один раз до этого: npm ci --prefix scripts/gen-types
 cd e2e && ./run.sh catalog.spec.ts  # один тест в браузере, нужны переменные из e2e/README.md
 node scripts/project-tree.mjs       # проверить это дерево
 node scripts/mindmap.mjs            # перерисовать карты
@@ -490,4 +491,4 @@ node scripts/mindmap.mjs            # перерисовать карты
 - Изменили раздел — поправьте его карточку в `docs/project-tree` в том же PR. Новый раздел — новая карточка, строка здесь и узел в `docs/mindmaps/product.json`.
 - `node scripts/project-tree.mjs` проверяет, что каждый названный путь есть в репозитории, ссылки ведут куда надо и ни одна таблица базы не забыта. `node scripts/mindmap.mjs --check` проверяет карты.
 - `node scripts/project-tree.mjs --numbers` печатает числа, которые стоят на этой странице и на карте стека.
-- Таблица «Что открыто людям» — снимок. Настоящее состояние — `/admin/switches`.
+- Таблица «Что открыто людям» — снимок. Настоящее состояние — в админке: `/admin/switches`, для eSIM `/admin/esim`, для проката `/admin/shop`.

@@ -56,7 +56,7 @@
 - «Смотреть все» открывает каталог с теми же правилами: параметры разбирает `parseCatalogSearch` в `src/lib/catalog.ts`.
 - Размеры фото даёт `getImageUrl`. Уменьшенные копии есть только у фото первого экрана и видов туров (файлы -800w и -1600w) и у Unsplash.
 - Фото туров из Supabase Storage отдаются исходным файлом: переменная `VITE_SUPABASE_IMAGE_TRANSFORMS` в .env не задана.
-- Секции «Рядом с Бишкеком» и «Конные» база ищет по русским названиям областей и вида. Переименование в справочнике убирает секцию.
+- Секции «Рядом с Бишкеком» и «Конные» база ищет по началу русского названия («Бишкек», «Чуй», «Конн») или по slug (bishkek, chuy, chui; horse, konn). При переименовании slug остаётся прежним. Секция пропадает, если не подошло ни название, ни slug.
 
 - **Адреса:** `/`, `/tours`, `/tours/$slug`
 - **Код:** `src/components/CarouselSection.tsx`, `src/hooks/use-carousel-controls.ts`, `src/components/tours/TourCatalogCard.tsx`, `src/components/tours/CardPhotos.tsx`, `src/lib/carousels.ts`, `src/lib/images.ts`, `src/lib/catalog.ts`, `src/types/carousels.ts`
@@ -158,7 +158,7 @@
 Одна страница для инвестора, на которую ведёт QR-код визитки. Своих таблиц нет: цифры и план берутся из «О нас».
 
 - Короткие адреса: `/g` ведёт на «Организаторам», `/i` — на «Инвесторам». Ответ 302 без кэша, с UTM-метками визитки.
-- Почта — из `/admin/about`, пока её нет — connect@tourricon.com.
+- Почта — из `/admin/about`, когда блок инвестора включён; если он включён, а почта не задана, — support@tourricon.com. Пока блок выключен — connect@tourricon.com.
 - Ссылку «Инвесторам» в подвале скрывает выключатель `investors_link`. Сама страница открывается по адресу всегда.
 - Новая короткая ссылка — запись в `SHORT_LINKS` и файл маршрута из нескольких строк.
 
@@ -310,7 +310,7 @@
 - Шрифт Manrope лежит в репозитории; буквы Ң и ң берутся из Onest, потому что в Manrope их нет.
 - В `src/components/ui` 46 элементов shadcn на Radix. 23 из них никто за пределами этой папки не подключает.
 - Библиотеки форм react-hook-form и zod установлены, но страницы ими не пользуются: формы написаны на обычном состоянии React.
-- Графики Recharts есть в двух местах: воронка администратора и статистика тура (общий TrendChart).
+- Графики Recharts есть в трёх местах: воронка администратора, здоровье системы (`/admin/health`) и статистика тура. Все рисует общий TrendChart.
 - Иконки — lucide-react.
 
 - **Код:** `src/styles.css`, `components.json`, `src/components/ui/chart.tsx`, `src/components/charts/TrendChart.tsx`, `src/lib/typography.tsx`
@@ -322,7 +322,7 @@
 Первый код, который встречает запрос: переадресации, режим обслуживания, защита заголовками, ошибки.
 
 - www.tourricon.com, tourricon.app и www.tourricon.app получают 301 на https://tourricon.com. Косая черта в конце адреса тоже убирается через 301.
-- Переменная MAINTENANCE=on закрывает сайт ответом 503. Адрес \*.workers.dev при этом остаётся открытым для проверки.
+- Переменная MAINTENANCE=on закрывает сайт ответом 503. Адрес `*.workers.dev` при этом остаётся открытым для проверки.
 - Показывать сайт во фрейме может только web.telegram.org, админку — никто.
 - HTML не кэшируется на краю сети: private, no-cache.
 - Страну посетителя сервер кладёт в заголовок cf-ipcountry, по ней выбирается валюта.
@@ -373,12 +373,13 @@
 
 Новую функцию включают без выкладки кода: сначала сотрудникам, потом части посетителей, потом всем.
 
-- Выключатели «да / нет»: shop, `shop_rent`, `investors_link`, `agents_credit`.
+- Выключатели «да / нет»: shop, `shop_rent`, `investors_link`, `agents_credit`. На `/admin/switches` меняют shop и `agents_credit`, `shop_rent` — на `/admin/shop`, `investors_link` — на `/admin/about`.
 - Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `nomad_homes`, `hike_guides`.
 - Этапы: никому, сотрудникам, проценту посетителей, всем. Можно ограничить языками.
-- Кому включено сейчас, хранит боевая база. По коду это узнать нельзя: в миграциях все флаги выключены.
+- Кому включено сейчас, хранит боевая база, снимок на 22 декабря 2026 — в `docs/project-tree.md`. В миграциях все флаги выключены.
 - Новый ключ добавляют в трёх местах: проверка `site_flags_key_check` в новой миграции, `ROLLOUT_FLAGS` в коде, название в словаре админки.
 - Долю посетителей проверяет только страница. База для своих функций смотрит лишь на этап.
+- База сама проверяет только battle, `xp_claims`, `web_push`, `league_discounts` и `nomad_homes`, остальные флаги прячут раздел лишь на странице.
 
 - **Адреса:** `/admin/switches`
 - **Код:** `src/lib/siteFlags.ts`, `src/lib/bucket.ts`, `src/components/admin/SiteSwitches.tsx`, `src/routes/admin.switches.tsx`, `src/components/FlagsProbe.tsx`
@@ -391,7 +392,7 @@
 
 Каждая выкладка удаляет файлы прошлой версии. Вкладка, открытая раньше, один раз перезагружается сама, а ошибка страницы попадает в журнал.
 
-- Перезагрузка не происходит, если нет сети или на странице есть набранный текст.
+- При переходе на удалённую страницу перезагружает TanStack Router, набранный текст он не проверяет. Остальные сбои загрузки (событие vite:`preloadError`) ловит `src/lib/staleBuild.ts`: он не перезагружает, если нет сети или есть набранный текст.
 - Вторая такая ошибка за 30 секунд показывает «Страница не загрузилась» с кнопкой «Обновить».
 - Отчёт об ошибке уходит в свою базу, а не во внешний сервис. Из адреса убираются параметры, токены заменяются на [token].
 - С одной вкладки уходит не больше 10 отчётов.
@@ -405,14 +406,14 @@
 
 ### Переменные и секреты
 
-Настройки лежат в трёх местах: .env репозитория (открытые, для сборки), панель Cloudflare (сервер сайта) и секреты Supabase (фоновые функции).
+Настройки лежат в четырёх местах: .env репозитория (открытые, для сборки), панель Cloudflare (сервер сайта), секреты Supabase (фоновые функции) и секреты GitHub Actions (выкладка: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_ACCESS_TOKEN`, ключи Android).
 
 - В .env сейчас восемь имён: адрес, ключ и id Supabase (по два раза), `VITE_GOOGLE_CLIENT_ID` и `VITE_SHOP`=on.
 - В .env нет `VITE_POSTHOG_KEY`, `VITE_VAPID_PUBLIC_KEY` и `VITE_WHATSAPP_LOGIN`. Поэтому в сборке из main нет аналитики, подписки на уведомления браузера и входа через WhatsApp.
 - Без `SUPABASE_SERVICE_ROLE_KEY` в Cloudflare не пишутся ошибки сервера.
 - Без `SUPABASE_SERVICE_ROLE_KEY` в секретах GitHub выкладка не сверяет миграции.
 - `ESIM_DATA_KEY` менять нельзя: выданные eSIM перестанут открываться.
-- Изменение VITE\_\* действует только после новой сборки, переменные Cloudflare — через несколько секунд.
+- Изменение `VITE_*` действует только после новой сборки, переменные Cloudflare — через несколько секунд.
 
 - **Код:** `wrangler.jsonc`, `vite.config.ts`, `.github/workflows/deploy.yml`, `src/integrations/supabase/client.ts`
 - **Приложения:** Открытые адреса и ключи приложений — `ios/Config/Base.xcconfig`, общий для iOS и Android.
@@ -439,7 +440,7 @@
 Сайт работает воркером Cloudflare. База, вход, файлы и фоновые функции — в отдельном проекте Supabase.
 
 - wrangler.jsonc задаёт имя воркера, логи и `keep_vars`: выкладка не стирает переменные из панели Cloudflare.
-- Отдельной тестовой копии сайта нет. Превью \*.workers.dev работает с боевой базой.
+- Отдельной тестовой копии сайта нет. Превью `*.workers.dev` работает с боевой базой.
 - Логи — Cloudflare → Workers → tourricon → Logs.
 - Откат руками: npx wrangler rollback --name tourricon.
 
@@ -454,7 +455,7 @@ GitHub на каждый pull request проверяет код, формат, �
 - Задача «Lint, types, build»: lint, формат всех файлов (и документов), tsc, сборка.
 - Задача «SQL tests»: отметки миграций, все SQL-тесты на чистой базе Postgres 16, сверка `types.ts`.
 - Задача E2E: 110 спеков в Chromium, восемь частей, у каждой своя база.
-- Если изменены только docs/, \*.md или Android, части E2E не запускаются, остальное идёт.
+- Если изменены только docs/, `*.md` или Android, части E2E не запускаются, остальное идёт.
 - По документам проверки не запрещают слияние: правило для main в GitHub не было включено (`docs/improvement-plan.md`, В-1).
 - Отдельный workflow «Nightly WebKit» каждую ночь гоняет 33 спека из `e2e/webkit-specs.txt` и слияние не останавливает.
 
@@ -473,6 +474,8 @@ GitHub на каждый pull request проверяет код, формат, �
 - Проверка `scripts/smoke.mjs` ждёт новую версию до 90 секунд, затем открывает /, `/tours`, /en, /ky, первый тур, `/api/health` и `/api/rates`.
 - `deploy-functions.yml` выкладывает все 11 функций Supabase, если push менял `supabase/functions` или config.toml.
 - `android.yml` собирает тестовый APK, а с ключом в секретах — и подписанный выпуск.
+- Без секретов GitHub выкладка не идёт: `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` нужны сайту, `SUPABASE_ACCESS_TOKEN` — Edge-функциям.
+- Между применением миграции и концом выкладки на новой базе работает прежний код сайта: миграция не должна его ломать.
 
 - **Адреса:** `/api/health`
 - **Код:** `.github/workflows/deploy.yml`, `.github/workflows/deploy-functions.yml`, `.github/workflows/android.yml`, `scripts/smoke.mjs`, `scripts/migrations-applied.mjs`
@@ -557,10 +560,10 @@ Dependabot по понедельникам предлагает обновлен
 
 Каждый раздел описан в docs на русском. Две карты — стека и продукта — рисует скрипт из файлов данных.
 
-- В docs 73 файла .md, вместе с вложенными папками — 76. Правила для изменений — `AGENTS.md`, на английском.
+- В docs 75 файлов .md, вместе с вложенными папками — 87. Правила для изменений — `AGENTS.md`, на английском.
 - Карта — файл `docs/mindmaps/<имя>.json`. Страницу и картинку создаёт node `scripts/mindmap.mjs`, картинке нужен Playwright с Chromium.
-- Скрипт проверяет: id не повторяются, связи и пути существуют, глубина не больше трёх уровней, цвета 1–6, у ветки есть сторона.
-- Проверка node `scripts/mindmap.mjs` --check сейчас не проходит: узел departures ссылается на удалённый файл.
+- Скрипт проверяет: id не повторяются, связи и пути существуют, глубина не больше трёх уровней, цвета 1–8, у ветки есть сторона.
+- node `scripts/mindmap.mjs` --check проверяет данные карт и то, что страницы им соответствуют. Сейчас проверка проходит.
 - В «Checks» эта проверка не включена, поэтому карты могут отстать незаметно.
 - `roadmap.md` — список ручных шагов владельца (миграции, секреты, проверки), а не план продукта.
 
@@ -569,7 +572,7 @@ Dependabot по понедельникам предлагает обновлен
 
 ### План улучшений
 
-План из 19 задач по надёжности, админке, модерации, организаторам и гостям. По таблице статуса все задачи разработки закрыты.
+План из 20 задач по надёжности, админке, модерации, организаторам и гостям. По таблице статуса все задачи разработки закрыты.
 
 - Закрыты R1–R7, A1–A4, M1–M4, O1–O3, G1, G2.
 - Открыты три пункта владельца: обязательные проверки в GitHub, адреса функций в боевой базе, резервные копии.
@@ -602,7 +605,7 @@ Dependabot по понедельникам предлагает обновлен
 ### Нажатие на вид тура под первым экраном
 
 1. HeroCategoryStrip отмечает вид просмотренным в `localStorage` и отправляет событие `hero_category_click`.
-2. type-gear ведёт в `/shop`, type-nomad-home — в `/nomad-homes`, остальные — в `/tours`?`category=<id>`.
+2. type-gear ведёт в `/shop`, type-nomad-home — в `/nomad-homes`, остальные — в `/tours?category=<id>`.
 3. Каталог разбирает адрес в `parseCatalogSearch` и показывает отфильтрованные туры.
 
 ### Как выбирается валюта и считается «≈ 97 000 ₸»
@@ -637,7 +640,7 @@ Dependabot по понедельникам предлагает обновлен
 
 1. Человек переходит на страницу, код которой уже удалён с сервера.
 2. TanStack Router один раз перезагружает страницу сам. Остальные случаи ловит `src/lib/staleBuild.ts` по событию vite:`preloadError`.
-3. Перезагрузки нет, если нет сети или есть набранный текст.
+3. `src/lib/staleBuild.ts` не перезагружает, если нет сети или есть набранный текст. У перезагрузки самого роутера таких условий нет.
 4. Повтор за 30 секунд показывает PageError с кнопкой «Обновить».
 5. Отдельно `src/lib/pwa.ts` сравнивает сборку с сервером и показывает «Доступно обновление».
 
@@ -648,18 +651,6 @@ Dependabot по понедельникам предлагает обновлен
 3. Код спрашивает `useFlag`(ключ). Пока ответа нет или миграция не применена, функция выключена.
 4. Администратор в `/admin/switches` включает сотрудникам, затем проценту посетителей, затем всем.
 5. Скрытая метка flags-probe на странице показывает, какие флаги включены этому браузеру.
-
-### Общая часть сайта, которую затронет замена «Дома кочевника» на отели
-
-1. Главная: `src/components/home/HomePage.tsx` и `HomeNomadHomesSection.tsx` (полоса домов).
-2. Круги видов туров: `src/components/home/hero/HeroCategoryStrip.tsx` и `src/lib/homesCategory.ts` (вид type-nomad-home ведёт в раздел).
-3. Каталог: `src/components/tours/catalog/CatalogFilters.tsx`, а также `src/lib/quiz.ts` и `src/lib/season.ts`, где назван этот вид.
-4. Шапка, подвал и профиль: `src/components/SiteHeader.tsx`, `src/components/SiteFooter.tsx`, `src/components/account/ProfileHub.tsx`, `src/components/account/pages/BookingsPage.tsx`.
-5. Адреса и языки: шесть файлов маршрутов nomad-homes, `TRANSLATED_PAGES` в `src/i18n/index.ts`, подписи guest и `guestUpTo` там же, тексты homes и `hostHomes` в словарях, коды homes\_\* в `src/i18n/errors.ts`.
-6. Поиск: карта nomad-homes в `src/lib/sitemap.ts`, маршрут `src/routes/sitemap-nomad-homes[.]xml.ts`, ключ `nomadHomes` в `src/lib/pageSeo.ts`, `src/lib/homesSeo.ts`.
-7. Флаг `nomad_homes` в `src/lib/siteFlags.ts`. База меняется только новой миграцией: таблицы `nomad_home`\*, хранилище nomad-homes, триггер `tour_categories_not_home`, проверка ключей флагов.
-8. Тесты: `e2e/nomad-homes-guest.spec.ts`, `e2e/nomad-homes-host.spec.ts`, список webkit-specs.txt, SQL-тесты `cc_nomad_homes_test.sql`, `cc_nomad_homes_demo_test.sql`, списки в `cc_grants_test.sql` и `cc_guest_functions_test.sql`.
-9. Старые адреса `/nomad-homes` стоит перенаправить: они могли попасть в карту сайта, если раздел открывали гостям.
 
 ## На чём легко ошибиться
 
@@ -673,7 +664,7 @@ Dependabot по понедельникам предлагает обновлен
 - Опоздавший ответ загрузчика нельзя класть в кэш запросов на сервере. Для этого есть `loaderRead` (`src/lib/loaderRead.ts`).
 - После правки в админке HTML с сервера может быть прежним до 60 секунд. В e2e память сервера выключена, поэтому тест этого не покажет (`src/lib/serverCache.ts`).
 - Каждая открытая главная держит соединение Realtime. При росте посещаемости `LIVE_MODE` переключают на focus (`src/config/live.ts`).
-- Секции «Рядом с Бишкеком» и «Конные» ищутся по русским названиям в справочнике. Переименование области или вида убирает секцию без ошибки (`docs/carousels.md`).
+- Секции «Рядом с Бишкеком» и «Конные» ищутся по началу русского названия или по slug области и вида. Если новая область или новый вид не подходит ни по названию, ни по slug, секция пропадёт без ошибки (функция `get_home_feed`).
 - Виды type-gear и type-nomad-home — не виды туров, а ссылки на разделы. Триггер `tour_categories_not_home` не даёт поставить тур в type-nomad-home (`src/lib/homesCategory.ts`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`).
 - Новая миграция с флагом обязана перечислить все прежние ключи в `site_flags_key_check`. Список копируют из последней миграции, иначе пропадёт чужой ключ (`docs/flags.md`, `supabase/migrations/20261217120000_cc_hike_guides.sql`).
 - Применённые миграции, папка `drizzle/migrations` и защищённые функции cc не правят. Изменение — новый файл с именем позже последнего слитого и со своей отметкой в конце (`AGENTS.md`, `scripts/migration-marks-guard.mjs`).
@@ -681,7 +672,7 @@ Dependabot по понедельникам предлагает обновлен
 - Запрос UPDATE или DELETE без WHERE в функции базы проходит локально, но рабочая база его отклоняет. Для всех строк пишут where true (`supabase/tests/cc_update_where_test.sql`).
 - Функция security definer по умолчанию открыта гостю. Нужны revoke и запись в списке `cc_guest_functions_test.sql`, если гость должен её вызывать (`docs/deploy.md`).
 - `types.ts` не правят руками: после миграции запускают `scripts/gen-types.sh`, иначе «SQL tests» красные.
-- Prettier проверяет все файлы, включая `docs/*.md` и `docs/mindmaps/*.json`. Исключены только template.html и страницы \*-mindmap.html (.prettierignore, `.github/workflows/checks.yml`).
+- Prettier проверяет все файлы, включая `docs/*.md` и `docs/mindmaps/*.json`. Исключены только template.html и страницы `*-mindmap.html` (.prettierignore, `.github/workflows/checks.yml`).
 - Элемент, прибитый к низу экрана без var(--tabbar-offset), окажется под нижней панелью. Полноэкранное окно не из components/ui должно вызвать `useTabBarHidden()` (`docs/app-shell.md`).
 - Менять `public/sw.js` без повышения REVISION нельзя: имя кэша оболочки останется прежним (`public/sw.js`).
 - Название первого экрана и видов туров на кыргызском из админки не задать: полей нет, берётся текст словаря, а подпись места остаётся русской (`src/lib/hero.ts`, `docs/i18n.md`).

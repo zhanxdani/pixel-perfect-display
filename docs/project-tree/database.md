@@ -11,10 +11,10 @@ Postgres в Supabase. Почти всё идёт через функции ба�
 Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.
 
 - Точный счёт в схеме public: 157 таблиц, 0 представлений, 922 функции. Из функций 79 триггерных, остальные 843 описаны в `types.ts`. Перегруженных имён нет.
-- 811 функций объявлены security definer, у каждой задан `search_path`. 232 функции начинаются с «\_» и считаются внутренними.
+- 811 функций объявлены security definer, у каждой задан `search_path`. 232 функции начинаются с «_» и считаются внутренними.
 - Триггеров 102. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 157 таблицах, у 97 из них политик нет: API их не видит, работа идёт только через функции.
 - Как считали: в отдельном локальном Postgres 16 собрали базу из `e2e/db/bootstrap.sql` и всех миграций (порядок даёт `e2e/support/migrations.mjs`) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с `types.ts`.
-- Рабочую базу не открывали. Какие миграции в ней применены и какие флаги включены, из репозитория не видно.
+- Какие флаги включены и какие миграции применены, знает только рабочая база: таблицы `site_flags` и `cc_migration_marks`.
 - Сайт вызывает функции через rpc() из `src/lib/rpc.ts`: имя и аргументы сверяются с `types.ts` при сборке. Часть вызовов идёт мимо него через `untypedSupabase`.
 - Напрямую из таблиц сайт читает открытые данные и свои строки: tours, bookings, profiles, categories, locations, partners и другие, всего 28 таблиц.
 
@@ -30,11 +30,11 @@ Supabase открывает каждую новую таблицу и функц
 
 - После create table сразу идёт revoke all … from anon, authenticated, затем только нужные grant. Права по столбцам действуют лишь тогда, когда прав на всю таблицу нет.
 - После create function так же: revoke all … from public, anon, затем grant нужной роли. Функции очередей и заданий открыты только `service_role`.
-- Личность проверяют три функции: `assert_active_user()` (вошёл и не заблокирован), `assert_moderator()` (модератор или администратор), `assert_admin()`. Все функции admin*\* и staff*\* содержат такую проверку.
+- Личность проверяют три функции: `assert_active_user()` (вошёл и не заблокирован), `assert_moderator()` (модератор или администратор), `assert_admin()`. Функции `admin_*` и `staff_*` вызывают `assert_admin()` или `assert_moderator()`. Исключений четыре: счётчики `admin_esim_waiting`, `admin_shop_new_count` и `staff_shop_counts` отдают чужому нули, `staff_booking_league_discounts` проверяет `xp_is_staff()`.
 - Вошедший человек может напрямую менять только profiles (name, `avatar_url`, phone, `preferred_language`), 14 полей своего `organizer_profiles` и три таблицы переводов. Остальное меняют функции.
 - Гостю открыты 55 функций security definer. Их точный список проверяет `cc_guest_functions_test.sql`.
-- Адреса функций и секреты заданий лежат в таблицах \*\_settings, которые клиенту закрыты.
-- До 6 ноября 2026 года забытый revoke позволял любому активному пользователю выставить себе profiles.`is_admin`. Это исправила миграция `20261106200000_cc_grants_hardening.sql`.
+- Адреса функций и секреты заданий лежат в таблицах `*_settings`, которые клиенту закрыты.
+- До 6 ноября 2026 года забытый revoke позволял любому активному пользователю выставить себе `profiles.is_admin`. Это исправила миграция `20261106200000_cc_grants_hardening.sql`.
 
 - **Код:** `supabase/migrations/20261106200000_cc_grants_hardening.sql`, `drizzle/migrations/0025_cc_launch_hardening.sql`, `drizzle/migrations/0011_cc_security_owner_reads.sql`, `e2e/db/bootstrap.sql`
 - **Функции базы:** `assert_active_user`, `assert_moderator`, `assert_admin`, `is_admin`, `is_moderator`, `is_active_user`
@@ -81,9 +81,9 @@ Supabase открывает каждую новую таблицу и функц
 - Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.
 - Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).
 - Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.
-- Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select \* from cron.job или страница `/admin/health`.
+- Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select `*` from cron.job или страница `/admin/health`.
 - Задание создаётся, только если в базе есть `pg_cron`, а для заданий с вызовом функций ещё и `pg_net`. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше.
-- Функции \*\_kick отвечают sent, idle (пустая очередь) или `not_configured` (нет адреса или `pg_net`).
+- Пять функций `*_kick` отвечают sent, idle (пустая очередь) или `not_configured` (нет адреса или `pg_net`). Шестая, `contest_emails_kick`, ничего не возвращает.
 
 - **Код:** `supabase/migrations/20261129180000_cc_worker_schedule.sql`, `supabase/migrations/20261202110000_cc_web_push.sql`, `supabase/migrations/20261127160000_cc_trash.sql`, `supabase/migrations/20261129220000_cc_booking_nudges.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261207160000_cc_battle.sql`, `supabase/migrations/20261207210000_cc_battle_feed.sql`, `supabase/migrations/20261218120000_cc_apple_sign_in.sql`
 - **Функции базы:** `booking_emails_kick`, `telegram_notify_kick`, `push_notify_kick`, `esim_worker_kick`, `contest_emails_kick`, `apple_revoke_kick`, `trash_daily`, `ops_check`
@@ -99,7 +99,7 @@ Supabase открывает каждую новую таблицу и функц
 - Закрытые бакеты: partner-requests, shop-documents и xp-claim-photos. Остальные открываются по ссылке.
 - Миграции создают только shop-media, shop-documents, nomad-homes и xp-claim-photos, каждый до 10 МБ на файл. Остальные шесть заводят руками.
 - Путь начинается с id владельца, его проверяют 34 политики на storage.objects. Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
-- Удалить файл, который ещё используется, политика не даёт в shop-media, nomad-homes, partner-requests и xp-claim-photos.
+- Удалить файл, который ещё используется, политика не даёт в shop-media, nomad-homes, partner-requests, xp-claim-photos и shop-documents. Документ отклонённой анкеты может удалить команда.
 - Тур, на который были заявки, из корзины не стирается никогда. Тур с открытыми заявками удалить нельзя. Дома в корзину не попадают.
 - Стирание файлов — двухшаговое: база пишет путь в `storage_purge`, а удаляет файл функция telegram-notify, до пяти попыток.
 
@@ -120,8 +120,8 @@ Supabase открывает каждую новую таблицу и функц
 - profiles.id равен auth.users.id. Строку создаёт триггер `on_auth_user_created` (`handle_new_user`), новый аккаунт всегда без прав администратора.
 - Роли — это признаки `is_admin`, `is_moderator` и `can_edit_tours`. Администратор всегда проходит и проверку модератора.
 - `active_mode` (турист или организатор) только настраивает интерфейс: права по нему ни одна функция базы не проверяет.
-- Блокировка ставит profiles.status = blocked и auth.users.`banned_until`. Модератор не может менять статус администратора или другого модератора.
-- Аккаунт, созданный через Telegram или WhatsApp, получает служебный адрес на домене users.tourricon.app. Письма на него не ставятся в очередь.
+- Блокировка ставит profiles.status = blocked и `auth.users.banned_until`. Модератор не может менять статус администратора или другого модератора.
+- Аккаунт, созданный через Telegram или WhatsApp, получает служебный адрес на домене users.tourricon.app. Письма о заявках и турах на него не ставятся (`booking_email_of()`). В письмах конкурсов и eSIM такой проверки нет: они уходят на служебный адрес.
 - `delete_own_account()` отказывает администратору и всем, у кого есть открытые заявки: на туры, дома, в магазине. Затем обезличивает закрытые заявки и удаляет пользователя.
 - При удалении строки `apple_tokens` токен переходит в очередь `apple_token_revocations`, чтобы его отозвали у Apple.
 
@@ -177,11 +177,11 @@ Supabase открывает каждую новую таблицу и функц
 
 Общие списки, из которых собираются туры, дома и фильтры: виды туров, регионы и места Кыргызстана, страны, города и активности зарубежных туров.
 
-- Справочники читают все, меняют функции: categories, regions и locations — администратор, страны и активности — команда.
-- Главных видов туров семь. Среди них type-gear и type-nomad-home — это ссылки на разделы, а не виды тура.
+- Справочники читают все, меняют функции: categories, regions и locations — администратор, города и активности зарубежных туров — команда. Список стран меняет только миграция.
+- Главных видов 13. Миграции создают семь (адреса type-…), ещё шесть — Пешие, Горы, Вода, Экскурсии, Лошади, Авто — заведены в рабочей базе, в базе из миграций их нет. Среди семи type-gear и type-nomad-home — это ссылки на разделы, а не виды тура.
 - По миграциям заведены 242 страны, 137 городов и 18 активностей. Регионы и места миграции не создают, они заведены в рабочей базе.
 - У места есть координаты и высота (lat, lng, altitude): по ним работают погода и опыт за высоту.
-- Регион сайта связан с областью батла через `battle_regions`.`region_id`. Без связи не работают штампы и опыт за область.
+- Регион сайта связан с областью батла через `battle_regions.region_id`. Без связи штамп места остаётся, но область у него не определяется, и опыт за новую область не начисляется.
 - Смена категорий обновляет строку `site_live_signal`, и открытые страницы перечитывают данные.
 
 - **Код:** `supabase/migrations/20261026220000_cc_category_order.sql`, `supabase/migrations/20261026230000_cc_category_types.sql`, `supabase/migrations/20261102120000_cc_categories_main_only.sql`, `supabase/migrations/20261127100000_cc_gear_category.sql`, `supabase/migrations/20261202100000_cc_weather_season.sql`, `src/lib/world.ts`, `src/lib/worldAdmin.ts`
@@ -218,7 +218,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - В чате заявки пишут только турист и организатор. Он открыт, пока заявка new или accepted, и ещё 30 дней после даты завершённой поездки.
 - Лимит — 30 сообщений за 10 минут, длина сообщения в чате заявки до 2000 знаков.
-- send\_\*\_once принимает номер, созданный телефоном: повтор с тем же номером возвращает первый ответ и не создаёт второе сообщение. Номера живут 30 дней в `chat_sends`.
+- `send_*_once` принимает номер, созданный телефоном: повтор с тем же номером возвращает первый ответ и не создаёт второе сообщение. Номера живут 30 дней в `chat_sends`.
 - `_chat_screen()` не пропускает запрещённые слова. Три попытки за сутки закрывают отправку, один текст пятому собеседнику за сутки считается рассылкой.
 - Три жалобы от разных людей за 7 дней приостанавливают отправку до решения модератора. Жалоба хранит копию последних 50 сообщений.
 - Решение по жалобе закрывает все открытые жалобы на этого человека. Решённые жалобы хранятся 3 года.
@@ -259,7 +259,7 @@ Supabase открывает каждую новую таблицу и функц
 - По умолчанию работа ждёт одобрения, призовых мест 3, голосовать можно аккаунтом старше 3 дней с подтверждённой почтой.
 - За свою работу голосовать нельзя. Не больше 20 лайков в минуту от человека.
 - Голоса заблокированных людей не считаются: при смене статуса профиля работы пересчитываются.
-- Письма конкурса рождаются из таблицы `contest_events`. Текст письма есть на английском и русском; тем, кто выбрал кыргызский, приходит русский.
+- Анонс, итоги и письмо победителю рождаются из `contest_events`. Одобрение и отказ работе ставит триггер `contest_entries_emails`, начало голосования `contest_emails_enqueue()` находит сама. Письма есть на английском и русском; тем, кто выбрал кыргызский, приходит русское.
 
 - **Код:** `drizzle/migrations/0007_cc_contests.sql`, `drizzle/migrations/0008_cc_contests_admin_emails.sql`, `drizzle/migrations/0010_cc_contest_photos_only.sql`, `src/lib/contests.ts`, `src/lib/contestsAdmin.ts`
 - **Таблицы:** `contests`, `contest_translations`, `contest_entries`, `contest_votes`, `contest_comments`, `contest_reports`, `contest_events`, `contest_news_tokens`
@@ -300,7 +300,7 @@ Supabase открывает каждую новую таблицу и функц
 - Заявка: new → accepted, rejected или cancelled. Заезд не раньше завтра и не позже года, от 1 до 30 ночей, до 10 заявок за сутки.
 - Дата занята, если на неё есть принятая заявка или хозяин отметил день в `nomad_home_busy`. Новая заявка даты не держит.
 - Адрес и контакты хозяина гость получает только после подтверждения. Отзыв можно оставить в течение 60 дней после выезда.
-- Сообщения идут через очередь магазина `telegram_shop_notifications`, языки и тексты тоже берутся из функций shop\_\*.
+- Сообщения идут через очередь магазина `telegram_shop_notifications`, языки и тексты тоже берутся из функций `shop_*`.
 
 - **Код:** `supabase/migrations/20261207223000_cc_nomad_homes.sql`, `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, `supabase/migrations/20261221110000_cc_nomad_homes_demo.sql`, `src/lib/homes.ts`, `src/lib/homesStaff.ts`, `src/lib/homesCategory.ts`, `supabase/functions/telegram-notify/homes.ts`
 - **Таблицы:** `nomad_homes`, `nomad_home_applications`, `nomad_home_busy`, `nomad_home_requests`, `nomad_home_reviews`, `nomad_home_review_reports`
@@ -320,7 +320,7 @@ Supabase открывает каждую новую таблицу и функц
 - Не больше трёх неоплаченных заказов у человека. `client_request_id` заказа не меняется, чтобы повтор запроса не купил пакет дважды.
 - По миграциям продажа выключена (`sales_enabled` = false), наценка 40 %, цена округляется вверх до цента.
 - `esim_installations` хранит только шифротекст. Ключ `ESIM_DATA_KEY` живёт в секретах функций; если его сменить, выданные eSIM не откроются.
-- Отказ TransitPay 401 или 403 ставит `esim_settings`.`paused_reason`, и заказы останавливаются до `admin_esim_resume()`.
+- Отказ TransitPay 401 или 403 ставит `esim_settings.paused_reason`, и заказы останавливаются до `admin_esim_resume()`.
 - Скидка лиги на eSIM считается триггером при создании заказа.
 
 - **Код:** `drizzle/migrations/0020_cc_esim.sql`, `drizzle/migrations/0021_cc_esim_alert_restore.sql`, `drizzle/migrations/0022_cc_esim_functions.sql`, `drizzle/migrations/0023_cc_esim_video.sql`, `supabase/migrations/20261207150000_cc_xp_rewards.sql`, `src/lib/esim.ts`
@@ -414,13 +414,13 @@ Supabase открывает каждую новую таблицу и функц
 
 Письма, сообщения Telegram и push сначала ложатся строкой в очередь базы, потом их забирает Edge-функция. Колокольчик на сайте — отдельная таблица без отправки.
 
-- Очередей восемь: `booking_emails`, `contest_emails`, `esim_emails`, четыре telegram\_\*\_notifications и `push_notifications`.
+- Очередей восемь: `booking_emails`, `contest_emails`, `esim_emails`, четыре `telegram_*_notifications` и `push_notifications`.
 - Строка проходит pending → sending → sent или failed. Попыток пять, строка, застрявшая в sending на 15 минут, возвращается. `dedupe_key` не даёт поставить событие дважды.
-- `booking_notify()` ставит письмо и Telegram одним вызовом и учитывает выключатели человека: profiles.`notify_email` и `telegram_accounts`.`notify_bookings`.
+- `booking_notify()` ставит письмо и Telegram одним вызовом и учитывает выключатели человека: `profiles.notify_email` и `telegram_accounts.notify_bookings`.
 - Push выбирает адресатов в `_push_enqueue()`: web при включённом флаге `web_push`, ios и android при зарегистрированном телефоне. Флаг `web_push` на приложения не действует.
 - Telegram разделён на очереди: заявки, друзья, магазин с домами, переписка с оповещениями о сбоях.
 - Опыт, батл и напоминание о поездке приходят не всем каналам одинаково: опыт в приложении выключен по умолчанию, напоминание телефон ставит сам.
-- Таблицы \*\_settings хранят адрес функции, секрет задания и время последнего запуска.
+- Таблицы `*_settings` хранят адрес функции, секрет задания и время последнего запуска.
 
 - **Код:** `drizzle/migrations/0026_cc_booking_emails.sql`, `drizzle/migrations/0027_cc_telegram.sql`, `supabase/migrations/20261202110000_cc_web_push.sql`, `supabase/migrations/20261218130000_cc_push_devices.sql`, `supabase/migrations/20261222100000_cc_push_android.sql`, `supabase/migrations/20261129180000_cc_worker_schedule.sql`, `src/lib/booking.ts`, `src/lib/push.ts`
 - **Таблицы:** `booking_emails`, `booking_email_settings`, `contest_emails`, `contest_email_settings`, `esim_emails`, `telegram_notifications`, `telegram_social_notifications`, `telegram_shop_notifications`, `telegram_chat_notifications`, `telegram_settings`, `telegram_pending_actions`, `push_notifications`, `push_settings`, `push_subscriptions`, `push_devices`, `social_notifications`
@@ -453,13 +453,13 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Данные: журнал команды
 
-Каждое действие администратора и модератора записывается в журнал. Для проверки туров хранятся правки модератора и снимки одобренной версии.
+Почти все действия администратора и модератора записываются в журнал. Не пишутся предупреждения и запреты в переписке (только блокировка), ответы в чате команды, правка словаря фильтра, отклонение жалобы на отзыв о доме и захват тура на проверку. Для проверки туров хранятся правки модератора и снимки одобренной версии.
 
 - `admin_audit_log` хранит, кто, что и с чем сделал, старое и новое значение. Читать журнал может только администратор.
 - Запись делает `log_admin_action()`, её вызывают 97 функций базы. Напрямую из API писать в журнал нельзя.
 - Имя действия — «предмет.действие», например tour.publish, user.block, homes.home.approve.
 - `tour_review_snapshots` хранит тур таким, каким его одобрили. `staff_tour_diff()` сравнивает с ним текущую версию.
-- Тур на проверке модератор берёт на 30 минут: tours.`review_claimed_by` и `review_claimed_at`.
+- Тур на проверке модератор берёт на 30 минут: `tours.review_claimed_by` и `review_claimed_at`.
 - Правку модератора организатор видит в `tour_moderation_edits`. Цену модератор не меняет, право на правку даёт администратор.
 
 - **Адреса:** `/admin/log`, `/admin/moderation`
@@ -497,11 +497,11 @@ Supabase открывает каждую новую таблицу и функц
 
 Серверный код вне сайта: вход через мессенджеры, отправка писем, Telegram и push, покупка eSIM, билет Apple Wallet. Всё, что требует секретного ключа, живёт здесь.
 
-- Функций 11, счёт по папкам `supabase/functions` без \_shared. Общих модулей в \_shared 13.
+- Функций 11, счёт по папкам `supabase/functions` без _shared. Общих модулей в _shared 13.
 - У всех в `supabase/config.toml` стоит `verify_jwt` = false: каждая функция проверяет вызов сама.
-- Функции очередей пускают трёх: сервисный ключ, заголовок x-cron-secret из таблицы настроек или сессию человека через \*\_ping (не чаще раза в 10 секунд). contest-emails сессию не принимает.
+- Функции очередей пускают трёх: сервисный ключ, заголовок x-cron-secret из таблицы настроек или сессию человека через `*_ping` (не чаще раза в 10 секунд). contest-emails сессию не принимает.
 - Любое изменение в `supabase/functions` или config.toml в main выкладывает все функции разом.
-- Без своих секретов функция ничего не отправляет и отвечает «не настроено», очередь ждёт. Исключение — push: строка только для телефона сразу получает failed.
+- Без своих секретов функция ничего не отправляет и отвечает «не настроено», очередь ждёт. Исключение — push: если ключи есть хотя бы у одного канала, строка только для телефонов без своего ключа сразу получает failed. Без всех ключей очередь тоже ждёт.
 - Правила решает база: функции лишь забирают задания, говорят с внешним сервисом и сообщают итог.
 
 - **Код:** `supabase/config.toml`, `.github/workflows/deploy-functions.yml`, `supabase/functions/_shared/telegram-api.ts`, `supabase/functions/_shared/oidc.ts`, `supabase/functions/_shared/transitpay.ts`
@@ -532,7 +532,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - Запускает только задание contest-emails раз в минуту или сервисный ключ. Запуска со страницы нет.
 - `contest_emails_enqueue()` превращает события `contest_events` в письма прямо перед отправкой.
-- Письмо пропускается, если человек отписан, заблокирован или статус работы уже другой.
+- Письмо пропускается, если человек заблокирован, у него нет подтверждённой почты или статус работы уже другой. Отписка отменяет только анонсы новых конкурсов.
 - GET ?`unsubscribe=<токен>` ведёт на страницу отписки, POST отписывает сразу, без входа.
 - Без `RESEND_API_KEY` отвечает ошибкой 500, очередь ждёт.
 
@@ -551,7 +551,7 @@ Supabase открывает каждую новую таблицу и функц
 - Не чаще одного сообщения в секунду в один чат и 25 в секунду всего.
 - Ответ 403 или «chat not found» помечает чат заблокированным, повторов больше нет.
 - Удаление файлов из `storage_purge` идёт первым и работает даже без токена бота.
-- Функция запрашивает у базы только те виды сообщений, которые умеет писать. Новые виды ждут новой версии.
+- В очередях заявок, магазина и переписки функция запрашивает только те виды сообщений, которые умеет писать, новые ждут новой версии. Очередь друзей (`telegram_social_claim`) отдаёт все виды: там новую версию функции выкладывают раньше, чем база начнёт ставить новый вид.
 - Секрет: `TELEGRAM_BOT_TOKEN`.
 
 - **Код:** `supabase/functions/telegram-notify/index.ts`, `supabase/functions/telegram-notify/templates.ts`, `supabase/functions/telegram-notify/social.ts`, `supabase/functions/telegram-notify/shop.ts`, `supabase/functions/telegram-notify/homes.ts`, `supabase/functions/telegram-notify/chat.ts`, `supabase/functions/telegram-notify/trash.ts`
@@ -585,7 +585,7 @@ Supabase открывает каждую новую таблицу и функц
 - Запрос живёт 15 минут, одноразовый, с PKCE и nonce. Подпись токена проверяется по ключам Telegram.
 - Новый человек получает служебный адрес `tg<id>`@users.tourricon.app и профиль.
 - Чужой Telegram привязать нельзя: ответ `other_account`.
-- Вернуться можно только на свой адрес. Маска общего домена вроде \*.workers.dev игнорируется.
+- Вернуться можно только на свой адрес. Маска общего домена вроде `*.workers.dev` игнорируется.
 - Секреты: `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `SITE_URL`, для мини-приложения `TELEGRAM_BOT_TOKEN`.
 
 - **Код:** `supabase/functions/telegram-auth/index.ts`, `supabase/functions/_shared/oidc.ts`, `supabase/functions/_shared/telegram-webapp.ts`, `src/lib/telegram.ts`, `src/routes/auth.telegram.callback.ts`
@@ -749,14 +749,14 @@ Supabase открывает каждую новую таблицу и функц
 1. База ставит строку в одну из очередей: `telegram_notifications` (заявки и туры), `telegram_social_notifications` (друзья), `telegram_shop_notifications` (магазин и дома), `telegram_chat_notifications` (переписка, жалобы, сбои).
 2. Строка появляется, только если у человека есть `chat_id`, `bot_can_message`, нет `bot_blocked_at` и включён нужный выключатель.
 3. Запуск дают страница (`kickNotifications`, `kickTelegramNotifications`, `kickChatNotifications`), telegram-webhook после кнопки и задание telegram-notify-kick раз в минуту.
-4. telegram-notify сначала удаляет файлы из `storage_purge`, потом забирает все четыре очереди. Виды, которых версия функции не знает, база не отдаёт.
-5. После отправки вызывает \*\_mark. Ответ 403 помечает чат заблокированным и закрывает строку без повторов.
+4. telegram-notify сначала удаляет файлы из `storage_purge`, потом забирает все четыре очереди. Виды, которых версия функции не знает, база не отдаёт; исключение — очередь друзей, она отдаёт всё.
+5. После отправки вызывает `*_mark`. Ответ 403 помечает чат заблокированным и закрывает строку без повторов.
 6. Строка, застрявшая в sending на 15 минут, возвращается в pending при следующем claim.
 
 ### Push-уведомления: браузер, iPhone, Android
 
 1. Устройство регистрируется: браузер через `save_push_subscription()`, телефон через `register_push_device()`. До 10 устройств каждого рода на аккаунт.
-2. Событие вызывает `_push_enqueue()` через триггеры `bookings_push_new`, `bookings_push`, `booking_messages_push` и `social_notifications_push` или через `xp_events_deliver()`.
+2. Событие или напоминание о поездке (`push_trip_reminders_enqueue`, задание push-trip-reminders) вызывает `_push_enqueue()` через триггеры `bookings_push_new`, `bookings_push`, `booking_messages_push` и `social_notifications_push` или через `xp_events_deliver()`.
 3. Функция проверяет активность аккаунта и категорию, выбирает targets (web, ios, android) и ставит одну строку в `push_notifications`. Если устройств нет, строки нет.
 4. Задание push-notify-kick раз в минуту зовёт push-notify. Страница запускает её сразу, только если флаг `web_push` не off.
 5. `push_notifications_claim()` отдаёт строку вместе со всеми устройствами. Функция шлёт каждому на языке этого устройства.
@@ -767,7 +767,7 @@ Supabase открывает каждую новую таблицу и функц
 1. Смена стадии конкурса пишет событие в `contest_events` (триггер `contests_recalc_and_events`), одобрение и отказ работе ставят письмо триггером `contest_entries_emails`.
 2. Задание contest-emails раз в минуту вызывает `contest_emails_kick()`. Та сначала разбирает события через `contest_emails_enqueue()`.
 3. Если есть pending, база зовёт Edge-функцию contest-emails с x-cron-secret.
-4. `contest_emails_claim()` отбрасывает письма отписанных, заблокированных и устаревшие, остальное отдаёт пачкой.
+4. `contest_emails_claim()` отбрасывает письма заблокированных, анонсы для отписанных и устаревшие письма, остальное отдаёт пачкой.
 5. Функция отправляет через Resend и отмечает итог через `contest_emails_mark()`.
 
 ### Заказ eSIM от оплаты до установки
@@ -777,7 +777,7 @@ Supabase открывает каждую новую таблицу и функц
 3. esim-orders забирает заказ (`esim_claim_orders`, замок на 2 минуты), проверяет цену и наличие пакета и отправляет заказ в TransitPay.
 4. Статус sent: функция опрашивает TransitPay с растущей паузой. Значение ответа решает `esim_order_event()`.
 5. Issued: данные установки шифруются в `esim_installations`, статус issued, покупателю письмо `order_ready`.
-6. Отказ: статус failed или `on_hold`, администратор получает письмо о возврате.
+6. Отказ: при failed администратор получает письмо о возврате (`admin_refund_due`), покупатель — письмо об отказе. При `on_hold` администратор получает письмо о задержке (`admin_hold`), и заказ ждёт его решения.
 7. Покупатель открывает «Мои eSIM», функция esim-installation расшифровывает его данные.
 
 ### Опыт и его уведомления
@@ -791,7 +791,7 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Удаление тура, товара или магазина и его файлов
 
-1. Удаление ставит tours.`deleted_at`, для товара и магазина создаёт строку в trash. Тур с открытыми заявками база удалить не даёт.
+1. Удаление ставит `tours.deleted_at`, для товара и магазина создаёт строку в trash. Тур с открытыми заявками база удалить не даёт.
 2. Строка trash получает срок `purge_after` через 14 дней. Вернуть можно через `trash_restore()`.
 3. `trash_daily()` в 04:20 UTC предупреждает за 2 дня в Telegram и стирает то, чей срок вышел.
 4. Тур, на который были заявки, не стирается и остаётся в корзине скрытым.
@@ -800,8 +800,8 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Добавить новый вид сообщения в очередь
 
-1. В миграции пересоздать ограничение `<очередь>_kind_check` со всеми старыми видами и новым. Старый список брать из последней миграции.
-2. Для `booking_emails` и `telegram_notifications` добавить в claim новый аргумент со значением false: старая версия функции новый вид не получит. Для очередей магазина и переписки виды передаются списком `p_kinds`.
+1. В миграции пересоздать ограничение `<очередь>_kind_check` со всеми старыми видами и новым. Старый список брать из последней миграции. У `booking_emails` есть второе ограничение, `booking_emails_subject_check`: письмо обязано ссылаться на заявку на тур или на тур. Для письма о другом предмете нужны своя колонка и новое условие.
+2. Для `booking_emails` и `telegram_notifications` добавить в claim новый аргумент со значением false: старая версия функции новый вид не получит. Для очередей магазина и переписки виды передаются списком `p_kinds`. У очереди друзей (`telegram_social_claim`) такого списка нет: сначала выложите функцию с новым текстом, потом ставьте в очередь новый вид.
 3. Поставить строку в очередь в функции или триггере с уникальным `dedupe_key` и всеми данными текста в data.
 4. Добавить текст на трёх языках в шаблон Edge-функции и новый набор аргументов первым в список CLAIMS: на базе без миграции функция получит 404 и возьмёт прежний набор.
 5. Для push добавить вид в `push_notifications_kind_check`, в `templates.ts`, TTL и маршрут для приложений.
@@ -835,7 +835,7 @@ Supabase открывает каждую новую таблицу и функц
 - Новый флаг требует пересоздать `site_flags_key_check` со всеми прежними ключами. Пропущенный ключ сломает чужую функцию (`docs/flags.md`).
 - Правка опубликованного тура организатором снимает его с сайта до новой проверки. Правка опубликованного дома или товара с сайта не снимает (`save_tour`, `host_save_home`, `seller_save_shop_item` в миграциях).
 - Уведомления магазина и домов идут только в Telegram: `shop_account_notify()` молча выходит, если бот не подключён. Гость без Telegram узнает об ответе хозяина, только открыв свои заявки (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
-- «Дом кочевника» использует части магазина: очередь `telegram_shop_notifications`, функции `shop_lang`, `shop_text`, `shop_text_list`. При замене раздела отелями это придётся перенести (`supabase/migrations/20261207223000_cc_nomad_homes.sql`, `supabase/functions/telegram-notify/homes.ts`).
+- «Дом кочевника» использует части магазина: очередь `telegram_shop_notifications`, функции `shop_lang`, `shop_text`, `shop_text_list`. Новый раздел «Отели» возьмёт их же (`supabase/migrations/20261207223000_cc_nomad_homes.sql`, `supabase/functions/telegram-notify/homes.ts`).
 - Вид type-nomad-home нельзя просто удалить из categories: на него опираются триггер `tour_categories_not_home` и код приложения iPhone (`ios/Tourricon/Features/Quiz/Quiz.swift`, `ios/Tourricon/Features/Organizer/TourDraft.swift`).
 - `delete_own_account()` проверяет открытые заявки на туры, дома и в магазине по отдельности. Новый раздел с заявками надо добавить туда же, иначе люди останутся ждать (`supabase/migrations/20261207223100_cc_nomad_homes_account.sql`).
 - Шесть бакетов из десяти миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).

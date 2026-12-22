@@ -49,7 +49,7 @@
 
 - Поездки приходят из `my_tour_tickets`, статьи — из `get_hike_guides`, погода — с `/api/weather/bishkek`. Всё хранится в базе телефона hike.db.
 - Поездки и отметки принадлежат аккаунту и стираются при выходе. Статьи общие и остаются. Отметки и своё время встречи на сервер не уходят.
-- В QR-коде билета — адрес https://tourricon.com/checkin/<id заявки>, без имени и телефона. Гид отмечает приход на этой странице сайта.
+- В QR-коде билета — адрес `https://tourricon.com/checkin/<id заявки>`, без имени и телефона. Гид отмечает приход на этой странице сайта.
 - Карточка дня тура ставится самим телефоном: с 6 утра или за три часа до ранней встречи. На Android 16 она просит показать её «живым обновлением».
 - Напоминания тоже ставит телефон: накануне в 19:00 по Бишкеку и за два часа до встречи. Поэтому сервер не шлёт `trip_reminder` в приложения.
 - Точных будильников приложение не просит. На Android 12 и новее, если телефон лежит без движения, напоминание может опоздать, обычно в пределах часа.
@@ -87,7 +87,7 @@
 Телефон получает новости одним из двух путей. С сервисами Google они приходят сразу через Firebase. Без них приложение само спрашивает сервер примерно раз в 15 минут.
 
 - Путь выбирает `PhonePush.kt`. Мгновенным он становится, только если телефон зарегистрирован и `my_app_push_status` отдаёт `android_ready` = true.
-- `android_ready` означает: секрет `FCM_SERVICE_ACCOUNT` задан и Google принял последнее отправленное. До этого работает `NewsWorker.kt`.
+- `android_ready` означает: секрет `FCM_SERVICE_ACCOUNT` задан и последняя отправка не закончилась отказом ключа. Если в Google ещё ничего не отправляли, это тоже true. Пока там false, работает `NewsWorker.kt`.
 - Опрос сообщает о сообщениях в чатах заявок, ответах на заявку, свободном месте, опыте и батле. Новая заявка организатору приходит в приложение только через Google.
 - О сообщениях друзей и команды телефон не уведомляет ни одним путём, видно только счётчик на вкладке.
 - Сервер шлёт только data, без готового уведомления. Рисует его приложение: `Notices.kt` выбирает вид, текст и экран, core/Notifier.kt показывает.
@@ -126,11 +126,12 @@
 Экран, которого нет на Kotlin, показывает страницу tourricon.com в окне приложения. Человек уже вошёл в аккаунт, потому что страница берёт сессию у приложения.
 
 - Приложение называет себя в user agent «`TourriconApp/<версия>` NativeTabs/1». По этой строке сайт прячет свою нижнюю панель и спрашивает о сессии у приложения.
-- Мост тот же, что у iPhone: `WebBridge.kt` отвечает на вопросы `src/lib/iosApp.ts` и `src/lib/iosAppSession.ts` (back, `googleSignIn`, share, `sessionSync`, `sessionRefresh`, `signedOut`).
+- Мост тот же, что у iPhone: `WebBridge.kt` отвечает на вопросы `src/lib/iosApp.ts` и `src/lib/iosAppSession.ts` (back, `googleSignIn`, `sessionSync`, `sessionRefresh`, `signedOut`). Шестой вопрос, share, есть только на Android: его задаёт не сайт, а внедрённый скрипт моста вместо navigator.share.
 - Странице достаётся только короткоживущий access token. Вместо refresh token она получает заглушку.
 - Любой адрес tourricon.com остаётся в том же окне: ссылка на тур внутри такой страницы не переводит на свой экран тура. Чужие адреса открываются в браузере.
 - Сайт в приложении не прячет меню. Через него человек попадает в магазин, «Дом кочевника» и eSIM, если эти разделы открыты.
 - Нужен Android System WebView 2021 года или новее, иначе показывается просьба обновить его.
+- Пока батл закрыт флагом, вкладка «Батл» открывает страницу `/battle` с сообщением, что раздел закрыт.
 
 - **Код:** `android/app/src/main/java/com/tourricon/app/core/web/WebScreen.kt`, `android/app/src/main/java/com/tourricon/app/core/web/WebModel.kt`, `android/app/src/main/java/com/tourricon/app/core/web/WebBridge.kt`, `src/lib/iosApp.ts`, `src/lib/iosAppSession.ts`, `src/components/app-shell/useGoBack.ts`, `src/integrations/supabase/client.ts`
 - **Приложения:** Android и iPhone: страница сайта внутри приложения, один и тот же мост.
@@ -177,9 +178,9 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 Тот же tourricon.com, открытый кнопкой бота внутри Telegram. Знакомый Telegram входит в аккаунт сам, новому предлагают одно нажатие «Продолжить как …». Отдельного кода экранов нет, поэтому все разделы сайта там есть.
 
 - Всё решает `src/lib/tma.ts`: читает данные запуска из адреса, убирает их оттуда, грузит скрипт Telegram и входит через telegram-auth/miniapp.
-- Подпись `initData` проверяется токеном бота, данные годны сутки (\_shared/telegram-webapp.ts).
+- Подпись `initData` проверяется токеном бота, данные годны сутки (_shared/telegram-webapp.ts).
 - Режимы входа: login, link и touch. Новый аккаунт создаётся только по нажатию человека, молча — никогда.
-- Стартовый параметр ведёт на страницу: tour*, contest*, org*, partner* и slug, впереди можно en* или ky*. Для магазина и домов параметра нет.
+- Стартовый параметр ведёт на страницу: `tour_<slug>`, `contest_<slug>`, `org_<slug>`, `partner_<slug>`; впереди можно поставить en_ или ky_. Для магазина и домов параметра нет.
 - Внутри Telegram нет кнопки Google, карточки «Установите», раздела push, баннера входа и барашка-помощника.
 - «Назад» — кнопка самого Telegram. Всё, что прибито к низу, использует --safe-bottom.
 - Сайт разрешено показывать во фрейме web.telegram.org, админку — никому (`src/server.ts`).
@@ -200,7 +201,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Под новой заявкой кнопки «Подтвердить» и «Отклонить» (callback b:a:`<id>` и b:r:`<id>)`. После «Отклонить» бот просит причину, следующий текст человека — ответ.
 - Права те же, что на сайте: `telegram_change_booking_status` выполняет смену статуса от имени этого человека.
 - Кнопок ответа у заявок на снаряжение и на дом нет: они открывают сайт.
-- `/stop` выключает заявки, друзей и поездки. Включить снова можно только в профиле на сайте.
+- `/stop` выключает заявки, друзей и поездки. Включить снова можно в профиле на сайте или в приложении iPhone («Профиль» → «Настройки» → «Telegram-бот»), командой бота — нельзя.
 - Бота настраивают кнопкой «Настроить бота» в `/admin`: вебхук, команды на трёх языках, кнопка меню Mini App.
 - Без подключённого бота организатор не может отправить тур на модерацию.
 
@@ -216,10 +217,10 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 Все сообщения бота сначала попадают в очередь в базе, затем их отправляет функция telegram-notify. Очередей четыре: заявки, друзья и опыт, магазин с домами, переписка с оповещениями команды.
 
 - Функция берёт из каждой очереди до 20 сообщений за раз и отмечает каждое отправленным или неудачным, всего до 5 попыток.
-- Запускают её сайт (не чаще раза в 10 секунд на всех), вебхук бота и задание telegram-notify-kick каждую минуту.
+- Запускают её сайт и оба приложения (не чаще раза в 10 секунд на всех), вебхук бота и задание telegram-notify-kick каждую минуту.
 - Предел — одно сообщение в секунду в чат и 25 в секунду всего. Если человек заблокировал бота, чат помечается и попыток больше нет.
 - Кнопка на страницу сайта в личном чате открывает Mini App, в групповом чате магазина это обычная ссылка.
-- Виды, которых функция не знает, ей не выдаются: у очередей магазина и переписки есть список `p_kinds`, у очереди заявок — отдельные параметры p\_….
+- Незнакомые виды функция не получает только из очередей магазина и переписки: у них есть список `p_kinds`. У очереди друзей и опыта такого отбора нет, а в очереди заявок новый вид выдаётся любой версии функции, пока для него не добавят отдельный параметр p_… в `telegram_notifications_claim`.
 - Эта же функция удаляет файлы стёртых туров и товаров (`trash.ts`).
 
 - **Код:** `supabase/functions/telegram-notify/index.ts`, `supabase/functions/telegram-notify/templates.ts`, `supabase/functions/telegram-notify/social.ts`, `supabase/functions/telegram-notify/shop.ts`, `supabase/functions/telegram-notify/homes.ts`, `supabase/functions/telegram-notify/chat.ts`, `supabase/functions/telegram-notify/trash.ts`, `supabase/migrations/20261129180000_cc_worker_schedule.sql`
@@ -253,8 +254,8 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 - Виды: `friend_request`, `trip_invite`, `trip_join_request`, `trip_member_joined`, `trip_status`, xp.
 - `trip_status` бывает accepted, rejected, completed, cancelled, approved и dropped.
-- xp несёт событие: `achievement_unlocked`, `league_up`, `league_down`, `claim_decided`, `battle_region_place`, `battle_season_ending`, `season_result`. Тексты общие с push — \_shared/xp-texts.ts.
-- События опыта раз в 5 минут раскладывает `xp_events_deliver()`: в колокольчик, Telegram и push. Общий выключатель — profiles.`notify_xp`.
+- xp несёт событие: `achievement_unlocked`, `league_up`, `league_down`, `claim_decided`, `battle_region_place`, `battle_season_ending`, `season_result`. Тексты общие с push — _shared/xp-texts.ts.
+- События опыта раз в 5 минут раскладывает `xp_events_deliver()`: в колокольчик, Telegram и push. Общий выключатель — `profiles.notify_xp`.
 - Кнопки открывают друзей, поездку `/trips/<код>`, `/account/xp` или `/battle`.
 
 - **Код:** `supabase/functions/telegram-notify/social.ts`, `supabase/functions/_shared/xp-texts.ts`, `supabase/migrations/20261106120000_cc_social.sql`, `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`
@@ -271,8 +272,8 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Магазин (`shop.ts`): `shop_request_new`, `shop_request_status`, `shop_application_new`, `shop_application_result`, `shop_item_reviewed`, `shop_review_new`, `shop_item_purge_soon`, `shop_deleted`, `shop_purge_soon`.
 - Дома (`homes.ts`): `home_application_new`, `home_application_result`, `home_reviewed`, `home_request_new`, `home_request_status`, `home_request_cancelled`, `home_review_new`.
 - Сообщения домов ставит `shop_account_notify()`. Если у человека нет подключённого бота, сообщение не создаётся.
-- Хозяину дома и персоналу пишут по-русски, гостю — на языке заявки. После согласия гость получает адрес и WhatsApp хозяина.
-- Кнопки домов ведут на `/nomad-homes/<slug>`, `/organizer/homes`, `/organizer/bookings`?tab=homes, `/organizer/reviews`?tab=homes, `/account/bookings`?tab=homes и `/admin/homes`.
+- Хозяину дома и персоналу пишут по-русски, гостю — на языке заявки. Исключение: решение по анкете хозяина (`home_application_result`) приходит на языке анкеты. После согласия гость получает адрес и WhatsApp хозяина.
+- Кнопки домов ведут на `/nomad-homes/<slug>`, `/organizer/homes`, `/organizer/bookings?tab=homes`, `/organizer/reviews?tab=homes`, `/account/bookings?tab=homes` и `/admin/homes`.
 - При переименовании раздела в «Отели» меняются тексты и адреса в `homes.ts` и проверка видов в базе.
 
 - **Код:** `supabase/functions/telegram-notify/shop.ts`, `supabase/functions/telegram-notify/homes.ts`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`, `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, `supabase/migrations/20261120100000_cc_shop_sellers.sql`
@@ -307,12 +308,12 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 Одна очередь `push_notifications` и одна функция push-notify для трёх получателей: браузеров, приложения iPhone и приложения Android. Видов событий девять.
 
-- Виды: `booking_new`, `booking_accepted`, `booking_rejected`, `booking_cancelled`, `chat_message`, `trip_reminder`, `seat_free`, xp, test. Тексты — push-notify/templates.ts, для xp — \_shared/xp-texts.ts.
+- Виды: `booking_new`, `booking_accepted`, `booking_rejected`, `booking_cancelled`, `chat_message`, `trip_reminder`, `seat_free`, xp, test. Тексты — push-notify/templates.ts, для xp — _shared/xp-texts.ts.
 - Получателей решает `_push_enqueue()` при постановке и пишет в `push_notifications`.targets: web, ios, android.
 - В браузеры пускает флаг `web_push`. На приложения он не действует: им достаточно зарегистрированного телефона.
 - `trip_reminder` идёт только в браузер, приложения напоминают сами. Опыт и батл в приложениях выключены, пока человек не включит.
 - Без VAPID, ключа Apple и ключа Firebase функция ничего не отправляет, очередь ждёт. Состояние ключей Apple и Firebase видно на `/admin/health`.
-- Отправку запускает `pg_cron` каждую минуту (push-notify-kick) и сайт после события.
+- Отправку запускает `pg_cron` каждую минуту (push-notify-kick), а сразу после события — сайт и приложения (не чаще раза в 10 секунд на всех).
 - О магазине, домах, друзьях, команде и модерации туров push нет.
 
 - **Код:** `supabase/functions/push-notify/index.ts`, `supabase/functions/push-notify/templates.ts`, `supabase/functions/_shared/apns.ts`, `supabase/functions/_shared/fcm.ts`, `supabase/migrations/20261202110000_cc_web_push.sql`, `supabase/migrations/20261218130000_cc_push_devices.sql`, `supabase/migrations/20261222100000_cc_push_android.sql`
@@ -328,7 +329,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 Человек включает уведомления в профиле или после первой заявки, и браузер показывает их при закрытом сайте. Сейчас включить их нельзя: публичный ключ `VITE_VAPID_PUBLIC_KEY` в .env репозитория не задан.
 
-- Без публичного ключа `pushSupport()` отвечает unsupported, даже если флаг `web_push` включён.
+- Без публичного ключа подписаться нельзя, даже если флаг `web_push` включён: `pushSupport()` отвечает unsupported. Исключение — iPhone вне экрана «Домой»: там ответ ios-install приходит раньше проверки ключа, и после заявки человеку всё равно предлагают добавить сайт на экран «Домой».
 - Подписку хранит `push_subscriptions`: до 10 браузеров на аккаунт, адрес только из списка push-сервисов.
 - Показывает и открывает уведомление `public/sw.js`. Внутри уведомления только путь страницы, текста сообщения чата нет.
 - Три категории общие с приложениями: заявки, чат, поездки.
@@ -354,7 +355,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Сервис-воркер хранит только оболочку и файлы `/assets`. Страницы и запросы к базе всегда идут из сети.
 - После новой сборки сайт сам замечает её и показывает сверху «Доступно обновление».
 - Карточка «Установите» показывается сразу после регистрации или с третьего визита и прячется на 14 дней.
-- Гостю внизу показывается карточка «Войти / Регистрация» вместо панели.
+- Гостю на экране уже 768 px внизу показывается карточка «Войти / Регистрация» вместо панели. Её нет в каталоге и на страницах туров, на страницах входа, в кабинетах и внутри Telegram.
 - Всё, что прибито к низу, ставится на bottom: var(--tabbar-offset).
 
 - **Код:** `src/lib/pwa.ts`, `public/manifest.webmanifest`, `public/sw.js`, `public/offline.html`, `src/components/app-shell/tabs.ts`, `src/components/app-shell/AppTabBar.tsx`, `src/components/app-shell/InstallPrompt.tsx`, `src/components/app-shell/GuestAuthBar.tsx`
@@ -366,17 +367,17 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 На странице тура и организатора турист одним нажатием открывает чат с организатором, где уже написано, про какой тур он спрашивает. Сообщение отправляет сам человек, Tourricon ничего не шлёт и не платит.
 
-- Номер берётся из tours.whatsapp, а если он пуст — из `organizer_profiles`.`public_whatsapp`.
+- Номер берётся из tours.whatsapp, а если он пуст — из `organizer_profiles.public_whatsapp`.
 - `public_whatsapp` заполняет триггер, только когда организатор включил «Показывать кнопку всем» (`whatsapp_public`).
 - Номер из профиля без этого переключателя турист видит лишь после подтверждения заявки.
 - Нажатие на странице тура считает `track_tour`('whatsapp'), организатор видит число в «Мои туры».
-- На Android кнопка есть на странице тура и тоже считает нажатие.
+- В приложениях iPhone и Android кнопка своя, на странице тура, и тоже считает нажатие.
 
 - **Адреса:** `/tours/$slug`, `/organizers/$slug`
 - **Код:** `src/components/tours/WhatsAppButton.tsx`, `src/components/booking/BookingCard.tsx`, `src/components/organizer/OrganizerPageView.tsx`, `src/components/organizer/OrganizerProfileForm.tsx`, `src/lib/contactLinks.ts`, `supabase/migrations/20261119120000_cc_whatsapp_links.sql`, `android/app/src/main/java/com/tourricon/app/features/tours/TourSections.kt`
 - **Таблицы:** `tours`, `organizer_profiles`, `tour_daily_stats`
 - **Функции базы:** `set_tour_whatsapp`, `my_tour_whatsapp_stats`, `track_tour`, `wa_digits`
-- **Приложения:** Android: своя кнопка на странице тура.
+- **Приложения:** iOS и Android: своя кнопка на странице тура.
 - **Подробно:** `docs/whatsapp-button.md`, `docs/top-picks.md`
 - **Тесты:** `e2e/whatsapp-button.spec.ts`
 
@@ -417,7 +418,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 1. PhonePush.sync() просит имя телефона у Firebase и вызывает `register_push_device` с `p_platform` = 'android'.
 2. Триггер события вызывает `_push_enqueue()`: он проверяет переключатели человека и пишет строку в `push_notifications` с targets.
 3. `push_notify_kick()` или сайт запускает функцию push-notify.
-4. `push_notifications_claim` отдаёт строку вместе с телефонами в поле android, \_shared/fcm.ts отправляет data в Google.
+4. `push_notifications_claim` отдаёт строку вместе с телефонами в поле android, _shared/fcm.ts отправляет data в Google.
 5. Ответ Google записывают `push_device_report` и `push_fcm_report`. Мёртвый телефон удаляется.
 6. GoogleMessagesService передаёт data в PhonePush.received(), `Notices.kt` строит текст и экран, `Notifier.kt` показывает.
 7. Нажатие открывает адрес сайта, RouteParser в `Routes.kt` переводит его в экран.
@@ -444,7 +445,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 1. Добавить или найти маршрут в app/Routes.kt: `webPath`, вкладка, разбор адреса в RouteParser.
 2. Написать экран в `features/<раздел>/`, запросы — через Backend.rpc, работу без сети — через Outbox и Kept.
 3. Заменить ветку в Screen() или TabRoot() файла app/Screens.kt.
-4. Тексты взять из таблиц `ios/Tourricon/*.lproj` через `android/strings.json` и node `scripts/android-strings.mjs`, свои слова — в res/values\*`/strings.xml`.
+4. Тексты взять из таблиц `ios/Tourricon/*.lproj` через `android/strings.json` и node `scripts/android-strings.mjs`, свои слова — в res/values*`/strings.xml`.
 5. Поправить `RouteParserTest.kt` и добавить тест экрана поверх `ScreenTest.kt`.
 6. Обновить `docs/android-app.md` и таблицу шагов в `docs/android-native-plan.md`.
 
@@ -453,24 +454,24 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 1. Человек нажимает кнопку меню бота, «Открыть Tourricon» или кнопку в сообщении.
 2. `tma.ts` читает данные запуска из фрагмента адреса, кладёт в `sessionStorage` и убирает из адреса.
 3. AuthProvider ждёт `miniAppSession()` не дольше 7 секунд.
-4. telegram-auth/miniapp проверяет подпись и находит аккаунт по `telegram_accounts`.`telegram_id`.
+4. telegram-auth/miniapp проверяет подпись и находит аккаунт по `telegram_accounts.telegram_id`.
 5. Аккаунт есть — сайт получает `token_hash` и входит. Аккаунта нет — показывается шторка «Продолжить как …».
 6. Главная страница переводит на нужный адрес по стартовому параметру или языку (`useMiniAppEntry`).
 
 ### Сообщение бота от события до кнопки
 
 1. Триггер или функция базы ставит строку в одну из четырёх очередей с уникальным `dedupe_key`.
-2. telegram-notify забирает строки функцией claim, старая версия функции не получает незнакомые виды.
+2. telegram-notify забирает строки функцией claim. Старая версия функции не получает незнакомые виды магазина, домов и переписки; в очередях заявок и друзей отбора по новому виду нет.
 3. Текст строит файл вида: `templates.ts`, `social.ts`, `shop.ts` с `homes.ts` или `chat.ts`.
-4. Сообщение уходит через \_shared/telegram-api.ts, результат пишет функция mark.
+4. Сообщение уходит через _shared/telegram-api.ts, результат пишет функция mark.
 5. Кнопка-ссылка открывает Mini App. Кнопка b:a или b:r приходит в telegram-webhook и меняет статус заявки через `telegram_change_booking_status`.
 
-### Как добавить новый вид сообщения или push, например для отелей
+### Как добавить новый вид сообщения или push
 
 1. Новой миграцией расширить проверку видов: `telegram_shop_notifications_kind_check` для домов и магазина, `push_notifications_kind_check` для push.
 2. Поставить строку в очередь: `shop_account_notify()` для Telegram, `_push_enqueue()` для push.
-3. Telegram: добавить вид в `HOME_KINDS` и шаблон в `homes.ts` на трёх языках.
-4. Push: добавить вид в PushKind и тексты в push-notify/templates.ts, срок жизни в TTL в push-notify/index.ts, маршрут в `apnsRoute()` в \_shared/apns.ts.
+3. Telegram: добавить вид в список видов своего файла и шаблон на трёх языках. У домов это `HOME_KINDS` в `homes.ts`; для отелей план заводит новый файл `hotels.ts` (`docs/hotels-plan.md`, О4), а `homes.ts` удаляет.
+4. Push: добавить вид в PushKind и тексты в push-notify/templates.ts, срок жизни в TTL в push-notify/index.ts, маршрут в `apnsRoute()` в _shared/apns.ts.
 5. Android: незнакомый вид покажется как «Заявки» и откроет path. Для своего вида правят `Notices.kt`.
 6. Добавить SQL-тест и e2e, выложить миграцию раньше функции.
 
@@ -478,7 +479,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 1. Сайт при возвращении на экран, при появлении сети и раз в полчаса сравнивает свой файл `/assets/index-`….js с серверным (`src/lib/pwa.ts`).
 2. Файлы разные — `UpdateToast.tsx` показывает сверху «Доступно обновление».
-3. «Обновить» перезагружает страницу, она регистрирует `/sw.js`?`v=<новая сборка>`.
+3. «Обновить» перезагружает страницу, она регистрирует `/sw.js?v=<`новая сборка>.
 4. Новый воркер сразу берёт управление и удаляет старый кеш оболочки.
 
 ## На чём легко ошибиться
@@ -499,7 +500,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Новый вид сообщения Telegram сначала добавляют в проверку kind очереди миграцией, потом в функцию. Полный список видов магазина и домов сейчас держит `20261207223100_cc_nomad_homes_account.sql`.
 - Старая проверка видов магазина повторена в нескольких миграциях. Новая миграция должна перечислить все виды, иначе пропадут чужие (`supabase/migrations/20261207223100_cc_nomad_homes_account.sql`).
 - Человек без подключённого бота не узнаёт о заявке на дом вообще: `shop_account_notify()` молча выходит, писем и push для домов нет (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
-- Адреса страниц домов записаны в тексте бота: `/nomad-homes`, `/organizer/homes`, ?tab=homes, `/admin/homes`. Уже отправленные сообщения хранят старые ссылки, при переименовании нужны перенаправления (`supabase/functions/telegram-notify/homes.ts`).
+- Адреса страниц домов записаны в тексте бота: `/nomad-homes`, `/organizer/homes`, ?tab=homes, `/admin/homes`. Таких сообщений людям ещё не отправляли, поэтому перенаправления не нужны (`supabase/functions/telegram-notify/homes.ts`).
 - Данные запуска Mini App — это вход в аккаунт на сутки. Их нельзя оставлять в адресе и отдавать аналитике (`src/lib/tma.ts`).
 - Переход на нужную страницу при запуске Mini App делает главная страница через роутер. Полная загрузка на iPhone отменяется (`src/components/telegram/useMiniAppEntry.ts`, `src/lib/tma.ts`).
 - Прибитое к низу экрана берёт var(--safe-bottom) или var(--tabbar-offset), а не env(safe-area-inset-bottom): иначе ломается вид внутри Telegram (`src/components/app-shell/glass.css`).
@@ -507,5 +508,5 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Ключи VAPID менять нельзя без причины: все подписки браузеров перестанут работать (`docs/push.md`).
 - Проект Firebase менять незаметно нельзя: телефоны начнут получать уведомления только после новой версии приложения (`docs/push.md`).
 - Блок статьи с незнакомым type приложение пропускает, а не падает. Новый вид блока старые версии не покажут (`android/app/src/main/java/com/tourricon/app/features/hike/HikeData.kt`).
-- Отмена заявки ботом приходит в базу без аккаунта, поэтому push об отмене туристу не уходит (`supabase/migrations/20261218130000_cc_push_devices.sql`, `_bookings_push`).
+- Ответ организатора кнопкой бота приходит в базу от его имени: `telegram_change_booking_status` подставляет его аккаунт в auth.uid(), поэтому push туристу уходит так же, как с сайта. Отменить уже подтверждённую заявку из бота нельзя: там только «Подтвердить» и «Отклонить» (`supabase/functions/telegram-webhook/index.ts`, `_bookings_push`).
 - Код telegram-notify, push-notify и других функций e2e-стенд запускает в Node без Deno. Зависимости npm: разрешены только с закреплённой версией, одинаковой в `package.json` (`docs/push.md`, «Библиотека»).
