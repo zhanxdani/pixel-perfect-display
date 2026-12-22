@@ -1,10 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, open, runNotify, signIn, sql } from "./support/helpers";
 
 // The person's own details and the end of the account (docs/telegram.md,
 // docs/account-deletion.md): «Изменить имя, фамилию и никнейм» keeps «О себе»;
-// a refused deletion leaves the photo where it was, a deletion takes it away.
+// a refused deletion leaves the photo where it was; after a deletion the bot's
+// next run takes it away (the queue storage_purge).
 
 const id = (n: number) => `e9f30000-0000-0000-0000-0000000000${String(n).padStart(2, "0")}`;
 const WRITER = { id: id(1), email: "profile-writer@e2e.kg" };
@@ -23,6 +24,9 @@ const profile = (person: { id: string }, column: string) =>
 const photoFiles = (person: { id: string }) =>
   sql(`select coalesce(string_agg(name, ','), '') from storage.objects
     where bucket_id = 'avatars' and name like '${person.id}/%'`);
+const queuedPhotos = (person: { id: string }) =>
+  sql(`select coalesce(string_agg(path, ','), '') from public.storage_purge
+    where bucket = 'avatars' and path like '${person.id}/%'`);
 
 /** «Удалить аккаунт» with the word typed in; returns the open window. */
 async function askToDelete(
@@ -93,7 +97,7 @@ test("a new last name keeps «О себе», the phone and the city; an emptied 
   expect(profile(WRITER, "bio is null")).toBe("t");
 });
 
-test("a refused deletion leaves the photo; the deletion takes the photo and the account", async ({
+test("a refused deletion leaves the photo; after a deletion the bot removes it", async ({
   page,
 }) => {
   sql(`insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date,
@@ -113,12 +117,22 @@ test("a refused deletion leaves the photo; the deletion takes the photo and the 
   const files = photoFiles(LEAVER);
   expect(url.endsWith(`/avatars/${files}`)).toBe(true);
 
+  // What is in the folder while the database is being asked: a tab closed at
+  // that moment must lose nothing.
+  const whileAsked: string[] = [];
+  await page.route("**/rest/v1/rpc/delete_own_account", async (route) => {
+    whileAsked.push(photoFiles(LEAVER));
+    await route.continue();
+  });
+
   // An open request: the database refuses, and nothing about the person changes.
   const dialog = await askToDelete(page);
   await expect(dialog.getByRole("alert")).toHaveText(
     "Сначала отмените открытые заявки на туры — они в «Моих заявках»",
   );
+  expect(whileAsked).toEqual([files]);
   expect(sql(`select count(*) from auth.users where id = '${LEAVER.id}'`)).toBe("1");
+  expect(queuedPhotos(LEAVER)).toBe("");
   expect(profile(LEAVER, "avatar_url")).toBe(url);
   expect(photoFiles(LEAVER)).toBe(files);
   const kept = await fetch(url);
@@ -126,11 +140,16 @@ test("a refused deletion leaves the photo; the deletion takes the photo and the 
   expect(kept.headers.get("content-type")).toBe(shown.headers.get("content-type"));
   expect(Buffer.from(await kept.arrayBuffer()).equals(bytes)).toBe(true);
 
-  // The request is closed: the account goes, and the photo with it.
+  // The request is closed: the account goes, and its photo waits for the bot.
   sql(`update public.bookings set status = 'cancelled' where id = '${BOOKING}'`);
   await dialog.getByRole("button", { name: "Удалить навсегда" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(sql(`select count(*) from auth.users where id = '${LEAVER.id}'`)).toBe("0");
+  expect(whileAsked).toEqual([files, files]);
+  expect(queuedPhotos(LEAVER)).toBe(files);
+
+  await runNotify();
+  expect(queuedPhotos(LEAVER)).toBe("");
   expect(photoFiles(LEAVER)).toBe("");
   expect((await fetch(url)).status).toBe(404);
 });

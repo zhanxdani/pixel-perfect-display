@@ -26,7 +26,7 @@ app-mode.spec.ts
 ios-app.spec.ts
 auth-bar.spec.ts
 profile-hub.spec.ts
-# «Расскажите о себе» after the first Telegram sign-in; the photo put back when a deletion is refused.
+# «Расскажите о себе» after the first Telegram sign-in; the photo kept when a deletion is refused.
 account-profile.spec.ts
 organizer-guard.spec.ts
 
