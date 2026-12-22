@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
-import { isIosApp } from "@/lib/iosApp";
+import { isIosApp, isIphoneApp } from "@/lib/iosApp";
 
 /*
  * Installed mode (docs/app-shell.md): the service worker (public/sw.js),
@@ -84,6 +84,7 @@ export function oncePerSession(key: string): boolean {
 // Set up as soon as the app code runs: Chrome may offer installing right after the load.
 if (isBrowser) {
   document.documentElement.classList.toggle("is-standalone", isStandalone());
+  document.documentElement.classList.toggle("is-iphone-app", isIphoneApp());
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // our own card offers it (InstallPrompt)
     setState({ installEvent: e as InstallPromptEvent });
