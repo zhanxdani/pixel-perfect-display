@@ -436,7 +436,6 @@
 "xp.failed" = "Experience did not load";
 "xp.from" = "from %@ XP";
 "xp.here" = "you are here";
-"xp.leagues" = "Leagues and rewards";
 "xp.plus" = "+%@ XP";
 "xp.progress" = "Progress to the next league";
 "xp.rule.claim_3000" = "A hike to {min_altitude}+ m";
@@ -464,3 +463,4 @@
 "xp.total" = "Total experience";
 "xp.unlockedOn" = "Earned %@";
 "xp.leagueUp.title" = "New league!";
+"xp.locked" = "Not earned yet";

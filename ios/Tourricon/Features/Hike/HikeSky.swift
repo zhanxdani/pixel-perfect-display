@@ -38,10 +38,11 @@ enum SunTimes {
     }
 }
 
-/// The head of «В походе»: today's sky over Bishkek, the sun on its arc and
-/// the times of sunrise and sunset. The sun climbs to its place when the tab
-/// opens and again after a pull to refresh. Today's weather, when there is
-/// one, sits on the ridge, with Apple's mark under the card.
+/// The head of «В походе»: the living mountains (MountainScene.swift) under
+/// today's sky over Bishkek, and the times of sunrise and sunset. The sun
+/// climbs to its place when the tab opens and again after a pull to refresh.
+/// Today's weather, when there is one, falls over the mountains and is written
+/// on the meadow, with Apple's mark under the card.
 struct HikeSkyHeader: View {
     /// A change replays the climb (the tab's pull to refresh).
     var replay = 0
@@ -69,10 +70,27 @@ struct HikeSkyHeader: View {
                 now, latitude: SunTimes.bishkek.latitude, longitude: SunTimes.bishkek.longitude,
                 timeZone: HikeDates.bishkek
             )
-            let fraction = times.map { SunTimes.dayFraction(now, sunrise: $0.sunrise, sunset: $0.sunset) } ?? 0.5
-            sky(fraction: fraction, times: times)
+            let hour = times.map { MountainMoment.hour(at: now, sunrise: $0.sunrise, sunset: $0.sunset) } ?? 12
+            MountainScene(
+                moment: MountainMoment(
+                    hour: hour, weather: MountainMoment.weather(symbol: weather?.symbol), isWinter: MountainMoment.isWinter(now)
+                ),
+                climb: climb
+            )
+            .overlay(alignment: .top) {
+                if let times {
+                    HStack {
+                        label("sunrise", times.sunrise, symbol: "sunrise.fill")
+                        Spacer()
+                        label("sunset", times.sunset, symbol: "sunset.fill")
+                    }
+                    .padding(.horizontal, Theme.Space.m)
+                    .padding(.top, Theme.Space.m)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
-        .frame(height: 132)
+        .frame(height: 224)
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         .onAppear { rise() }
         .onChange(of: replay) { _, _ in climb = 0; rise() }
@@ -84,45 +102,6 @@ struct HikeSkyHeader: View {
         }
     }
 
-    private func sky(fraction: Double, times: (sunrise: Date, sunset: Date)?) -> some View {
-        let isDay = (0...1).contains(fraction)
-        // The sun's place on the arc, from the horizon up to where it is now.
-        let place = isDay ? fraction : (fraction < 0 ? 0 : 1)
-        return GeometryReader { box in
-            let width = box.size.width
-            let height = box.size.height
-            let horizon = height - 30
-            let x = 24 + (width - 48) * place
-            let lift = sin(place * .pi) * (horizon - 26)
-            let y = horizon - lift * climb + (1 - climb) * 26
-            ZStack(alignment: .topLeading) {
-                LinearGradient(colors: Self.colors(fraction), startPoint: .top, endPoint: .bottom)
-                Path { path in
-                    path.move(to: CGPoint(x: 24, y: horizon))
-                    path.addQuadCurve(to: CGPoint(x: width - 24, y: horizon), control: CGPoint(x: width / 2, y: horizon - 2 * (horizon - 26)))
-                }
-                .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [3, 5]))
-                Mountains().fill(.black.opacity(0.28)).frame(height: 44).offset(y: height - 44)
-                Circle()
-                    .fill(isDay ? Color(red: 1, green: 0.84, blue: 0.4) : Color(white: 0.92))
-                    .shadow(color: isDay ? .orange.opacity(0.7) : .white.opacity(0.5), radius: 12)
-                    .frame(width: 26, height: 26)
-                    .position(x: x, y: y)
-                    .opacity(isDay ? 1 : 0.9)
-                if let times {
-                    HStack {
-                        label("sunrise", times.sunrise, symbol: "sunrise.fill")
-                        Spacer()
-                        label("sunset", times.sunset, symbol: "sunset.fill")
-                    }
-                    .padding(.horizontal, Theme.Space.m)
-                    .padding(.top, Theme.Space.s)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     private func label(_ key: String, _ date: Date, symbol: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol).accessibilityHidden(true)
@@ -130,7 +109,7 @@ struct HikeSkyHeader: View {
         }
         .font(.footnote.weight(.semibold))
         .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.25), radius: 2)
+        .skyPlate()
     }
 
     /// «06:12» in Bishkek.
@@ -138,37 +117,18 @@ struct HikeSkyHeader: View {
         let parts = HikeDates.calendar.dateComponents([.hour, .minute], from: date)
         return HikeDates.clock((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
     }
+}
 
-    /// Night, dawn, day, dusk: the sky's colours by where the sun is.
-    static func colors(_ fraction: Double) -> [Color] {
-        switch fraction {
-        case ..<(-0.04), 1.04...:
-            [Color(red: 0.04, green: 0.07, blue: 0.13), Color(red: 0.08, green: 0.16, blue: 0.25)]
-        case ..<0.1, 0.9...:
-            [Color(red: 0.24, green: 0.30, blue: 0.52), Color(red: 0.98, green: 0.62, blue: 0.42)]
-        default:
-            [Color(red: 0.16, green: 0.55, blue: 0.78), Color(red: 0.62, green: 0.85, blue: 0.93)]
-        }
+private extension View {
+    /// Keeps white words readable over a bright sky and over snow.
+    func skyPlate() -> some View {
+        padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.black.opacity(0.38), in: Capsule())
     }
 }
 
-/// The ridge on the horizon.
-private struct Mountains: Shape {
-    func path(in rect: CGRect) -> Path {
-        let points: [(Double, Double)] = [
-            (0, 0.7), (0.08, 0.35), (0.16, 0.6), (0.27, 0.1), (0.38, 0.55), (0.47, 0.3),
-            (0.58, 0.65), (0.7, 0.05), (0.8, 0.5), (0.9, 0.25), (1, 0.6),
-        ]
-        var path = Path()
-        path.move(to: CGPoint(x: 0, y: rect.maxY))
-        for (x, y) in points { path.addLine(to: CGPoint(x: rect.width * x, y: rect.height * y)) }
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// «☁ −3°  ↑2° ↓−8°» on the ridge.
+/// «☁ −3°  ↑2° ↓−8°» on the meadow.
 private struct WeatherBadge: View {
     let weather: HikeWeatherSnapshot
 
@@ -183,7 +143,7 @@ private struct WeatherBadge: View {
                 .opacity(0.9)
         }
         .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.3), radius: 2)
+        .skyPlate()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: HikeText.string("sky.weather", [
             "now": HikeWeatherSnapshot.degrees(weather.temperature),

@@ -18,3 +18,6 @@
 "failed.title" = "Could not open the passport";
 "failed.text" = "Check the connection and try again.";
 "stamp.label" = "{place}, first on {day}, visits: {visits}";
+"arrival.title" = "New stamp!";
+"arrival.text" = "Your trip is now in your traveller’s passport.";
+"arrival.open" = "Open passport";

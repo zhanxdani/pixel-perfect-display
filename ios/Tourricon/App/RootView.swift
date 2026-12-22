@@ -5,6 +5,10 @@ import SwiftUI
 struct RootView: View {
     @Environment(Navigator.self) private var navigator
     @Environment(SignInGate.self) private var gate
+    @Environment(SessionStore.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
+    /// A trip that got into the passport since the last look.
+    @State private var arrival = StampArrival()
     /// Joins the tour cards with the pages they open (TourOpening.swift).
     @Namespace private var tourZoom
 
@@ -27,6 +31,16 @@ struct RootView: View {
         .sensoryFeedback(.selection, trigger: navigator.selectedTab)
         // «Sign in when an action needs it» (SignInGate).
         .sheet(item: $gate.request) { SignInSheet(request: $0) }
+        .sheet(item: $arrival.news) { news in
+            StampArrivalSheet(news: news, onStruck: arrival.struck) {
+                arrival.news = nil
+                navigator.open(.passport)
+            }
+        }
+        .task(id: "\(session.user?.id.uuidString ?? "")|\(scenePhase == .active)") {
+            guard session.isReady, scenePhase == .active else { return }
+            await arrival.check(account: session.user?.id.uuidString.lowercased())
+        }
     }
 }
 

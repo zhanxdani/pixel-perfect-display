@@ -83,6 +83,8 @@ final class PassportModel {
     private(set) var passport: Passport?
     private(set) var failed = false
     private(set) var season: Battle?
+    /// The stamps this phone has not seen struck yet (StampSeen).
+    private(set) var fresh: Set<String> = []
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -93,11 +95,11 @@ final class PassportModel {
     func load(account: String) async {
         let key = Self.key(account: account)
         if passport == nil, let data = defaults.data(forKey: key) {
-            passport = try? JSONDecoder().decode(Passport.self, from: data)
+            if let kept = try? JSONDecoder().decode(Passport.self, from: data) { show(kept, account: account) }
         }
         do {
             let fresh = try await rpc(MyPassport(p_lang: AppConfig.language))
-            passport = fresh
+            show(fresh, account: account)
             failed = false
             if let data = try? JSONEncoder().encode(fresh) { defaults.set(data, forKey: key) }
         } catch {
@@ -105,7 +107,87 @@ final class PassportModel {
         }
     }
 
+    /// What is new is known before the stamps are drawn: a new one must not
+    /// flash on the page before it is struck.
+    private func show(_ passport: Passport, account: String) {
+        fresh = StampSeen.fresh(passport.stamps, account: account, defaults: defaults)
+        self.passport = passport
+    }
+
+    /// The stamp has landed: next time it is simply there.
+    func struck(_ key: String, account: String) {
+        fresh.remove(key)
+        StampSeen.mark([key], account: account, defaults: defaults)
+    }
+
     func loadSeason() async {
         season = (try? await rpc(GetBattle())) ?? nil
+    }
+}
+
+/// Which stamps this phone has already struck, per account. The first look
+/// only remembers what is there: those trips are not news.
+enum StampSeen {
+    static func key(account: String) -> String { "passport.struck.\(account)" }
+
+    static func fresh(_ stamps: [PassportStamp], account: String, defaults: UserDefaults = .standard) -> Set<String> {
+        guard let seen = defaults.stringArray(forKey: key(account: account)) else {
+            defaults.set(stamps.map(\.key), forKey: key(account: account))
+            return []
+        }
+        return Set(stamps.map(\.key)).subtracting(seen)
+    }
+
+    static func mark(_ keys: [String], account: String, defaults: UserDefaults = .standard) {
+        let seen = Set(defaults.stringArray(forKey: key(account: account)) ?? [])
+        defaults.set(seen.union(keys).sorted(), forKey: key(account: account))
+    }
+}
+
+extension StampSeen {
+    /// The new stamps the sheet has not told of yet; each is told of once.
+    static func announce(_ fresh: Set<String>, account: String, defaults: UserDefaults = .standard) -> Set<String> {
+        let key = "passport.announced.\(account)"
+        let told = Set(defaults.stringArray(forKey: key) ?? [])
+        // A stamp struck since needs no memory here.
+        defaults.set(fresh.sorted(), forKey: key)
+        return fresh.subtracting(told)
+    }
+}
+
+/// New stamps found when the app opens: the sheet «Новый штамп»
+/// (StampArrivalSheet.swift). Asked at most once an hour.
+@MainActor @Observable
+final class StampArrival {
+    struct News: Identifiable, Equatable {
+        let account: String
+        let stamps: [PassportStamp]
+        var id: String { account + stamps.map(\.key).joined() }
+    }
+
+    var news: News?
+
+    @ObservationIgnored private var lastAsked: (account: String, at: Date)?
+    nonisolated static let askedEvery: TimeInterval = 3600
+
+    func check(account: String?, now: Date = .now) async {
+        guard let account else { news = nil; return }
+        if let last = lastAsked, last.account == account, now.timeIntervalSince(last.at) < Self.askedEvery { return }
+        lastAsked = (account, now)
+        guard let passport = try? await rpc(MyPassport(p_lang: AppConfig.language)) else {
+            // No network: the next return to the app asks again.
+            lastAsked = nil
+            return
+        }
+        // The account may have changed while the answer was on its way.
+        guard lastAsked?.account == account, !Task.isCancelled else { return }
+        let fresh = StampSeen.fresh(passport.stamps, account: account)
+        let told = StampSeen.announce(fresh, account: account)
+        let stamps = passport.stamps.filter { told.contains($0.key) }
+        if !stamps.isEmpty { news = News(account: account, stamps: stamps) }
+    }
+
+    func struck(_ key: String) {
+        if let news { StampSeen.mark([key], account: news.account) }
     }
 }
