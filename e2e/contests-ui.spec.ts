@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { open, signIn, sql } from "./support/helpers";
+import { commentInList, open, signIn, sql } from "./support/helpers";
 
 // Contests in the public site (docs/contests.md): the list, the contest page,
 // the entry page, sending a photo, Instagram in the profile and «Мои конкурсы».
@@ -120,7 +120,7 @@ test.describe("Contests", () => {
     ).toBeVisible();
     await page.getByLabel("Ваш комментарий").fill("Отличный свет и красивые облака над пиками!");
     await page.getByRole("button", { name: "Отправить", exact: true }).click();
-    await expect(page.getByText("Отличный свет и красивые облака над пиками!")).toBeVisible();
+    await expect(commentInList(page, "Отличный свет и красивые облака над пиками!")).toBeVisible();
     expect(
       sql(`select counted_comments_count from public.contest_entries where id = '${ENTRY}2'`),
     ).toBe("1");
