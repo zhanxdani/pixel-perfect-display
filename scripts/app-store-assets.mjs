@@ -67,9 +67,6 @@ const SIZES = [
 ];
 const LANGS = ["ru", "en"];
 
-if (what !== "pictures") check();
-if (what !== "check") await pictures();
-
 /* ---------------- the check ---------------- */
 
 function check() {
@@ -237,7 +234,7 @@ function pictureHtml(shot, lang, size, index, count) {
   const cyrillic = data(join(ROOT, "src/assets/fonts/manrope-cyrillic.woff2"), "font/woff2");
   const latin = data(join(ROOT, "src/assets/fonts/manrope-latin.woff2"), "font/woff2");
   const screen = data(join(args.shots, lang, `${shot.name}.png`), "image/png");
-  const phone = 1100 * u;
+  const phone = 1050 * u;
   const layers = [
     { points: ridge(1.3, count, w, h * 0.42, h * 0.16), color: ground.ridges[0] },
     { points: ridge(4.2, count, w, h * 0.56, h * 0.17), color: ground.ridges[1] },
@@ -255,9 +252,15 @@ body{position:relative;background:${ground.sky};font-family:Manrope,sans-serif}
 svg{position:absolute;inset:0;width:100%;height:100%}
 h1{position:absolute;left:${90 * u}px;right:${90 * u}px;top:${130 * u}px;height:${330 * u}px;margin:0;display:flex;align-items:center;justify-content:center;
 text-align:center;text-wrap:balance;font-size:${118 * u}px;font-weight:800;line-height:1.12;letter-spacing:-.02em;color:${ground.text}}
-.phone{position:absolute;left:50%;top:${520 * u}px;width:${phone}px;transform:translateX(-50%);box-sizing:border-box;padding:${22 * u}px;
+.phone{position:absolute;left:50%;top:${500 * u}px;width:${phone}px;transform:translateX(-50%);box-sizing:border-box;padding:${22 * u}px;
 border-radius:${176 * u}px;background:#0B0D0E;box-shadow:0 0 0 ${3 * u}px #3A4043,0 ${40 * u}px ${110 * u}px rgba(4,24,26,.35)}
 .phone img{display:block;width:100%;border-radius:${154 * u}px}
 </style></head><body><svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${layers}</svg>
 <h1>${shot[lang]}</h1><div class="phone"><img src="${screen}" alt=""></div></body></html>`;
 }
+
+/* ---------------- run ---------------- */
+
+// The pictures first: the check then measures the new ones too.
+if (what !== "check") await pictures();
+if (what !== "pictures") check();
