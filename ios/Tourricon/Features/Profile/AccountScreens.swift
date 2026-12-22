@@ -497,14 +497,13 @@ struct AccountDeletionScreen: View {
     }
 
     private func delete() async {
-        guard !isDeleting, let userID = session.user?.id.uuidString.lowercased(),
+        guard !isDeleting, session.isSignedIn,
               TravellerRules.confirms(typed, word: AccountText.s("delete.word")) else { return }
         isDeleting = true
         problem = nil
         defer { isDeleting = false }
         do {
-            await ProfileModel.shared.load(userID: userID)
-            try await AccountDeletion.run(userID: userID, photo: ProfileModel.shared.profile?.avatar_url)
+            _ = try await rpc(DeleteOwnAccount())
         } catch {
             problem = AccountText.failure(error)
             return
