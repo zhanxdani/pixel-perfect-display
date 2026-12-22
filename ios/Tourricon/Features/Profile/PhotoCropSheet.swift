@@ -43,7 +43,8 @@ struct PhotoCropSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(AccountText.s("cancel")) { dismiss() }
+                    Button { dismiss() } label: { Image(systemName: "xmark") }
+                        .accessibilityLabel(Text(verbatim: AccountText.s("cancel")))
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(AccountText.s("photo.save"), action: done).disabled(crop.side == 0)

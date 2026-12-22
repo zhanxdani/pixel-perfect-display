@@ -202,7 +202,9 @@ struct TravellerDetailsScreen: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         if model.isChanged {
             ToolbarItem(placement: .cancellationAction) {
-                Button(AccountText.s("cancel")) { asksToLeave = true }
+                // A cross: the word leaves no room for the title in Kyrgyz.
+                Button { asksToLeave = true } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel(Text(verbatim: AccountText.s("cancel")))
                     .confirmationDialog(
                         Text(verbatim: AccountText.s("details.leave")), isPresented: $asksToLeave, titleVisibility: .visible
                     ) {
@@ -390,6 +392,7 @@ struct TravellerDetailsScreen: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                     .padding(.horizontal, Theme.Space.m)
+                    .padding(.vertical, Theme.Space.xs)
                     .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
             }
         }

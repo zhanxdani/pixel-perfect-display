@@ -47,7 +47,6 @@ struct ListRow: View {
     var tint: Color = .accentColor
     var action: (() -> Void)?
 
-    @Environment(\.dynamicTypeSize) private var textSize
     /// The icons keep one column at every text size.
     @ScaledMetric(relativeTo: .body) private var iconColumn: CGFloat = 28
 
@@ -104,7 +103,8 @@ struct ListRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, textSize.isAccessibilitySize || subtitle != nil ? Theme.Space.s : 0)
+        // One line keeps the 44 points; two lines do not touch the dividers.
+        .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }

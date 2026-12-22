@@ -65,7 +65,7 @@
 "settings.notifications" = "Notifications";
 "settings.app" = "App";
 "settings.language" = "Language";
-"settings.language.hint" = "In iPhone Settings";
+"settings.language.hint" = "iPhone Settings → Tourricon";
 "language" = "English";
 "settings.site" = "On the site";
 "settings.plan" = "Plans";
