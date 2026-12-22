@@ -111,12 +111,14 @@ const TRANSLATED_PAGES = [
 export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));
 
 /**
- * The tour operator's cabinet, a shop's cabinet («Мой магазин», docs/shop.md)
+ * The tour operator's cabinet with the page behind a ticket's QR code
+ * (/checkin, docs/departures.md), a shop's cabinet («Мой магазин», docs/shop.md)
  * and the admin panel have no language prefix. Most of them are Russian only;
  * the tour editor and the profile follow the remembered language
  * (src/i18n/cabinet.ts).
  */
-export const isRussianOnly = (path: string) => /^\/(organizer|admin|shop-cabinet)(\/|$)/.test(path);
+export const isRussianOnly = (path: string) =>
+  /^\/(organizer|admin|shop-cabinet|checkin)(\/|$)/.test(path);
 
 /* ---------------- The remembered language ---------------- */
 
