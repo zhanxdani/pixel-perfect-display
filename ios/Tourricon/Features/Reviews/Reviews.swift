@@ -173,7 +173,6 @@ final class ReviewsModel {
     @ObservationIgnored private var account: String?
     @ObservationIgnored private var loadedAt: Date?
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var isWatchingSignOut = false
 
     /// Everything the section keeps on the phone starts with this.
     nonisolated static let prefix = "review."
@@ -213,10 +212,6 @@ final class ReviewsModel {
     /// every five minutes. False: the server did not answer.
     @discardableResult
     func load(account: String?, force: Bool = false) async -> Bool {
-        if !isWatchingSignOut {
-            isWatchingSignOut = true
-            SessionStore.shared.onSignOut { [weak self] in self?.forget() }
-        }
         if self.account != account {
             trips = []
             reviews = [:]
@@ -298,7 +293,9 @@ final class ReviewsModel {
         if let data = try? JSONEncoder().encode(draft) { defaults.set(data, forKey: key) }
     }
 
-    /// Sign-out: nothing of the person stays on the phone.
+    /// Sign-out: nothing of the person stays on the phone. Called by
+    /// ChatsPush.signingOut, which is there from the app's start: a draft may
+    /// be older than this launch.
     func forget() {
         trips = []
         reviews = [:]

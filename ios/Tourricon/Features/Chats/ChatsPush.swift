@@ -100,6 +100,7 @@ final class ChatsPush {
         registered = nil
         isRegistered = false
         clearTripReminders()
+        ReviewsModel.shared.forget()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         setIconBadge(0)
         ChatOutbox.clear()
