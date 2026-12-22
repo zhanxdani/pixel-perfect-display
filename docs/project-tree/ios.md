@@ -63,15 +63,15 @@
 Человек входит один раз, и аккаунт общий у своих экранов и у страниц сайта внутри приложения. Сессию хранит и продлевает только приложение.
 
 - Гость смотрит всё; лист входа открывает SignInGate.require, когда действие требует аккаунта, и после входа само действие выполняется.
-- В приложении — почта с паролем и Google; Telegram, WhatsApp, регистрация и «Забыли пароль» — страницы сайта в листе входа.
+- В приложении — почта с паролем, Apple и Google; Telegram, WhatsApp, регистрация и «Забыли пароль» — страницы сайта в листе входа.
 - Google открывается в системном окне и возвращает ответ на https://tourricon.com/auth/google. Из-за этого минимальная версия — iOS 17.4.
 - Ключ продления лежит в Связке ключей и на страницу не попадает: страница хранит слово tourricon-ios-app.
 - Страница сообщает свою сессию (`sessionSync`). Приложение отвечает «та же», «принял», «возьми мою», «выйди» или «позже»; при двух разных аккаунтах остаётся аккаунт приложения.
 - «Выйти» в одном месте выходит в обоих. Перед выходом разделы получают до полутора секунд на прощание с сервером (SessionStore.`onSignOut`).
-- Входа через Apple в приложении нет: серверная часть готова, кнопки и разрешения в проекте нет.
+- «Войти через Apple» — системная кнопка. Имя Apple отдаёт один раз: оно лежит на телефоне, пока его не примет `set_my_name_once`; код Apple уходит в apple-auth, чтобы отозвать токен при удалении аккаунта. Ждёт аккаунта Apple Developer, провайдера в Supabase и секретов.
 
 - **Адреса:** `/login`, `/register`, `/auth/google`
-- **Код:** `ios/Tourricon/Core/Backend/SessionStore.swift`, `ios/Tourricon/Core/Backend/SignInGate.swift`, `ios/Tourricon/Core/Backend/GoogleSignIn.swift`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`, `src/lib/iosAppSession.ts`, `src/lib/oauth.ts`, `src/integrations/supabase/client.ts`, `ios/Config/Tourricon.entitlements`
+- **Код:** `ios/Tourricon/Core/Backend/SessionStore.swift`, `ios/Tourricon/Core/Backend/SignInGate.swift`, `ios/Tourricon/Core/Backend/AppleSignIn.swift`, `ios/Tourricon/Core/Backend/GoogleSignIn.swift`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`, `src/lib/iosAppSession.ts`, `src/lib/oauth.ts`, `src/integrations/supabase/client.ts`, `ios/Config/Tourricon.entitlements`
 - **Таблицы:** `apple_tokens`
 - **Функции базы:** `set_my_name_once`
 - **Edge-функции:** `telegram-auth`, `whatsapp-auth`, `apple-auth`
@@ -152,14 +152,14 @@
 
 - Нужны Xcode 16.3 или новее и файл `ios/Config/Local.xcconfig` с Team ID, которого нет в репозитории.
 - Перед загрузкой в App Store Connect увеличивают `CURRENT_PROJECT_VERSION`; дальше Product → Archive → Distribute App.
-- Тестов 408 в 27 файлах, запускаются в Xcode (Product → Test) или командой xcodebuild test.
+- Тестов 423 в 28 файлах, запускаются в Xcode (Product → Test) или командой xcodebuild test.
 - В `public/.well-known/apple-app-site-association` вместо Team ID стоит слово TEAMID: без замены не работают вход через Google и открытие ссылок в приложении.
-- В Apple Developer нужно включить Associated Domains, WeatherKit, App Groups, Push Notifications, а для билета — Pass Type ID.
+- В Apple Developer нужно включить Associated Domains, Sign in with Apple, WeatherKit, App Groups, Push Notifications, а для билета — Pass Type ID.
 - Сторона сайта проверяется в Checks спеком `e2e/ios-app.spec.ts`, где приложение заменяет заглушка.
 
-- **Код:** `ios/Config/Base.xcconfig`, `ios/Config/Local.xcconfig.example`, `ios/Config/Tourricon.entitlements`, `ios/Tourricon.xcodeproj/xcshareddata/xcschemes/Tourricon.xcscheme`, `ios/Tourricon/PrivacyInfo.xcprivacy`, `scripts/ios-assets.mjs`, `scripts/ios-battle-map.mjs`
+- **Код:** `ios/Config/Base.xcconfig`, `ios/Config/Local.xcconfig.example`, `ios/Config/Tourricon.entitlements`, `ios/Tourricon.xcodeproj/xcshareddata/xcschemes/Tourricon.xcscheme`, `ios/Tourricon/PrivacyInfo.xcprivacy`, `scripts/ios-assets.mjs`, `scripts/ios-battle-map.mjs`, `scripts/app-store-assets.mjs`, `ios/store/listing.md`
 - **Приложения:** iOS: ручной выпуск.
-- **Подробно:** `docs/ios-app.md`, `roadmap.md`
+- **Подробно:** `docs/ios-app.md`, `docs/ios-app-store.md`, `roadmap.md`
 - **Тесты:** `e2e/ios-app.spec.ts`
 
 ## Экраны
@@ -188,9 +188,9 @@
 
 Вкладка для дороги: ближайшая подтверждённая поездка, остальные заявки, сохранённые туры и полезные статьи. Она показывает копию с телефона и обновляет её, когда есть сеть.
 
-- Карточка ближайшего тура: дата, место встречи, гид, «Написать гиду», «Билет в Wallet», «Открыть заявку», список «Программа и что взять» с отметками.
+- Карточка ближайшего тура: дата, место встречи, гид, «Написать гиду», «Билет», «Открыть заявку», список «Программа и что взять» с отметками (если организатор её написал).
 - Время встречи человек вводит сам, оно хранится только на этом телефоне. По нему ставится напоминание за два часа.
-- Статьи приходят функцией `get_hike_guides`: одежда, снаряжение, безопасность, здоровье, советы. Блок незнакомого вида пропускается.
+- Статьи приходят функцией `get_hike_guides`: одежда, снаряжение, безопасность, здоровье, советы. Блок незнакомого вида пропускается. Пока ни одна статья не опубликована, раздела и поиска на вкладке нет.
 - В статьях о безопасности есть кнопка вызова 112; номер и слова ждут подтверждения владельца.
 - Сверху нарисованы горы: время суток, сезон и погода Бишкека из Apple WeatherKit; подпись Apple обязательна.
 - Над поездкой появляется вопрос «Как прошёл тур?», если есть закончившийся тур без отзыва.
@@ -232,9 +232,9 @@
 - Отметка похода: снимок только камерой приложения, к нему координаты, высота и время; из галереи выбрать нельзя. Дальше обычная заявка на опыт с проверкой модератора.
 - Отметка всегда идёт через очередь xp.claim: фото в закрытую корзину xp-claim-photos, затем `submit_xp_claim`. Путь фото строится из номера операции, поэтому повтор не создаёт второе.
 - Измеренные камерой точность и высота и пометка «Tourricon iOS» передаются внутри exif.camera: для точности и пометки отдельных полей в базе нет. Высота ещё подставляется в поле формы и уходит как `p_altitude`, его человек может поправить.
-- Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи (корзина contest-entries, до 15 МБ).
+- Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи (корзина contest-entries, до 15 МБ). На экране сказано, что Apple в конкурсе не участвует: этого требует App Store.
 - Скидок и eSIM за лиги нет. Смена области и выход из батла — страница сайта. Карты на экране «Батла» нет, туда ведёт ссылка на `/battle`; свою карту мест областей в сезоне показывает «Паспорт», режим «Сезон».
-- Пока батл закрыт флагом, вкладка показывает «сезон сейчас не идёт», конкурсы и ссылки: `get_battle` отвечает open = false.
+- Пока батл закрыт флагом или сезона нет, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать (`Battle.running`).
 
 - **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
 - **Код:** `ios/Tourricon/Features/Battle/BattleRoot.swift`, `ios/Tourricon/Features/Battle/Data/BattleAPI.swift`, `ios/Tourricon/Features/Battle/Claim/CaptureScreen.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Battle/Claim/HikeLocation.swift`, `ios/Tourricon/Features/Battle/Contests/ContestAPI.swift`, `ios/Tourricon/Features/Battle/Contests/ContestScreen.swift`, `ios/Tourricon/Features/Battle/Xp/XpScreen.swift`
@@ -254,11 +254,11 @@
 - Текущий пароль проверяется входом через отдельный клиент, который ничего не хранит.
 - Удаление аккаунта: сначала удаляется фото, затем `delete_own_account`; если база отказала, фото возвращается.
 - Строка «Остальные заявки» в «Моих заявках» открывает страницу сайта: там поездки компанией и магазины.
-- В «Настройках» есть ссылка «План» на `/organizer/plan` для организатора, а также конкурсы, видеоуроки, политика и соглашение — всё страницы сайта.
+- Почта и телефон поддержки есть у гостя в «Профиле» и в «Настройках». Ссылки на тарифы нет. В «Настройках» также конкурсы, видеоуроки, политика и соглашение — всё страницы сайта.
 - Язык меняется в «Настройках» iPhone, тема — в строке «Оформление».
 
 - **Адреса:** `/account`, `/account/profile`, `/account/settings`, `/account/complete`
-- **Код:** `ios/Tourricon/Features/Profile/ProfileRoot.swift`, `ios/Tourricon/Features/Profile/ProfileModel.swift`, `ios/Tourricon/Features/Profile/AccountScreens.swift`, `ios/Tourricon/Features/Profile/AccountAPI.swift`, `ios/Tourricon/Features/Profile/AccountRules.swift`, `ios/Tourricon/Features/Profile/TravellerDetails.swift`, `ios/Tourricon/Features/Profile/Messengers.swift`, `ios/Tourricon/ru.lproj/Account.strings`
+- **Код:** `ios/Tourricon/Features/Profile/ProfileRoot.swift`, `ios/Tourricon/Features/Profile/ProfileModel.swift`, `ios/Tourricon/Features/Profile/AccountScreens.swift`, `ios/Tourricon/Features/Profile/SupportRows.swift`, `ios/Tourricon/Features/Profile/AccountAPI.swift`, `ios/Tourricon/Features/Profile/AccountRules.swift`, `ios/Tourricon/Features/Profile/TravellerDetails.swift`, `ios/Tourricon/Features/Profile/Messengers.swift`, `ios/Tourricon/ru.lproj/Account.strings`
 - **Таблицы:** `profiles`, `profile_privacy`
 - **Функции базы:** `save_my_profile`, `username_available`, `save_profile_privacy`, `current_organizer_id`, `create_telegram_link_token`, `my_whatsapp_status`, `delete_own_account`
 - **Edge-функции:** `telegram-notify`
@@ -329,11 +329,12 @@
 - Если тур закончился, но никто не отметил это, отзыв сначала ставит заявке статус completed, и форма об этом предупреждает.
 - «Не сейчас» откладывает этот и все более старые туры.
 - Черновик лежит на телефоне и стирается после публикации или выхода.
+- На чужой отзыв на странице тура можно пожаловаться: причина и комментарий уходят модераторам (`report_review`).
 
 - **Адреса:** `/account/reviews`
-- **Код:** `ios/Tourricon/Features/Reviews/Reviews.swift`, `ios/Tourricon/Features/Reviews/ReviewSheet.swift`, `ios/Tourricon/Features/Reviews/ReviewViews.swift`, `ios/Tourricon/Features/Reviews/ReviewReminders.swift`, `ios/Tourricon/Features/Reviews/MyReviewsScreen.swift`
+- **Код:** `ios/Tourricon/Features/Reviews/Reviews.swift`, `ios/Tourricon/Features/Reviews/ReviewSheet.swift`, `ios/Tourricon/Features/Reviews/ReviewViews.swift`, `ios/Tourricon/Features/Reviews/ReviewReportSheet.swift`, `ios/Tourricon/Features/Reviews/ReviewReminders.swift`, `ios/Tourricon/Features/Reviews/MyReviewsScreen.swift`
 - **Таблицы:** `bookings`, `reviews`
-- **Функции базы:** `create_review`, `update_review`, `change_booking_status`
+- **Функции базы:** `create_review`, `update_review`, `change_booking_status`, `report_review`
 - **Приложения:** iOS: родной экран. Android: страница сайта.
 - **Подробно:** `docs/ios-reviews.md`
 - **Тесты:** `ios/TourriconTests/ReviewsTests.swift`
@@ -399,7 +400,7 @@
 
 ### Магазин и отели в iOS
 
-Решение владельца: eSIM, магазина и скидок в приложении нет. Своих экранов магазина «Снаряжение» и любого жилья в iOS нет; магазин и eSIM открываются только страницами сайта.
+Решение владельца: eSIM, магазина и скидок в приложении нет. Своих экранов магазина «Снаряжение» и любого жилья в iOS нет; магазин и eSIM открываются только страницами сайта, а на страницах сайта внутри приложения ссылки на `/shop` и `/esim` спрятаны.
 
 - Ссылки `/shop` и `/esim` разбираются в .web и открываются в WebScreen поверх вкладки «Туры».
 - Из экранов приложения к магазину ведёт одна строка: «Мои заявки» → «Остальные заявки» (`MyBookings.swift`, текст «Компанией и в магазинах — на сайте»).
@@ -417,11 +418,11 @@
 
 ### Что осталось сделать в iOS
 
-Все шаги плана 0–6 написаны, кроме входа через Apple. До первой проверки App Store остаются действия владельца, вход через Apple и карточка в магазине.
+Все шаги плана 0–6 написаны, тексты карточки App Store готовы. До первой проверки остаются действия владельца; порядок — в `docs/ios-app-store.md`.
 
-- Владелец: Team ID в файле домена, ключ APNs, сертификат Pass Type ID, App Group и WeatherKit в Apple Developer, номер спасателей в статьях.
-- Вход через Apple: нужна кнопка в приложении, разрешение Sign in with Apple и провайдер в Supabase. Правило Apple 4.8 требует его рядом с Google.
-- Карточка App Store: тексты, скриншоты, App Privacy, аккаунт для проверяющих.
+- Владелец: аккаунт Apple Developer, Team ID в файле домена, ключ APNs, сертификат Pass Type ID, App Group и WeatherKit в Apple Developer, номер спасателей в статьях.
+- Вход через Apple: кнопка есть, нужны ключ Apple в секретах и провайдер в Supabase. На настоящем iPhone не проверен.
+- Карточка App Store: тексты и ответы о данных — `ios/store/listing.md`; скриншоты делает `scripts/app-store-assets.mjs`. Нужны снимки экрана и аккаунты для проверяющего.
 - Не сделаны: фоновое обновление «В походе», регистрация очередей отметок и фото при запуске, время встречи от организатора, служба обновления билетов.
 - Свои страницы ждут: профиль путешественника `/u/<ник>`, поездка компанией, сообщения организатора, переводы тура, тур «Вокруг света», анкета организатора.
 - Большая часть экранов, где нужен вход, по документам не открывалась даже в симуляторе; на настоящем iPhone не проверено ничего.
@@ -431,7 +432,7 @@
 - **Функции базы:** `set_my_name_once`
 - **Edge-функции:** `apple-auth`
 - **Приложения:** iOS: список работ.
-- **Подробно:** `docs/ios-native-plan.md`, `docs/ios-app.md`, `docs/apple-sign-in.md`, `roadmap.md`
+- **Подробно:** `docs/ios-app-store.md`, `docs/ios-native-plan.md`, `docs/ios-app.md`, `docs/apple-sign-in.md`, `roadmap.md`
 
 ## По шагам
 
@@ -519,11 +520,11 @@
 - GitHub Actions не собирает iOS и не запускает тесты Swift: ошибка в ios/ пройдёт все проверки зелёной. Сборку и тесты делает владелец в Xcode (`.github/workflows/checks.yml`, `docs/ios-native-plan.md`, правило 7).
 - Правка `ios/Tourricon/*.lproj` или `ios/Config/Base.xcconfig` запускает сборку Android: Gradle читает `Base.xcconfig`, а тексты Android создаются из таблиц iOS. После правки общих таблиц нужен node `scripts/android-strings.mjs`, иначе проверка упадёт (`.github/workflows/android.yml`, `android/app/build.gradle.kts`, `android/strings.json`).
 - В apple-app-site-association стоит слово TEAMID. Пока владелец не заменит его, ссылки не открывают приложение, а окно Google не возвращает ответ (`public/.well-known/apple-app-site-association`).
-- Входа через Apple в приложении нет, хотя вход через Google есть. Правило App Store 4.8 требует оба; без этого приложение не пройдёт проверку (`ios/Tourricon/Core/Backend/SignInGate.swift`, `ios/Config/Tourricon.entitlements`, `docs/apple-sign-in.md`).
+- Кнопка «Войти через Apple» в приложении есть, но без аккаунта Apple Developer, провайдера в Supabase и секретов apple-auth вход не сработает. Без него App Store приложение не примет: рядом со входом через Google он обязателен (`docs/apple-sign-in.md`, `docs/ios-app-store.md`).
 - Сессию продлевает только приложение. Если страница сайта внутри приложения начнёт продлевать её сама, Supabase закроет сессию обоим (`src/lib/iosAppSession.ts`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`).
 - Нельзя менять строку «`TourriconApp/<версия>` NativeTabs/1» в user agent и имена сообщений моста только с одной стороны: их читают и сайт, и оба приложения (`src/lib/iosApp.ts`, `ios/Tourricon/Core/Backend/AppConfig.swift`).
 - Ссылка внутри страницы сайта не открывает родной экран: WebModel оставляет все адреса tourricon.com в том же окне. Со страницы `/u/<ник>` тур откроется страницей сайта (`ios/Tourricon/Core/Web/WebModel.swift`).
-- Сайт внутри приложения не прячет магазин и eSIM: `isIosApp()` используется только для установки, входа, меню и уведомлений. Решение «в приложении нет коммерции» на страницах сайта не выполняется (`src/lib/iosApp.ts` и места его вызова).
+- Сайт внутри приложения iPhone прячет только ссылки, адрес которых кончается на `/shop` или `/esim` (класс is-iphone-app в `src/components/app-shell/glass.css`). Ссылка на товар или с параметрами останется видна, а сами страницы открываются (`src/lib/iosApp.ts`, `src/lib/pwa.ts`).
 - RouteParser отбрасывает параметры у `/organizer/bookings` (кроме chat) и `/organizer/reviews`: ссылка на вкладку нового раздела откроет в приложении обычные заявки на туры (`ios/Tourricon/App/Routes.swift`).
 - Адрес `/account/bookings` в приложении — вкладка «В походе», а не список заявок. Чтобы открыть список, нужен маршрут .account(.bookings), а страницу сайта — .web(path:) (`ios/Tourricon/App/Routes.swift`).
 - Флаг «Части посетителей» читается в приложении двумя способами: в «Батле» он значит «всем», в кабинете организатора — «никому, кроме сотрудников», пока не 100 процентов (BattleFlags в `ios/Tourricon/Features/Battle/Data/BattleAPI.swift` и FlagRules в `ios/Tourricon/Features/Organizer/OrganizerRules.swift`).

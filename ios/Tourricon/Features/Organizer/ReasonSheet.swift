@@ -47,14 +47,14 @@ struct ReasonSheet: View {
                         RowGroup {
                             ForEach(Array(reasons.enumerated()), id: \.offset) { index, reason in
                                 if index > 0 { Divider() }
-                                option(reason, selected: !isOther && choice == reason) {
+                                ReasonRow(title: reason, selected: !isOther && choice == reason) {
                                     choice = reason
                                     isOther = false
                                     problem = nil
                                 }
                             }
                             Divider()
-                            option(OrgText.s("reason.other"), selected: isOther) {
+                            ReasonRow(title: OrgText.s("reason.other"), selected: isOther) {
                                 choice = nil
                                 isOther = true
                                 problem = nil
@@ -108,22 +108,6 @@ struct ReasonSheet: View {
             }
         }
         .interactiveDismissDisabled(busy)
-    }
-
-    private func option(_ title: String, selected: Bool, pick: @escaping () -> Void) -> some View {
-        Button(action: pick) {
-            HStack(spacing: Theme.Space.m) {
-                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
-                    .accessibilityHidden(true)
-                Text(verbatim: title).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func send() {

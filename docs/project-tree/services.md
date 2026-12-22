@@ -162,7 +162,7 @@
 - Тур в эту категорию не положить: триггер `tour_categories_not_hotels` отвечает `category_is_hotels`.
 - Страниц, таблиц, сообщений бота и раздела в админке нет.
 - Код прежнего раздела — в истории: `git show a3498765:src/components/homes/host/HomeForm.tsx`, миграция — `supabase/migrations/20261207223000_cc_nomad_homes.sql`.
-- Фото для примеров жилья остались в `public/demo/homes`, на них же смотрят тесты Android.
+- Фото для примеров жилья остались в `public/demo/homes`, на них же смотрят тесты Android и учебные туры для снимков App Store (`ios/store/demo.sql`).
 - В хранилище рабочей базы остался пустой бакет nomad-homes: удаляет его владелец в панели Supabase.
 
 - **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`

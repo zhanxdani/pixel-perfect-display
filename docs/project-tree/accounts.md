@@ -229,7 +229,7 @@
 
 ### Вход через Apple
 
-По решению владельца кнопка будет только в приложении iOS. Функция, таблицы и отзыв токенов готовы, самой кнопки в коде приложения пока нет.
+По решению владельца кнопка есть только в приложении iOS. Код готов с обеих сторон, но вход ждёт аккаунта Apple Developer, провайдера в Supabase и секретов.
 
 - Функция apple-auth: `/store` меняет код Apple на токен и хранит его, `/revoke` отзывает токены удалённых аккаунтов.
 - При удалении аккаунта триггер переносит токен в очередь `apple_token_revocations` без связи с человеком; задание apple-revoke-kick проверяет её раз в 5 минут, до 8 попыток.
@@ -237,12 +237,12 @@
 - Скрытый адрес @privaterelay.appleid.com сайт не подставляет в формы (`contactEmail()`).
 - Нужны секреты `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`; без них `/store` отвечает 503.
 
-- **Код:** `supabase/functions/apple-auth/index.ts`, `supabase/migrations/20261218120000_cc_apple_sign_in.sql`, `src/lib/auth.tsx`, `ios/Tourricon/Core/Backend/SignInGate.swift`
+- **Код:** `supabase/functions/apple-auth/index.ts`, `supabase/migrations/20261218120000_cc_apple_sign_in.sql`, `src/lib/auth.tsx`, `ios/Tourricon/Core/Backend/AppleSignIn.swift`, `ios/Tourricon/Core/Backend/SignInGate.swift`
 - **Таблицы:** `apple_tokens`, `apple_token_revocations`, `apple_settings`
 - **Функции базы:** `set_my_name_once`, `apple_token_save`, `apple_revocations_claim`, `apple_revocations_mark`, `apple_revoke_kick`
 - **Edge-функции:** `apple-auth`
-- **Приложения:** iOS: кнопки нет, хотя правило App Store 4.8 требует её рядом с Google. Android: не планируется.
-- **Подробно:** `docs/apple-sign-in.md`, `docs/ios-native-plan.md`
+- **Приложения:** iOS: кнопка на экране входа, её требует правило App Store 4.8. Android: не планируется.
+- **Подробно:** `docs/apple-sign-in.md`, `docs/ios-app-store.md`
 - **Тесты:** `supabase/tests/cc_apple_sign_in_test.sql`, `e2e/apple.spec.ts`
 
 ### Расскажите о себе
@@ -555,7 +555,7 @@
 - Полноту профиля проверяет только сайт. `create_booking` и `save_tour` её не требуют, поэтому приложение или прямой вызов её обойдёт (`src/components/booking/BookingSheet.tsx`).
 - `save_my_profile()` сохраняет непереданные город и обложку, но не bio и phone: форма, которая их не прислала, их сотрёт (`src/lib/auth.tsx`, `supabase/migrations/20261106120000_cc_social.sql`).
 - Вход через WhatsApp в боевой сборке выключен: переменной `VITE_WHATSAPP_LOGIN` нет в .env и в `.github/workflows/deploy.yml`. Кнопка WhatsApp в приложениях iOS и Android ведёт на страницу, где он тоже выключен (`src/lib/whatsapp.ts`, `ios/Tourricon/Core/Backend/SignInGate.swift`).
-- Для выпуска в App Store рядом с Google нужна кнопка Apple. Сервер готов, в коде iOS кнопки нет (`ios/Tourricon/Core/Backend/SignInGate.swift`, `docs/apple-sign-in.md`).
+- Вход через Apple написан в приложении и на сервере, но не включён: нужны провайдер в Supabase и секреты apple-auth. Без него App Store не примет приложение, где есть вход через Google (`docs/apple-sign-in.md`).
 - Маска адресов возврата Telegram принимается только под своим доменом. Маска `*.workers.dev` или `*.lovable.app` отдала бы токен входа чужому сайту, поэтому функция её отбрасывает и пишет об этом в лог; своя маска вида `*``.<аккаунт>.workers.dev` принимается (`supabase/functions/telegram-auth/index.ts`).
 - Администратор и модератор не могут войти сообщением WhatsApp (`privileged_account`) — это защита, а не ошибка (`supabase/migrations/20261106090000_cc_whatsapp_message_login.sql`).
 - Очереди `push_notifications` и `apple_token_revocations` не входят в `ops_check()` и `admin_health()`: о застрявших уведомлениях браузера и неотозванных токенах Apple сообщения не будет (`supabase/migrations/20261201161000_cc_ops_noise.sql`).

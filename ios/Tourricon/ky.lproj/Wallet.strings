@@ -8,7 +8,6 @@
 "wallet.ticket.update" = "Билетти жаңыртуу";
 "wallet.ticket.open" = "Wallet'те ачуу";
 "wallet.ticket.hint" = "Билет тур күнү жана чогулуу жерине жакындаганда кулпуланган экранда көрүнөт.";
-"wallet.notConfigured" = "Wallet билеттери азырынча берилбейт. Тур тууралуу бардык маалымат — өтүнмөдө.";
 "wallet.guest.title" = "Билетти көрүү үчүн кириңиз";
 "wallet.guest.signIn" = "Кирүү";
 "wallet.missing.title" = "Билет жок";

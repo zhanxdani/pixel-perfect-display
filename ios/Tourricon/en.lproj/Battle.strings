@@ -115,6 +115,7 @@
 "comments.title" = "Comments";
 
 /* contest */
+"contest.apple" = "The contest is run by Tourricon. Apple is not a sponsor of the contest and is not involved in it in any way.";
 "contest.entriesCount" = "Entries: %@";
 "contest.failed" = "The contest did not load";
 "contest.gallery" = "Entries";

@@ -43,3 +43,16 @@
 "list.empty.title" = "Азырынча пикир жок";
 "list.empty.text" = "Тур өткөндөн кийин пикир калтыра аласыз.";
 "list.empty.action" = "Тур тандоо";
+"report" = "Даттануу";
+"report.menu" = "Пикир боюнча аракеттер";
+"report.title" = "Пикирге даттануу";
+"report.text" = "Модератор пикирди текшерет. Себебин тандаңыз.";
+"report.reason.insult" = "Кордоо";
+"report.reason.spam" = "Спам же жарнама";
+"report.reason.off_topic" = "Тур тууралуу эмес";
+"report.reason.other" = "Башка";
+"report.comment" = "Комментарий";
+"report.send" = "Даттануу жөнөтүү";
+"report.sent" = "Рахмат! Пикирди текшеребиз.";
+"error.invalid_reason" = "Себебин тандаңыз.";
+"error.comment_required" = "Эмне туура эмес экенин жазыңыз.";

@@ -601,13 +601,13 @@ Supabase открывает каждую новую таблицу и функц
 - `/revoke` раз в 5 минут запускает `apple_revoke_kick()`, пока в очереди есть токены. До 8 попыток с растущей паузой.
 - Успешно отозванный токен удаляется из базы.
 - Без трёх секретов `APPLE_TEAM_ID`, `APPLE_KEY_ID` и `APPLE_PRIVATE_KEY` очередь ждёт.
-- В коде iPhone, Android и сайта вызовов apple-auth сейчас нет, поэтому токены пока никто не сохраняет.
+- `/store` вызывает приложение iPhone сразу после входа (`ios/Tourricon/Core/Backend/AppleSignIn.swift`). Пока вход через Apple не включён, токенов в базе нет.
 - По решению владельца вход через Apple предусмотрен только в приложении iPhone.
 
 - **Код:** `supabase/functions/apple-auth/index.ts`, `supabase/migrations/20261218120000_cc_apple_sign_in.sql`
 - **Функции базы:** `apple_token_save`, `apple_revocations_claim`, `apple_revocations_mark`, `apple_revoke_kick`
 - **Edge-функции:** `apple-auth`
-- **Приложения:** Вызовов из приложения iPhone в репозитории нет; Android вход через Apple не использует.
+- **Приложения:** iPhone отправляет код Apple после входа; Android вход через Apple не использует.
 - **Подробно:** `docs/apple-sign-in.md`, `docs/account-deletion.md`
 - **Тесты:** `supabase/tests/cc_apple_sign_in_test.sql`, `e2e/apple.spec.ts`
 

@@ -6651,7 +6651,7 @@ export const ru = {
     draftText:
       "Мы готовим полный текст документа вместе с юристами. Ниже — структура и основные положения; окончательная редакция появится здесь до публичного запуска.",
     isDraft: { terms: false as boolean, privacy: false as boolean },
-    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 28 ноября 2026 г." },
+    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 22 декабря 2026 г." },
     contents: "Содержание",
     /** The next edition (src/lib/legalEdition.ts); {date} is its first day. */
     next: {
