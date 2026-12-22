@@ -326,8 +326,15 @@ struct MarkNotificationsRead: RpcFunction {
     var p_ids: [String]?
 }
 
+/// The bell and «Друзья» (Features/Friends) share the counters.
 struct SocialCounts: Codable, Sendable {
     var unread: Int?
+    /// Friend requests waiting for my answer.
+    var requests: Int?
+    var friends: Int?
+    /// Whether the person has chosen who sees their profile.
+    var onboarded: Bool?
+    var username: String?
 }
 
 struct SocialBadgeCounts: RpcFunction {

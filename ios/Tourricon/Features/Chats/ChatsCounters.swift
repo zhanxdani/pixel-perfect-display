@@ -14,6 +14,9 @@ final class ChatsCounters {
 
     private(set) var messages = 0
     private(set) var bell = 0
+    /// Friend requests that wait: the row «Друзья» of the profile shows them.
+    /// The bell counts their notifications, so the badges do not.
+    private(set) var requests = 0
 
     var total: Int { messages + bell }
 
@@ -50,6 +53,7 @@ final class ChatsCounters {
         guard SessionStore.shared.isSignedIn else {
             messages = 0
             bell = 0
+            requests = 0
             show()
             return true
         }
@@ -65,6 +69,7 @@ final class ChatsCounters {
         guard answered else { return false }
         messages = ChatsCounters.sum(booking: b, friends: f, team: t)
         bell = max(0, s?.unread ?? 0)
+        requests = max(0, s?.requests ?? 0)
         show()
         return true
     }
