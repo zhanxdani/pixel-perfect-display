@@ -190,6 +190,7 @@ final class HikeModel {
             merged[index].days = (page.days ?? []).sorted { $0.day_number < $1.day_number }
                 .map { HikeTrip.Day(number: $0.day_number, title: $0.title, text: $0.description) }
             merged[index].bring = page.tour?.what_to_bring ?? []
+            merged[index].pageRead = true
         }
         guard self.userID == userID else { return }
         store(merged, for: userID)
