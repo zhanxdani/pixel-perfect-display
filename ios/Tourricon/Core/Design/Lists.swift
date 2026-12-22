@@ -40,6 +40,8 @@ struct SectionHeader: View {
 struct ListRow: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
+    /// A line under the title as it is: an address, a number.
+    var note: String?
     var symbol: String?
     var table: String?
     var value: String?
@@ -54,6 +56,7 @@ struct ListRow: View {
     init(
         _ title: LocalizedStringKey,
         subtitle: LocalizedStringKey? = nil,
+        note: String? = nil,
         symbol: String? = nil,
         table: String? = nil,
         value: String? = nil,
@@ -63,6 +66,7 @@ struct ListRow: View {
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.note = note
         self.symbol = symbol
         self.table = table
         self.value = value
@@ -97,6 +101,7 @@ struct ListRow: View {
                 if let subtitle {
                     Text(subtitle, tableName: table).font(.footnote).foregroundStyle(.secondary)
                 }
+                if let note { Text(verbatim: note).font(.footnote).foregroundStyle(.secondary) }
                 // Side by side, large text would break the words of both.
                 if textSize.isAccessibilitySize { valueText }
             }

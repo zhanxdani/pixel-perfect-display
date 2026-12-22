@@ -112,7 +112,7 @@ struct BattleHomeView: View {
                     seasonLine(battle)
                     myCard(battle)
                     checkinCard
-                    if battle.open, battle.season != nil {
+                    if battle.running {
                         race(battle)
                         feedBlock
                     } else {
@@ -161,11 +161,14 @@ struct BattleHomeView: View {
 
     @ViewBuilder private func myCard(_ battle: Battle) -> some View {
         if !signedIn {
-            BattleCard(highlighted: true) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    Text(BT.s("home.guest.title")).font(.headline)
-                    Text(BT.s("home.guest.text")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
-                    Button(BT.s("home.guest.cta"), action: onJoin).capsuleButton(.primary).tint(BattleTheme.button)
+            // No season, nothing to join: the screen says so below.
+            if battle.running {
+                BattleCard(highlighted: true) {
+                    VStack(alignment: .leading, spacing: Theme.Space.m) {
+                        Text(BT.s("home.guest.title")).font(.headline)
+                        Text(BT.s("home.guest.text")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
+                        Button(BT.s("home.guest.cta"), action: onJoin).capsuleButton(.primary).tint(BattleTheme.button)
+                    }
                 }
             }
         } else {
@@ -205,7 +208,7 @@ struct BattleHomeView: View {
             .buttonStyle(.plain)
             .accessibilityHint(BT.s("home.my.hint"))
 
-            if battle.open, battle.season != nil, battle.me?.joined != true {
+            if battle.running, battle.me?.joined != true {
                 BattleCard {
                     VStack(alignment: .leading, spacing: Theme.Space.m) {
                         if let until = battle.me?.banned_until {
@@ -364,8 +367,11 @@ struct BattleHomeView: View {
                         BattleLinkRow(symbol: "star.circle", title: BT.s("xp.title"))
                     }
                 }
-                Button { onSite("/battle") } label: {
-                    BattleLinkRow(symbol: "map", title: BT.s("home.site"))
+                // The site has no such page while the battle is off.
+                if model.battle.value?.open == true {
+                    Button { onSite("/battle") } label: {
+                        BattleLinkRow(symbol: "map", title: BT.s("home.site"))
+                    }
                 }
             }
             .buttonStyle(.plain)

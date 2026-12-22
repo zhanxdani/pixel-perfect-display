@@ -92,10 +92,6 @@ struct AccountSettingsScreen: View {
                     }
                 }
                 section("settings.site") {
-                    if profile.isOrganizer {
-                        ListRow("settings.plan", symbol: "crown", table: Self.table) { navigator.open(.web(path: "/organizer/plan")) }
-                        Divider()
-                    }
                     ListRow("settings.contests", symbol: "camera", table: Self.table) {
                         navigator.open(.web(path: AccountRoute.details.path))
                     }
@@ -104,6 +100,7 @@ struct AccountSettingsScreen: View {
                         navigator.open(.web(path: "/tutorials"))
                     }
                 }
+                SupportRows()
                 section("settings.about") {
                     ListRow("settings.privacyPolicy", symbol: "hand.raised", table: Self.table) { navigator.open(.web(path: "/privacy")) }
                     Divider()

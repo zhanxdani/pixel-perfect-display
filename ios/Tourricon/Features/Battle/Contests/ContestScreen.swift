@@ -80,6 +80,8 @@ struct ContestScreen: View {
                 .background(BattleTheme.card, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
             }
 
+            ContestAppleNote()
+
             gallery(found)
         }
         .padding(Theme.Space.l)

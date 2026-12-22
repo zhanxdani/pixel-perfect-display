@@ -542,7 +542,9 @@ struct TourReviewsBlock: View {
     let reviews: [TourReview]
     /// Reviews shown before «Показать все».
     static let firstShown = 3
+    @Environment(SignInGate.self) private var gate
     @State private var all = false
+    @State private var reported: TourReview?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
@@ -561,6 +563,22 @@ struct TourReviewsBlock: View {
                         Text(verbatim: ToursFormat.longDate(timestamp: review.created_at))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                        Menu {
+                            Button { gate.require { reported = review } } label: {
+                                Label { Text(verbatim: ReviewText.string("report")) } icon: { Image(systemName: "flag") }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        // The dots are small, the place to tap is not: it takes
+                        // the card's own margin instead of widening the row.
+                        .padding(-Theme.Space.m)
+                        .padding(.leading, Theme.Space.s)
+                        .accessibilityLabel(Text(verbatim: ReviewText.string("report.menu")))
                     }
                     HStack(spacing: 2) {
                         ForEach(1...5, id: \.self) { star in
@@ -600,6 +618,7 @@ struct TourReviewsBlock: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(item: $reported) { ReviewReportSheet(reviewID: $0.id) }
     }
 }
 

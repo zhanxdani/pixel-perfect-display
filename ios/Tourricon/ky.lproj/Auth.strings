@@ -10,9 +10,11 @@
 "auth.telegram" = "Telegram аркылуу кирүү";
 "auth.whatsapp" = "WhatsApp аркылуу кирүү";
 "auth.register" = "Аккаунт түзүү";
+"auth.legal" = "Кирүү же аккаунт түзүү менен сиз [Колдонуу шарттарын](https://tourricon.com/terms) жана [Купуялык саясатын](https://tourricon.com/privacy) кабыл аласыз.";
 "auth.error.credentials" = "Email же сырсөз туура эмес";
 "auth.error.unconfirmed" = "Email дарегиңизди ырастаңыз: шилтемеси бар кат жөнөттүк.";
 "auth.error.offline" = "Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.";
+"auth.error.apple" = "Apple аркылуу кирүү ишке ашкан жок. Кайра аракет кылыңыз.";
 "auth.error.google" = "Google аркылуу кирүү ишке ашкан жок. Кайра аракет кылыңыз.";
 "auth.error.generic" = "Кирүү ишке ашкан жок. Кайра аракет кылыңыз.";
 "auth.reason.booking" = "Турга өтүнмө калтыруу үчүн кириңиз.";

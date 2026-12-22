@@ -8,7 +8,6 @@
 "wallet.ticket.update" = "Обновить билет";
 "wallet.ticket.open" = "Открыть в Wallet";
 "wallet.ticket.hint" = "Билет появится на экране блокировки в день тура и рядом с точкой сбора.";
-"wallet.notConfigured" = "Билеты в Wallet пока не выдаются. Вся информация о туре — в заявке.";
 "wallet.guest.title" = "Войдите, чтобы увидеть билет";
 "wallet.guest.signIn" = "Войти";
 "wallet.missing.title" = "Билета нет";
