@@ -174,7 +174,7 @@
 "settings.kind.chat" = "Messages";
 "settings.kind.chat.text" = "A new message in a request's chat";
 "settings.kind.trips" = "Trips";
-"settings.kind.trips.text" = "A reminder the evening before and on the morning of the trip, a free seat";
+"settings.kind.trips.text" = "A reminder the evening before and on the morning of the trip, “How was the tour?” after it, a free seat";
 "settings.kind.xp" = "XP";
 "settings.kind.xp.text" = "Achievements, leagues, hike claims";
 "settings.kind.battle" = "Battle of regions";
