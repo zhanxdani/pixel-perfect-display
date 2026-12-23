@@ -295,12 +295,82 @@ select pg_temp.check(not exists (select 1 from public.booking_emails e where e.h
   and e.data ?| array['address', 'whatsapp']), '5) … and the guest''s letters have neither their address nor their number');
 
 -- ====================================================================
+-- 5a) The host cancels while the guest is there (health audit HA-0094)
+-- ====================================================================
+-- The guest cannot cancel after the arrival, the host can. The guest has stayed:
+-- the address and the review are theirs as with a request nobody cancelled.
+create function pg_temp.stay(_name text, _from integer, _to integer) returns void language sql as $$
+  update public.hotel_requests set check_in = public._hotel_today() + _from, check_out = public._hotel_today() + _to
+  where id = pg_temp.id(_name) $$;
+-- Days pass after an answer.
+create function pg_temp.pass(_name text, _days integer) returns void language sql as $$
+  update public.hotel_requests set check_in = check_in - _days, check_out = check_out - _days,
+    status_at = status_at - make_interval(days => _days) where id = pg_temp.id(_name) $$;
+create function pg_temp.mine(_guest integer, _name text) returns jsonb language plpgsql as $$
+declare _r jsonb;
+begin
+  perform pg_temp.act_as(pg_temp.u(_guest));
+  select x into _r from jsonb_array_elements(public.my_hotel_requests()) x where (x ->> 'id')::uuid = pg_temp.id(_name);
+  perform pg_temp.owner();
+  return _r;
+end $$;
+create function pg_temp.review(_guest integer, _name text) returns text language plpgsql as $$
+declare _said text := 'ok';
+begin
+  perform pg_temp.act_as(pg_temp.u(_guest));
+  begin
+    perform public.submit_hotel_review(pg_temp.id(_name), 2, null);
+  exception when others then
+    _said := split_part(sqlerrm, ':', 1);
+  end;
+  perform pg_temp.owner();
+  return _said;
+end $$;
+select pg_temp.ask('during', 4, 7, 40);
+select pg_temp.answer('during', 7, 'accepted');
+select pg_temp.stay('during', -1, 1);
+select pg_temp.answer('during', 7, 'cancelled', 'Освободите номер');
+select pg_temp.eq(pg_temp.mine(4, 'during') #>> '{contacts,address}', 'Улица Мира, 7', '5a) cancelled during the stay: the guest keeps the address');
+select pg_temp.eq(pg_temp.mine(4, 'during') ->> 'can_review', 'false', '5a) … no review before the day of leaving');
+select pg_temp.eq(pg_temp.review(4, 'during'), 'hotels_review_not_yet', '5a) … the base says the same');
+select pg_temp.pass('during', 1);
+select pg_temp.eq(pg_temp.mine(4, 'during') ->> 'can_review', 'true', '5a) from the day of leaving there is a review');
+select pg_temp.pass('during', 60);
+select pg_temp.eq(pg_temp.review(4, 'during'), 'hotels_review_too_late', '5a) … for 60 days');
+select pg_temp.pass('during', -60);
+select pg_temp.eq(pg_temp.review(4, 'during'), 'ok', '5a) … the base takes it');
+select pg_temp.eq(pg_temp.mine(4, 'during') ->> 'can_review', 'false', '5a) … once');
+
+select pg_temp.ask('first_day', 4, 7, 45);
+select pg_temp.answer('first_day', 7, 'accepted');
+select pg_temp.stay('first_day', 0, 2);
+select pg_temp.answer('first_day', 7, 'cancelled', 'Номер занят');
+select pg_temp.pass('first_day', 2);
+select pg_temp.eq(pg_temp.review(4, 'first_day'), 'ok', '5a) cancelled on the day of arrival: a review, too');
+
+select pg_temp.ask('before', 4, 7, 50);
+select pg_temp.answer('before', 7, 'accepted');
+select pg_temp.answer('before', 7, 'cancelled', 'Ремонт');
+select pg_temp.eq(pg_temp.mine(4, 'before') -> 'contacts', 'null'::jsonb, '5a) cancelled before the arrival: no address');
+select pg_temp.pass('before', 60);
+select pg_temp.eq(pg_temp.mine(4, 'before') ->> 'can_review' || ' ' || pg_temp.review(4, 'before'), 'false hotels_review_not_yet',
+  '5a) … and no review: nobody stayed');
+
+select pg_temp.ask('guest_off', 6, 7, 55);
+select pg_temp.answer('guest_off', 7, 'accepted');
+select pg_temp.act_as(pg_temp.u(6));
+select public.cancel_hotel_request(pg_temp.id('guest_off'));
+select pg_temp.owner();
+select pg_temp.stay('guest_off', -2, 0);
+select pg_temp.eq(pg_temp.review(6, 'guest_off'), 'hotels_review_not_yet', '5a) a guest who cancelled does not rate the place');
+
+-- ====================================================================
 -- 6) Rights
 -- ====================================================================
 select pg_temp.check(not has_function_privilege('authenticated', f, 'execute') and not has_function_privilege('anon', f, 'execute'), '6) closed: ' || f)
 from unnest(array['public._hotel_email_of(uuid)', 'public._hotel_email(uuid, text, text, text, jsonb)', 'public.hotels_remind()',
   'public._hotel_guest_notify(public.hotel_requests, text, jsonb)', 'public._hotel_host_reachable(public.hotel_hosts)',
-  'public._hotel_host_notify(uuid, text, text, jsonb)', 'public.hotels_expire()', 'public._profiles_forget_hotel_messages()',
+  'public._hotel_host_notify(uuid, text, text, jsonb)', 'public._hotel_guest_stayed(public.hotel_requests)', 'public.hotels_expire()', 'public._profiles_forget_hotel_messages()',
   'public.booking_emails_claim(integer, boolean, boolean, boolean, boolean)', 'public.push_notifications_claim(integer, boolean)']) f;
 select pg_temp.check(has_function_privilege('service_role', f, 'execute'), '6) for the senders: ' || f)
 from unnest(array['public.booking_emails_claim(integer, boolean, boolean, boolean, boolean)', 'public.push_notifications_claim(integer, boolean)',

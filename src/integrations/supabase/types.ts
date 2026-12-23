@@ -3452,8 +3452,9 @@ export type Database = {
           unit_id: string
           unit_title: string
           user_id: string | null
+          _hotel_guest_stayed: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "_hotel_guest_stayed"
         Insert: {
           cancelled_by?: string | null
           check_in: string
@@ -9013,6 +9014,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      _hotel_guest_stayed: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["hotel_requests"]["Row"],
+            Database["public"]["Tables"]["hotel_requests"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       _hotel_host_notify: {
         Args: { _data: Json; _host: string; _key: string; _kind: string }
         Returns: undefined
@@ -10915,6 +10925,7 @@ export type Database = {
       contest_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       contest_is_visible: { Args: { _contest_id: string }; Returns: boolean }
       contest_news_unsubscribe: { Args: { p_token: string }; Returns: boolean }
+      contest_photo_used: { Args: { _path: string }; Returns: boolean }
       contest_raise: {
         Args: { _code: string; _detail?: string }
         Returns: undefined
