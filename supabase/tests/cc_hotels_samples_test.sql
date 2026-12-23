@@ -120,6 +120,11 @@ select pg_temp.act_as(pg_temp.u(2));
 select pg_temp.check_error($$select public.submit_hotel_request((select id from pitch), current_date + 2, current_date + 3, 1, 2, 400, 'Гость', '0555111002', null, 'ru')$$,
   'hotels_sample', '4) no requests to a sample');
 
+select pg_temp.eq((select row(i ->> 'place', i ->> 'region')::text from jsonb_array_elements(public.get_hotels(p_lang => 'en', p_limit => 60) -> 'items') i
+  where i ->> 'kind' = 'yurts'), '(Son-Kul,"Нарын (пример)")', '4) a place of the site''s list is named in the language of the page');
+select pg_temp.eq(public.get_hotel('primer-yurty-son-kul', p_lang => 'ru') ->> 'place', 'Сон-Куль', '4) … and as the owner wrote it in Russian');
+select pg_temp.eq(public.get_hotel('primer-otel-bishkek', p_lang => 'en') ->> 'place', 'Бишкек', '4) … and one that is not in the list, too');
+
 -- 5) The team switches all of them off at once: their owner has no number, and none is asked for.
 select pg_temp.act_as(pg_temp.u(1));
 create function pg_temp.off(_over jsonb) returns text language sql as $$

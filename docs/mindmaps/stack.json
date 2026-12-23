@@ -696,7 +696,7 @@
             "details": [
               "Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.",
               "Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.",
-              "Каждый час: hotels-expire (02 минуты), booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты), hotels-remind (32 минуты).",
+              "Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты). С 8 до 24 по Бишкеку раз в час: hotels-expire (02 минуты), hotels-remind (32 минуты).",
               "Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.",
               "Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select * from cron.job или страница /admin/health.",
               "Задание создаётся, только если в базе есть pg_cron, а для заданий с вызовом функций ещё и pg_net. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше."

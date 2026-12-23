@@ -222,9 +222,9 @@ export const hotelPlace = (h: Pick<HotelCard, "place" | "region">) =>
 
 /** The same with the place of the site's list before it, unless the owner wrote that very name. */
 export function hotelWhere(h: Pick<HotelPage, "place" | "region" | "location">): string {
-  const line = hotelPlace(h);
   const name = h.location?.name;
-  return name && !line.toLowerCase().includes(name.toLowerCase()) ? `${name} · ${line}` : line;
+  const said = !name || (h.place ?? "").toLowerCase().includes(name.toLowerCase());
+  return said ? hotelPlace(h) : `${name} · ${hotelPlace(h)}`;
 }
 
 export function regionName(r: RegionRow, lang: SiteLang): string {

@@ -154,6 +154,15 @@ select pg_temp.ask('c', 4, 7);
 select pg_temp.eq(pg_temp.letters('c') || ' | ' || pg_temp.bot('c'), 'hotel_request_new → ha-7 (ru) | hotel_request_new → 7',
   '1) a host with both gets both');
 
+-- An address nobody has confirmed may be a stranger's: the guest's name and phone do not go there.
+update auth.users set email_confirmed_at = null where id = pg_temp.u(2);
+select pg_temp.ask('unconfirmed', 8, 2, 30);
+select pg_temp.eq(pg_temp.letters('unconfirmed'), null, '1) the host''s address is not confirmed: no letter');
+select pg_temp.eq(pg_temp.bot('unconfirmed'), 'hotel_request_new → 1 (staff)', '1) … the team answers');
+update auth.users set email_confirmed_at = now() where id = pg_temp.u(2);
+delete from public.telegram_shop_notifications where data ->> 'request_id' = pg_temp.id('unconfirmed')::text;
+delete from public.hotel_requests where id = pg_temp.id('unconfirmed');
+
 -- ====================================================================
 -- 2) The answer reaches the guest without Telegram
 -- ====================================================================

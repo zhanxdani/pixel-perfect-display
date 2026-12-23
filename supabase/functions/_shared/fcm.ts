@@ -132,7 +132,7 @@ export function buildFcmRequest(
     kind: message.kind,
     title: message.title,
     body: message.body,
-    thread: apnsThread(message.kind, route),
+    thread: apnsThread(message.kind, route, message.data),
     route: JSON.stringify(route),
     path: message.path,
   };

@@ -98,6 +98,45 @@ $$;
 revoke all on function public.staff_save_hotel_host(jsonb) from public, anon;
 grant execute on function public.staff_save_hotel_host(jsonb) to authenticated;
 
+-- Тело — из 20261223190000_cc_hotels_guest.sql: место «Каракол» на английской
+-- странице — «Karakol», если оно выбрано и в справочнике.
+create or replace function public._hotel_card(h public.hotels, _lang text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select jsonb_build_object(
+    'id', h.id,
+    'slug', h.slug,
+    'kind', h.kind,
+    'title', public.shop_text(_lang, h.title, h.title_en, h.title_ky),
+    'langs', to_jsonb(public._hotel_langs(h)),
+    'region_id', h.region_id,
+    'region', public._hotel_region_name(h.region_id, _lang),
+    -- Название из справочника сайта — на языке страницы, остальное — как написал владелец.
+    'place', coalesce((select coalesce(nullif(l.names ->> _lang, ''), case when _lang = 'en' then nullif(l.name_en, '') end)
+      from public.locations l where _lang <> 'ru' and l.id = h.location_id and lower(l.name_ru) = lower(btrim(h.place))), h.place),
+    'photo', h.photos[1],
+    'amenities', to_jsonb(h.amenities),
+    'season_months', to_jsonb(h.season_months),
+    'rating_avg', h.rating_avg,
+    'rating_count', h.rating_count,
+    'is_sample', h.is_sample,
+    'price_from', u.price,
+    'price_basis', u.price_basis,
+    'unit_kinds', (select coalesce(jsonb_agg(distinct x.kind), '[]'::jsonb) from public.hotel_units x
+      where x.hotel_id = h.id and x.is_active)
+  )
+  from (select 1) one
+  left join lateral (
+    select x.price, x.price_basis from public.hotel_units x
+    where x.hotel_id = h.id and x.is_active order by x.price, x.sort_order, x.id limit 1
+  ) u on true
+$$;
+revoke all on function public._hotel_card(public.hotels, text) from public, anon, authenticated;
+
 do $$
 declare
   _host uuid := '7e570000-0000-4000-8000-000000000001';

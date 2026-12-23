@@ -241,7 +241,15 @@ test("the page opens with the place the list has offered, and says why another d
   locate("Ала-Арча");
   await open(page, `/hotels/${HOSTEL.slug}`);
   await expect(place).toHaveText(/^Ала-Арча · Бишкек, /);
-  sql(`update public.hotels set location_id = null where id = '${HOSTEL.id}'`);
+  // «Чуй» is in the region's name too, and still says more than the region does.
+  sql(
+    `insert into public.locations (region_id, name_ru, name_en, slug) values ('${CHUY}', 'Чуй', 'Chuy', 'e2e-chuy')`,
+  );
+  locate("Чуй");
+  await open(page, `/hotels/${HOSTEL.slug}`);
+  await expect(place).toHaveText(/^Чуй · Бишкек, Чуйская/);
+  sql(`update public.hotels set location_id = null where id = '${HOSTEL.id}';
+    delete from public.locations where slug = 'e2e-chuy'`);
 });
 
 test("open: the menus, the home page, the catalog and search lead to it", async ({ page }) => {

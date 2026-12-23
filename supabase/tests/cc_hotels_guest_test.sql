@@ -10,6 +10,8 @@ begin;
 
 \ir ../migrations/20261223190000_cc_hotels_guest.sql
 \ir ../migrations/20261223190000_cc_hotels_guest.sql
+-- … and what a later one replaced (_hotel_card).
+\ir ../migrations/20261224110000_cc_hotels_samples.sql
 
 create function pg_temp.check(_ok boolean, _name text) returns void language plpgsql as $$
 begin

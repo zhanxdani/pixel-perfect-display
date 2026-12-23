@@ -598,8 +598,7 @@ test("two people at once, a stale link, an owner's page left with something type
   const taken = await request(LONE.unit, 90, "ru");
   setFlag("staff");
   await open(page, "/admin/hotels?tab=requests");
-  // There is nothing for guests yet: the panel must not send the team to open it.
-  await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("рано");
+  await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("скрыт от посетителей");
   const waiting = page.getByTestId("hotel-request");
   await expect(waiting).toHaveCount(1);
   await as(MOD, "host_answer_hotel_request", {

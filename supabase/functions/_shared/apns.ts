@@ -151,8 +151,15 @@ export function apnsRoute(kind: string, data: ApnsData): ApnsRoute {
   }
 }
 
-/** Notifications of one conversation or one booking fold together in the tray. */
-export function apnsThread(kind: string, route: ApnsRoute): string {
+/**
+ * Notifications of one conversation or one booking fold together in the tray.
+ * On Android a new one takes the place of the last with the same thread.
+ */
+export function apnsThread(
+  kind: string,
+  route: ApnsRoute,
+  data: Record<string, unknown> = {},
+): string {
   switch (route.name) {
     case "chat":
       return `chat:${route.booking_id}`;
@@ -162,7 +169,9 @@ export function apnsThread(kind: string, route: ApnsRoute): string {
     case "tour":
       return `tour:${route.slug}`;
     case "web":
-      return kind;
+      return kind === "hotel_request_status" && typeof data["request_id"] === "string"
+        ? `stay:${data["request_id"]}`
+        : kind;
     default:
       return route.name;
   }
@@ -204,7 +213,7 @@ export function buildApnsRequest(
       aps: {
         alert: { title: message.title, body: text },
         sound: "default",
-        "thread-id": apnsThread(message.kind, route),
+        "thread-id": apnsThread(message.kind, route, message.data),
       },
       id: message.id,
       kind: message.kind,

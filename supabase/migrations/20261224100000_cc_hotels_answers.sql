@@ -2,10 +2,13 @@
 --
 --   1. Гостю — письмо и уведомление на телефон: заявку приняли, отклонили,
 --      отменили или на неё не ответили вовремя.
---   2. Владельцу — письмо о новой заявке и об отмене. Адреса нет, письма
---      выключены и Telegram не подключён — отвечает команда, как и раньше.
+--   2. Владельцу — письмо о новой заявке и об отмене. Нет ни писем (адреса нет,
+--      он не подтверждён, письма выключены), ни Telegram — отвечает команда, как
+--      и раньше.
 --   3. Сутки без ответа — одно напоминание тем же, кому пришла заявка:
 --      hotels_remind(), расписание «hotels-remind».
+--   4. Напоминание и «не ответили вовремя» приходят днём, с 8 до 24 по Бишкеку:
+--      раньше «hotels-expire» срабатывал в 00:02 и будил бы гостя звонком.
 --
 -- Письма идут через booking_emails, уведомления — через push_notifications.
 -- Прежние версии booking-emails и push-notify этих видов не получат: отправитель
@@ -158,7 +161,8 @@ grant execute on function public.push_notifications_claim(integer, boolean) to s
 -- ====================================================================
 -- Кому и как пишем
 -- ====================================================================
--- Адрес для писем: настоящий, письма не выключены, аккаунт не заблокирован.
+-- Адрес для писем: настоящий и подтверждённый — иначе имя и телефон гостя могут
+-- уйти чужому человеку; письма не выключены, аккаунт не заблокирован.
 create or replace function public._hotel_email_of(_user uuid)
 returns text
 language sql
@@ -168,6 +172,7 @@ set search_path = public
 as $$
   select public.booking_email_of(p.id) from public.profiles p
   where p.id = _user and p.notify_email and coalesce(public.is_active_user(p.id), false)
+    and exists (select 1 from auth.users u where u.id = p.id and u.email_confirmed_at is not null)
 $$;
 
 -- Письмо о заявке, если писать есть куда. _data — как у сообщения бота: в нём request_id.
@@ -329,7 +334,7 @@ $$;
 alter table public.hotel_requests add column if not exists reminded_at timestamptz;
 
 -- Заявки, на которые не отвечают сутки: владельцу или команде — ещё раз.
--- Расписание «hotels-remind», раз в час. День заезда наступил — принять уже
+-- Расписание «hotels-remind», раз в час днём. День заезда наступил — принять уже
 -- нельзя, такую закроет hotels_expire().
 create or replace function public.hotels_remind()
 returns integer
@@ -434,9 +439,12 @@ begin
 
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     execute 'select cron.unschedule(jobid) from cron.job where jobname = $1' using 'hotels-remind';
-    execute $cron$ select cron.schedule('hotels-remind', '32 * * * *', 'select public.hotels_remind()') $cron$;
+    execute 'select cron.unschedule(jobid) from cron.job where jobname = $1' using 'hotels-expire';
+    -- Время — по UTC: 2–17 часов — это 8–23 часа в Бишкеке.
+    execute $cron$ select cron.schedule('hotels-remind', '32 2-17 * * *', 'select public.hotels_remind()') $cron$;
+    execute $cron$ select cron.schedule('hotels-expire', '2 2-17 * * *', 'select public.hotels_expire()') $cron$;
   else
-    raise notice 'pg_cron is not installed: hotels_remind runs only when called (docs/hotels.md)';
+    raise notice 'pg_cron is not installed: hotels_expire and hotels_remind run only when called (docs/hotels.md)';
   end if;
 end
 $$;
