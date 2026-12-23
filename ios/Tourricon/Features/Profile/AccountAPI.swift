@@ -57,9 +57,9 @@ enum AvatarStore {
         await removeFiles(userID: userID, keep: nil)
     }
 
-    static func put(_ jpeg: Data, path: String, type: String = "image/jpeg") async throws {
+    private static func put(_ jpeg: Data, path: String) async throws {
         try await Backend.client.storage.from(bucket).upload(
-            path, data: jpeg, options: FileOptions(cacheControl: "31536000", contentType: type, upsert: false)
+            path, data: jpeg, options: FileOptions(cacheControl: "31536000", contentType: "image/jpeg", upsert: false)
         )
     }
 
@@ -71,7 +71,7 @@ enum AvatarStore {
             .execute()
     }
 
-    static func files(userID: String) async throws -> [String] {
+    private static func files(userID: String) async throws -> [String] {
         try await Backend.client.storage.from(bucket).list(path: userID).map { "\(userID)/\($0.name)" }
     }
 
@@ -255,31 +255,13 @@ struct UnlinkWhatsApp: RpcFunction {
 
 // MARK: - Deleting the account
 
+/// Deletes the account for good, or refuses with the reason (an open booking).
+/// The app does not touch the photo's files: the database queues them in the
+/// same transaction, so a refusal leaves the photo in its place
+/// (docs/account-deletion.md, «Файл фото»).
 struct DeleteOwnAccount: RpcFunction {
     static let name = "delete_own_account"
     typealias Answer = NoAnswer
-}
-
-enum AccountDeletion {
-    /// Deletes the account for good. The photo goes first, while the account
-    /// may still remove its files; when the database refuses (an open booking),
-    /// the photo is put back where it was.
-    static func run(userID: String, photo address: String?) async throws {
-        let files = Backend.client.storage.from(AvatarStore.bucket)
-        let paths = try await AvatarStore.files(userID: userID)
-        let current = paths.first { path in address?.hasSuffix("/" + path) == true }
-        var kept: Data?
-        if let current { kept = try await files.download(path: current) }
-        if !paths.isEmpty { _ = try await files.remove(paths: paths) }
-        do {
-            _ = try await rpc(DeleteOwnAccount())
-        } catch {
-            if let kept, let current {
-                try? await AvatarStore.put(kept, path: current, type: current.hasSuffix(".webp") ? "image/webp" : "image/jpeg")
-            }
-            throw error
-        }
-    }
 }
 
 enum SignInFailure {

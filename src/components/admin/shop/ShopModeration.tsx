@@ -51,13 +51,13 @@ const t = ru.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
-export const pill =
+const pill =
   "h-9 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150";
-export const empty =
+const empty =
   "rounded-[12px] border border-dashed border-border bg-card px-5 py-10 text-center text-[14px] text-muted-foreground";
-export const card = "rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]";
-export const primary = `${dialogButton} bg-primary text-primary-foreground hover:bg-primary/90`;
-export const danger = `${dialogButton} border border-border bg-card text-destructive hover:bg-destructive/10`;
+const card = "rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]";
+const primary = `${dialogButton} bg-primary text-primary-foreground hover:bg-primary/90`;
+const danger = `${dialogButton} border border-border bg-card text-destructive hover:bg-destructive/10`;
 
 /** Where a thing stands: for the lists of the staff and of «Мой магазин». */
 export function ItemStatusTag({
@@ -105,12 +105,11 @@ export function ItemStatusTag({
 }
 
 /** «Одобрить» or «Отклонить» with a reason (needed for a rejection). */
-export function DecisionDialog({
+function DecisionDialog({
   open,
   approve,
   title,
   text,
-  hint,
   pending,
   error,
   onConfirm,
@@ -120,8 +119,6 @@ export function DecisionDialog({
   approve: boolean;
   title: string;
   text: string;
-  /** Who sees the reason (the shop's seller unless said). */
-  hint?: string;
   pending: boolean;
   error: string | null;
   onConfirm: (reason: string) => void;
@@ -171,7 +168,7 @@ export function DecisionDialog({
               }}
               className={cn(dialogField, "resize-y")}
             />
-            <p className="text-[13px] text-muted-foreground">{hint ?? d.reasonHint}</p>
+            <p className="text-[13px] text-muted-foreground">{d.reasonHint}</p>
           </div>
         )}
         {missing || error ? (
@@ -437,7 +434,7 @@ function ApplicationCard({
   );
 }
 
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
@@ -641,7 +638,7 @@ function ModerationCard({
   );
 }
 
-export function Photos({ urls }: { urls: readonly string[] }) {
+function Photos({ urls }: { urls: readonly string[] }) {
   if (urls.length === 0)
     return <span className="text-[14px] text-muted-foreground">{t.moderation.noPhotos}</span>;
   return (

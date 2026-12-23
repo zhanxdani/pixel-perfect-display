@@ -17,7 +17,7 @@ export const ANSWER_ORDER: Traveller[][] = [
 
 /** The catalog's kind of tour for each traveller: the first slug the site has. */
 export const TRAVELLER_CATEGORIES: Record<Traveller, string[]> = {
-  nomad: ["horseback-tours", "horse-tours", "type-nomad-home"],
+  nomad: ["horseback-tours", "horse-tours"],
   peak: ["hiking", "mountain-tours"],
   lake: ["lakes"],
   culture: ["excursions"],

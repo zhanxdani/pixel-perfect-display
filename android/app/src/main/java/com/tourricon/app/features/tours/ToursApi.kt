@@ -22,10 +22,13 @@ class ToursApi(private val backend: Backend) {
             put("p_limit", 200)
         }.map { it.id }
 
-    /** The tour types shown as chips. «Снаряжение» is the shop's link among them (src/lib/shopCategory.ts): the app has no shop. */
+    /**
+     * The tour types shown as chips. «Снаряжение» is the shop's link among them (src/lib/shopCategory.ts)
+     * and «Отели» a section to come (src/lib/hotelsCategory.ts): the app has neither.
+     */
     suspend fun categories(): List<CatalogRef> = backend.select<List<CatalogRef>>(
         "categories", REF_COLUMNS, "is_active" to "eq.true", "order" to "sort_order,name_ru",
-    ).filter { it.slug != "type-gear" }
+    ).filter { it.slug != "type-gear" && it.slug != "type-hotels" }
 
     suspend fun regions(): List<CatalogRef> = backend.select("regions", REF_COLUMNS, "order" to "name_ru")
 

@@ -286,6 +286,9 @@ enum CatalogReference {
     /// «Снаряжение» is the shop's link among the tour types, not a kind of
     /// tour (SHOP_CATEGORY_SLUG in src/lib/shopCategory.ts). The app has no shop.
     static let shopSlug = "type-gear"
+    /// «Отели» is a section of its own to come, not a kind of tour either
+    /// (HOTELS_CATEGORY_SLUG in src/lib/hotelsCategory.ts).
+    static let hotelsSlug = "type-hotels"
 
     /// The tour types shown as chips: the active ones, in their order.
     static func categories() async throws -> [CatalogRef] {
@@ -297,7 +300,7 @@ enum CatalogReference {
             .order("name_ru")
             .execute()
             .value
-        return rows.filter { $0.slug != shopSlug }
+        return rows.filter { $0.slug != shopSlug && $0.slug != hotelsSlug }
     }
 
     static func regions() async throws -> [CatalogRef] {

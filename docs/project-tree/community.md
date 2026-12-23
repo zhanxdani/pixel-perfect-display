@@ -14,7 +14,7 @@
 - «Друзья» и «Уведомления» появляются, когда отвечает `social_badge_counts`; «Опыт» — с флагом battle, «Заявки на походы» — с флагом `xp_claims`.
 - ProfileHub общий для путешественника и организатора: в нём переключатель режима, строки бизнеса и магазина.
 - Страница «Профиль» держит фото, данные, Telegram, push, «Батл и опыт», WhatsApp, Instagram для конкурсов, пароль и удаление аккаунта.
-- «Мои заявки» показывают и другие разделы вкладками: ?tab=gear и ?tab=homes («Дом кочевника»).
+- «Мои заявки» показывают и заявки в магазины вкладкой ?tab=gear.
 
 - **Адреса:** `/account`, `/account/profile`, `/account/settings`, `/account/bookings`, `/account/completed`, `/account/reviews`
 - **Код:** `src/routes/account.tsx`, `src/components/account/pages/AccountLayout.tsx`, `src/components/account/ProfileHub.tsx`, `src/components/account/paths.ts`, `src/components/account/pages/ProfilePage.tsx`, `src/components/account/pages/BookingsPage.tsx`
@@ -530,5 +530,4 @@
 - Поездка вместе не создаётся на групповой тур, где выключена «Другая дата»: ошибка `custom_date_off` приходит из триггера, а не из `create_group_trip` (`supabase/migrations/20261126100000_cc_tour_departures.sql`).
 - Снимок скидки лиги в заявке не меняется: триггер возвращает старое значение даже при правке администратором (`bookings_league_discount_guard` в `supabase/migrations/20261207150000_cc_xp_rewards.sql`).
 - Правила и порядок ответов теста повторены в приложении для iPhone. Изменили `src/lib/quiz.ts` — меняйте и `ios/Tourricon/Features/Quiz` (`docs/ios-quiz.md`).
-- При удалении «Дома кочевника» в этой области надо проверить: категорию type-nomad-home у типа «Кочевник» (`src/lib/quiz.ts`), строки `ProfileHub.tsx`, вкладку ?tab=homes в `BookingsPage.tsx`. Тур в эту категорию база уже не пускает (триггер `tour_categories_not_home` в `supabase/migrations/20261207223000_cc_nomad_homes.sql`).
 - Этапы конкурсов и письма зависят от `pg_cron`. Без него конкурс не перейдёт в приём и голосование, а админ должен менять этапы сам (`drizzle/migrations/0007_cc_contests.sql`, `0008_cc_contests_admin_emails.sql`).

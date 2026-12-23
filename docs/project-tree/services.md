@@ -1,6 +1,6 @@
 # Сервисы вокруг поездки
 
-«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Раздел жилья «Дом кочевника» заменят «Отели»: [план](../hotels-plan.md).
+«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Раздела жилья сейчас нет, на его месте будут «Отели»: [план](../hotels-plan.md).
 
 Часть [дерева проекта](../project-tree.md). Проверено по коду 22 декабря 2026.
 
@@ -100,7 +100,7 @@
 - Текст не обязателен. Если он есть, в нём 20–2000 символов. Автор правит отзыв 7 дней.
 - Магазин отвечает один раз, до 1000 символов.
 - Любой вошедший жалуется на отзыв один раз: insult, spam, `off_topic` или other с комментарием.
-- Команда скрывает или возвращает отзыв либо отклоняет жалобу. Скрытие закрывает новые жалобы на этот отзыв, показ их не трогает (у отзывов о домах жалобы закрывают оба действия).
+- Команда скрывает или возвращает отзыв либо отклоняет жалобу. Скрытие закрывает новые жалобы на этот отзыв, показ их не трогает.
 - Рейтинг `rating_avg` и `rating_count` считает триггер по опубликованным отзывам.
 
 - **Адреса:** `/shop/sellers/$slug`, `/shop-cabinet?tab=reviews`, `/admin/shop?tab=reviews`
@@ -153,153 +153,25 @@
 
 ## Жильё
 
-### «Дом кочевника»
+### «Отели»
 
-Раздел жилья: юрты, юрточные лагеря, гостевые и сельские дома, домики. Гость выбирает даты и оставляет заявку, платит хозяину на месте. Владелец решил заменить раздел «Отелями» (`docs/hotels-plan.md`); в коде он пока прежний.
+Раздела ещё нет. Он встанет на место прежнего раздела жилья, который людям так и не открывали и который убран 22 декабря 2026. Что и в каком порядке делать — в [плане](../hotels-plan.md).
 
-- Раздел закрыт флагом `nomad_homes`, на рабочем сайте 22 декабря 2026 он выключен. В базе нет ни заявок, ни настоящих домов, только шесть примеров.
-- Цена — за ночь за всё жильё, до `max_guests` гостей. Отдельных номеров, мест и нескольких одинаковых единиц в базе нет.
-- Вид — один из пяти: yurt, `yurt_camp`, `guest_house`, `village_house`, cabin. Гостиницы и места под палатку среди них нет.
-- Фильтры списка: регион, гости, цена, вид. Фильтра по датам нет: занятость видна только на странице дома.
-- Точный адрес и WhatsApp хозяина гость видит только после принятой заявки. На странице — регион, место и точка из справочника.
-- Главная показывает полосу до 12 домов, плитка в ряду видов туров ведёт в раздел, в каталоге туров есть ссылка. В шапке на компьютере ссылки на раздел нет, есть в меню гостя на телефоне и в подвале.
-- Шесть домов-примеров (`is_sample`, адрес demo-…) стоят последними и заявок не принимают. Они появляются, только если есть демо-организаторы и область связана с регионом.
+- Готово место: флаг `hotels` (выключен, ничего не включает) и категория type-hotels («Отели») в ряду видов туров.
+- Категорию не видно нигде: она выключена (`is_active` = false), а сайт и оба приложения прячут её и по slug.
+- Тур в эту категорию не положить: триггер `tour_categories_not_hotels` отвечает `category_is_hotels`.
+- Страниц, таблиц, сообщений бота и раздела в админке нет.
+- Код прежнего раздела — в истории: `git show a3498765:src/components/homes/host/HomeForm.tsx`, миграция — `supabase/migrations/20261207223000_cc_nomad_homes.sql`.
+- Фото для примеров жилья остались в `public/demo/homes`, на них же смотрят тесты Android и учебные туры для снимков App Store (`ios/store/demo.sql`).
+- В хранилище рабочей базы остался пустой бакет nomad-homes: удаляет его владелец в панели Supabase.
 
-- **Адреса:** `/nomad-homes`, `/nomad-homes/$slug`, `/en/nomad-homes…`, `/ky/nomad-homes…`, `/sitemap-nomad-homes.xml`
-- **Код:** `src/lib/nomadHomes.ts`, `src/lib/homes.ts`, `src/lib/homesSeo.ts`, `src/lib/homesCategory.ts`, `src/components/homes/NomadHomesPage.tsx`, `src/components/homes/NomadHomePage.tsx`, `src/components/home/HomeNomadHomesSection.tsx`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`
-- **Таблицы:** `nomad_homes`, `nomad_home_busy`
-- **Функции базы:** `get_nomad_homes`, `get_nomad_home`, `_homes_on`, `_home_visible`, `_home_card`
-- **Флаг:** nomad_homes
-- **Приложения:** Родных экранов нет ни на iOS, ни на Android. Страница сайта может открыться внутри приложения по ссылке.
-- **Подробно:** `docs/nomad-homes.md`, `docs/flags.md`
-- **Тесты:** `e2e/nomad-homes-guest.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`, `supabase/tests/cc_nomad_homes_demo_test.sql`
-
-### Заявка на проживание
-
-Гость с подтверждённой почтой выбирает ночи в календаре и отправляет заявку. Хозяин принимает её или отказывает с причиной. После принятия гость получает адрес и контакты.
-
-- Статусы: new → accepted или rejected; отмена — cancelled, поле `cancelled_by` хранит host или guest.
-- Заезд от завтра до года вперёд, 1–30 ночей и не меньше минимума дома, все ночи в месяцах сезона, гостей не больше предела дома.
-- Ночи занимают только отметки хозяина и принятые заявки. Новые заявки на одни даты могут прийти от разных людей.
-- При принятии база проверяет ночи ещё раз и отвечает `homes_dates_busy`, если дом уже занят.
-- Гость отменяет новую заявку или принятую до дня заезда. Хозяин отменяет принятую с причиной, пока гость не выехал.
-- Одна новая заявка на дом от человека, до 10 заявок в сутки. На свой дом и на пример заявку не оставить.
-- О заявке в Telegram узнаёт только хозяин, администраторам она не приходит. Писем и push нет.
-
-- **Адреса:** `/nomad-homes/$slug`, `/account/bookings?tab=homes`, `/organizer/bookings?tab=homes`
-- **Код:** `src/components/homes/HomeRequestForm.tsx`, `src/components/homes/MyHomeRequests.tsx`, `src/components/homes/host/HostHomeRequests.tsx`, `src/lib/nomadHomes.ts`, `supabase/functions/telegram-notify/homes.ts`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`
-- **Таблицы:** `nomad_home_requests`, `nomad_home_busy`, `telegram_shop_notifications`
-- **Функции базы:** `submit_home_request`, `my_home_requests`, `cancel_home_request`, `host_home_requests`, `host_answer_home_request`, `_home_dates_free`
-- **Edge-функции:** `telegram-notify`
-- **Флаг:** nomad_homes
-- **Приложения:** На iPhone — строка «Остальные заявки» в «Моих заявках», она открывает страницу сайта. На Android отдельной строки нет.
-- **Подробно:** `docs/nomad-homes.md`, `docs/account-deletion.md`
-- **Тесты:** `e2e/nomad-homes-guest.spec.ts`, `e2e/nomad-homes-host.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`
-
-### Стать хозяином
-
-Хозяином может стать только организатор, чью заявку одобрила команда. Вместо документа он прикладывает фото места.
-
-- Заявка: регион, место 2–120 символов, рассказ 20–1000 символов, WhatsApp, 1–5 фото.
-- Без профиля организатора база отвечает `homes_organizer_only`.
-- Одна открытая заявка на аккаунт, не больше трёх за сутки. После отказа можно подать снова.
-- Хозяин — это организатор, у которого есть одобренная заявка (`_home_host_org`). Отдельной роли или записи хозяина нет.
-- Отозвать одобрение нечем: рассмотреть можно только новую заявку.
-- О новой заявке в Telegram узнают администраторы и модераторы, о решении — заявитель.
-
-- **Адреса:** `/organizer/homes/apply`
-- **Код:** `src/components/homes/host/HostApplicationPage.tsx`, `src/components/homes/host/HostHomesGate.tsx`, `src/lib/homes.ts`, `src/routes/organizer._cabinet.homes.apply.tsx`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`
-- **Таблицы:** `nomad_home_applications`
-- **Функции базы:** `submit_home_host_application`, `my_home_host_application`, `staff_home_host_applications`, `staff_review_home_host_application`
-- **Edge-функции:** `telegram-notify`
-- **Флаг:** nomad_homes
-- **Приложения:** Родного экрана нет.
-- **Подробно:** `docs/nomad-homes.md`
-- **Тесты:** `e2e/nomad-homes-host.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`
-
-### Кабинет хозяина
-
-Часть кабинета организатора: список домов, форма дома, календарь занятых ночей, вкладки «Дома» в «Заявках» и «Отзывах». Всё только на русском.
-
-- Статусы дома: draft → pending → published или rejected. Показ `is_active` хозяин меняет только у опубликованного дома.
-- На проверку дом уходит с 3 фото, описанием от 50 символов и подключённым Telegram. До 12 фото у дома и до 20 домов у организатора.
-- Правки текстов, фото, вида, места и правил опубликованного дома сайт показывает сразу, а дом получает метку `edited_after_review`. Отказ в правках снимает весь дом с сайта.
-- Цена, гости, комнаты, удобства, адрес, WhatsApp, время и сезон меняются без проверки.
-- Удалить можно только дом, на который не было ни одной заявки. Корзины нет, дом с заявками скрывают.
-- Название и описание есть на трёх языках. Место, адрес и правила — в одном поле без переводов.
-- При выключенном флаге все страницы и функции хозяина закрыты, в том числе ответы на старые заявки.
-
-- **Адреса:** `/organizer/homes`, `/organizer/homes/new`, `/organizer/homes/$homeId/edit`, `/organizer/homes/$homeId/calendar`, `/organizer/bookings?tab=homes`, `/organizer/reviews?tab=homes`
-- **Код:** `src/components/homes/host/HostHomesPage.tsx`, `src/components/homes/host/HomeForm.tsx`, `src/components/homes/host/HomePhotosField.tsx`, `src/components/homes/host/HomeCalendar.tsx`, `src/components/homes/host/CabinetHomesTabs.tsx`, `src/routes/organizer._cabinet.tsx`, `src/lib/homes.ts`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`
-- **Таблицы:** `nomad_homes`, `nomad_home_busy`, `nomad_home_requests`
-- **Функции базы:** `host_homes`, `host_home`, `host_save_home`, `host_submit_home`, `host_set_home_active`, `host_delete_home`, `host_set_home_busy`
-- **Edge-функции:** `telegram-notify`
-- **Флаг:** nomad_homes
-- **Приложения:** Родной кабинет организатора в приложениях домов не показывает.
-- **Подробно:** `docs/nomad-homes.md`
-- **Тесты:** `e2e/nomad-homes-host.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`
-
-### Отзывы о домах
-
-Гость оценивает дом по принятой заявке после дня выезда. Отзыв появляется сразу. Рейтинг есть у дома, а не у хозяина.
-
-- Один отзыв на заявку, 60 дней после выезда, оценка 1–5. Текст не обязателен, иначе 20–2000 символов.
-- Отметки «гость приехал» нет: достаточно принятой заявки и наступившего дня выезда.
-- Автор правит отзыв 7 дней, хозяин отвечает один раз до 1000 символов.
-- Жалобы устроены как у магазина: четыре причины, одна жалоба от человека на отзыв.
-- Страница дома получает до 50 последних отзывов и показывает по пять.
-- Отзывы лежат в своих таблицах. Общего кода базы с отзывами магазина и туров нет.
-
-- **Адреса:** `/nomad-homes/$slug`, `/account/bookings?tab=homes`, `/organizer/reviews?tab=homes`
-- **Код:** `src/components/homes/HomeReviews.tsx`, `src/components/homes/host/HostHomeReviews.tsx`, `src/lib/nomadHomes.ts`, `src/components/admin/homes/HomesModeration.tsx`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`
-- **Таблицы:** `nomad_home_reviews`, `nomad_home_review_reports`
-- **Функции базы:** `submit_home_review`, `update_home_review`, `report_home_review`, `host_home_reviews`, `host_reply_home_review`, `staff_home_review_reports`, `staff_set_home_review_hidden`, `staff_dismiss_home_review_report`
-- **Edge-функции:** `telegram-notify`
-- **Флаг:** nomad_homes
-- **Приложения:** Родного экрана нет.
-- **Подробно:** `docs/nomad-homes.md`
-- **Тесты:** `e2e/nomad-homes-guest.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`
-
-### Модерация домов
-
-Страница для администраторов и модераторов: заявки хозяев, дома на проверке, заявки гостей и жалобы на отзывы. Модерация работает и при выключенном флаге.
-
-- Четыре вкладки: applications, homes, requests, reviews.
-- Пункт меню виден, пока флаг не off или что-то ждёт решения. Счётчик — `staff_home_counts`.
-- Заявки гостей команда только смотрит, ответить за хозяина она не может.
-- Команда не может создать или изменить дом и удалить его. Для этого функций нет.
-- База умеет снять опубликованный дом с сайта (`staff_review_home` с отказом), но кнопка есть только у домов на проверке и с непроверенными правками.
-- Хозяин изменил дом во время проверки — база отвечает `homes_home_changed`.
-- О новом доме на проверке команде в Telegram не сообщают, виден только счётчик.
-
-- **Адреса:** `/admin/homes`
-- **Код:** `src/routes/admin.homes.tsx`, `src/components/admin/homes/HomesModeration.tsx`, `src/components/admin/shop/ShopModeration.tsx`, `src/lib/homesStaff.ts`, `src/components/admin/AdminNav.tsx`, `src/lib/staff.ts`
-- **Таблицы:** `nomad_home_applications`, `nomad_homes`, `nomad_home_requests`, `nomad_home_review_reports`
-- **Функции базы:** `staff_homes`, `staff_review_home`, `staff_home_requests`, `staff_home_counts`, `staff_review_home_host_application`
-- **Edge-функции:** `telegram-notify`
-- **Флаг:** nomad_homes
-- **Приложения:** Родного экрана нет.
-- **Подробно:** `docs/nomad-homes.md`
-- **Тесты:** `e2e/nomad-homes-guest.spec.ts`, `supabase/tests/cc_nomad_homes_test.sql`
-
-### Магазин и дома рядом
-
-Два раздела похожи: заявка на участие, проверка командой, заявки без оплаты, отзывы, Telegram. Правила у них разные, и при переходе к отелям по каждому нужно решение.
-
-- Кто может: магазин — любой вошедший с документом, есть отдельная запись магазина. Дом — только организатор с одобренной заявкой, записи хозяина нет.
-- Правки опубликованного: у товара ждут проверки отдельно и не видны гостям. У дома видны сразу, отказ снимает весь дом.
-- Команда: в магазине она заводит магазины и товары, отвечает на заявки и удаляет магазин в корзину. У домов она одобряет, отклоняет и смотрит заявки.
-- Количество: у вещи есть количество, но занятость не проверяется. Дом — одна единица, и одна принятая заявка закрывает его целиком на эти ночи.
-- Конец заявки: у магазина статус done («Выдано») открывает отзыв. У домов такого статуса нет, отзыв открывает день выезда.
-- Контакты: WhatsApp магазина открыт всем. WhatsApp и адрес дома видны после принятой заявки.
-- Выключение: у магазина простой выключатель, кабинет продолжает работать. У домов флаг выкатки, при off закрыт и кабинет хозяина.
-
-- **Код:** `supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`, `supabase/migrations/20261129013000_cc_shop_delete.sql`, `src/components/admin/shop/ShopModeration.tsx`, `src/components/admin/homes/HomesModeration.tsx`, `src/lib/shopCabinet.ts`, `src/lib/homes.ts`
-- **Таблицы:** `shop_sellers`, `shop_items`, `shop_requests`, `nomad_homes`, `nomad_home_requests`
-- **Функции базы:** `shop_account_notify`, `shop_text`, `shop_lang`, `shop_text_list`
-- **Edge-функции:** `telegram-notify`
-- **Подробно:** `docs/shop.md`, `docs/nomad-homes.md`
-- **Тесты:** `supabase/tests/cc_shop_sellers_test.sql`, `supabase/tests/cc_nomad_homes_test.sql`
+- **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`
+- **Таблицы:** `categories`, `site_flags`
+- **Функции базы:** `_tour_categories_not_hotels`, `apply_category_order`
+- **Флаг:** hotels
+- **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
+- **Подробно:** `docs/hotels-plan.md`, `docs/flags.md`
+- **Тесты:** `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-category.spec.ts`
 
 ## eSIM и билеты
 
@@ -426,7 +298,7 @@
 - Ролики снимает скрипт на локальном стенде: `scripts/tutorials/<якорь>.mjs`. На рабочем сайте снимать нельзя.
 - Папка с готовыми роликами tutorial-videos/ в репозиторий не входит, файлы загружают в админке руками. Загружены ли они, по репозиторию не видно.
 - У каждого урока есть якорь: `/tutorials`#send-request.
-- Уроков про eSIM, магазин и дома нет: план оставляет eSIM и магазин на потом, о домах в нём ничего нет.
+- Уроков про eSIM и магазин нет: план оставляет их на потом.
 
 - **Адреса:** `/tutorials`, `/en/tutorials`, `/ky/tutorials`, `/admin/tutorials`
 - **Код:** `src/components/tutorials/TutorialsPage.tsx`, `src/lib/tutorials.ts`, `src/routes/tutorials.tsx`, `src/routes/admin.tutorials.tsx`, `src/components/admin/tutorials/TutorialDialog.tsx`, `supabase/migrations/20261202120000_cc_tutorials_v2.sql`, `scripts/tutorials/lib.mjs`, `scripts/tutorials/README.md`
@@ -469,24 +341,10 @@
 7. Магазин отвечает через `seller_set_shop_request_status`, общее правило переходов — `shop_request_move`. После «Подтвердить» он ставит «Выдано» (done).
 8. Турист 60 дней может оставить отзыв (`submit_shop_review`), триггер `shop_reviews_recalc` пересчитывает рейтинг магазина.
 
-### Дом: от заявки хозяина до отзыва гостя
-
-1. Флаг `nomad_homes` открыт для этого человека, `_homes_on()` возвращает true.
-2. Организатор на `/organizer/homes/apply` отправляет `submit_home_host_application` с фото из бакета nomad-homes.
-3. Команда в `/admin/homes` решает через `staff_review_home_host_application`.
-4. Хозяин сохраняет дом (`host_save_home`) и отправляет на проверку (`host_submit_home`): 3 фото, 50 символов описания, Telegram.
-5. Команда решает через `staff_review_home`. Дом получает status published и `is_active` true.
-6. Гость на `/nomad-homes/$slug` отправляет `submit_home_request`, хозяин получает Telegram.
-7. Хозяин отвечает `host_answer_home_request`. При принятии ночи проверяет `_home_dates_free`, гость получает адрес и WhatsApp.
-8. После дня выезда гость 60 дней может оставить `submit_home_review`, хозяин отвечает `host_reply_home_review`.
-
-### Правка опубликованного: товар и дом
+### Правка опубликованного товара
 
 1. Товар: `seller_save_shop_item` сразу пишет цены и количество, а тексты, фото и категорию кладёт в `pending_edit`.
 2. Товар: сайт показывает прежнюю версию, команда видит «было / стало» и решает. Отказ оставляет товар на сайте.
-3. Дом: `host_save_home` пишет все поля сразу и ставит `edited_after_review`, если изменились тексты, фото, вид, место или правила.
-4. Дом: сайт сразу показывает новую версию, команда видит дом в очереди pending.
-5. Дом: отказ в `staff_review_home` ставит status rejected и `is_active` false, дом пропадает с сайта.
 
 ### Удаление магазина командой
 
@@ -523,27 +381,14 @@
 
 ## На чём легко ошибиться
 
-- Флаг `nomad_homes` в состоянии percent или только для части языков для базы означает «открыто всем»: `_homes_on()` не знает доли и языка. Страница по прямому адресу откроется любому, раздел попадёт в sitemap. Проверено: `supabase/migrations/20261207223000_cc_nomad_homes.sql`, `src/lib/sitemap.ts`, `src/components/homes/NomadHomesPage.tsx`.
-- Выключить флаг `nomad_homes` при открытых заявках опасно: хозяин теряет кабинет и не может ответить или отменить (`_home_host_org` проверяет флаг), а гость отменить может. Удалить аккаунт хозяин тоже не сможет, пока заявки открыты. Проверено: `20261207223000_cc_nomad_homes.sql`, `20261207223100_cc_nomad_homes_account.sql`.
-- Один дом занят целиком одной принятой заявкой. Для гостиницы с номерами или лагеря с местами под палатки эта проверка не подходит. Проверено: `_home_dates_free` в `supabase/migrations/20261207223000_cc_nomad_homes.sql`.
-- Новый вид жилья или удобство нужно добавить в проверку таблицы, в `_home_parse`, в `src/lib/homes.ts` и в словари трёх языков. Пропуск любого места даёт отказ базы или пустую подпись. Проверено: `20261207223000_cc_nomad_homes.sql`, `src/lib/homes.ts`.
-- Правка текстов и фото опубликованного дома видна гостям до проверки, а отказ снимает весь дом. У товара магазина наоборот: правка ждёт отдельно. Проверено: `host_save_home` и `staff_review_home` в `20261207223000_cc_nomad_homes.sql`, `seller_save_shop_item` в `20261120100000_cc_shop_sellers.sql`.
-- В админке нет кнопки, чтобы снять с сайта опубликованный дом без новых правок, хотя база это умеет. Кнопки рисуются только при условии waiting. Проверено: `src/components/admin/homes/HomesModeration.tsx`.
-- Отозвать одобренного хозяина нельзя: функция решения принимает только заявку со статусом new. Остаётся блокировка аккаунта. Проверено: `staff_review_home_host_application` в `20261207223000_cc_nomad_homes.sql`.
-- Политика удаления файлов бакета nomad-homes не проверяет `is_active_user`: заблокированный аккаунт может удалить свои фото, которые не стоят ни на доме, ни в заявке. У бакетов магазина эту проверку уже добавили. Проверено: `20261207223000_cc_nomad_homes.sql`, `20261126200000_cc_shop_blocked_account.sql`.
-- Удаление аккаунта хозяина каскадом стирает его дома вместе с закрытыми заявками и отзывами гостей. У магазина заявки туристов остаются с названием. Проверено: `20261207223100_cc_nomad_homes_account.sql`, `20261129013000_cc_shop_delete.sql`.
-- Сообщения домов идут через очередь магазина `telegram_shop_notifications`. Новый вид сообщения нужно добавить в проверку kind (полный список — в последней миграции, `20261207223100_cc_nomad_homes_account.sql`), в `HOME_KINDS` и в шаблон. Иначе вставка упадёт или сообщение останется в очереди. Проверено: `supabase/functions/telegram-notify/homes.ts`, `supabase/functions/telegram-notify/shop.ts`.
-- Сообщение магазину или хозяину не создаётся совсем, если Telegram не подключён или человек выключил уведомления о заявках (`notify_bookings`). Другого канала, письма или push, у этих заявок нет. Проверено: `shop_chat_of` и `shop_account_notify` в `20261119180000_cc_shop.sql` и `20261120100000_cc_shop_sellers.sql`.
-- Новый флаг требует заново записать весь список `site_flags_key_check` из последней миграции, сейчас это `20261217120000_cc_hike_guides.sql`. Старый список сотрёт чужие ключи. Проверено: `docs/flags.md`, `20261217120000_cc_hike_guides.sql`.
+- Сообщение магазину не создаётся совсем, если Telegram не подключён или человек выключил уведомления о заявках (`notify_bookings`). Другого канала, письма или push, у этих заявок нет. Проверено: `shop_chat_of` и `shop_account_notify` в `20261119180000_cc_shop.sql` и `20261120100000_cc_shop_sellers.sql`.
+- Новый флаг требует заново записать весь список `site_flags_key_check` из последней миграции, сейчас это `20261222130000_cc_hotels_replace_homes.sql`. Старый список сотрёт чужие ключи. Проверено: `docs/flags.md`, `20261222130000_cc_hotels_replace_homes.sql`.
 - `site_media_in_use()` переписывают целиком при каждом новом виде файлов в site-media. Последняя версия — в `20261217120000_cc_hike_guides.sql`. Если потерять ветку, админка сможет удалить нужный файл партнёра или урока.
-- `delete_own_account()` переписывают целиком при каждом новом виде заявок. Последняя версия — в `20261207223100_cc_nomad_homes_account.sql`.
-- Адрес на demo- закреплён за примерами магазинов, это держит триггер. У домов такого запрета нет: пример узнают только по столбцу `is_sample`. Проверено: `20261126230000_cc_shop_closed_rules.sql`, `src/lib/homesSeo.ts`.
+- `delete_own_account()` переписывают целиком при каждом новом виде заявок. Последняя версия — в `20261222130000_cc_hotels_replace_homes.sql`.
+- Адрес на demo- закреплён за примерами магазинов, это держит триггер. Проверено: `20261126230000_cc_shop_closed_rules.sql`.
 - Функции магазина переопределялись в нескольких миграциях. Менять нужно последнюю версию: `trash_restore` и `staff_delete_shop` — в `20261201162000_cc_shop_restore_owner.sql`, `shop_request_json` — в `20261129013000_cc_shop_delete.sql`, `seller_delete_shop_item` — в `20261127160000_cc_trash.sql`, `shop_my_seller` — в `20261127130000_cc_shop_applications_open.sql`.
 - Вещь с выключенным прокатом хранит цену в `rent_price_saved`, а `rent_price_day` пуст. Код, который читает только `rent_price_day`, примет её за вещь без проката. Любой новый текст со словом «прокат» нужен и в варианте без него. Проверено: `20261121100000_cc_shop_staff_only.sql`, `docs/shop.md`.
 - Заявка на прокат не проверяет остаток и пересечение дат: магазин следит за этим сам. Проверено: `submit_shop_request` в `20261119180000_cc_shop.sql`.
-- Решение модератора по дому сравнивает `updated_at` точно, до микросекунд. Если пропустить время через Date в браузере, база ответит `homes_home_changed`. Проверено: `staff_review_home` в `20261207223000_cc_nomad_homes.sql`, `docs/nomad-homes.md`.
-- Все три языка страницы дома открыты для поиска, даже если перевода нет: на английской странице будет русский текст. У вещи магазина непереведённая страница закрыта от поиска. Проверено: `src/lib/homesSeo.ts`, `src/lib/sitemap.ts`, `src/lib/shopSeo.ts`.
-- Порядок домов в списке задаёт `sort_order`, но ни функции, ни кнопки для его изменения нет: только SQL. Проверено: `20261207223000_cc_nomad_homes.sql`, `src/components/admin/homes/HomesModeration.tsx`.
 - `ESIM_DATA_KEY` нельзя менять или терять после первой выданной eSIM: старые QR-коды не откроются. Проверено: `supabase/functions/_shared/esim-crypto.ts`, `docs/extra.md`.
 - `client_request_id` заказа eSIM нельзя менять: его защищает триггер `esim_orders_guard`. Новый идентификатор при повторе мог бы купить вторую eSIM. Проверено: `drizzle/migrations/0020_cc_esim.sql`.
 - Бакет partner-requests миграция не создаёт. Без него заявка уходит, а файлы не загружаются. Проверено: `supabase/migrations/20261112120000_cc_partner_requests.sql`, `docs/partners.md`.
