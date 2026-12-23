@@ -194,7 +194,10 @@ function HostForm({
     const found: FieldErrors = {};
     if (form.name.trim().length < HOTEL_LIMITS.nameMin)
       found["name"] = ru.hotelCabinet.profile.errors.name;
-    if (!whatsappValid(form.whatsapp)) found["whatsapp"] = ru.hotelCabinet.profile.errors.whatsapp;
+    // An owner who never had a number (the samples, a deleted account) can be switched off without one.
+    const noNumber = !!host && !host.whatsapp && !active && !form.whatsapp.trim();
+    if (!noNumber && !whatsappValid(form.whatsapp))
+      found["whatsapp"] = ru.hotelCabinet.profile.errors.whatsapp;
     if (!form.region_id) found["region_id"] = ru.hotelCabinet.profile.errors.region_id;
     setErrors(found);
     const first = Object.keys(found)[0];

@@ -220,6 +220,13 @@ export type MyHotelRequest = {
 export const hotelPlace = (h: Pick<HotelCard, "place" | "region">) =>
   [h.place, h.region].filter(Boolean).join(", ");
 
+/** The same with the place of the site's list before it, unless the owner wrote that very name. */
+export function hotelWhere(h: Pick<HotelPage, "place" | "region" | "location">): string {
+  const line = hotelPlace(h);
+  const name = h.location?.name;
+  return name && !line.toLowerCase().includes(name.toLowerCase()) ? `${name} · ${line}` : line;
+}
+
 export function regionName(r: RegionRow, lang: SiteLang): string {
   const names = r.names as Partial<Record<SiteLang, string>> | null;
   return names?.[lang] || (lang === "en" ? r.name_en : null) || r.name_ru;

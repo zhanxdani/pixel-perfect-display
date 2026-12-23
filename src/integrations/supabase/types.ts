@@ -1038,6 +1038,7 @@ export type Database = {
           data: NonNullable<Json>
           dedupe_key: string
           failed_at: string | null
+          hotel_request_id: string | null
           id: string
           kind: string
           lang: string
@@ -1057,6 +1058,7 @@ export type Database = {
           data?: NonNullable<Json>
           dedupe_key: string
           failed_at?: string | null
+          hotel_request_id?: string | null
           id?: string
           kind: string
           lang?: string
@@ -1075,6 +1077,7 @@ export type Database = {
           data?: NonNullable<Json>
           dedupe_key?: string
           failed_at?: string | null
+          hotel_request_id?: string | null
           id?: string
           kind?: string
           lang?: string
@@ -1092,6 +1095,13 @@ export type Database = {
             columns: ["booking_id"]
             isOneToOne: false
             referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_emails_hotel_request_id_fkey"
+            columns: ["hotel_request_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_requests"
             referencedColumns: ["id"]
           },
           {
@@ -3435,6 +3445,7 @@ export type Database = {
           phone: string
           price_basis: string
           quantity: number
+          reminded_at: string | null
           status: string
           status_at: string | null
           total: number
@@ -3462,6 +3473,7 @@ export type Database = {
           phone: string
           price_basis: string
           quantity: number
+          reminded_at?: string | null
           status?: string
           status_at?: string | null
           total: number
@@ -3488,6 +3500,7 @@ export type Database = {
           phone?: string
           price_basis?: string
           quantity?: number
+          reminded_at?: string | null
           status?: string
           status_at?: string | null
           total?: number
@@ -8978,6 +8991,28 @@ export type Database = {
         Returns: Json
       }
       _hotel_dates_ok: { Args: { _in: string; _out: string }; Returns: boolean }
+      _hotel_email: {
+        Args: {
+          _data: Json
+          _key: string
+          _kind: string
+          _lang: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      _hotel_email_of: { Args: { _user: string }; Returns: string }
+      _hotel_guest_notify: {
+        Args: {
+          _more?: Json
+          _status: string
+          r: Omit<
+            Database["public"]["Tables"]["hotel_requests"]["Row"],
+            Database["public"]["Tables"]["hotel_requests"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
       _hotel_host_notify: {
         Args: { _data: Json; _host: string; _key: string; _kind: string }
         Returns: undefined
@@ -10689,6 +10724,7 @@ export type Database = {
       booking_email_of: { Args: { _user_id: string }; Returns: string }
       booking_emails_claim: {
         Args: {
+          p_hotels?: boolean
           p_limit?: number
           p_reminders?: boolean
           p_tours?: boolean
@@ -11352,6 +11388,7 @@ export type Database = {
         Returns: Json
       }
       hotels_expire: { Args: Record<PropertyKey, never>; Returns: number }
+      hotels_remind: { Args: Record<PropertyKey, never>; Returns: number }
       hotels_sitemap: { Args: Record<PropertyKey, never>; Returns: Json }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
@@ -11670,7 +11707,10 @@ export type Database = {
         Returns: undefined
       }
       push_mark_run: { Args: Record<PropertyKey, never>; Returns: undefined }
-      push_notifications_claim: { Args: { p_limit?: number }; Returns: Json }
+      push_notifications_claim: {
+        Args: { p_hotels?: boolean; p_limit?: number }
+        Returns: Json
+      }
       push_notifications_mark: {
         Args: {
           p_error?: string
