@@ -100,7 +100,7 @@
 Аккаунт, который сдаёт номера, юрты, дом или места под палатки. Подаёт анкету с фото, команда одобряет, затем ведёт объекты, календарь и заявки в `/hotel-cabinet`. Раздел пока закрыт флагом `hotels`.
 
 - Анкета `submit_hotel_application()`: имя, вид жилья, область, место, рассказ, WhatsApp, 1–5 фото. Документа нет.
-- Одобрение `staff_review_hotel_application()` создаёт строку `hotel_hosts`. Отказ — только с причиной, анкету можно исправить и отправить снова.
+- Одобрение в `/admin/hotels` (`staff_review_hotel_application()`) создаёт строку `hotel_hosts`. Команда может завести владельца и сама, даже без аккаунта. Отказ — только с причиной, анкету можно исправить и отправить снова.
 - Каждый новый объект проверяет модератор; правки текста и фото он смотрит, пока объект остаётся на сайте.
 - Выключенный командой владелец видит кабинет, но меняет только заявки: отказывает и отменяет.
 
@@ -111,7 +111,7 @@
 - **Флаг:** hotels
 - **Приложения:** Своего экрана нет.
 - **Подробно:** `docs/hotels-plan.md`
-- **Тесты:** `e2e/hotels-host.spec.ts`, `supabase/tests/cc_hotels_test.sql`
+- **Тесты:** `e2e/hotels-host.spec.ts`, `e2e/hotels-admin.spec.ts`, `supabase/tests/cc_hotels_test.sql`
 
 ### Модератор
 
@@ -329,7 +329,7 @@
 - Туры и каталог: Все туры `/admin/tours` (М), Выделение `/admin/featured` (М), Направления `/admin/world` (М), Справочники `/admin/references` (А).
 - Заявки и общение: Заявки на туры `/admin/bookings` (А), Переписка `/admin/chat` (М), Воронка `/admin/funnel` (А).
 - Люди и опыт: Пользователи `/admin/users` (М), Опыт: сводка `/admin/xp` (А), Журнал опыта `/admin/xp/ledger` (М), Сезоны батла `/admin/xp/seasons` (А), Настройки опыта `/admin/xp/settings` (А).
-- Магазин и партнёры: Снаряжение `/admin/shop` (М), eSIM `/admin/esim` (А), Заявки партнёров `/admin/partner-requests` (М), Партнёры `/admin/partners` (А).
+- Магазин и партнёры: Снаряжение `/admin/shop` (М), Отели `/admin/hotels` (М), eSIM `/admin/esim` (А), Заявки партнёров `/admin/partner-requests` (М), Партнёры `/admin/partners` (А).
 - Контент сайта: Главная страница `/admin/home` (А), Заголовок главной `/admin/hero` (А), Превью ссылки `/admin/share` (А), О нас `/admin/about` (А), Видеоуроки `/admin/tutorials` (А), Статьи «В походе» `/admin/hike-guides` (А).
 - Система: Здоровье системы `/admin/health` (А), Выключатели и функции `/admin/switches` (А), Журнал действий `/admin/log` (А), WhatsApp и Telegram `/admin/whatsapp` (А).
 
