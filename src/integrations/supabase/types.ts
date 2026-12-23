@@ -5381,6 +5381,7 @@ export type Database = {
           bucket: string
           created_at: string
           id: number
+          next_attempt_at: string
           path: string
         }
         ComputedFields: never
@@ -5389,6 +5390,7 @@ export type Database = {
           bucket: string
           created_at?: string
           id?: never
+          next_attempt_at?: string
           path: string
         }
         Update: {
@@ -5396,6 +5398,7 @@ export type Database = {
           bucket?: string
           created_at?: string
           id?: never
+          next_attempt_at?: string
           path?: string
         }
         Relationships: []

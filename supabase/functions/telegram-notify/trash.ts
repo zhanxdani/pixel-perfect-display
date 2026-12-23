@@ -2,8 +2,9 @@
 // run (trash_daily) deletes a tour or a shop item for good and queues its
 // photos in storage_purge; here they are removed through the Storage API with
 // the service key, and the database is told which are gone. A file that does
-// not exist any more counts as removed. One that fails is tried again on the
-// next runs, five times at most.
+// not exist any more counts as removed. One that fails stays in the queue:
+// trash_files_claim gives it again 5 minutes later, then 10, 15, … up to an
+// hour apart, until it is removed.
 
 type Rpc = <T = unknown>(fn: string, args?: Record<string, unknown>) => Promise<T>;
 type TrashFile = { id: number; bucket: string; path: string };

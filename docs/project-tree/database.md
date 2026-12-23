@@ -101,15 +101,15 @@ Supabase открывает каждую новую таблицу и функц
 - Путь начинается с id владельца, его проверяют 34 политики на storage.objects. Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
 - Удалить файл, который ещё используется, политика не даёт в shop-media, partner-requests, xp-claim-photos и shop-documents. Документ отклонённой анкеты может удалить команда.
 - Тур, на который были заявки, из корзины не стирается никогда. Тур с открытыми заявками удалить нельзя.
-- Стирание файлов — двухшаговое: база пишет путь в `storage_purge`, а удаляет файл функция telegram-notify, до пяти попыток.
+- Стирание файлов — двухшаговое: база пишет путь в `storage_purge`, а удаляет файл функция telegram-notify. Не вышло — пробует снова, пока не удалит: через 5 минут, потом реже, но не реже раза в час.
 
 - **Адреса:** `/admin/trash`
-- **Код:** `supabase/migrations/20261127160000_cc_trash.sql`, `supabase/migrations/20261128180000_cc_trash_fixes.sql`, `supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/functions/telegram-notify/trash.ts`, `src/lib/trash.ts`
+- **Код:** `supabase/migrations/20261127160000_cc_trash.sql`, `supabase/migrations/20261128180000_cc_trash_fixes.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/functions/telegram-notify/trash.ts`, `src/lib/trash.ts`
 - **Таблицы:** `trash`, `storage_purge`
 - **Функции базы:** `trash_daily`, `trash_restore`, `trash_purge_now`, `trash_files_claim`, `trash_files_done`, `my_trash`, `staff_trash`, `shop_document_upload_allowed`, `partner_request_file_used`, `home_media_used`
 - **Edge-функции:** `telegram-notify`
 - **Подробно:** `docs/trash.md`, `docs/deploy.md`, `docs/shop.md`
-- **Тесты:** `supabase/tests/cc_trash_test.sql`, `supabase/tests/cc_trash_fixes_test.sql`
+- **Тесты:** `supabase/tests/cc_trash_test.sql`, `supabase/tests/cc_trash_fixes_test.sql`, `supabase/tests/cc_trash_retry_test.sql`
 
 ## Таблицы по областям
 
@@ -456,13 +456,13 @@ Supabase открывает каждую новую таблицу и функц
 
 - `app_errors` принимает ошибки браузера через `report_client_error()` и сервера через `report_server_error()`. Второму нужен секрет `SUPABASE_SERVICE_ROLE_KEY` у воркера.
 - Есть отдельные лимиты для сервера, вошедших и гостей. Записи живут 30 дней, гостевые 7.
-- `ops_check()` ищет: очередь стоит 15 минут, отказы за час, функция молчит, пауза eSIM, больше 30 ошибок за 10 минут, новые ошибки.
+- `ops_check()` ищет: очередь стоит 15 минут, отказы за час, функция молчит, пауза eSIM, больше 30 ошибок за 10 минут, новые ошибки, файл ждёт удаления больше 2 часов.
 - Об одном правиле пишет не чаще раза в час, потом сообщает о восстановлении. Состояние хранит `ops_alert_state`.
 - Ошибки гостей и заблокированный бот сбоем не считаются.
 - Очередь `push_notifications` в `ops_check()` не входит: если она встанет, оповещения не будет. Её состояние видно только в карточках приложений на `/admin/health`.
 
 - **Адреса:** `/admin/health`
-- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
+- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
 - **Таблицы:** `app_errors`, `ops_alert_state`
 - **Функции базы:** `report_client_error`, `report_server_error`, `app_errors_purge`, `ops_check`, `admin_health`, `admin_push_devices_health`, `admin_xp_events_health`
 - **Edge-функции:** `telegram-notify`
@@ -775,7 +775,7 @@ Supabase открывает каждую новую таблицу и функц
 3. `trash_daily()` в 04:20 UTC предупреждает за 2 дня в Telegram и стирает то, чей срок вышел.
 4. Тур, на который были заявки, не стирается и остаётся в корзине скрытым.
 5. При стирании пути файлов попадают в `storage_purge`.
-6. telegram-notify удаляет файлы через Storage API и вызывает `trash_files_done()`. После пяти неудач файл остаётся в списке без повторов.
+6. telegram-notify удаляет файлы через Storage API и вызывает `trash_files_done()`. Не удалился — остаётся в списке и пробуется снова, не реже раза в час; ждёт дольше 2 часов — администраторам приходит оповещение.
 
 ### Добавить новый вид сообщения в очередь
 
