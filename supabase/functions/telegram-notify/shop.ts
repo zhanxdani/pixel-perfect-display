@@ -7,6 +7,7 @@
 // продавцом» goes to the applicant in the language of the form, the result of
 // a thing's moderation — to the shop's account, in Russian like its cabinet.
 // «Новый отзыв» (docs/shop.md, «Рейтинг и отзывы») goes to the shop too.
+// «Отели» share the queue: their messages are written in hotels.ts.
 
 import {
   appButton,
@@ -14,9 +15,9 @@ import {
   type InlineButton,
   type InlineKeyboard,
 } from "../_shared/telegram-api.ts";
+import { base, money, prefix, waDigits, type Lang } from "./common.ts";
+import { HOTEL_KINDS, isHotelKind, renderHotelMessage, type HotelJob } from "./hotels.ts";
 import { formatDate } from "./templates.ts";
-
-type Lang = "ru" | "en" | "ky";
 
 /** The messages this version can write: telegram_shop_claim gives only these. */
 export const SHOP_KINDS = [
@@ -29,6 +30,7 @@ export const SHOP_KINDS = [
   "shop_item_purge_soon",
   "shop_deleted",
   "shop_purge_soon",
+  ...HOTEL_KINDS,
 ] as const;
 type ShopKind = (typeof SHOP_KINDS)[number];
 
@@ -260,25 +262,11 @@ const S: Record<
   },
 };
 
-const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
-const prefix = (lang: Lang) => (lang === "ru" ? "" : `/${lang}`);
-const money = (n: number | null | undefined) =>
-  String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-
 /** Both days count: «12–14 июля» is three days. */
 function days(from: string | null | undefined, to: string | null | undefined): number {
   if (!from || !to) return 0;
   const d = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
   return Number.isFinite(d) && d >= 0 ? d + 1 : 0;
-}
-
-/** Digits for wa.me (as wa_digits() in the database); null — not a phone number. */
-function waDigits(value: string | null | undefined): string | null {
-  const d = (value ?? "").replace(/\D/g, "");
-  if (/^0\d{9}$/.test(d)) return `996${d.slice(1)}`;
-  if (/^\d{9}$/.test(d)) return `996${d}`;
-  if (/^\d{10,15}$/.test(d)) return d;
-  return null;
 }
 
 /** A page of the site: the Mini App in a private chat, an ordinary link in a group (chat ids below zero). */
@@ -289,6 +277,9 @@ export const isShopJob = (job: object): job is ShopJob =>
   "shop" in job && (job as { shop?: unknown }).shop === true;
 
 export function renderShopMessage(job: ShopJob): { text: string; reply_markup?: InlineKeyboard } {
+  if (isHotelKind(job.kind)) {
+    return renderHotelMessage({ ...job, kind: job.kind, data: job.data as HotelJob["data"] });
+  }
   const lang: Lang = S[job.lang] ? job.lang : "ru";
   const t = S[lang];
   const d = job.data ?? {};
