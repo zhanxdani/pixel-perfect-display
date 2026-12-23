@@ -7,7 +7,8 @@
 --
 -- Needs rows that both sessions see, so unlike the other tests it commits its
 -- own and deletes them at the end (and at the start, if a run was cut short).
--- Never on production. The second session is dblink, in this same database.
+-- Never on production. The second session is dblink, in this same database, as
+-- a role made for this run: the password of the one who runs it is not known here.
 
 create extension if not exists dblink with schema public;
 
@@ -19,8 +20,15 @@ create or replace function pg_temp.clean() returns void language sql as $$
     '7d000000-0000-4000-8000-000000000005');
   delete from public.regions where id = '7d000000-0000-4000-8000-000000000001';
   update public.site_flags set audience = 'off' where key = 'hotels';
+  drop role if exists ho_race_second;
 $$;
 select pg_temp.clean();
+
+do $$
+begin
+  perform set_config('test.second', gen_random_uuid()::text, false);
+  execute format('create role ho_race_second superuser login password %L', current_setting('test.second'));
+end $$;
 
 update public.site_flags set audience = 'all' where key = 'hotels';
 
@@ -57,8 +65,9 @@ declare
   _waits boolean := false;
 begin
   commit;
-  perform dblink_connect('second', format('dbname=%s port=%s host=%s user=%s password=postgres', current_database(),
-    current_setting('port'), coalesce(host(inet_server_addr()), split_part(current_setting('unix_socket_directories'), ',', 1)), current_user));
+  perform dblink_connect('second', format('dbname=%s port=%s host=%s user=ho_race_second password=%s', current_database(),
+    current_setting('port'), coalesce(host(inet_server_addr()), split_part(current_setting('unix_socket_directories'), ',', 1)),
+    current_setting('test.second')));
   perform dblink_exec('second', format('set request.jwt.claims = %L', pg_temp.claims(_user)));
   perform dblink_exec('second', format('set request.jwt.claim.sub = %L', pg_temp.claims(_user)::jsonb ->> 'sub'));
 
