@@ -3,6 +3,7 @@
 // ones (telegram-notify/templates.ts) and want a native speaker's reading.
 // Experience events (kind «xp», docs/xp.md) take theirs from _shared/xp-texts.ts.
 
+import { STAY_TEXTS, type StayAnswer } from "../_shared/stay-texts.ts";
 import { xpEventText, xpLang, type XpEventData } from "../_shared/xp-texts.ts";
 
 export type Lang = "ru" | "en" | "ky";
@@ -16,7 +17,8 @@ export type PushKind =
   | "trip_reminder"
   | "seat_free"
   | "test"
-  | "xp";
+  | "xp"
+  | "hotel_request_status";
 
 /**
  * push_notifications.data, as the triggers of 20261202110000_cc_web_push.sql
@@ -26,6 +28,9 @@ export type PushData = {
   /** The tour's title in each language. */
   tour?: Partial<Record<Lang, string | null>> | null;
   organizer?: string | null;
+  /** hotel_request_status: the property's title in each language and the answer; `date` — the day of arrival. */
+  hotel?: Partial<Record<Lang, string | null>> | null;
+  status?: StayAnswer;
   sender?: string | null;
   /** yyyy-mm-dd */
   date?: string | null;
@@ -63,7 +68,7 @@ export function formatDay(value: string | null | undefined, lang: Lang): string 
 }
 
 type Texts = Record<
-  Exclude<PushKind, "xp">,
+  Exclude<PushKind, "xp" | "hotel_request_status">,
   (d: { tour: string; who: string; date: string }) => [string, string]
 >;
 
@@ -173,6 +178,13 @@ const FALLBACK_TRAVELLER: Record<Lang, string> = {
   ky: "Турист",
 };
 
+/** «Отели»: the answer to a request for a stay (docs/hotels.md). The address is not for a locked screen. */
+const STAY: Record<Lang, { arrival: string; accepted: string }> = {
+  ru: { arrival: "заезд", accepted: "Адрес и WhatsApp владельца — в заявке." },
+  en: { arrival: "arrival", accepted: "The address and the owner's WhatsApp are in the request." },
+  ky: { arrival: "келүү", accepted: "Дареги жана ээсинин WhatsApp'ы — өтүнмөдө." },
+};
+
 export const asLang = (value: unknown): Lang => (value === "en" || value === "ky" ? value : "ru");
 
 /** The page in the browser's language: /account/bookings → /en/account/bookings. */
@@ -188,6 +200,19 @@ export function renderPush(job: PushJob, lang: Lang): PushPayload {
   if (job.kind === "xp") {
     const [title, body] = xpEventText(d, xpLang(lang));
     return { title, body, path: pagePath(d, lang), tag: `xp:${job.id}` };
+  }
+  if (job.kind === "hotel_request_status") {
+    const status = d.status ?? "accepted";
+    const day = formatDay(d.date, lang);
+    const hotel = (d.hotel?.[lang] || d.hotel?.ru || "Tourricon").trim();
+    return {
+      title: STAY_TEXTS[lang].title[status],
+      body: `${lang === "en" ? `“${hotel}”` : `«${hotel}»`}${day ? `, ${STAY[lang].arrival} ${day}` : ""}. ${
+        status === "accepted" ? STAY[lang].accepted : STAY_TEXTS[lang].after[status]
+      }`,
+      path: pagePath(d, lang),
+      tag: `stay:${job.id}`,
+    };
   }
   const tour = (d.tour?.[lang] || d.tour?.ru || "Tourricon").trim();
   const who = (

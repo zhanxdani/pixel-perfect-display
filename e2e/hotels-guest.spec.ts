@@ -229,6 +229,27 @@ test("the page opens with the place the list has offered, and says why another d
   sql(
     `update public.hotels set season_months = '{1,2,3,4,5,6,7,8,9,10,11,12}' where id = '${HOSTEL.id}'`,
   );
+
+  // The place of the site's list is not said twice when the owner wrote the same name.
+  const place = page.getByTestId("hotel-where");
+  const locate = (name: string) =>
+    sql(`update public.hotels set location_id = (select id from public.locations where name_ru = '${name}' limit 1)
+      where id = '${HOSTEL.id}'`);
+  locate("Бишкек");
+  await open(page, `/hotels/${HOSTEL.slug}`);
+  await expect(place).toHaveText(/^Бишкек, /);
+  locate("Ала-Арча");
+  await open(page, `/hotels/${HOSTEL.slug}`);
+  await expect(place).toHaveText(/^Ала-Арча · Бишкек, /);
+  // «Чуй» is in the region's name too, and still says more than the region does.
+  sql(
+    `insert into public.locations (region_id, name_ru, name_en, slug) values ('${CHUY}', 'Чуй', 'Chuy', 'e2e-chuy')`,
+  );
+  locate("Чуй");
+  await open(page, `/hotels/${HOSTEL.slug}`);
+  await expect(place).toHaveText(/^Чуй · Бишкек, Чуйская/);
+  sql(`update public.hotels set location_id = null where id = '${HOSTEL.id}';
+    delete from public.locations where slug = 'e2e-chuy'`);
 });
 
 test("open: the menus, the home page, the catalog and search lead to it", async ({ page }) => {

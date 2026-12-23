@@ -219,6 +219,11 @@ test("the route of each kind", () => {
   );
   assert.equal(apnsThread("seat_free", { name: "tour", slug: "ala-archa" }), "tour:ala-archa");
   assert.equal(apnsThread("booking_accepted", { name: "web" }), "booking_accepted");
+  // Android puts a notice in place of another with the same thread: two stays are two notices.
+  assert.equal(
+    apnsThread("hotel_request_status", { name: "web" }, { request_id: "r1", status: "accepted" }),
+    "stay:r1",
+  );
 });
 
 test("Apple's answers: delivered, the device is gone, our key is refused, try again", () => {

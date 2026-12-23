@@ -11,6 +11,7 @@
 // mock server), RESEND_RPS, BOOKING_EMAILS_TIME_BUDGET_MS. SUPABASE_URL,
 // SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 
+import { isHotelEmail, renderHotelEmail, type HotelEmailJob } from "./hotels.ts";
 import { renderEmail, type BookingEmailJob } from "./templates.ts";
 
 // The Deno global, typed here so the file needs no Deno type definitions.
@@ -71,21 +72,24 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * (booking_reminder, docs/booking-emails.md, «Напоминания»); p_tours: «Тур
  * опубликован» and «Тур не прошёл модерацию» (docs/booking-emails.md,
  * «Модерация тура»); p_xp_marks: «Турист отметил тур состоявшимся»
- * (xp_tourist_completed, docs/xp.md). A database
+ * (xp_tourist_completed, docs/xp.md); p_hotels: the requests for a stay
+ * (hotels.ts, docs/hotels.md). A database
  * without the argument yet (the migration not applied) answers 404 — then the
  * emails it has, as before.
  */
+type EmailJob = BookingEmailJob | HotelEmailJob;
 const CLAIMS: Record<string, unknown>[] = [
+  { p_limit: 20, p_reminders: true, p_tours: true, p_xp_marks: true, p_hotels: true },
   { p_limit: 20, p_reminders: true, p_tours: true, p_xp_marks: true },
   { p_limit: 20, p_reminders: true, p_tours: true },
   { p_limit: 20, p_reminders: true },
   { p_limit: 20 },
 ];
 let claimArgs = 0;
-async function claim(): Promise<BookingEmailJob[]> {
+async function claim(): Promise<EmailJob[]> {
   for (;;) {
     try {
-      return await rpc<BookingEmailJob[]>("booking_emails_claim", CLAIMS[claimArgs]);
+      return await rpc<EmailJob[]>("booking_emails_claim", CLAIMS[claimArgs]);
     } catch (e) {
       if (claimArgs >= CLAIMS.length - 1 || !/: 404 /.test(String((e as Error).message))) throw e;
       claimArgs++;
@@ -94,9 +98,9 @@ async function claim(): Promise<BookingEmailJob[]> {
 }
 
 async function sendEmail(
-  job: BookingEmailJob,
+  job: EmailJob,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const email = renderEmail(job);
+  const email = isHotelEmail(job) ? renderHotelEmail(job) : renderEmail(job);
   const res = await fetch(RESEND_API_URL, {
     method: "POST",
     headers: {

@@ -4408,7 +4408,7 @@ export const en: Dict = {
       phoneRequired: "Check the phone number.",
       sentTitle: "The request is sent",
       sentText:
-        "The owner's answer will appear in “My requests”, and in Telegram if you connected it.",
+        "The owner's answer will appear in “My requests”, and come by email and in Telegram if you connected it.",
       toRequests: "My requests",
       another: "Request another place",
       guestTitle: "Sign in to send the request",

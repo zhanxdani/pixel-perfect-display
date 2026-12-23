@@ -1,4 +1,5 @@
-// What the messages of «Снаряжение» (shop.ts) and «Отели» (hotels.ts) share.
+// What the bot's messages of «Снаряжение» and «Отели» (telegram-notify/shop.ts,
+// hotels.ts) and the letters of «Отели» (booking-emails/hotels.ts) share.
 
 export type Lang = "ru" | "en" | "ky";
 

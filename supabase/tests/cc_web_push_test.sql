@@ -123,7 +123,7 @@ select pg_temp.check(
   not has_function_privilege('anon', f, 'execute') and not has_function_privilege('authenticated', f, 'execute')
   and has_function_privilege('service_role', f, 'execute'),
   '1) ' || f || ': the service role only')
-from unnest(array['public.push_notifications_claim(integer)',
+from unnest(array['public.push_notifications_claim(integer, boolean)',
   'public.push_notifications_mark(uuid, boolean, text, boolean)', 'public.push_subscription_report(uuid, integer)',
   'public.push_mark_run()', 'public.push_trip_reminders_enqueue()', 'public.push_notify_kick()']) f;
 select pg_temp.check(

@@ -64,7 +64,7 @@ type Asking = { request: HostHotelRequest; status: "rejected" | "cancelled" };
 /**
  * «Заявки» (docs/hotels-plan.md, О3). A new one is accepted or refused with a
  * reason; an accepted one can be cancelled with a reason until the guest
- * leaves. The guest learns of it in Telegram. `canAccept` is false while the
+ * leaves. The guest learns of it by letter, in Telegram and on the phone. `canAccept` is false while the
  * section or the cabinet is closed: refusing is still possible.
  */
 export function HotelRequests({

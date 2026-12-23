@@ -3,12 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { useAuth } from "@/lib/auth";
-import { toISODate } from "@/lib/booking";
+import { kickNotifications, toISODate } from "@/lib/booking";
 import { errorCode, errorText } from "@/lib/errors";
 import { bishkekToday } from "@/lib/funnel";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 import { useFlag } from "@/lib/siteFlags";
-import { kickTelegramNotifications } from "@/lib/telegram";
 import { preparePhoto } from "@/lib/tours";
 
 /*
@@ -524,7 +523,7 @@ export function useSubmitHotelApplication() {
     mutationFn: (p: HotelApplicationPayload) => rpc<string>("submit_hotel_application", { p }),
     onSuccess: () => {
       // The team learns of it in Telegram.
-      kickTelegramNotifications();
+      kickNotifications();
       return qc.invalidateQueries({ queryKey: keys.all });
     },
   });
@@ -597,7 +596,7 @@ function useCabinetAction<V, R = null>(fn: (v: V) => Promise<R>, notify = false)
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      if (notify) kickTelegramNotifications();
+      if (notify) kickNotifications();
       return qc.invalidateQueries({ queryKey: keys.all });
     },
     // The owner and the team work with the same things (О4): a refusal often
@@ -713,7 +712,7 @@ export function useHostHotelRequests(enabled: boolean) {
   });
 }
 
-/** The guest learns of the answer in Telegram. */
+/** The guest learns of the answer by letter, in Telegram and on the phone. */
 export const useAnswerHotelRequest = () =>
   useCabinetAction(
     (v: { id: string; status: "accepted" | "rejected" | "cancelled"; message: string | null }) =>

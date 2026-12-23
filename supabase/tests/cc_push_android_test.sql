@@ -67,7 +67,7 @@ select pg_temp.check(
   '1) ' || f || ': nobody from the API')
 from unnest(array['public._my_push_device(uuid, text)', 'public._push_devices_counts(text)',
   'public._push_enqueue(uuid, text, text, text, jsonb)', 'public.push_fcm_report(boolean, boolean, text)',
-  'public.push_device_report(uuid, integer, text)', 'public.push_notifications_claim(integer)']) f;
+  'public.push_device_report(uuid, integer, text)', 'public.push_notifications_claim(integer, boolean)']) f;
 select pg_temp.check(has_function_privilege('service_role', 'public.push_fcm_report(boolean, boolean, text)', 'execute'),
   '1) push_fcm_report: the service role');
 select pg_temp.check(

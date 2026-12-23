@@ -79,7 +79,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.
 - Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.
-- Каждый час: hotels-expire (02 минуты), booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).
+- Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты). С 8 до 24 по Бишкеку раз в час: hotels-expire (02 минуты), hotels-remind (32 минуты).
 - Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.
 - Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select `*` from cron.job или страница `/admin/health`.
 - Задание создаётся, только если в базе есть `pg_cron`, а для заданий с вызовом функций ещё и `pg_net`. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше.
@@ -300,17 +300,17 @@ Supabase открывает каждую новую таблицу и функц
 - Кому нужны несколько строк, тот блокирует их в одном порядке: объект, вид мест, заявка, отзыв. Другой порядок приведёт к взаимной блокировке.
 - `_hotel_unit_booked`, `_hotel_unit_days` и `_hotel_unit_stay` нарочно без security definer и `search_path`: только такие планировщик подставляет в запрос. С ними поиск по датам в 7–20 раз быстрее.
 - Сумма, цена и питание записываются в заявку при отправке. Поменяли цену — старые заявки не меняются.
-- Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда. Заявки, на которые владелец не ответит сам, находит `_hotel_needs_staff`: нет Telegram, аккаунт заблокирован или кабинет выключен. О них пишут команде.
-- Личное удалённого аккаунта стирает триггер `_profiles_forget_hotels`, а не `delete_own_account()`: он срабатывает и когда аккаунт удаляет команда.
+- Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда. Заявки, на которые владелец не ответит сам, находит `_hotel_needs_staff`: нет ни Telegram, ни писем, аккаунт заблокирован или кабинет выключен. О них пишут команде.
+- Личное удалённого аккаунта стирают триггеры `_profiles_forget_hotels` и `_profiles_forget_hotel_messages` (письма и уведомления), а не `delete_own_account()`: он срабатывает и когда аккаунт удаляет команда.
 - Виды жилья и удобства — списки в функциях `_hotel_kinds`, `_hotel_unit_kinds`, `_hotel_amenities`, `_hotel_unit_amenities`, а не таблицы.
 
-- **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`
+- **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261224100000_cc_hotels_answers.sql`, `supabase/migrations/20261224110000_cc_hotels_samples.sql`
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`
-- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_staff_notify`, `_hotel_needs_staff`, `_hotel_assert_ready`, `_hotel_recalc`, `_profiles_forget_hotels`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`
+- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_guest_notify`, `_hotel_staff_notify`, `_hotel_host_reachable`, `_hotel_needs_staff`, `_hotel_assert_ready`, `_hotel_recalc`, `_profiles_forget_hotels`, `_profiles_forget_hotel_messages`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`, `hotels_remind`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет.
-- **Подробно:** `docs/hotels-plan.md`, `docs/account-deletion.md`
-- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`
+- **Подробно:** `docs/hotels.md`, `docs/account-deletion.md`
+- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_answers_test.sql`, `supabase/tests/cc_hotels_samples_test.sql`
 
 ### Данные: eSIM
 
@@ -512,20 +512,20 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Функция booking-emails
 
-Отправляет письма из очереди `booking_emails` через Resend: о заявках, напоминания, ответ модерации тура, спор об отметке поездки.
+Отправляет письма из очереди `booking_emails` через Resend: о заявках на туры и на жильё, напоминания, ответ модерации тура, спор об отметке поездки.
 
 - Запускают страница после действия и задание booking-emails-kick раз в минуту, если есть работа.
-- Видов писем 10, тексты на трёх языках в `templates.ts`.
+- Видов писем 14, тексты на трёх языках: туры — в `templates.ts`, жильё — в `hotels.ts`. Письма о жилье функция просит сама (`p_hotels`).
 - Один запуск идёт до 50 секунд, по умолчанию 2 письма в секунду (`RESEND_RPS`).
 - Idempotency-Key равен `dedupe_key`: повтор после сбоя не доставит письмо дважды.
 - Между попытками паузы нет: неудавшееся письмо забирается снова в том же запуске, и пять попыток могут кончиться за секунды.
 - Секреты: `RESEND_API_KEY` и `EMAIL_FROM`.
 
-- **Код:** `supabase/functions/booking-emails/index.ts`, `supabase/functions/booking-emails/templates.ts`, `supabase/functions/_shared/tour-rejection.ts`, `supabase/functions/_shared/league-discount.ts`
+- **Код:** `supabase/functions/booking-emails/index.ts`, `supabase/functions/booking-emails/templates.ts`, `supabase/functions/booking-emails/hotels.ts`, `supabase/functions/_shared/stay-texts.ts`, `supabase/functions/_shared/message-format.ts`, `supabase/functions/_shared/tour-rejection.ts`, `supabase/functions/_shared/league-discount.ts`
 - **Функции базы:** `booking_emails_claim`, `booking_emails_mark`, `booking_emails_mark_run`, `booking_emails_ping`
 - **Edge-функции:** `booking-emails`
 - **Подробно:** `docs/booking-emails.md`
-- **Тесты:** `supabase/tests/cc_booking_emails_test.sql`, `e2e/booking-emails.spec.ts`, `e2e/booking-nudges.spec.ts`
+- **Тесты:** `supabase/tests/cc_booking_emails_test.sql`, `supabase/tests/cc_hotels_answers_test.sql`, `e2e/booking-emails.spec.ts`, `e2e/booking-nudges.spec.ts`, `e2e/hotels-answers.spec.ts`
 
 ### Функция contest-emails
 
@@ -677,7 +677,7 @@ Supabase открывает каждую новую таблицу и функц
 - Секреты: `VAPID_PUBLIC_KEY` и `VAPID_PRIVATE_KEY`; `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`; `FCM_SERVICE_ACCOUNT`.
 - Библиотека webcrypto-web-push закреплена на 2.0.0 здесь и в `package.json`, версии меняют вместе.
 
-- **Код:** `supabase/functions/push-notify/index.ts`, `supabase/functions/push-notify/templates.ts`, `supabase/functions/_shared/apns.ts`, `supabase/functions/_shared/fcm.ts`, `supabase/functions/_shared/xp-texts.ts`, `src/lib/push.ts`
+- **Код:** `supabase/functions/push-notify/index.ts`, `supabase/functions/push-notify/templates.ts`, `supabase/functions/_shared/apns.ts`, `supabase/functions/_shared/fcm.ts`, `supabase/functions/_shared/xp-texts.ts`, `supabase/functions/_shared/stay-texts.ts`, `src/lib/push.ts`
 - **Функции базы:** `push_notifications_claim`, `push_notifications_mark`, `push_subscription_report`, `push_device_report`, `push_apns_report`, `push_fcm_report`, `push_mark_run`, `push_notifications_ping`
 - **Edge-функции:** `push-notify`
 - **Флаг:** web_push (только браузеры)

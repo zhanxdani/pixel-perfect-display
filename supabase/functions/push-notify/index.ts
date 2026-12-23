@@ -113,12 +113,31 @@ type ClaimedJob = PushJob & {
   android?: Phone[];
 };
 
+/**
+ * The next notifications. p_hotels: this version writes hotel_request_status
+ * (docs/hotels.md); a database without the argument yet answers 404 — then the
+ * notifications it has, as before.
+ */
+let hotels = true;
+async function claim(): Promise<ClaimedJob[]> {
+  if (hotels) {
+    try {
+      return await rpc<ClaimedJob[]>("push_notifications_claim", { p_limit: 20, p_hotels: true });
+    } catch (e) {
+      if (!/: 404 /.test(String((e as Error).message))) throw e;
+      hotels = false;
+    }
+  }
+  return rpc<ClaimedJob[]>("push_notifications_claim", { p_limit: 20 });
+}
+
 /** How long a push service keeps a notification for a browser that is offline. */
 const TTL: Record<PushJob["kind"], number> = {
   booking_new: 24 * 3600,
   booking_accepted: 24 * 3600,
   booking_rejected: 24 * 3600,
   booking_cancelled: 24 * 3600,
+  hotel_request_status: 24 * 3600,
   chat_message: 6 * 3600,
   trip_reminder: 12 * 3600,
   seat_free: 6 * 3600,
@@ -126,7 +145,8 @@ const TTL: Record<PushJob["kind"], number> = {
   xp: 24 * 3600,
 };
 
-const urgent = (kind: PushJob["kind"]) => kind === "chat_message" || kind.startsWith("booking_");
+const urgent = (kind: PushJob["kind"]) =>
+  kind === "chat_message" || kind === "hotel_request_status" || kind.startsWith("booking_");
 
 /** The notification for one phone, in its language. */
 function messageFor(job: ClaimedJob, phone: Phone): ApnsMessage {
@@ -277,7 +297,7 @@ async function run() {
     return report;
   }
   while (Date.now() < deadline) {
-    const jobs = await rpc<ClaimedJob[]>("push_notifications_claim", { p_limit: 20 });
+    const jobs = await claim();
     if (!jobs.length) break;
     for (const job of jobs) {
       let delivered = 0;

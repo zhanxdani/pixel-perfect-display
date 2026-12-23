@@ -11,6 +11,7 @@ import { Stars } from "@/components/organizer/ReviewCard";
 import { count, formatDateIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import {
   hotelPlace,
+  hotelWhere,
   offeredUnit,
   placesLeft,
   stayProblem,
@@ -211,8 +212,11 @@ export function HotelGuestPage({
 
           <section>
             <h2 className="text-[20px] font-bold text-foreground">{t.where}</h2>
-            <p className="mt-3 text-[16px] text-foreground [overflow-wrap:anywhere]">
-              {[h.location?.name, hotelPlace(h)].filter(Boolean).join(" · ")}
+            <p
+              data-testid="hotel-where"
+              className="mt-3 text-[16px] text-foreground [overflow-wrap:anywhere]"
+            >
+              {hotelWhere(h)}
               {h.location?.altitude
                 ? ` · ${t.altitude.replace("{n}", formatNumberIn(lang, h.location.altitude))}`
                 : null}

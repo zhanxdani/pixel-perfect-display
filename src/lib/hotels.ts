@@ -15,7 +15,7 @@ import {
 } from "@/lib/hotelCabinet";
 import type { RegionRow } from "@/lib/organizer";
 import { isMissingFunction, rpc } from "@/lib/rpc";
-import { kickTelegramNotifications } from "@/lib/telegram";
+import { kickNotifications } from "@/lib/booking";
 
 /*
  * «Отели» for the guest (docs/hotels-plan.md, О5): the list with the dates, a
@@ -220,6 +220,13 @@ export type MyHotelRequest = {
 export const hotelPlace = (h: Pick<HotelCard, "place" | "region">) =>
   [h.place, h.region].filter(Boolean).join(", ");
 
+/** The same with the place of the site's list before it, unless the owner wrote that very name. */
+export function hotelWhere(h: Pick<HotelPage, "place" | "region" | "location">): string {
+  const name = h.location?.name;
+  const said = !name || (h.place ?? "").toLowerCase().includes(name.toLowerCase());
+  return said ? hotelPlace(h) : `${name} · ${hotelPlace(h)}`;
+}
+
 export function regionName(r: RegionRow, lang: SiteLang): string {
   const names = r.names as Partial<Record<SiteLang, string>> | null;
   return names?.[lang] || (lang === "en" ? r.name_en : null) || r.name_ru;
@@ -390,8 +397,8 @@ function useGuestAction<V, R>(action: (v: V) => Promise<R>, tells = true) {
   return useMutation({
     mutationFn: action,
     onSuccess: () => {
-      // The owner hears of it from the bot.
-      if (tells) kickTelegramNotifications();
+      // The owner hears of it: a letter, the bot.
+      if (tells) kickNotifications();
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all }),
   });

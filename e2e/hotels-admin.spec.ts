@@ -319,6 +319,17 @@ test("owners: by a nickname, by an unknown one; the search; switched off", async
     ),
     "the account stays linked",
   ).toBe("false true");
+
+  // An owner without a number (the samples, a deleted account): no number is asked to switch them off.
+  sql(`insert into public.hotel_hosts (name, region_id) values ('Э2Э Без номера', '${CHUY}')`);
+  await page.getByRole("searchbox").fill("Э2Э Без номера");
+  const bare = hostRow(page, "Э2Э Без номера");
+  await bare.getByRole("button", { name: "Изменить" }).click();
+  await form.getByRole("button", { name: "Сохранить" }).click();
+  await expect(form.locator("#hotel-owner-whatsapp")).toHaveAttribute("aria-invalid", "true");
+  await form.getByRole("switch").click();
+  await form.getByRole("button", { name: "Сохранить" }).click();
+  await expect(bare).toContainText("Выключен");
 });
 
 test("a property: the team hears of it; published, its edit accepted, taken off the site with a reason", async ({
@@ -587,8 +598,7 @@ test("two people at once, a stale link, an owner's page left with something type
   const taken = await request(LONE.unit, 90, "ru");
   setFlag("staff");
   await open(page, "/admin/hotels?tab=requests");
-  // There is nothing for guests yet: the panel must not send the team to open it.
-  await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("рано");
+  await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("скрыт от посетителей");
   const waiting = page.getByTestId("hotel-request");
   await expect(waiting).toHaveCount(1);
   await as(MOD, "host_answer_hotel_request", {

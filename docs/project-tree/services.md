@@ -1,6 +1,6 @@
 # Сервисы вокруг поездки
 
-«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Жильё — раздел «Отели»: база, страницы гостя, кабинет владельца и админка готовы, раздел закрыт флагом до запуска, [план](../hotels-plan.md).
+«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Жильё — раздел «Отели»: готов и закрыт флагом до запуска, [как работает](../hotels.md).
 
 Часть [дерева проекта](../project-tree.md). Проверено по коду 22 декабря 2026.
 
@@ -155,7 +155,7 @@
 
 ### «Отели»
 
-Жильё от гостиниц до мест под палатку. Гость ищет на свои даты, видит цену за всю поездку и оставляет заявку; платит на месте. Вторая сторона — [кабинет владельца](#отельный-бизнес), третья — [админка](#отели-в-админке) и [сообщения бота](android-telegram.md#telegram-отели). Готово всё, кроме запуска (О6) и приложений (О7). Раздел встанет на место прежнего, который людям так и не открывали и который убран 22 декабря 2026. Что делать дальше и в каком порядке — в [плане](../hotels-plan.md).
+Жильё от гостиниц до мест под палатку. Гость ищет на свои даты, видит цену за всю поездку и оставляет заявку; платит на месте. Вторая сторона — [кабинет владельца](#отельный-бизнес), третья — [админка](#отели-в-админке) и [сообщения бота](android-telegram.md#telegram-отели). Готово всё, кроме приложений (О7); открыть раздел — [дело владельца](../hotels.md#как-открыть-раздел). Раздел встанет на место прежнего, который людям так и не открывали и который убран 22 декабря 2026. Что делать дальше и в каком порядке — в [плане](../hotels-plan.md).
 
 - Флаг `hotels` выключен: гостю и владельцу функции отвечают `hotels_closed`, а команда работает и так — раздел можно наполнить до запуска. Ссылки, плитку, вкладку и полосу на главной прячет `useHotelsOn()`, сами страницы — `HotelsGate`.
 - `/hotels`: даты, гости, вид, область и цена живут в адресе. С датами — только объекты, где хватает мест, и цена за всю поездку, без дат — «от … за ночь». «Показать ещё» открывает до 60 объектов: больше `get_hotels` за раз не отдаёт.
@@ -169,7 +169,9 @@
 - Принять заявку, закрыть места и изменить количество можно, только заблокировав строку `hotel_units`: так последнее место не продаётся дважды.
 - Гость присылает сумму, которую видел. Не совпала с расчётом базы — `hotels_price_changed` с новой суммой.
 - Адрес, WhatsApp и точную точку гость получает только в принятой заявке.
-- Заявку без ответа в день заезда закрывает `hotels_expire()` раз в час. День считается по Бишкеку: `_hotel_today()`.
+- Заявку без ответа в день заезда закрывает `hotels_expire()` — раз в час, с 8 утра. День считается по Бишкеку: `_hotel_today()`. Через сутки без ответа владельцу напоминает `hotels_remind()`.
+- Ответ гость получает письмом (`booking_emails`), в Telegram и на телефон (`push_notifications`); владелец узнаёт о заявке письмом и в Telegram. Не может узнать — заявка достаётся команде.
+- Восемь примеров (`is_sample`) с пометкой «Пример» и без заявок. Их владелец — «Примеры Tourricon»: выключить его — убрать все сразу.
 - Категория type-hotels («Отели») есть в ряду видов туров: её плитка на главной ведёт в `/hotels`. Без флага плитки нет; в каталоге, форме тура и обоих приложениях категорию прячут по slug всегда.
 - Тур в эту категорию не положить: триггер `tour_categories_not_hotels` отвечает `category_is_hotels`.
 - В поиске раздел появляется, только когда флаг открыт всем: до этого noindex и нет карты сайта. Объект без перевода — только на русском (`langs`), примеры и списки с фильтрами не индексируются никогда.
@@ -178,13 +180,13 @@
 - В хранилище рабочей базы остался пустой бакет nomad-homes: удаляет его владелец в панели Supabase.
 
 - **Адреса:** `/hotels`, `/hotels/$slug`, `/en/hotels…`, `/ky/hotels…`, `/account/bookings?tab=hotels`, `/sitemap-hotels.xml`
-- **Код:** `src/lib/hotels.ts`, `src/lib/hotelDates.ts`, `src/lib/hotelsRoutes.ts`, `src/lib/hotelsSeo.ts`, `src/lib/hotelsCategory.ts`, `src/components/hotels/guest/HotelsPage.tsx`, `src/components/hotels/guest/HotelGuestPage.tsx`, `src/components/hotels/guest/HotelRequestForm.tsx`, `src/components/hotels/guest/MyHotelRequests.tsx`, `src/components/home/HomeHotelsSection.tsx`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/routes/hotels.index.tsx`, `src/routes/hotels.$slug.tsx`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261223190000_cc_hotels_guest.sql`
+- **Код:** `src/lib/hotels.ts`, `src/lib/hotelDates.ts`, `src/lib/hotelsRoutes.ts`, `src/lib/hotelsSeo.ts`, `src/lib/hotelsCategory.ts`, `src/components/hotels/guest/HotelsPage.tsx`, `src/components/hotels/guest/HotelGuestPage.tsx`, `src/components/hotels/guest/HotelRequestForm.tsx`, `src/components/hotels/guest/MyHotelRequests.tsx`, `src/components/home/HomeHotelsSection.tsx`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/routes/hotels.index.tsx`, `src/routes/hotels.$slug.tsx`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261223190000_cc_hotels_guest.sql`, `supabase/migrations/20261224100000_cc_hotels_answers.sql`, `supabase/migrations/20261224110000_cc_hotels_samples.sql`, `supabase/functions/_shared/stay-texts.ts`
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`, `categories`, `site_flags`
-- **Функции базы:** `get_hotels`, `get_hotel`, `hotels_sitemap`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `_tour_categories_not_hotels`, `apply_category_order`
+- **Функции базы:** `get_hotels`, `get_hotel`, `hotels_sitemap`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `hotels_remind`, `_tour_categories_not_hotels`, `apply_category_order`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
-- **Подробно:** `docs/hotels-plan.md`, `docs/flags.md`
-- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_guest_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-guest.spec.ts`, `e2e/hotels-category.spec.ts`
+- **Подробно:** `docs/hotels.md`, `docs/hotels-plan.md`, `docs/flags.md`
+- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_guest_test.sql`, `supabase/tests/cc_hotels_answers_test.sql`, `supabase/tests/cc_hotels_samples_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-guest.spec.ts`, `e2e/hotels-answers.spec.ts`, `e2e/hotels-category.spec.ts`
 
 ### «Отельный бизнес»
 
@@ -198,7 +200,7 @@
 - Точка на карте — координаты или длинная ссылка из Google, 2ГИС или Яндекса; короткую ссылку форма не разберёт. Карты с меткой нет: точку проверяют по ссылке.
 - Раздел закрыт флагом, а кабинет у человека есть: остаются только заявки, отказать и отменить можно, принять нельзя. Кабинет выключила команда: видно всё, менять можно только заявки.
 - База без миграции выглядит как закрытый раздел. Сбой связи форму не закрывает: остаётся прежний ответ `my_hotel_state`, а если его ещё не было — кнопка «Повторить».
-- Входы: строка в «Профиле» на телефоне и пункт в меню аккаунта на компьютере, оба со счётчиком новых заявок. Строка «Сдавать жильё» видна только в режиме организатора; путешественнику вход в анкету с раздела «Отели» даст О5.
+- Входы: строка в «Профиле» на телефоне и пункт в меню аккаунта на компьютере, оба со счётчиком новых заявок. Строка «Сдавать жильё» видна только в режиме организатора; путешественника в анкету ведёт блок «Сдаёте жильё?» внизу `/hotels`.
 - Анкеты и объекты одобряет команда в [`/admin/hotels`](#отели-в-админке). Она же ведёт владельца без аккаунта: теми же формой и календарём.
 
 - **Адреса:** `/hotel-business`, `/hotel-cabinet`, `/hotel-cabinet?tab=requests`
@@ -207,7 +209,7 @@
 - **Функции базы:** `my_hotel_state`, `submit_hotel_application`, `host_save_hotel_host`, `host_hotels`, `host_hotel`, `host_save_hotel`, `host_submit_hotel`, `host_set_hotel_active`, `host_delete_hotel`, `host_save_hotel_unit`, `host_delete_hotel_unit`, `host_save_unit_price`, `host_delete_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `host_hotel_reviews`, `host_reply_hotel_review`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет, страницы сайта откроет О7.
-- **Подробно:** `docs/hotels-plan.md`, `docs/i18n.md`
+- **Подробно:** `docs/hotels.md`, `docs/i18n.md`
 - **Тесты:** `e2e/hotels-host.spec.ts`, `e2e/hotels-cabinet.spec.ts`
 
 ### «Отели» в админке
@@ -228,7 +230,7 @@
 - **Функции базы:** `staff_hotel_counts`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_requests`, `host_answer_hotel_request`, `staff_hotel_review_reports`, `staff_set_hotel_review_hidden`, `staff_dismiss_hotel_review_report`, `staff_hotel_hosts`, `staff_save_hotel_host`
 - **Edge-функции:** `telegram-notify`
 - **Приложения:** Родного экрана нет.
-- **Подробно:** `docs/hotels-plan.md`, `docs/moderators.md`
+- **Подробно:** `docs/hotels.md`, `docs/moderators.md`
 - **Тесты:** `e2e/hotels-admin.spec.ts`, `e2e/admin-mobile.spec.ts`, `supabase/tests/cc_hotels_test.sql`
 
 ## eSIM и билеты

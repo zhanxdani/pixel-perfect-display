@@ -153,7 +153,7 @@ function Cabinet({
   );
 }
 
-/** Requests come to Telegram; the site only advises to connect it (О3). */
+/** Requests come by letter; Telegram is quicker, so the site advises to connect it. */
 function TelegramBanner() {
   const status = useMyTelegramStatus();
   const [asking, setAsking] = useState(false);
