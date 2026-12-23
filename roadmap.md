@@ -59,8 +59,8 @@
 # Migration marks before deploy (docs/deploy.md, «Сверка миграций»)
 
 - [x] Apply `supabase/migrations/20261129223000_cc_migration_marks.sql` verbatim (any record name, e.g. the next `00NN_cc_migration_marks`); check `select public.cc_migration_marks()` returns `{20261129223000_cc_migration_marks}`.
-- [ ] Then add the repository secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret key; GitHub → Settings → Secrets and variables → Actions). Until it is set, Deploy only warns and does not check.
-- [ ] Re-run Actions → Deploy → Run workflow: the step «Migrations applied in production» is green and the summary says every marked migration is applied.
+- [x] Then add the repository secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → secret key; GitHub → Settings → Secrets and variables → Actions). Set on 2026-12-06: since then Deploy checks the marks and stops when one is missing.
+- [x] Re-run Actions → Deploy → Run workflow: the step «Migrations applied in production» is green and the summary says every marked migration is applied.
 - [ ] From now on: apply a PR's migration before merging it (or re-run Deploy after applying); each new migration ends with its own mark.
 
 # Dependabot (docs/deploy.md, «Обновления зависимостей»)
@@ -162,7 +162,7 @@
   3. `supabase/migrations/20261201162000_cc_shop_restore_owner.sql` — `staff_delete_shop`, `trash_restore`; notes `blocked_off` and `had_owner` on the shops already in the trash.
   4. `supabase/migrations/20261201163000_cc_booking_nudges_active.sql` — `_booking_remind`, `booking_nudges`.
 - [ ] Check once after the first guest error in production that Cloudflare's address reaches the database: `select count(*) filter (where sender = 'unknown') as unknown, count(*) as guests from public.app_errors where source = 'client' and user_id is null and sender is not null;` — `unknown` should be 0. If it is not, the header has another name there: tell the developers (the per-address limit then counts all guests as one sender; the limits of the server and of signed-in users do not depend on it).
-- [ ] Owner's decision (HA-0043): what Deploy does without the secret `SUPABASE_SERVICE_ROLE_KEY` — `MIGRATIONS_WITHOUT_KEY: skip` (now: a warning, the site goes out unchecked) or `stop` (the site stays on its previous version until the secret is there). Either way the check only works once the secret is added («Migration marks before deploy» above).
+- [ ] Owner's decision (HA-0043): what Deploy does if the secret `SUPABASE_SERVICE_ROLE_KEY` is ever removed — `MIGRATIONS_WITHOUT_KEY: skip` (set now: a warning, the site goes out unchecked) or `stop` (the site stays on its previous version until the secret is back). The secret is there and the check works («Migration marks before deploy» above), so today the choice changes nothing.
 
 # Tour statistics for organizers (docs/funnel.md, «Аналитика тура для организатора»)
 
