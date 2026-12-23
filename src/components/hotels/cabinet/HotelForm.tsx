@@ -314,7 +314,7 @@ export function HotelForm({
       <nav
         ref={steps}
         aria-label={t.stepsLabel}
-        className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0"
+        className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0"
       >
         <ol className="flex gap-2 pb-1">
           {HOTEL_STEPS.map((s, i) => (

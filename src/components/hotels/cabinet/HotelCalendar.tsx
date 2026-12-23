@@ -45,14 +45,17 @@ export function HotelCalendarTab({
   canEdit,
   hotelId,
   unitId,
+  host,
   go,
 }: {
   canEdit: boolean;
   hotelId: string | null;
   unitId: string | null;
+  /** The owner the team works for (О4). */
+  host?: string;
   go: GoTo;
 }) {
-  const hotels = useHostHotels(true);
+  const hotels = useHostHotels(true, host);
   const list = hotels.data ?? [];
   // The chosen one; else the first that has something to rent out.
   const chosen = list.find((h) => h.id === hotelId) ?? list.find((h) => h.units > 0) ?? list[0];

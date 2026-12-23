@@ -23,9 +23,12 @@ import { cn } from "@/lib/utils";
 const t = ru.hotelCabinet.list;
 const failed = (e: unknown) => toast.error(hotelErrorMessage(e));
 
-/** «Объекты» (docs/hotels-plan.md, О3): the owner's properties and what each needs next. */
-export function HotelList({ canEdit, go }: { canEdit: boolean; go: GoTo }) {
-  const hotels = useHostHotels(true);
+/**
+ * «Объекты» (docs/hotels-plan.md, О3): the owner's properties and what each
+ * needs next. `host`: the owner the team works for (О4).
+ */
+export function HotelList({ canEdit, host, go }: { canEdit: boolean; host?: string; go: GoTo }) {
+  const hotels = useHostHotels(true, host);
   if (hotels.isPending) return <ListSkeleton />;
   if (!hotels.data) return <ErrorBlock onRetry={() => void hotels.refetch()} />;
 

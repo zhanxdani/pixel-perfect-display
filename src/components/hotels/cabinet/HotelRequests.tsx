@@ -77,7 +77,6 @@ export function HotelRequests({
   onFilter: (filter: HotelRequestFilter) => void;
 }) {
   const requests = useHostHotelRequests(true);
-  const [asking, setAsking] = useState<Asking | null>(null);
   // Once the requests are here: the row of filters comes with them.
   const filters = useShowChosen(`${filter} ${requests.isSuccess}`);
   const list = useMemo(() => requests.data ?? [], [requests.data]);
@@ -119,30 +118,68 @@ export function HotelRequests({
         ))}
       </div>
 
-      {visible.length ? (
+      <HotelRequestCards
+        requests={visible}
+        canAccept={canAccept}
+        empty={
+          <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
+            {t.emptyFiltered}
+          </p>
+        }
+      />
+    </div>
+  );
+}
+
+/** What is said to the owner as «вы»; the team reads it in its own words (О4). */
+type Words = Record<"acceptNote" | "rejected" | "cancelledByHost" | "yourMessage", string>;
+
+/**
+ * The requests with their answers; `empty` when there are none — in here, for
+ * the dialog of the last one to finish. `about`: a line of the team's page,
+ * whose guest it is and who has to answer.
+ */
+export function HotelRequestCards<R extends HostHotelRequest>({
+  requests,
+  canAccept,
+  empty,
+  words = t,
+  about,
+}: {
+  requests: readonly R[];
+  canAccept: boolean;
+  empty: ReactNode;
+  words?: Words;
+  about?: (request: R) => ReactNode;
+}) {
+  const [asking, setAsking] = useState<Asking | null>(null);
+  return (
+    <>
+      {requests.length ? (
         <ul className="flex flex-col gap-3">
-          {visible.map((r) => (
+          {requests.map((r) => (
             <li key={r.id}>
               <RequestCard
                 r={r}
                 canAccept={canAccept}
+                words={words}
+                about={about?.(r)}
                 onAsk={(status) => setAsking({ request: r, status })}
               />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-[16px] border border-dashed border-border bg-card px-5 py-6 text-[15px] text-muted-foreground">
-          {t.emptyFiltered}
-        </p>
+        empty
       )}
-
       <Dialog open={!!asking} onOpenChange={(open) => !open && setAsking(null)}>
         <DialogContent className="max-w-[480px]">
-          {asking ? <ReasonForm {...asking} onDone={() => setAsking(null)} /> : null}
+          {asking ? (
+            <ReasonForm {...asking} rejected={words.rejected} onDone={() => setAsking(null)} />
+          ) : null}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 
@@ -158,10 +195,14 @@ function Fact({ icon: Icon, children }: { icon: typeof Users; children: ReactNod
 function RequestCard({
   r,
   canAccept,
+  words,
+  about,
   onAsk,
 }: {
   r: HostHotelRequest;
   canAccept: boolean;
+  words: Words;
+  about: ReactNode;
   onAsk: (status: Asking["status"]) => void;
 }) {
   const answer = useAnswerHotelRequest();
@@ -197,6 +238,7 @@ function RequestCard({
           </span>
         ) : null}
       </header>
+      {about}
 
       <ul className="grid gap-2 text-[15px] text-foreground md:grid-cols-2">
         <Fact icon={CalendarDays}>
@@ -243,12 +285,12 @@ function RequestCard({
 
       {r.status === "cancelled" ? (
         <p className="text-[15px] text-muted-foreground">
-          {r.cancelled_by === "guest" ? t.cancelledByGuest : t.cancelledByHost}
+          {r.cancelled_by === "guest" ? t.cancelledByGuest : words.cancelledByHost}
         </p>
       ) : null}
       {r.host_message ? (
         <p className="break-words text-[15px] text-muted-foreground">
-          {t.yourMessage.replace("{message}", r.host_message)}
+          {words.yourMessage.replace("{message}", r.host_message)}
         </p>
       ) : null}
 
@@ -256,7 +298,7 @@ function RequestCard({
         <div className="flex flex-col gap-3 border-t border-border pt-4">
           {canAccept ? (
             <p className="text-[14px] text-muted-foreground">
-              {r.can_accept ? t.acceptNote : t.late}
+              {r.can_accept ? words.acceptNote : t.late}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
@@ -294,7 +336,12 @@ function RequestCard({
   );
 }
 
-function ReasonForm({ request: r, status, onDone }: Asking & { onDone: () => void }) {
+function ReasonForm({
+  request: r,
+  status,
+  rejected,
+  onDone,
+}: Asking & { rejected: string; onDone: () => void }) {
   const answer = useAnswerHotelRequest();
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -308,7 +355,7 @@ function ReasonForm({ request: r, status, onDone }: Asking & { onDone: () => voi
       { id: r.id, status, message: text },
       {
         onSuccess: () => {
-          toast.success(refusing ? t.rejected : t.cancelled);
+          toast.success(refusing ? rejected : t.cancelled);
           onDone();
         },
         onError: (e) => setError(hotelErrorMessage(e)),
