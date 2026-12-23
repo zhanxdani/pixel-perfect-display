@@ -1,6 +1,7 @@
 import type { LinkProps } from "@tanstack/react-router";
 import {
   Backpack,
+  BedDouble,
   BookOpen,
   CalendarClock,
   Clapperboard,
@@ -43,6 +44,7 @@ import { useAdminContestCommentsWaiting, useAdminContestsWaiting } from "@/lib/c
 import { useAdminEsimWaiting } from "@/lib/esim";
 import { useStaffPartnerRequestsNew } from "@/lib/partnerRequests";
 import { useStaffShopCounts } from "@/lib/shop";
+import { hotelCountsTotal, useStaffHotelCounts } from "@/lib/hotelsStaff";
 import { useFlag } from "@/lib/siteFlags";
 import { useStaffTeamUnread } from "@/lib/teamChat";
 import {
@@ -83,6 +85,7 @@ export const sectionIcons: Record<AdminSection["key"], LucideIcon> = {
   partners: Handshake,
   partnerRequests: MailOpen,
   shop: Backpack,
+  hotels: BedDouble,
   about: Info,
   tutorials: Clapperboard,
   hikeGuides: Compass,
@@ -147,6 +150,7 @@ export function useAdminNav() {
   const esimWaiting = useAdminEsimWaiting(admin).data ?? 0;
   const partnerRequestsNew = useStaffPartnerRequestsNew().data ?? 0;
   const shop = useStaffShopCounts(true).data;
+  const hotelsWaiting = hotelCountsTotal(useStaffHotelCounts().data);
   // Chats with the team waiting for an answer (docs/team-chat.md).
   const teamWaiting = useStaffTeamUnread().data ?? 0;
   // The admin's list «Без ответа» (docs/booking-emails.md, «Напоминания»); null before the migration.
@@ -169,6 +173,8 @@ export function useAdminNav() {
     "/admin/chat": teamWaiting,
     // Travellers' requests, sellers' applications, things for moderation and reports on reviews.
     "/admin/shop": shopWaiting,
+    // Applications, properties to check, guests only the team can answer, reports on reviews.
+    "/admin/hotels": hotelsWaiting,
     "/admin/esim": esimWaiting,
     "/admin/partner-requests": partnerRequestsNew,
   };
@@ -267,6 +273,15 @@ export function useAdminNav() {
       count: shopWaiting,
       icon: Backpack,
       link: { to: "/admin/shop", search: {} },
+      tone: "warning",
+    },
+    {
+      key: "hotels",
+      label: ru.admin.nav.hotels,
+      group: g.shop,
+      count: hotelsWaiting,
+      icon: BedDouble,
+      link: { to: "/admin/hotels", search: {} },
       tone: "warning",
     },
     {

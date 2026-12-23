@@ -65,6 +65,7 @@ import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHikeGuidesRouteImport } from './routes/admin.hike-guides'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
+import { Route as AdminHotelsRouteImport } from './routes/admin.hotels'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
 import { Route as AdminPartnerRequestsRouteImport } from './routes/admin.partner-requests'
 import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
@@ -527,6 +528,11 @@ const AdminHikeGuidesRoute = AdminHikeGuidesRouteImport.update({
 const AdminHomeRoute = AdminHomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHotelsRoute = AdminHotelsRouteImport.update({
+  id: '/hotels',
+  path: '/hotels',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLogRoute = AdminLogRouteImport.update({
@@ -1514,6 +1520,7 @@ export interface FileRoutesByFullPath {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
+  '/admin/hotels': typeof AdminHotelsRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -1752,6 +1759,7 @@ export interface FileRoutesByTo {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
+  '/admin/hotels': typeof AdminHotelsRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -1990,6 +1998,7 @@ export interface FileRoutesById {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
+  '/admin/hotels': typeof AdminHotelsRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -2233,6 +2242,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
+    | '/admin/hotels'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -2471,6 +2481,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
+    | '/admin/hotels'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -2708,6 +2719,7 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
+    | '/admin/hotels'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -3429,6 +3441,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/admin/home'
       preLoaderRoute: typeof AdminHomeRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/hotels': {
+      id: '/admin/hotels'
+      path: '/hotels'
+      fullPath: '/admin/hotels'
+      preLoaderRoute: typeof AdminHotelsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/log': {
@@ -4765,6 +4784,7 @@ interface AdminRouteChildren {
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHikeGuidesRoute: typeof AdminHikeGuidesRoute
   AdminHomeRoute: typeof AdminHomeRoute
+  AdminHotelsRoute: typeof AdminHotelsRoute
   AdminLogRoute: typeof AdminLogRoute
   AdminPartnerRequestsRoute: typeof AdminPartnerRequestsRoute
   AdminPartnersRoute: typeof AdminPartnersRoute
@@ -4806,6 +4826,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminHeroRoute: AdminHeroRoute,
   AdminHikeGuidesRoute: AdminHikeGuidesRoute,
   AdminHomeRoute: AdminHomeRoute,
+  AdminHotelsRoute: AdminHotelsRoute,
   AdminLogRoute: AdminLogRoute,
   AdminPartnerRequestsRoute: AdminPartnerRequestsRoute,
   AdminPartnersRoute: AdminPartnersRoute,
