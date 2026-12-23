@@ -8,6 +8,7 @@ import {
   TableMessage,
   table,
 } from "@/components/admin/AdminUi";
+import type { HotelsAdminSearch } from "@/components/admin/hotels/search";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import type { Json } from "@/integrations/supabase/types";
 import ru from "@/i18n/ru";
@@ -18,6 +19,7 @@ import {
   useAuditLog,
   type AuditEntry,
 } from "@/lib/admin";
+import { useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -199,8 +201,29 @@ function partnerLabel(e: AuditEntry): string | null {
   return typeof name === "string" && name ? name : null;
 }
 
+/**
+ * «Отели» (docs/hotels-plan.md, О4): the name of an owner or the title of a
+ * property when the entry has it, otherwise the way to the section. A deleted
+ * property has its title too.
+ */
+const hotelTabs: Record<string, HotelsAdminSearch> = {
+  hotel_application: { status: "all" },
+  hotel_host: { tab: "hosts" },
+  hotel: { tab: "items", status: "all" },
+  hotel_unit: { tab: "items", status: "all" },
+  hotel_request: { tab: "requests", status: "all" },
+  hotel_review: { tab: "reports", status: "all" },
+  hotel_review_report: { tab: "reports", status: "all" },
+};
+function hotelLabel(e: AuditEntry): string | null {
+  if (!hotelTabs[e.entity]) return null;
+  const [before, after] = [asObject(e.old_value), asObject(e.new_value)];
+  const name = after["title"] ?? before["title"] ?? after["name"] ?? before["name"];
+  return typeof name === "string" && name ? name : null;
+}
+
 function EntityCell({ entry: e }: { entry: AuditEntry }) {
-  const own = e.entity_label || heroMediaLabel(e) || partnerLabel(e);
+  const own = e.entity_label || heroMediaLabel(e) || partnerLabel(e) || hotelLabel(e);
   const label = own || t.deletedObject;
   return (
     <div className="min-w-[160px] max-w-[280px]">
@@ -235,6 +258,16 @@ function EntityCell({ entry: e }: { entry: AuditEntry }) {
       ) : e.entity === "xp_settings" ? (
         <Link to="/admin/xp/settings" className="line-clamp-2 text-foreground hover:text-primary">
           {t.openSettings}
+        </Link>
+      ) : hotelTabs[e.entity] ? (
+        <Link
+          to="/admin/hotels"
+          search={
+            e.entity === "hotel_host" && e.entity_id ? { host: e.entity_id } : hotelTabs[e.entity]!
+          }
+          className="line-clamp-2 text-foreground hover:text-primary"
+        >
+          {own || t.openHotels}
         </Link>
       ) : (
         <p className={cn("line-clamp-2", own ? "text-foreground" : "text-muted-foreground")}>
@@ -322,9 +355,49 @@ const fieldLabels: Record<string, string> = {
   telegram_url: "Telegram",
   order: "порядок",
 };
+/** «Отели»: whole rows are recorded when the team works for an owner. */
+const hotelFields: Record<string, string> = {
+  name: "имя",
+  whatsapp: "WhatsApp",
+  region_id: "область",
+  account: "аккаунт",
+  kind: "вид",
+  title: "название",
+  title_en: "название (en)",
+  title_ky: "название (ky)",
+  description: "описание",
+  description_en: "описание (en)",
+  description_ky: "описание (ky)",
+  place: "место",
+  address: "адрес",
+  lat: "широта",
+  lng: "долгота",
+  photos: "фото",
+  amenities: "удобства",
+  check_in_time: "заезд с",
+  check_out_time: "выезд до",
+  kids_ok: "с детьми",
+  pets_ok: "с животными",
+  rules: "правила",
+  season_months: "месяцы работы",
+  is_active: "показывается",
+  quantity: "мест",
+  max_guests: "гостей на место",
+  min_nights: "ночей не меньше",
+  price: "цена, сом",
+  price_basis: "цена за",
+  meals: "питание",
+  starts_on: "с",
+  ends_on: "по",
+  days: "ночи",
+  message: "ответ гостю",
+  reply: "ответ",
+};
 /** The same field reads differently on some objects. */
 const entityFieldLabels: Record<string, Record<string, string>> = {
   partner: { is_active: "на сайте", sort_order: "место в ленте" },
+  ...Object.fromEntries(Object.keys(hotelTabs).map((entity) => [entity, hotelFields])),
+  hotel_host: { ...hotelFields, is_active: "кабинет включён" },
 };
 const ignored = new Set([
   "id",
@@ -341,6 +414,23 @@ const ignored = new Set([
   "created_by",
   "is_demo",
   "previous_id",
+]);
+/** What a whole row of «Отели» holds besides what the team has changed. */
+const hotelIgnored = new Set([
+  "host_id",
+  "hotel_id",
+  "unit_id",
+  "location_id",
+  "is_sample",
+  "sort_order",
+  "blocked_off",
+  "rating_avg",
+  "rating_count",
+  "reject_reason",
+  "submitted_at",
+  "reviewed_at",
+  "reviewed_by",
+  "published_at",
 ]);
 
 /** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
@@ -359,6 +449,17 @@ const valueLabels: Record<string, Record<string, string>> = {
   contest_entry: ru.admin.contests.entryStatuses,
   contest_comment: ru.admin.contests.commentStatuses,
   site_hero_media: ru.admin.home.kinds,
+  hotel_application: ru.admin.hotels.applications.status,
+  hotel: { ...ru.hotelCabinet.status, ...ru.hotels.kinds, ...ru.hotels.amenities },
+  hotel_unit: {
+    ...ru.hotels.unitKinds,
+    ...ru.hotels.meals,
+    ...ru.hotels.amenities,
+    ...ru.hotelCabinet.priceBasis,
+  },
+  hotel_request: ru.hotelCabinet.requests.status,
+  hotel_review: ru.admin.reviews.reviewStatuses,
+  hotel_review_report: { ...ru.admin.hotels.reports.status, ...ru.admin.hotels.reports.reasons },
 };
 
 function show(v: Json | undefined, labels: Record<string, string> = {}): string {
@@ -377,20 +478,53 @@ const linkKeys = new Set(["website_url", "instagram_url", "telegram_url"]);
 function showValue(key: string, v: Json | undefined, labels: Record<string, string>): string {
   if (key.endsWith("_url") && !linkKeys.has(key) && typeof v === "string" && v)
     return v.split("?")[0]!.split("/").pop() || v;
+  // Photos of «Отели» are whole addresses: how many there are says enough.
+  if (key === "photos" && Array.isArray(v)) return String(v.length);
   return show(v, labels);
 }
 
 const asObject = (v: Json | null): Record<string, Json | undefined> =>
   v && typeof v === "object" && !Array.isArray(v) ? v : {};
 
+/**
+ * «Отели»: an account and a region are ids in the row, photos are addresses.
+ * They are put in words here, so that a change of any of them can be read.
+ */
+function readable(e: AuditEntry, regionName: (id: string) => string | undefined) {
+  const before = { ...asObject(e.old_value) };
+  const after = { ...asObject(e.new_value) };
+  if (!(e.entity in hotelTabs)) return [before, after] as const;
+  const [was, is] = [before["user_id"], after["user_id"]];
+  for (const row of [before, after]) {
+    if (e.entity === "hotel_host" && "user_id" in row)
+      row["account"] = row["user_id"] ? "привязан" : "нет";
+    const region = row["region_id"];
+    if (typeof region === "string") row["region_id"] = regionName(region) ?? region.slice(0, 8);
+  }
+  if (was && is && was !== is) after["account"] = "привязан другой";
+  const [old, now] = [before["photos"], after["photos"]];
+  if (Array.isArray(old) && Array.isArray(now) && JSON.stringify(old) !== JSON.stringify(now)) {
+    before["photos"] = String(old.length);
+    after["photos"] = old.length === now.length ? `${now.length}, другие` : String(now.length);
+  }
+  return [before, after] as const;
+}
+
 /** Only what changed: "статус: Опубликован → Скрыт", "причина: …". */
 function Changes({ entry: e }: { entry: AuditEntry }) {
-  const before = asObject(e.old_value);
-  const after = asObject(e.new_value);
+  const regions = useRegions().data;
+  const [before, after] = readable(e, (id) => regions?.find((r) => r.id === id)?.name_ru);
   const created = e.old_value === null;
   const labels = valueLabels[e.entity] ?? {};
+  const hotels = e.entity in hotelTabs;
+  // A decision on «Отели» keeps what it was about («имя», «место») beside the
+  // old status only: that is not a change, it is shown as it is.
+  const kept = (k: string) => hotels && e.new_value !== null && k in before && !(k in after);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
-    (k) => !ignored.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+    (k) =>
+      !ignored.has(k) &&
+      !(hotels && (hotelIgnored.has(k) || (before[k] ?? after[k] ?? null) === null)) &&
+      JSON.stringify(before[k]) !== JSON.stringify(after[k]),
   );
   if (keys.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
@@ -400,7 +534,7 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
           <span className="text-muted-foreground">
             {entityFieldLabels[e.entity]?.[k] ?? fieldLabels[k] ?? k}:{" "}
           </span>
-          {!created && k in before ? (
+          {!created && k in before && !kept(k) ? (
             <>
               <span className="text-muted-foreground line-through decoration-1">
                 {showValue(k, before[k], labels)}
@@ -408,7 +542,9 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
               {" → "}
             </>
           ) : null}
-          <span className="text-foreground">{showValue(k, after[k], labels)}</span>
+          <span className="text-foreground">
+            {showValue(k, kept(k) ? before[k] : after[k], labels)}
+          </span>
         </li>
       ))}
     </ul>

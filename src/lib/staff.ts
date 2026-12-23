@@ -65,6 +65,7 @@ export type AdminSection = {
     | "partners"
     | "partnerRequests"
     | "shop"
+    | "hotels"
     | "about"
     | "tutorials"
     | "hikeGuides"
@@ -141,6 +142,9 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   // «Всё для туристов» (docs/shop.md): requests, sellers' applications, the
   // moderation of things, shops. Administrators and moderators alike.
   { to: "/admin/shop", key: "shop", access: "moderator", exact: false, group: "shop" },
+  // «Отели» (docs/hotels-plan.md, О4): applications, properties, guests' requests, reports,
+  // owners. Administrators and moderators alike, whatever the flag `hotels` says.
+  { to: "/admin/hotels", key: "hotels", access: "moderator", exact: false, group: "shop" },
   { to: "/admin/esim", key: "esim", access: "admin", exact: false, group: "shop" },
   // Requests from /partnership (docs/partners.md, «Стать партнёром»): moderators too.
   {

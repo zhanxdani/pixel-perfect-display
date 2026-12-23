@@ -2,22 +2,21 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Eye, EyeOff, FileText, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { dialogButton, dialogField, Tag } from "@/components/admin/AdminUi";
-import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
+import { Tag } from "@/components/admin/AdminUi";
+import { card, danger, empty, neutral, primary, useLast } from "@/components/admin/moderation";
+import {
+  DecisionDialog,
+  Fact,
+  Filters,
+  HideReviewDialog,
+  Photos,
+  WhatsApp,
+} from "@/components/admin/ModerationUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { TableSkeleton } from "@/components/Skeletons";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
 import { formatDateTime } from "@/lib/admin";
-import { formatWa, waLink } from "@/lib/contactLinks";
 import { errorText } from "@/lib/errors";
 import {
   removeShopDocuments,
@@ -50,14 +49,6 @@ import { cn } from "@/lib/utils";
 const t = ru.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
-
-const pill =
-  "h-9 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-150";
-const empty =
-  "rounded-[12px] border border-dashed border-border bg-card px-5 py-10 text-center text-[14px] text-muted-foreground";
-const card = "rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]";
-const primary = `${dialogButton} bg-primary text-primary-foreground hover:bg-primary/90`;
-const danger = `${dialogButton} border border-border bg-card text-destructive hover:bg-destructive/10`;
 
 /** Where a thing stands: for the lists of the staff and of «Мой магазин». */
 export function ItemStatusTag({
@@ -104,110 +95,6 @@ export function ItemStatusTag({
   );
 }
 
-/** «Одобрить» or «Отклонить» with a reason (needed for a rejection). */
-function DecisionDialog({
-  open,
-  approve,
-  title,
-  text,
-  pending,
-  error,
-  onConfirm,
-  onClose,
-}: {
-  open: boolean;
-  approve: boolean;
-  title: string;
-  text: string;
-  pending: boolean;
-  error: string | null;
-  onConfirm: (reason: string) => void;
-  onClose: () => void;
-}) {
-  const d = t.decision;
-  const [reason, setReason] = useState("");
-  const [missing, setMissing] = useState(false);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current) {
-    wasOpen.current = true;
-    if (reason) setReason("");
-    if (missing) setMissing(false);
-  }
-  if (!open && wasOpen.current) wasOpen.current = false;
-
-  const confirm = () => {
-    if (!approve && !reason.trim()) {
-      setMissing(true);
-      return;
-    }
-    onConfirm(reason.trim());
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(v) => !v && !pending && onClose()}>
-      <DialogContent className="max-w-[480px] rounded-[16px]">
-        <DialogHeader>
-          <DialogTitle className="text-[20px]">{title}</DialogTitle>
-          <DialogDescription className="text-[14px]">{text}</DialogDescription>
-        </DialogHeader>
-        {approve ? null : (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="shop-reason" className="text-[14px] font-semibold text-foreground">
-              {d.reason}
-            </label>
-            <textarea
-              id="shop-reason"
-              rows={3}
-              maxLength={500}
-              value={reason}
-              placeholder={d.reasonPlaceholder}
-              aria-invalid={missing}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setMissing(false);
-              }}
-              className={cn(dialogField, "resize-y")}
-            />
-            <p className="text-[13px] text-muted-foreground">{d.reasonHint}</p>
-          </div>
-        )}
-        {missing || error ? (
-          <p role="alert" className="text-[13px] text-destructive">
-            {missing ? d.reasonRequired : error}
-          </p>
-        ) : null}
-        <DialogFooter className="gap-2 sm:gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className={cn(
-              dialogButton,
-              "border border-border bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            {t.cancel}
-          </button>
-          <button
-            type="button"
-            onClick={confirm}
-            disabled={pending}
-            className={cn(
-              dialogButton,
-              approve
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-            )}
-          >
-            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {approve ? d.approve : d.reject}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /* ---------------- Sellers' applications ---------------- */
 
 type ApplicationFilter = ShopApplicationStatus | "all";
@@ -225,9 +112,7 @@ export function ApplicationsTab({
   const [deciding, setDeciding] = useState<{ row: StaffShopApplication; approve: boolean } | null>(
     null,
   );
-  const [last, setLast] = useState(deciding);
-  if (deciding && deciding !== last) setLast(deciding);
-  const shown = deciding ?? last;
+  const shown = useLast(deciding);
   const [error, setError] = useState<string | null>(null);
 
   // A rejected application's document must not stay: a removal that failed
@@ -262,24 +147,13 @@ export function ApplicationsTab({
 
   return (
     <div>
-      <div role="group" aria-label={a.filtersLabel} className="mb-4 flex flex-wrap gap-1.5">
-        {(["new", "approved", "rejected", "all"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={status === s}
-            onClick={() => onStatus(s)}
-            className={cn(
-              pill,
-              status === s
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            {a.filters[s]}
-          </button>
-        ))}
-      </div>
+      <Filters
+        label={a.filtersLabel}
+        value={status}
+        options={["new", "approved", "rejected", "all"] as const}
+        labels={a.filters}
+        onChange={onStatus}
+      />
 
       {list.isPending ? (
         <TableSkeleton />
@@ -366,15 +240,7 @@ function ApplicationCard({
           ) : null}
         </Fact>
         <Fact label="WhatsApp">
-          <a
-            href={waLink(x.whatsapp)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-          >
-            <WhatsAppLogo className="h-4 w-4" />
-            {formatWa(x.whatsapp)}
-          </a>
+          <WhatsApp digits={x.whatsapp} />
         </Fact>
         <Fact label={a.address}>{x.address}</Fact>
         <Fact label={a.hours}>{x.hours}</Fact>
@@ -434,15 +300,6 @@ function ApplicationCard({
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="break-words text-foreground">{children}</dd>
-    </div>
-  );
-}
-
 /** Opens the document by a signed link (the bucket is private) in a new tab. */
 function DocumentButton({ path }: { path: string }) {
   const a = t.applications;
@@ -495,9 +352,7 @@ export function ModerationTab() {
     row: StaffShopModerationItem;
     approve: boolean;
   } | null>(null);
-  const [last, setLast] = useState(deciding);
-  if (deciding && deciding !== last) setLast(deciding);
-  const shown = deciding ?? last;
+  const shown = useLast(deciding);
   const [error, setError] = useState<string | null>(null);
   const isEdit = shown?.row.status === "published";
 
@@ -638,27 +493,6 @@ function ModerationCard({
   );
 }
 
-function Photos({ urls }: { urls: readonly string[] }) {
-  if (urls.length === 0)
-    return <span className="text-[14px] text-muted-foreground">{t.moderation.noPhotos}</span>;
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {urls.map((url) => (
-        <li key={url}>
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            <img
-              src={url}
-              alt=""
-              loading="lazy"
-              className="h-20 w-24 rounded-[10px] border border-border object-cover"
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** A new thing: everything a traveller would see. */
 function NewItem({ item: x }: { item: StaffShopModerationItem }) {
   const m = t.moderation;
@@ -777,10 +611,7 @@ export function ReviewReportsTab({
   const hide = useSetShopReviewHidden();
   const dismiss = useDismissShopReviewReport();
   const [hiding, setHiding] = useState<StaffShopReviewReport | null>(null);
-  const [last, setLast] = useState(hiding);
-  if (hiding && hiding !== last) setLast(hiding);
-  const shown = hiding ?? last;
-  const [comment, setComment] = useState("");
+  const shown = useLast(hiding);
   const [error, setError] = useState<string | null>(null);
   const busy = hide.isPending || dismiss.isPending;
 
@@ -794,14 +625,14 @@ export function ReviewReportsTab({
       onSuccess: () => toast.success(r.dismissedNow),
       onError: (e) => toast.error(message(e)),
     });
-  const confirmHide = () => {
+  const confirmHide = (comment: string) => {
     if (!hiding) return;
     setError(null);
     hide.mutate(
       {
         id: hiding.review.id,
         hidden: true,
-        ...(comment.trim() ? { comment: comment.trim() } : {}),
+        ...(comment ? { comment } : {}),
       },
       {
         onSuccess: () => {
@@ -816,24 +647,13 @@ export function ReviewReportsTab({
   return (
     <div>
       <p className="mb-4 max-w-3xl text-[14px] text-muted-foreground">{r.hint}</p>
-      <div role="group" aria-label={r.filtersLabel} className="mb-4 flex flex-wrap gap-1.5">
-        {(["new", "resolved", "dismissed", "all"] as const).map((x) => (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={status === x}
-            onClick={() => onStatus(x)}
-            className={cn(
-              pill,
-              status === x
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-secondary",
-            )}
-          >
-            {r.filters[x]}
-          </button>
-        ))}
-      </div>
+      <Filters
+        label={r.filtersLabel}
+        value={status}
+        options={["new", "resolved", "dismissed", "all"] as const}
+        labels={r.filters}
+        onChange={onStatus}
+      />
 
       {list.isPending ? (
         <TableSkeleton />
@@ -923,7 +743,6 @@ export function ReviewReportsTab({
                       type="button"
                       disabled={busy}
                       onClick={() => {
-                        setComment("");
                         setError(null);
                         setHiding(x);
                       }}
@@ -938,10 +757,7 @@ export function ReviewReportsTab({
                       type="button"
                       disabled={busy}
                       onClick={() => reject(x)}
-                      className={cn(
-                        dialogButton,
-                        "border border-border bg-card text-foreground hover:bg-secondary",
-                      )}
+                      className={neutral}
                     >
                       {r.dismiss}
                     </button>
@@ -953,65 +769,20 @@ export function ReviewReportsTab({
         </ul>
       )}
 
-      <Dialog open={!!hiding} onOpenChange={(v) => !v && !hide.isPending && setHiding(null)}>
-        <DialogContent className="max-w-[480px] rounded-[16px]">
-          <DialogHeader>
-            <DialogTitle className="text-[20px]">{r.hideTitle}</DialogTitle>
-            <DialogDescription className="text-[14px]">{r.hideText}</DialogDescription>
-          </DialogHeader>
-          {shown?.review.text ? (
-            <p className="max-h-32 overflow-y-auto whitespace-pre-line rounded-[10px] bg-muted/60 px-3 py-2 text-[14px] text-foreground">
-              {shown.review.text}
-            </p>
-          ) : null}
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="shop-hide-comment"
-              className="text-[14px] font-semibold text-foreground"
-            >
-              {r.hideComment}
-            </label>
-            <textarea
-              id="shop-hide-comment"
-              rows={2}
-              maxLength={500}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              className={cn(dialogField, "resize-y")}
-            />
-            {error ? (
-              <p role="alert" className="text-[13px] text-destructive">
-                {error}
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setHiding(null)}
-              disabled={hide.isPending}
-              className={cn(
-                dialogButton,
-                "border border-border bg-card text-foreground hover:bg-secondary",
-              )}
-            >
-              {t.cancel}
-            </button>
-            <button
-              type="button"
-              onClick={confirmHide}
-              disabled={hide.isPending}
-              className={cn(
-                dialogButton,
-                "bg-destructive text-destructive-foreground hover:bg-destructive/90",
-              )}
-            >
-              {hide.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {r.hideConfirm}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <HideReviewDialog
+        open={!!hiding}
+        text={shown?.review.text ?? null}
+        words={{
+          title: r.hideTitle,
+          text: r.hideText,
+          comment: r.hideComment,
+          confirm: r.hideConfirm,
+        }}
+        pending={hide.isPending}
+        error={error}
+        onConfirm={confirmHide}
+        onClose={() => setHiding(null)}
+      />
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { EyeOff } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Tabs } from "@/components/admin/AdminUi";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { useShowChosen } from "@/components/hotels/cabinet/forms";
 import { HotelCalendarTab } from "@/components/hotels/cabinet/HotelCalendar";
-import { HotelForm } from "@/components/hotels/cabinet/HotelForm";
+import { HotelEditor } from "@/components/hotels/cabinet/HotelEditor";
 import { HotelList } from "@/components/hotels/cabinet/HotelList";
 import { HotelHostProfile } from "@/components/hotels/cabinet/HotelProfile";
 import { HotelRequests } from "@/components/hotels/cabinet/HotelRequests";
@@ -15,7 +15,6 @@ import {
   type GoTo,
   type HotelCabinetSearch,
   type HotelCabinetTab,
-  type HotelStep,
 } from "@/components/hotels/cabinet/search";
 import { warnClass } from "@/components/hotels/styles";
 import { HotelsClosed } from "@/components/hotels/HotelsGate";
@@ -24,7 +23,6 @@ import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDial
 import ru from "@/i18n/ru";
 import {
   HOTEL_REQUEST_STATUSES,
-  useHostHotel,
   useMyHotelState,
   type HotelHost,
   type HotelRequestStatus,
@@ -83,7 +81,7 @@ function Cabinet({
   if (tab === "items" && search.hotel && canEdit) {
     return (
       <div className="container-page section-y">
-        <Editor
+        <HotelEditor
           id={search.hotel}
           step={search.step ?? "what"}
           regionId={host.region_id ?? ""}
@@ -152,56 +150,6 @@ function Cabinet({
         <HotelHostProfile key={host.id} host={host} canEdit={canEdit} />
       )}
     </div>
-  );
-}
-
-function Editor({
-  id,
-  step,
-  regionId,
-  go,
-}: {
-  id: string;
-  step: HotelStep;
-  regionId: string;
-  go: GoTo;
-}) {
-  /** The property this form has made: it goes on with the same form. */
-  const [created, setCreated] = useState<string | null>(null);
-  // «Назад» from it leads to the address of a new one: it is made already.
-  const shown = id === "new" ? created : id;
-  const been = useRef(false);
-  useEffect(() => {
-    if (!created) return;
-    if (id === created) been.current = true;
-    else if (id === "new" && been.current) go({ hotel: created, step }, true);
-  }, [id, created, step, go]);
-
-  const hotel = useHostHotel(shown, true);
-  /**
-   * The form is filled in once, so it waits for what the database has now and
-   * not for what was read before. Open, it stays, whatever a later read says.
-   */
-  const [ready, setReady] = useState<string | null>(null);
-  const read = !!hotel.data && hotel.isFetchedAfterMount && !hotel.isError;
-  if (shown && read && ready !== shown) setReady(shown);
-  if (shown && (!hotel.data || (!read && ready !== shown && created !== shown))) {
-    return hotel.isError ? <ErrorBlock onRetry={() => void hotel.refetch()} /> : <LoadingBlock />;
-  }
-  return (
-    <HotelForm
-      key={shown === created ? "new" : shown}
-      hotel={hotel.data ?? null}
-      made={!!created && shown === created}
-      regionId={regionId}
-      step={step}
-      onStep={(next) => go({ hotel: shown ?? "new", step: next })}
-      onCreated={(saved) => {
-        setCreated(saved);
-        go({ hotel: saved, step: "units" }, true);
-      }}
-      onClose={() => go({})}
-    />
   );
 }
 

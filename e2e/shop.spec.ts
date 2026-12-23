@@ -11,6 +11,7 @@ import {
   sql,
   runNotify,
 } from "./support/helpers";
+import { buttons, sentTo, target } from "./support/telegram";
 
 // «Магазин для туристов» (docs/shop.md), stage 1: the shop window (/shop, a
 // thing, a shop) in ru / en / ky, a traveller's request with dates and no
@@ -67,25 +68,6 @@ function clean() {
     delete from auth.users where id in ('${TOURIST.id}', '${OWNER.id}');
   `);
 }
-
-type Call = {
-  method: string;
-  chat_id?: number;
-  text?: string;
-  reply_markup?: {
-    inline_keyboard?: { text: string; url?: string; web_app?: { url: string } }[][];
-  };
-};
-const sentTo = async (chat: number) =>
-  ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram.filter(
-    (c) => c.method === "sendMessage" && c.chat_id === chat,
-  );
-const buttons = (c: Call | undefined) => (c?.reply_markup?.inline_keyboard ?? []).flat();
-/** Where a button leads: a page of the site opens as the Mini App when the site is https. */
-const target = (c: Call | undefined, text: string) => {
-  const b = buttons(c).find((x) => x.text === text);
-  return b?.url ?? b?.web_app?.url;
-};
 
 /** One run of telegram-notify, as a scheduler calls it. */
 

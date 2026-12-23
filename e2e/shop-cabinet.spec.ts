@@ -11,6 +11,7 @@ import {
   runNotify,
   SUPABASE_URL,
 } from "./support/helpers";
+import { message, sentTo, target } from "./support/telegram";
 
 // «Снаряжение», the shop mode (docs/shop.md, «Как магазин появляется»):
 // «Стать продавцом» with a document only the staff open, the team learns of it
@@ -61,42 +62,6 @@ function clean() {
     delete from public.telegram_accounts where telegram_id in (${SELLER.chat}, ${MOD.chat}, ${TOURIST.chat});
     delete from auth.users where id in ('${SELLER.id}', '${MOD.id}', '${TOURIST.id}', '${OTHER.id}');
   `);
-}
-
-type Call = {
-  method: string;
-  chat_id?: number;
-  text?: string;
-  reply_markup?: {
-    inline_keyboard?: { text: string; url?: string; web_app?: { url: string } }[][];
-  };
-};
-const sentTo = async (chat: number) =>
-  ((await mock("/__mock/state")) as unknown as { telegram: Call[] }).telegram.filter(
-    (c) => c.method === "sendMessage" && c.chat_id === chat,
-  );
-const target = (c: Call | undefined, text: string) => {
-  const b = (c?.reply_markup?.inline_keyboard ?? []).flat().find((x) => x.text === text);
-  return b?.url ?? b?.web_app?.url;
-};
-
-/**
- * The message with this text in a chat. Waited for: the site starts
- * telegram-notify itself after an action, and two messages to one chat go a
- * second apart, so a message may still be on its way.
- */
-async function message(chat: number, part: string): Promise<Call> {
-  let found: Call | undefined;
-  await expect
-    .poll(
-      async () => {
-        found = (await sentTo(chat)).find((c) => c.text?.includes(part));
-        return !!found;
-      },
-      { message: `Telegram: «${part}»`, timeout: 15_000 },
-    )
-    .toBe(true);
-  return found!;
 }
 
 /** Asks Storage for a signed link to a document with the page's session (none for a guest): the answer's status. */
