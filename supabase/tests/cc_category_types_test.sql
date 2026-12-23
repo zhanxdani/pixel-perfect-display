@@ -86,13 +86,4 @@ select pg_temp.check(
   pg_temp.shown() like 'Пешие, Горы, Вода, Воздух, Снег, Экскурсии, Лошади, Авто, %',
   '4) and keeps the order');
 
--- ---------- 5) today's names ----------
--- The later file (docs/hotels-plan.md, О1): the homes' kind became «Отели», hidden.
-\ir ../migrations/20261222130000_cc_hotels_replace_homes.sql
-select pg_temp.check(
-  pg_temp.shown() like '%Вело, Все для туриста, Тур.фирмы, %'
-    and (select name_ru = 'Отели' and sort_order = 110 and not is_active
-         from public.categories where slug = 'type-hotels'),
-  '5) «Отели» keep the place in the order and stay hidden');
-
 rollback;

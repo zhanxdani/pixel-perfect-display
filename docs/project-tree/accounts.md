@@ -274,7 +274,7 @@
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
 - **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
@@ -549,7 +549,7 @@
 - Новая функция security definer, открытая гостю, роняет `supabase/tests/cc_guest_functions_test.sql`, пока её не внесли в список.
 - Новая функция `admin_*` по умолчанию должна отвечать модератору `admin_only`. Если она открыта модератору, её вносят в список _allowed в `supabase/tests/cc_moderators_test.sql`.
 - Новая таблица со ссылкой на profiles или auth.users роняет `supabase/tests/cc_account_deletion_test.sql`, пока не решено, что с ней делать при удалении аккаунта. Файлы в хранилище ссылкой не связаны: для них нужен свой триггер в `storage_purge`.
-- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, иначе пропадут проверки магазинов.
+- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20261223040000_cc_hotels.sql`, иначе пропадут проверки магазинов и отелей.
 - `site_flags_key_check` перечисляет все ключи. Миграция нового флага обязана повторить весь список из последней миграции (сейчас `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`), иначе она сломает чужой флаг.
 - Для базы флаг percent значит «всем»: `battle_on()` и похожие функции долю посетителей не проверяют (`docs/flags.md`).
 - Полноту профиля проверяет только сайт. `create_booking` и `save_tour` её не требуют, поэтому приложение или прямой вызов её обойдёт (`src/components/booking/BookingSheet.tsx`).

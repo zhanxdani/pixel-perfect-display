@@ -111,6 +111,10 @@ export const EN_DB_ERRORS: Record<DbErrorCode, string> = {
   tourist_open_bookings: "Cancel your open tour requests first — they are in «My requests».",
   shop_open_requests:
     "Close your shop requests first: a new one can be cancelled in «My requests»; about a confirmed one, write to the shop.",
+  hotel_host_open_requests:
+    "Close the requests for your place first: answer the new ones; cancel the accepted ones or wait for the guests to leave.",
+  hotel_open_requests:
+    "Cancel your requests for a stay first — they are in «My requests»; if you have already checked in, wait for the day you leave.",
   admin_invalid_status: "Invalid status.",
   admin_comment_required: "Add a comment.",
   admin_comment_too_long: "The comment is too long.",
@@ -473,6 +477,10 @@ export const KY_DB_ERRORS: Partial<Record<DbErrorCode, string>> = {
     "Адегенде турларга ачык өтүнмөлөрдү жокко чыгарыңыз — алар «Менин өтүнмөлөрүмдө».",
   shop_open_requests:
     "Адегенде дүкөндөргө өтүнмөлөрдү жабыңыз: жаңысын «Менин өтүнмөлөрүмдөн» жокко чыгарса болот, ырасталганы боюнча дүкөнгө жазыңыз.",
+  hotel_host_open_requests:
+    "Адегенде турак жайыңызга келген өтүнмөлөрдү жабыңыз: жаңыларына жооп бериңиз, кабыл алынгандарын жокко чыгарыңыз же коноктор кеткенче күтүңүз.",
+  hotel_open_requests:
+    "Адегенде турак жайга өтүнмөлөрүңүздү «Менин өтүнмөлөрүмдөн» жокко чыгарыңыз; эгер жайгашып калсаңыз — кете турган күндү күтүңүз.",
   user_not_found: "Колдонуучу табылган жок.",
   contest_not_found: "Сынак табылган жок.",
   contest_entry_not_found: "Сынактык иш табылган жок.",

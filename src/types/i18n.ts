@@ -299,6 +299,9 @@ export type DbErrorCode =
   | "seller_open_requests"
   | "tourist_open_bookings"
   | "shop_open_requests"
+  // 20261223040000_cc_hotels.sql (docs/hotels-plan.md, О2): why an account stays.
+  | "hotel_host_open_requests"
+  | "hotel_open_requests"
   | "admin_invalid_status"
   | "admin_comment_required"
   | "admin_comment_too_long"

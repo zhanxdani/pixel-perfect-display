@@ -316,7 +316,10 @@ declare
     'battle_season_points',
     -- 20261218120000_cc_apple_sign_in.sql (docs/apple-sign-in.md): with the account; the
     -- token then waits in apple_token_revocations, without the person, to be revoked at Apple.
-    'apple_tokens'];
+    'apple_tokens',
+    -- 20261223040000_cc_hotels.sql (docs/hotels-plan.md): applications and reports with the
+    -- account; hosts, closed requests and reviews without the person; open requests block it.
+    'hotel_applications', 'hotel_hosts', 'hotel_requests', 'hotel_review_reports', 'hotel_reviews', 'hotels'];
   _new text;
   _gone text;
 begin

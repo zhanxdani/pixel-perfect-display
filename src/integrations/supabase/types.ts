@@ -3281,6 +3281,676 @@ export type Database = {
           },
         ]
       }
+      hotel_applications: {
+        Row: {
+          about: string
+          created_at: string
+          id: string
+          kind: string
+          lang: string
+          name: string
+          photos: string[]
+          place: string
+          region_id: string | null
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          about: string
+          created_at?: string
+          id?: string
+          kind: string
+          lang?: string
+          name: string
+          photos: string[]
+          place: string
+          region_id?: string | null
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          about?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          lang?: string
+          name?: string
+          photos?: string[]
+          place?: string
+          region_id?: string | null
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_applications_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_applications_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_hosts: {
+        Row: {
+          blocked_off: boolean
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          region_id: string | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+          _hotel_host_reachable: boolean | null
+          _hotel_needs_staff: boolean | null
+        }
+        ComputedFields: "_hotel_host_reachable" | "_hotel_needs_staff"
+        Insert: {
+          blocked_off?: boolean
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          region_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          blocked_off?: boolean
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          region_id?: string | null
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_hosts_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_hosts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_requests: {
+        Row: {
+          cancelled_by: string | null
+          check_in: string
+          check_out: string
+          comment: string | null
+          created_at: string
+          guests: number
+          host_message: string | null
+          hotel_id: string
+          hotel_title: string
+          id: string
+          lang: string
+          meals: string
+          name: string
+          night_prices: number[]
+          nights: number
+          phone: string
+          price_basis: string
+          quantity: number
+          status: string
+          status_at: string | null
+          total: number
+          unit_id: string
+          unit_title: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_by?: string | null
+          check_in: string
+          check_out: string
+          comment?: string | null
+          created_at?: string
+          guests: number
+          host_message?: string | null
+          hotel_id: string
+          hotel_title: string
+          id?: string
+          lang?: string
+          meals: string
+          name: string
+          night_prices: number[]
+          nights: number
+          phone: string
+          price_basis: string
+          quantity: number
+          status?: string
+          status_at?: string | null
+          total: number
+          unit_id: string
+          unit_title: string
+          user_id?: string | null
+        }
+        Update: {
+          cancelled_by?: string | null
+          check_in?: string
+          check_out?: string
+          comment?: string | null
+          created_at?: string
+          guests?: number
+          host_message?: string | null
+          hotel_id?: string
+          hotel_title?: string
+          id?: string
+          lang?: string
+          meals?: string
+          name?: string
+          night_prices?: number[]
+          nights?: number
+          phone?: string
+          price_basis?: string
+          quantity?: number
+          status?: string
+          status_at?: string | null
+          total?: number
+          unit_id?: string
+          unit_title?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_requests_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_requests_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_units"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_review_reports: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          review_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id: string
+          status?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          review_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_review_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_review_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_review_reports_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_reviews: {
+        Row: {
+          created_at: string
+          hotel_id: string
+          id: string
+          lang: string
+          rating: number
+          replied_at: string | null
+          reply: string | null
+          request_id: string
+          status: string
+          text: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hotel_id: string
+          id?: string
+          lang?: string
+          rating: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          hotel_id?: string
+          id?: string
+          lang?: string
+          rating?: number
+          replied_at?: string | null
+          reply?: string | null
+          request_id?: string
+          status?: string
+          text?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_reviews_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reviews_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "hotel_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_unit_blocks: {
+        Row: {
+          day: string
+          quantity: number
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          quantity: number
+          unit_id: string
+        }
+        Update: {
+          day?: string
+          quantity?: number
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_unit_blocks_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_unit_prices: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          price: number
+          starts_on: string
+          unit_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          price: number
+          starts_on: string
+          unit_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          price?: number
+          starts_on?: string
+          unit_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_unit_prices_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_units: {
+        Row: {
+          amenities: string[]
+          created_at: string
+          description: string | null
+          description_en: string | null
+          description_ky: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean
+          kind: string
+          max_guests: number
+          meals: string
+          min_nights: number
+          photos: string[]
+          price: number
+          price_basis: string
+          quantity: number
+          sort_order: number
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amenities?: string[]
+          created_at?: string
+          description?: string | null
+          description_en?: string | null
+          description_ky?: string | null
+          hotel_id: string
+          id?: string
+          is_active?: boolean
+          kind: string
+          max_guests: number
+          meals?: string
+          min_nights?: number
+          photos?: string[]
+          price: number
+          price_basis?: string
+          quantity: number
+          sort_order?: number
+          title: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amenities?: string[]
+          created_at?: string
+          description?: string | null
+          description_en?: string | null
+          description_ky?: string | null
+          hotel_id?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          max_guests?: number
+          meals?: string
+          min_nights?: number
+          photos?: string[]
+          price?: number
+          price_basis?: string
+          quantity?: number
+          sort_order?: number
+          title?: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_units_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotels: {
+        Row: {
+          address: string | null
+          amenities: string[]
+          check_in_time: string
+          check_out_time: string
+          created_at: string
+          description: string
+          description_en: string | null
+          description_ky: string | null
+          edited_after_review: boolean
+          host_id: string
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kids_ok: boolean
+          kind: string
+          lat: number | null
+          lng: number | null
+          location_id: string | null
+          pets_ok: boolean
+          photos: string[]
+          place: string | null
+          published_at: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          rules: string | null
+          season_months: number[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+          whatsapp: string | null
+          _hotel_assert_ready: undefined | null
+          _hotel_visible: boolean | null
+        }
+        ComputedFields: "_hotel_assert_ready" | "_hotel_visible"
+        Insert: {
+          address?: string | null
+          amenities?: string[]
+          check_in_time?: string
+          check_out_time?: string
+          created_at?: string
+          description?: string
+          description_en?: string | null
+          description_ky?: string | null
+          edited_after_review?: boolean
+          host_id: string
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kids_ok?: boolean
+          kind: string
+          lat?: number | null
+          lng?: number | null
+          location_id?: string | null
+          pets_ok?: boolean
+          photos?: string[]
+          place?: string | null
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rules?: string | null
+          season_months?: number[]
+          slug: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          address?: string | null
+          amenities?: string[]
+          check_in_time?: string
+          check_out_time?: string
+          created_at?: string
+          description?: string
+          description_en?: string | null
+          description_ky?: string | null
+          edited_after_review?: boolean
+          host_id?: string
+          id?: string
+          is_active?: boolean
+          is_sample?: boolean
+          kids_ok?: boolean
+          kind?: string
+          lat?: number | null
+          lng?: number | null
+          location_id?: string | null
+          pets_ok?: boolean
+          photos?: string[]
+          place?: string | null
+          published_at?: string | null
+          rating_avg?: number
+          rating_count?: number
+          region_id?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          rules?: string | null
+          season_months?: number[]
+          slug?: string
+          sort_order?: number
+          status?: string
+          submitted_at?: string | null
+          title?: string
+          title_en?: string | null
+          title_ky?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotels_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_hosts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotels_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotels_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotels_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       locations: {
         Row: {
           altitude: number | null
@@ -8275,6 +8945,308 @@ export type Database = {
         Args: { _acceptor: string; _requester: string }
         Returns: undefined
       }
+      _hotel_access: {
+        Args: { _closed?: boolean; _host: string; _write: boolean }
+        Returns: boolean
+      }
+      _hotel_amenities: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _hotel_assert_ready: {
+        Args: {
+          _h: Omit<
+            Database["public"]["Tables"]["hotels"]["Row"],
+            Database["public"]["Tables"]["hotels"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      _hotel_calendar_range: {
+        Args: { _from: string; _to: string }
+        Returns: undefined
+      }
+      _hotel_card: {
+        Args: {
+          _lang: string
+          h: Omit<
+            Database["public"]["Tables"]["hotels"]["Row"],
+            Database["public"]["Tables"]["hotels"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _hotel_dates_ok: { Args: { _in: string; _out: string }; Returns: boolean }
+      _hotel_host_notify: {
+        Args: { _data: Json; _host: string; _key: string; _kind: string }
+        Returns: undefined
+      }
+      _hotel_host_of: {
+        Args: { _closed?: boolean; _write: boolean; p_host: string }
+        Returns: {
+          blocked_off: boolean
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          region_id: string | null
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "hotel_hosts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _hotel_host_reachable: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["hotel_hosts"]["Row"],
+            Database["public"]["Tables"]["hotel_hosts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _hotel_int: {
+        Args: { _d: Json; _key: string; _max: number; _min: number }
+        Returns: number
+      }
+      _hotel_kinds: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _hotel_log: {
+        Args: {
+          _action: string
+          _entity: string
+          _host: string
+          _id: string
+          _new: Json
+          _old: Json
+        }
+        Returns: undefined
+      }
+      _hotel_needs_staff: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["hotel_hosts"]["Row"],
+            Database["public"]["Tables"]["hotel_hosts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _hotel_parse: {
+        Args: { _known: string[]; _owners: string[]; p: Json }
+        Returns: {
+          address: string | null
+          amenities: string[]
+          check_in_time: string
+          check_out_time: string
+          created_at: string
+          description: string
+          description_en: string | null
+          description_ky: string | null
+          edited_after_review: boolean
+          host_id: string
+          id: string
+          is_active: boolean
+          is_sample: boolean
+          kids_ok: boolean
+          kind: string
+          lat: number | null
+          lng: number | null
+          location_id: string | null
+          pets_ok: boolean
+          photos: string[]
+          place: string | null
+          published_at: string | null
+          rating_avg: number
+          rating_count: number
+          region_id: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          rules: string | null
+          season_months: number[]
+          slug: string
+          sort_order: number
+          status: string
+          submitted_at: string | null
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "hotels"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _hotel_photos_check: {
+        Args: { _known: string[]; _owners: string[]; _photos: string[] }
+        Returns: undefined
+      }
+      _hotel_photos_of: { Args: { _hotel: string }; Returns: string[] }
+      _hotel_photos_purge: { Args: { _photos: string[] }; Returns: undefined }
+      _hotel_rating_lock: { Args: { _hotel: string }; Returns: undefined }
+      _hotel_recalc: { Args: { _hotel: string }; Returns: undefined }
+      _hotel_region: { Args: { _d: Json }; Returns: string }
+      _hotel_region_name: {
+        Args: { _lang: string; _region: string }
+        Returns: string
+      }
+      _hotel_request_data: {
+        Args: {
+          _lang: string
+          r: Omit<
+            Database["public"]["Tables"]["hotel_requests"]["Row"],
+            Database["public"]["Tables"]["hotel_requests"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _hotel_request_json: {
+        Args: {
+          _for: string
+          _lang: string
+          r: Omit<
+            Database["public"]["Tables"]["hotel_requests"]["Row"],
+            Database["public"]["Tables"]["hotel_requests"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      _hotel_review_text: {
+        Args: { p_rating: number; p_text: string }
+        Returns: string
+      }
+      _hotel_staff_notify: {
+        Args: { _data: Json; _key: string; _kind: string }
+        Returns: undefined
+      }
+      _hotel_text: { Args: { _d: Json; _key: string }; Returns: string }
+      _hotel_today: { Args: Record<PropertyKey, never>; Returns: string }
+      _hotel_total: {
+        Args: {
+          _basis: string
+          _guests: number
+          _price: number
+          _quantity: number
+        }
+        Returns: number
+      }
+      _hotel_trim: { Args: { _text: string }; Returns: string }
+      _hotel_unit_amenities: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      _hotel_unit_booked: {
+        Args: { _day: string; _unit: string }
+        Returns: number
+      }
+      _hotel_unit_days: {
+        Args: { _from: string; _to: string; _unit: string }
+        Returns: {
+          blocked: number
+          booked: number
+          day: string
+          free: number
+          in_season: boolean
+          price: number
+          quantity: number
+        }[]
+      }
+      _hotel_unit_kinds: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _hotel_unit_lock: {
+        Args: { _unit: string }
+        Returns: {
+          amenities: string[]
+          created_at: string
+          description: string | null
+          description_en: string | null
+          description_ky: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean
+          kind: string
+          max_guests: number
+          meals: string
+          min_nights: number
+          photos: string[]
+          price: number
+          price_basis: string
+          quantity: number
+          sort_order: number
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "hotel_units"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _hotel_unit_parse: {
+        Args: { _known: string[]; _owners: string[]; p: Json }
+        Returns: {
+          amenities: string[]
+          created_at: string
+          description: string | null
+          description_en: string | null
+          description_ky: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean
+          kind: string
+          max_guests: number
+          meals: string
+          min_nights: number
+          photos: string[]
+          price: number
+          price_basis: string
+          quantity: number
+          sort_order: number
+          title: string
+          title_en: string | null
+          title_ky: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "hotel_units"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _hotel_unit_stay: {
+        Args: { _in: string; _out: string; _unit: string }
+        Returns: {
+          free: number
+          in_season: boolean
+          night_prices: number[]
+          price: number
+        }[]
+      }
+      _hotel_units_full: { Args: { _hotel: string }; Returns: Json }
+      _hotel_uuid: { Args: { _d: Json; _key: string }; Returns: string }
+      _hotel_visible: {
+        Args: {
+          h: Omit<
+            Database["public"]["Tables"]["hotels"]["Row"],
+            Database["public"]["Tables"]["hotels"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _hotel_whatsapp: { Args: { _d: Json }; Returns: string }
+      _hotels_assert_on: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      _hotels_on: { Args: Record<PropertyKey, never>; Returns: boolean }
       _item_visibility: {
         Args: { _kind: string; _owner: string; _ref: string }
         Returns: string
@@ -9750,6 +10722,7 @@ export type Database = {
         Args: { p_reason?: string; p_trip_id: string }
         Returns: undefined
       }
+      cancel_hotel_request: { Args: { p_id: string }; Returns: undefined }
       cancel_shop_request: { Args: { p_id: string }; Returns: undefined }
       category_photo: {
         Args: {
@@ -10163,6 +11136,29 @@ export type Database = {
       }
       get_home_feed: { Args: { p_lang?: string }; Returns: Json }
       get_home_page: { Args: { p_lang?: string }; Returns: Json }
+      get_hotel: {
+        Args: {
+          p_check_in?: string
+          p_check_out?: string
+          p_lang?: string
+          p_slug: string
+        }
+        Returns: Json
+      }
+      get_hotels: {
+        Args: {
+          p_check_in?: string
+          p_check_out?: string
+          p_guests?: number
+          p_kind?: string
+          p_lang?: string
+          p_limit?: number
+          p_max_price?: number
+          p_offset?: number
+          p_region?: string
+        }
+        Returns: Json
+      }
       get_live_feed: {
         Args: { p_lang?: string; p_limit?: number }
         Returns: Json
@@ -10282,6 +11278,67 @@ export type Database = {
         Returns: string
       }
       home_social_strip: { Args: { p_lang?: string }; Returns: Json }
+      host_answer_hotel_request: {
+        Args: { p_id: string; p_message?: string; p_status: string }
+        Returns: undefined
+      }
+      host_delete_hotel: { Args: { p_id: string }; Returns: undefined }
+      host_delete_hotel_unit: { Args: { p_id: string }; Returns: undefined }
+      host_delete_unit_price: { Args: { p_id: string }; Returns: undefined }
+      host_hotel: { Args: { p_id: string }; Returns: Json }
+      host_hotel_requests: {
+        Args: { p_host?: string; p_status?: string }
+        Returns: Json
+      }
+      host_hotel_reviews: { Args: { p_host?: string }; Returns: Json }
+      host_hotels: { Args: { p_host?: string }; Returns: Json }
+      host_reply_hotel_review: {
+        Args: { p_id: string; p_reply: string }
+        Returns: undefined
+      }
+      host_save_hotel: {
+        Args: { p: Json; p_host?: string; p_id: string }
+        Returns: Json
+      }
+      host_save_hotel_host: { Args: { p: Json }; Returns: undefined }
+      host_save_hotel_unit: {
+        Args: { p: Json; p_hotel: string; p_id: string }
+        Returns: Json
+      }
+      host_save_unit_price: {
+        Args: {
+          p_from: string
+          p_id: string
+          p_price: number
+          p_to: string
+          p_unit: string
+        }
+        Returns: string
+      }
+      host_set_hotel_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      host_set_unit_blocks: {
+        Args: { p_days: string[]; p_quantity: number; p_unit: string }
+        Returns: undefined
+      }
+      host_submit_hotel: { Args: { p_id: string }; Returns: undefined }
+      host_unit_calendar: {
+        Args: { p_from: string; p_to: string; p_unit: string }
+        Returns: Json
+      }
+      hotel_media_path: { Args: { _url: string }; Returns: string }
+      hotel_media_upload_allowed: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      hotel_media_used: { Args: { _path: string }; Returns: boolean }
+      hotel_unit_calendar: {
+        Args: { p_from: string; p_to: string; p_unit: string }
+        Returns: Json
+      }
+      hotels_expire: { Args: Record<PropertyKey, never>; Returns: number }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -10408,6 +11465,8 @@ export type Database = {
       my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
+      my_hotel_requests: { Args: { p_lang?: string }; Returns: Json }
+      my_hotel_state: { Args: Record<PropertyKey, never>; Returns: Json }
       my_league_rewards: { Args: Record<PropertyKey, never>; Returns: Json }
       my_notifications: {
         Args: { p_before?: string; p_lang?: string }
@@ -10677,6 +11736,10 @@ export type Database = {
           p_target_type: string
         }
         Returns: string
+      }
+      report_hotel_review: {
+        Args: { p_comment?: string; p_id: string; p_reason: string }
+        Returns: undefined
       }
       report_profile: {
         Args: { p_comment?: string; p_reason: string; p_username: string }
@@ -11197,11 +12260,21 @@ export type Database = {
         Args: { p_id: string; p_reason: string }
         Returns: number
       }
+      staff_dismiss_hotel_review_report: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       staff_dismiss_shop_review_report: {
         Args: { p_id: string }
         Returns: undefined
       }
       staff_featured: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_hotel_applications: { Args: { p_status?: string }; Returns: Json }
+      staff_hotel_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_hotel_hosts: { Args: { p_query?: string }; Returns: Json }
+      staff_hotel_requests: { Args: { p_status?: string }; Returns: Json }
+      staff_hotel_review_reports: { Args: { p_status?: string }; Returns: Json }
+      staff_hotels: { Args: { p_status?: string }; Returns: Json }
       staff_merge_custom_activity: {
         Args: { p_activity_id: string; p_name: string }
         Returns: number
@@ -11235,6 +12308,19 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      staff_review_hotel: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_reason?: string
+          p_updated_at?: string
+        }
+        Returns: undefined
+      }
+      staff_review_hotel_application: {
+        Args: { p_approve: boolean; p_id: string; p_reason?: string }
+        Returns: undefined
+      }
       staff_review_shop_application: {
         Args: { p_approve: boolean; p_id: string; p_reason?: string }
         Returns: Json
@@ -11262,12 +12348,17 @@ export type Database = {
       }
       staff_save_city: { Args: { p_data: Json }; Returns: string }
       staff_save_collection: { Args: { p_data: Json }; Returns: string }
+      staff_save_hotel_host: { Args: { p: Json }; Returns: string }
       staff_send_team_message: {
         Args: { p_body: string; p_user: string }
         Returns: Json
       }
       staff_set_category_gold: {
         Args: { p_category_id: string; p_gold: boolean; p_until?: string }
+        Returns: undefined
+      }
+      staff_set_hotel_review_hidden: {
+        Args: { p_comment?: string; p_hidden: boolean; p_id: string }
         Returns: undefined
       }
       staff_set_partner_request: {
@@ -11413,6 +12504,31 @@ export type Database = {
           p_story?: string
           p_title?: string
           p_width: number
+        }
+        Returns: string
+      }
+      submit_hotel_application: { Args: { p: Json }; Returns: string }
+      submit_hotel_request: {
+        Args: {
+          p_check_in: string
+          p_check_out: string
+          p_comment?: string
+          p_guests: number
+          p_lang?: string
+          p_name: string
+          p_phone: string
+          p_quantity: number
+          p_total: number
+          p_unit: string
+        }
+        Returns: string
+      }
+      submit_hotel_review: {
+        Args: {
+          p_lang?: string
+          p_rating: number
+          p_request: string
+          p_text?: string
         }
         Returns: string
       }
@@ -11699,6 +12815,10 @@ export type Database = {
           p_seats?: number
           p_trip_id: string
         }
+        Returns: undefined
+      }
+      update_hotel_review: {
+        Args: { p_id: string; p_rating: number; p_text?: string }
         Returns: undefined
       }
       update_review: {

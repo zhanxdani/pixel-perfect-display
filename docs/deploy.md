@@ -88,6 +88,7 @@ bun run lint
 | `xp-events-deliver`       | каждые 5 минут  | `xp_events_deliver()`, затем `push_notify_kick()` и `telegram_notify_kick()` | `push-notify`, `telegram-notify` | `push_settings`, `telegram_settings` |
 
 - `apple-revoke-kick` — раз в 5 минут `apple_revoke_kick()` зовёт `apple-auth/revoke`, пока в очереди `apple_token_revocations` есть токены удалённых аккаунтов; настройки — `apple_settings` (`docs/apple-sign-in.md`, «Удаление аккаунта»).
+- `hotels-expire` — раз в час, на второй минуте, `hotels_expire()` закрывает заявки на жильё, на которые не ответили до дня заезда (по Бишкеку), миграция `20261223040000_cc_hotels.sql` (`docs/hotels-plan.md`).
 - `xp-events-deliver` — события опыта в колокольчик, Telegram и браузер, миграция `20261207190000_cc_xp_invites_notify.sql` (`docs/xp.md`, «Уведомления»).
 - `push-notify-kick` и `push-trip-reminders` — уведомления в браузере, миграция `20261202110000_cc_web_push.sql` (`docs/push.md`); устроены так же, как задания `*-kick` ниже.
 - Три задания `*-kick` (миграция `20261129180000_cc_worker_schedule.sql`) — страховка: письма о заявках, сообщения в Telegram и заказы eSIM сайт по-прежнему запускает сразу после действия (`kick*` в `src/lib/`), а задание подбирает то, что осталось, когда на сайте никого нет. Запрос уходит, только если в очереди есть работа (функция отвечает `'sent'`); пустая очередь — `'idle'`, нет адреса или pg_net — `'not_configured'`. Поэтому `last_run_at` в настройках меняется, только когда было что делать (и при запусках с сайта).
