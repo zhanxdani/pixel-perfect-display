@@ -8,19 +8,18 @@
 
 ### Кто что может
 
-Таблица прав: гость, турист, организатор, продавец снаряжения, хозяин дома, модератор, администратор. Права считает база по данным аккаунта, интерфейс только прячет лишнее.
+Таблица прав: гость, турист, организатор, продавец снаряжения, модератор, администратор. Права считает база по данным аккаунта, интерфейс только прячет лишнее.
 
-- Гость: читает каталог, страницы туров, организаторов, конкурсы, магазин, дома и открытые профили. Ему доступны 55 функций security definer, точный список — в `supabase/tests/cc_guest_functions_test.sql`. Заявку, отзыв, лайк или сообщение гость отправить не может: `create_booking` и `book_departure` закрыты для anon и начинаются с `assert_active_user()`.
-- Турист: любой активный аккаунт. Проверка — `assert_active_user()` (вошёл и profiles.status = 'active'). Заявки, отзывы, друзья, чаты, конкурсы, eSIM, заявки на дома и в магазины. Для заявки на тур, в магазин и на дом нужна подтверждённая почта (`email_not_confirmed`); на свой тур и свой дом заявку оставить нельзя.
+- Гость: читает каталог, страницы туров, организаторов, конкурсы, магазин и открытые профили. Ему доступны 53 функции security definer, точный список — в `supabase/tests/cc_guest_functions_test.sql`. Заявку, отзыв, лайк или сообщение гость отправить не может: `create_booking` и `book_departure` закрыты для anon и начинаются с `assert_active_user()`.
+- Турист: любой активный аккаунт. Проверка — `assert_active_user()` (вошёл и profiles.status = 'active'). Заявки, отзывы, друзья, чаты, конкурсы, eSIM, заявки в магазины. Для заявки на тур и в магазин нужна подтверждённая почта (`email_not_confirmed`); на свой тур заявку оставить нельзя.
 - Организатор: аккаунт со строкой в `organizer_profiles`, её создаёт только `become_organizer()`. Проверка — `my_organizer_id()`: возвращает null у заблокированного. Свои туры, выезды, ответы на заявки, ответы на отзывы, скидки, статистика. Отправка тура на проверку требует подключённого Telegram-бота (`telegram_required_for_organizers()`).
 - Продавец снаряжения: аккаунт, к которому привязана строка `shop_sellers` (после одобрения анкеты командой). Проверка — `shop_my_seller()`; для записи магазин должен быть включён (`shop_seller_inactive`). Профиль организатора для этого не нужен.
-- Хозяин дома: организатор с одобренной заявкой в `nomad_home_applications` при флаге `nomad_homes`, который не выключен. Проверка — `_home_host_org()`. Дом появляется после проверки командой.
-- Модератор: `profiles.is_moderator`, проверка `assert_moderator()`. 15 разделов админки, все функции staff_… и 27 из 112 функций admin_…. Правка тура — только с отдельным правом `can_edit_tours` (`is_tour_editor()`). Блокирует только обычных людей и всегда с причиной.
-- Администратор: `profiles.is_admin`, проверка `assert_admin()`; он всегда и модератор. Все 33 раздела. Права другим даёт через `admin_set_admin()`, `admin_set_moderator()`, `admin_set_tour_editor()`; с самого себя права снять не может и свой аккаунт удалить не может.
+- Модератор: `profiles.is_moderator`, проверка `assert_moderator()`. 14 разделов админки, все функции staff_… и 27 из 112 функций admin_…. Правка тура — только с отдельным правом `can_edit_tours` (`is_tour_editor()`). Блокирует только обычных людей и всегда с причиной.
+- Администратор: `profiles.is_admin`, проверка `assert_admin()`; он всегда и модератор. Все 32 раздела. Права другим даёт через `admin_set_admin()`, `admin_set_moderator()`, `admin_set_tour_editor()`; с самого себя права снять не может и свой аккаунт удалить не может.
 
 - **Код:** `src/lib/staff.ts`, `src/components/auth/RequireRole.tsx`, `src/lib/auth.tsx`, `supabase/migrations/20261102160000_cc_moderators.sql`, `supabase/migrations/20261106200000_cc_grants_hardening.sql`, `drizzle/migrations/0004_cc_i18n_error_codes.sql`
-- **Таблицы:** `profiles`, `organizer_profiles`, `shop_sellers`, `nomad_home_applications`
-- **Функции базы:** `assert_active_user`, `my_organizer_id`, `shop_my_seller`, `_home_host_org`, `assert_moderator`, `assert_admin`, `is_tour_editor`
+- **Таблицы:** `profiles`, `organizer_profiles`, `shop_sellers`
+- **Функции базы:** `assert_active_user`, `my_organizer_id`, `shop_my_seller`, `assert_moderator`, `assert_admin`, `is_tour_editor`
 - **Приложения:** Те же права: приложения вызывают те же функции базы.
 - **Подробно:** `docs/dual-mode.md`, `docs/moderators.md`
 - **Тесты:** `supabase/tests/cc_guest_functions_test.sql`, `supabase/tests/cc_grants_test.sql`, `supabase/tests/cc_moderators_test.sql`, `supabase/tests/cc_dual_mode_test.sql`
@@ -66,8 +65,8 @@
 - Профиль создаёт только `become_organizer()`: название от 2 до 120 символов, тип individual или company. Заявки и одобрения для этого не нужно.
 - Кабинет `/organizer` охраняет RequireRole need="organizer": без профиля человека уводит на `/organizer/onboarding`.
 - Без подключённого Telegram-бота тур нельзя отправить на проверку (`telegram_not_connected`), черновик при этом сохраняется.
-- Если аккаунт заблокирован, `my_organizer_id()` возвращает null, а его туры и дома не видны на сайте.
-- Удалить аккаунт с открытыми заявками на свои туры или дома нельзя.
+- Если аккаунт заблокирован, `my_organizer_id()` возвращает null, а его туры не видны на сайте.
+- Удалить аккаунт с открытыми заявками на свои туры нельзя.
 
 - **Адреса:** `/organizer`, `/organizer/onboarding`
 - **Код:** `src/routes/organizer.onboarding.tsx`, `src/routes/organizer._cabinet.tsx`, `src/components/organizer/OrganizerProfileForm.tsx`, `src/lib/mode.ts`, `src/routes/organizers.$slug.tsx`
@@ -95,28 +94,9 @@
 - **Подробно:** `docs/shop.md`
 - **Тесты:** `supabase/tests/cc_shop_sellers_test.sql`, `supabase/tests/cc_shop_blocked_account_test.sql`, `e2e/shop-cabinet.spec.ts`
 
-### Хозяин дома
-
-Организатор, которому команда разрешила сдавать жильё в разделе «Дом кочевника». Это единственная сейчас роль, связанная с размещением людей.
-
-- Право складывается из трёх условий: активный аккаунт, профиль организатора и заявка `nomad_home_applications` со статусом approved. Отдельной колонки роли нет.
-- Все функции хозяина `host_*` начинают с `_home_host_org()`; при выключенном флаге они отвечают `homes_closed` даже одобренному хозяину.
-- При флаге «staff» раздел открыт в базе только модераторам и администраторам, при «percent» и «all» — всем: долю посетителей база не проверяет.
-- Заявку хозяина и каждый дом одобряет модератор или администратор в `/admin/homes`.
-- Хозяин с новой заявкой гостя или принятой до выезда не может удалить аккаунт (`host_open_home_requests`).
-
-- **Адреса:** `/organizer/homes`, `/organizer/homes/apply`
-- **Код:** `src/components/homes/host/HostApplicationPage.tsx`, `src/components/homes/host/HostHomesGate.tsx`, `src/routes/organizer._cabinet.homes.apply.tsx`, `src/routes/admin.homes.tsx`, `src/lib/homesStaff.ts`, `src/lib/homes.ts`
-- **Таблицы:** `nomad_home_applications`, `nomad_homes`, `nomad_home_requests`
-- **Функции базы:** `submit_home_host_application`, `staff_review_home_host_application`, `_home_host_org`, `_homes_on`
-- **Флаг:** nomad_homes
-- **Приложения:** Своих экранов нет, страницы сайта.
-- **Подробно:** `docs/nomad-homes.md`
-- **Тесты:** `supabase/tests/cc_nomad_homes_test.sql`, `e2e/nomad-homes-host.spec.ts`
-
 ### Модератор
 
-Разбирает очереди: туры, отзывы, конкурсы, переписку, магазин, дома, заявки партнёров и походов. Роль выдаёт администратор в `/admin/users`.
+Разбирает очереди: туры, отзывы, конкурсы, переписку, магазин, заявки партнёров и походов. Роль выдаёт администратор в `/admin/users`.
 
 - Поле `profiles.is_moderator` меняет только `admin_set_moderator()`. Снятие действует со следующего запроса.
 - Править чужой тур новый модератор не может, пока администратор не дал право `can_edit_tours`. Право уходит вместе с ролью. Цену тура модератор не меняет никогда.
@@ -286,15 +266,15 @@
 
 Человек удаляет аккаунт в настройках. Пока есть открытые заявки, удаление запрещено; закрытые заявки и отзывы остаются без имени и контактов.
 
-- Мешают: новые и подтверждённые заявки на туры и в магазинах (с обеих сторон), новые и принятые до выезда заявки на дома (с обеих сторон), права администратора.
+- Мешают: новые и подтверждённые заявки на туры и в магазинах (с обеих сторон), права администратора.
 - Закрытые заявки получают имя «Аккаунт удалён», телефон и комментарий стираются. Отзывы остаются без автора, рейтинги не меняются.
-- Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Приложение iPhone пока удаляет файлы само, до вызова функции.
+- Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Страница и приложение iPhone только вызывают функцию.
 - Магазин удалённого аккаунта выключается; туры организатора и закрытые заявки на них удаляются.
-- Фото профиля, файлы документов продавца, фото заявок на походы и фото домов ставятся в очередь `storage_purge`, их стирает telegram-notify.
+- Фото профиля, файлы документов продавца и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
 - **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
@@ -330,7 +310,7 @@
 - Туры и каталог: Все туры `/admin/tours` (М), Выделение `/admin/featured` (М), Направления `/admin/world` (М), Справочники `/admin/references` (А).
 - Заявки и общение: Заявки на туры `/admin/bookings` (А), Переписка `/admin/chat` (М), Воронка `/admin/funnel` (А).
 - Люди и опыт: Пользователи `/admin/users` (М), Опыт: сводка `/admin/xp` (А), Журнал опыта `/admin/xp/ledger` (М), Сезоны батла `/admin/xp/seasons` (А), Настройки опыта `/admin/xp/settings` (А).
-- Магазин и партнёры: Снаряжение `/admin/shop` (М), Дом кочевника `/admin/homes` (М, виден при флаге `nomad_homes` не «off» или ждущих заявках), eSIM `/admin/esim` (А), Заявки партнёров `/admin/partner-requests` (М), Партнёры `/admin/partners` (А).
+- Магазин и партнёры: Снаряжение `/admin/shop` (М), eSIM `/admin/esim` (А), Заявки партнёров `/admin/partner-requests` (М), Партнёры `/admin/partners` (А).
 - Контент сайта: Главная страница `/admin/home` (А), Заголовок главной `/admin/hero` (А), Превью ссылки `/admin/share` (А), О нас `/admin/about` (А), Видеоуроки `/admin/tutorials` (А), Статьи «В походе» `/admin/hike-guides` (А).
 - Система: Здоровье системы `/admin/health` (А), Выключатели и функции `/admin/switches` (А), Журнал действий `/admin/log` (А), WhatsApp и Telegram `/admin/whatsapp` (А).
 
@@ -342,13 +322,13 @@
 
 ### Модерация
 
-Очереди, которые разбирают модераторы и администраторы, и решения по ним. Решения пишутся в журнал действий. Исключения: решения по жалобам на переписку и сигналам фильтра хранятся в самой жалобе или сигнале (в журнал попадает только блокировка), отклонённая жалоба на отзыв о доме не записывается.
+Очереди, которые разбирают модераторы и администраторы, и решения по ним. Решения пишутся в журнал действий. Исключения: решения по жалобам на переписку и сигналам фильтра хранятся в самой жалобе или сигнале (в журнал попадает только блокировка).
 
 - Тур из очереди закрепляется за открывшим его человеком на 30 минут (`staff_claim_tour_review`); публиковать чужой база разрешает, спрашивает сайт.
 - Отказ по туру — причины из списка (12 кодов, `admin_reject_tour_v2`), организатор видит их в форме и получает сообщение и письмо.
 - Повторная проверка показывает только изменения организатора, если включён флаг `review_diff`; снимки копятся и без него.
 - Правка тура модератором (`admin_save_tour`) не меняет статус и цену; организатор видит, что изменено.
-- Блокировка пользователя закрывает все действия, скрывает туры и дома, выключает магазин и запрещает вход (`banned_until`).
+- Блокировка пользователя закрывает все действия, скрывает туры, выключает магазин и запрещает вход (`banned_until`).
 - Жалобы: на отзывы — `/admin/reviews`, на переписку — `/admin/chat`, на профили — блок в `/admin/users`.
 
 - **Адреса:** `/admin/moderation`, `/admin/reviews`, `/admin/users`
@@ -400,11 +380,11 @@
 Новую функцию выпускают выключенной и включают по частям без выкладки сайта: сотрудникам, доле посетителей, всем. Старые разделы можно скрыть одним переключателем.
 
 - Выключатели «да/нет»: shop, `agents_credit` (в `/admin/switches`), `investors_link` (в `/admin/about`), `shop_rent` (в `/admin/shop`, доступен и модератору).
-- Флаги: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `nomad_homes`, `hike_guides`. При создании все выключены; что включено сейчас, видно только в `/admin/switches`.
+- Флаги: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`. При создании все выключены; что включено сейчас, видно только в `/admin/switches`.
 - Аудитории: off, staff, percent, all; можно ограничить языками страницы. Сотрудники входят в любую долю.
 - Пока ответа базы нет, флаг считается выключенным, а выключатель — включённым.
 - Флаг, который проверяет ещё и база, долю посетителей не знает: percent для неё значит «всем».
-- База сама проверяет только battle, `xp_claims`, `web_push`, `league_discounts` и `nomad_homes`. Участники выезда, статистика тура, шаблоны ответов, сравнение версий и статьи закрыты лишь на странице: их функции отвечают на прямой вызов.
+- База сама проверяет только battle, `xp_claims`, `web_push` и `league_discounts`. Участники выезда, статистика тура, шаблоны ответов, сравнение версий и статьи закрыты лишь на странице: их функции отвечают на прямой вызов.
 
 - **Адреса:** `/admin/switches`
 - **Код:** `src/lib/siteFlags.ts`, `src/lib/bucket.ts`, `src/start.ts`, `src/routes/admin.switches.tsx`, `src/components/admin/SiteSwitches.tsx`, `src/components/FlagsProbe.tsx`, `supabase/migrations/20261129221000_cc_flag_rollout.sql`
@@ -478,7 +458,7 @@
 - Периоды 4, 12 и 26 недель, сравнение с прошлым таким же периодом; группировка по неделям, видам, организаторам, регионам.
 - Просмотр считается один раз в сутки на человека и тур; визиты самого организатора не считаются.
 - Демо-туры и демо-заявки не входят.
-- Заявки на снаряжение, дома и eSIM в воронку не входят: функция читает только bookings и `tour_daily_stats`.
+- Заявки на снаряжение и eSIM в воронку не входят: функция читает только bookings и `tour_daily_stats`.
 
 - **Адреса:** `/admin/funnel`
 - **Код:** `src/routes/admin.funnel.tsx`, `src/lib/funnel.ts`, `src/components/charts/TrendChart.tsx`, `supabase/migrations/20261129200000_cc_admin_funnel.sql`
@@ -524,7 +504,7 @@
 1. В `/admin/users` сотрудник выбирает «Заблокировать»; модератор обязан указать причину и не может выбрать администратора или модератора.
 2. `admin_set_user_status()` ставит profiles.status = 'blocked' и `banned_until` в auth.users.
 3. `assert_active_user()` отказывает во всех действиях; `my_organizer_id()` возвращает null.
-4. Туры и дома пропадают с сайта, триггер `_profiles_shop_follows_block` выключает магазин.
+4. Туры пропадают с сайта, триггер `_profiles_shop_follows_block` выключает магазин.
 5. При открытой странице кабинета RequireRole показывает экран блокировки.
 6. Разблокировка возвращает магазин, если он был выключен блокировкой. Оба действия — в журнале.
 
@@ -569,9 +549,9 @@
 - Новая функция security definer, открытая гостю, роняет `supabase/tests/cc_guest_functions_test.sql`, пока её не внесли в список.
 - Новая функция `admin_*` по умолчанию должна отвечать модератору `admin_only`. Если она открыта модератору, её вносят в список _allowed в `supabase/tests/cc_moderators_test.sql`.
 - Новая таблица со ссылкой на profiles или auth.users роняет `supabase/tests/cc_account_deletion_test.sql`, пока не решено, что с ней делать при удалении аккаунта. Файлы в хранилище ссылкой не связаны: для них нужен свой триггер в `storage_purge`.
-- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20261207223100_cc_nomad_homes_account.sql`, иначе пропадут проверки домов и магазинов.
-- `site_flags_key_check` перечисляет все ключи. Миграция нового флага обязана повторить весь список из последней миграции (сейчас `supabase/migrations/20261217120000_cc_hike_guides.sql`), иначе она сломает чужой флаг.
-- Для базы флаг percent значит «всем»: `_homes_on()` и похожие функции долю посетителей не проверяют (`supabase/migrations/20261207223000_cc_nomad_homes.sql`).
+- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, иначе пропадут проверки магазинов.
+- `site_flags_key_check` перечисляет все ключи. Миграция нового флага обязана повторить весь список из последней миграции (сейчас `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`), иначе она сломает чужой флаг.
+- Для базы флаг percent значит «всем»: `battle_on()` и похожие функции долю посетителей не проверяют (`docs/flags.md`).
 - Полноту профиля проверяет только сайт. `create_booking` и `save_tour` её не требуют, поэтому приложение или прямой вызов её обойдёт (`src/components/booking/BookingSheet.tsx`).
 - `save_my_profile()` сохраняет непереданные город и обложку, но не bio и phone: форма, которая их не прислала, их сотрёт (`src/lib/auth.tsx`, `supabase/migrations/20261106120000_cc_social.sql`).
 - Вход через WhatsApp в боевой сборке выключен: переменной `VITE_WHATSAPP_LOGIN` нет в .env и в `.github/workflows/deploy.yml`. Кнопка WhatsApp в приложениях iOS и Android ведёт на страницу, где он тоже выключен (`src/lib/whatsapp.ts`, `ios/Tourricon/Core/Backend/SignInGate.swift`).

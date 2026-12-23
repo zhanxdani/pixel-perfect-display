@@ -83,6 +83,8 @@ struct TourKind: Decodable, Sendable, Equatable, Identifiable, Hashable {
     static let worldSlug = "type-agencies"
     /// «Снаряжение» is a shop, not a kind of tour.
     static let shopSlug = "type-gear"
+    /// «Отели» is a section of its own to come (HOTELS_CATEGORY_SLUG in src/lib/hotelsCategory.ts).
+    static let hotelsSlug = "type-hotels"
 
     let id: String
     let slug: String?
@@ -255,13 +257,14 @@ enum TourEditorReads {
         return rows.first
     }
 
-    /// The kinds of tour: active ones in their order, without the shop.
+    /// The kinds of tour: active ones in their order, without the shop and the hotels.
     static func kinds() async throws -> [TourKind] {
         try await Backend.client
             .from("categories")
             .select("id, name_ru, name_en, names, slug")
             .eq("is_active", value: true)
             .neq("slug", value: TourKind.shopSlug)
+            .neq("slug", value: TourKind.hotelsSlug)
             .order("sort_order")
             .execute()
             .value

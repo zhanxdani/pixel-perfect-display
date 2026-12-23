@@ -31,7 +31,6 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopCabinetRouteImport } from './routes/shop-cabinet'
 import { Route as SitemapContestsDotxmlRouteImport } from './routes/sitemap-contests[.]xml'
-import { Route as SitemapNomadHomesDotxmlRouteImport } from './routes/sitemap-nomad-homes[.]xml'
 import { Route as SitemapOrganizersDotxmlRouteImport } from './routes/sitemap-organizers[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
 import { Route as SitemapPartnersDotxmlRouteImport } from './routes/sitemap-partners[.]xml'
@@ -64,7 +63,6 @@ import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as AdminHeroRouteImport } from './routes/admin.hero'
 import { Route as AdminHikeGuidesRouteImport } from './routes/admin.hike-guides'
 import { Route as AdminHomeRouteImport } from './routes/admin.home'
-import { Route as AdminHomesRouteImport } from './routes/admin.homes'
 import { Route as AdminLogRouteImport } from './routes/admin.log'
 import { Route as AdminPartnerRequestsRouteImport } from './routes/admin.partner-requests'
 import { Route as AdminPartnersRouteImport } from './routes/admin.partners'
@@ -127,8 +125,6 @@ import { Route as KyResetPasswordRouteImport } from './routes/ky.reset-password'
 import { Route as KyTermsRouteImport } from './routes/ky.terms'
 import { Route as KyTicketsRouteImport } from './routes/ky.tickets'
 import { Route as KyTutorialsRouteImport } from './routes/ky.tutorials'
-import { Route as NomadHomesIndexRouteImport } from './routes/nomad-homes.index'
-import { Route as NomadHomesSlugRouteImport } from './routes/nomad-homes.$slug'
 import { Route as OrganizerCabinetRouteImport } from './routes/organizer._cabinet'
 import { Route as OrganizerOnboardingRouteImport } from './routes/organizer.onboarding'
 import { Route as OrganizersSlugRouteImport } from './routes/organizers.$slug'
@@ -174,8 +170,6 @@ import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
 import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
-import { Route as EnNomadHomesIndexRouteImport } from './routes/en.nomad-homes.index'
-import { Route as EnNomadHomesSlugRouteImport } from './routes/en.nomad-homes.$slug'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
 import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
@@ -202,8 +196,6 @@ import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
 import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
-import { Route as KyNomadHomesIndexRouteImport } from './routes/ky.nomad-homes.index'
-import { Route as KyNomadHomesSlugRouteImport } from './routes/ky.nomad-homes.$slug'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
 import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
@@ -241,9 +233,6 @@ import { Route as KyAccountXpClaimsRouteImport } from './routes/ky.account.xp.cl
 import { Route as KyContestsSlugSubmitRouteImport } from './routes/ky.contests.$slug_.submit'
 import { Route as KyShopSellerItemRouteImport } from './routes/ky.shop.$seller.$item'
 import { Route as KyShopSellersSlugRouteImport } from './routes/ky.shop.sellers.$slug'
-import { Route as OrganizerCabinetHomesIndexRouteImport } from './routes/organizer._cabinet.homes.index'
-import { Route as OrganizerCabinetHomesApplyRouteImport } from './routes/organizer._cabinet.homes.apply'
-import { Route as OrganizerCabinetHomesNewRouteImport } from './routes/organizer._cabinet.homes.new'
 import { Route as OrganizerCabinetToursIndexRouteImport } from './routes/organizer._cabinet.tours.index'
 import { Route as OrganizerCabinetToursNewRouteImport } from './routes/organizer._cabinet.tours.new'
 import { Route as UUsernameACodeRouteImport } from './routes/u.$username_.a.$code'
@@ -251,8 +240,6 @@ import { Route as EnContestsSlugEntriesEntryIdRouteImport } from './routes/en.co
 import { Route as EnUUsernameACodeRouteImport } from './routes/en.u.$username_.a.$code'
 import { Route as KyContestsSlugEntriesEntryIdRouteImport } from './routes/ky.contests.$slug_.entries.$entryId'
 import { Route as KyUUsernameACodeRouteImport } from './routes/ky.u.$username_.a.$code'
-import { Route as OrganizerCabinetHomesHomeIdCalendarRouteImport } from './routes/organizer._cabinet.homes.$homeId.calendar'
-import { Route as OrganizerCabinetHomesHomeIdEditRouteImport } from './routes/organizer._cabinet.homes.$homeId.edit'
 import { Route as OrganizerCabinetToursTourIdEditRouteImport } from './routes/organizer._cabinet.tours.$tourId.edit'
 import { Route as OrganizerCabinetToursTourIdStatsRouteImport } from './routes/organizer._cabinet.tours.$tourId.stats'
 import { Route as OrganizerCabinetToursTourIdDeparturesIndexRouteImport } from './routes/organizer._cabinet.tours.$tourId.departures.index'
@@ -366,11 +353,6 @@ const ShopCabinetRoute = ShopCabinetRouteImport.update({
 const SitemapContestsDotxmlRoute = SitemapContestsDotxmlRouteImport.update({
   id: '/sitemap-contests.xml',
   path: '/sitemap-contests.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapNomadHomesDotxmlRoute = SitemapNomadHomesDotxmlRouteImport.update({
-  id: '/sitemap-nomad-homes.xml',
-  path: '/sitemap-nomad-homes.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapOrganizersDotxmlRoute = SitemapOrganizersDotxmlRouteImport.update({
@@ -531,11 +513,6 @@ const AdminHikeGuidesRoute = AdminHikeGuidesRouteImport.update({
 const AdminHomeRoute = AdminHomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminHomesRoute = AdminHomesRouteImport.update({
-  id: '/homes',
-  path: '/homes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminLogRoute = AdminLogRouteImport.update({
@@ -848,16 +825,6 @@ const KyTutorialsRoute = KyTutorialsRouteImport.update({
   path: '/ky/tutorials',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NomadHomesIndexRoute = NomadHomesIndexRouteImport.update({
-  id: '/nomad-homes/',
-  path: '/nomad-homes/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NomadHomesSlugRoute = NomadHomesSlugRouteImport.update({
-  id: '/nomad-homes/$slug',
-  path: '/nomad-homes/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OrganizerCabinetRoute = OrganizerCabinetRouteImport.update({
   id: '/_cabinet',
   getParentRoute: () => OrganizerRoute,
@@ -1082,16 +1049,6 @@ const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
   path: '/en/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EnNomadHomesIndexRoute = EnNomadHomesIndexRouteImport.update({
-  id: '/en/nomad-homes/',
-  path: '/en/nomad-homes/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EnNomadHomesSlugRoute = EnNomadHomesSlugRouteImport.update({
-  id: '/en/nomad-homes/$slug',
-  path: '/en/nomad-homes/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EnOrganizersSlugRoute = EnOrganizersSlugRouteImport.update({
   id: '/en/organizers/$slug',
   path: '/en/organizers/$slug',
@@ -1220,16 +1177,6 @@ const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
 const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
   id: '/ky/dev/battle-map',
   path: '/ky/dev/battle-map',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KyNomadHomesIndexRoute = KyNomadHomesIndexRouteImport.update({
-  id: '/ky/nomad-homes/',
-  path: '/ky/nomad-homes/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KyNomadHomesSlugRoute = KyNomadHomesSlugRouteImport.update({
-  id: '/ky/nomad-homes/$slug',
-  path: '/ky/nomad-homes/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyOrganizersSlugRoute = KyOrganizersSlugRouteImport.update({
@@ -1424,24 +1371,6 @@ const KyShopSellersSlugRoute = KyShopSellersSlugRouteImport.update({
   path: '/ky/shop/sellers/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrganizerCabinetHomesIndexRoute =
-  OrganizerCabinetHomesIndexRouteImport.update({
-    id: '/homes/',
-    path: '/homes/',
-    getParentRoute: () => OrganizerCabinetRoute,
-  } as any)
-const OrganizerCabinetHomesApplyRoute =
-  OrganizerCabinetHomesApplyRouteImport.update({
-    id: '/homes/apply',
-    path: '/homes/apply',
-    getParentRoute: () => OrganizerCabinetRoute,
-  } as any)
-const OrganizerCabinetHomesNewRoute =
-  OrganizerCabinetHomesNewRouteImport.update({
-    id: '/homes/new',
-    path: '/homes/new',
-    getParentRoute: () => OrganizerCabinetRoute,
-  } as any)
 const OrganizerCabinetToursIndexRoute =
   OrganizerCabinetToursIndexRouteImport.update({
     id: '/tours/',
@@ -1481,18 +1410,6 @@ const KyUUsernameACodeRoute = KyUUsernameACodeRouteImport.update({
   path: '/ky/u/$username/a/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrganizerCabinetHomesHomeIdCalendarRoute =
-  OrganizerCabinetHomesHomeIdCalendarRouteImport.update({
-    id: '/homes/$homeId/calendar',
-    path: '/homes/$homeId/calendar',
-    getParentRoute: () => OrganizerCabinetRoute,
-  } as any)
-const OrganizerCabinetHomesHomeIdEditRoute =
-  OrganizerCabinetHomesHomeIdEditRouteImport.update({
-    id: '/homes/$homeId/edit',
-    path: '/homes/$homeId/edit',
-    getParentRoute: () => OrganizerCabinetRoute,
-  } as any)
 const OrganizerCabinetToursTourIdEditRoute =
   OrganizerCabinetToursTourIdEditRouteImport.update({
     id: '/tours/$tourId/edit',
@@ -1541,7 +1458,6 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
-  '/sitemap-nomad-homes.xml': typeof SitemapNomadHomesDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -1572,7 +1488,6 @@ export interface FileRoutesByFullPath {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
-  '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -1632,7 +1547,6 @@ export interface FileRoutesByFullPath {
   '/ky/terms': typeof KyTermsRoute
   '/ky/tickets': typeof KyTicketsRoute
   '/ky/tutorials': typeof KyTutorialsRoute
-  '/nomad-homes/$slug': typeof NomadHomesSlugRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
@@ -1646,7 +1560,6 @@ export interface FileRoutesByFullPath {
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
   '/ky/': typeof KyIndexRoute
-  '/nomad-homes/': typeof NomadHomesIndexRoute
   '/partners/': typeof PartnersIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/tours/': typeof ToursIndexRoute
@@ -1676,7 +1589,6 @@ export interface FileRoutesByFullPath {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
-  '/en/nomad-homes/$slug': typeof EnNomadHomesSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1698,7 +1610,6 @@ export interface FileRoutesByFullPath {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
-  '/ky/nomad-homes/$slug': typeof KyNomadHomesSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1722,13 +1633,11 @@ export interface FileRoutesByFullPath {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
-  '/en/nomad-homes/': typeof EnNomadHomesIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
-  '/ky/nomad-homes/': typeof KyNomadHomesIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
   '/ky/tours/': typeof KyToursIndexRoute
@@ -1747,21 +1656,16 @@ export interface FileRoutesByFullPath {
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
-  '/organizer/homes/apply': typeof OrganizerCabinetHomesApplyRoute
-  '/organizer/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp/': typeof EnAccountXpIndexRoute
   '/ky/account/xp/': typeof KyAccountXpIndexRoute
-  '/organizer/homes/': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
-  '/organizer/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
-  '/organizer/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -1788,7 +1692,6 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
-  '/sitemap-nomad-homes.xml': typeof SitemapNomadHomesDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -1819,7 +1722,6 @@ export interface FileRoutesByTo {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
-  '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -1877,7 +1779,6 @@ export interface FileRoutesByTo {
   '/ky/terms': typeof KyTermsRoute
   '/ky/tickets': typeof KyTicketsRoute
   '/ky/tutorials': typeof KyTutorialsRoute
-  '/nomad-homes/$slug': typeof NomadHomesSlugRoute
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
   '/partners/$slug': typeof PartnersSlugRoute
@@ -1891,7 +1792,6 @@ export interface FileRoutesByTo {
   '/contests': typeof ContestsIndexRoute
   '/en': typeof EnIndexRoute
   '/ky': typeof KyIndexRoute
-  '/nomad-homes': typeof NomadHomesIndexRoute
   '/partners': typeof PartnersIndexRoute
   '/shop': typeof ShopIndexRoute
   '/tours': typeof ToursIndexRoute
@@ -1921,7 +1821,6 @@ export interface FileRoutesByTo {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
-  '/en/nomad-homes/$slug': typeof EnNomadHomesSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1943,7 +1842,6 @@ export interface FileRoutesByTo {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
-  '/ky/nomad-homes/$slug': typeof KyNomadHomesSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1967,13 +1865,11 @@ export interface FileRoutesByTo {
   '/admin/xp': typeof AdminXpIndexRoute
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
-  '/en/nomad-homes': typeof EnNomadHomesIndexRoute
   '/en/partners': typeof EnPartnersIndexRoute
   '/en/shop': typeof EnShopIndexRoute
   '/en/tours': typeof EnToursIndexRoute
   '/ky/account': typeof KyAccountIndexRoute
   '/ky/contests': typeof KyContestsIndexRoute
-  '/ky/nomad-homes': typeof KyNomadHomesIndexRoute
   '/ky/partners': typeof KyPartnersIndexRoute
   '/ky/shop': typeof KyShopIndexRoute
   '/ky/tours': typeof KyToursIndexRoute
@@ -1991,21 +1887,16 @@ export interface FileRoutesByTo {
   '/ky/contests/$slug/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
-  '/organizer/homes/apply': typeof OrganizerCabinetHomesApplyRoute
-  '/organizer/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp': typeof EnAccountXpIndexRoute
   '/ky/account/xp': typeof KyAccountXpIndexRoute
-  '/organizer/homes': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/tours': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username/a/$code': typeof KyUUsernameACodeRoute
-  '/organizer/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
-  '/organizer/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -2035,7 +1926,6 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
-  '/sitemap-nomad-homes.xml': typeof SitemapNomadHomesDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -2066,7 +1956,6 @@ export interface FileRoutesById {
   '/admin/hero': typeof AdminHeroRoute
   '/admin/hike-guides': typeof AdminHikeGuidesRoute
   '/admin/home': typeof AdminHomeRoute
-  '/admin/homes': typeof AdminHomesRoute
   '/admin/log': typeof AdminLogRoute
   '/admin/partner-requests': typeof AdminPartnerRequestsRoute
   '/admin/partners': typeof AdminPartnersRoute
@@ -2126,7 +2015,6 @@ export interface FileRoutesById {
   '/ky/terms': typeof KyTermsRoute
   '/ky/tickets': typeof KyTicketsRoute
   '/ky/tutorials': typeof KyTutorialsRoute
-  '/nomad-homes/$slug': typeof NomadHomesSlugRoute
   '/organizer/_cabinet': typeof OrganizerCabinetRouteWithChildren
   '/organizer/onboarding': typeof OrganizerOnboardingRoute
   '/organizers/$slug': typeof OrganizersSlugRoute
@@ -2141,7 +2029,6 @@ export interface FileRoutesById {
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
   '/ky/': typeof KyIndexRoute
-  '/nomad-homes/': typeof NomadHomesIndexRoute
   '/partners/': typeof PartnersIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/tours/': typeof ToursIndexRoute
@@ -2171,7 +2058,6 @@ export interface FileRoutesById {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
-  '/en/nomad-homes/$slug': typeof EnNomadHomesSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -2193,7 +2079,6 @@ export interface FileRoutesById {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
-  '/ky/nomad-homes/$slug': typeof KyNomadHomesSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -2217,13 +2102,11 @@ export interface FileRoutesById {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
-  '/en/nomad-homes/': typeof EnNomadHomesIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
-  '/ky/nomad-homes/': typeof KyNomadHomesIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
   '/ky/tours/': typeof KyToursIndexRoute
@@ -2242,21 +2125,16 @@ export interface FileRoutesById {
   '/ky/contests/$slug_/submit': typeof KyContestsSlugSubmitRoute
   '/ky/shop/$seller/$item': typeof KyShopSellerItemRoute
   '/ky/shop/sellers/$slug': typeof KyShopSellersSlugRoute
-  '/organizer/_cabinet/homes/apply': typeof OrganizerCabinetHomesApplyRoute
-  '/organizer/_cabinet/homes/new': typeof OrganizerCabinetHomesNewRoute
   '/organizer/_cabinet/tours/new': typeof OrganizerCabinetToursNewRoute
   '/u/$username_/a/$code': typeof UUsernameACodeRoute
   '/admin/contests/$contestId/': typeof AdminContestsContestIdIndexRoute
   '/en/account/xp/': typeof EnAccountXpIndexRoute
   '/ky/account/xp/': typeof KyAccountXpIndexRoute
-  '/organizer/_cabinet/homes/': typeof OrganizerCabinetHomesIndexRoute
   '/organizer/_cabinet/tours/': typeof OrganizerCabinetToursIndexRoute
   '/en/contests/$slug_/entries/$entryId': typeof EnContestsSlugEntriesEntryIdRoute
   '/en/u/$username_/a/$code': typeof EnUUsernameACodeRoute
   '/ky/contests/$slug_/entries/$entryId': typeof KyContestsSlugEntriesEntryIdRoute
   '/ky/u/$username_/a/$code': typeof KyUUsernameACodeRoute
-  '/organizer/_cabinet/homes/$homeId/calendar': typeof OrganizerCabinetHomesHomeIdCalendarRoute
-  '/organizer/_cabinet/homes/$homeId/edit': typeof OrganizerCabinetHomesHomeIdEditRoute
   '/organizer/_cabinet/tours/$tourId/edit': typeof OrganizerCabinetToursTourIdEditRoute
   '/organizer/_cabinet/tours/$tourId/stats': typeof OrganizerCabinetToursTourIdStatsRoute
   '/organizer/_cabinet/tours/$tourId/departures/$departureId': typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -2287,7 +2165,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
-    | '/sitemap-nomad-homes.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2318,7 +2195,6 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
-    | '/admin/homes'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -2378,7 +2254,6 @@ export interface FileRouteTypes {
     | '/ky/terms'
     | '/ky/tickets'
     | '/ky/tutorials'
-    | '/nomad-homes/$slug'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
@@ -2392,7 +2267,6 @@ export interface FileRouteTypes {
     | '/contests/'
     | '/en/'
     | '/ky/'
-    | '/nomad-homes/'
     | '/partners/'
     | '/shop/'
     | '/tours/'
@@ -2422,7 +2296,6 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
-    | '/en/nomad-homes/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2444,7 +2317,6 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
-    | '/ky/nomad-homes/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2468,13 +2340,11 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
-    | '/en/nomad-homes/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
-    | '/ky/nomad-homes/'
     | '/ky/partners/'
     | '/ky/shop/'
     | '/ky/tours/'
@@ -2493,21 +2363,16 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
-    | '/organizer/homes/apply'
-    | '/organizer/homes/new'
     | '/organizer/tours/new'
     | '/u/$username/a/$code'
     | '/admin/contests/$contestId/'
     | '/en/account/xp/'
     | '/ky/account/xp/'
-    | '/organizer/homes/'
     | '/organizer/tours/'
     | '/en/contests/$slug/entries/$entryId'
     | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
     | '/ky/u/$username/a/$code'
-    | '/organizer/homes/$homeId/calendar'
-    | '/organizer/homes/$homeId/edit'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2534,7 +2399,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
-    | '/sitemap-nomad-homes.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2565,7 +2429,6 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
-    | '/admin/homes'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -2623,7 +2486,6 @@ export interface FileRouteTypes {
     | '/ky/terms'
     | '/ky/tickets'
     | '/ky/tutorials'
-    | '/nomad-homes/$slug'
     | '/organizer/onboarding'
     | '/organizers/$slug'
     | '/partners/$slug'
@@ -2637,7 +2499,6 @@ export interface FileRouteTypes {
     | '/contests'
     | '/en'
     | '/ky'
-    | '/nomad-homes'
     | '/partners'
     | '/shop'
     | '/tours'
@@ -2667,7 +2528,6 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
-    | '/en/nomad-homes/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2689,7 +2549,6 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
-    | '/ky/nomad-homes/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2713,13 +2572,11 @@ export interface FileRouteTypes {
     | '/admin/xp'
     | '/en/account'
     | '/en/contests'
-    | '/en/nomad-homes'
     | '/en/partners'
     | '/en/shop'
     | '/en/tours'
     | '/ky/account'
     | '/ky/contests'
-    | '/ky/nomad-homes'
     | '/ky/partners'
     | '/ky/shop'
     | '/ky/tours'
@@ -2737,21 +2594,16 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
-    | '/organizer/homes/apply'
-    | '/organizer/homes/new'
     | '/organizer/tours/new'
     | '/u/$username/a/$code'
     | '/admin/contests/$contestId'
     | '/en/account/xp'
     | '/ky/account/xp'
-    | '/organizer/homes'
     | '/organizer/tours'
     | '/en/contests/$slug/entries/$entryId'
     | '/en/u/$username/a/$code'
     | '/ky/contests/$slug/entries/$entryId'
     | '/ky/u/$username/a/$code'
-    | '/organizer/homes/$homeId/calendar'
-    | '/organizer/homes/$homeId/edit'
     | '/organizer/tours/$tourId/edit'
     | '/organizer/tours/$tourId/stats'
     | '/organizer/tours/$tourId/departures/$departureId'
@@ -2780,7 +2632,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
-    | '/sitemap-nomad-homes.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2811,7 +2662,6 @@ export interface FileRouteTypes {
     | '/admin/hero'
     | '/admin/hike-guides'
     | '/admin/home'
-    | '/admin/homes'
     | '/admin/log'
     | '/admin/partner-requests'
     | '/admin/partners'
@@ -2871,7 +2721,6 @@ export interface FileRouteTypes {
     | '/ky/terms'
     | '/ky/tickets'
     | '/ky/tutorials'
-    | '/nomad-homes/$slug'
     | '/organizer/_cabinet'
     | '/organizer/onboarding'
     | '/organizers/$slug'
@@ -2886,7 +2735,6 @@ export interface FileRouteTypes {
     | '/contests/'
     | '/en/'
     | '/ky/'
-    | '/nomad-homes/'
     | '/partners/'
     | '/shop/'
     | '/tours/'
@@ -2916,7 +2764,6 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
-    | '/en/nomad-homes/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2938,7 +2785,6 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
-    | '/ky/nomad-homes/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2962,13 +2808,11 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
-    | '/en/nomad-homes/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
-    | '/ky/nomad-homes/'
     | '/ky/partners/'
     | '/ky/shop/'
     | '/ky/tours/'
@@ -2987,21 +2831,16 @@ export interface FileRouteTypes {
     | '/ky/contests/$slug_/submit'
     | '/ky/shop/$seller/$item'
     | '/ky/shop/sellers/$slug'
-    | '/organizer/_cabinet/homes/apply'
-    | '/organizer/_cabinet/homes/new'
     | '/organizer/_cabinet/tours/new'
     | '/u/$username_/a/$code'
     | '/admin/contests/$contestId/'
     | '/en/account/xp/'
     | '/ky/account/xp/'
-    | '/organizer/_cabinet/homes/'
     | '/organizer/_cabinet/tours/'
     | '/en/contests/$slug_/entries/$entryId'
     | '/en/u/$username_/a/$code'
     | '/ky/contests/$slug_/entries/$entryId'
     | '/ky/u/$username_/a/$code'
-    | '/organizer/_cabinet/homes/$homeId/calendar'
-    | '/organizer/_cabinet/homes/$homeId/edit'
     | '/organizer/_cabinet/tours/$tourId/edit'
     | '/organizer/_cabinet/tours/$tourId/stats'
     | '/organizer/_cabinet/tours/$tourId/departures/$departureId'
@@ -3031,7 +2870,6 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShopCabinetRoute: typeof ShopCabinetRoute
   SitemapContestsDotxmlRoute: typeof SitemapContestsDotxmlRoute
-  SitemapNomadHomesDotxmlRoute: typeof SitemapNomadHomesDotxmlRoute
   SitemapOrganizersDotxmlRoute: typeof SitemapOrganizersDotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
   SitemapPartnersDotxmlRoute: typeof SitemapPartnersDotxmlRoute
@@ -3087,7 +2925,6 @@ export interface RootRouteChildren {
   KyTermsRoute: typeof KyTermsRoute
   KyTicketsRoute: typeof KyTicketsRoute
   KyTutorialsRoute: typeof KyTutorialsRoute
-  NomadHomesSlugRoute: typeof NomadHomesSlugRoute
   OrganizersSlugRoute: typeof OrganizersSlugRoute
   PartnersSlugRoute: typeof PartnersSlugRoute
   ShopSellRoute: typeof ShopSellRoute
@@ -3098,7 +2935,6 @@ export interface RootRouteChildren {
   ContestsIndexRoute: typeof ContestsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
   KyIndexRoute: typeof KyIndexRoute
-  NomadHomesIndexRoute: typeof NomadHomesIndexRoute
   PartnersIndexRoute: typeof PartnersIndexRoute
   ShopIndexRoute: typeof ShopIndexRoute
   ToursIndexRoute: typeof ToursIndexRoute
@@ -3107,7 +2943,6 @@ export interface RootRouteChildren {
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
   EnDevBattleMapRoute: typeof EnDevBattleMapRoute
-  EnNomadHomesSlugRoute: typeof EnNomadHomesSlugRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
   EnShopSellRoute: typeof EnShopSellRoute
@@ -3118,7 +2953,6 @@ export interface RootRouteChildren {
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
   KyDevBattleMapRoute: typeof KyDevBattleMapRoute
-  KyNomadHomesSlugRoute: typeof KyNomadHomesSlugRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
   KyShopSellRoute: typeof KyShopSellRoute
@@ -3129,12 +2963,10 @@ export interface RootRouteChildren {
   ShopSellerItemRoute: typeof ShopSellerItemRoute
   ShopSellersSlugRoute: typeof ShopSellersSlugRoute
   EnContestsIndexRoute: typeof EnContestsIndexRoute
-  EnNomadHomesIndexRoute: typeof EnNomadHomesIndexRoute
   EnPartnersIndexRoute: typeof EnPartnersIndexRoute
   EnShopIndexRoute: typeof EnShopIndexRoute
   EnToursIndexRoute: typeof EnToursIndexRoute
   KyContestsIndexRoute: typeof KyContestsIndexRoute
-  KyNomadHomesIndexRoute: typeof KyNomadHomesIndexRoute
   KyPartnersIndexRoute: typeof KyPartnersIndexRoute
   KyShopIndexRoute: typeof KyShopIndexRoute
   KyToursIndexRoute: typeof KyToursIndexRoute
@@ -3307,13 +3139,6 @@ declare module '@tanstack/react-router' {
       path: '/sitemap-contests.xml'
       fullPath: '/sitemap-contests.xml'
       preLoaderRoute: typeof SitemapContestsDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap-nomad-homes.xml': {
-      id: '/sitemap-nomad-homes.xml'
-      path: '/sitemap-nomad-homes.xml'
-      fullPath: '/sitemap-nomad-homes.xml'
-      preLoaderRoute: typeof SitemapNomadHomesDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap-organizers.xml': {
@@ -3538,13 +3363,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/admin/home'
       preLoaderRoute: typeof AdminHomeRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/homes': {
-      id: '/admin/homes'
-      path: '/homes'
-      fullPath: '/admin/homes'
-      preLoaderRoute: typeof AdminHomesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/log': {
@@ -3981,20 +3799,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KyTutorialsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/nomad-homes/': {
-      id: '/nomad-homes/'
-      path: '/nomad-homes'
-      fullPath: '/nomad-homes/'
-      preLoaderRoute: typeof NomadHomesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/nomad-homes/$slug': {
-      id: '/nomad-homes/$slug'
-      path: '/nomad-homes/$slug'
-      fullPath: '/nomad-homes/$slug'
-      preLoaderRoute: typeof NomadHomesSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/organizer/_cabinet': {
       id: '/organizer/_cabinet'
       path: ''
@@ -4310,20 +4114,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/en/nomad-homes/': {
-      id: '/en/nomad-homes/'
-      path: '/en/nomad-homes'
-      fullPath: '/en/nomad-homes/'
-      preLoaderRoute: typeof EnNomadHomesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/en/nomad-homes/$slug': {
-      id: '/en/nomad-homes/$slug'
-      path: '/en/nomad-homes/$slug'
-      fullPath: '/en/nomad-homes/$slug'
-      preLoaderRoute: typeof EnNomadHomesSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/en/organizers/$slug': {
       id: '/en/organizers/$slug'
       path: '/en/organizers/$slug'
@@ -4504,20 +4294,6 @@ declare module '@tanstack/react-router' {
       path: '/ky/dev/battle-map'
       fullPath: '/ky/dev/battle-map'
       preLoaderRoute: typeof KyDevBattleMapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ky/nomad-homes/': {
-      id: '/ky/nomad-homes/'
-      path: '/ky/nomad-homes'
-      fullPath: '/ky/nomad-homes/'
-      preLoaderRoute: typeof KyNomadHomesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ky/nomad-homes/$slug': {
-      id: '/ky/nomad-homes/$slug'
-      path: '/ky/nomad-homes/$slug'
-      fullPath: '/ky/nomad-homes/$slug'
-      preLoaderRoute: typeof KyNomadHomesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/organizers/$slug': {
@@ -4779,27 +4555,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KyShopSellersSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/organizer/_cabinet/homes/': {
-      id: '/organizer/_cabinet/homes/'
-      path: '/homes'
-      fullPath: '/organizer/homes/'
-      preLoaderRoute: typeof OrganizerCabinetHomesIndexRouteImport
-      parentRoute: typeof OrganizerCabinetRoute
-    }
-    '/organizer/_cabinet/homes/apply': {
-      id: '/organizer/_cabinet/homes/apply'
-      path: '/homes/apply'
-      fullPath: '/organizer/homes/apply'
-      preLoaderRoute: typeof OrganizerCabinetHomesApplyRouteImport
-      parentRoute: typeof OrganizerCabinetRoute
-    }
-    '/organizer/_cabinet/homes/new': {
-      id: '/organizer/_cabinet/homes/new'
-      path: '/homes/new'
-      fullPath: '/organizer/homes/new'
-      preLoaderRoute: typeof OrganizerCabinetHomesNewRouteImport
-      parentRoute: typeof OrganizerCabinetRoute
-    }
     '/organizer/_cabinet/tours/': {
       id: '/organizer/_cabinet/tours/'
       path: '/tours'
@@ -4848,20 +4603,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/ky/u/$username/a/$code'
       preLoaderRoute: typeof KyUUsernameACodeRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/organizer/_cabinet/homes/$homeId/calendar': {
-      id: '/organizer/_cabinet/homes/$homeId/calendar'
-      path: '/homes/$homeId/calendar'
-      fullPath: '/organizer/homes/$homeId/calendar'
-      preLoaderRoute: typeof OrganizerCabinetHomesHomeIdCalendarRouteImport
-      parentRoute: typeof OrganizerCabinetRoute
-    }
-    '/organizer/_cabinet/homes/$homeId/edit': {
-      id: '/organizer/_cabinet/homes/$homeId/edit'
-      path: '/homes/$homeId/edit'
-      fullPath: '/organizer/homes/$homeId/edit'
-      preLoaderRoute: typeof OrganizerCabinetHomesHomeIdEditRouteImport
-      parentRoute: typeof OrganizerCabinetRoute
     }
     '/organizer/_cabinet/tours/$tourId/edit': {
       id: '/organizer/_cabinet/tours/$tourId/edit'
@@ -4944,7 +4685,6 @@ interface AdminRouteChildren {
   AdminHeroRoute: typeof AdminHeroRoute
   AdminHikeGuidesRoute: typeof AdminHikeGuidesRoute
   AdminHomeRoute: typeof AdminHomeRoute
-  AdminHomesRoute: typeof AdminHomesRoute
   AdminLogRoute: typeof AdminLogRoute
   AdminPartnerRequestsRoute: typeof AdminPartnerRequestsRoute
   AdminPartnersRoute: typeof AdminPartnersRoute
@@ -4986,7 +4726,6 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminHeroRoute: AdminHeroRoute,
   AdminHikeGuidesRoute: AdminHikeGuidesRoute,
   AdminHomeRoute: AdminHomeRoute,
-  AdminHomesRoute: AdminHomesRoute,
   AdminLogRoute: AdminLogRoute,
   AdminPartnerRequestsRoute: AdminPartnerRequestsRoute,
   AdminPartnersRoute: AdminPartnersRoute,
@@ -5028,13 +4767,8 @@ interface OrganizerCabinetRouteChildren {
   OrganizerCabinetReviewsRoute: typeof OrganizerCabinetReviewsRoute
   OrganizerCabinetTemplatesRoute: typeof OrganizerCabinetTemplatesRoute
   OrganizerCabinetIndexRoute: typeof OrganizerCabinetIndexRoute
-  OrganizerCabinetHomesApplyRoute: typeof OrganizerCabinetHomesApplyRoute
-  OrganizerCabinetHomesNewRoute: typeof OrganizerCabinetHomesNewRoute
   OrganizerCabinetToursNewRoute: typeof OrganizerCabinetToursNewRoute
-  OrganizerCabinetHomesIndexRoute: typeof OrganizerCabinetHomesIndexRoute
   OrganizerCabinetToursIndexRoute: typeof OrganizerCabinetToursIndexRoute
-  OrganizerCabinetHomesHomeIdCalendarRoute: typeof OrganizerCabinetHomesHomeIdCalendarRoute
-  OrganizerCabinetHomesHomeIdEditRoute: typeof OrganizerCabinetHomesHomeIdEditRoute
   OrganizerCabinetToursTourIdEditRoute: typeof OrganizerCabinetToursTourIdEditRoute
   OrganizerCabinetToursTourIdStatsRoute: typeof OrganizerCabinetToursTourIdStatsRoute
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute: typeof OrganizerCabinetToursTourIdDeparturesDepartureIdRoute
@@ -5050,14 +4784,8 @@ const OrganizerCabinetRouteChildren: OrganizerCabinetRouteChildren = {
   OrganizerCabinetReviewsRoute: OrganizerCabinetReviewsRoute,
   OrganizerCabinetTemplatesRoute: OrganizerCabinetTemplatesRoute,
   OrganizerCabinetIndexRoute: OrganizerCabinetIndexRoute,
-  OrganizerCabinetHomesApplyRoute: OrganizerCabinetHomesApplyRoute,
-  OrganizerCabinetHomesNewRoute: OrganizerCabinetHomesNewRoute,
   OrganizerCabinetToursNewRoute: OrganizerCabinetToursNewRoute,
-  OrganizerCabinetHomesIndexRoute: OrganizerCabinetHomesIndexRoute,
   OrganizerCabinetToursIndexRoute: OrganizerCabinetToursIndexRoute,
-  OrganizerCabinetHomesHomeIdCalendarRoute:
-    OrganizerCabinetHomesHomeIdCalendarRoute,
-  OrganizerCabinetHomesHomeIdEditRoute: OrganizerCabinetHomesHomeIdEditRoute,
   OrganizerCabinetToursTourIdEditRoute: OrganizerCabinetToursTourIdEditRoute,
   OrganizerCabinetToursTourIdStatsRoute: OrganizerCabinetToursTourIdStatsRoute,
   OrganizerCabinetToursTourIdDeparturesDepartureIdRoute:
@@ -5198,7 +4926,6 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ShopCabinetRoute: ShopCabinetRoute,
   SitemapContestsDotxmlRoute: SitemapContestsDotxmlRoute,
-  SitemapNomadHomesDotxmlRoute: SitemapNomadHomesDotxmlRoute,
   SitemapOrganizersDotxmlRoute: SitemapOrganizersDotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
   SitemapPartnersDotxmlRoute: SitemapPartnersDotxmlRoute,
@@ -5254,7 +4981,6 @@ const rootRouteChildren: RootRouteChildren = {
   KyTermsRoute: KyTermsRoute,
   KyTicketsRoute: KyTicketsRoute,
   KyTutorialsRoute: KyTutorialsRoute,
-  NomadHomesSlugRoute: NomadHomesSlugRoute,
   OrganizersSlugRoute: OrganizersSlugRoute,
   PartnersSlugRoute: PartnersSlugRoute,
   ShopSellRoute: ShopSellRoute,
@@ -5265,7 +4991,6 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsIndexRoute: ContestsIndexRoute,
   EnIndexRoute: EnIndexRoute,
   KyIndexRoute: KyIndexRoute,
-  NomadHomesIndexRoute: NomadHomesIndexRoute,
   PartnersIndexRoute: PartnersIndexRoute,
   ShopIndexRoute: ShopIndexRoute,
   ToursIndexRoute: ToursIndexRoute,
@@ -5274,7 +4999,6 @@ const rootRouteChildren: RootRouteChildren = {
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
   EnDevBattleMapRoute: EnDevBattleMapRoute,
-  EnNomadHomesSlugRoute: EnNomadHomesSlugRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
   EnShopSellRoute: EnShopSellRoute,
@@ -5285,7 +5009,6 @@ const rootRouteChildren: RootRouteChildren = {
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
   KyDevBattleMapRoute: KyDevBattleMapRoute,
-  KyNomadHomesSlugRoute: KyNomadHomesSlugRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
   KyShopSellRoute: KyShopSellRoute,
@@ -5296,12 +5019,10 @@ const rootRouteChildren: RootRouteChildren = {
   ShopSellerItemRoute: ShopSellerItemRoute,
   ShopSellersSlugRoute: ShopSellersSlugRoute,
   EnContestsIndexRoute: EnContestsIndexRoute,
-  EnNomadHomesIndexRoute: EnNomadHomesIndexRoute,
   EnPartnersIndexRoute: EnPartnersIndexRoute,
   EnShopIndexRoute: EnShopIndexRoute,
   EnToursIndexRoute: EnToursIndexRoute,
   KyContestsIndexRoute: KyContestsIndexRoute,
-  KyNomadHomesIndexRoute: KyNomadHomesIndexRoute,
   KyPartnersIndexRoute: KyPartnersIndexRoute,
   KyShopIndexRoute: KyShopIndexRoute,
   KyToursIndexRoute: KyToursIndexRoute,

@@ -30,7 +30,7 @@ enum Traveller: String, CaseIterable, Codable, Identifiable, Sendable {
     /// (TRAVELLER_CATEGORIES).
     var categories: [String] {
         switch self {
-        case .nomad: ["horseback-tours", "horse-tours", "type-nomad-home"]
+        case .nomad: ["horseback-tours", "horse-tours"]
         case .peak: ["hiking", "mountain-tours"]
         case .lake: ["lakes"]
         case .culture: ["excursions"]

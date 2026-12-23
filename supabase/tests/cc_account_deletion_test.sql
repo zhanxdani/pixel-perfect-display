@@ -1,19 +1,13 @@
 -- Tests for deleting an account next to the shop and the departures —
--- supabase/migrations/20261126180000_cc_account_deletion.sql
--- (docs/account-deletion.md; health audit HA-0002, HA-0004).
+-- supabase/migrations/20261126180000_cc_account_deletion.sql, as later
+-- migrations left it (docs/account-deletion.md; health audit HA-0002, HA-0004).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_account_deletion_test.sql
 --
 -- On a database built from every migration (scripts/sql-tests.sh builds one).
--- One transaction, rolled back at the end. Each check prints «PASS …». Only
--- this migration runs here again: it is the newest that touches the function.
+-- One transaction, rolled back at the end. Each check prints «PASS …».
 
 begin;
-
-\ir ../migrations/20261126180000_cc_account_deletion.sql
-\ir ../migrations/20261126180000_cc_account_deletion.sql
--- The function's newest version (docs/nomad-homes.md): it knows the nomad homes too.
-\ir ../migrations/20261207223100_cc_nomad_homes_account.sql
 
 create function pg_temp.act_as(_uid uuid) returns void language plpgsql as $$
 begin
@@ -320,10 +314,6 @@ declare
     -- 20261207160000_cc_battle.sql (docs/battle.md): with the account.
     'battle_participants', 'battle_point_rows', 'battle_season_awards', 'battle_season_members',
     'battle_season_points',
-    -- 20261207223000_cc_nomad_homes.sql (docs/nomad-homes.md): a host's homes go with the
-    -- organizer; a guest's requests and reviews stay without the person.
-    'nomad_home_applications', 'nomad_home_requests', 'nomad_home_review_reports', 'nomad_home_reviews',
-    'nomad_homes',
     -- 20261218120000_cc_apple_sign_in.sql (docs/apple-sign-in.md): with the account; the
     -- token then waits in apple_token_revocations, without the person, to be revoked at Apple.
     'apple_tokens'];

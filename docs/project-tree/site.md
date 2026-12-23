@@ -10,19 +10,19 @@
 
 Первая страница сайта для всех. Сервер отдаёт готовый HTML с фоном, видами туров, партнёрами и лентой туров. Остальные блоки браузер дочитывает сам, когда освободится.
 
-- Порядок блоков в коде: первый экран с поиском → «сторис» видов туров → «Батл областей» (флаг battle) → «Наши партнёры» → «Мой опыт» (флаг battle) → «Туры на Tourricon» → «У друзей» (только вошедшим) → баннер конкурса → «Популярные направления» → «Подборки за границей» → «Дом кочевника» (флаг `nomad_homes`) → «Что происходит на Tourricon» → «Снаряжение».
+- Порядок блоков в коде: первый экран с поиском → «сторис» видов туров → «Батл областей» (флаг battle) → «Наши партнёры» → «Мой опыт» (флаг battle) → «Туры на Tourricon» → «У друзей» (только вошедшим) → баннер конкурса → «Популярные направления» → «Подборки за границей» → «Что происходит на Tourricon» → «Снаряжение».
 - Сервер читает шесть частей одним вызовом `get_home_page`: заголовки, фон и виды туров, партнёров, ленту, отметки «Топ-выбор», подборки за границей. Срок — 2,5 секунды, потом страница рисуется без данных и дочитывает их сама.
 - Если `get_home_page` упала, этот процесс сервера 5 минут читает шесть частей по отдельности.
 - Лента — это вкладки одной карусели. Порядок вкладок задан в `TOUR_TAB_ORDER`: recommended, popular, `top_rated`, new, `one_day`, `near_bishkek`, horse. Секция, где меньше трёх туров, не приходит; исключение — «Рекомендуем».
 - Скрытые вкладки есть в HTML ссылками на все свои туры, чтобы их видели поисковики.
-- Блоки «Дом кочевника», «Снаряжение» и фото конкурсов запрашиваются только после загрузки страницы (`usePageIdle`).
+- Блоки «Снаряжение» и фото конкурсов запрашиваются только после загрузки страницы (`usePageIdle`).
 - Выбранная вкладка и «Пауза» помнятся до конца сессии в `sessionStorage`.
 
 - **Адреса:** `/`, `/en`, `/ky`
 - **Код:** `src/components/home/HomePage.tsx`, `src/components/home/HomeBlocks.tsx`, `src/components/home/HomeTabs.tsx`, `src/components/home/LiveFeedSection.tsx`, `src/lib/livingHome.ts`, `src/lib/carousels.ts`, `src/routes/index.tsx`
 - **Таблицы:** `home_hero_settings`, `site_hero_media`, `categories`, `partners`, `tours`, `reviews`
 - **Функции базы:** `get_home_page`, `get_home_feed`, `get_hero_data`, `get_live_feed`, `get_featured`, `get_world_collections`
-- **Флаг:** battle, nomad_homes, shop
+- **Флаг:** battle, shop
 - **Приложения:** В приложениях iOS и Android главной страницы нет: адрес «/» открывает родную вкладку «Туры».
 - **Подробно:** `docs/carousels.md`, `docs/living-home.md`, `docs/home-hero.md`, `docs/seo.md`
 - **Тесты:** `e2e/carousels-ui.spec.ts`, `e2e/living-motion.spec.ts`, `e2e/home-hero.spec.ts`, `supabase/tests/cc_home_page_test.sql`, `supabase/tests/cc_carousels_test.sql`
@@ -34,7 +34,7 @@
 - Активный фон всегда один: это держит уникальный индекс таблицы `site_hero_media`. Фото — от 1920 px и до 10 МБ, видео — MP4 до 15 МБ и до 20 секунд, обложка у видео обязательна.
 - Заголовок и подзаголовок администратор меняет в `/admin/hero`, фон — в `/admin/home`, фото видов туров — в «Справочниках». На кыргызском всегда текст сайта, полей для него нет.
 - Порядок кругов приходит из базы: сначала виды, чьи туры больше смотрели за 30 дней, при равенстве — `sort_order`.
-- Два вида — не виды туров: type-gear ведёт в `/shop`, type-nomad-home — в `/nomad-homes`. Если раздел закрыт, круга нет.
+- Два вида — не виды туров: type-gear ведёт в `/shop`, а если магазин закрыт, круга нет; type-hotels («Отели») не показывается никогда — раздела ещё нет.
 - Открытая страница следит за изменениями через Supabase Realtime и перечитывает данные не чаще раза в 500 мс. Режим переключается в `src/config/live.ts`: realtime или focus.
 - Каждая открытая главная держит одно соединение Realtime; в документе указан предел тарифа — 500 одновременных.
 - Видео не загружается при экономии трафика, медленной сети и настройке «Уменьшить движение» — остаётся обложка.
@@ -85,15 +85,15 @@
 Шапка и подвал общие для всех страниц, кроме админки. Состав ссылок зависит от включённых разделов.
 
 - На компьютере в шапке: Снаряжение, Батл (флаги battle и `battle_nav`), Сервисы (eSIM), Конкурсы, Организаторам. Отдельной ссылки «Туры» в шапке нет.
-- В меню гостя на телефоне: карточка батла, Конкурсы, Организаторам, О нас, Снаряжение, Дом кочевника, Купить eSIM, вход.
+- В меню гостя на телефоне: карточка батла, Конкурсы, Организаторам, О нас, Снаряжение, Купить eSIM, вход.
 - После входа меню-бургера на телефоне нет: его заменяют нижняя панель и «Профиль».
-- В подвале три колонки: туристам, организаторам, о проекте. Ссылка «Дом кочевника» есть только при включённом флаге `nomad_homes`, «В походе» — при `hike_guides`, «Инвесторам» — пока включён выключатель `investors_link`.
+- В подвале три колонки: туристам, организаторам, о проекте. Ссылка «В походе» есть только при включённом флаге `hike_guides`, «Инвесторам» — пока включён выключатель `investors_link`.
 - Заголовок вложенной страницы на телефоне берётся из title страницы до « — » или « | ».
 
 - **Код:** `src/components/SiteHeader.tsx`, `src/components/SiteFooter.tsx`, `src/components/LanguageSwitch.tsx`, `src/routes/__root.tsx`
 - **Таблицы:** `site_flags`
 - **Функции базы:** `get_site_flags`
-- **Флаг:** battle_nav, nomad_homes, hike_guides, shop, investors_link
+- **Флаг:** battle_nav, hike_guides, shop, investors_link
 - **Приложения:** На страницах сайта внутри приложения шапка остаётся; своей панели вкладок сайт там не рисует.
 - **Подробно:** `docs/app-shell.md`
 - **Тесты:** `e2e/app-shell.spec.ts`, `e2e/site-switches.spec.ts`
@@ -238,18 +238,18 @@
 
 Как страницы видят Google, Яндекс и Bing: заголовки, основные адреса, языковые версии, разметка и карты сайта. Примеры (демо-данные) из поиска убраны.
 
-- Карт сайта семь плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop, nomad-homes. Магазин и «Дом кочевника» попадают в индекс, только пока раздел открыт гостям.
+- Карт сайта шесть плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop. Магазин попадает в индекс, только пока раздел открыт гостям.
 - В карте страниц 13 постоянных адресов на трёх языках. `/battle` и `/guides` добавляются, когда их флаг открыт всем.
 - На каких языках страница существует, решает база: `sitemap_entries`. Страница без перевода получает noindex и основной адрес оригинала.
-- Демо-туры, демо-организаторы, пробные партнёры, магазины и дома закрыты от поиска: `INDEX_DEMO_CONTENT` = false в `src/lib/seo.ts`.
+- Демо-туры, демо-организаторы, пробные партнёры и магазины закрыты от поиска: `INDEX_DEMO_CONTENT` = false в `src/lib/seo.ts`.
 - Каталог с поиском или сочетанием фильтров не индексируется, основной адрес у него всегда `/tours`.
 - Страница `/esim` всегда noindex и не входит в карты сайта, даже когда продажи открыты.
 - Все адреса, кроме tourricon.com, получают X-Robots-Tag: noindex.
 
-- **Адреса:** `/sitemap.xml`, `/sitemap-pages.xml`, `/sitemap-tours.xml`, `/sitemap-organizers.xml`, `/sitemap-partners.xml`, `/sitemap-contests.xml`, `/sitemap-shop.xml`, `/sitemap-nomad-homes.xml`
+- **Адреса:** `/sitemap.xml`, `/sitemap-pages.xml`, `/sitemap-tours.xml`, `/sitemap-organizers.xml`, `/sitemap-partners.xml`, `/sitemap-contests.xml`, `/sitemap-shop.xml`
 - **Код:** `src/lib/seo.ts`, `src/lib/pageSeo.ts`, `src/lib/pageLangs.ts`, `src/lib/jsonld.ts`, `src/lib/sitemap.ts`, `public/robots.txt`, `scripts/indexnow.mjs`
 - **Таблицы:** `tours`, `organizer_translations`, `tour_translations`, `partners`, `contests`
-- **Функции базы:** `sitemap_entries`, `seo_page_langs`, `shop_sitemap`, `get_nomad_homes`
+- **Функции базы:** `sitemap_entries`, `seo_page_langs`, `shop_sitemap`
 - **Подробно:** `docs/seo.md`, `docs/seo-audit.md`
 - **Тесты:** `e2e/seo.spec.ts`, `supabase/tests/cc_sitemap_test.sql`
 
@@ -374,12 +374,12 @@
 Новую функцию включают без выкладки кода: сначала сотрудникам, потом части посетителей, потом всем.
 
 - Выключатели «да / нет»: shop, `shop_rent`, `investors_link`, `agents_credit`. На `/admin/switches` меняют shop и `agents_credit`, `shop_rent` — на `/admin/shop`, `investors_link` — на `/admin/about`.
-- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `nomad_homes`, `hike_guides`.
+- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`.
 - Этапы: никому, сотрудникам, проценту посетителей, всем. Можно ограничить языками.
 - Кому включено сейчас, хранит боевая база, снимок на 22 декабря 2026 — в `docs/project-tree.md`. В миграциях все флаги выключены.
 - Новый ключ добавляют в трёх местах: проверка `site_flags_key_check` в новой миграции, `ROLLOUT_FLAGS` в коде, название в словаре админки.
 - Долю посетителей проверяет только страница. База для своих функций смотрит лишь на этап.
-- База сама проверяет только battle, `xp_claims`, `web_push`, `league_discounts` и `nomad_homes`, остальные флаги прячут раздел лишь на странице.
+- База сама проверяет только battle, `xp_claims`, `web_push` и `league_discounts`, остальные флаги прячут раздел лишь на странице.
 
 - **Адреса:** `/admin/switches`
 - **Код:** `src/lib/siteFlags.ts`, `src/lib/bucket.ts`, `src/components/admin/SiteSwitches.tsx`, `src/routes/admin.switches.tsx`, `src/components/FlagsProbe.tsx`
@@ -454,7 +454,7 @@ GitHub на каждый pull request проверяет код, формат, �
 
 - Задача «Lint, types, build»: lint, формат всех файлов (и документов), tsc, сборка.
 - Задача «SQL tests»: отметки миграций, все SQL-тесты на чистой базе Postgres 16, сверка `types.ts`.
-- Задача E2E: 110 спеков в Chromium, восемь частей, у каждой своя база.
+- Задача E2E: 109 спеков в Chromium, восемь частей, у каждой своя база.
 - Если изменены только docs/, `*.md` или Android, части E2E не запускаются, остальное идёт.
 - По документам проверки не запрещают слияние: правило для main в GitHub не было включено (`docs/improvement-plan.md`, В-1).
 - Отдельный workflow «Nightly WebKit» каждую ночь гоняет 33 спека из `e2e/webkit-specs.txt` и слияние не останавливает.
@@ -490,7 +490,7 @@ GitHub на каждый pull request проверяет код, формат, �
 
 База меняется только новыми файлами SQL. Описание базы для TypeScript создаётся из них скриптом.
 
-- В `supabase/migrations` 124 файла, в `drizzle/migrations` 42 — замороженная копия времён Lovable. Последний файл — `20261222120000_cc_avatar_purge.sql`.
+- В `supabase/migrations` 125 файлов, в `drizzle/migrations` 42 — замороженная копия времён Lovable. Последний файл — `20261222130000_cc_hotels_replace_homes.sql`.
 - Каждая новая миграция заканчивается строкой со своим именем в `cc_migration_marks`. Без отметки разрешены только 83 старых файла из закрытого списка, с отметкой сейчас 40.
 - Имя новой миграции должно быть позже последней слитой. Если другой PR слили раньше, файл переименовывают вместе с отметкой.
 - `types.ts` создаёт `scripts/gen-types.sh`, «Checks» сверяет файл с миграциями.
@@ -592,7 +592,7 @@ Dependabot по понедельникам предлагает обновлен
 4. `src/routes/index.tsx` вызывает `loadHomePage` и `loadSharePreview`. `loadHomePage` читает `get_home_page` через память сервера (`src/lib/serverCache.ts`), срок 2,5 секунды.
 5. Сервер рисует HomePage и кладёт в head предзагрузку фото первого экрана, основной адрес, языковые версии и разметку.
 6. `src/server.ts` добавляет заголовки защиты, no-cache и Server-Timing и отдаёт HTML.
-7. Браузер оживляет страницу, узнаёт вошедшего человека, через `usePageIdle` запрашивает дома, снаряжение и фото конкурсов, подключает Realtime.
+7. Браузер оживляет страницу, узнаёт вошедшего человека, через `usePageIdle` запрашивает снаряжение и фото конкурсов, подключает Realtime.
 
 ### Администратор меняет фон или вид тура, открытые страницы обновляются
 
@@ -605,7 +605,7 @@ Dependabot по понедельникам предлагает обновлен
 ### Нажатие на вид тура под первым экраном
 
 1. HeroCategoryStrip отмечает вид просмотренным в `localStorage` и отправляет событие `hero_category_click`.
-2. type-gear ведёт в `/shop`, type-nomad-home — в `/nomad-homes`, остальные — в `/tours?category=<id>`.
+2. type-gear ведёт в `/shop`, type-hotels пропускается, остальные — в `/tours?category=<id>`.
 3. Каталог разбирает адрес в `parseCatalogSearch` и показывает отфильтрованные туры.
 
 ### Как выбирается валюта и считается «≈ 97 000 ₸»
@@ -655,7 +655,7 @@ Dependabot по понедельникам предлагает обновлен
 ## На чём легко ошибиться
 
 - main — это живой сайт. Любое слияние, даже одних документов, собирает и выкладывает его: в `.github/workflows/deploy.yml` нет фильтра по файлам.
-- Сверка миграций при выкладке по документам не работает: в `deploy.yml` стоит `MIGRATIONS_WITHOUT_KEY`: skip, а секрета `SUPABASE_SERVICE_ROLE_KEY` в GitHub нет (`docs/deploy.md`, `docs/improvement-status.md`). Код, которому нужна неприменённая миграция, уйдёт на сайт.
+- Неприменённая миграция останавливает выкладку целиком: сайт остаётся на прошлой версии, пока её не применят и не запустят Deploy снова (`docs/deploy.md`, «Сверка миграций»). Если секрет `SUPABASE_SERVICE_ROLE_KEY` уберут из GitHub, при `MIGRATIONS_WITHOUT_KEY`: skip такой код уйдёт на сайт с одним предупреждением.
 - Пропущенный перевод не ломает сборку. Словари `en.ts` и `ky.ts` начинаются с ...ru, поэтому забытый раздел молча показывается по-русски (`src/i18n/en.ts`, `src/i18n/ky.ts`).
 - Страница есть на трёх языках, но без записи в `TRANSLATED_PAGES` переключатель языка уводит на главную, а язык не запоминается. Сейчас так у `/account/messages`, `/account/xp`, `/account/complete` и `/u/<ник>/a/<код>` (`src/i18n/index.ts`, `src/components/LanguageSwitch.tsx`).
 - Сервер не знает, кто вошёл: сессия хранится в браузере. Всё личное надо дорисовывать в браузере и заранее держать под это место, иначе страница прыгает (`src/lib/siteFlags.ts`, `src/components/home/HomeBattleSection.tsx`).
@@ -665,7 +665,7 @@ Dependabot по понедельникам предлагает обновлен
 - После правки в админке HTML с сервера может быть прежним до 60 секунд. В e2e память сервера выключена, поэтому тест этого не покажет (`src/lib/serverCache.ts`).
 - Каждая открытая главная держит соединение Realtime. При росте посещаемости `LIVE_MODE` переключают на focus (`src/config/live.ts`).
 - Секции «Рядом с Бишкеком» и «Конные» ищутся по началу русского названия или по slug области и вида. Если новая область или новый вид не подходит ни по названию, ни по slug, секция пропадёт без ошибки (функция `get_home_feed`).
-- Виды type-gear и type-nomad-home — не виды туров, а ссылки на разделы. Триггер `tour_categories_not_home` не даёт поставить тур в type-nomad-home (`src/lib/homesCategory.ts`, `supabase/migrations/20261207223000_cc_nomad_homes.sql`).
+- Виды type-gear и type-hotels — не виды туров, а разделы. Триггеры `tour_categories_not_shop` и `tour_categories_not_hotels` не дают поставить в них тур (`src/lib/shopCategory.ts`, `src/lib/hotelsCategory.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
 - Новая миграция с флагом обязана перечислить все прежние ключи в `site_flags_key_check`. Список копируют из последней миграции, иначе пропадёт чужой ключ (`docs/flags.md`, `supabase/migrations/20261217120000_cc_hike_guides.sql`).
 - Применённые миграции, папка `drizzle/migrations` и защищённые функции cc не правят. Изменение — новый файл с именем позже последнего слитого и со своей отметкой в конце (`AGENTS.md`, `scripts/migration-marks-guard.mjs`).
 - Историю main нельзя переписывать: никаких force-push и amend опубликованных коммитов (`AGENTS.md`).
