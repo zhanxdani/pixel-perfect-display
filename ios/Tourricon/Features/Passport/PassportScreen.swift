@@ -9,6 +9,11 @@ struct PassportScreen: View {
     @State private var model = PassportModel()
     @State private var mode = Mode.mine
     @State private var selected: String?
+    @State private var trips = TripsModel()
+    @State private var profile = ProfileModel.shared
+    @State private var story: Trip?
+    @State private var review: YearReview?
+    @State private var showsAllTrips = false
 
     enum Mode: String, CaseIterable, Identifiable {
         case mine, season
@@ -19,8 +24,10 @@ struct PassportScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.xl) {
                 if let passport = model.passport {
+                    yearBanner(passport)
                     summary(passport)
                     map(passport)
+                    stories
                     if passport.stamps.isEmpty {
                         empty
                     } else {
@@ -48,6 +55,15 @@ struct PassportScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: session.user?.id) { await reload() }
         .refreshable { await reload() }
+        .sheet(item: $story) { trip in
+            TripStorySheet(trip: trip, passport: model.passport ?? .empty)
+        }
+        .fullScreenCover(item: $review) { review in
+            YearReviewScreen(review: review, name: profile.profile?.first_name.flatMap { $0.isEmpty ? nil : $0 }) {
+                self.review = nil
+                navigator.showTours(.map)
+            }
+        }
         .onChange(of: mode) { _, mode in
             if mode == .season, model.season == nil { Task { await model.loadSeason() } }
         }
@@ -58,6 +74,11 @@ struct PassportScreen: View {
     private func reload() async {
         guard let account else { return }
         await model.load(account: account)
+        if let passport = model.passport {
+            async let name = profile.load(userID: account)
+            await trips.load(account: account, passport: passport)
+            _ = await name
+        }
         if mode == .season { await model.loadSeason() }
     }
 
@@ -68,6 +89,53 @@ struct PassportScreen: View {
         var sorted = pages
         sorted.insert(sorted.remove(at: index), at: 0)
         return sorted
+    }
+
+    // MARK: - The year and the trips
+
+    @ViewBuilder private func yearBanner(_ passport: Passport) -> some View {
+        if let year = YearReview.year(), let review = YearReview(year: year, trips: trips.trips, passport: passport) {
+            Button { self.review = review } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: StoryText.string("year.banner", ["year": String(year)])).font(.title2.weight(.heavy))
+                    Text(verbatim: StoryText.string("year.banner.text")).font(.subheadline.weight(.medium))
+                }
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.4), radius: 6)
+                .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
+                .padding(Theme.Space.l)
+                .background {
+                    MountainScene(moment: MountainMoment(hour: 18.6, isWinter: true))
+                        .overlay { LinearGradient(colors: [.black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private static let firstTrips = 3
+
+    @ViewBuilder private var stories: some View {
+        if !trips.trips.isEmpty {
+            let shown = showsAllTrips ? trips.trips : Array(trips.trips.prefix(Self.firstTrips))
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text(verbatim: StoryText.string("trips")).font(.headline).accessibilityAddTraits(.isHeader)
+                RowGroup {
+                    ForEach(shown) { trip in
+                        if trip.id != shown.first?.id { Divider() }
+                        Button { story = trip } label: { TripRow(trip: trip) }.buttonStyle(.plain)
+                    }
+                    if trips.trips.count > shown.count {
+                        Divider()
+                        Button { withAnimation(Motion.spring) { showsAllTrips = true } } label: {
+                            Text(verbatim: StoryText.string("trips.all")).frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: - The head
@@ -186,6 +254,29 @@ struct PassportScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Space.l)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+    }
+}
+
+/// A trip in the list: its stamp, name and dates.
+private struct TripRow: View {
+    let trip: Trip
+
+    var body: some View {
+        HStack(spacing: Theme.Space.m) {
+            StampMark(stamp: trip.stamp, size: 46)
+                .background(PassportPaper.paper, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: trip.title).font(.body.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(verbatim: trip.dates).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "square.and.arrow.up").foregroundStyle(Color.accentColor).accessibilityHidden(true)
+        }
+        .padding(.vertical, Theme.Space.s)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 

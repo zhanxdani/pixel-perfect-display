@@ -131,7 +131,7 @@ select pg_temp.check(
     = 'push_invalid_device', '2) an unknown environment is refused');
 select pg_temp.check(
   pg_temp.error_of(format('select public.register_push_device(%L, p_platform => %L)', pg_temp.token(1), 'android'))
-    = 'push_invalid_device', '2) only ios');
+    = 'push_invalid_device', '2) this token is not an Android phone''s (cc_push_android_test.sql)');
 
 create temp table reg1 as
 select public.register_push_device(upper(pg_temp.token(1)) || '  ', 'sandbox', '1.2.0 (34)', 'en') as r;

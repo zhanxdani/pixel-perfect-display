@@ -1,7 +1,8 @@
 -- Tests for the alerts to the administrators in Telegram —
--- supabase/migrations/20261130120000_cc_ops_alerts.sql and
--- 20261201161000_cc_ops_noise.sql (docs/errors.md, «Оповещения админам»;
--- docs/improvement-plan.md, R3; health audit HA-0041, HA-0046).
+-- supabase/migrations/20261130120000_cc_ops_alerts.sql,
+-- 20261201161000_cc_ops_noise.sql and 20261222130000_cc_trash_retry.sql
+-- (docs/errors.md, «Оповещения админам»; docs/improvement-plan.md, R3; health
+-- audit HA-0041, HA-0046).
 --
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_ops_alerts_test.sql
 --
@@ -79,6 +80,7 @@ delete from public.telegram_chat_notifications;
 delete from public.esim_emails;
 delete from public.contest_emails;
 delete from public.app_errors;
+delete from public.storage_purge;
 delete from public.ops_alert_state;
 update public.booking_email_settings set last_run_at = now();
 update public.telegram_settings set last_run_at = now();
@@ -527,5 +529,51 @@ select public.telegram_set_notify(890001, false);
 select pg_temp.check(
   (select not notify_ops and not notify_bookings and not notify_social from public.telegram_accounts where user_id = pg_temp.u(1)),
   '9) /stop: notify_ops off too');
+
+-- ---------- 10) files that wait too long to be removed ----------
+update public.telegram_accounts set notify_ops = true where user_id = pg_temp.u(1);
+insert into public.storage_purge (bucket, path, attempts, created_at) values
+  ('shop-documents', 'ops/passport.pdf', 6, now() - interval '119 minutes'),
+  ('tour-media', 'ops/new.jpg', 0, now());
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'files_stuck') is null,
+    '10) files queued less than 2 hours ago: no alert, a short failure of Storage passes by itself');
+end $$;
+
+update public.storage_purge set created_at = now() - interval '121 minutes' where path = 'ops/passport.pdf';
+insert into public.storage_purge (bucket, path, attempts, created_at)
+values ('avatars', 'ops/me.webp', 9, now() - interval '3 hours');
+do $$
+declare
+  _before integer := pg_temp.alerts(1);
+  _r jsonb := pg_temp.run();
+  _i jsonb := pg_temp.item(_r, 'files_stuck');
+begin
+  perform pg_temp.check(_i ->> 'status' = 'alert' and (_i ->> 'pending')::int = 2 and (_i ->> 'minutes')::int = 180
+    and _i -> 'buckets' = '["avatars", "shop-documents"]'::jsonb,
+    '10) queued more than 2 hours ago: files_stuck, with how many, for how long and from which buckets');
+  perform pg_temp.check(pg_temp.alerts(1) = _before + 1, '10) …one message to the administrator');
+  perform pg_temp.check(_i::text not like '%ops/%', '10) …without the files'' names: an account''s id is in them');
+end $$;
+select pg_temp.check((select active from public.ops_alert_state where rule = 'files_stuck'),
+  '10) …and the rule fires on /admin/health (ops_alert_state)');
+
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.item(_r, 'files_stuck') is null, '10) five minutes later: no second message within the hour');
+end $$;
+
+select public.trash_files_done((select array_agg(id) from public.storage_purge where path <> 'ops/new.jpg'));
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'files_stuck') = 'recovered', '10) the files are removed: «Восстановлено»');
+end $$;
 
 rollback;

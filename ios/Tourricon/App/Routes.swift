@@ -50,6 +50,29 @@ enum OrganizerRoute: Hashable {
     }
 }
 
+/// A part of the person's own account (docs/ios-profile.md). The site keeps
+/// most of them as sections of one page.
+enum AccountRoute: Hashable, CaseIterable {
+    case bookings, reviews, friends, blocked, details, settings, password, privacy, messengers, deletion
+
+    var path: String {
+        switch self {
+        // Bare, this address is the tab «В походе»: it does not read back to this route.
+        case .bookings: "/account/bookings"
+        case .reviews: "/account/reviews"
+        case .friends: "/account/friends"
+        case .blocked: "/account/friends?tab=blocked"
+        case .details: "/account/profile"
+        case .settings: "/account/settings"
+        case .password: "/account/profile#password"
+        // The site has a sheet for it on the public profile, not a page.
+        case .privacy: "/account/settings"
+        case .messengers: "/account/profile#telegram"
+        case .deletion: "/account/profile#delete-account"
+        }
+    }
+}
+
 /// Every place in the app one section can send a person to. A section never
 /// shows another section's view itself: it asks the navigator for a route
 /// (docs/ios-native-plan.md, rule 5).
@@ -69,9 +92,12 @@ enum Route: Hashable {
     case notificationSettings
     case contest(slug: String)
     case organizer(OrganizerRoute)
+    case account(AccountRoute)
     /// «Паспорт путешественника» (docs/ios-passport.md): the app's own screen;
     /// the site has none, its nearest page is «Опыт и награды».
     case passport
+    /// «Какой вы путешественник?» (docs/ios-quiz.md).
+    case quiz
     /// A page of the site that has no screen of its own yet: path, query and
     /// fragment, without the language prefix.
     case web(path: String)
@@ -92,7 +118,9 @@ enum Route: Hashable {
         case .notificationSettings: "/account/settings"
         case .contest(let slug): "/contests/\(Route.escaped(slug))"
         case .organizer(let part): part.path
+        case .account(let part): part.path
         case .passport: "/account/xp"
+        case .quiz: "/quiz"
         case .web(let path): path
         }
     }
@@ -100,10 +128,10 @@ enum Route: Hashable {
     /// The tab a route opens in.
     var tab: AppTab {
         switch self {
-        case .tour: return .tours
+        case .tour, .quiz: return .tours
         case .contest: return .battle
         case .chat, .bookingChat, .notifications: return .chats
-        case .booking, .ticket, .organizer, .notificationSettings, .passport: return .profile
+        case .booking, .ticket, .organizer, .account, .notificationSettings, .passport: return .profile
         case .web(let path):
             let page = String(path.prefix { $0 != "?" && $0 != "#" })
             func under(_ prefixes: String...) -> Bool {
@@ -170,6 +198,27 @@ enum RouteParser {
             if query.isEmpty, parts.fragment == nil { return .route(.notifications) }
         case (2, "account", "messages"):
             if let id = value("with") { return .route(.chat(id: id)) }
+        case (2, "account", "reviews"):
+            return .route(.account(.reviews))
+        case (2, "account", "friends"):
+            // Which of its two parts to show, the screen chooses by what waits there.
+            return .route(.account(value("tab") == "blocked" ? .blocked : .friends))
+        case (2, "account", "settings"):
+            return .route(.account(.settings))
+        case (2, "account", "complete"):
+            return .route(.account(.details))
+        case (2, "account", "profile"):
+            switch parts.fragment {
+            case "password": return .route(.account(.password))
+            case "telegram": return .route(.account(.messengers))
+            case "delete-account": return .route(.account(.deletion))
+            case "push": return .route(.notificationSettings)
+            // Notifications about XP are kept on the site's page.
+            case "xp-notify": break
+            default: return .route(.account(.details))
+            }
+        case (1, "quiz", _):
+            return .route(.quiz)
         case (1, "organizer", _):
             return .route(.organizer(.dashboard))
         case (2, "organizer", "tours"):
@@ -234,6 +283,21 @@ final class Navigator {
     func setBadge(_ count: Int, for tab: AppTab) {
         let count = max(0, count)
         if (badges[tab] ?? 0) != count { badges[tab] = count }
+    }
+
+    /// What another screen asks «Туры» to show.
+    enum ToursWish: Equatable {
+        case map
+        /// The tours of one kind, by its id; nil: all of them.
+        case category(String?)
+    }
+
+    /// The tab takes the wish when it sees it.
+    var toursWish: ToursWish?
+
+    func showTours(_ wish: ToursWish) {
+        toursWish = wish
+        show(.tours)
     }
 
     @ObservationIgnored private var lastOpened: (url: URL, at: Date)?

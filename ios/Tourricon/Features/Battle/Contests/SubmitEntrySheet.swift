@@ -125,6 +125,7 @@ struct SubmitEntrySheet: View {
                     if contest.require_adult == true { BattleCheck(label: BT.s("submit.adult"), isOn: $adult) }
                 }
             }
+            ContestAppleNote()
             BattleProblem(text: problem)
             Button(action: submit) {
                 if busy { ProgressView() } else { Text(BT.s("submit.send")) }

@@ -175,8 +175,11 @@ struct HikeGuidesState: Codable, Equatable, Sendable {
     var syncedAt: Date?
     /// The last answer to a request for everything.
     var fullAt: Date?
-    /// The server has no such function yet: the list says «скоро».
+    /// The server has no such function yet: nothing is said of articles.
     var missingOnServer = false
+
+    /// The phone has never been online with this tab open.
+    var neverLoaded: Bool { syncedAt == nil && !missingOnServer }
 }
 
 /// The rules of keeping the articles in step with the server

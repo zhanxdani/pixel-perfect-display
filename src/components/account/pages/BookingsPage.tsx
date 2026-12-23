@@ -33,7 +33,7 @@ import { toast } from "sonner";
 /**
  * «Мои заявки» / My requests: /account/bookings and /en/account/bookings
  * (?id= highlights one). «Туры | Снаряжение»: the requests to the shops of
- * «Всё для туристов» are the second tab (?tab=gear, docs/shop.md).
+ * «Всё для туристов» (?tab=gear, docs/shop.md) have a tab of their own.
  */
 export function BookingsPage() {
   const dict = useT();
@@ -51,7 +51,7 @@ export function BookingsPage() {
   const lang = useLang();
   // The tabs appear with the section, or with the first request to a shop.
   const gear = useMyShopRequests(lang);
-  const showTabs = SHOP_ON || tab === "gear" || !!gear.data?.length;
+  const showGear = SHOP_ON || tab === "gear" || !!gear.data?.length;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
@@ -112,18 +112,21 @@ export function BookingsPage() {
   return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
-      {showTabs ? (
+      {showGear ? (
         <nav
           aria-label={dict.shop.my.tabs.label}
           className="mt-5 inline-flex rounded-[12px] border border-border bg-card p-1"
         >
-          {(
-            [
-              { key: "tours", label: dict.shop.my.tabs.tours, search: {} },
-              { key: "gear", label: dict.shop.my.tabs.gear, search: { tab: "gear" as const } },
-            ] as const
-          ).map((x) => {
-            const active = (x.key === "gear") === (tab === "gear");
+          {[
+            { key: "tours" as const, label: dict.shop.my.tabs.tours, count: 0, search: {} },
+            {
+              key: "gear" as const,
+              label: dict.shop.my.tabs.gear,
+              count: gear.data?.length ?? 0,
+              search: { tab: "gear" as const },
+            },
+          ].map((x) => {
+            const active = x.key === (tab ?? "tours");
             return (
               <Link
                 key={x.key}
@@ -140,10 +143,8 @@ export function BookingsPage() {
                 )}
               >
                 {x.label}
-                {x.key === "gear" && gear.data?.length ? (
-                  <span className="ml-1.5 text-[13px] font-medium opacity-80">
-                    {gear.data.length}
-                  </span>
+                {x.count ? (
+                  <span className="ml-1.5 text-[13px] font-medium opacity-80">{x.count}</span>
                 ) : null}
               </Link>
             );

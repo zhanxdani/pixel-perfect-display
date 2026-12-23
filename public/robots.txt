@@ -9,6 +9,7 @@ Allow: /
 Disallow: /admin
 Disallow: /organizer$
 Disallow: /organizer/
+Disallow: /checkin/
 Disallow: /account
 Disallow: /en/account
 Disallow: /ky/account

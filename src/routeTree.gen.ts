@@ -80,6 +80,7 @@ import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiRatesRouteImport } from './routes/api.rates'
 import { Route as AuthGoogleRouteImport } from './routes/auth.google'
 import { Route as AuthTelegramRouteImport } from './routes/auth.telegram'
+import { Route as CheckinBookingIdRouteImport } from './routes/checkin.$bookingId'
 import { Route as ContestsIndexRouteImport } from './routes/contests.index'
 import { Route as ContestsSlugRouteImport } from './routes/contests.$slug'
 import { Route as DevBattleMapRouteImport } from './routes/dev.battle-map'
@@ -597,6 +598,11 @@ const AuthGoogleRoute = AuthGoogleRouteImport.update({
 const AuthTelegramRoute = AuthTelegramRouteImport.update({
   id: '/auth/telegram',
   path: '/auth/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckinBookingIdRoute = CheckinBookingIdRouteImport.update({
+  id: '/checkin/$bookingId',
+  path: '/checkin/$bookingId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContestsIndexRoute = ContestsIndexRouteImport.update({
@@ -1499,6 +1505,7 @@ export interface FileRoutesByFullPath {
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
+  '/checkin/$bookingId': typeof CheckinBookingIdRoute
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/og': typeof DevOgRoute
@@ -1732,6 +1739,7 @@ export interface FileRoutesByTo {
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
+  '/checkin/$bookingId': typeof CheckinBookingIdRoute
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/og': typeof DevOgRoute
@@ -1965,6 +1973,7 @@ export interface FileRoutesById {
   '/api/rates': typeof ApiRatesRoute
   '/auth/google': typeof AuthGoogleRoute
   '/auth/telegram': typeof AuthTelegramRouteWithChildren
+  '/checkin/$bookingId': typeof CheckinBookingIdRoute
   '/contests/$slug': typeof ContestsSlugRoute
   '/dev/battle-map': typeof DevBattleMapRoute
   '/dev/og': typeof DevOgRoute
@@ -2203,6 +2212,7 @@ export interface FileRouteTypes {
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
+    | '/checkin/$bookingId'
     | '/contests/$slug'
     | '/dev/battle-map'
     | '/dev/og'
@@ -2436,6 +2446,7 @@ export interface FileRouteTypes {
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
+    | '/checkin/$bookingId'
     | '/contests/$slug'
     | '/dev/battle-map'
     | '/dev/og'
@@ -2668,6 +2679,7 @@ export interface FileRouteTypes {
     | '/api/rates'
     | '/auth/google'
     | '/auth/telegram'
+    | '/checkin/$bookingId'
     | '/contests/$slug'
     | '/dev/battle-map'
     | '/dev/og'
@@ -2871,6 +2883,7 @@ export interface RootRouteChildren {
   ApiRatesRoute: typeof ApiRatesRoute
   AuthGoogleRoute: typeof AuthGoogleRoute
   AuthTelegramRoute: typeof AuthTelegramRouteWithChildren
+  CheckinBookingIdRoute: typeof CheckinBookingIdRoute
   ContestsSlugRoute: typeof ContestsSlugRoute
   DevBattleMapRoute: typeof DevBattleMapRoute
   DevOgRoute: typeof DevOgRoute
@@ -3469,6 +3482,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/telegram'
       fullPath: '/auth/telegram'
       preLoaderRoute: typeof AuthTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkin/$bookingId': {
+      id: '/checkin/$bookingId'
+      path: '/checkin/$bookingId'
+      fullPath: '/checkin/$bookingId'
+      preLoaderRoute: typeof CheckinBookingIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contests/': {
@@ -4919,6 +4939,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRatesRoute: ApiRatesRoute,
   AuthGoogleRoute: AuthGoogleRoute,
   AuthTelegramRoute: AuthTelegramRouteWithChildren,
+  CheckinBookingIdRoute: CheckinBookingIdRoute,
   ContestsSlugRoute: ContestsSlugRoute,
   DevBattleMapRoute: DevBattleMapRoute,
   DevOgRoute: DevOgRoute,

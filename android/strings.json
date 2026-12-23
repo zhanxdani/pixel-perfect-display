@@ -1,0 +1,118 @@
+{
+  "tables": [
+    "Localizable",
+    "Auth",
+    "Profile",
+    "Tours",
+    "Hike",
+    "Wallet",
+    {
+      "table": "Chats",
+      "prefix": "chats."
+    },
+    {
+      "table": "Battle",
+      "prefix": "battle."
+    },
+    {
+      "table": "Passport",
+      "prefix": "passport."
+    },
+    {
+      "table": "Widgets",
+      "prefix": "widgets.",
+      "folder": "TourriconWidgets"
+    }
+  ],
+  "skip": [
+    "auth.error.apple",
+    "auth.legal",
+    "sky.weather.sources",
+    "wallet.error.",
+    "wallet.ok",
+    "wallet.ticket.",
+    "chats.guest.signIn",
+    "chats.trip.day.",
+    "battle.contest.apple",
+    "battle.capture.simulator",
+    "battle.capture.location.unavailable",
+    "widgets.season.inline",
+    "battle.error.contest_invalid_action",
+    "battle.error.contest_invalid_data",
+    "battle.error.contest_invalid_dates",
+    "battle.error.contest_invalid_places",
+    "battle.error.contest_invalid_score",
+    "battle.error.contest_invalid_status",
+    "battle.error.contest_not_judging",
+    "battle.error.contest_places_required",
+    "battle.error.contest_reason_required",
+    "battle.error.contest_slug_taken"
+  ],
+  "android": {
+    "profile.signOut.question": {
+      "ru": "Выйти из аккаунта на этом телефоне?",
+      "en": "Sign out of the account on this phone?",
+      "ky": "Бул телефондо аккаунттан чыгасызбы?"
+    },
+    "profile.appearance.system": {
+      "ru": "Как в телефоне",
+      "en": "As on the phone",
+      "ky": "Телефондогудай"
+    },
+    "trip.ticket": {
+      "ru": "Билет с QR-кодом",
+      "en": "Ticket with a QR code",
+      "ky": "QR-коддуу билет"
+    },
+    "chats.settings.device": {
+      "ru": "На этом телефоне",
+      "en": "On this phone",
+      "ky": "Бул телефондо"
+    },
+    "chats.settings.turnOff": {
+      "ru": "Выключить на этом телефоне",
+      "en": "Switch off on this phone",
+      "ky": "Бул телефондо өчүрүү"
+    },
+    "chats.settings.denied": {
+      "ru": "Уведомления от Tourricon запрещены в настройках телефона. Разрешите их там и вернитесь сюда.",
+      "en": "Notifications from Tourricon are not allowed in the phone's settings. Allow them there and come back.",
+      "ky": "Tourricon билдирүүлөрүнө телефондун жөндөөлөрүндө тыюу салынган. Ошол жерден уруксат берип, кайра келиңиз."
+    },
+    "chats.settings.openSystem": {
+      "ru": "Открыть настройки телефона",
+      "en": "Open the phone's settings",
+      "ky": "Телефондун жөндөөлөрүн ачуу"
+    },
+    "chats.settings.xpMaster": {
+      "ru": "Уведомления об опыте выключены в настройках XP. Включите их там, чтобы получать и на телефон.",
+      "en": "XP notifications are switched off in the XP settings. Switch them on there to get them on the phone too.",
+      "ky": "XP билдирүүлөрү XP жөндөөлөрүндө өчүрүлгөн. Телефонго да алуу үчүн ошол жерден күйгүзүңүз."
+    },
+    "chats.settings.kind.trips.text": {
+      "ru": "Напоминание вечером накануне поездки, свободное место на тур",
+      "en": "A reminder on the evening before a trip, a free seat on a tour",
+      "ky": "Сапардын алдындагы кечте эскертме, турдагы бош орун"
+    },
+    "chats.settings.intro": {
+      "ru": "Подтверждение заявки, новое сообщение и напоминание о поездке придут на экран, даже когда приложение закрыто.",
+      "en": "A confirmed request, a new message and a reminder of the trip come to your screen even when the app is closed.",
+      "ky": "Өтүнмөнүн ырасталышы, жаңы билдирүү жана сапар тууралуу эскертме колдонмо жабык турса да экранга келет."
+    },
+    "chats.push.offer.text": {
+      "ru": "Включите уведомления — ответ на заявку и новые сообщения придут на телефон, даже когда приложение закрыто.",
+      "en": "Switch on notifications: the answer to your request and new messages will come to your phone even when the app is closed.",
+      "ky": "Билдирүүлөрдү күйгүзүңүз: өтүнмөгө жооп жана жаңы билдирүүлөр колдонмо жабык турса да телефонго келет."
+    },
+    "chats.trip.card.text": {
+      "ru": "Придёт накануне вечером и за два часа до сбора — даже если в это время нет сети.",
+      "en": "It comes on the evening before and two hours before the meeting, even without a network.",
+      "ky": "Бир күн мурун кечинде жана чогулууга эки саат калганда келет — ошол учурда тармак жок болсо да."
+    },
+    "battle.capture.camera.denied.text": {
+      "ru": "Отметка похода — это снимок, сделанный сейчас. Разрешите приложению камеру в настройках телефона.",
+      "en": "A hike check-in is a photo taken now. Allow the app to use the camera in the phone's settings.",
+      "ky": "Жүрүштү белгилөө — бул азыр тартылган сүрөт. Телефондун жөндөөлөрүнөн колдонмого камерага уруксат бериңиз."
+    }
+  }
+}

@@ -25,8 +25,14 @@ struct HikeTrip: Codable, Identifiable, Equatable, Sendable {
     /// The programme by days and «что взять», once the tour's page was read.
     var days: [Day] = []
     var bring: [String] = []
+    /// The tour's page was read. Optional: a copy kept by an older version of
+    /// the app has no such mark.
+    var pageRead: Bool?
 
     var isConfirmed: Bool { status == "accepted" }
+    /// The page was read and the organizer wrote neither a programme nor what
+    /// to bring: nothing more will come, so nothing is promised.
+    var hasNoProgramme: Bool { pageRead == true && days.isEmpty && bring.isEmpty }
 }
 
 /// What the person added to a trip on this phone: ticks of the checklist and
@@ -164,6 +170,7 @@ enum HikeTripsRules {
             if let before = old[trip.bookingID], before.tourSlug == trip.tourSlug {
                 trip.days = before.days
                 trip.bring = before.bring
+                trip.pageRead = before.pageRead
                 if trip.people == nil { trip.people = before.people }
             }
             return trip

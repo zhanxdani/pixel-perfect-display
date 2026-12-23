@@ -172,9 +172,12 @@ delete from public.telegram_chat_notifications where dedupe_key = 'ws:chat';
 insert into public.storage_purge (bucket, path) values ('tour-media', 'ws/one.jpg');
 select pg_temp.check(pg_temp.kick('telegram_notify_kick') = 'not_configured',
   '4) a trash file to remove: work');
-update public.storage_purge set attempts = 5 where path = 'ws/one.jpg';
+update public.storage_purge set attempts = 5, next_attempt_at = now() + interval '1 minute' where path = 'ws/one.jpg';
 select pg_temp.check(pg_temp.kick('telegram_notify_kick') = 'idle',
-  '4) a file trash_files_claim gave up on (5 attempts): idle');
+  '4) a file whose next attempt is not due yet: idle');
+update public.storage_purge set next_attempt_at = now() where path = 'ws/one.jpg';
+select pg_temp.check(pg_temp.kick('telegram_notify_kick') = 'not_configured',
+  '4) …due, whatever the number of attempts: work');
 
 -- ---------- 5) esim-orders: due orders unless paused, the outbox always ----------
 insert into public.esim_packages (id, code, name, destination_code, data_allowance_type, cost_usd, currency, is_available)

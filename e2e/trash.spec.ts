@@ -5,7 +5,7 @@ import { PASSWORD, SUPABASE_URL, open, runNotify, signIn, signOut, sql } from ".
 // The trash (docs/trash.md): a deleted tour or shop item waits 14 days in
 // «Удалённые» and may be restored; the team sees everything in «Корзина»; two
 // days before the end the author gets a Telegram message; then it is wiped
-// out together with its photo files.
+// out together with its photo files — also when Storage fails for a while.
 
 const id = (n: number) => `e9f00000-0000-0000-0000-0000000000${String(n).padStart(2, "0")}`;
 const MOD = { id: id(1), email: "trash-moderator@e2e.kg" };
@@ -19,6 +19,7 @@ const SELLER = id(7);
 const ITEM = id(8);
 const CHAT = 700_051;
 const COVER = `${ORG_USER.id}/trash-cover.jpg`;
+const STUCK = `${ORG_USER.id}/trash-stuck.jpg`;
 
 type Call = {
   method: string;
@@ -87,7 +88,7 @@ test.afterAll(() => {
   sql(`
     delete from public.trash;
     delete from public.storage_purge;
-    delete from storage.objects where bucket_id = 'tour-media' and name = '${COVER}';
+    delete from storage.objects where bucket_id = 'tour-media' and name in ('${COVER}', '${STUCK}');
     delete from public.telegram_notifications where user_id = '${ORG_USER.id}';
     delete from public.tours where organizer_id = '${ORG}';
     delete from public.shop_items where seller_id = '${SELLER}';
@@ -223,4 +224,36 @@ test("two days before: a message in Telegram; then the tour is wiped out with it
       `select count(*) from storage.objects where bucket_id = 'tour-media' and name = '${COVER}'`,
     ),
   ).toBe("0");
+});
+
+test("Storage fails for a while: the file keeps its turn and goes once Storage works", async () => {
+  const attempts = () => sql(`select attempts from public.storage_purge where path = '${STUCK}'`);
+  // The next attempt's time has come (the schedule: supabase/tests/cc_trash_retry_test.sql).
+  const due = () => sql(`update public.storage_purge set next_attempt_at = now()`);
+  // The stand-in removes a file by deleting its row: with this it answers 500.
+  sql(`
+    insert into storage.objects (bucket_id, name, owner) values ('tour-media', '${STUCK}', '${ORG_USER.id}');
+    insert into public.storage_purge (bucket, path) values ('tour-media', '${STUCK}');
+    create function storage.e2e_down() returns trigger language plpgsql as
+      $$ begin raise exception 'e2e: Storage is down'; end $$;
+    create trigger e2e_down before delete on storage.objects
+      for each row when (old.name = '${STUCK}') execute function storage.e2e_down();
+  `);
+  try {
+    for (let n = 1; n <= 6; n++) {
+      due();
+      await runNotify();
+      expect(attempts()).toBe(String(n));
+    }
+    // Right after an attempt the file is not due: a run leaves it alone.
+    await runNotify();
+    expect(attempts()).toBe("6");
+  } finally {
+    sql(`drop trigger e2e_down on storage.objects; drop function storage.e2e_down()`);
+  }
+
+  due();
+  await runNotify();
+  expect(sql(`select count(*) from storage.objects where name = '${STUCK}'`)).toBe("0");
+  expect(sql(`select count(*) from public.storage_purge`)).toBe("0");
 });

@@ -31,6 +31,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { isRelayEmail, useAuth } from "@/lib/auth";
 import { contestErrorMessage, useMyInstagram, useSetContestNewsOptIn } from "@/lib/contests";
+import { errorCode, errorText } from "@/lib/errors";
 import { isPhone } from "@/lib/phone";
 import { routeTo, useLang, useT } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
@@ -528,17 +529,22 @@ function DangerSection() {
     if (!confirmed) return;
     setDeleting(true);
     setError(null);
-    await removeUserAvatars(user.id);
-    const { error: rpcError } = await supabase.rpc("delete_own_account");
-    if (rpcError) {
+    // The photo's files are the database's to remove (docs/account-deletion.md):
+    // it queues them only when the account is really deleted.
+    const { error: failure } = await supabase.rpc("delete_own_account");
+    if (failure) {
       setDeleting(false);
-      // An organizer with open requests, an admin: the reason, not a generic text.
+      // Open requests of any kind, an admin: the reason, not a generic text. In
+      // Russian a reason without a text here is said by the database itself.
       setError(
         dbErrorMessage(
-          rpcError,
+          failure,
           lang,
-          { organizer_open_bookings: t.danger.openBookings, admin: t.danger.adminBlocked },
-          dict.auth.errors.generic,
+          {
+            organizer_open_bookings: t.danger.openBookings,
+            admin: t.danger.adminBlocked,
+          },
+          lang === "ru" && errorCode(failure) ? errorText(failure) : dict.auth.errors.generic,
         ),
       );
       return;

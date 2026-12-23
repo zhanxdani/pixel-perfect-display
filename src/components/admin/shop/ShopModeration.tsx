@@ -56,11 +56,8 @@ const pill =
 const empty =
   "rounded-[12px] border border-dashed border-border bg-card px-5 py-10 text-center text-[14px] text-muted-foreground";
 const card = "rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]";
-const primary = cn(dialogButton, "bg-primary text-primary-foreground hover:bg-primary/90");
-const danger = cn(
-  dialogButton,
-  "border border-border bg-card text-destructive hover:bg-destructive/10",
-);
+const primary = `${dialogButton} bg-primary text-primary-foreground hover:bg-primary/90`;
+const danger = `${dialogButton} border border-border bg-card text-destructive hover:bg-destructive/10`;
 
 /** Where a thing stands: for the lists of the staff and of «Мой магазин». */
 export function ItemStatusTag({

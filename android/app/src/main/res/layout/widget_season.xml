@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «Моя область» (features/widgets/WidgetViews.kt). The texts here are what the list of widgets shows. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_ridge" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:clipToPadding="false"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/widget_head"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_widget_trophy"
+                    android:tint="@color/widget_mint"
+                    tools:ignore="UseAppTint" />
+
+                <TextView
+                    android:id="@+id/widget_caption"
+                    style="@style/Widget.Tourricon.Caption"
+                    android:text="@string/widgets_gallery_season_name" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_title"
+                style="@style/Widget.Tourricon.Title"
+                android:maxLines="2"
+                android:text="@string/battle_region_naryn" />
+
+            <!-- A widget takes no Space. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/widget_standing"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/widget_place"
+                    style="@style/Widget.Tourricon.Hero"
+                    android:layout_width="wrap_content"
+                    android:text="#2"
+                    android:textColor="@color/widget_silver"
+                    android:textSize="30sp"
+                    tools:ignore="HardcodedText" />
+
+                <TextView
+                    android:id="@+id/widget_of"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/widget_sample_of" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_points"
+                style="@style/Widget.Tourricon.Line" />
+
+            <TextView
+                android:id="@+id/widget_left"
+                style="@style/Widget.Tourricon.Line"
+                android:text="@string/widget_sample_left"
+                android:textColor="@color/widget_mint"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_leaders"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1.25"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/widget_leader_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:paddingVertical="3dp">
+
+                <TextView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/widget_medal"
+                    android:backgroundTint="@color/widget_gold"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/widget_deep"
+                    android:textSize="11dp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText,SpUsage" />
+
+                <TextView
+                    android:id="@+id/widget_leader_1_name"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/battle_region_short_issyk_kul"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/widget_leader_1_points"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="1580"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_leader_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:paddingVertical="3dp">
+
+                <TextView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/widget_medal"
+                    android:backgroundTint="@color/widget_silver"
+                    android:gravity="center"
+                    android:text="2"
+                    android:textColor="@color/widget_deep"
+                    android:textSize="11dp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText,SpUsage" />
+
+                <TextView
+                    android:id="@+id/widget_leader_2_name"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/battle_region_short_naryn"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/widget_leader_2_points"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="1240"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/widget_leader_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:paddingVertical="3dp">
+
+                <TextView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/widget_medal"
+                    android:backgroundTint="@color/widget_bronze"
+                    android:gravity="center"
+                    android:text="3"
+                    android:textColor="@color/widget_deep"
+                    android:textSize="11dp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText,SpUsage" />
+
+                <TextView
+                    android:id="@+id/widget_leader_3_name"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/battle_region_short_chui"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/widget_leader_3_points"
+                    style="@style/Widget.Tourricon.Line"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="990"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

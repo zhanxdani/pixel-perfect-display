@@ -17,6 +17,7 @@ import {
   worldPayload,
   type WorldDraft,
 } from "@/lib/world";
+import { HOTELS_CATEGORY_SLUG } from "@/lib/hotelsCategory";
 import { SHOP_CATEGORY_SLUG } from "@/lib/shopCategory";
 import { rejectionCodesOf, type RejectionCode } from "@/lib/tourRejection";
 
@@ -168,8 +169,10 @@ export function useCategories() {
         .from("categories")
         .select("id, name_ru, slug")
         .eq("is_active", true)
-        // Not a kind of tour: the shop's place in the row (src/lib/shopCategory.ts).
+        // Not kinds of tours: the shop's place in the row (src/lib/shopCategory.ts)
+        // and the one of the future section «Отели» (src/lib/hotelsCategory.ts).
         .neq("slug", SHOP_CATEGORY_SLUG)
+        .neq("slug", HOTELS_CATEGORY_SLUG)
         .order("sort_order");
       if (error) throw error;
       return data;
@@ -183,8 +186,10 @@ export async function fetchCatalogCategories() {
     .from("categories")
     .select("id, slug, name_ru, name_en, names")
     .eq("is_active", true)
-    // «Снаряжение» is the shop's link, not a filter (src/lib/shopCategory.ts).
+    // «Снаряжение» is a link to the shop and «Отели» a section to come, not filters
+    // (src/lib/shopCategory.ts, src/lib/hotelsCategory.ts).
     .neq("slug", SHOP_CATEGORY_SLUG)
+    .neq("slug", HOTELS_CATEGORY_SLUG)
     .order("sort_order")
     .order("name_ru");
   if (error) throw error;

@@ -79,7 +79,8 @@ export type HealthErrorGroup = {
 /**
  * A row of ops_alert_state (R3, 20261130120000_cc_ops_alerts.sql): one per
  * rule — «queue_stuck:<queue>», «queue_failed:<queue>»,
- * «worker_silent:<function>», «esim_paused», «errors_spike», «errors_new».
+ * «worker_silent:<function>», «esim_paused», «errors_spike», «errors_new»,
+ * «files_stuck» (20261222130000_cc_trash_retry.sql).
  * active — the rule fires now.
  */
 export type HealthAlert = {
@@ -378,22 +379,30 @@ export function xpEventsLevel(h: XpEventsHealth): {
   return { level: reasons.length ? "warn" : "ok", reasons };
 }
 
-/* ---------------- the iOS app's notifications (docs/push.md, «Приложение iOS») ---------------- */
+/* ---------------- the apps' notifications (docs/push.md, «Приложение iOS», «Приложение Android») ---------------- */
 
-/** admin_push_devices_health() (20261218130000_cc_push_devices.sql). */
-export type PushDevicesHealth = {
-  /** What the last run of push-notify said about the APNs key; null — no run yet. */
+/** One app's channel of push-notify. */
+export type PushChannelHealth = {
+  /** What the last run of push-notify said about the channel's key; null — no run yet. */
   configured: boolean | null;
   checked_at: string | null;
   last_ok_at: string | null;
   last_error: string | null;
   last_error_at: string | null;
   devices: number;
-  devices_sandbox: number;
   accounts: number;
   pending: number;
   sent_24h: number;
   failed_24h: number;
+};
+
+/**
+ * admin_push_devices_health(): the iPhones (20261218130000_cc_push_devices.sql)
+ * and, since 20261222100000_cc_push_android.sql, the Android phones.
+ */
+export type PushDevicesHealth = PushChannelHealth & {
+  devices_sandbox: number;
+  android?: PushChannelHealth;
 };
 
 /** Asked beside admin_health(): null before the migration, so that the card stays away. */
@@ -418,22 +427,22 @@ export function usePushDevicesHealth() {
   });
 }
 
-export type PushDevicesReason = "apnsNotConfigured" | "apnsNoRun" | "apnsRefused" | "apnsFailedDay";
+export type PushDevicesReason = "notConfigured" | "noRun" | "refused" | "failedDay";
 
 /**
  * Grey: the key is not set (an optional channel, not a failure) or no run has
- * looked yet. Red: Apple refused our key, team or topic and nothing has gone
+ * looked yet. Red: Apple or Google refused our key and nothing has gone
  * through since. Yellow: notifications for the app failed today.
  */
-export function pushDevicesLevel(h: PushDevicesHealth): {
+export function pushDevicesLevel(h: PushChannelHealth): {
   level: HealthLevel;
   reasons: PushDevicesReason[];
 } {
-  if (h.configured === null) return { level: "none", reasons: ["apnsNoRun"] };
-  if (!h.configured) return { level: "none", reasons: ["apnsNotConfigured"] };
+  if (h.configured === null) return { level: "none", reasons: ["noRun"] };
+  if (!h.configured) return { level: "none", reasons: ["notConfigured"] };
   if (h.last_error_at && (!h.last_ok_at || h.last_error_at > h.last_ok_at)) {
-    return { level: "alert", reasons: ["apnsRefused"] };
+    return { level: "alert", reasons: ["refused"] };
   }
-  if (h.failed_24h > 0) return { level: "warn", reasons: ["apnsFailedDay"] };
+  if (h.failed_24h > 0) return { level: "warn", reasons: ["failedDay"] };
   return { level: "ok", reasons: [] };
 }

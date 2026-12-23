@@ -11,12 +11,15 @@ struct HikeRoot: View {
     @Environment(SignInGate.self) private var gate
     @Environment(Reachability.self) private var network
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: HikeModel
     @State private var query = ""
     @State private var openArticle: String?
     /// Pulls to refresh: each one lifts the sun again (HikeSky.swift).
     @State private var refreshes = 0
     @State private var weather = HikeWeather.shared
+    @State private var reviews = ReviewsModel.shared
+    @State private var reviewForm: ReviewForm?
 
     init() { _model = State(initialValue: HikeModel.shared) }
     init(model: HikeModel) { _model = State(initialValue: model) }
@@ -24,7 +27,8 @@ struct HikeRoot: View {
     /// Changes when the session becomes known and when the account changes.
     private var account: String { "\(session.isReady)|\(session.user?.id.uuidString ?? "")" }
     private var isSignedIn: Bool { session.isSignedIn || model.isPreview }
-    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var userID: String? { model.isPreview ? nil : session.user?.id.uuidString.lowercased() }
+    private var isSearching: Bool { !model.guides.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         ScrollView {
@@ -34,6 +38,7 @@ struct HikeRoot: View {
                 } else {
                     HikeSkyHeader(replay: refreshes, weather: weather.shown())
                     HikeSyncLine(state: model.guidesState, isOnline: network.isOnline, isStale: model.isStale)
+                    review
                     trip
                     bookings
                     savedTours
@@ -44,26 +49,43 @@ struct HikeRoot: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(Text("title", tableName: HikeText.table))
-        .searchable(text: $query, prompt: Text("search.prompt", tableName: HikeText.table))
+        .modifier(ArticleSearch(query: $query, isOn: !model.guides.isEmpty))
         .refreshable {
             refreshes += 1
             async let forecast: Void = weather.refresh(force: true)
+            async let trips = reviews.load(account: userID, force: true)
             await model.refresh(.pull)
-            await forecast
+            _ = await (forecast, trips)
         }
+        .sheet(item: $reviewForm) { ReviewSheet(trip: $0.trip, model: reviews, rating: $0.rating) }
         .navigationDestination(item: $openArticle) { HikeArticleScreen(id: $0, model: model) }
         .task(id: account) {
             model.start()
             async let forecast: Void = weather.refresh(force: false)
+            async let trips = reviews.load(account: userID)
             await model.refresh(.automatic)
-            await forecast
+            _ = await (forecast, trips)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await model.refresh(.automatic) } }
+            guard phase == .active else { return }
+            Task { await model.refresh(.automatic) }
+            Task { await reviews.load(account: userID) }
         }
         .onChange(of: navigator.reselectCount(.hike)) { _, _ in
             query = ""
             openArticle = nil
+        }
+    }
+
+    // MARK: The last trip
+
+    /// «Как прошёл тур?» above the trips ahead, until it is answered or put off.
+    @ViewBuilder private var review: some View {
+        if userID != nil, let last = reviews.ask() {
+            ReviewAskCard(trip: last, form: $reviewForm) {
+                withAnimation(reduceMotion ? nil : Motion.spring) { reviews.putOff(last) }
+            }
+            .transition(.opacity)
         }
     }
 
@@ -166,19 +188,19 @@ struct HikeRoot: View {
     // MARK: Articles
 
     @ViewBuilder private var articles: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            SectionHeader("articles.title", table: HikeText.table)
-            if model.guides.isEmpty {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        // No article is published yet, the server has no articles at
-                        // all, or the phone has never been online with this tab open.
-                        let neverLoaded = model.guidesState.syncedAt == nil && !model.guidesState.missingOnServer
-                        Text(neverLoaded ? "articles.never.title" : "articles.soon.title", tableName: HikeText.table)
-                            .font(.headline)
-                        Text(neverLoaded ? "articles.never.text" : "articles.soon.text", tableName: HikeText.table)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+        // Nothing is said of articles while none is published: the App Store
+        // takes no «coming soon» (App Review 2.1).
+        if !model.guides.isEmpty || model.guidesState.neverLoaded {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                SectionHeader("articles.title", table: HikeText.table)
+                if model.guides.isEmpty {
+                    GlassCard {
+                        VStack(alignment: .leading, spacing: Theme.Space.s) {
+                            Text("articles.never.title", tableName: HikeText.table).font(.headline)
+                            Text("articles.never.text", tableName: HikeText.table)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -306,6 +328,20 @@ struct HikeSavedRow: View {
         .padding(.vertical, Theme.Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
+    }
+}
+
+/// The search looks through the articles only, so without them there is none.
+private struct ArticleSearch: ViewModifier {
+    @Binding var query: String
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.searchable(text: $query, prompt: Text("search.prompt", tableName: HikeText.table))
+        } else {
+            content
+        }
     }
 }
 

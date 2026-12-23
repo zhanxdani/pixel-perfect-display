@@ -2937,6 +2937,24 @@ export const ru = {
           tour_not_found: "Тур не найден.",
         },
       },
+      checkin: {
+        title: "Билет туриста",
+        notYours: "Это билет не вашего тура",
+        notYoursText:
+          "Такой заявки нет или она на тур другого организатора. Отметить туриста может только тот, кто везёт тур.",
+        home: "На главную",
+        newTitle: "Заявка ещё не подтверждена",
+        newText: "Подтвердите её в «Заявках» — после этого туриста можно отметить.",
+        toBookings: "Открыть заявки",
+        cancelledTitle: "Заявка отменена",
+        cancelledText: "По этому билету туриста в списке выезда нет.",
+        markPresent: "Пришёл",
+        markNoShow: "Не пришёл",
+        clear: "Снять отметку",
+        present: "Пришёл · {time}",
+        noShow: "Не пришёл · {time}",
+        toList: "Все участники",
+      },
       tours: {
         title: "Мои туры",
         create: "Создать тур",
@@ -4317,13 +4335,33 @@ export const ru = {
           lastError: "Последний отказ Apple",
           never: "ещё ни разу",
           reasons: {
-            apnsNotConfigured:
+            notConfigured:
               "Не настроено: в секретах функций нет APNS_KEY_P8, APNS_KEY_ID или APNS_TEAM_ID. Уведомления в приложение не уходят",
-            apnsNoRun:
+            noRun:
               "Функция push-notify ещё не запускалась после миграции — состояние ключа неизвестно",
-            apnsRefused:
-              "Apple не принимает ключ, команду или bundle id — проверьте секреты APNS_*",
-            apnsFailedDay: "Были отказы за 24 часа",
+            refused: "Apple не принимает ключ, команду или bundle id — проверьте секреты APNS_*",
+            failedDay: "Были отказы за 24 часа",
+          },
+        },
+        fcm: {
+          title: "Уведомления Android (Firebase)",
+          hint: "Приложение Android: те же события, что в браузере, через Google (docs/push.md, «Приложение Android»).",
+          devices: "Устройств",
+          pending: "Ждут",
+          sent: "Ушло за 24 ч",
+          failed: "Отказы за 24 ч",
+          accounts: "Аккаунтов с приложением: {n}",
+          lastOk: "Google принял уведомление",
+          lastError: "Последний отказ Google",
+          never: "ещё ни разу",
+          reasons: {
+            notConfigured:
+              "Не настроено: в секретах функций нет FCM_SERVICE_ACCOUNT. Уведомления в приложение не уходят",
+            noRun:
+              "Функция push-notify ещё не запускалась после миграции — состояние ключа неизвестно",
+            refused:
+              "Google не принимает ключ, или приложение собрано с другим проектом Firebase — проверьте секрет FCM_SERVICE_ACCOUNT",
+            failedDay: "Были отказы за 24 часа",
           },
         },
       },
@@ -5238,6 +5276,7 @@ export const ru = {
             battle_nav: "Кнопка «Батл» в шапке и меню (вместе с «Батлом»)",
             xp_claims: "Заявки на походы за опыт",
             league_discounts: "Скидки организаторов по лигам",
+            hotels: "Раздел «Отели» (в разработке, на сайте ещё ничего не включает)",
             hike_guides: "Страница «В походе» на сайте (/guides)",
           },
           audience: "Кому",
@@ -6612,7 +6651,7 @@ export const ru = {
     draftText:
       "Мы готовим полный текст документа вместе с юристами. Ниже — структура и основные положения; окончательная редакция появится здесь до публичного запуска.",
     isDraft: { terms: false as boolean, privacy: false as boolean },
-    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 28 ноября 2026 г." },
+    updated: { terms: "Редакция от 4 ноября 2026 г.", privacy: "Редакция от 22 декабря 2026 г." },
     contents: "Содержание",
     /** The next edition (src/lib/legalEdition.ts); {date} is its first day. */
     next: {

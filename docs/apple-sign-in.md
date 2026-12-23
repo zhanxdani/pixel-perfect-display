@@ -2,14 +2,14 @@
 
 Работа «С3» плана родного приложения (`docs/ios-native-plan.md`). В приложении iOS (`com.tourricon.app`) есть вход через Google, поэтому проверка App Store требует рядом «Вход через Apple» (правило 4.8). Здесь — как он устроен на сервере, что делает приложение, что остаётся владельцу и что не проверено.
 
-| Что      | Где                                                                                                        |
-| -------- | ---------------------------------------------------------------------------------------------------------- |
-| Миграция | `supabase/migrations/20261218120000_cc_apple_sign_in.sql`                                                  |
-| Функция  | `supabase/functions/apple-auth/` — обмен кода на токен и отзыв токена у Apple                              |
-| Таблицы  | `apple_tokens`, `apple_token_revocations`, `apple_settings` — только service role                          |
-| Сайт     | `isRelayEmail()`, `contactEmail()` в `src/lib/auth.tsx`; формы заявки, поездки вместе, «Станьте партнёром» |
-| Тесты    | `supabase/tests/cc_apple_sign_in_test.sql`, `e2e/apple.spec.ts` (есть в `webkit-specs.txt`)                |
-| Кнопка   | в приложении: `ios/Tourricon/Core/Backend` (работа «Каркас»). На сайте кнопки нет — решение владельца ниже |
+| Что      | Где                                                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Миграция | `supabase/migrations/20261218120000_cc_apple_sign_in.sql`                                                                          |
+| Функция  | `supabase/functions/apple-auth/` — обмен кода на токен и отзыв токена у Apple                                                      |
+| Таблицы  | `apple_tokens`, `apple_token_revocations`, `apple_settings` — только service role                                                  |
+| Сайт     | `isRelayEmail()`, `contactEmail()` в `src/lib/auth.tsx`; формы заявки, поездки вместе, «Станьте партнёром»                         |
+| Тесты    | `supabase/tests/cc_apple_sign_in_test.sql`, `e2e/apple.spec.ts` (есть в `webkit-specs.txt`)                                        |
+| Кнопка   | в приложении: `AppleSignIn.swift`, `SignInGate.swift` в `ios/Tourricon/Core/Backend`. На сайте кнопки нет — решение владельца ниже |
 
 ## Решение: кнопка только в приложении
 
@@ -26,7 +26,7 @@
 
 ## Как работает вход в приложении
 
-Это описание для работы «Каркас» (`Core/Backend`): кнопку и окно Apple делает она.
+Код — `ios/Tourricon/Core/Backend/AppleSignIn.swift`, тесты — `ios/TourriconTests/AppStoreTests.swift`.
 
 1. Приложение придумывает случайную строку `nonce`, в запрос Apple кладёт её SHA-256 (`request.nonce`), просит `fullName` и `email`.
 2. Apple показывает своё окно и отдаёт приложению `identityToken`, `authorizationCode` и — **только при самом первом входе** — имя (`fullName`).
@@ -147,7 +147,7 @@ from public.apple_token_revocations order by id;
 
 ### 6. Проверить на iPhone
 
-Когда в приложении появится кнопка (работа «Каркас»):
+Со сборкой из TestFlight:
 
 1. Войти через Apple с «Поделиться e-mail» → в «Профиле» видно имя; в Supabase `select count(*) from public.apple_tokens;` выросло на 1.
 2. Удалить этот аккаунт в приложении → через 5 минут очередь из «Если отзыв не прошёл» пуста, а на iPhone в «Настройки» → ваше имя → «Вход и безопасность» → «Вход с Apple» приложения Tourricon нет.
@@ -155,7 +155,7 @@ from public.apple_token_revocations order by id;
 
 ### 7. Политика конфиденциальности
 
-Решение владельца, до отправки приложения в App Store: добавить в Политику (п. о способах входа и список получателей данных) строку про Apple. Черновик: «Вход через Apple: идентификатор, который Apple выдаёт для Tourricon, адрес электронной почты (настоящий или скрытый адрес Apple) и, если вы разрешили, имя. Пароль Apple мы не получаем. Чтобы отозвать разрешение при удалении аккаунта, мы храним токен Apple до удаления аккаунта». Получатель: «Apple Distribution International Ltd. — вход через аккаунт Apple».
+Строки про Apple добавлены в редакцию от 22 декабря 2026 г.: раздел 2 (что получаем), раздел 4 (Apple среди получателей), раздел 8 (сколько храним ключ).
 
 ## Если позже понадобится кнопка на сайте
 

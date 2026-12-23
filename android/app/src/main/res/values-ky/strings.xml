@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
+<resources>
+    <string name="language">ky</string>
+    <string name="web_outdated_title">Баракчага жаңыртуу керек</string>
+    <string name="web_outdated_text">Google Play аркылуу «Android System WebView» колдонмосун жаңыртып, бул колдонмону кайра ачыңыз.</string>
+    <string name="web_close">Жабуу</string>
+    <string name="open_failed">Телефондо муну ача турган колдонмо жок</string>
+    <string name="password_show">Сырсөздү көрсөтүү</string>
+    <string name="password_hide">Сырсөздү жашыруу</string>
+    <string name="back">Артка</string>
+    <string name="people_less">Адам азыраак</string>
+    <string name="people_more">Адам көбүрөөк</string>
+    <string name="sky_credit">Аба ырайы: MET Norway</string>
+    <string name="ticket_scan">Кодду гидге көрсөтүңүз: ал камераны багыттап, келгениңизди белгилейт. Код тармаксыз ачылат.</string>
+    <string name="ticket_code">{reference} билетинин QR-коду</string>
+    <string name="ticket_enlarge">Кодду чоңойтуп көрсөтүү</string>
+    <string name="ticket_call">Уюштуруучуга чалуу</string>
+    <string name="ticket_map">Чогулуу жери картада</string>
+    <string name="ticket_offline">Билет азырынча телефондо сакталган эмес. Аны интернет барда бир жолу ачыңыз — андан кийин тармаксыз иштейт.</string>
+    <string name="notify_day">Бүгүн тур</string>
+    <string name="notify_day_text">Тур күнү чогулууга чейинки убакыт жана «Тур жүрүп жатат»</string>
+    <string name="notify_reminders">Турлар жөнүндө эскертүүлөр</string>
+    <string name="reminder_soon">Жакында чогулуу: {tour}</string>
+    <string name="push_chat_title">Өтүнмө боюнча жаңы билдирүү</string>
+    <string name="push_chat">{who} · «{tour}»</string>
+    <string name="push_operator">Уюштуруучу</string>
+    <string name="push_traveller">Турист</string>
+    <string name="push_accepted_title">Өтүнмө ырасталды</string>
+    <string name="push_accepted">Уюштуруучу «{tour}» турга өтүнмөңүздү ырастады ({date}).</string>
+    <string name="push_rejected_title">Өтүнмө четке кагылды</string>
+    <string name="push_rejected">Уюштуруучу «{tour}» турга өтүнмөңүздү кабыл ала алган жок.</string>
+    <string name="push_cancelled_title">Сапар жокко чыгарылды</string>
+    <string name="push_cancelled">«{tour}» ({date}) сапарыңыз жокко чыгарылды. Себеби — өтүнмөдө.</string>
+    <string name="push_seat_title">Орун бошоду</string>
+    <string name="push_seat">«{tour}» ({date}) турга кайра жазылса болот — орунду башка бирөө ээлегенге чейин.</string>
+    <string name="push_test_title">Билдирүүлөр күйгүзүлдү</string>
+    <string name="push_test">Tourricon билдирүүлөрү бул телефондо ушундай көрүнөт.</string>
+    <string name="push_slow">Колдонмо жаңылыктарды өзү болжол менен 15 мүнөттө бир текшерет, ошондуктан билдирүүлөр бир аз кечигиши мүмкүн.</string>
+    <string name="chat_choose">Сол жактан кат алышууну тандаңыз</string>
+    <string name="battle_kept">Тармак жок: колдонмо акыркы жолу көргөн нерсе көрсөтүлдү.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Ала-Көл</string>
+    <string name="widget_sample_days">5 күндөн кийин</string>
+    <string name="widget_sample_of">9 ичинен</string>
+    <string name="widget_sample_left">дагы 12 күн</string>
+</resources>

@@ -90,6 +90,21 @@ final class SessionStore {
         }
     }
 
+    /// Apple's answer to `request`, turned into a session (docs/apple-sign-in.md).
+    func signInWithApple(_ answer: AppleSignIn.Answer, request: AppleSignIn.Request) async throws {
+        // Before anything can fail: Apple does not give the name again.
+        if let name = answer.name { AppleSignIn.NameShelf().keep(name, of: answer.person) }
+        do {
+            let session = try await client.auth.signInWithIdToken(
+                credentials: .init(provider: .apple, idToken: answer.idToken, nonce: request.nonce)
+            )
+            let userID = session.user.id.uuidString.lowercased()
+            Task { await AppleSignIn.finish(answer, userID: userID) }
+        } catch is AuthError {
+            throw AppleSignIn.Failure.refused
+        }
+    }
+
     /// Signs this phone out; the person's other devices stay signed in.
     func signOut() async {
         if let token = session?.accessToken, let id = AccessToken.sessionID(token) {

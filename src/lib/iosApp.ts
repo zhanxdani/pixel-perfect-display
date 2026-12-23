@@ -2,7 +2,9 @@
  * The iOS app (docs/ios-app.md): tourricon.com inside the app's own web view
  * (ios/, WKWebView). The app names itself in the user agent, so the site knows
  * it on every page, not only on the start address /?source=ios, and talks to
- * it through one message handler.
+ * it through one message handler. The Android app (android/, WebBridge.kt)
+ * names itself the same way and gives its pages the same handler, so all of
+ * this is true of it too.
  */
 
 /** What the app adds to the web view's user agent (ios/Tourricon/AppConfig.swift). */
@@ -33,6 +35,14 @@ export function isIosApp(): boolean {
  */
 export function hasNativeTabs(): boolean {
   return typeof navigator !== "undefined" && NATIVE_TABS.test(navigator.userAgent);
+}
+
+/**
+ * The iPhone app, not the Android one: it sells nothing (docs/ios-native-plan.md),
+ * so src/components/app-shell/glass.css hides the links to eSIM and the shop.
+ */
+export function isIphoneApp(): boolean {
+  return hasNativeTabs() && !/\bAndroid\b/.test(navigator.userAgent);
 }
 
 /**

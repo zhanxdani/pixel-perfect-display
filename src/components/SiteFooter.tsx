@@ -6,7 +6,12 @@ import { useFlag, useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
 
 // Every link in the page's language.
-const footerColumns = (t: Dict, lang: SiteLang, flags: SiteFlags, guides: boolean) =>
+const footerColumns = (
+  t: Dict,
+  lang: SiteLang,
+  flags: SiteFlags,
+  { guides }: { guides: boolean },
+) =>
   [
     {
       title: t.footer.forTourists,
@@ -67,7 +72,9 @@ export function SiteFooter() {
   const lang = useLang();
   const t = useT();
   const flags = useSiteFlags();
-  const columns = footerColumns(t, lang, flags, useFlag("hike_guides"));
+  const columns = footerColumns(t, lang, flags, {
+    guides: useFlag("hike_guides"),
+  });
   return (
     <footer className="border-t border-border bg-card">
       <div className="container-page py-16 md:py-20">

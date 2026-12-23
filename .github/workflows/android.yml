@@ -1,17 +1,25 @@
-# Builds the Android app (docs/android-app.md, «Сборка»): the bundle for
-# Google Play (.aab) and an .apk to install by hand. Runs when android/
-# changes, and by hand: GitHub → Actions → Android → Run workflow.
+# Checks and builds the Android app (docs/android-app.md, «Сборка»): the texts
+# shared with the iPhone app, lint, the unit tests with pictures of the app's
+# screens, and «Tourricon тест», an .apk to install by hand. Runs when the app
+# or what it takes from ios/ changes, and by hand: GitHub → Actions → Android
+# → Run workflow.
 #
-# With the upload key in the repository's secrets the builds are signed and
-# ready for Google Play; without it they are unsigned — a check that the
-# project builds. The key never lives in the repository.
+# With the upload key in the repository's secrets it also builds the signed
+# release: an .apk for the site and the bundle for Google Play (.aab). The key
+# never lives in the repository.
 name: Android
 
 on:
   push:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    branches: [main]
+    paths: &paths
+      - "android/**"
+      - "ios/Config/Base.xcconfig"
+      - "ios/Tourricon/*.lproj/**"
+      - "scripts/android-strings*"
+      - ".github/workflows/android.yml"
   pull_request:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -25,42 +33,71 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The owner's Firebase project; without it the app asks for its news by itself
+      # (docs/android-app.md, «Уведомления»).
+      ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
     defaults:
       run:
         working-directory: android
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The texts match the iPhone app's
+        working-directory: .
+        run: |
+          node --test scripts/android-strings.test.mjs
+          node scripts/android-strings.mjs --check
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       # Also checks that gradle-wrapper.jar is a genuine Gradle release.
       - uses: gradle/actions/setup-gradle@v4
+      - name: Lint, tests, «Tourricon тест»
+        run: ./gradlew --no-daemon lintDebug testDebugUnitTest assemblePreview -Proborazzi.test.record=true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: android-screens-${{ github.run_number }}
+          path: |
+            android/app/build/screenshots
+            android/app/build/reports
+          if-no-files-found: ignore
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tourricon-test-${{ github.run_number }}
+          path: android/app/build/outputs/apk/preview/*.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload key from the secrets
+        id: key
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$UPLOAD_KEYSTORE_BASE64" ]; then
             echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
             echo "TOURRICON_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-            echo "Signed with the upload key."
+            echo "present=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::No upload key in the secrets: the builds are unsigned (docs/android-app.md, «Подпись»)."
+            echo "::notice::No upload key in the secrets: no release build (docs/android-app.md, «Подпись»)."
           fi
-      - name: Build
+      - name: Signed release
+        if: steps.key.outputs.present == 'true'
         env:
           TOURRICON_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
           TOURRICON_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           TOURRICON_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-        run: ./gradlew --no-daemon bundleRelease assembleRelease
-      - name: The key's fingerprint for assetlinks.json
-        if: env.TOURRICON_UPLOAD_KEYSTORE != ''
-        env:
-          TOURRICON_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
         run: |
+          ./gradlew --no-daemon bundleRelease assembleRelease
           keytool -list -v -keystore "$TOURRICON_UPLOAD_KEYSTORE" \
+            -alias "${TOURRICON_UPLOAD_KEY_ALIAS:-upload}" \
             -storepass "$TOURRICON_UPLOAD_STORE_PASSWORD" | grep -m1 "SHA256:" || true
       - uses: actions/upload-artifact@v7
+        if: steps.key.outputs.present == 'true'
         with:
           name: tourricon-android-${{ github.run_number }}
           path: |

@@ -43,10 +43,12 @@ private struct GlassCapsuleLabel<Base: PrimitiveButtonStyle>: PrimitiveButtonSty
     let base: Base
     /// The label's colour on the prominent glass; nil leaves the system's.
     var ink: Color?
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role, action: configuration.trigger) {
-            if let ink {
+            // A button that is off has grey glass: the system's own ink is readable on it.
+            if let ink, isEnabled {
                 label(configuration).foregroundStyle(ink)
             } else {
                 label(configuration)

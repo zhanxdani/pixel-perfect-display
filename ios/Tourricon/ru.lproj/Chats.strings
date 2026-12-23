@@ -174,7 +174,7 @@
 "settings.kind.chat" = "Сообщения";
 "settings.kind.chat.text" = "Новое сообщение в чате заявки";
 "settings.kind.trips" = "Поездки";
-"settings.kind.trips.text" = "Напоминание накануне и утром в день поездки, свободное место";
+"settings.kind.trips.text" = "Напоминание накануне и утром в день поездки, «Как прошёл тур?» после неё, свободное место";
 "settings.kind.xp" = "Опыт";
 "settings.kind.xp.text" = "Достижения, лиги, заявки на поход";
 "settings.kind.battle" = "Батл областей";

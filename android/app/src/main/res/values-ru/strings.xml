@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
+<resources>
+    <string name="language">ru</string>
+    <string name="web_outdated_title">Странице нужно обновление</string>
+    <string name="web_outdated_text">Обновите «Android System WebView» в Google Play и откройте приложение снова.</string>
+    <string name="web_close">Закрыть</string>
+    <string name="open_failed">На телефоне нет приложения, которое это откроет</string>
+    <string name="password_show">Показать пароль</string>
+    <string name="password_hide">Скрыть пароль</string>
+    <string name="back">Назад</string>
+    <string name="people_less">Меньше людей</string>
+    <string name="people_more">Больше людей</string>
+    <string name="sky_credit">Погода: MET Norway</string>
+    <string name="ticket_scan">Покажите код гиду: он наведёт камеру и отметит, что вы пришли. Код открывается без сети.</string>
+    <string name="ticket_code">QR-код билета {reference}</string>
+    <string name="ticket_enlarge">Показать код крупно</string>
+    <string name="ticket_call">Позвонить организатору</string>
+    <string name="ticket_map">Точка сбора на карте</string>
+    <string name="ticket_offline">Билет ещё не сохранён в телефоне. Откройте его один раз при интернете — дальше он работает без сети.</string>
+    <string name="notify_day">Тур сегодня</string>
+    <string name="notify_day_text">Отсчёт до сбора и «Тур идёт» в день тура</string>
+    <string name="notify_reminders">Напоминания о турах</string>
+    <string name="reminder_soon">Скоро сбор: {tour}</string>
+    <string name="push_chat_title">Новое сообщение по заявке</string>
+    <string name="push_chat">{who} · «{tour}»</string>
+    <string name="push_operator">Организатор</string>
+    <string name="push_traveller">Турист</string>
+    <string name="push_accepted_title">Заявка подтверждена</string>
+    <string name="push_accepted">Организатор подтвердил вашу заявку на «{tour}», {date}.</string>
+    <string name="push_rejected_title">Заявка отклонена</string>
+    <string name="push_rejected">Организатор не смог принять вашу заявку на «{tour}».</string>
+    <string name="push_cancelled_title">Поездка отменена</string>
+    <string name="push_cancelled">Поездка «{tour}» {date} отменена. Причина — в заявке.</string>
+    <string name="push_seat_title">Освободилось место</string>
+    <string name="push_seat">На «{tour}» {date} снова можно записаться — пока место не заняли.</string>
+    <string name="push_test_title">Уведомления включены</string>
+    <string name="push_test">Так будут выглядеть уведомления Tourricon на этом телефоне.</string>
+    <string name="push_slow">Приложение само проверяет новости примерно раз в 15 минут, поэтому уведомления могут немного опаздывать.</string>
+    <string name="chat_choose">Выберите переписку слева</string>
+    <string name="battle_kept">Нет сети: показано то, что приложение видело в последний раз.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Озеро Ала-Куль</string>
+    <string name="widget_sample_days">через 5 дней</string>
+    <string name="widget_sample_of">из 9</string>
+    <string name="widget_sample_left">ещё 12 дней</string>
+</resources>

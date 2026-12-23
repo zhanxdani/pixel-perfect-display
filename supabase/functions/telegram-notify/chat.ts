@@ -82,6 +82,7 @@ export type OpsItem = {
     | "queue_failed"
     | "worker_silent"
     | "esim_paused"
+    | "files_stuck"
     | "errors_spike"
     | "errors_new";
   queue?: string;
@@ -92,6 +93,8 @@ export type OpsItem = {
   worker?: string;
   last_run_at?: string | null;
   reason?: string | null;
+  /** files_stuck: the Storage buckets the files wait in. */
+  buckets?: string[];
   count?: number;
   errors?: {
     fingerprint: string;
@@ -450,6 +453,8 @@ function opsLine(i: OpsItem): string {
         return `✅ Воркер ${worker} снова работает`;
       case "esim_paused":
         return "✅ eSIM снова работает: пауза снята";
+      case "files_stuck":
+        return "✅ Файлы на удаление больше не стоят";
       case "errors_spike":
         return "✅ Ошибок на сайте снова мало";
       default:
@@ -468,6 +473,8 @@ function opsLine(i: OpsItem): string {
       return `💤 ${still}Воркер ${worker} молчит: работа ждёт ${minutesText(i.minutes)}, последний запуск — ${sinceText(i.last_run_at)}`;
     case "esim_paused":
       return `⏸ eSIM на паузе: ${escapeHtml(OPS_PAUSE[i.reason ?? ""] ?? i.reason ?? "причина не указана")}`;
+    case "files_stuck":
+      return `🗑 ${still}Файлы на удаление стоят: ждут ${i.pending ?? 0}, самый старый — ${minutesText(i.minutes)}. Хранилище: <code>${escapeHtml((i.buckets ?? []).join(", ") || "—")}</code>`;
     case "errors_spike":
       return `🔥 ${still}Всплеск ошибок: ${i.count ?? 0} за 10 минут`;
     case "errors_new": {

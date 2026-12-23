@@ -6,13 +6,14 @@ import { open, runNotify, signIn, signOut, sql } from "./support/helpers";
 // админам»): a stuck queue makes ops_check() queue «ops_alert» for the
 // administrator — not for a moderator; telegram-notify renders it with the
 // queue, the count and the button to the admin; the queue moves —
-// «Восстановлено». The administrator turns the alerts off in the profile;
+// «Восстановлено». The same for files that Storage does not remove. The administrator turns the alerts off in the profile;
 // a traveller has no such switch.
 
 const ADMIN = { id: "e0000000-0000-0000-0000-000000000001", email: "admin@e2e.kg", chat: 700_301 };
 const AIGUL = { id: "e0000000-0000-0000-0000-000000000003", email: "aigul@e2e.kg", chat: 700_303 };
 const MOD = { id: "e9c30000-0000-0000-0000-000000000001", email: "ops-mod@e2e.kg", chat: 700_302 };
 const STUCK = "ops-alerts-stuck";
+const FILE = "ops-alerts/document.pdf";
 
 type Call = {
   method: string;
@@ -61,6 +62,7 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   sql(`
     delete from public.esim_emails where dedupe_key = '${STUCK}';
+    delete from public.storage_purge where path = '${FILE}';
     delete from public.telegram_chat_notifications where kind = 'ops_alert';
     delete from public.ops_alert_state;
     update public.esim_settings set last_run_at = ${esimLastRun ? `'${esimLastRun}'` : "null"};
@@ -98,6 +100,33 @@ test("a stuck queue: one alert to the administrator, then «Восстановл
   expect(all).toHaveLength(2);
   expect(all[1]!.text).toContain("Tourricon: восстановлено");
   expect(all[1]!.text).toContain("Очередь «Письма eSIM» снова идёт");
+});
+
+test("files that Storage does not remove: an alert with the bucket, without the file's name", async () => {
+  const about = async () =>
+    (await sentTo(ADMIN.chat)).filter((c) => c.text?.includes("Файлы на удаление"));
+  // Seven attempts failed; the next one is not due yet.
+  sql(`
+    insert into public.storage_purge (bucket, path, attempts, created_at, next_attempt_at)
+    values ('shop-documents', '${FILE}', 7, now() - interval '185 minutes', now() + interval '30 minutes');
+  `);
+  opsCheck();
+  await runNotify();
+  const [alert, ...more] = await about();
+  expect(more).toHaveLength(0);
+  expect(alert!.text).toContain("Tourricon: сбой");
+  expect(alert!.text).toContain(
+    "Файлы на удаление стоят: ждут 1, самый старый — 3 ч 5 мин. Хранилище: <code>shop-documents</code>",
+  );
+  expect(alert!.text).not.toContain(FILE);
+
+  // Storage works again, the file is gone.
+  sql(`delete from public.storage_purge where path = '${FILE}'`);
+  opsCheck();
+  await runNotify();
+  const all = await about();
+  expect(all).toHaveLength(2);
+  expect(all[1]!.text).toContain("Файлы на удаление больше не стоят");
 });
 
 test("the administrator turns the alerts off in the profile; a traveller has no switch", async ({

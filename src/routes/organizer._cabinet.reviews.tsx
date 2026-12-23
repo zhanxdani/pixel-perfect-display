@@ -17,11 +17,18 @@ export const Route = createFileRoute("/organizer/_cabinet/reviews")({
 const t = ru.cabinet.organizer.reviews;
 
 function ReviewsPage() {
-  const reviews = useOrganizerReviews(200);
-
   return (
     <div className="flex flex-col gap-6">
       <h1 className="h2-display text-foreground">{t.title}</h1>
+      <TourReviews />
+    </div>
+  );
+}
+
+function TourReviews() {
+  const reviews = useOrganizerReviews(200);
+  return (
+    <>
       {reviews.isPending ? (
         <ListSkeleton thumb={false} />
       ) : reviews.isError ? (
@@ -43,6 +50,6 @@ function ReviewsPage() {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

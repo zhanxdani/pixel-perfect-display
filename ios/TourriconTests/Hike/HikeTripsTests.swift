@@ -42,6 +42,30 @@ import Testing
         #expect(trips[0].days.count == 1)
     }
 
+    /// Until the tour's page is read the card says that the programme will come;
+    /// a tour without one must not promise it for ever.
+    @Test func aTourWithoutAProgrammeDoesNotPromiseOne() throws {
+        var trip = HikeTrip(bookingID: "a", status: "accepted", date: "2027-07-12", tourSlug: "slug-a", tourTitle: "T")
+        #expect(!trip.hasNoProgramme)
+        trip.pageRead = true
+        #expect(trip.hasNoProgramme)
+        let again = HikeTripsRules.merge(
+            bookings: [booking("a", "accepted", "2027-07-12")], confirmed: [confirmed("a", "2027-07-12")],
+            kept: [trip], today: "2027-07-01"
+        )
+        #expect(again[0].hasNoProgramme)
+        trip.bring = ["Boots"]
+        #expect(!trip.hasNoProgramme)
+    }
+
+    /// The copy an older version of the app left on the phone has no mark.
+    @Test func aTripKeptByAnOlderVersionIsStillRead() throws {
+        let old = #"{"bookingID":"a","status":"accepted","date":"2027-07-12","tourTitle":"T","days":[],"bring":[]}"#
+        let trip = try JSONDecoder().decode(HikeTrip.self, from: Data(old.utf8))
+        #expect(trip.pageRead == nil)
+        #expect(!trip.hasNoProgramme)
+    }
+
     @Test func aCancelledBookingLeaves() {
         let kept = HikeTrip(bookingID: "a", status: "accepted", date: "2027-07-12", tourTitle: "T")
         #expect(HikeTripsRules.merge(bookings: [], confirmed: [], kept: [kept], today: "2027-07-01").isEmpty)

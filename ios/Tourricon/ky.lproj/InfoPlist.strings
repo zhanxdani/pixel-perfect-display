@@ -3,3 +3,5 @@
 "NSMicrophoneUsageDescription" = "Tourricon микрофонду жүктөө үчүн видео жаздырганда колдонот.";
 /* Shown by iOS when a hike is checked in for XP (docs/ios-battle.md). */
 "NSLocationWhenInUseUsageDescription" = "Tourricon жүрүштү белгилегенде сүрөткө жерди жана бийиктикти кошот: модератор аны ошентип ырастайт.";
+/* Shown by iOS when the picture of a trip is saved to Photos (docs/ios-trip-story.md). */
+"NSPhotoLibraryAddUsageDescription" = "Сиз сактоону тандаганда, Tourricon сапардын сүрөтүн «Сүрөттөргө» сактайт.";

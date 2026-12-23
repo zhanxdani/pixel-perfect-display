@@ -1,42 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Copyright 2021 Google Inc. All Rights Reserved.
-
-     Licensed under the Apache License, Version 2.0 (the "License");
-     you may not use this file except in compliance with the License.
-     You may obtain a copy of the License at
-
-         http://www.apache.org/licenses/LICENSE-2.0
-
-     Unless required by applicable law or agreed to in writing, software
-     distributed under the License is distributed on an "AS IS" BASIS,
-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-     See the License for the specific language governing permissions and
-     limitations under the License.
--->
+<!-- What only the Android app says; the rest is in strings_shared.xml. -->
 <resources>
-  
-
-  <!--
-    The "fullscreen" and "fullscreen-sticky" TWA manifest values correspond to "immersive" and "sticky-immersive"
-    AndroidManifest values.
-  -->
-  
-
-  <!--
-    This variable below expresses the relationship between the app and the site,
-    as documented in the TWA documentation at
-    https://developers.google.com/web/updates/2017/10/using-twa#set_up_digital_asset_links_in_an_android_app
-    and is injected into the AndroidManifest.xml
-  -->
-  <string name="assetStatements">
-    [{
-        \"relation\": [\"delegate_permission/common.handle_all_urls\"],
-        \"target\": {
-            \"namespace\": \"web\",
-            \"site\": \"https://tourricon.com\"
-        }
-    }]
-    
-  </string>  
+    <string name="language">en</string>
+    <string name="web_outdated_title">This page needs an update</string>
+    <string name="web_outdated_text">Update «Android System WebView» in Google Play and open the app again.</string>
+    <string name="web_close">Close</string>
+    <string name="open_failed">No app on this phone can open it</string>
+    <string name="password_show">Show the password</string>
+    <string name="password_hide">Hide the password</string>
+    <string name="back">Back</string>
+    <string name="people_less">Fewer people</string>
+    <string name="people_more">More people</string>
+    <string name="sky_credit">Weather: MET Norway</string>
+    <string name="ticket_scan">Show the code to your guide: they point a camera at it and mark that you have come. The code opens without a network.</string>
+    <string name="ticket_code">QR code of ticket {reference}</string>
+    <string name="ticket_enlarge">Show the code large</string>
+    <string name="ticket_call">Call the tour operator</string>
+    <string name="ticket_map">Meeting point on the map</string>
+    <string name="ticket_offline">The ticket is not kept on this phone yet. Open it once with a network: after that it works offline.</string>
+    <string name="notify_day">Tour today</string>
+    <string name="notify_day_text">The countdown to the meeting and “Tour in progress” on the day of the tour</string>
+    <string name="notify_reminders">Tour reminders</string>
+    <string name="reminder_soon">Meeting soon: {tour}</string>
+    <string name="push_chat_title">A new message about your booking</string>
+    <string name="push_chat">{who} · “{tour}”</string>
+    <string name="push_operator">The operator</string>
+    <string name="push_traveller">A traveller</string>
+    <string name="push_accepted_title">Request accepted</string>
+    <string name="push_accepted">The operator accepted your request for “{tour}”, {date}.</string>
+    <string name="push_rejected_title">Request declined</string>
+    <string name="push_rejected">The operator could not accept your request for “{tour}”.</string>
+    <string name="push_cancelled_title">Trip cancelled</string>
+    <string name="push_cancelled">Your trip “{tour}” on {date} is cancelled. The reason is in your booking.</string>
+    <string name="push_seat_title">A seat is free</string>
+    <string name="push_seat">“{tour}” on {date} can be booked again — before someone else takes the seat.</string>
+    <string name="push_test_title">Notifications are on</string>
+    <string name="push_test">This is how Tourricon notifications look on this phone.</string>
+    <string name="push_slow">The app checks for news by itself about every 15 minutes, so notifications may be a little late.</string>
+    <string name="chat_choose">Choose a conversation on the left</string>
+    <string name="battle_kept">No network: this is what the app saw last.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Lake Ala-Kul</string>
+    <string name="widget_sample_days">in 5 days</string>
+    <string name="widget_sample_of">of 9</string>
+    <string name="widget_sample_left">12 days left</string>
 </resources>

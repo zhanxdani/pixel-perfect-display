@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
-import { isIosApp } from "@/lib/iosApp";
+import { isIosApp, isIphoneApp } from "@/lib/iosApp";
 
 /*
  * Installed mode (docs/app-shell.md): the service worker (public/sw.js),
@@ -84,6 +84,7 @@ export function oncePerSession(key: string): boolean {
 // Set up as soon as the app code runs: Chrome may offer installing right after the load.
 if (isBrowser) {
   document.documentElement.classList.toggle("is-standalone", isStandalone());
+  document.documentElement.classList.toggle("is-iphone-app", isIphoneApp());
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // our own card offers it (InstallPrompt)
     setState({ installEvent: e as InstallPromptEvent });
@@ -152,8 +153,13 @@ export function startPwa() {
 
   if (isStandalone() && oncePerSession("tourricon:opened-standalone")) {
     track("app_opened_standalone", {
-      // The iOS app also opens on a link's own address, without ?source=ios.
-      source: isIosApp() ? "ios" : new URL(window.location.href).searchParams.get("source"),
+      // The apps also open on a link's own address, without ?source=ios. The
+      // Android one names itself the same way (docs/android-app.md).
+      source: isIosApp()
+        ? /\bAndroid\b/.test(navigator.userAgent)
+          ? "android"
+          : "ios"
+        : new URL(window.location.href).searchParams.get("source"),
     });
   }
 

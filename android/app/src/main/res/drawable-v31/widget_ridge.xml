@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ala-Too at the bottom of a widget: low where the words are, high at the other side. Stretched to the width. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="72dp"
+    android:viewportWidth="360"
+    android:viewportHeight="72">
+    <path
+        android:fillColor="#1AFFFFFF"
+        android:pathData="M0,66L48,56L84,62L140,44L170,52L214,28L240,40L292,6L322,28L342,18L360,30V72H0Z" />
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M292,6L277,16L284,15L291,21L298,14L304,16L307,17ZM214,28L203,34L208,34L214,38L219,33L224,33Z" />
+    <path
+        android:fillColor="#66062F36"
+        android:pathData="M0,72L70,64L124,70L188,54L226,64L282,38L318,54L360,40V72H0Z" />
+</vector>

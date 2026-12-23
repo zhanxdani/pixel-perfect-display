@@ -50,22 +50,7 @@ struct ChatReportSheet: View {
         RowGroup {
             ForEach(Array(ChatSafety.reportReasons.enumerated()), id: \.element) { index, option in
                 if index > 0 { Divider() }
-                Button { reason = option } label: {
-                    HStack(spacing: Theme.Space.m) {
-                        Image(systemName: reason == option ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(reason == option ? Color.accentColor : Color.secondary)
-                            .accessibilityHidden(true)
-                        Text(verbatim: ChatsText.string("report.reason.\(option)"))
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(reason == option ? .isSelected : [])
+                ReasonRow(title: ChatsText.string("report.reason.\(option)"), selected: reason == option) { reason = option }
             }
         }
         VStack(alignment: .leading, spacing: Theme.Space.s) {

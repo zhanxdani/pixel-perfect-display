@@ -297,6 +297,13 @@ export async function createDraftTour(
 }
 
 /**
+ * A comment in the list under a contest entry. Not page.getByText(): it also
+ * finds the text still in the form, before the comment is sent.
+ */
+export const commentInList = (page: Page, text: string) =>
+  page.getByRole("listitem").filter({ hasText: text });
+
+/**
  * Runs telegram-notify once, as the cron does (its secret from the database),
  * and returns what it sent. The one copy for every spec (health audit HA-0024).
  */
@@ -372,9 +379,10 @@ export async function runPush(): Promise<{
   failed: number;
   browsers: number;
   removed: number;
-  /** The iOS app's devices Apple answered about, and what the run says of APNs. */
+  /** The phones Apple and Google answered about, and what the run says of their keys. */
   devices: number;
   apns: string;
+  fcm: string;
 }> {
   const secret = sql("select cron_secret from public.push_settings");
   const res = await fetch(`${SUPABASE_URL}/functions/v1/push-notify`, {

@@ -43,7 +43,7 @@ struct BookingSheet: View {
                             symbol: "person.text.rectangle", actionKey: "booking.completeProfile.button"
                         ) {
                             dismiss()
-                            navigator.open(.web(path: "/account/complete"))
+                            navigator.open(.account(.details))
                         }
                     case .allowed:
                         if tour.noDates {
@@ -71,12 +71,11 @@ struct BookingSheet: View {
     /// Fills the form in once the page knows the person may book.
     private func prepare() {
         guard form == nil, model.booker == .allowed, let tour = model.bookingTour else { return }
-        let email = session.user?.email
         form = BookingForm(
             tour: tour,
             name: model.profile?.name ?? "",
             phone: model.profile?.phone ?? "",
-            email: BookingForm.isServiceEmail(email) ? "" : (email ?? ""),
+            email: BookingForm.contactEmail(session.user?.email),
             departureID: departureID
         )
     }
