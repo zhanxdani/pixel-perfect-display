@@ -89,7 +89,7 @@ export function HotelRequests({
   const visible = list.filter((r) => filter === "all" || r.status === filter);
 
   if (requests.isPending) return <ListSkeleton />;
-  if (requests.isError) return <ErrorBlock onRetry={() => void requests.refetch()} />;
+  if (!requests.data) return <ErrorBlock onRetry={() => void requests.refetch()} />;
   if (!list.length) return <EmptyPanel icon={Inbox} title={t.emptyTitle} text={t.emptyText} />;
 
   return (
@@ -168,13 +168,11 @@ function RequestCard({
   const whatsapp = whatsappLink(r.phone, "");
   const differ = new Set(r.night_prices).size > 1;
 
+  // A promise, not callbacks: among the new ones the card is gone by then.
   const accept = () =>
-    answer.mutate(
-      { id: r.id, status: "accepted", message: null },
-      {
-        onSuccess: () => toast.success(t.accepted),
-        onError: (e) => toast.error(hotelErrorMessage(e)),
-      },
+    void answer.mutateAsync({ id: r.id, status: "accepted", message: null }).then(
+      () => toast.success(t.accepted),
+      (e: unknown) => toast.error(hotelErrorMessage(e)),
     );
 
   return (
@@ -231,7 +229,7 @@ function RequestCard({
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[16px] font-semibold text-foreground">{r.phone}</span>
-        <a href={`tel:+${r.phone.replace(/\D/g, "")}`} className={smallButtonClass}>
+        <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className={smallButtonClass}>
           <Phone className="h-4 w-4 text-primary" aria-hidden />
           {t.call}
         </a>

@@ -149,13 +149,14 @@ function UnitCard({ unit: u, onEdit }: { unit: HotelUnit; onEdit: () => void }) 
         confirm={t.delete}
         pending={remove.isPending}
         onConfirm={() =>
-          remove.mutate(u.id, {
-            onSuccess: () => toast.success(t.deleted),
-            onError: (e) => {
+          // A promise, not callbacks: the place is gone by the time it is deleted.
+          void remove.mutateAsync(u.id).then(
+            () => toast.success(t.deleted),
+            (e: unknown) => {
               setDeleting(false);
               toast.error(hotelErrorMessage(e));
             },
-          })
+          )
         }
       />
     </article>
@@ -203,7 +204,8 @@ export function HotelUnitForm({
   const [uploading, setUploading] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+  // A photo on its way is a change too.
+  const dirty = uploading || JSON.stringify(form) !== JSON.stringify(saved);
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);

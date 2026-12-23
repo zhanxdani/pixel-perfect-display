@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { EyeOff } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tabs } from "@/components/admin/AdminUi";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { useShowChosen } from "@/components/hotels/cabinet/forms";
@@ -52,7 +52,14 @@ export function HotelCabinetPage({ search, go }: { search: HotelCabinetSearch; g
       </div>
     );
   }
-  // No answer (a database without the migration) reads as a closed section.
+  if (state.isError && !state.data) {
+    return (
+      <div className="container-page section-y">
+        <ErrorBlock onRetry={() => void state.refetch()} />
+      </div>
+    );
+  }
+  // A database without the migration: the section is closed.
   if (!state.data) return <HotelsClosed />;
   if (!state.data.host) return state.data.open ? <NoCabinet /> : <HotelsClosed />;
   return <Cabinet host={state.data.host} open={state.data.open} search={search} go={go} />;
@@ -159,21 +166,38 @@ function Editor({
   regionId: string;
   go: GoTo;
 }) {
-  const isNew = id === "new";
-  const hotel = useHostHotel(isNew ? null : id);
   /** The property this form has made: it goes on with the same form. */
-  const created = useRef<string | null>(null);
-  if (!isNew && hotel.isPending) return <LoadingBlock />;
-  if (!isNew && !hotel.data) return <ErrorBlock onRetry={() => void hotel.refetch()} />;
+  const [created, setCreated] = useState<string | null>(null);
+  // «Назад» from it leads to the address of a new one: it is made already.
+  const shown = id === "new" ? created : id;
+  const been = useRef(false);
+  useEffect(() => {
+    if (!created) return;
+    if (id === created) been.current = true;
+    else if (id === "new" && been.current) go({ hotel: created, step }, true);
+  }, [id, created, step, go]);
+
+  const hotel = useHostHotel(shown, true);
+  /**
+   * The form is filled in once, so it waits for what the database has now and
+   * not for what was read before. Open, it stays, whatever a later read says.
+   */
+  const [ready, setReady] = useState<string | null>(null);
+  const read = !!hotel.data && hotel.isFetchedAfterMount && !hotel.isError;
+  if (shown && read && ready !== shown) setReady(shown);
+  if (shown && (!hotel.data || (!read && ready !== shown && created !== shown))) {
+    return hotel.isError ? <ErrorBlock onRetry={() => void hotel.refetch()} /> : <LoadingBlock />;
+  }
   return (
     <HotelForm
-      key={id === created.current ? "new" : id}
+      key={shown === created ? "new" : shown}
       hotel={hotel.data ?? null}
+      made={!!created && shown === created}
       regionId={regionId}
       step={step}
-      onStep={(next) => go({ hotel: id, step: next })}
+      onStep={(next) => go({ hotel: shown ?? "new", step: next })}
       onCreated={(saved) => {
-        created.current = saved;
+        setCreated(saved);
         go({ hotel: saved, step: "units" }, true);
       }}
       onClose={() => go({})}

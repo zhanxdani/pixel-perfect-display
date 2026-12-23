@@ -85,6 +85,7 @@ type Place = { pathname: string; search: { tab?: string; hotel?: string; step?: 
  */
 export function HotelForm({
   hotel,
+  made = false,
   regionId,
   step,
   host,
@@ -93,6 +94,8 @@ export function HotelForm({
   onClose,
 }: {
   hotel: HostHotel | null;
+  /** This form has made it: the address of a new property is its own as well. */
+  made?: boolean;
   /** The owner's region: a new property starts with it. */
   regionId: string;
   step: HotelStep;
@@ -129,14 +132,17 @@ export function HotelForm({
   // Read when a navigation starts, which may be before the next render.
   const unsaved = useRef({ form: false, unit: false });
   useEffect(() => {
-    unsaved.current = { form: dirty, unit: unitDirty };
-  }, [dirty, unitDirty]);
+    // A photo on its way is a change too.
+    unsaved.current = { form: dirty || uploading, unit: unitDirty };
+  }, [dirty, uploading, unitDirty]);
   const blocker = useBlocker({
     withResolver: true,
     enableBeforeUnload: () => unsaved.current.form || unsaved.current.unit,
     shouldBlockFn: ({ current: from, next }) => {
       const [a, b] = [from as Place, next as Place];
-      const same = a.pathname === b.pathname && a.search.hotel === b.search.hotel && !b.search.tab;
+      const idOf = ({ search }: Place) =>
+        made && hotel && search.hotel === "new" ? hotel.id : search.hotel;
+      const same = a.pathname === b.pathname && idOf(a) === idOf(b) && !b.search.tab;
       // The steps keep what is typed; a place in work is closed by leaving its step.
       if (same)
         return unsaved.current.unit && (a.search.step ?? "what") !== (b.search.step ?? "what");

@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { toISODate } from "@/lib/booking";
 import { errorCode, errorText } from "@/lib/errors";
 import { bishkekToday } from "@/lib/funnel";
-import { rpc } from "@/lib/rpc";
+import { isMissingFunction, rpc } from "@/lib/rpc";
 import { useFlag } from "@/lib/siteFlags";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { preparePhoto } from "@/lib/tours";
@@ -490,7 +490,8 @@ function useUid(): string | null {
 
 /**
  * The account in «Отельный бизнес» (my_hotel_state). A database without the
- * migration, or a failed read, gives null: the site then shows nothing new.
+ * migration gives null: the site then shows nothing new. A failed read is an
+ * error and keeps the last answer: a form must not close because of it.
  */
 export function useMyHotelState() {
   const uid = useUid();
@@ -498,18 +499,23 @@ export function useMyHotelState() {
     queryKey: keys.state(uid),
     enabled: !!uid,
     staleTime: 60_000,
-    queryFn: () => rpc<MyHotelState | null>("my_hotel_state").catch(() => null),
+    queryFn: () =>
+      rpc<MyHotelState | null>("my_hotel_state").catch((e: unknown) => {
+        if (isMissingFunction(e)) return null;
+        throw e;
+      }),
   });
 }
 
 /**
- * Is the section open to the one looking: the database's answer for a signed-in
- * account (it is the one that lets the forms through), the flag for a guest
- * and until the answer comes.
+ * Is the section open to the one looking: the flag, with its languages and its
+ * share of visitors; for a signed-in account the database has to agree (it is
+ * the one that lets the forms through).
  */
 export function useHotelsOpen(): boolean {
   const flag = useFlag("hotels");
-  return useMyHotelState().data?.open ?? flag;
+  const state = useMyHotelState().data;
+  return flag && (state === undefined || !!state?.open);
 }
 
 export function useSubmitHotelApplication() {
@@ -553,9 +559,14 @@ const hotelQuery = (uid: string | null, id: string) => ({
   queryFn: () => rpc<HostHotel>("host_hotel", { p_id: id }),
 });
 
-export function useHostHotel(id: string | null) {
+/** `fresh`: read again even when it is in the cache — for a form that starts from it. */
+export function useHostHotel(id: string | null, fresh = false) {
   const uid = useUid();
-  return useQuery({ ...hotelQuery(uid, id ?? ""), enabled: !!uid && !!id });
+  return useQuery({
+    ...hotelQuery(uid, id ?? ""),
+    enabled: !!uid && !!id,
+    refetchOnMount: fresh ? "always" : true,
+  });
 }
 
 /** Saves a property and reads it back, so the form goes on with what the database has. */
@@ -637,9 +648,15 @@ export function useUnitCalendar(unit: string | null, from: string, to: string) {
 /**
  * Closes `quantity` places of a night in all (0 opens them). The calendar
  * changes at once and is read again when the last tap has been saved; the taps
- * are sent one after another, so the last one wins.
+ * are sent one after another, so the last one wins. `onFailed` hears of every
+ * night that was not saved: a callback of mutate() hears only of the last tap.
  */
-export function useSetUnitBlocks(unit: string, from: string, to: string) {
+export function useSetUnitBlocks(
+  unit: string,
+  from: string,
+  to: string,
+  onFailed: (e: unknown) => void,
+) {
   const qc = useQueryClient();
   const uid = useUid();
   const queryKey = keys.calendar(uid, unit, from, to);
@@ -659,6 +676,7 @@ export function useSetUnitBlocks(unit: string, from: string, to: string) {
         ),
       );
     },
+    onError: onFailed,
     onSettled: () => {
       if (qc.isMutating({ mutationKey }) === 1)
         return qc.invalidateQueries({ queryKey: keys.calendars(uid) });

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, bishkekDay as day, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
 
 // «Отельный бизнес» (docs/hotels-plan.md, О3): the owner's side, behind the
 // flag `hotels`. A person without an organizer profile sends the application
@@ -22,10 +22,6 @@ const jpg = (name: string) => ({ name, mimeType: "image/jpeg", buffer: PHOTO });
 const TITLE = "Кемпинг у озера";
 const TENTS = "Палатка на двоих";
 const PITCHES = "Место под свою палатку";
-
-/** yyyy-MM-dd in Bishkek, `plus` days from today. */
-const day = (plus: number) =>
-  sql(`select ((now() at time zone 'Asia/Bishkek')::date + ${plus})::text`);
 
 const setFlag = (audience: "all" | "off") =>
   sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
@@ -415,17 +411,24 @@ test("the calendar: places are closed and opened night by night", async ({ page 
   await cell.click();
   await expect(cell).toContainText("7 из 10");
   await expect(cell).toHaveAttribute("aria-label", /свободно 7 из 10, закрыто вами 3/);
-  // The same number again opens the night.
+  const closed = () =>
+    sql(`select quantity from public.hotel_unit_blocks
+      where unit_id = '${unitId(TENTS)}' and day = '${iso}'`);
+  await expect.poll(closed).toBe("3");
+  // Another booking made elsewhere closes one more: the first three stay closed.
+  await page.locator("#calendar-quantity").fill("1");
+  await cell.click();
+  await expect(cell).toContainText("6 из 10");
+  await expect.poll(closed).toBe("4");
+  // «Открыть» gives back as many as chosen, and no more than the owner has closed.
+  await pick(page, "Открыть");
+  await page.locator("#calendar-quantity").fill("3");
+  await cell.click();
+  await expect(cell).toContainText("9 из 10");
   await cell.click();
   await expect(cell).toContainText("10 из 10");
-  await cell.click();
-  await expect(cell).toContainText("7 из 10");
-  await expect
-    .poll(() =>
-      sql(`select quantity from public.hotel_unit_blocks
-        where unit_id = '${unitId(TENTS)}' and day = '${iso}'`),
-    )
-    .toBe("3");
+  await expect(cell).toBeDisabled();
+  await expect.poll(closed).toBe("");
   // A special price is seen on its nights.
   await expect(await nightPrice(page, day(40))).toContain("1 500");
 });

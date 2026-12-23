@@ -55,13 +55,17 @@ export function HotelPhotosField({
     onBusy?.(pending.length > 0);
   }, [pending.length, onBusy]);
 
-  useEffect(
-    () => () => {
-      const unsaved = [...fresh.current].filter((u) => !savedRef.current.includes(u));
+  /** The form is closed: what arrives after that is nobody's. */
+  const closed = useRef(false);
+  useEffect(() => {
+    const uploaded = fresh.current;
+    closed.current = false;
+    return () => {
+      closed.current = true;
+      const unsaved = [...uploaded].filter((u) => !savedRef.current.includes(u));
       if (unsaved.length) void removeHotelPhotos(unsaved);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const pick = (files: File[]) => {
     setProblem(null);
@@ -72,6 +76,7 @@ export function HotelPhotosField({
       setPending((p) => [...p, { key, name: file.name }]);
       uploadHotelPhoto(file)
         .then((url) => {
+          if (closed.current) return void removeHotelPhotos([url]);
           fresh.current.add(url);
           const next = [...photosRef.current, url];
           photosRef.current = next;

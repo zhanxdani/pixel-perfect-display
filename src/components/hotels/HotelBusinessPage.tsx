@@ -13,7 +13,7 @@ import { Field, FormAlert, SubmitButton, TextInput } from "@/components/auth/Aut
 import { AuthLinks, Panel } from "@/components/contests/ContestBits";
 import { HotelPhotosField } from "@/components/hotels/HotelPhotosField";
 import { pillClass, selectClass, textareaClass } from "@/components/hotels/styles";
-import { LoadingBlock } from "@/components/LoadingBlock";
+import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { formatDate, refName, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import {
@@ -90,6 +90,8 @@ export function HotelBusinessPage() {
           <div id={FORM_ID} className="min-w-0 scroll-mt-28">
             {loading || (user && state.isPending) ? (
               <LoadingBlock />
+            ) : user && state.isError && !state.data ? (
+              <ErrorBlock onRetry={() => void state.refetch()} />
             ) : !user ? (
               <Panel className="p-5 md:p-8">
                 <div data-testid="hotel-app-guest">

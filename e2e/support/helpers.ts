@@ -25,6 +25,10 @@ export function sql(query: string): string {
   }).trim();
 }
 
+/** yyyy-MM-dd in Bishkek, `plus` days from today. */
+export const bishkekDay = (plus: number) =>
+  sql(`select ((now() at time zone 'Asia/Bishkek')::date + ${plus})::text`);
+
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@e2e.kg`;
 

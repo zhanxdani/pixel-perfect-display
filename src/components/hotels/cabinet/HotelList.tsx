@@ -27,7 +27,7 @@ const failed = (e: unknown) => toast.error(hotelErrorMessage(e));
 export function HotelList({ canEdit, go }: { canEdit: boolean; go: GoTo }) {
   const hotels = useHostHotels(true);
   if (hotels.isPending) return <ListSkeleton />;
-  if (hotels.isError) return <ErrorBlock onRetry={() => void hotels.refetch()} />;
+  if (!hotels.data) return <ErrorBlock onRetry={() => void hotels.refetch()} />;
 
   const add = (
     <button
@@ -217,13 +217,14 @@ function HotelCard({ h, canEdit, go }: { h: HostHotelCard; canEdit: boolean; go:
         confirm={t.delete}
         pending={remove.isPending}
         onConfirm={() =>
-          remove.mutate(h.id, {
-            onSuccess: () => toast.success(t.deleted),
-            onError: (e) => {
+          // A promise, not callbacks: the card is gone by the time it is deleted.
+          void remove.mutateAsync(h.id).then(
+            () => toast.success(t.deleted),
+            (e: unknown) => {
               setDeleting(false);
               failed(e);
             },
-          })
+          )
         }
       />
     </article>

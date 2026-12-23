@@ -34,7 +34,7 @@ const dateFormat = new Intl.DateTimeFormat("ru-RU", {
 export function HotelReviews({ canReply }: { canReply: boolean }) {
   const reviews = useHostHotelReviews(true);
   if (reviews.isPending) return <ListSkeleton thumb={false} />;
-  if (reviews.isError) return <ErrorBlock onRetry={() => void reviews.refetch()} />;
+  if (!reviews.data) return <ErrorBlock onRetry={() => void reviews.refetch()} />;
   if (!reviews.data.length)
     return <EmptyPanel icon={MessageSquareText} title={t.emptyTitle} text={t.emptyText} />;
   return (
