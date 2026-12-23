@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { BedDouble, Star } from "lucide-react";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import { count, formatNumberIn, formatRatingIn, routeTo, UNITS, useLang, useT } from "@/i18n";
-import { nightsBetween } from "@/lib/hotelDates";
 import {
   hotelPlace,
   type HotelCard as Hotel,
   type HotelsList,
   type HotelsSearch,
+  type StayDates,
 } from "@/lib/hotels";
 import { cn } from "@/lib/utils";
 
@@ -45,29 +45,31 @@ export function SampleBadge({ className }: { className?: string }) {
 
 /**
  * A property in a list: with dates — the price of the whole stay and what is
- * taken for it, without them — «от 1 200 сом за ночь». The dates and the guests
- * travel to its page.
+ * taken for it, without them — «от 1 200 сом за ночь». The dates and the filters
+ * travel to its page, and back.
  */
 export function HotelCard({
   hotel: h,
   search,
+  dates = null,
   eager = false,
 }: {
   hotel: HotelsList["items"][number];
   search: HotelsSearch;
+  /** The dates the offer is for: the address may already have others. */
+  dates?: StayDates | null;
   eager?: boolean;
 }) {
   const lang = useLang();
   const dict = useT().hotels;
   const t = dict.guest;
   const n = (v: number) => formatNumberIn(lang, v);
-  const offer = search.in && search.out ? h.offer : null;
-  const { in: from, out: to, guests } = search;
+  const offer = h.offer;
   return (
     <Link
       to={routeTo(lang, "/hotels/$slug")}
       params={{ slug: h.slug }}
-      search={{ ...(from && to ? { in: from, out: to } : {}), ...(guests ? { guests } : {}) }}
+      search={search}
       data-testid="hotel-result"
       className="group flex h-full flex-col overflow-hidden rounded-[16px] border border-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-150 hover:shadow-[var(--shadow-card-hover)]"
     >
@@ -99,7 +101,7 @@ export function HotelCard({
           {hotelPlace(h)}
         </p>
         <div className="mt-auto pt-3">
-          {offer ? (
+          {offer && dates ? (
             <>
               <p className="text-[18px] font-bold text-foreground">
                 {t.som.replace("{price}", n(offer.total))}
@@ -107,7 +109,7 @@ export function HotelCard({
               </p>
               <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                 {t.stay
-                  .replace("{nights}", count(lang, nightsOf(search), UNITS.night))
+                  .replace("{nights}", count(lang, dates.nights, UNITS.night))
                   .replace(
                     "{places}",
                     t.places
@@ -130,5 +132,3 @@ export function HotelCard({
     </Link>
   );
 }
-
-const nightsOf = (s: HotelsSearch) => nightsBetween(s.in ?? "", s.out ?? "") ?? 0;

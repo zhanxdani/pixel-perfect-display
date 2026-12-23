@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { addDays, nightsBetween } from "@/lib/hotelDates";
@@ -61,7 +61,11 @@ export function stayOk(from: string, to: string, today = hotelToday()): boolean 
   );
 }
 
-/** Anything the database would not take is left out: an old link opens the plain list. */
+/**
+ * Anything the database would not take is left out: an old link opens the plain
+ * list. The router keeps the raw values next to the checked ones, so the routes
+ * put what they read from the address through this once more.
+ */
 export function parseHotelsSearch(s: Record<string, unknown>): HotelsSearch {
   const from = s["in"];
   const to = s["out"];
@@ -230,6 +234,38 @@ export const unitsFor = (unit: Pick<HotelPageUnit, "max_guests">, guests: number
 /** The places the guests can take: those free on the dates, else all there are. */
 export const placesLeft = (u: Pick<HotelPageUnit, "free" | "quantity">) => u.free ?? u.quantity;
 
+/** Why a place cannot be taken for the dates on the screen: `free` is 0 for each of the reasons. */
+export type StayProblem = "short" | "season" | "busy" | "few";
+export function stayProblem(
+  h: Pick<HotelPage, "dates" | "season_months">,
+  u: Pick<HotelPageUnit, "free" | "quantity" | "max_guests" | "min_nights">,
+  guests: number,
+): StayProblem | null {
+  const left = placesLeft(u);
+  if (left >= unitsFor(u, guests)) return null;
+  if (h.dates) {
+    const { check_in, nights } = h.dates;
+    if (nights < u.min_nights) return "short";
+    const months = Array.from({ length: nights }, (_, i) =>
+      Number(addDays(check_in, i).slice(5, 7)),
+    );
+    if (months.some((m) => !h.season_months.includes(m))) return "season";
+  }
+  return left > 0 ? "few" : "busy";
+}
+
+/** The place get_hotels offers in the list: the cheapest that holds the guests. */
+export function offeredUnit(
+  units: readonly HotelPageUnit[],
+  guests: number,
+): HotelPageUnit | undefined {
+  const sum = (u: HotelPageUnit) =>
+    (u.stay_price ?? u.price) * (u.price_basis === "person" ? guests : unitsFor(u, guests));
+  return units
+    .filter((u) => placesLeft(u) >= unitsFor(u, guests))
+    .sort((a, b) => sum(a) - sum(b) || (a.id < b.id ? -1 : 1))[0];
+}
+
 /** The whole stay, counted as _hotel_total does; null — no dates yet. */
 export const stayTotal = (
   unit: Pick<HotelPageUnit, "price_basis" | "stay_price">,
@@ -286,6 +322,15 @@ export const fetchHotel = (slug: string, lang: SiteLang, s: Pick<HotelsSearch, "
     throw e;
   });
 
+/** What the browser has read of a property, for whatever dates: enough for the page's title. */
+export const knownHotel = (qc: QueryClient, slug: string, lang: SiteLang) =>
+  qc
+    .getQueriesData<HotelPage | null>({ queryKey: [...keys.all, "hotel"] })
+    .find(([key, h]) => h && key[3] === slug && key[4] === lang)?.[1] ?? undefined;
+
+const forDates = (h: HotelPage, s: HotelsSearch) =>
+  h.dates?.check_in === s.in && h.dates?.check_out === s.out;
+
 export function useHotels(
   lang: SiteLang,
   search: HotelsSearch,
@@ -304,8 +349,9 @@ export function useHotels(
 }
 
 /**
- * `initial` is what the server read, for a visitor nobody knows: an account may
- * see more (the owner's own property, the team), so it reads again.
+ * `initial` is what the loader read, for a visitor nobody knows: an account may
+ * see more (the owner's own property, the team), so it reads again. Read for
+ * other dates, it only holds the page until the answer.
  */
 export function useHotel(
   slug: string,
@@ -317,7 +363,7 @@ export function useHotel(
   return useQuery({
     queryKey: keys.hotel(uid, slug, lang, search),
     staleTime: STALE,
-    ...(initial && !uid ? { initialData: initial } : {}),
+    ...(initial && !uid && forDates(initial, search) ? { initialData: initial } : {}),
     placeholderData: (previous) => (previous?.slug === slug ? previous : (initial ?? undefined)),
     queryFn: () => fetchHotel(slug, lang, search),
   });

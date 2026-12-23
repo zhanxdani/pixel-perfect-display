@@ -103,11 +103,14 @@ export function staticHead(
   path: string,
   {
     robots,
+    langs,
     nodes = [],
     image,
     share,
   }: {
     robots?: Robots;
+    /** The languages the page is open in (all of them otherwise). */
+    langs?: readonly SiteLang[];
     nodes?: (JsonLdNode | null | undefined)[];
     /** The picture of the page's link preview (the site's own otherwise). */
     image?: { url: string; width: number; height: number; alt: string };
@@ -133,7 +136,7 @@ export function staticHead(
           }
         : {}),
     }),
-    links: alternates(path, lang),
+    links: alternates(path, lang, langs),
     scripts: nodes.some(Boolean) ? [jsonLd(...nodes)] : [],
   } satisfies Head;
 }

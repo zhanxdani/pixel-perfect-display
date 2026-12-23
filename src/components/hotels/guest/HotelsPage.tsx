@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { HotelCard } from "@/components/hotels/guest/HotelCard";
-import { StayFields, type HotelsPatch } from "@/components/hotels/guest/StayFields";
+import { StayFields, useStayDates, type HotelsPatch } from "@/components/hotels/guest/StayFields";
 import { SelectBox } from "@/components/hotels/SelectBox";
 import { primaryButtonClass, secondaryButtonClass, selectClass } from "@/components/hotels/styles";
 import { ListSkeleton } from "@/components/Skeletons";
@@ -46,6 +46,7 @@ export function HotelsPage({
   const limit = more === key ? HOTELS_MAX_ITEMS : HOTELS_PAGE_SIZE;
   const list = useHotels(lang, search, limit, limit === HOTELS_PAGE_SIZE ? initial.list : null);
   const items = list.data?.items ?? [];
+  const stay = useStayDates(search, onSearch);
   const filtered = Object.keys(search).length > 0;
   const prices = [...new Set([...MAX_PRICES, ...(search.max ? [search.max] : [])])].sort(
     (a, b) => a - b,
@@ -59,7 +60,12 @@ export function HotelsPage({
           {t.subtitle}
         </p>
         <div className="mt-6 max-w-xl rounded-[16px] bg-card p-4 shadow-[var(--shadow-card)] sm:p-5">
-          <StayFields id="hotels" search={search} onSearch={onSearch} />
+          <StayFields
+            id="hotels"
+            stay={stay}
+            guests={search.guests ?? 1}
+            onGuests={(n) => onSearch({ guests: n })}
+          />
           {search.in ? (
             <button
               type="button"
@@ -168,10 +174,16 @@ export function HotelsPage({
           </div>
         ) : (
           <>
-            <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+            <ul
+              className={cn(
+                "grid gap-4 transition-opacity duration-150 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3",
+                // The cards of the former dates or filters, until the answer comes.
+                list.isPlaceholderData && "opacity-60",
+              )}
+            >
               {items.map((h, i) => (
                 <li key={h.id} className="min-w-0">
-                  <HotelCard hotel={h} search={search} eager={i < 3} />
+                  <HotelCard hotel={h} search={search} dates={list.data.dates} eager={i < 3} />
                 </li>
               ))}
             </ul>

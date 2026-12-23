@@ -1,10 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, Loader2, MailWarning } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import { accountPath } from "@/components/account/paths";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
-import { StayFields, Stepper, type HotelsPatch } from "@/components/hotels/guest/StayFields";
+import {
+  StayFields,
+  Stepper,
+  useStayDates,
+  type HotelsPatch,
+} from "@/components/hotels/guest/StayFields";
 import { SelectBox } from "@/components/hotels/SelectBox";
 import {
   noteClass,
@@ -31,6 +36,7 @@ import {
   type HotelPage,
   type HotelPageUnit,
   type HotelsSearch,
+  type StayProblem,
 } from "@/lib/hotels";
 import { cn } from "@/lib/utils";
 
@@ -42,23 +48,38 @@ const phoneOk = (v: string) => /^\d{7,15}$/.test(v.replace(/\D/g, ""));
 
 type Draft = { unit: string; quantity: number; comment: string };
 const draftKey = (hotel: string) => `tourricon:hotel-request:${hotel}`;
+const DRAFT_MS = 24 * 3600_000;
 
-/** What a guest filled in before signing in comes back after it; the dates are in the address. */
+/**
+ * What a guest filled in before signing in comes back after it, for a day and in
+ * another tab too: the letter that confirms a new account opens one. The dates
+ * and the guests are in the address.
+ */
 function readDraft(hotel: string): Partial<Draft> | null {
   try {
-    const raw = sessionStorage.getItem(draftKey(hotel));
-    return raw ? (JSON.parse(raw) as Partial<Draft>) : null;
+    const raw = localStorage.getItem(draftKey(hotel));
+    const draft = raw ? (JSON.parse(raw) as Partial<Draft> & { at?: number }) : null;
+    if (!draft || Date.now() - (draft.at ?? 0) < DRAFT_MS) return draft;
+    localStorage.removeItem(draftKey(hotel));
+    return null;
   } catch {
     return null;
   }
 }
 function writeDraft(hotel: string, draft: Draft | null) {
   try {
-    if (draft) sessionStorage.setItem(draftKey(hotel), JSON.stringify(draft));
-    else sessionStorage.removeItem(draftKey(hotel));
+    if (draft) localStorage.setItem(draftKey(hotel), JSON.stringify({ ...draft, at: Date.now() }));
+    else localStorage.removeItem(draftKey(hotel));
   } catch {
     // Private mode: the form simply starts empty after the sign-in.
   }
+}
+
+/** «1 × 4 000 + 1 × 5 000»: how many nights at each price; null when they all cost the same. */
+function nightPrices(unit: HotelPageUnit, format: (n: number) => string): string | null {
+  const nights = new Map<number, number>();
+  for (const p of unit.night_prices ?? []) nights.set(p, (nights.get(p) ?? 0) + 1);
+  return nights.size > 1 ? [...nights].map(([p, n]) => `${n} × ${format(p)}`).join(" + ") : null;
 }
 
 /**
@@ -74,6 +95,7 @@ export function HotelRequestForm({
   onUnit,
   onSearch,
   updating,
+  problem,
 }: {
   hotel: HotelPage;
   search: HotelsSearch;
@@ -82,6 +104,8 @@ export function HotelRequestForm({
   onSearch: (patch: HotelsPatch) => void;
   /** The prices on the screen are being read again. */
   updating: boolean;
+  /** Why the place cannot be taken for these dates and guests. */
+  problem: StayProblem | null;
 }) {
   const lang = useLang();
   const dict = useT().hotels;
@@ -97,6 +121,8 @@ export function HotelRequestForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [guestOpen, setGuestOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  const sentRef = useRef<HTMLDivElement>(null);
+  const stay = useStayDates(search, onSearch);
 
   useEffect(() => {
     const draft = readDraft(hotel.id);
@@ -112,29 +138,47 @@ export function HotelRequestForm({
     setPhone((v) => v || profile?.phone || "");
   }, [profile?.name, profile?.phone]);
 
+  // Another place is chosen: a new request.
+  useEffect(() => setSent(false), [unit.id]);
+  useEffect(() => {
+    if (!sent) return;
+    // The form was taller: on a phone the answer may be above the screen.
+    sentRef.current?.focus({ preventScroll: true });
+    document.getElementById("hotel-request")?.scrollIntoView({ block: "nearest" });
+  }, [sent]);
+
   const guests = search.guests ?? 1;
   const need = unitsFor(unit, guests);
   const left = placesLeft(unit);
   // A price per person: no more places than people.
   const most = unit.price_basis === "person" ? Math.min(left, guests) : left;
   const quantity = Math.max(need, Math.min(wanted, most));
-  // The answer on the screen may still be for other dates.
+  // The sum is only for the dates in the fields: the answer may still be for others.
+  const waiting = stay.valid && (!stay.settled || updating);
   const current =
-    !!search.in &&
+    stay.valid &&
+    !waiting &&
     hotel.dates?.check_in === search.in &&
-    hotel.dates.check_out === search.out &&
-    !updating;
-  const enough = left >= need;
-  const total = current && enough ? stayTotal(unit, quantity, guests) : null;
+    hotel.dates?.check_out === search.out;
+  const total = current && !problem ? stayTotal(unit, quantity, guests) : null;
   const nights = count(lang, hotel.dates?.nights ?? 0, UNITS.night);
+  const mix = nightPrices(unit, (n) => formatNumberIn(lang, n));
+  const reason =
+    problem === "short"
+      ? dict.page.tooShort.replace("{nights}", count(lang, unit.min_nights, UNITS.night))
+      : problem === "season"
+        ? dict.page.closedDates
+        : t.notEnough;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (total === null || !search.in || !search.out) {
-      setFormError(search.in && !enough ? t.notEnough : t.pickDates);
+      setFormError(current ? reason : t.pickDates);
       return;
     }
+    // The place stays chosen, whatever the prices read again after the answer.
+    onUnit(unit.id);
     if (!user) {
       writeDraft(hotel.id, { unit: unit.id, quantity, comment });
       setGuestOpen(true);
@@ -160,6 +204,8 @@ export function HotelRequestForm({
         lang,
       });
       writeDraft(hotel.id, null);
+      setComment("");
+      setWanted(1);
       setSent(true);
     } catch (err) {
       setFormError(hotelErrorMessage(err, lang));
@@ -168,7 +214,13 @@ export function HotelRequestForm({
 
   if (sent) {
     return (
-      <div role="status" data-testid="hotel-request-sent" className="flex flex-col gap-4">
+      <div
+        ref={sentRef}
+        tabIndex={-1}
+        role="status"
+        data-testid="hotel-request-sent"
+        className="flex flex-col gap-4 focus:outline-none"
+      >
         <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
           <CircleCheck className="h-5 w-5 shrink-0 text-success" aria-hidden />
           {t.sentTitle}
@@ -181,6 +233,11 @@ export function HotelRequestForm({
         >
           {t.toRequests}
         </Link>
+        {hotel.units.length > 1 ? (
+          <button type="button" onClick={() => setSent(false)} className={secondaryButtonClass}>
+            {t.another}
+          </button>
+        ) : null}
       </div>
     );
   }
@@ -193,7 +250,12 @@ export function HotelRequestForm({
       className="flex flex-col gap-4"
       data-testid="hotel-request-form"
     >
-      <StayFields id="hotel" search={search} onSearch={onSearch} />
+      <StayFields
+        id="hotel"
+        stay={stay}
+        guests={guests}
+        onGuests={(n) => onSearch({ guests: n })}
+      />
       {hotel.units.length > 1 ? (
         <Field id="hotel-unit" label={t.unit}>
           <SelectBox>
@@ -282,11 +344,16 @@ export function HotelRequestForm({
                 .replace("{n}", String(quantity))
                 .replace("{unit}", unit.title)}
             </p>
+            {mix ? (
+              <p className="text-[14px] text-muted-foreground">
+                {t.nightPrices.replace("{list}", mix)}
+              </p>
+            ) : null}
           </>
-        ) : !search.in ? (
+        ) : current ? (
+          <p className="text-[14px] text-destructive">{reason}</p>
+        ) : !waiting ? (
           <p className="text-[14px] text-muted-foreground">{t.pickDates}</p>
-        ) : current && !enough ? (
-          <p className="text-[14px] text-destructive">{t.notEnough}</p>
         ) : null}
       </div>
 
@@ -311,7 +378,7 @@ export function HotelRequestForm({
         <button
           type="submit"
           className={cn(primaryButtonClass, "h-12")}
-          disabled={loading || submit.isPending || (!!search.in && !current)}
+          disabled={loading || submit.isPending || waiting}
         >
           {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
           {submit.isPending ? t.sending : user ? t.submit : t.cta}

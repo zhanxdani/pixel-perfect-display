@@ -20,6 +20,10 @@ const trail = (lang: SiteLang, last?: { name: string; path: string }) => {
   return last ? [...base, last] : base;
 };
 
+/** The languages the section is open in: the others are not named to the robots. */
+const openLangs = (flags: SiteFlagsAnswer | undefined) =>
+  SITE_LANGS.filter((l) => hotelsListed(flags, l));
+
 const sampleHidden = (h: { is_sample: boolean }) => h.is_sample && !INDEX_DEMO_CONTENT;
 
 export function hotelsHead(
@@ -30,6 +34,7 @@ export function hotelsHead(
   const listed = hotelsListed(data?.flags, lang) && Object.keys(search).length === 0;
   const items = listed ? (data?.list?.items ?? []).filter((h) => !sampleHidden(h)) : [];
   return staticHead(lang, "hotels", "/hotels", {
+    langs: openLangs(data?.flags),
     robots: listed ? "index,follow" : "noindex,follow",
     nodes: [
       itemList(
@@ -110,15 +115,17 @@ export function hotelHead(
         description: d.seo.pages.hotels.description,
         path: localePath(lang, path),
         lang,
-        robots: "noindex,follow",
+        // A failed read (undefined) does not take a good property out of search.
+        robots:
+          h === undefined && hotelsListed(data.flags, lang) ? "index,follow" : "noindex,follow",
       }),
       links: alternates(path, lang),
     };
   }
   // Without a translation the page shows the Russian text: only the Russian one is for search.
   const langs = SITE_LANGS.filter((l) => l === "ru" || h.langs?.includes(l));
-  const listed =
-    hotelsListed(data.flags, lang) && langs.includes(lang) && !h.preview && !sampleHidden(h);
+  const open = openLangs(data.flags);
+  const listed = open.includes(lang) && langs.includes(lang) && !h.preview && !sampleHidden(h);
   const from =
     h.price_from === null
       ? null
@@ -136,7 +143,7 @@ export function hotelHead(
       lang,
       robots: listed ? "index,follow" : "noindex,follow",
     }),
-    links: alternates(path, lang, langs),
+    links: alternates(path, lang, listed ? langs.filter((l) => open.includes(l)) : langs),
     scripts: listed
       ? [
           jsonLd(

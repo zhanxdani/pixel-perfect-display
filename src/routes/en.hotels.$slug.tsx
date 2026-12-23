@@ -1,26 +1,20 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { HotelsGate } from "@/components/hotels/HotelsGate";
 import { HotelGuestPage } from "@/components/hotels/guest/HotelGuestPage";
-import { fetchHotel, parseHotelsSearch, type HotelsSearch } from "@/lib/hotels";
+import { parseHotelsSearch, type HotelsSearch } from "@/lib/hotels";
+import { loadHotelPage } from "@/lib/hotelsRoutes";
 import { hotelHead } from "@/lib/hotelsSeo";
-import { hotelsListed } from "@/lib/pageSeo";
-import { loadSiteFlags } from "@/lib/siteFlags";
 
-// A property of «Отели» (docs/hotels-plan.md, О5), read on the server. With the
-// section open an unknown one is a 404; its owner and the team still see it,
-// read again in the browser. Behind the flag `hotels`.
+// A property of «Отели» (docs/hotels-plan.md, О5), read on the server. Behind the
+// flag `hotels`.
 export const Route = createFileRoute("/en/hotels/$slug")({
   validateSearch: (s: Record<string, unknown>): HotelsSearch => parseHotelsSearch(s),
-  loaderDeps: ({ search }) => ({ in: search.in, out: search.out }),
-  loader: async ({ params, deps, context }) => {
-    const dates = deps.in && deps.out ? { in: deps.in, out: deps.out } : {};
-    const [hotel, flags] = await Promise.all([
-      fetchHotel(params.slug, "en", dates).catch(() => undefined),
-      loadSiteFlags(context.queryClient),
-    ]);
-    if (hotel === null && hotelsListed(flags, "en")) throw notFound();
-    return { hotel, flags };
+  loaderDeps: ({ search }) => {
+    const { in: from, out: to } = parseHotelsSearch(search);
+    return from && to ? { in: from, out: to } : {};
   },
+  loader: ({ params, deps, cause, context }) =>
+    loadHotelPage("en", params.slug, deps, { cause, context }),
   head: ({ loaderData, params }) => hotelHead("en", params.slug, loaderData),
   component: Hotel,
   notFoundComponent: Hotel,
@@ -34,7 +28,7 @@ function Hotel() {
       <HotelGuestPage
         key={slug}
         slug={slug}
-        search={Route.useSearch()}
+        search={parseHotelsSearch(Route.useSearch())}
         initial={Route.useLoaderData()?.hotel}
         onSearch={(patch) =>
           void navigate({

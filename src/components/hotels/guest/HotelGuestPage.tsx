@@ -11,14 +11,17 @@ import { Stars } from "@/components/organizer/ReviewCard";
 import { count, formatDateIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import {
   hotelPlace,
+  offeredUnit,
   placesLeft,
-  unitsFor,
+  stayProblem,
   useHotel,
   type HotelPage,
   type HotelPageReview,
   type HotelPageUnit,
   type HotelsSearch,
+  type StayProblem,
 } from "@/lib/hotels";
+import { monthsText } from "@/lib/season";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,7 +42,8 @@ export function HotelGuestPage({
   onSearch: (patch: HotelsPatch) => void;
 }) {
   const lang = useLang();
-  const dict = useT().hotels;
+  const all = useT();
+  const dict = all.hotels;
   const t = dict.page;
   const query = useHotel(slug, lang, search, initial);
   const h = query.data;
@@ -86,8 +90,7 @@ export function HotelGuestPage({
   }
 
   const guests = search.guests ?? 1;
-  const fits = (u: HotelPageUnit) => placesLeft(u) >= unitsFor(u, guests);
-  const unit = h.units.find((u) => u.id === picked) ?? h.units.find(fits) ?? h.units[0];
+  const unit = h.units.find((u) => u.id === picked) ?? offeredUnit(h.units, guests) ?? h.units[0];
   const note = h.preview ? t.preview : null;
   const refusal = h.is_sample ? dict.request.sample : h.own ? dict.request.own : null;
   const facts = [
@@ -95,6 +98,10 @@ export function HotelGuestPage({
     h.kids_ok ? t.kidsYes : t.kidsNo,
     h.pets_ok ? t.petsYes : t.petsNo,
   ];
+  const season =
+    h.season_months.length < 12
+      ? t.season.replace("{months}", monthsText(h.season_months, all.tourPage.weather.months))
+      : null;
 
   return (
     <div className="container-page section-y">
@@ -124,6 +131,11 @@ export function HotelGuestPage({
                 {f}
               </li>
             ))}
+            {season ? (
+              <li data-testid="hotel-season" className="rounded-full bg-secondary px-3 py-1.5">
+                {season}
+              </li>
+            ) : null}
           </ul>
         </div>
 
@@ -146,6 +158,7 @@ export function HotelGuestPage({
                 onUnit={setPicked}
                 onSearch={onSearch}
                 updating={query.isPlaceholderData}
+                problem={stayProblem(h, unit, guests)}
               />
             )}
           </div>
@@ -161,7 +174,7 @@ export function HotelGuestPage({
                     unit={u}
                     dated={!!h.dates}
                     guests={guests}
-                    fits={fits(u)}
+                    problem={h.dates ? stayProblem(h, u, guests) : null}
                     chosen={u.id === unit?.id}
                     onChoose={
                       refusal || h.preview
@@ -312,21 +325,27 @@ function UnitCard({
   unit: u,
   dated,
   guests,
-  fits,
+  problem,
   chosen,
   onChoose,
 }: {
   unit: HotelPageUnit;
   dated: boolean;
   guests: number;
-  fits: boolean;
+  problem: StayProblem | null;
   chosen: boolean;
   onChoose?: (() => void) | undefined;
 }) {
   const lang = useLang();
   const dict = useT().hotels;
   const t = dict.page;
-  const left = placesLeft(u);
+  const left = t.left.replace("{n}", String(placesLeft(u)));
+  const state = {
+    short: t.tooShort.replace("{nights}", count(lang, u.min_nights, UNITS.night)),
+    season: t.closedDates,
+    busy: t.busy,
+    few: `${left}, ${t.tooFew.replace("{guests}", count(lang, guests, UNITS.person))}`,
+  };
   return (
     <article
       data-testid="hotel-unit"
@@ -382,7 +401,7 @@ function UnitCard({
               <button
                 type="button"
                 aria-pressed={chosen}
-                disabled={dated && !fits}
+                disabled={!!problem}
                 onClick={onChoose}
                 className={secondaryButtonClass}
               >
@@ -390,11 +409,8 @@ function UnitCard({
               </button>
             ) : null}
             {dated ? (
-              <span className={cn("text-[14px]", fits ? "text-success" : "text-destructive")}>
-                {fits || left > 0 ? t.left.replace("{n}", String(left)) : t.busy}
-                {!fits && left > 0
-                  ? `, ${t.tooFew.replace("{guests}", count(lang, guests, UNITS.person))}`
-                  : null}
+              <span className={cn("text-[14px]", problem ? "text-destructive" : "text-success")}>
+                {problem ? state[problem] : left}
               </span>
             ) : null}
           </div>

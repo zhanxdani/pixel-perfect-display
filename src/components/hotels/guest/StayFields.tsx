@@ -11,41 +11,53 @@ const dateClass =
   "h-12 w-full min-w-0 rounded-[12px] border border-input bg-card px-3.5 text-[16px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive";
 
 /**
- * The dates and the guests, on the list and on a property's page. They live in
- * the address: two days a request can be made for go there together, anything
- * else stays in the fields with a hint.
+ * The two date fields. They live in the address: two days a request can be made
+ * for go there together, anything else stays in the fields with a hint. Until
+ * they are `settled` the prices on the page are for other dates.
  */
-export function StayFields({
-  id,
-  search,
-  onSearch,
-}: {
-  /** The fields' id prefix: the page may have two forms. */
-  id: string;
-  search: HotelsSearch;
-  onSearch: (patch: HotelsPatch) => void;
-}) {
-  const t = useT().hotels.guest;
+export function useStayDates(search: HotelsSearch, onSearch: (patch: HotelsPatch) => void) {
   const [from, setFrom] = useState(search.in ?? "");
   const [to, setTo] = useState(search.out ?? "");
   useEffect(() => {
     setFrom(search.in ?? "");
     setTo(search.out ?? "");
   }, [search.in, search.out]);
-
-  const tomorrow = addDays(hotelToday(), 1);
-  const bad = !!from && !!to && !stayOk(from, to);
-  const change = (nextFrom: string, nextTo: string) => {
-    // A later check-in moves the check-out along.
-    const moved =
-      nextTo && nextFrom >= nextTo && stayOk(nextFrom, addDays(nextFrom, 1))
-        ? addDays(nextFrom, 1)
-        : nextTo;
-    setFrom(nextFrom);
-    setTo(moved);
-    if (stayOk(nextFrom, moved)) onSearch({ in: nextFrom, out: moved });
+  const valid = stayOk(from, to);
+  return {
+    from,
+    to,
+    valid,
+    settled: from === (search.in ?? "") && to === (search.out ?? ""),
+    change: (nextFrom: string, nextTo: string) => {
+      // A later check-in moves the check-out along.
+      const moved =
+        nextTo && nextFrom >= nextTo && stayOk(nextFrom, addDays(nextFrom, 1))
+          ? addDays(nextFrom, 1)
+          : nextTo;
+      setFrom(nextFrom);
+      setTo(moved);
+      if (stayOk(nextFrom, moved)) onSearch({ in: nextFrom, out: moved });
+      else if (!nextFrom && !moved) onSearch({ in: undefined, out: undefined });
+    },
   };
-  const guests = search.guests ?? 1;
+}
+
+/** The dates and the guests, on the list and on a property's page. */
+export function StayFields({
+  id,
+  stay: { from, to, valid, change },
+  guests,
+  onGuests,
+}: {
+  /** The fields' id prefix: the page may have two forms. */
+  id: string;
+  stay: ReturnType<typeof useStayDates>;
+  guests: number;
+  onGuests: (n: number) => void;
+}) {
+  const t = useT().hotels.guest;
+  const tomorrow = addDays(hotelToday(), 1);
+  const bad = !!from && !!to && !valid;
 
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -87,7 +99,7 @@ export function StayFields({
           less={t.fewer}
           more={t.moreGuests}
           testId={`${id}-guests`}
-          onChange={(n) => onSearch({ guests: n })}
+          onChange={onGuests}
         />
       </div>
     </div>

@@ -275,6 +275,8 @@ test("an owner without an account: made by the team, the property is filled in w
   await expect(card).toHaveCount(0);
   await filter(page, "На сайте");
   await expect(card).toBeVisible();
+  // The section is closed for everyone: there is no page to open yet.
+  await expect(card.getByRole("link", { name: "Открыть на сайте" })).toHaveCount(0);
   expect(
     sql(
       "select status || ' ' || is_active from public.hotels where title = 'Гостевой дом Гульнары'",
@@ -371,6 +373,7 @@ test("a property: the team hears of it; published, its edit accepted, taken off 
 
   // Published and waiting for nothing: it can still be taken off, with a reason.
   await filter(page, "На сайте");
+  await expect(card.getByRole("link", { name: "Открыть на сайте" })).toBeVisible();
   await card.getByRole("button", { name: "Снять с сайта" }).click();
   await dialog(page).getByRole("button", { name: "Снять с сайта" }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("Укажите причину");
