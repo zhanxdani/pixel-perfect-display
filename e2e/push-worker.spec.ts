@@ -42,12 +42,29 @@ test("shows what came, only the page in its data, and opens that page on a click
   cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => registrations.push(...e.registrations));
   await cdp.send("ServiceWorker.enable");
   await expect.poll(() => registrations.length).toBeGreaterThan(0);
-  const deliver = (payload: Record<string, unknown>) =>
-    cdp.send("ServiceWorker.deliverPushMessage", {
+  // Chromium drops a notification whose list is read while it is still being
+  // shown: it is stored already, not on the screen yet, and counts as closed.
+  // So the list is read only after the worker's showNotification has finished.
+  const [worker] = context.serviceWorkers();
+  await worker!.evaluate(() => {
+    const sw = self as unknown as ServiceWorkerGlobalScope & { shownTags: string[] };
+    const show = sw.registration.showNotification.bind(sw.registration);
+    sw.shownTags = [];
+    sw.registration.showNotification = async (title, options) => {
+      await show(title, options);
+      sw.shownTags.push(options?.tag ?? "");
+    };
+  });
+  const deliver = async (payload: Record<string, unknown> & { tag: string }) => {
+    await cdp.send("ServiceWorker.deliverPushMessage", {
       origin: new URL(APP_URL).origin,
       registrationId: registrations[0]!.registrationId,
       data: JSON.stringify(payload),
     });
+    await expect
+      .poll(() => worker!.evaluate(() => (self as unknown as { shownTags: string[] }).shownTags))
+      .toContain(payload.tag);
+  };
   const shown = () =>
     page.evaluate(async () => {
       const reg = await navigator.serviceWorker.getRegistration("/");
@@ -79,7 +96,6 @@ test("shows what came, only the page in its data, and opens that page on a click
     data: { path: "/account/settings" },
   });
 
-  const [worker] = context.serviceWorkers();
   await worker!.evaluate(async () => {
     const sw = self as unknown as ServiceWorkerGlobalScope;
     const notification = (await sw.registration.getNotifications()).find(
