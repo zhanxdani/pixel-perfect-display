@@ -136,6 +136,8 @@
 "booking.total" = "{total} som";
 "booking.tourUnavailable" = "The tour is no longer available";
 "booking.unconfirmed" = "Confirm your email to send requests. We sent a message to {email}.";
+"bookings.others" = "Other requests";
+"bookings.others.text" = "Group trips, stays and shops, on the site";
 "catalog.allTours" = "All tours";
 "catalog.allTypes" = "All";
 "catalog.close" = "Close";

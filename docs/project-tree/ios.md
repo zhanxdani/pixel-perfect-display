@@ -49,7 +49,7 @@
 - Для организатора страницами сайта остаются сообщения, чат заявки из списка заявок, анкета «Стать организатором», тур «Вокруг света», переводы тура. Бота Telegram можно подключить и в самом приложении («Профиль» → «Настройки» → «Telegram-бот»), но кабинет при отправке тура ведёт за этим на сайт.
 - Адреса tourricon.com остаются в этом же окне, чужие адреса уходят в Safari; исключение — шаги входа через Telegram (AppConfig.`isSignInStep`).
 - Страница говорит с приложением через window.webkit.`messageHandlers`.tourricon. Приложение понимает пять сообщений: `googleSignIn`, back, `sessionSync`, `sessionRefresh`, `signedOut`.
-- Страница открывается на языке телефона; `/organizer`, `/admin`, `/auth`, `/shop-cabinet` и `/checkin` — без приставки языка.
+- Страница открывается на языке телефона; `/organizer`, `/admin`, `/auth`, `/shop-cabinet`, `/hotel-cabinet` и `/checkin` — без приставки языка.
 - Без сети показывается свой экран «Нет соединения» с кнопкой «Повторить».
 
 - **Адреса:** `/login`, `/register`, `/forgot-password`, `/u/$username`, `/trips/$code`, `/account/xp`, `/organizer/messages`, `/organizer/onboarding`
@@ -253,7 +253,7 @@
 - Фото профиля сохраняется отдельно и сразу: квадрат в корзину avatars, потом адрес в профиль, потом удаляются старые файлы.
 - Текущий пароль проверяется входом через отдельный клиент, который ничего не хранит.
 - Удаление аккаунта: приложение только вызывает `delete_own_account`, файлы фото удаляет база. Если она отказала, фото на месте, а на экране причина.
-- Строка «Остальные заявки» в «Моих заявках» открывает страницу сайта: там поездки компанией и магазины.
+- Строка «Остальные заявки» в «Моих заявках» открывает страницу сайта: там поездки компанией, отели и магазины.
 - Почта и телефон поддержки есть у гостя в «Профиле» и в «Настройках». Ссылки на тарифы нет. В «Настройках» также конкурсы, видеоуроки, политика и соглашение — всё страницы сайта.
 - Язык меняется в «Настройках» iPhone, тема — в строке «Оформление».
 
@@ -402,14 +402,15 @@
 
 Решение владельца: eSIM, магазина и скидок в приложении нет. Своих экранов магазина «Снаряжение» и любого жилья в iOS нет; магазин и eSIM открываются только страницами сайта, а на страницах сайта внутри приложения ссылки на `/shop` и `/esim` спрятаны.
 
+- «Отели» не спрятаны: ссылка в меню сайта есть и внутри приложения, `/hotels` открывается в WebScreen.
 - Ссылки `/shop` и `/esim` разбираются в .web и открываются в WebScreen поверх вкладки «Туры».
-- Из экранов приложения к магазину ведёт одна строка: «Мои заявки» → «Остальные заявки» (`MyBookings.swift`, текст «Компанией и в магазинах — на сайте»).
+- Из экранов приложения к магазину и отелям ведёт одна строка: «Мои заявки» → «Остальные заявки» (`MyBookings.swift`, текст «Компанией, отели и магазины — на сайте»). Ссылка `/account/bookings?tab=hotels` из письма и уведомления открывается страницей сайта.
 - Магазин и «Отели» убраны из типов туров по слагам type-gear и type-hotels в `ToursBackend.swift` и `TourEditorAPI.swift`.
 - «Снаряжение» во вкладке «В походе» — раздел статей (category.gear), а не магазин.
 - Юрты в рисунках, штампах и тексте теста к жилью отношения не имеют.
 
 - **Адреса:** `/shop`, `/esim`
-- **Код:** `ios/Tourricon/Features/Tours/MyBookings.swift`, `ios/Tourricon/Features/Tours/ToursBackend.swift`, `ios/Tourricon/Features/Organizer/TourEditorAPI.swift`, `ios/Tourricon/Features/Organizer/TourDraft.swift`, `ios/Tourricon/Features/Quiz/Quiz.swift`, `ios/Tourricon/ru.lproj/Account.strings`, `ios/Tourricon/en.lproj/Account.strings`, `ios/Tourricon/ky.lproj/Account.strings`
+- **Код:** `ios/Tourricon/Features/Tours/MyBookings.swift`, `ios/Tourricon/Features/Tours/ToursBackend.swift`, `ios/Tourricon/Features/Organizer/TourEditorAPI.swift`, `ios/Tourricon/Features/Organizer/TourDraft.swift`, `ios/Tourricon/Features/Quiz/Quiz.swift`, `ios/Tourricon/ru.lproj/Tours.strings`, `ios/Tourricon/ru.lproj/Account.strings` и те же таблицы в `en.lproj` и `ky.lproj`
 - **Таблицы:** `categories`
 - **Функции базы:** `delete_own_account`
 - **Приложения:** iOS: только страница сайта внутри приложения.

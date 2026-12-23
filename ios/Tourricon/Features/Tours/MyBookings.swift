@@ -150,7 +150,7 @@ struct MyBookingsScreen: View {
     /// The person's other requests have no screen here: the site's page does.
     private var others: some View {
         RowGroup {
-            ListRow("bookings.others", subtitle: "bookings.others.text", symbol: "safari", table: AccountText.table) {
+            ListRow("bookings.others", subtitle: "bookings.others.text", symbol: "safari", table: ToursText.table) {
                 navigator.open(.web(path: AccountRoute.bookings.path))
             }
         }

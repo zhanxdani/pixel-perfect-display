@@ -126,6 +126,10 @@ import Testing
         #expect(AppConfig.siteURL(path: "/account/bookings?id=4", language: "en").absoluteString.hasSuffix("/en/account/bookings?id=4"))
         // The organizer's cabinet is in Russian only; «/organizers/…» is not it.
         #expect(AppConfig.siteURL(path: "/organizer/tours", language: "en").path == "/organizer/tours")
+        // So is the cabinet of a stay's owner; its form and the stays are not.
+        #expect(AppConfig.siteURL(path: "/hotel-cabinet?tab=requests", language: "en").path == "/hotel-cabinet")
+        #expect(AppConfig.siteURL(path: "/hotel-business", language: "en").path == "/en/hotel-business")
+        #expect(AppConfig.siteURL(path: "/hotels/yurt-son-kul", language: "ky").path == "/ky/hotels/yurt-son-kul")
         #expect(AppConfig.siteURL(path: "/organizers/altyn", language: "en").path == "/en/organizers/altyn")
         #expect(AppConfig.siteURL(path: "/en/tours", language: "en").path == "/en/tours")
     }

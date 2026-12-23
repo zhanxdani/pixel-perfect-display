@@ -145,8 +145,6 @@
 "delete.word" = "delete";
 "delete.button" = "Delete for good";
 "delete.done" = "Account deleted";
-"bookings.others" = "Other requests";
-"bookings.others.text" = "Group trips and shops, on the site";
 "error.offline" = "You’re offline. Try again when the connection is back.";
 "error.generic" = "That didn’t work. Try again.";
 "error.weak_password" = "This password is too easy. Choose another one.";
@@ -160,6 +158,8 @@
 "error.seller_open_requests" = "Close the open requests in your shop first: answer the new ones and mark the handed-out ones.";
 "error.tourist_open_bookings" = "Cancel your open tour requests first — they are in «My requests».";
 "error.shop_open_requests" = "Close your shop requests first: a new one can be cancelled in «My requests»; about a confirmed one, write to the shop.";
+"error.hotel_host_open_requests" = "Close the requests for your place first: answer the new ones; cancel the accepted ones or wait for the guests to leave.";
+"error.hotel_open_requests" = "Cancel your requests for a stay first — they are in «My requests»; if you have already checked in, wait for the day you leave.";
 "details.friends" = "Only your friends see the city and “About you”.";
 "delete.goes" = "Your profile, photo, ways to sign in, friends and chats are deleted.";
 "delete.stays" = "Closed bookings stay with the operators without your name, phone or email.";

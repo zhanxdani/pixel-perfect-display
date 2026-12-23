@@ -188,6 +188,8 @@
     <string name="booking_total">{total} som</string>
     <string name="booking_tourUnavailable">The tour is no longer available</string>
     <string name="booking_unconfirmed">Confirm your email to send requests. We sent a message to {email}.</string>
+    <string name="bookings_others">Other requests</string>
+    <string name="bookings_others_text">Group trips, stays and shops, on the site</string>
     <string name="catalog_allTours">All tours</string>
     <string name="catalog_allTypes">All</string>
     <string name="catalog_close">Close</string>

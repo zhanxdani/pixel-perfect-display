@@ -1,6 +1,7 @@
 package com.tourricon.app.features.tours
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -374,6 +375,27 @@ class ToursScreensTest : ScreenTest() {
         val body = BackendJson.parseToJsonElement(sent.getValue("/rest/v1/rpc/change_booking_status")).jsonObject
         assertEquals("cancelled", body.getValue("new_status").jsonPrimitive.content)
         assertEquals("Не подходят даты", body.getValue("reason").jsonPrimitive.content)
+    }
+
+    /** Trips with company, stays and shops have no screen here: the site's page does, with or without tours. */
+    @Test fun otherRequestsAreOnTheSite() {
+        answer("/rest/v1/bookings", "[]")
+        navigator.open(Route.MyBookings)
+        app(person)
+        await("Заявок пока нет")
+        shot("bookings-empty")
+        compose.onNodeWithText("Остальные заявки").performClick()
+        assertEquals(Route.Web("/account/bookings"), navigator.routes(AppTab.TOURS).last())
+    }
+
+    @Test fun otherRequestsAreUnderTheTours() {
+        answerBookings()
+        navigator.open(Route.MyBookings)
+        app(person)
+        await("Каракол зимой")
+        compose.onNodeWithText("Компанией, отели и магазины — на сайте").assertIsDisplayed()
+        compose.onNodeWithText("Остальные заявки").performClick()
+        assertEquals(Route.Web("/account/bookings"), navigator.routes(AppTab.TOURS).last())
     }
 
     @Test fun myBookingsDark() {
