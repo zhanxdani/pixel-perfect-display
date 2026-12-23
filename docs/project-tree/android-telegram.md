@@ -8,11 +8,11 @@
 
 ### Приложение Android
 
-Родное приложение com.tourricon.app для туриста: пять вкладок, свои экраны туров, поездок и чатов. Готовы шаги 1–4 плана. Для людей оно ещё не выпущено: собирается только пробная версия «Tourricon тест». Экран, которого нет на Kotlin, открывается страницей сайта внутри приложения.
+Родное приложение com.tourricon.app для туриста: пять вкладок, свои экраны туров, батла, поездок и чатов, виджеты. Готовы шаги 1–5 плана. Для людей оно ещё не выпущено: собирается только пробная версия «Tourricon тест». Экран, которого нет на Kotlin, открывается страницей сайта внутри приложения.
 
 - Вкладки: «Туры», «Батл», «В походе», «Чаты», «Профиль». Их список и адреса сайта, которым они отвечают, — в app/Routes.kt.
-- Какой экран свой, а какой — страница сайта, решает одна функция Screen() в app/Screens.kt. Свои: каталог, страница тура, заявка, «Мои заявки», сохранённые туры, «В походе», билет, статья, список чатов, переписка, колокольчик, настройки уведомлений, «Профиль». Всё остальное попадает в ветку else и открывается через WebScreen.
-- Страницей сайта открываются: вкладка «Батл» (`/battle`), страница конкурса, «Паспорт» (`/account/xp`), весь кабинет организатора (`/organizer`…), отзывы, друзья, личные данные, настройки, поездки вместе, страница организатора.
+- Какой экран свой, а какой — страница сайта, решает одна функция Screen() в app/Screens.kt. Свои: каталог, страница тура, заявка, «Мои заявки», сохранённые туры, «Батл» с опытом, отметками и конкурсами, паспорт, «В походе», билет, статья, список чатов, переписка, колокольчик, настройки уведомлений, «Профиль». Всё остальное попадает в ветку else и открывается через WebScreen.
+- Страницей сайта открываются: весь кабинет организатора (`/organizer`…), отзывы, друзья, личные данные, настройки, поездки вместе, страница организатора.
 - Магазина, жилья и eSIM среди своих экранов нет. Ссылки на них открываются только как страницы сайта внутри приложения.
 - Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Единственная его миграция — `20261222100000_cc_push_android.sql` для уведомлений.
 - От Android 8.0 (`minSdk` 26), целевая версия — Android 16 (`targetSdk` 36), `versionCode` 1, `versionName` 1.0.0.
@@ -63,6 +63,44 @@
 - **Подробно:** `docs/android-app.md`, `docs/departures.md`, `docs/hike-guides.md`, `docs/weather.md`
 - **Тесты:** `android/app/src/test/java/com/tourricon/app/features/hike/HikeRulesTest.kt`, `android/app/src/test/java/com/tourricon/app/features/hike/HikeScreensTest.kt`, `android/app/src/test/java/com/tourricon/app/features/hike/TourDayTest.kt`, `e2e/checkin.spec.ts`
 
+### Android: «Батл», опыт и конкурсы
+
+Вкладка «Батл» своими экранами: сезон и гонка областей, опыт, лиги и достижения, отметка похода камерой, фотоконкурсы. Тёмная в обеих темах. Прочитанное видно без сети.
+
+- Пока батл закрыт флагом или сезона нет, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать.
+- «Отметить поход»: снимок только камерой приложения, к нему координаты, высота и время. Из галереи выбрать нельзя. Место читается, только пока открыт этот экран, без сервисов Google.
+- Отметка ждёт сеть в телефоне вместе со снимком и уходит сама (ClaimQueue.kt). Повтор не создаёт вторую, чужой аккаунт её не отправит.
+- «Отметить поход» открывается ещё с плитки в шторке и долгим нажатием на значок приложения (CheckinShortcuts.kt).
+- Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи, «Мои работы».
+- Отказ базы человек видит на языке телефона: русский текст пишет сама база, английский и кыргызский лежат в приложении.
+- Скидок за лиги в приложении нет. Карта батла, смена области и выход — страница сайта.
+
+- **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
+- **Код:** `android/app/src/main/java/com/tourricon/app/features/battle/BattleRoot.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/BattleApi.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/BattleSection.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/XpScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/CaptureScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/CheckinScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/ClaimQueue.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/HikeLocation.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/ContestScreens.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/SubmitEntryScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/widgets/CheckinShortcuts.kt`
+- **Таблицы:** `xp_claims`, `contests`, `contest_entries`
+- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `add_xp_claim_info`, `get_contests`, `get_contest_page`, `submit_contest_entry`
+- **Флаг:** xp_claims
+- **Приложения:** Android: свои экраны.
+- **Подробно:** `docs/android-app.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`
+- **Тесты:** `android/app/src/test/java/com/tourricon/app/features/battle/BattleRulesTest.kt`, `android/app/src/test/java/com/tourricon/app/features/battle/BattleScreensTest.kt`, `android/app/src/test/java/com/tourricon/app/features/battle/CheckinTest.kt`, `android/app/src/test/java/com/tourricon/app/features/battle/ContestsTest.kt`
+
+### Android: паспорт и виджеты
+
+Паспорт путешественника со штампами и картой областей и два виджета: «Следующий тур» и «Моя область». Всё показывает прочитанное последним и работает без сети.
+
+- Паспорт открывается из «Профиля». Штампы отдаёт `my_passport`, карта умеет показать и места областей в сезоне. О новом штампе приложение сообщает окном один раз.
+- Рассказа о поездке и «Итогов года», которые есть на iPhone, на Android нет.
+- Контуры областей создаёт `scripts/ios-battle-map.mjs` вместе с файлом для iPhone, руками их не правят.
+- Виджеты в сеть не ходят. Перерисовываются, когда на телефоне меняются поездки или батл, в полночь по Бишкеку, в час сбора и в конце тура или сезона.
+- После выхода из аккаунта на виджетах не остаётся ничего личного.
+- До Android 12 на виджетах нет гор, а в списке виджетов вместо картинки значок приложения.
+
+- **Код:** `android/app/src/main/java/com/tourricon/app/features/passport/PassportScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/passport/PassportSection.kt`, `android/app/src/main/java/com/tourricon/app/features/passport/KyrgyzstanMap.kt`, `android/app/src/main/java/com/tourricon/app/features/passport/KyrgyzstanMapData.kt`, `android/app/src/main/java/com/tourricon/app/features/widgets/HomeWidgets.kt`, `android/app/src/main/java/com/tourricon/app/features/widgets/WidgetRules.kt`, `android/app/src/main/java/com/tourricon/app/features/widgets/WidgetViews.kt`
+- **Функции базы:** `my_passport`, `get_battle`, `my_tour_tickets`
+- **Приложения:** Android: свои экраны и виджеты.
+- **Подробно:** `docs/android-app.md`, `docs/ios-passport.md`, `docs/ios-widgets.md`
+- **Тесты:** `android/app/src/test/java/com/tourricon/app/features/passport/PassportTest.kt`, `android/app/src/test/java/com/tourricon/app/features/widgets/WidgetsTest.kt`
+
 ### Android: «Чаты» и колокольчик
 
 Своими экранами сделаны список переписок, сама переписка, колокольчик, жалоба и блокировка. Переписки читаются без сети, ответ ждёт связи в очереди и уходит даже при закрытом приложении.
@@ -72,7 +110,7 @@
 - Обновление — опросом, пока экран открыт: переписка раз в 5 секунд, список раз в 15, счётчики раз в минуту.
 - Копии переписок лежат в chats.db, очередь отправки — в outbox.db. При выходе из аккаунта и то и другое стирается.
 - Правила безопасности решает база: предупреждения по flags сообщения, отказ фильтра, пауза, жалоба `report_chat`. Приложение только подбирает слова.
-- Колокольчик ведёт на свои экраны или на страницы сайта: поездка вместе, друзья, профиль человека, опыт и батл — это страницы сайта.
+- Колокольчик ведёт на свои экраны или на страницы сайта: поездка вместе, друзья, профиль человека — это страницы сайта, опыт и батл — свои экраны.
 
 - **Адреса:** `/account/messages`, `/account/notifications`
 - **Код:** `android/app/src/main/java/com/tourricon/app/features/chats/ChatsRoot.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/ConversationScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/ChatsApi.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/ChatOutbox.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/Feed.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/ChatsRules.kt`, `android/app/src/main/java/com/tourricon/app/core/offline/Outbox.kt`, `android/app/src/main/java/com/tourricon/app/core/offline/OutboxWorker.kt`
@@ -110,7 +148,7 @@
 - Сессия лежит в телефоне зашифрованной ключом Android Keystore и в резервную копию не попадает. Без сети человек остаётся в аккаунте.
 - Вход через Google открывается во вкладке браузера и возвращается на https://tourricon.com/auth/google. Он работает, только если отпечаток ключа сборки есть в `assetlinks.json`.
 - Кнопка «Войти через WhatsApp» ведёт на `/login` сайта. Там этот вход сейчас закрыт: `VITE_WHATSAPP_LOGIN` в репозитории не задан, кнопка говорит «в разработке».
-- Из своих разделов в «Профиле» только «Мои заявки», «Уведомления» и «Оформление». Паспорт, отзывы, друзья, личные данные, настройки и кабинет организатора — страницы сайта.
+- Из своих разделов в «Профиле» «Мои заявки», «Паспорт», «Уведомления» и «Оформление». Отзывы, друзья, личные данные, настройки и кабинет организатора — страницы сайта.
 - Раздел «Мой бизнес» виден, если `current_organizer_id()` вернул номер.
 
 - **Адреса:** `/login`, `/register`, `/forgot-password`, `/account/profile`, `/account/settings`
@@ -131,7 +169,7 @@
 - Любой адрес tourricon.com остаётся в том же окне: ссылка на тур внутри такой страницы не переводит на свой экран тура. Чужие адреса открываются в браузере.
 - Сайт в приложении не прячет меню. Через него человек попадает в магазин и eSIM, если эти разделы открыты.
 - Нужен Android System WebView 2021 года или новее, иначе показывается просьба обновить его.
-- Пока батл закрыт флагом, вкладка «Батл» открывает страницу `/battle` с сообщением, что раздел закрыт.
+- Карта батла, смена области и выход из него — тоже страница сайта `/battle`. Пока батл закрыт флагом, приложение на неё не ведёт.
 
 - **Код:** `android/app/src/main/java/com/tourricon/app/core/web/WebScreen.kt`, `android/app/src/main/java/com/tourricon/app/core/web/WebModel.kt`, `android/app/src/main/java/com/tourricon/app/core/web/WebBridge.kt`, `src/lib/iosApp.ts`, `src/lib/iosAppSession.ts`, `src/components/app-shell/useGoBack.ts`, `src/integrations/supabase/client.ts`
 - **Приложения:** Android и iPhone: страница сайта внутри приложения, один и тот же мост.
@@ -157,9 +195,8 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 ### Android: что осталось
 
-План состоит из семи шагов, готовы четыре. Дальше — батл и опыт, первый выпуск для людей и кабинет организатора.
+План состоит из семи шагов, готовы пять. Дальше — первый выпуск для людей и кабинет организатора.
 
-- Шаг 5: батл, опыт, конкурсы, отметка похода, кнопка в шторке, паспорт, виджеты. В коде этого ещё нет.
 - Шаг 6: планшеты и складные, страница сайта `/app` со скачиванием, самообновление, ключ владельца. Это первый выпуск для людей.
 - Шаг 7: кабинет организатора и сканер билетов без сети. До него кабинет открывается страницей сайта.
 - Маршрута `/app` на сайте нет, проверки новой версии в приложении тоже нет.

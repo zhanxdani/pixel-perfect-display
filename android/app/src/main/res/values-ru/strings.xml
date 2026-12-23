@@ -38,4 +38,10 @@
     <string name="push_test">Так будут выглядеть уведомления Tourricon на этом телефоне.</string>
     <string name="push_slow">Приложение само проверяет новости примерно раз в 15 минут, поэтому уведомления могут немного опаздывать.</string>
     <string name="chat_choose">Выберите переписку слева</string>
+    <string name="battle_kept">Нет сети: показано то, что приложение видело в последний раз.</string>
+    <!-- What a widget says in the phone's list of widgets. -->
+    <string name="widget_sample_tour">Озеро Ала-Куль</string>
+    <string name="widget_sample_days">через 5 дней</string>
+    <string name="widget_sample_of">из 9</string>
+    <string name="widget_sample_left">ещё 12 дней</string>
 </resources>

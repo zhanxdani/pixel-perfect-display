@@ -70,9 +70,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tourricon.app.R
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.core.BISHKEK
+import com.tourricon.app.core.PollPlan
+import com.tourricon.app.core.Polling
 import com.tourricon.app.core.design.BackButton
 import com.tourricon.app.core.design.ErrorState
 import com.tourricon.app.core.design.LoadingState
+import com.tourricon.app.core.design.Note
+import com.tourricon.app.core.design.OfflineNote
 import com.tourricon.app.core.design.ReadableWidth
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.design.Tone
@@ -320,7 +324,7 @@ private fun Messages(model: ConversationModel, thread: ChatThread, online: Boole
         }
         item("safety") {
             val isTeam = model.key.kind == ChatKey.Kind.TEAM
-            ChatNote(
+            Note(
                 stringResource(SafetyRules.line(model.key.kind)),
                 Modifier.widthIn(max = ReadableWidth),
                 tone = if (isTeam) Tone.ACCENT else Tone.WARNING,
@@ -362,7 +366,7 @@ private fun Bubble(message: ChatMessage, kind: ChatKey.Kind, other: String, time
         }
         if (!mine) {
             SafetyRules.warnings(message.flags, kind).forEach {
-                ChatNote(stringResource(it), Modifier.widthIn(max = BubbleWidth), Tone.WARNING)
+                Note(stringResource(it), Modifier.widthIn(max = BubbleWidth), Tone.WARNING)
             }
         }
     }
@@ -445,17 +449,17 @@ private fun Footer(model: ConversationModel, thread: ChatThread) {
             ) {
                 PushOffer(visible = offering)
                 if (thread.closed != null) {
-                    ChatNote(stringResource(SafetyRules.closed(thread.closed)))
+                    Note(stringResource(SafetyRules.closed(thread.closed)))
                     return@Column
                 }
                 if (notice != null) {
-                    ChatNote(
+                    Note(
                         words(notice.text, "date" to notice.until?.atZone(BISHKEK)?.toLocalDate()?.let(format::dayAndMonth).orEmpty()),
                         tone = if (notice.stopsSending) Tone.BAD else Tone.WARNING,
                     )
                     if (notice.stopsSending) return@Column
                 }
-                if (ChatRules.isTooLong(draft)) ChatNote(stringResource(R.string.chats_error_invalidText), tone = Tone.BAD)
+                if (ChatRules.isTooLong(draft)) Note(stringResource(R.string.chats_error_invalidText), tone = Tone.BAD)
                 Composer(draft, { draft = it }, isTeam = model.key.kind == ChatKey.Kind.TEAM) { text ->
                     draft = ""
                     // Phones hear only of the chats of bookings (docs/push.md).

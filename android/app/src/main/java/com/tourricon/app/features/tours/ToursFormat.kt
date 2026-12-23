@@ -36,14 +36,18 @@ class ToursFormat(val language: String) {
 
     fun word(n: Int, unit: CountUnit): String = when (language) {
         "ky" -> unit.ky
-        "en" -> unit.en[if (n == 1) 0 else 1]
-        else -> {
-            val tens = abs(n) % 100
-            when (abs(n) % 10) {
-                1 if tens != 11 -> unit.ru[0]
-                in 2..4 if tens !in 12..14 -> unit.ru[1]
-                else -> unit.ru[2]
-            }
+        "en" -> unit.en[form(n).coerceAtMost(1)]
+        else -> unit.ru[form(n)]
+    }
+
+    /** Which form of a word stands with the number: 0 — один тур, 1 — два тура, 2 — пять туров and every other number's. */
+    fun form(n: Int): Int {
+        if (language != "ru") return if (n == 1) 0 else 2
+        val tens = abs(n) % 100
+        return when (abs(n) % 10) {
+            1 if tens != 11 -> 0
+            in 2..4 if tens !in 12..14 -> 1
+            else -> 2
         }
     }
 

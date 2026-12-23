@@ -97,7 +97,6 @@ class WebModel(
     private val bridge = WebBridge(sessions, this)
     private val wrapper = MutableContextWrapper(application)
     private var failedUrl: String? = null
-    private var forgetHistory = false
 
     /** Null when the phone's web view is too old for the site's pages (Phase.OUTDATED). */
     var webView: WebView? = null
@@ -149,18 +148,6 @@ class WebModel(
         webView?.loadUrl(failedUrl ?: webView?.url ?: start)
     }
 
-    /** Back to the page the web view started on (a tap on the current tab). */
-    fun returnToStart() {
-        val view = webView ?: return
-        if (view.url == start && phase == Phase.READY) {
-            view.evaluateJavascript("window.scrollTo({top:0,behavior:'smooth'})", null)
-            return
-        }
-        if (phase == Phase.OFFLINE) phase = Phase.LOADING
-        forgetHistory = true
-        view.loadUrl(start)
-    }
-
     fun filesChosen(resultCode: Int, data: Intent?) {
         chosenFiles?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
         chosenFiles = null
@@ -199,10 +186,6 @@ class WebModel(
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-            if (forgetHistory && url == start) {
-                forgetHistory = false
-                view.clearHistory()
-            }
             canGoBack = view.canGoBack()
         }
 

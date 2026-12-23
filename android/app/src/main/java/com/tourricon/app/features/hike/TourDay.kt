@@ -210,7 +210,8 @@ fun clock(trip: HikeTrip, moment: Instant?): String = moment?.atZone(trip.zone)?
 /** The alarm, the start of the phone, a new version of the app and the swipe of the live card. */
 class HikeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val hike = (context.applicationContext as TourriconApplication).graph.hike
+        val graph = (context.applicationContext as TourriconApplication).graph
+        val hike = graph.hike
         when (intent.action) {
             DISMISSED -> hike.day.dismissed(intent.data?.schemeSpecificPart.orEmpty())
             WAKE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
@@ -218,6 +219,7 @@ class HikeReceiver : BroadcastReceiver() {
                 hike.scope.launch {
                     try {
                         hike.wake()
+                        graph.widgets.redraw()
                     } finally {
                         done.finish()
                     }

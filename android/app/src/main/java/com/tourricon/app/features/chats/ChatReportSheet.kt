@@ -36,6 +36,7 @@ import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppSheet
 import com.tourricon.app.core.design.ButtonKind
 import com.tourricon.app.core.design.FormField
+import com.tourricon.app.core.design.Note
 import com.tourricon.app.core.design.RowGroup
 import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
@@ -87,7 +88,7 @@ fun ChatReportSheet(
         ) {
             SheetTitle(stringResource(R.string.chats_report_title))
             if (sent) {
-                ChatNote(stringResource(R.string.chats_report_sent), tone = Tone.GOOD)
+                Note(stringResource(R.string.chats_report_sent), tone = Tone.GOOD)
                 if (blockId != null) Quiet(words(R.string.chats_report_blockText, "name" to name))
             } else {
                 Quiet(stringResource(R.string.chats_report_text))
@@ -101,7 +102,7 @@ fun ChatReportSheet(
             }
             problem?.let {
                 val from = reportsFrom?.atZone(BISHKEK)?.toLocalDate()?.let(format::dayAndMonth).orEmpty()
-                ChatNote(words(it, "date" to from), tone = Tone.BAD)
+                Note(words(it, "date" to from), tone = Tone.BAD)
             }
             if (!sent) {
                 AppButton(

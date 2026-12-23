@@ -30,6 +30,13 @@ fun Context.openNotificationSettings() = launchOutside(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
 )
 
+/** The app's page in the phone's settings: the camera, the place. */
+fun Context.openAppSettings() =
+    launchOutside(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+
+/** Where the phone's own geolocation is turned on. */
+fun Context.openLocationSettings() = launchOutside(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+
 private fun Context.launchOutside(intent: Intent) {
     try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

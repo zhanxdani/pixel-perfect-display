@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -26,6 +27,9 @@ class AppearanceStore(private val context: Context) {
         Appearance.entries.firstOrNull { it.name == prefs.getString(KEY, null) } ?: Appearance.SYSTEM,
     )
         private set
+
+    /** Screens that are dark in both themes and are seen now («Батл»): the icons of the status bar are light over them. */
+    var darkScreens by mutableIntStateOf(0)
 
     fun choose(appearance: Appearance) {
         current = appearance

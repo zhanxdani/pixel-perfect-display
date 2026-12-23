@@ -11,7 +11,8 @@
  * no use for («skip»: the beginning of a key) and the texts that must differ
  * there: one that names the iPhone has to. A table whose keys repeat another's
  * stands there as {"table": "Chats", "prefix": "chats."}, and its keys begin
- * with the prefix everywhere. What only Android says is in strings.xml of each
+ * with the prefix everywhere; "folder" names another folder of ios/ than the
+ * app's own (the widgets' words). What only Android says is in strings.xml of each
  * language, by hand.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -63,13 +64,13 @@ export function resourceText(text) {
   );
 }
 
-/** The resource file of one language; `read(language, table)` gives a table's source. */
+/** The resource file of one language; `read(language, table, folder)` gives a table's source. */
 export function resources(language, config, read) {
   const texts = new Map();
   const keys = new Map();
   for (const entry of config.tables) {
-    const { table, prefix } = typeof entry === "string" ? { table: entry, prefix: "" } : entry;
-    for (const [name, shared] of parseStrings(read(language, table))) {
+    const { table, prefix = "", folder } = typeof entry === "string" ? { table: entry } : entry;
+    for (const [name, shared] of parseStrings(read(language, table, folder))) {
       const key = prefix + name;
       if (config.skip?.some((start) => key.startsWith(start))) continue;
       const own = config.android[key];
@@ -97,8 +98,8 @@ ${lines.join("\n")}
 function main() {
   const check = process.argv.includes("--check");
   const config = JSON.parse(readFileSync(join(ROOT, "android/strings.json"), "utf8"));
-  const read = (language, table) =>
-    readFileSync(join(ROOT, `ios/Tourricon/${language}.lproj/${table}.strings`), "utf8");
+  const read = (language, table, folder = "Tourricon") =>
+    readFileSync(join(ROOT, `ios/${folder}/${language}.lproj/${table}.strings`), "utf8");
   let stale = 0;
   for (const [language, folder] of Object.entries(FOLDERS)) {
     const file = join(ROOT, `android/app/src/main/res/${folder}/strings_shared.xml`);
