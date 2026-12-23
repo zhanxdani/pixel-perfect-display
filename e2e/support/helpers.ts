@@ -73,6 +73,9 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   }).toPass({ timeout: 15_000 });
   await page.locator("form button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/login/);
+  // The address changes before the page: until the next one is loaded the login
+  // page is still there and may lead away once more, over what the test opens.
+  await expect(passwordField).toHaveCount(0);
   await page.waitForLoadState("networkidle");
 }
 
@@ -556,4 +559,47 @@ export async function appleEndpoints(set?: { fail?: boolean; reset?: boolean }) 
     ...(set ? { body: JSON.stringify(set) } : {}),
   });
   return (await res.json()) as { issued: string[]; revoked: string[]; fail: boolean };
+}
+
+/**
+ * The page is as wide as the screen: nothing sticks out sideways. The site's
+ * wrapper clips what overflows (overflow-x-clip), so the document never grows
+ * wider and its scrollWidth would not tell: each element of the page is
+ * measured instead. Something wider than the screen is fine only inside its
+ * own scrolling or clipping box (a strip of tabs, a wide table's scroller).
+ */
+export async function expectNoSideScroll(page: Page, path: string) {
+  // Wait for the page itself, not the bar: its heading is there.
+  await expect(page.getByRole("heading", { level: 1 }).first(), path).toBeVisible();
+  const over = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(over, `${path} scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
+  const sticking = await page.evaluate(() => {
+    const main = document.getElementById("main")!;
+    const width = document.documentElement.clientWidth;
+    const contained = (el: Element) => {
+      for (let a: Element | null = el; a && a !== main; a = a.parentElement) {
+        const css = getComputedStyle(a);
+        if (["auto", "scroll", "hidden", "clip"].includes(css.overflowX)) return a !== el;
+        if (css.clipPath !== "none" || css.position === "fixed") return true;
+      }
+      return false;
+    };
+    const out: string[] = [];
+    for (const el of Array.from(main.querySelectorAll("*"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 || r.height <= 1) continue;
+      if (r.right <= width + 1 && r.left >= -1) continue;
+      if (contained(el)) continue;
+      const name = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}`;
+      out.push(
+        `${name} «${(el.textContent ?? "").trim().slice(0, 30)}» ${Math.round(r.left)}…${Math.round(r.right)}`,
+      );
+      if (out.length >= 5) break;
+    }
+    return out;
+  });
+  // Soft: one run lists every page that does not fit, not only the first.
+  expect.soft(sticking, `${path}: sticks out of the screen`).toEqual([]);
 }
