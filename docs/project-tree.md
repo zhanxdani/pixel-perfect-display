@@ -278,7 +278,7 @@ flowchart LR
 ### [База данных и Edge-функции](project-tree/database.md)
 
 - **Как устроена база**
-  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 160 таблиц, 957 функций
+  - [База данных целиком](project-tree/database.md#база-данных-целиком) — 160 таблиц, 962 функции
   - [Права доступа в базе](project-tree/database.md#права-доступа-в-базе) — revoke, RLS, `assert_*`
   - [Миграции и типы базы](project-tree/database.md#миграции-и-типы-базы) — 126 + 42 файла, 157 уникальных
   - [SQL-тесты](project-tree/database.md#sql-тесты) — 109 тестов и 1 проверка

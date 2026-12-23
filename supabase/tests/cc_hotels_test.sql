@@ -719,6 +719,9 @@ select public.report_hotel_review(pg_temp.id('review'), 'insult');
 select pg_temp.act_as(pg_temp.u(2));
 select public.staff_dismiss_hotel_review_report((public.staff_hotel_review_reports() #>> '{0,id}')::uuid);
 select pg_temp.eq(jsonb_array_length(public.staff_hotel_review_reports('new')), 0, '9) a dismissed report is gone');
+select pg_temp.owner();
+select pg_temp.eq((select count(*)::integer from public.admin_audit_log l where l.action = 'hotels.report.dismiss'
+  and l.admin_id = pg_temp.u(2)), 1, '9) … and the journal knows who dismissed it');
 select pg_temp.today('2032-02-20');
 select pg_temp.owner();
 delete from public.hotel_reviews where id = pg_temp.id('review');
@@ -832,8 +835,13 @@ select pg_temp.keep('unit12', (public.host_save_hotel_unit(pg_temp.id('hotel12')
   'kind', 'house', 'title', 'Дом целиком', 'quantity', 1, 'max_guests', 8, 'photos', pg_temp.photos(12, 3, 3)))) ->> 'id')::uuid);
 select public.host_submit_hotel(pg_temp.id('hotel12'));
 select public.staff_review_hotel(pg_temp.id('hotel12'), true);
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.keep('r12_past', pg_temp.ask('unit12', '2031-12-27', '2031-12-28', 1, 2, 3000));
+select pg_temp.act_as(pg_temp.u(12));
+select public.host_answer_hotel_request(pg_temp.id('r12_past'), 'accepted');
 select pg_temp.act_as(pg_temp.u(11));
-select pg_temp.keep('r12', pg_temp.ask('unit12', '2031-12-24', '2031-12-26', 1, 4, 6000));
+select pg_temp.keep('r12', public.submit_hotel_request(pg_temp.id('unit12'), '2031-12-24', '2031-12-26', 1, 4, 6000,
+  'Тайный Гость', '0555 111 222', 'Личный комментарий', 'ru'));
 select pg_temp.check_error($$select public.delete_own_account()$$, 'hotel_open_requests', '12) a guest with a new request stays');
 select pg_temp.act_as(pg_temp.u(12));
 select pg_temp.check_error($$select public.delete_own_account()$$, 'hotel_host_open_requests', '12) … and the host');
@@ -851,7 +859,10 @@ select public.delete_own_account();
 select pg_temp.owner();
 select pg_temp.eq((select array_agg(distinct row(r.name, r.phone, r.comment, r.user_id)::text) from public.hotel_requests r
   where r.id in (pg_temp.id('r12'), pg_temp.id('r12_new'))), array['("Аккаунт удалён","",,)'], '12) the requests of the guest stay without them');
-select pg_temp.eq((select sum(r.total)::integer from public.hotel_requests r where r.hotel_id = pg_temp.id('hotel12')), 9000, '12) … with their sums');
+select pg_temp.eq((select sum(r.total)::integer from public.hotel_requests r where r.hotel_id = pg_temp.id('hotel12')), 12000, '12) … with their sums');
+select pg_temp.eq((select string_agg(distinct concat_ws('|', n.data ->> 'name', n.data ->> 'phone', n.data ->> 'comment'), ', ')
+  from public.telegram_shop_notifications n where n.data ->> 'request_id' = pg_temp.id('r12')::text and n.kind = 'hotel_request_new'),
+  'Аккаунт удалён', '12) … and the bot''s messages about them, too');
 
 -- The moderator who uploaded the photos leaves: they stay.
 update public.profiles set is_moderator = false where id = pg_temp.u(10);
@@ -862,17 +873,32 @@ select pg_temp.eq((select cardinality(h.photos) from public.hotels h where h.id 
 select pg_temp.eq((select array_agg(right(p.path, 6) order by p.path) from public.storage_purge p where p.path like pg_temp.u(10) || '/%'),
   array['p3.jpg', 'p4.jpg', 'p5.jpg', 'p6.jpg', 'p7.jpg', 'p8.jpg'], '12) … only the unused ones are deleted');
 
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.eq((select x #>> '{contacts,address}' from jsonb_array_elements(public.my_hotel_requests()) x
+  where (x ->> 'id')::uuid = pg_temp.id('r12_past')), 'Жайлоо Батай-Арал, третья стоянка', '12) a past guest still sees the address');
 select pg_temp.act_as(pg_temp.u(12));
 select public.delete_own_account();
 select pg_temp.owner();
-select pg_temp.eq((select row(s.user_id, s.is_active)::text from public.hotel_hosts s where s.id = pg_temp.id('host12')), '(,f)',
-  '12) the host leaves: the hotels stay with the staff, off the site');
+select pg_temp.eq((select row(s.user_id, s.is_active, s.name, s.whatsapp)::text from public.hotel_hosts s where s.id = pg_temp.id('host12')),
+  '(,f,"Аккаунт удалён",)', '12) the host leaves: the hotels stay with the staff, off the site, without the person');
+select pg_temp.eq((select row(h.address, h.lat, h.lng, h.whatsapp, h.place)::text from public.hotels h where h.id = pg_temp.id('hotel12')),
+  '(,,,,"Сон-Куль, южный берег")', '12) … without the exact place and the phone');
+select pg_temp.check(not exists (select 1 from public.telegram_shop_notifications n where n.data ->> 'request_id' in (
+    pg_temp.id('r12')::text, pg_temp.id('r12_new')::text, pg_temp.id('r12_past')::text)
+  and n.data ?| array['address', 'whatsapp', 'host_name', 'host_whatsapp']), '12) … nor in the bot''s messages');
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.eq((select (x -> 'contacts') - array['check_in_time', 'check_out_time'] from jsonb_array_elements(public.my_hotel_requests()) x
+  where (x ->> 'id')::uuid = pg_temp.id('r12_past')),
+  '{"address": null, "place": "Сон-Куль, южный берег", "lat": null, "lng": null, "whatsapp": null, "host_name": "Аккаунт удалён"}'::jsonb,
+  '12) … nor for those who stayed there');
+select pg_temp.owner();
 select pg_temp.eq((select array(select right(u, 43) from unnest(h.photos) u) || u.photos from public.hotels h
     join public.hotel_units u on u.hotel_id = h.id where h.id = pg_temp.id('hotel12')),
   array[right(pg_temp.u(10) || '/p1.jpg', 43), right(pg_temp.u(10) || '/p2.jpg', 43)], '12) … without links to files that are gone');
 select pg_temp.eq((select count(*)::integer from public.storage_purge p where p.path like pg_temp.u(12) || '/%'), 8, '12) … and the files of the host go');
 select pg_temp.act_as(pg_temp.u(2));
-select pg_temp.eq(public.staff_hotel_hosts('Уходящий') #>> '{0,hotels}', '1', '12) the staff still finds them');
+select pg_temp.eq((select h ->> 'hotels' from jsonb_array_elements(public.staff_hotel_hosts()) h where (h ->> 'id')::uuid = pg_temp.id('host12')),
+  '1', '12) the staff still finds them');
 -- An application goes with the account.
 select pg_temp.act_as(pg_temp.u(4));
 select pg_temp.owner();
@@ -885,18 +911,132 @@ select pg_temp.check(not exists (select 1 from public.hotel_applications a where
   and exists (select 1 from public.storage_purge p where p.path = pg_temp.u(4) || '/p1.jpg'), '12) an application goes with the account, its photo, too');
 
 -- ====================================================================
--- 13) Closed by default
+-- 13) Requests of a host who is off, and forms filled in strangely
+-- ====================================================================
+-- Switched off by the staff: nobody answers but the staff, so the staff is told;
+-- the host accepts nothing, but refuses and cancels — else the guest waits and
+-- the account cannot be deleted.
+select pg_temp.today('2031-12-22');
+create function pg_temp.host3(_active boolean) returns void language sql as $$
+  update public.hotel_hosts set is_active = _active where id = pg_temp.id('host') $$;
+select pg_temp.act_as(pg_temp.u(5));
+select pg_temp.keep('r_off', pg_temp.ask('room', '2032-01-10', '2032-01-11', 1, 1, 3000));
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.keep('r_off_yes', pg_temp.ask('room', '2032-01-10', '2032-01-11', 1, 1, 3000));
+select pg_temp.act_as(pg_temp.u(3));
+select public.host_answer_hotel_request(pg_temp.id('r_off_yes'), 'accepted');
+select pg_temp.act_as(pg_temp.u(2));
+create function pg_temp.waiting() returns text language sql stable as $$
+  select (public.staff_hotel_counts() ->> 'requests') || ' of ' || count(*) filter (where (r #>> '{host,needs_staff}')::boolean)
+    || ', this one: ' || coalesce(bool_or((r #>> '{host,needs_staff}')::boolean)
+      filter (where (r ->> 'id')::uuid in (pg_temp.id('r_off'), pg_temp.id('r_blocked'))), false)
+  from jsonb_array_elements(public.staff_hotel_requests('new')) r $$;
+select pg_temp.eq(pg_temp.waiting(), '1 of 1, this one: false', '13) the staff answers for the host without an account, not for this one');
+select pg_temp.owner();
+select pg_temp.host3(false);
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.eq(pg_temp.waiting(), '3 of 3, this one: true', '13) a host who is off: the request is the staff''s to answer');
+select pg_temp.eq((select (r -> 'host') - array['id', 'name', 'whatsapp'] from jsonb_array_elements(public.staff_hotel_requests('new')) r
+  where (r ->> 'id')::uuid = pg_temp.id('r_off')), '{"is_active": false, "has_telegram": true, "needs_staff": true}'::jsonb, '13) … and the list says why');
+select pg_temp.act_as(pg_temp.u(6));
+select public.cancel_hotel_request(pg_temp.id('r_off_yes'));
+select pg_temp.owner();
+select pg_temp.eq((select array_agg(row(n.user_id = pg_temp.u(3), n.data ->> 'for_staff')::text order by n.user_id = pg_temp.u(3), n.user_id)
+  from public.telegram_shop_notifications n where n.data ->> 'request_id' = pg_temp.id('r_off_yes')::text and n.kind = 'hotel_request_cancelled'),
+  array['(f,true)', '(t,false)'], '13) a guest who does not come: both the host and the staff know');
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check_error($$select public.host_answer_hotel_request(pg_temp.id('r_off'), 'accepted')$$, 'hotels_host_inactive', '13) … the host accepts nothing');
+select pg_temp.check_error($$select public.delete_own_account()$$, 'hotel_host_open_requests', '13) … cannot leave yet');
+select public.host_answer_hotel_request(pg_temp.id('r_off'), 'rejected', 'Мы закрылись');
+select pg_temp.owner();
+select pg_temp.eq((select r.status from public.hotel_requests r where r.id = pg_temp.id('r_off')), 'rejected', '13) … but refuses');
+select pg_temp.host3(true);
+
+-- The section is closed again: those who have requests finish them.
+select pg_temp.act_as(pg_temp.u(5));
+select pg_temp.keep('r_shut', pg_temp.ask('room', '2032-01-12', '2032-01-13', 1, 1, 3000));
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.keep('r_shut_yes', pg_temp.ask('room', '2032-01-12', '2032-01-13', 1, 1, 3000));
+select pg_temp.act_as(pg_temp.u(3));
+select public.host_answer_hotel_request(pg_temp.id('r_shut_yes'), 'accepted');
+select pg_temp.owner();
+update public.site_flags set audience = 'off' where key = 'hotels';
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check(exists (select 1 from jsonb_array_elements(public.host_hotel_requests('new')) r where (r ->> 'id')::uuid = pg_temp.id('r_shut')),
+  '13) closed: the host still has the list');
+select pg_temp.check_error($$select public.host_answer_hotel_request(pg_temp.id('r_shut'), 'accepted')$$, 'hotels_closed', '13) … takes nobody new');
+select public.host_answer_hotel_request(pg_temp.id('r_shut'), 'rejected', 'Раздел закрыт');
+select public.host_answer_hotel_request(pg_temp.id('r_shut_yes'), 'cancelled', 'Раздел закрыт');
+select pg_temp.act_as(pg_temp.u(7));
+select pg_temp.check_error($$select public.host_answer_hotel_request(pg_temp.id('r_shut'), 'rejected', 'Чужая')$$, 'hotels_request_not_found', '13) … a stranger answers nothing');
+select pg_temp.check_error($$select public.host_hotel_requests()$$, 'hotels_host_only', '13) … nor reads');
+select pg_temp.owner();
+update public.site_flags set audience = 'all' where key = 'hotels';
+
+-- A blocked account learns nothing: the staff does.
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.keep('r_blocked', pg_temp.ask('room', '2032-01-14', '2032-01-15', 1, 1, 3000));
+select pg_temp.owner();
+update public.profiles set status = 'blocked' where id = pg_temp.u(3);
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.eq(pg_temp.waiting(), '3 of 3, this one: true', '13) a blocked host: the request is the staff''s');
+select pg_temp.act_as(pg_temp.u(6));
+select public.cancel_hotel_request(pg_temp.id('r_blocked'));
+select pg_temp.owner();
+select pg_temp.eq((select array_agg(n.data ->> 'for_staff') from public.telegram_shop_notifications n
+  where n.data ->> 'request_id' = pg_temp.id('r_blocked')::text and n.kind = 'hotel_request_cancelled'), array['true'], '13) … and the cancel, too');
+update public.profiles set status = 'active' where id = pg_temp.u(3);
+
+-- On the check the hotel lost what it was sent with.
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.keep('bare', (public.host_save_hotel(null, pg_temp.hotel('{"title": "Пустой дом"}')) ->> 'id')::uuid);
+select pg_temp.keep('bare_unit', (public.host_save_hotel_unit(pg_temp.id('bare'), null, pg_temp.unit()) ->> 'id')::uuid);
+select public.host_submit_hotel(pg_temp.id('bare'));
+select public.host_delete_hotel_unit(pg_temp.id('bare_unit'));
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check_error($$select public.staff_review_hotel(pg_temp.id('bare'), true)$$, 'hotels_units_required', '13) nothing to book: not published');
+select pg_temp.act_as(pg_temp.u(3));
+select public.host_save_hotel_unit(pg_temp.id('bare'), null, pg_temp.unit());
+select public.host_save_hotel(pg_temp.id('bare'), pg_temp.hotel('{"title": "Пустой дом", "photos": []}'));
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check_error($$select public.staff_review_hotel(pg_temp.id('bare'), true)$$, 'hotels_photos_required', '13) … nor without photos');
+select public.staff_review_hotel(pg_temp.id('bare'), false, 'Нет фото');
+
+-- Dates without an end, blank names, a photo that is not a link to a photo.
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.eq(public.get_hotels(p_check_in => a, p_check_out => b) -> 'dates', 'null'::jsonb, '13) dates from ' || a || ' to ' || b) from (values
+  ('2031-12-28'::date, 'infinity'::date), ('-infinity', '2031-12-28'), ('infinity', 'infinity'), ('2031-12-28', '5874897-12-31'),
+  ('5874897-12-31', '5874897-12-31')) v (a, b);
+select pg_temp.eq(public.get_hotel('yurty-aigul', 'ru', '2031-12-28', 'infinity') -> 'dates', 'null'::jsonb, '13) … on the page');
+select pg_temp.check_error(format('select public.hotel_unit_calendar(pg_temp.id(%L), %L, %L)', 'room', a, b), 'hotels_invalid_dates',
+  '13) a calendar from ' || a || ' to ' || b) from (values ('2031-12-28', 'infinity'), ('-infinity', '2031-12-28'), ('infinity', 'infinity')) v (a, b);
+select pg_temp.check_error($$select pg_temp.ask('room', '2031-12-28', 'infinity', 1, 1, 3000)$$, 'hotels_too_long', '13) a request without an end');
+select pg_temp.check_error($$select pg_temp.ask('room', '-infinity', '2031-12-28', 1, 1, 3000)$$, 'hotels_invalid_dates', '13) … or a beginning');
+select pg_temp.check_error($$select public.submit_hotel_request(pg_temp.id('room'), '2032-01-20', '2032-01-21', 1, 1, 3000, E' \n\t\u00a0\u200b', '0555000111')$$,
+  'hotels_invalid_name', '13) a name of blanks');
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check_error($$select public.host_save_hotel(null, pg_temp.hotel('{"title": "\n\t \u00a0\n"}'))$$, 'hotels_invalid_title', '13) … a title');
+select pg_temp.check_error(format('select public.host_save_hotel(null, pg_temp.hotel(%L))', jsonb_build_object('photos', jsonb_build_array(u))),
+  'hotels_invalid_photo', '13) not a photo: ' || left(u, 24)) from (values
+  ('javascript:alert(1)//' || pg_temp.url(pg_temp.u(3) || '/p1.jpg')), ('https://evil.example/?u=' || pg_temp.url(pg_temp.u(3) || '/p1.jpg')),
+  ('/storage/v1/object/public/hotels/' || pg_temp.u(3) || '/p1.jpg'), (pg_temp.url(pg_temp.u(3) || '/p1.jpg') || ' onerror=x')) v (u);
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.eq((select count(*)::integer from jsonb_array_elements(public.staff_hotel_hosts(q)) h where (h ->> 'id')::uuid = pg_temp.id('host')), 1,
+  '13) the staff finds a host by ' || q) from (values ('996555000334'), ('+996 555 000 334'), ('0555 00-03-34'), ('айгүл')) v (q);
+
+-- ====================================================================
+-- 14) Closed by default
 -- ====================================================================
 select pg_temp.eq((select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname ~ 'hotel' and has_function_privilege('anon', p.oid, 'execute')),
   'get_hotel(text,text,date,date), get_hotels(text,uuid,text,integer,integer,date,date,integer,integer), hotel_unit_calendar(uuid,date,date)',
-  '13) a visitor calls three functions');
+  '14) a visitor calls three functions');
 select pg_temp.check(not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^_.*hotel'
   and p.proname <> '_hotel_today' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))),
-  '13) inner functions are nobody''s');
+  '14) inner functions are nobody''s');
 select pg_temp.check(not has_function_privilege('authenticated', 'public.hotels_expire()', 'execute')
-  and has_function_privilege('service_role', 'public.hotels_expire()', 'execute'), '13) the schedule''s function is the server''s');
+  and has_function_privilege('service_role', 'public.hotels_expire()', 'execute'), '14) the schedule''s function is the server''s');
 select pg_temp.check(not exists (select 1 from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
-  and c.relname like 'hotel%' and not c.relrowsecurity), '13) every table has row security');
+  and c.relname like 'hotel%' and not c.relrowsecurity), '14) every table has row security');
 
 rollback;

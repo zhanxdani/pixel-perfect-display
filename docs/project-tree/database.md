@@ -10,8 +10,8 @@ Postgres в Supabase. Почти всё идёт через функции ба�
 
 Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.
 
-- Точный счёт в схеме public: 160 таблиц, 0 представлений, 957 функций. Из функций 80 триггерных, остальные 877 описаны в `types.ts`. Перегруженных имён нет.
-- 834 функции объявлены security definer, у каждой задан `search_path`. 257 функций начинаются с «_» и считаются внутренними.
+- Точный счёт в схеме public: 160 таблиц, 0 представлений, 962 функции. Из функций 80 триггерных, остальные 882 описаны в `types.ts`. Перегруженных имён нет.
+- 835 функций объявлены security definer, у каждой задан `search_path`. 262 функции начинаются с «_» и считаются внутренними.
 - Триггеров 103. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 160 таблицах, у 100 из них политик нет: API их не видит, работа идёт только через функции.
 - Как считали: в отдельном локальном Postgres 16 собрали базу из `e2e/db/bootstrap.sql` и всех миграций (порядок даёт `e2e/support/migrations.mjs`) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с `types.ts`.
 - Какие флаги включены и какие миграции применены, знает только рабочая база: таблицы `site_flags` и `cc_migration_marks`.
@@ -50,7 +50,7 @@ Supabase открывает каждую новую таблицу и функц
 - Порядок сборки с нуля печатает `e2e/support/migrations.mjs`: файлы Supabase идут по времени в имени, архив по времени из `drizzle/migrations/meta/_journal.json`.
 - 43 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
 - Перед выкладкой Deploy проверяет отметки в рабочей базе и без любой из них останавливается: секрет `SUPABASE_SERVICE_ROLE_KEY` в GitHub задан. `MIGRATIONS_WITHOUT_KEY`: skip в `deploy.yml` — только на случай, если секрета не станет.
-- В `types.ts` 13 079 строк, 160 таблиц и 877 функций. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
+- В `types.ts` 13 111 строк, 160 таблиц и 882 функции. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
 
 - **Код:** `supabase/migrations/20261129223000_cc_migration_marks.sql`, `drizzle/migrations/meta/_journal.json`, `e2e/support/migrations.mjs`, `scripts/migration-marks.mjs`, `scripts/migration-marks-guard.mjs`, `scripts/migrations-applied.mjs`, `scripts/gen-types.sh`, `src/integrations/supabase/types.ts`
 - **Таблицы:** `cc_migration_marks`
@@ -297,14 +297,16 @@ Supabase открывает каждую новую таблицу и функц
 - Все девять таблиц закрыты: ни сайт, ни приложения их не читают, работа идёт только через функции. Гостю без входа открыты три: `get_hotels`, `get_hotel`, `hotel_unit_calendar`.
 - `hotel_units` — это вид мест, а не одно место: «двухместный, 10 штук». Цена — за место или с человека, на отдельные даты её меняет `hotel_unit_prices`.
 - Занятость считает `_hotel_unit_days`: количество минус `hotel_unit_blocks` минус принятые заявки. Ночь выезда не занята.
-- Порядок блокировок один для всех: объект, потом вид мест, потом заявка. Другой порядок приведёт к взаимной блокировке.
+- Кому нужны несколько строк, тот блокирует их в одном порядке: объект, вид мест, заявка, отзыв. Другой порядок приведёт к взаимной блокировке.
+- `_hotel_unit_booked`, `_hotel_unit_days` и `_hotel_unit_stay` нарочно без security definer и `search_path`: только такие планировщик подставляет в запрос. С ними поиск по датам в 7–20 раз быстрее.
 - Сумма, цена и питание записываются в заявку при отправке. Поменяли цену — старые заявки не меняются.
-- Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда, сообщения о его заявках получает она.
+- Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда. Заявки, на которые владелец не ответит сам, находит `_hotel_needs_staff`: нет Telegram, аккаунт заблокирован или кабинет выключен. О них пишут команде.
+- Личное удалённого аккаунта стирает триггер `_profiles_forget_hotels`, а не `delete_own_account()`: он срабатывает и когда аккаунт удаляет команда.
 - Виды жилья и удобства — списки в функциях `_hotel_kinds`, `_hotel_unit_kinds`, `_hotel_amenities`, `_hotel_unit_amenities`, а не таблицы.
 
 - **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`
-- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_staff_notify`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`
+- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_staff_notify`, `_hotel_needs_staff`, `_hotel_assert_ready`, `_hotel_recalc`, `_profiles_forget_hotels`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет.
 - **Подробно:** `docs/hotels-plan.md`, `docs/account-deletion.md`

@@ -13,8 +13,8 @@
 --   свободно: количество − закрыто − принятые заявки этой ночи. Новые заявки
 --             ночь не занимают. Принять заявку, закрыть места и изменить
 --             количество можно, только заблокировав строку hotel_units: иначе
---             одно место продадут дважды. Порядок блокировок везде один:
---             объект → место → заявка.
+--             одно место продадут дважды. Кому нужны несколько строк, тот
+--             блокирует их в одном порядке: объект → место → заявка → отзыв.
 --   заявка:   (hotel_requests) гость выбирает место, ночи, количество и гостей;
 --             деньги — владельцу на месте. Не ответили до дня заезда — expired
 --             (hotels_expire(), раз в час). Адрес, WhatsApp и точную точку гость
@@ -23,11 +23,14 @@
 --             (hotel_applications), или тот, кого завела команда. Профиль
 --             организатора не нужен. Команда работает за владельца теми же
 --             функциями host_*: флаг для неё не проверяется, действия пишутся в
---             журнал.
+--             журнал. Выключенный командой владелец и владелец при закрытом
+--             разделе новых гостей не берут, но заявки видят, отказывают и
+--             отменяют: гость не ждёт зря, а аккаунт можно удалить.
 --   фото:     бакет hotels (публичный): «<user id>/<имя>», JPG, PNG, WebP до 10 МБ.
 --   люди:     заблокированный аккаунт — объекты уходят с сайта, как магазин;
 --             delete_own_account() не удаляет владельца и гостя с открытыми
---             заявками на жильё.
+--             заявками на жильё. Личное удалённого аккаунта стирает триггер
+--             _profiles_forget_hotels — и когда аккаунт удаляет команда.
 --
 -- Повторный запуск ничего не меняет.
 
@@ -123,7 +126,8 @@ create table if not exists public.hotel_hosts (
   -- Один владелец на аккаунт; пусто — завела команда или аккаунт удалён.
   user_id uuid constraint hotel_hosts_user_key unique references public.profiles (id) on delete set null,
   name text not null constraint hotel_hosts_name_check check (char_length(name) between 2 and 120),
-  whatsapp text not null constraint hotel_hosts_whatsapp_check check (whatsapp ~ '^[0-9]{10,15}$'),
+  -- Пусто только у удалённого аккаунта: формы без номера не примут.
+  whatsapp text constraint hotel_hosts_whatsapp_check check (whatsapp ~ '^[0-9]{10,15}$'),
   region_id uuid references public.regions (id) on delete set null,
   -- Выключен — объекты не видны и заявок не принимают.
   is_active boolean not null default true,
@@ -360,13 +364,14 @@ $$;
 -- ====================================================================
 -- Фото
 -- ====================================================================
+-- Путь файла по ссылке на него; всё, что не ссылка на файл бакета, — null.
 create or replace function public.hotel_media_path(_url text)
 returns text
 language sql
 immutable
 set search_path = public
 as $$
-  select nullif(substring(_url from '/storage/v1/object/public/hotels/([^?#]+)'), '')
+  select substring(_url from '^https?://[^/?#@\s]+/storage/v1/object/public/hotels/([^?#\s]+)(?:[?#]\S*)?$')
 $$;
 
 -- Файл бакета нужен объекту, месту или анкете: такой не удаляют.
@@ -490,13 +495,25 @@ create policy "hotels delete" on storage.objects for delete to authenticated
 -- ====================================================================
 -- Общее: чтение форм
 -- ====================================================================
+-- Без пробелов по краям — любых: табуляции, переводы строк, неразрывный и
+-- невидимые. Из одних пробелов — пусто (null).
+create or replace function public._hotel_trim(_text text)
+returns text
+language sql
+immutable
+set search_path = public
+as $$
+  select nullif(btrim(_text, U&' \0009\000A\000B\000C\000D\0085\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A'
+    || U&'\200B\200C\200D\200E\200F\2028\2029\202F\205F\2060\2800\3000\3164\FEFF'), '')
+$$;
+
 create or replace function public._hotel_text(_d jsonb, _key text)
 returns text
 language sql
 immutable
 set search_path = public
 as $$
-  select nullif(btrim(coalesce(_d ->> _key, '')), '')
+  select public._hotel_trim(_d ->> _key)
 $$;
 
 -- Целое в пределах или пусто: что не так, говорит тот, кто читает форму.
@@ -572,9 +589,10 @@ $$;
 -- Общее: кто работает с объектом
 -- ====================================================================
 -- Владелец, за которого работает вошедший: сам или — только команда — тот,
--- кого назвали в p_host. Владельцу нужен открытый раздел, а для правок — и не
--- выключенный командой кабинет; для команды этого не проверяют.
-create or replace function public._hotel_host_of(p_host uuid, _write boolean)
+-- кого назвали в p_host. Владельцу нужен открытый раздел (кроме _closed: свои
+-- заявки он видит всегда), а для правок — и не выключенный командой кабинет;
+-- для команды этого не проверяют.
+create or replace function public._hotel_host_of(p_host uuid, _write boolean, _closed boolean default false)
 returns public.hotel_hosts
 language plpgsql
 stable
@@ -586,7 +604,7 @@ declare
   _staff boolean := coalesce(public.is_moderator(), false);
   _h public.hotel_hosts;
 begin
-  if not _staff then
+  if not (_staff or _closed) then
     perform public._hotels_assert_on();
   end if;
   if p_host is not null then
@@ -613,8 +631,9 @@ end
 $$;
 
 -- Может ли вошедший работать с объектом владельца _host. Чужое для владельца
--- «не найдено» — об этом говорит тот, кто зовёт.
-create or replace function public._hotel_access(_host uuid, _write boolean)
+-- «не найдено» — об этом говорит тот, кто зовёт. _closed — можно и при
+-- закрытом разделе.
+create or replace function public._hotel_access(_host uuid, _write boolean, _closed boolean default false)
 returns boolean
 language plpgsql
 stable
@@ -628,7 +647,9 @@ begin
   if coalesce(public.is_moderator(), false) then
     return _host is not null;
   end if;
-  perform public._hotels_assert_on();
+  if not _closed then
+    perform public._hotels_assert_on();
+  end if;
   select s.is_active into _active from public.hotel_hosts s where s.id = _host and s.user_id = _uid;
   if not found then
     return false;
@@ -674,8 +695,31 @@ begin
 end
 $$;
 
--- Владельцу; ему некуда написать — команде: for_staff, имя и WhatsApp
--- владельца, чтобы ответить за него. Письма владельцу пока нет (О6).
+-- Писать ли владельцу: Telegram подключён и аккаунт не заблокирован.
+create or replace function public._hotel_host_reachable(s public.hotel_hosts)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.shop_chat_of(s.user_id) is not null and coalesce(public.is_active_user(s.user_id), false)
+$$;
+
+-- Ответит ли на новую заявку только команда: владелец о ней не узнал или его
+-- кабинет выключен и принять он не может.
+create or replace function public._hotel_needs_staff(s public.hotel_hosts)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select not s.is_active or not public._hotel_host_reachable(s)
+$$;
+
+-- Владельцу, а если отвечать за него команде (_hotel_needs_staff) — и ей:
+-- for_staff, имя и WhatsApp владельца. Письма владельцу пока нет (О6).
 create or replace function public._hotel_host_notify(_host uuid, _kind text, _key text, _data jsonb)
 returns void
 language plpgsql
@@ -686,9 +730,10 @@ declare
   _h public.hotel_hosts;
 begin
   select * into _h from public.hotel_hosts s where s.id = _host;
-  if public.shop_chat_of(_h.user_id) is not null then
+  if public._hotel_host_reachable(_h) then
     perform public.shop_account_notify(_h.user_id, _kind, _key, 'ru', _data || jsonb_build_object('for_staff', false));
-  else
+  end if;
+  if public._hotel_needs_staff(_h) then
     perform public._hotel_staff_notify(_kind, _key, _data || jsonb_build_object('for_staff', true,
       'host_name', _h.name, 'host_whatsapp', _h.whatsapp));
   end if;
@@ -710,13 +755,14 @@ as $$
     and exists (select 1 from public.hotel_hosts s where s.id = h.host_id and s.is_active)
 $$;
 
+-- Три следующие функции — без security definer и set search_path: только такие
+-- планировщик подставляет в запрос, а список с датами зовёт их для каждого
+-- места. Зовут их лишь функции отсюда, права на них закрыты.
 -- Сколько мест занято принятыми заявками в эту ночь.
 create or replace function public._hotel_unit_booked(_unit uuid, _day date)
 returns integer
 language sql
 stable
-security definer
-set search_path = public
 as $$
   select coalesce(sum(r.quantity), 0)::integer from public.hotel_requests r
   where r.unit_id = _unit and r.status = 'accepted' and r.check_in <= _day and r.check_out > _day
@@ -728,8 +774,6 @@ create or replace function public._hotel_unit_days(_unit uuid, _from date, _to d
 returns table (day date, quantity integer, blocked integer, booked integer, free integer, price integer, in_season boolean)
 language sql
 stable
-security definer
-set search_path = public
 as $$
   select n.day, u.quantity::integer, k.blocked, b.booked, greatest(u.quantity - b.booked - k.blocked, 0),
     coalesce((select x.price from public.hotel_unit_prices x
@@ -738,7 +782,9 @@ as $$
   from public.hotel_units u
   join public.hotels h on h.id = u.hotel_id
   cross join lateral (select _from + i as day from generate_series(0, _to - _from) i) n
-  cross join lateral (select public._hotel_unit_booked(u.id, n.day) as booked) b
+  cross join lateral (
+    select coalesce(sum(r.quantity), 0)::integer as booked from public.hotel_requests r
+    where r.unit_id = u.id and r.status = 'accepted' and r.check_in <= n.day and r.check_out > n.day) b
   cross join lateral (select least(greatest(u.quantity - b.booked, 0), coalesce((
     select x.quantity from public.hotel_unit_blocks x where x.unit_id = u.id and x.day = n.day), 0))::integer as blocked) k
   where u.id = _unit
@@ -751,8 +797,6 @@ create or replace function public._hotel_unit_stay(_unit uuid, _in date, _out da
 returns table (free integer, night_prices integer[], price bigint, in_season boolean)
 language sql
 stable
-security definer
-set search_path = public
 as $$
   select min(d.free), array_agg(d.price order by d.day), sum(d.price), bool_and(d.in_season)
   from public._hotel_unit_days(_unit, _in, _out - 1) d
@@ -775,8 +819,10 @@ language sql
 stable
 set search_path = public
 as $$
-  select coalesce(_in > public._hotel_today() and _in <= public._hotel_today() + 366
-    and _out > _in and _out - _in <= 30, false)
+  -- Прибавляют только к проверенной дате: «infinity» не вычитают, а за краем
+  -- календаря — ошибка.
+  select case when _in > public._hotel_today() and _in <= public._hotel_today() + 366
+    then coalesce(_out > _in and _out <= _in + 30, false) else false end
 $$;
 
 -- Карточка объекта. Цена — самого дешёвого места: «от 300 сом с человека».
@@ -971,7 +1017,7 @@ as $$
 declare
   _uid uuid := public.assert_moderator();
   _a public.hotel_applications;
-  _reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  _reason text := public._hotel_trim(p_reason);
   _status text := case when p_approve then 'approved' else 'rejected' end;
 begin
   select * into _a from public.hotel_applications a where a.id = p_id for update;
@@ -1019,7 +1065,10 @@ set search_path = public
 as $$
 declare
   _uid uuid := public.assert_moderator();
-  _q text := lower(ltrim(btrim(coalesce(p_query, '')), '@'));
+  _q text := lower(ltrim(coalesce(public._hotel_trim(p_query), ''), '@'));
+  -- Номер, как его пишут: «+996 555 …», «0555 …» или часть цифр.
+  _digits text := coalesce(public.wa_digits(_q),
+    case when _q ~ '^[-+() 0-9]+$' then nullif(regexp_replace(_q, '[^0-9]', '', 'g'), '') end);
 begin
   return coalesce((
     select jsonb_agg(x.j order by x.created_at desc, x.id)
@@ -1036,6 +1085,7 @@ begin
       left join public.profiles p on p.id = s.user_id
       left join auth.users u on u.id = s.user_id
       where _q = '' or position(_q in lower(concat_ws(' ', s.name, s.whatsapp, p.username, p.name, u.email::text))) > 0
+        or position(_digits in s.whatsapp) > 0
       order by s.created_at desc, s.id
       limit 300
     ) x
@@ -1298,7 +1348,31 @@ begin
 end
 $$;
 
--- Черновик или отклонённый — на проверку: 3 фото, описание и включённое место.
+-- Без чего объект не отправить на проверку и не опубликовать: 3 фото, описание
+-- и включённое место.
+create or replace function public._hotel_assert_ready(_h public.hotels)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if cardinality(_h.photos) < 3 then
+    raise exception 'hotels_photos_required: Добавьте хотя бы 3 фото' using errcode = '22023', hint = 'hotels_photos_required';
+  end if;
+  if char_length(_h.description) < 50 then
+    raise exception 'hotels_description_required: Расскажите об объекте подробнее: от 50 символов'
+      using errcode = '22023', hint = 'hotels_description_required';
+  end if;
+  if not exists (select 1 from public.hotel_units u where u.hotel_id = _h.id and u.is_active) then
+    raise exception 'hotels_units_required: Добавьте хотя бы один номер или место с ценой'
+      using errcode = '22023', hint = 'hotels_units_required';
+  end if;
+end
+$$;
+
+-- Черновик или отклонённый — на проверку.
 create or replace function public.host_submit_hotel(p_id uuid)
 returns void
 language plpgsql
@@ -1316,17 +1390,7 @@ begin
     raise exception 'hotels_transition: Объект уже на проверке или опубликован. Обновите страницу'
       using errcode = '22023', hint = 'hotels_transition';
   end if;
-  if cardinality(_h.photos) < 3 then
-    raise exception 'hotels_photos_required: Добавьте хотя бы 3 фото' using errcode = '22023', hint = 'hotels_photos_required';
-  end if;
-  if char_length(_h.description) < 50 then
-    raise exception 'hotels_description_required: Расскажите об объекте подробнее: от 50 символов'
-      using errcode = '22023', hint = 'hotels_description_required';
-  end if;
-  if not exists (select 1 from public.hotel_units u where u.hotel_id = p_id and u.is_active) then
-    raise exception 'hotels_units_required: Добавьте хотя бы один номер или место с ценой'
-      using errcode = '22023', hint = 'hotels_units_required';
-  end if;
+  perform public._hotel_assert_ready(_h);
   update public.hotels set status = 'pending', submitted_at = now(), reject_reason = null, updated_at = now()
   where id = p_id;
   perform public._hotel_log(_h.host_id, 'hotels.hotel.submit', 'hotel', p_id,
@@ -1612,6 +1676,8 @@ begin
       using errcode = '42501', hint = 'hotels_has_requests';
   end if;
   delete from public.hotel_units where id = p_id;
+  -- Модератор, который смотрит объект сейчас, увидит hotels_changed.
+  update public.hotels set updated_at = now() where id = _h.id;
   perform public._hotel_photos_purge(_u.photos);
   perform public._hotel_log(_h.host_id, 'hotels.unit.delete', 'hotel_unit', p_id, to_jsonb(_u), null);
 end
@@ -1710,7 +1776,7 @@ immutable
 set search_path = public
 as $$
 begin
-  if _from is null or _to is null or _to < _from or _to - _from >= 100 then
+  if not coalesce((case when isfinite(_from) and isfinite(_to) then _to >= _from and _to - _from < 100 end), false) then
     raise exception 'hotels_invalid_dates: Календарь — от одного до 100 дней' using errcode = '22023', hint = 'hotels_invalid_dates';
   end if;
 end
@@ -1824,7 +1890,7 @@ as $$
 declare
   _uid uuid := public.assert_moderator();
   _h public.hotels;
-  _reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  _reason text := public._hotel_trim(p_reason);
   _edit boolean;
 begin
   select * into _h from public.hotels h where h.id = p_id for update;
@@ -1841,6 +1907,10 @@ begin
     raise exception 'hotels_transition: Объект уже рассмотрен. Обновите страницу' using errcode = '22023', hint = 'hotels_transition';
   end if;
   if p_approve then
+    -- Пока объект ждал проверки, владелец мог убрать фото или место.
+    if not _edit then
+      perform public._hotel_assert_ready(_h);
+    end if;
     _reason := null;
     update public.hotels
     set status = 'published', is_active = case when _edit then is_active else true end,
@@ -2088,9 +2158,10 @@ declare
   _u public.hotel_units;
   _stay record;
   _r public.hotel_requests;
-  _name text := btrim(coalesce(p_name, ''));
-  _phone text := btrim(coalesce(p_phone, ''));
-  _comment text := nullif(btrim(coalesce(p_comment, '')), '');
+  _name text := coalesce(public._hotel_trim(p_name), '');
+  _phone text := coalesce(public._hotel_trim(p_phone), '');
+  _comment text := public._hotel_trim(p_comment);
+  _today date := public._hotel_today();
   _total bigint;
 begin
   perform public._hotels_assert_on();
@@ -2112,7 +2183,7 @@ begin
     raise exception 'hotels_sample: Это пример — заявку на него оставить нельзя' using errcode = '42501', hint = 'hotels_sample';
   end if;
 
-  if p_check_out - p_check_in > 30 then
+  if (case when p_check_in > _today and p_check_in <= _today + 366 then p_check_out > p_check_in + 30 end) then
     raise exception 'hotels_too_long: Не больше 30 ночей' using errcode = '22023', hint = 'hotels_too_long';
   end if;
   if not public._hotel_dates_ok(p_check_in, p_check_out) then
@@ -2269,7 +2340,8 @@ begin
 end
 $$;
 
--- «Заявки» кабинета: на все объекты владельца, новые сначала.
+-- «Заявки» кабинета: на все объекты владельца, новые сначала. Раздел мог успеть
+-- закрыться: свои заявки владелец видит всё равно.
 create or replace function public.host_hotel_requests(p_status text default null, p_host uuid default null)
 returns jsonb
 language plpgsql
@@ -2278,7 +2350,7 @@ security definer
 set search_path = public
 as $$
 declare
-  _host public.hotel_hosts := public._hotel_host_of(p_host, false);
+  _host public.hotel_hosts := public._hotel_host_of(p_host, false, true);
 begin
   return coalesce((
     select jsonb_agg(public._hotel_request_json(r, 'ru', 'host')
@@ -2291,7 +2363,8 @@ end
 $$;
 
 -- Ответ гостю. p_status: accepted — принять новую; rejected — отказать;
--- cancelled — отменить принятую до выезда. Отказ и отмена — с причиной.
+-- cancelled — отменить принятую до выезда. Отказ и отмена — с причиной; они
+-- работают и с выключенным кабинетом, и при закрытом разделе.
 create or replace function public.host_answer_hotel_request(p_id uuid, p_status text, p_message text default null)
 returns void
 language plpgsql
@@ -2301,11 +2374,12 @@ as $$
 declare
   _r public.hotel_requests;
   _h public.hotels;
-  _message text := nullif(btrim(coalesce(p_message, '')), '');
+  _message text := public._hotel_trim(p_message);
   _today date := public._hotel_today();
+  _accept boolean := p_status is not distinct from 'accepted';
 begin
   select h.* into _h from public.hotels h where h.id = (select r.hotel_id from public.hotel_requests r where r.id = p_id);
-  if not public._hotel_access(_h.host_id, true) then
+  if not public._hotel_access(_h.host_id, _accept, not _accept) then
     raise exception 'hotels_request_not_found: Заявка не найдена' using errcode = 'P0002', hint = 'hotels_request_not_found';
   end if;
   -- Сначала место, потом заявка и подсчёт: вторая заявка на последнее место
@@ -2373,8 +2447,8 @@ begin
 end
 $$;
 
--- Команда: все заявки. host.has_telegram = false — владелец о заявке не
--- узнал, ответить за него.
+-- Команда: все заявки. host.needs_staff — ответить за владельца: он о заявке не
+-- узнал (has_telegram, аккаунт заблокирован) или его кабинет выключен (is_active).
 create or replace function public.staff_hotel_requests(p_status text default null)
 returns jsonb
 language plpgsql
@@ -2387,7 +2461,8 @@ declare
 begin
   return coalesce((
     select jsonb_agg(public._hotel_request_json(r, 'ru', 'host') || jsonb_build_object('host', jsonb_build_object(
-      'id', s.id, 'name', s.name, 'whatsapp', s.whatsapp, 'has_telegram', public.shop_chat_of(s.user_id) is not null))
+      'id', s.id, 'name', s.name, 'whatsapp', s.whatsapp, 'has_telegram', public.shop_chat_of(s.user_id) is not null,
+      'is_active', s.is_active, 'needs_staff', public._hotel_needs_staff(s)))
       order by r.created_at desc, r.id)
     from (select x.* from public.hotel_requests x where p_status is null or x.status = p_status
           order by x.created_at desc, x.id limit 300) r
@@ -2400,19 +2475,35 @@ $$;
 -- ====================================================================
 -- Отзывы
 -- ====================================================================
-create or replace function public._hotel_recalc(_hotel uuid)
+-- Строка объекта для отзыва: оценку считают по одному. «no key update» — не
+-- мешает ссылкам на объект из других заявок и отзывов.
+create or replace function public._hotel_rating_lock(_hotel uuid)
 returns void
 language sql
 security definer
 set search_path = public
 as $$
+  select 1 from public.hotels h where h.id = _hotel for no key update
+$$;
+
+create or replace function public._hotel_recalc(_hotel uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  -- Сначала строка, потом счёт — отдельным запросом: он видит и отзыв, который
+  -- записали, пока ждали.
+  perform public._hotel_rating_lock(_hotel);
   update public.hotels h
   set rating_avg = coalesce(x.average, 0), rating_count = x.total
   from (
     select round(avg(v.rating), 1) as average, count(*)::integer as total
     from public.hotel_reviews v where v.hotel_id = _hotel and v.status = 'published'
   ) x
-  where h.id = _hotel
+  where h.id = _hotel;
+end
 $$;
 
 create or replace function public._hotel_reviews_recalc()
@@ -2443,7 +2534,7 @@ immutable
 set search_path = public
 as $$
 declare
-  _text text := nullif(btrim(coalesce(p_text, '')), '');
+  _text text := public._hotel_trim(p_text);
 begin
   if p_rating is null or p_rating not between 1 and 5 then
     raise exception 'hotels_review_invalid_rating: Поставьте оценку от 1 до 5' using errcode = '22023', hint = 'hotels_review_invalid_rating';
@@ -2471,6 +2562,7 @@ declare
   _today date := public._hotel_today();
   _id uuid;
 begin
+  perform public._hotel_rating_lock((select r.hotel_id from public.hotel_requests r where r.id = p_request and r.user_id = _uid));
   select * into _r from public.hotel_requests r where r.id = p_request and r.user_id = _uid for update;
   if not found then
     raise exception 'hotels_request_not_found: Заявка не найдена' using errcode = 'P0002', hint = 'hotels_request_not_found';
@@ -2509,6 +2601,7 @@ declare
   _uid uuid := public.assert_active_user();
   _v public.hotel_reviews;
 begin
+  perform public._hotel_rating_lock((select v.hotel_id from public.hotel_reviews v where v.id = p_id and v.user_id = _uid));
   select * into _v from public.hotel_reviews v where v.id = p_id and v.user_id = _uid for update;
   if not found then
     raise exception 'hotels_review_not_found: Отзыв не найден' using errcode = 'P0002', hint = 'hotels_review_not_found';
@@ -2555,7 +2648,7 @@ security definer
 set search_path = public
 as $$
 declare
-  _reply text := nullif(btrim(coalesce(p_reply, '')), '');
+  _reply text := public._hotel_trim(p_reply);
   _v public.hotel_reviews;
   _host uuid;
 begin
@@ -2584,7 +2677,7 @@ set search_path = public
 as $$
 declare
   _uid uuid := public.assert_active_user();
-  _comment text := nullif(btrim(coalesce(p_comment, '')), '');
+  _comment text := public._hotel_trim(p_comment);
 begin
   if not exists (select 1 from public.hotel_reviews v where v.id = p_id and v.status = 'published') then
     raise exception 'hotels_review_not_found: Отзыв не найден' using errcode = 'P0002', hint = 'hotels_review_not_found';
@@ -2647,6 +2740,7 @@ declare
   _hidden boolean := coalesce(p_hidden, true);
   _status text := case when _hidden then 'hidden' else 'published' end;
 begin
+  perform public._hotel_rating_lock((select v.hotel_id from public.hotel_reviews v where v.id = p_id));
   select * into _v from public.hotel_reviews v where v.id = p_id for update;
   if not found then
     raise exception 'hotels_review_not_found: Отзыв не найден' using errcode = 'P0002', hint = 'hotels_review_not_found';
@@ -2656,7 +2750,7 @@ begin
   where review_id = p_id and status = 'new';
   perform public.log_admin_action(case when _hidden then 'hotels.review.hide' else 'hotels.review.show' end,
     'hotel_review', p_id, jsonb_build_object('status', _v.status),
-    jsonb_build_object('status', _status, 'comment', nullif(btrim(coalesce(p_comment, '')), '')));
+    jsonb_build_object('status', _status, 'comment', public._hotel_trim(p_comment)));
 end
 $$;
 
@@ -2668,17 +2762,22 @@ set search_path = public
 as $$
 declare
   _uid uuid := public.assert_moderator();
+  _p public.hotel_review_reports;
 begin
   update public.hotel_review_reports set status = 'dismissed', resolved_by = _uid, resolved_at = now()
-  where id = p_id and status = 'new';
+  where id = p_id and status = 'new'
+  returning * into _p;
   if not found then
     raise exception 'hotels_report_not_found: Жалоба не найдена или уже рассмотрена'
       using errcode = 'P0002', hint = 'hotels_report_not_found';
   end if;
+  perform public.log_admin_action('hotels.report.dismiss', 'hotel_review_report', p_id,
+    jsonb_build_object('status', 'new', 'review_id', _p.review_id, 'reason', _p.reason),
+    jsonb_build_object('status', 'dismissed'));
 end
 $$;
 
--- Счётчики админки. requests — новые заявки, о которых владелец не узнал.
+-- Счётчики админки. requests — новые заявки, на которые ответит только команда.
 create or replace function public.staff_hotel_counts()
 returns jsonb
 language plpgsql
@@ -2695,7 +2794,7 @@ begin
       where h.status = 'pending' or (h.status = 'published' and h.edited_after_review)),
     'requests', (select count(*) from public.hotel_requests r
       join public.hotels h on h.id = r.hotel_id join public.hotel_hosts s on s.id = h.host_id
-      where r.status = 'new' and public.shop_chat_of(s.user_id) is null),
+      where r.status = 'new' and public._hotel_needs_staff(s)),
     'reports', (select count(*) from public.hotel_review_reports r where r.status = 'new'));
 end
 $$;
@@ -2727,10 +2826,12 @@ drop trigger if exists profiles_hotels_follow_block on public.profiles;
 create trigger profiles_hotels_follow_block after update of status on public.profiles
   for each row execute function public._profiles_hotels_follow_block();
 
--- Удаление аккаунта (docs/account-deletion.md): анкеты уходят каскадом, объекты
--- остаются команде выключенными. Файлы папки аккаунта — в storage_purge,
--- кроме тех, что стоят у других владельцев: их загрузил модератор за
--- владельца. Свой триггер, а не правка _profiles_forget.
+-- Удаление аккаунта (docs/account-deletion.md), кто бы его ни удалил. Объекты
+-- остаются команде: выключены, без имени и номеров владельца, адреса и точки.
+-- Заявки остаются без гостя, анкеты уходят, из сообщений бота стирается личное.
+-- Файлы папки аккаунта — в storage_purge, кроме тех, что стоят у других
+-- владельцев: их загрузил модератор за владельца. Свой триггер, а не правка
+-- _profiles_forget.
 create or replace function public._profiles_forget_hotels()
 returns trigger
 language plpgsql
@@ -2741,16 +2842,38 @@ declare
   _host uuid := (select s.id from public.hotel_hosts s where s.user_id = old.id);
   _mine text := '/storage/v1/object/public/hotels/' || old.id || '/';
 begin
-  update public.hotel_hosts s set is_active = false, blocked_off = false, updated_at = now() where s.id = _host;
+  update public.hotel_hosts s
+  set is_active = false, blocked_off = false, name = 'Аккаунт удалён', whatsapp = null, updated_at = now()
+  where s.id = _host;
   -- Ссылок на файлы, которых скоро не будет, в его объектах не остаётся.
   update public.hotels h
-  set photos = array(select x.url from unnest(h.photos) with ordinality x(url, n) where position(_mine in x.url) = 0 order by x.n)
-  where h.host_id = _host and exists (select 1 from unnest(h.photos) x(url) where position(_mine in x.url) > 0);
+  set address = null, lat = null, lng = null, whatsapp = null,
+      photos = array(select x.url from unnest(h.photos) with ordinality x(url, n) where position(_mine in x.url) = 0 order by x.n)
+  where h.host_id = _host;
   update public.hotel_units u
   set photos = array(select x.url from unnest(u.photos) with ordinality x(url, n) where position(_mine in x.url) = 0 order by x.n)
   where u.hotel_id in (select h.id from public.hotels h where h.host_id = _host)
     and exists (select 1 from unnest(u.photos) x(url) where position(_mine in x.url) > 0);
+  update public.hotel_requests r
+  set name = 'Аккаунт удалён', phone = '', comment = null
+  where r.user_id = old.id;
+
+  -- Сообщения самого человека уходят каскадом; здесь — те, где о нём пишут другим.
+  update public.telegram_shop_notifications n
+  set data = n.data - array['phone', 'comment'] || '{"name": "Аккаунт удалён"}'::jsonb
+  where n.kind in ('hotel_request_new', 'hotel_request_cancelled')
+    and n.data ->> 'request_id' in (select r.id::text from public.hotel_requests r where r.user_id = old.id);
+  update public.telegram_shop_notifications n
+  set data = n.data - array['address', 'whatsapp', 'host_name', 'host_whatsapp']
+  where n.kind in ('hotel_submitted', 'hotel_request_new', 'hotel_request_cancelled', 'hotel_request_status')
+    and (n.data ->> 'hotel_id' in (select h.id::text from public.hotels h where h.host_id = _host)
+      or n.data ->> 'request_id' in (select r.id::text from public.hotel_requests r
+        join public.hotels h on h.id = r.hotel_id where h.host_id = _host));
+  delete from public.telegram_shop_notifications n
+  where n.kind = 'hotel_application_new'
+    and n.data ->> 'application_id' in (select a.id::text from public.hotel_applications a where a.user_id = old.id);
   delete from public.hotel_applications a where a.user_id = old.id;
+
   if to_regclass('storage.objects') is not null then
     insert into public.storage_purge (bucket, path)
     select 'hotels', o.name from storage.objects o
@@ -2767,7 +2890,8 @@ create trigger profiles_forget_hotels
 
 -- Тело — из 20261222130000_cc_hotels_replace_homes.sql, добавлены жильё гостя
 -- и жильё владельца. Держат новые заявки, на которые ещё можно ответить, и
--- принятые, по которым выезд впереди.
+-- принятые, по которым выезд впереди. Личное в жилье стирает
+-- _profiles_forget_hotels: он сработает от удаления аккаунта.
 create or replace function public.delete_own_account()
 returns void
 language plpgsql
@@ -2783,6 +2907,17 @@ begin
     raise exception 'admin_account_delete: Аккаунт администратора здесь удалить нельзя'
       using errcode = '42501', hint = 'admin';
   end if;
+
+  -- The account's hotels and requests stay as they are until it is gone: no new
+  -- request comes between the checks and the deletion. The order is that of the
+  -- whole section: hotel, unit, request.
+  perform pg_advisory_xact_lock(hashtextextended('hotel-request:' || _uid, 0));
+  perform 1 from public.hotels h
+  where h.host_id = (select s.id from public.hotel_hosts s where s.user_id = _uid) order by h.id for update;
+  perform 1 from public.hotel_units u
+  where u.hotel_id in (select h.id from public.hotels h join public.hotel_hosts s on s.id = h.host_id where s.user_id = _uid)
+  order by u.id for update;
+  perform 1 from public.hotel_requests r where r.user_id = _uid order by r.id for update;
 
   -- Nobody is left waiting: open requests block the deletion.
   select o.id into _organizer_id from public.organizer_profiles o where o.user_id = _uid;
@@ -2848,13 +2983,9 @@ begin
   update public.shop_requests r
   set name = 'Аккаунт удалён', phone = '', comment = null
   where r.user_id = _uid;
-  update public.hotel_requests r
-  set name = 'Аккаунт удалён', phone = '', comment = null
-  where r.user_id = _uid;
 
-  -- The account's shop and hotels: off the site, nobody is left to answer.
+  -- The account's shop: off the storefront, nobody is left to answer.
   update public.shop_sellers s set is_active = false where s.user_id = _uid and s.is_active;
-  update public.hotel_hosts s set is_active = false where s.user_id = _uid and s.is_active;
 
   delete from auth.users where id = _uid;
 end

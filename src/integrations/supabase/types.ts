@@ -3371,9 +3371,11 @@ export type Database = {
           region_id: string | null
           updated_at: string
           user_id: string | null
-          whatsapp: string
+          whatsapp: string | null
+          _hotel_host_reachable: boolean | null
+          _hotel_needs_staff: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "_hotel_host_reachable" | "_hotel_needs_staff"
         Insert: {
           blocked_off?: boolean
           created_at?: string
@@ -3383,7 +3385,7 @@ export type Database = {
           region_id?: string | null
           updated_at?: string
           user_id?: string | null
-          whatsapp: string
+          whatsapp?: string | null
         }
         Update: {
           blocked_off?: boolean
@@ -3394,7 +3396,7 @@ export type Database = {
           region_id?: string | null
           updated_at?: string
           user_id?: string | null
-          whatsapp?: string
+          whatsapp?: string | null
         }
         Relationships: [
           {
@@ -3832,9 +3834,10 @@ export type Database = {
           title_ky: string | null
           updated_at: string
           whatsapp: string | null
+          _hotel_assert_ready: undefined | null
           _hotel_visible: boolean | null
         }
-        ComputedFields: "_hotel_visible"
+        ComputedFields: "_hotel_assert_ready" | "_hotel_visible"
         Insert: {
           address?: string | null
           amenities?: string[]
@@ -8940,10 +8943,19 @@ export type Database = {
         Returns: undefined
       }
       _hotel_access: {
-        Args: { _host: string; _write: boolean }
+        Args: { _closed?: boolean; _host: string; _write: boolean }
         Returns: boolean
       }
       _hotel_amenities: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _hotel_assert_ready: {
+        Args: {
+          _h: Omit<
+            Database["public"]["Tables"]["hotels"]["Row"],
+            Database["public"]["Tables"]["hotels"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
       _hotel_calendar_range: {
         Args: { _from: string; _to: string }
         Returns: undefined
@@ -8964,7 +8976,7 @@ export type Database = {
         Returns: undefined
       }
       _hotel_host_of: {
-        Args: { _write: boolean; p_host: string }
+        Args: { _closed?: boolean; _write: boolean; p_host: string }
         Returns: {
           blocked_off: boolean
           created_at: string
@@ -8974,7 +8986,7 @@ export type Database = {
           region_id: string | null
           updated_at: string
           user_id: string | null
-          whatsapp: string
+          whatsapp: string | null
         }
         SetofOptions: {
           from: "*"
@@ -8982,6 +8994,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      _hotel_host_reachable: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["hotel_hosts"]["Row"],
+            Database["public"]["Tables"]["hotel_hosts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       _hotel_int: {
         Args: { _d: Json; _key: string; _max: number; _min: number }
@@ -8998,6 +9019,15 @@ export type Database = {
           _old: Json
         }
         Returns: undefined
+      }
+      _hotel_needs_staff: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["hotel_hosts"]["Row"],
+            Database["public"]["Tables"]["hotel_hosts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       _hotel_parse: {
         Args: { _known: string[]; _owners: string[]; p: Json }
@@ -9055,6 +9085,7 @@ export type Database = {
       }
       _hotel_photos_of: { Args: { _hotel: string }; Returns: string[] }
       _hotel_photos_purge: { Args: { _photos: string[] }; Returns: undefined }
+      _hotel_rating_lock: { Args: { _hotel: string }; Returns: undefined }
       _hotel_recalc: { Args: { _hotel: string }; Returns: undefined }
       _hotel_region: { Args: { _d: Json }; Returns: string }
       _hotel_region_name: {
@@ -9101,6 +9132,7 @@ export type Database = {
         }
         Returns: number
       }
+      _hotel_trim: { Args: { _text: string }; Returns: string }
       _hotel_unit_amenities: {
         Args: Record<PropertyKey, never>
         Returns: string[]
